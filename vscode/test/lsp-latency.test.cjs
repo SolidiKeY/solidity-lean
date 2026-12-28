@@ -379,12 +379,12 @@ test('the five batches are the corpus in order, and no option changes them',()=>
   for(const args of [['--batch'],['--batch','0'],['--batch','6'],['--batch','1','--batch','2']])assert.throws(()=>cliOptions(['--corpus',...args]),/from 1 to 5/);
 });
 test('batch reports become one result only when each is complete, fast, and of the same sources',async()=>{
-  const {batchCount,batchRows,mergeBatches,runBatches,run}=require('./perf/editor-perf.cjs');
+  const {batchCount,batchRows,mergeBatches,runBatches,run,discoverCorpus,selectCorpus,headLabel,harnessDigest}=require('./perf/editor-perf.cjs');
   const names=['hover','completion','signatureHelp','definition','codeLens','diagnosticsAfterEdit','counterexampleView','verifyFunction'];
-  const rows=Array.from({length:11},(_,i)=>({input:'I'+i,file:'f'+i+'.sol',route:'v2',workload:{n:i}})),head={commit:'c',dirty:false,sourceFingerprint:'s'},load={mode:'serial',workers:1};
-  const report=number=>{const own=batchRows(rows,number),samples=Object.fromEntries(names.map(n=>[n,Array(own.length*20).fill(1)]));
-    return {batch:{number,of:batchCount},corpusMode:true,head,load,elapsedMs:119999,samples,corpusSelections:own.map(({input,route,workload})=>({input,route,workload})),
-      files:own.map(r=>({file:r.file,features:summarize(Object.fromEntries(names.map(n=>[n,Array(20).fill(1)]))),load,head:{commit:'c',dirty:false},concurrency:{maxInFlight:1}}))};};
+  const ownRows=Array.from({length:11},(_,i)=>({input:'I'+i,file:'f'+i+'.sol',route:'v2',workload:{n:i}})),rows=ownRows,ownHead={commit:'c',dirty:false,sourceFingerprint:'s'},load={mode:'serial',workers:1};
+  const report=(number,rows=ownRows,head=ownHead,harness='h')=>{const own=batchRows(rows,number),samples=Object.fromEntries(names.map(n=>[n,Array(own.length*20).fill(1)]));
+    return {batch:{number,of:batchCount,harness},corpusMode:true,head,load,elapsedMs:119999,samples,corpusSelections:own.map(({input,route,workload})=>({input,route,workload})),
+      files:own.map(r=>({file:r.file,features:summarize(Object.fromEntries(names.map(n=>[n,Array(20).fill(1)]))),load,head:{commit:head.commit,dirty:head.dirty},concurrency:{maxInFlight:1}}))};};
   const all=()=>Array.from({length:batchCount},(_,i)=>report(i+1)),merge=reports=>mergeBatches(rows,reports,f=>f);
   const merged=merge(all());assert.deepEqual(merged.files.map(f=>f.file),rows.map(r=>r.file));assert.equal(merged.samples.hover.length,220);assert.deepEqual(merged.elapsedMs,Array(5).fill(119999));
   const refused=(edit,reason)=>{const reports=structuredClone(all());const changed=edit(reports)??reports;assert.throws(()=>merge(changed),reason);};
@@ -396,11 +396,51 @@ test('batch reports become one result only when each is complete, fast, and of t
   refused(r=>{r[3].files.pop();},/exactly match discovered corpus/);refused(r=>{r[3].samples.hover.pop();},/raw sample denominator/);
   refused(r=>{r[3].samples.hover[0]=5000;r[3].samples.hover[1]=5000;},/match raw samples/);
   refused(r=>{r[3].files[0].features.hover=summarize({hover:Array(20).fill(300)}).hover;r[3].samples.hover.fill(300,0,20);},/p95 latency budget exceeded/);
-  refused(r=>{r[4].head={...head,commit:'d'};},/same sources/);refused(r=>{r[4].head={...head,sourceFingerprint:'t'};},/same sources/);
+  refused(r=>{r[4].head={...ownHead,commit:'d'};},/same sources/);refused(r=>{r[4].head={...ownHead,sourceFingerprint:'t'};},/same sources/);
+  refused(r=>{r[4].batch.harness='other';},/same harness/);refused(r=>{for(const x of r)delete x.batch.harness;},/same harness/);
+  refused(r=>{r[4].corpusMode=false;},/measures the corpus/);refused(r=>{r[4].files[0].load={mode:'concurrent',workers:2};},/labelled with the load mode/);
   refused(r=>{r[4].load={mode:'concurrent',workers:2};},/same load mode/);
-  // The first failing batch ends the run.
-  const started=[];await assert.rejects(()=>runBatches({},async number=>{started.push(number);if(number===2)throw new Error('batch 2 failed');return report(number);}),/batch 2 failed/);assert.deepEqual(started,[1,2]);
+  // The whole run, with injected reports of the real corpus and the real head.
+  const repository=join(__dirname,'../..'),{fingerprint}=require('../src/worker-pool.cjs'),{relative}=require('node:path');
+  const real=selectCorpus(discoverCorpus()).map(r=>JSON.parse(JSON.stringify({...r,file:relative(repository,r.file)}))),realHead=headLabel(repository,fingerprint(repository,{sourcesOnly:true}));
+  const go=async edit=>{
+    const out=[],err=[],started=[],saved=[console.log,console.error];let error;
+    console.log=s=>out.push(JSON.parse(s));console.error=s=>err.push(s);
+    try{await runBatches({},async number=>{started.push(number);const r=JSON.parse(JSON.stringify(report(number,real,realHead,harnessDigest())));edit?.(r,number);return r;});}catch(e){error=e;}
+    finally{[console.log,console.error]=saved;}
+    return {out,err,started,error};
+  };
+  const good=await go();assert.equal(good.error,undefined,good.error?.stack);assert.deepEqual(good.started,[1,2,3,4,5]);
+  assert.equal(good.out.length,1);assert.equal(good.out[0].kind,'corpus-batches');assert.equal(good.out[0].files.length,152);assert.equal(good.out[0].coverage.measuredInputs,152);assert.equal(good.out[0].coverage.subset,false);
+  // The first failing batch ends the run, and what was measured is still printed as a failure.
+  const second=await go((r,n)=>{if(n===2)throw Object.assign(new Error('batch 2 failed'),{report:{partial:true}});});
+  assert.match(second.error.message,/batch 2 failed/);assert.deepEqual(second.started,[1,2]);assert.equal(second.out[0].kind,'corpus-batches-failed');assert.equal(second.out[0].batches.length,1);assert.deepEqual(second.out[0].failedBatch,{partial:true});
+  for(const [edit,reason] of [[r=>{r.elapsedMs=120000;},/under two minutes/],[r=>{r.head={...r.head,sourceFingerprint:'old'};for(const f of r.files)f.head={commit:r.head.commit,dirty:r.head.dirty};},/Sources changed during the run/],
+    [r=>{r.batch.harness='old';},/harness changed during the run/],[(r,n)=>{if(n===4)r.files.pop();},/exactly match discovered corpus/]]){
+    const bad=await go(edit);assert.match(bad.error?.message??'',reason);assert.equal(bad.out.length,1);assert.equal(bad.out[0].kind,'corpus-batches-failed');
+  }
   for(const options of [{batches:true},{batch:1},{corpusMode:true,batches:true,only:'a'},{corpusMode:true,batches:true,batch:1}])await assert.rejects(()=>run(options),/need --corpus alone/);
+});
+
+test('a batch process counts only when it ends by itself, successfully and with one report',async()=>{
+  const {spawnBatch,harnessDigest}=require('./perf/editor-perf.cjs');
+  const directory=mkdtempSync(join(tmpdir(),'perf-batch-')),script=join(directory,'child.cjs');
+  const batch=(body,options={})=>{writeFileSync(script,body);return spawnBatch(3,2,{script,limitMs:20000,...options});};
+  try{
+    assert.deepEqual(await batch('console.log(JSON.stringify(process.argv.slice(2)))'),['--corpus','--batch','3','--concurrent=2']);
+    await assert.rejects(()=>batch('console.log("{\\"late\\":1}");process.exitCode=1'),e=>/Batch 3 of 5 failed: exit 1/.test(e.message)&&e.report.late===1);
+    await assert.rejects(()=>batch(''),/no report/);await assert.rejects(()=>batch('console.log("{}");console.log("{}")'),/no report/);
+    await assert.rejects(()=>batch('process.kill(process.pid,"SIGKILL")'),/ended by SIGKILL/);
+    // Stopped at the limit: refused even if it then reports success, and killed if it ignores the signal.
+    const alive='setInterval(()=>{},1000);';
+    await assert.rejects(()=>batch(alive+'process.on("SIGTERM",()=>{console.log("{}");process.exit(0)})',{limitMs:1500}),/failed: stopped/);
+    await assert.rejects(()=>batch(alive+'process.on("SIGTERM",()=>{})',{limitMs:1500}),/failed: stopped/);
+    // A signal to the parent reaches the batch.
+    const running=batch(alive);setTimeout(()=>process.emit('SIGTERM'),1000);await assert.rejects(running,/failed: stopped/);
+    // Any edit of the harness or its catalogs changes the digest.
+    const before=harnessDigest(directory);writeFileSync(join(directory,'catalog.json'),'{}');const added=harnessDigest(directory);
+    writeFileSync(script,'edited');assert.equal(new Set([before,added,harnessDigest(directory)]).size,3);
+  }finally{rmSync(directory,{recursive:true,force:true});}
 });
 
 // Opt-in measured smoke with the real compiler (about 25 s): two registered

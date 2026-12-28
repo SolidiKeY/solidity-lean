@@ -36,6 +36,7 @@ private def withFeature (f : Feature) (n : Int) : BatchedRecord :=
 #guard (originalInputs.map OriginalInput.key).eraseDups.length = 152
 #guard originalInputs.all fun i => i.revision == corpusRevision && i.sha256.length == 64
 #guard cells.length = 1216
+#guard batchInputs.length = 5 && batchInputs.sum = 152
 #guard cells.eraseDups.length = 1216
 #guard excludedInput.key = "Solidity/Examples/Benchmark/Algorithms/LeafKit.lean"
 #guard !(originalInputs.map OriginalInput.key).contains excludedInput.key
@@ -52,7 +53,7 @@ private def withFeature (f : Feature) (n : Int) : BatchedRecord :=
 -- A complete record is accepted; the limits are strict.
 #guard checkAccounting complete
 #guard checkAccounting ⟨complete.batches.map fun b => { b with elapsed := ms 119999 }⟩
-#guard (List.range batchCount).all fun i => !checkAccounting (withElapsed i 120000)
+#guard (List.range batchInputs.length).all fun i => !checkAccounting (withElapsed i 120000)
 #guard features.all fun f => checkAccounting (withFeature f (p95Limit f - 1))
 #guard features.all fun f => !checkAccounting (withFeature f (p95Limit f))
 
@@ -63,21 +64,24 @@ private def withFeature (f : Feature) (n : Int) : BatchedRecord :=
 #guard !checkAccounting (withFirst fun i => { i with key := "fixture-substitution.sol" })
 #guard !checkAccounting (withFirst fun _ => excludedInput)
 
--- Missing, extra, repeated and reordered cells are refused, and so is a record of version 1.
-#guard !checkAccounting ⟨[]⟩
-#guard !checkAccounting (batched (rowsOf cells.tail))
-#guard !checkAccounting (batched (rowsOf cells.dropLast))
-#guard !checkAccounting (batched (rowsOf (cells ++ [(excludedInput, .hover)])))
-#guard !checkAccounting (batched (rowsOf (cells.take 1 ++ cells)))
+-- Reordered cells are refused, and so is a record of version 1.
+#guard !checkAccounting (batched (rowsOf (cells.modify 0 fun c => (c.1, .completion))))
 #guard !checkAccounting (batched (rowsOf cells.reverse))
 #guard !checkAccounting (batched (rowsOf Solidity.Goals.EditorFeaturesProposal.cells))
+-- A missing input replaced by a repeated one keeps every length and is still refused.
+#guard !checkAccounting (batched (rowsOf (cells.take 8 ++ cells.dropLast.take 1208)))
+-- Missing and extra cells are refused.
+#guard !checkAccounting (batched (rowsOf cells.dropLast))
+#guard !checkAccounting (batched (rowsOf (cells ++ [(excludedInput, .hover)])))
 
--- The batches: exactly five, none empty, in order, and no input split between two.
+-- The batches: exactly this split, in this order.
+#guard !checkAccounting ⟨[]⟩
 #guard !checkAccounting ⟨[⟨rowsOf cells, ms 1⟩]⟩
 #guard !checkAccounting ⟨complete.batches.dropLast⟩
 #guard !checkAccounting ⟨complete.batches.reverse⟩
-#guard !checkAccounting ⟨⟨rowsOf cells, ms 1⟩ :: List.replicate 4 ⟨[], ms 1⟩⟩
-#guard !checkAccounting ⟨⟨(rowsOf cells).take 4, ms 1⟩ :: ⟨((rowsOf cells).take 240).drop 4, ms 1⟩ ::
-  ⟨((rowsOf cells).take 728).drop 240, ms 1⟩ :: complete.batches.drop 3⟩
+-- All cells in order, but one batch empty, or one input moved to the batch before.
+#guard !checkAccounting ⟨⟨[], ms 1⟩ :: ⟨(rowsOf cells).take 480, ms 1⟩ :: complete.batches.drop 2⟩
+#guard !checkAccounting ⟨⟨(rowsOf cells).take 248, ms 1⟩ ::
+  ⟨((rowsOf cells).take 480).drop 248, ms 1⟩ :: complete.batches.drop 2⟩
 
 end Solidity.Examples.Goals.EditorFeaturesProposalV2
