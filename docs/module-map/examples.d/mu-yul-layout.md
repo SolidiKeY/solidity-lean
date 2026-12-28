@@ -1,0 +1,1 @@
+| `Examples/MutationKills/YulLayout.lean` | Laws and checked layouts of `Yul/Layout/` definitions (`Layout.slots`, `memberStart`, `memberEnd`, `slotField`, `memSize`, `memberOffset`, `allocAt`, `Fits`, `cellsT`, `Separated`, `Tree.weight`, `Phys` views) that surviving mutants of those definitions break. |
