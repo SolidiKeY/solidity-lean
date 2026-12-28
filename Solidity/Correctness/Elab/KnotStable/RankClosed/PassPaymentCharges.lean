@@ -19,6 +19,8 @@ that they write have fixed names, or those of types, marks and prefixes.
 * `loop_drops` and `own_stays` are the two uses at the component `SlicePayment.paymentAt u`: it drops
   from a source loop to each statement that the loop is lowered to, and does not rise from a
   statement to what one of its prepared expressions requests (`requests_cost`, for any `u`).
+  The second is `Stays`, a drop or equality. It is not the field `own` of `StmtBoundsV2`, which asks
+  for a strict drop: where `paymentAt u` is equal, another component has to give it.
 
 `sliced_free` shows the condition at `sliced hoistWeights.call`, where `#slice` costs what `#sliceCopy`
 does; `sliced_keep`, `sliced_peak`, `sliced_loop` and `sliced_own` are the results there.
@@ -236,9 +238,9 @@ theorem prepared_peak (h : FreeWrites u) {sc : ElabScope} {s s' : RawStmt}
 
 /-! ## The component -/
 
-/-- **The field `loop`**: `paymentAt u` drops from a source loop to every statement that its prepared
-form is lowered to, by the count of source loops. This is `LoopPayment.loop_drops` at the charges `u`,
-without its premise on the passes. -/
+/-- **The field `loop` at the component `paymentAt u`**: it drops from a source loop to
+every statement that its prepared form is lowered to, by the count of source loops. This is
+`LoopPayment.loop_drops` at the charges `u`, without its premise on the passes. -/
 theorem loop_drops (h : FreeWrites u) {sc : ElabScope} {s s' : RawStmt} {ss : List RawStmt}
     (source : sourceLoop s = true) (prep : LoopPrepared C sc Γ s s') (low : Lowers sc s' ss) :
     ∀ t ∈ ss, paymentAt u (.stmt t) sc < paymentAt u (.stmt s) sc := fun t ht => by
@@ -265,8 +267,9 @@ theorem requests_cost (e : RawExpr) : ∀ r ∈ requests C e, cost u r ≤ cost 
   all_goals try simp only [List.mem_append, List.not_mem_nil] at hr
   all_goals simp only [cost, exprPotential] at *; grind
 
-/-- **The field `own`**: `paymentAt u` does not rise from a statement to what its prepared
-expressions request. The field's premises `ownHoisted` and `quiet` are not needed. -/
+/-- **`paymentAt u` does not rise from a statement to what its prepared expressions request.** This
+is weaker than the field `own` of `StmtBoundsV2`, which asks for a strict drop; it is what the
+component contributes to it. It holds without the field's premises `ownHoisted` and `quiet`. -/
 theorem own_stays (h : FreeWrites u) {sc : ElabScope} {s s' : RawStmt}
     (prep : Prepared C sc Γ s s') : ∀ e ∈ s'.exprs, ∀ r ∈ requests C e,
       Stays (paymentAt u) (.hoist r) sc (paymentAt u (.stmt s) sc) := fun e he r hr =>
@@ -288,22 +291,24 @@ theorem sliced_free : FreeWrites (sliced hoistWeights.call) where
       unfold tyName; split <;> cases p <;> simp [String.ext_iff, PrimTy.toStr, toString]
     | _ => simp [String.ext_iff, abiBytesMark, toString]
 
-/-- **The premise `keep` of the field `loop`**, as in `LoopCodings.loop_step`, at every statement. -/
+/-- `PassesKeep` at `sliced`, at every statement: the form of the premise `keep` of
+`LoopPayment.loop_field`, which is stated at `hoistLoops`. -/
 theorem sliced_keep (sc : ElabScope) (s : RawStmt) :
     PassesKeep C (cost (sliced hoistWeights.call)) sc Γ s := passes_keep sliced_free sc s
 
-/-- **The premise `passes` of the field `own`**, as in `LoopPayment.own_stays`. -/
+/-- `prepared_peak` at `sliced`: the form of the premise `passes` of `LoopPayment.own_stays`, which is
+stated at `hoistLoops`. -/
 theorem sliced_peak {sc : ElabScope} {s s' : RawStmt} (prep : Prepared C sc Γ s s') :
     peak (cost (sliced hoistWeights.call)) s' ≤ peak (cost (sliced hoistWeights.call)) s :=
   prepared_peak sliced_free prep
 
-/-- The field `loop` at `sliced`. -/
+/-- `loop_drops` at `sliced`: the strict drop of the field `loop`, at this component. -/
 theorem sliced_loop {sc : ElabScope} {s s' : RawStmt} {ss : List RawStmt}
     (source : sourceLoop s = true) (prep : LoopPrepared C sc Γ s s') (low : Lowers sc s' ss) :
     ∀ t ∈ ss, WellFoundedRelation.rel (paymentAt (sliced hoistWeights.call) (.stmt t) sc)
       (paymentAt (sliced hoistWeights.call) (.stmt s) sc) := loop_drops sliced_free source prep low
 
-/-- The field `own` at `sliced`. -/
+/-- `own_stays` at `sliced`: a drop or equality, not the strict drop of the field `own`. -/
 theorem sliced_own {sc : ElabScope} {s s' : RawStmt} (prep : Prepared C sc Γ s s') :
     ∀ e ∈ s'.exprs, ∀ r ∈ requests C e, Stays (paymentAt (sliced hoistWeights.call)) (.hoist r) sc
       (paymentAt (sliced hoistWeights.call) (.stmt s) sc) := own_stays sliced_free prep
