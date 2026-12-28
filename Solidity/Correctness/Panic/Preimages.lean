@@ -1,16 +1,34 @@
-import Solidity.Correctness.Panic.Preimages.Slots
+import Solidity.Correctness.Panic.Preimages.Checks
+import Solidity.Correctness.Panic.Preimages.Good
+import Solidity.Correctness.Panic.Preimages.Replay
 
 /-!
 # The storage preimages of a panic-carrying run
 
-First part: the storage operations. `Slots.lean` defines `Listed s t slots`: every word that
-differs between the storages `s` and `t` has its hash inputs in `slots`. It proves this for
-each operation, with the slots that the observer of that operation lists
-(`Semantics/IntrinsicStorage/Preimages/Ops.lean`): `listed_write`, `listed_delete`,
-`listed_word` (the write of one word), `listed_pop` and `listed_push`.
+First parts: the storage operations, and the replay of a body with the facts about its steps.
+No theorem speaks of `Replay.program` yet, and no field of `IntrinsicSession.Laws` is served:
+what remains is that the replay of a body, completed or failed, lists what the body changes,
+and the same for the frames `SessionLaw.call` and `SessionLaw.create`.
 
-Nothing here runs a body yet, and no field of `IntrinsicSession.Laws` is served: the preimages
-of a panic-carrying body and of its frames are not defined.
+## Is a second replay needed?
+
+Yes. Local evaluation projects (`Goals.panicRunOutcomes`), so a read or storage operation keeps
+the observer of `Semantics/IntrinsicStorage/Preimages`. A run that catches its own function need
+not: the current semantics reads a division by zero as a plain revert. `Checks.observer_misses`
+is a body whose panic handler writes `m[1]`, where the current observer lists no slot.
+
+* `Slots.lean`: `Listed s t slots`, every word that differs between the storages `s` and `t` has
+  its hash inputs in `slots`. Each operation lists what it changes, with the slots of its
+  observer (`Preimages/Ops.lean`): `listed_write`, `listed_delete`, `listed_word` (the write of
+  one word), `listed_pop` and `listed_push`.
+* `Good.lean`: `Good`, a completed step has the result of its observer, which lists what the step
+  changed. It is proved for reads, for the operations but `delete`, and for some statements.
+* `Replay.lean`: `Replay.program`, the current observer with the results of the panic-carrying
+  run, panics erased to reverts. Every statement reuses the current observer's step, except that
+  a caught call of the contract's own function takes the panic-carrying dispatch, and a loop has
+  enough turns for the run, so there is no bound; a loop that never ends has none.
+
+## Limits
 
 `Listed` is about words that change; it says nothing about a write that leaves its word as it
 was. A word is a primitive or the length of a dynamic array that a path reaches; cells the
@@ -34,5 +52,13 @@ namespace Solidity.Correctness.Panic.Preimages
 /-- info: 'Solidity.Correctness.Panic.Preimages.listed_push' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms listed_push
+
+/-- info: 'Solidity.Correctness.Panic.Preimages.good_storeOp' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms good_storeOp
+
+/-- info: 'Solidity.Correctness.Panic.Preimages.Checks.observer_misses' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Checks.observer_misses
 
 end Solidity.Correctness.Panic.Preimages
