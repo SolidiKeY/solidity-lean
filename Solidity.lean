@@ -2448,6 +2448,7 @@ import Solidity.Correctness.Lowering.Loops.ForBreak
 import Solidity.Correctness.Lowering.Loops.Horizon
 import Solidity.Correctness.Lowering.Loops.Identity
 import Solidity.Correctness.Lowering.Loops.JumpFree
+import Solidity.Correctness.Lowering.Loops.OutputShape
 import Solidity.Correctness.Lowering.Loops.Refusals
 import Solidity.Correctness.Lowering.Loops.ReturnFamily
 import Solidity.Correctness.Lowering.Loops.ReturnThen
