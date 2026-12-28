@@ -530,11 +530,16 @@ end World
 
 open Lean Elab Command in
 run_elab do
-  for (name, info) in (← getEnv).constants.map₂.toList do
+  let env ← getEnv
+  let allowed := [``propext, ``Classical.choice, ``Quot.sound]
+  -- Keep the visited constants across theorems so shared dependencies are traversed once.
+  let mut seen : CollectAxioms.State := {}
+  for (name, info) in env.constants.map₂.toList do
     if (`Solidity.HuntPrecompiles).isPrefixOf name && info matches .thmInfo _ then
-      let dependencies ← collectAxioms name
-      unless dependencies.all [``propext, ``Classical.choice, ``Quot.sound].contains do
-        throwError "unexpected logical dependencies for {name}: {dependencies}"
+      seen := (((CollectAxioms.collect name).run env).run seen).2
+      let unexpected := seen.axioms.filter fun dependency => !allowed.contains dependency
+      unless unexpected.isEmpty do
+        throwError "unexpected logical dependencies for {name}: {unexpected}"
 
 end Solidity.HuntPrecompiles
 
