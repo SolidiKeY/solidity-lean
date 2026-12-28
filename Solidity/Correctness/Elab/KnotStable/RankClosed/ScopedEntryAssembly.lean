@@ -13,7 +13,7 @@ drop when both earlier components tie. The charge conditions for a common rank r
 namespace Solidity.ElabKnotLaws.RankClosed.ScopedEntryAssembly
 open Semantics ElabV2 ElabAgree ElabAgree.HoistBuiltinDecreases ElabCaptureProof
 open BuiltinCodings (operand_part ordered)
-open LoopCodings (peak peaks most)
+open LoopCodings (peak peaks most_le)
 open ScopedEntryRoute (EarlyScoped MemberScoped ScopedGenerated ScopedRequest Undeclared)
 open StatementLexLift (pair rel_iff)
 
@@ -70,12 +70,13 @@ private theorem ternary_zero (h : Conditions m) {a b c : RawExpr}
     (ha : m sc a = 0) (hb : m sc b = 0) (hc : m sc c = 0) :
     m sc (.ternary a b c) = 0 := h.quiet _ _ rfl (by simp [RawExpr.parts, ha, hb, hc])
 
--- Normalize statement peaks using the local structural zero comparisons.
+-- Expand the concrete generated blocks, then use membership to bound their expression lists.
 local macro "generated_peak " c:term : tactic => `(tactic|
-  simp only [peak, peaks, most, RawStmt.exprs, RawLoopSpec.exprs, Option.toList,
-    List.flatMap_nil, List.append_nil, List.nil_append, name_zero $c, num_zero $c, field_zero $c,
-    unop_zero $c, newArr_zero $c, index_zero $c, binop_zero $c, ternary_zero $c, ($c).bytes,
-    Nat.max_self, Nat.max_zero, Nat.zero_max, Nat.max_le, Nat.zero_le, and_true, true_and, *])
+  simp only [peak, peaks, RawStmt.exprs, RawLoopSpec.exprs, Option.toList,
+    List.flatMap_nil, List.append_nil, List.nil_append, Nat.max_le, Nat.zero_le]
+  <;> simp only [most_le, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true,
+    name_zero $c, num_zero $c, field_zero $c, unop_zero $c, newArr_zero $c, index_zero $c,
+    binop_zero $c, ternary_zero $c, ($c).bytes, Nat.zero_le, and_true, true_and, *])
 
 private theorem member_request (h : Conditions m) {e a : RawExpr} :
     ScopedRequest C sc e a → m sc a ≤ m sc e
