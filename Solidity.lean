@@ -1978,6 +1978,7 @@ import Solidity.Calculus.LinearSyntax
 import Solidity.Calculus.Logic
 import Solidity.Calculus.LoopFrames.Footprint
 import Solidity.Calculus.LoopFrames.Keeps
+import Solidity.Calculus.LoopFrames.Kept
 import Solidity.Calculus.LoopFrames.Locations
 import Solidity.Calculus.LoopFrames.Meaning
 import Solidity.Calculus.LoopFrames.Programs

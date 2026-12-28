@@ -603,6 +603,7 @@ import Solidity.Examples.LifetimeMachine.Job
 import Solidity.Examples.LinearDecision
 import Solidity.Examples.LoopFrames.Footprints
 import Solidity.Examples.LoopFrames.Keeps
+import Solidity.Examples.LoopFrames.Kept
 import Solidity.Examples.LoopFrames.Locations
 import Solidity.Examples.LoopFrames.Places
 import Solidity.Examples.LoopFrames.Runs
