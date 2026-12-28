@@ -252,15 +252,14 @@ theorem outsideAgree_of_low {c m : Contract → Call → ElabScope → Nat}
   · subst hf; exact callValue C args res w t rn sf sc h
   · exact nested_cut_agree _ ⟨rfl, h⟩ hf (low C f args res w t rn sf sc ⟨rfl, h⟩ hf)
 
+/-- `LeadingBounds` of `d` at every ordinary Outside parent, for every `FreshNames`. -/
+def OrdinaryBounds (d : Contract → Call → ElabScope → Nat) : Prop :=
+  ∀ [FreshNames] (C : Contract) f args res w t rn sf sc, Outside sc f false → f ≠ callValueName →
+    LeadingBounds C (d C) sc f args res (d C (.callRet f args res w t false rn sf) sc)
+
 /-- The same from `LeadingBounds` of `c` and of `m`. -/
-theorem outsideAgree_of_leading {c m : Contract → Call → ElabScope → Nat}
-    (first : ∀ [FreshNames] (C : Contract) f args res w t rn sf sc, Outside sc f false →
-      f ≠ callValueName → LeadingBounds C (c C) sc f args res
-        (c C (.callRet f args res w t false rn sf) sc))
-    (second : ∀ [FreshNames] (C : Contract) f args res w t rn sf sc, Outside sc f false →
-      f ≠ callValueName → LeadingBounds C (m C) sc f args res
-        (m C (.callRet f args res w t false rn sf) sc))
-    (callValue : ∀ [FreshNames] (C : Contract),
+theorem outsideAgree_of_leading {c m : Contract → Call → ElabScope → Nat} (first : OrdinaryBounds c)
+    (second : OrdinaryBounds m) (callValue : ∀ [FreshNames] (C : Contract),
       UndeclaredCallValue C (pair (pair (c C) (m C)) (potential C))) :
     ∀ [FreshNames] (C : Contract), OutsideAgree C (pair (pair (c C) (m C)) (potential C)) :=
   outsideAgree_of_low (fun C f args res w t rn sf sc h hf =>
