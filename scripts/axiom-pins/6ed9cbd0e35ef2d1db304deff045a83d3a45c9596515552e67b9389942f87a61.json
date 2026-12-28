@@ -1,15 +1,14 @@
 {
  "Solidity/Correctness/Elab/KnotStable/RankClosed/LoopPaymentV2.lean:Solidity.ElabKnotLaws.RankClosed.LoopPaymentV2.loop_field": [
+  "Classical.choice",
   "Quot.sound",
   "propext"
  ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/LoopPaymentV2.lean:Solidity.ElabKnotLaws.RankClosed.LoopPaymentV2.middle_drops": [
-  "propext"
- ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/LoopPaymentV2.lean:Solidity.ElabKnotLaws.RankClosed.LoopPaymentV2.middle_stays": [
-  "propext"
- ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/LoopPaymentV2.lean:Solidity.ElabKnotLaws.RankClosed.LoopPaymentV2.own_stays": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/LoopPaymentV2.lean:Solidity.ElabKnotLaws.RankClosed.LoopPaymentV2.requests_stays": [
   "Quot.sound",
   "propext"
  ],
@@ -24,6 +23,11 @@
   "propext"
  ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/LoopPaymentV2.lean:Solidity.ElabKnotLaws.RankClosed.LoopPaymentV2.slice_noRise": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/LoopPaymentV2.lean:Solidity.ElabKnotLaws.RankClosed.LoopPaymentV2.unchecked_stays": [
   "Classical.choice",
   "Quot.sound",
   "propext"
