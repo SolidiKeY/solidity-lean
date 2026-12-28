@@ -6,8 +6,8 @@ The elaboration command executes the published producer and quotes its result;
 these controls do not prove an ElaborationReceipt. In these fixtures, the
 producer retains two cast locals, so its program is not the single assignment required by the local
 negation simulation theorem. Production binding toward `Solidity.Goals.loweringBySimulationV3` remains a
-separate obligation. The se01 regression below exhibits an accepted fresh-name
-aliasing miswrite and proves that no caller-context embedding conceals it. -/
+separate obligation. The `se01` regression checks the quoted writeback to
+the original caller slot and retains the historical no-write state as a control. -/
 namespace Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerNegation
 private def C : Contract := { vars := [] }
 private def locals : ECtx := [("z", .val .int 8), ("a", .val .int 8)]
@@ -142,15 +142,14 @@ theorem alias_minimum_state (fuel : Nat) :
 #print axioms minimum_state
 #print axioms alias_state
 #print axioms alias_minimum_state
-/-- The noncanonical name se01 aliases the generated se1 in NCtx. The
-original caller local remains 7, although Source negation requires -7. -/
+/-- The quoted unchecked negation writes -7 to the original caller local. -/
 theorem collision_state (fuel : Nat) :
     collisionProgram.runF fuel (start 7 (by decide)) =
-      .ok (⟨((start 7 (by decide)).push (t := .val .uint) ⟨7, by decide⟩).push
-        (t := .val .int) ⟨-7, by decide⟩, List.prefix_refl _⟩ : Out C [] Δ) := by
+      .ok (finish (start 7 (by decide)) (.there .here) ⟨7, by decide⟩ ⟨-7, by decide⟩) := by
   change collisionProgram.run (start 7 _) = _
   rfl
 #print axioms collision_state
+
 private def collisionFinal : State C Δ :=
   ((start 7 (by decide)).push (t := .val .uint) ⟨7, by decide⟩).push
     (t := .val .int) ⟨-7, by decide⟩
@@ -164,7 +163,7 @@ private theorem collision_tail (i : Idx [.val .uint, .val .int, .val .int] (.val
       | here => decide
       | there i => cases i
 
-/-- No order-preserving placement of caller locals can conceal the miswrite. -/
+/-- The historical no-write state has no embedding that reads -7 in the caller slot. -/
 theorem collision_no_embedding (emb : Thin Γ Δ) :
     (TEnv.get ((Idx.there Idx.here).wk emb) collisionFinal.env).val ≠ -7 := by
   cases emb with
@@ -178,7 +177,7 @@ theorem collision_locals_supported :
 
 theorem collision_name_alias :
     letI : FreshNames := .ofPrefixes "se" "sp" "ie" "mv"
-    Var.ofName "se01" = Var.ofName "se1" := rfl
+    Var.ofName "se01" = .user "se01" ∧ Var.ofName "se01" ≠ Var.ofName "se1" := by decide
 
 private def collisionTyped (Q : Source.Ctx) :=
   Correctness.Lowering.Sim.UncheckedV2.ProducerNegation.sourceTyping Q
@@ -228,8 +227,8 @@ theorem alias_minimum_result :
 #print axioms minimum_result
 #print axioms alias_result
 #print axioms alias_minimum_result
-/-- The raw spelling `se01` selects its own signed slot despite the earlier
-parsed-name collision `se1` of a different type. Mapping is a conclusion. -/
+/-- The raw spelling `se01` selects its own signed slot with a preceding
+`se1` of a different type. Mapping is a conclusion. -/
 theorem collision_slot_mapped (E : Source.Env) :
     ∃ input : Idx [.val .int, .val .uint, .val .int] (.val .int),
       UncheckedNegationProducerV2.rawFind

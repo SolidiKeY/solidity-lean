@@ -135,16 +135,17 @@ theorem runStatement_neg [FreshNames] (C : Contract) (rc : ElabRec C)
 private def C : Contract := { vars := [] }
 private def locals : ECtx := [("z", .val .int 256), ("se01", .val .int 256)]
 
-/-- `unchecked { se01 = -se01; }`: allocation begins above its interpreted
-index, so neither of the two cast captures can shadow the destination. -/
+/-- `unchecked { se01 = -se01; }`: the conservative allocator still reserves
+the index reported by `FreshNames.parse`. -/
 theorem collision_reservation : start C locals { funs := [] } "se01" "se01" 0 = 2 := by decide
 
 /-- An already sufficient caller counter is preserved. -/
 theorem high_counter : start C locals { funs := [] } "se01" "se01" 17 = 17 :=
   Nat.le_antisymm (by decide) (counter_le_start C locals { funs := [] } "se01" "se01" 17)
 
-/-- The historical collision remains real; no caller interpretation changed. -/
-theorem old_collision : Var.ofName "se01" = Var.ofName "se1" := rfl
+/-- The shared reader separates the caller from the generated spelling. -/
+theorem old_collision : Var.ofName "se01" = .user "se01" ∧
+    Var.ofName "se01" ≠ Var.ofName "se1" := ⟨rfl, by decide⟩
 
 /-- Both proposed capture identities avoid the collision's destination. -/
 theorem selected_names :
@@ -240,7 +241,7 @@ theorem widening_minimum_state (rc : ElabRec C) (fuel : Nat) :
   simpa only [u,v] using result
 
 /-- The collision caller is selected using its actual operand width, even
-though its parsed identity aliases the old producer's generated se1. -/
+with the original spelling preserved by the shared reader. -/
 theorem collision_hook (fallback : RawStmt → ElabM (SProg C × RawStmt))
     (k : Nat) (memo : CallMemo) :
     hoistAt C fallback (.assign (.name "se01") (.unop .neg (.name "se01")))
@@ -287,20 +288,19 @@ private def aliasState : State C [.val .int,.val .int,.val .int] :=
 theorem caller_alias_source (E : Source.Env) (scope : Option String) :
     E.resolve (callerAliases.map Prod.fst) scope "se01" = some (.loc 2) := rfl
 
-/-- R1 regression, deliberately retaining the candidate's defect: the actual
-helper writes -5 to caller slot one and leaves the se01 slot holding 7.
-Fresh capture reservation alone does not repair original caller aliasing. -/
+/-- The named producer reads 7 and writes -7 to the third caller slot.
+The `se1` slot retains 5, and both capture slots are retained. -/
 theorem caller_alias_candidate (rc : ElabRec C) (fuel : Nat) :
     runProduced C rc 256 "se01" "se01" {funs := []} callerAliases 0 {} aliasState fuel =
       .ok (.ok ⟨[.val .int,.val .uint,.val .int,.val .int,.val .int],
-        ⟨((aliasState.setLocal (.there .here) ⟨-5,by decide⟩).push
-          (t := .val .uint) ⟨5,by decide⟩).push (t := .val .int) ⟨-5,by decide⟩,
+        ⟨((aliasState.setLocal (.there (.there .here)) ⟨-7,by decide⟩).push
+          (t := .val .uint) ⟨7,by decide⟩).push (t := .val .int) ⟨-7,by decide⟩,
           List.prefix_refl _⟩⟩) := by
   have result := runProduced_named C rc callerAliases "se01" "se01" 256 256 0 (by decide)
-    [] [] (by decide) (by decide) (.there .here) (.there .here)
-    (by decide) rfl (by decide) rfl {funs := []} {} aliasState fuel 5 (by decide) rfl
-  have u : Source.IntTy.u256.wrap (5) = 5 := by decide +kernel
-  have v : (SignedWidthCasts.ty 256 (by decide)).wrap (-5) = -5 := by decide +kernel
+    [] [] (by decide) (by decide) (.there (.there .here)) (.there (.there .here))
+    (by decide) rfl (by decide) rfl {funs := []} {} aliasState fuel 7 (by decide) rfl
+  have u : Source.IntTy.u256.wrap (7) = 7 := by decide +kernel
+  have v : (SignedWidthCasts.ty 256 (by decide)).wrap (-7) = -7 := by decide +kernel
   simpa only [u,v] using result
 
 /-- Every existing raw binding supplies a typed physical index at Source's
@@ -385,7 +385,7 @@ private def names : ECtx := [("z", .val .int 256), ("se1", .val .int 256), ("se0
 private def full := Solidity.Lowering.V07.SignedWidthCasts.ty 256 (by decide)
 example : (Correctness.Lowering.Total.Decode.locals names).isSome = true := rfl
 example : Semantics.lookupBy "se01" [("z",0), ("se1",1), ("se01",2)] = some (2 : Nat) := rfl
-example : names.toNCtx.idx (Var.ofName "se01") (.val .int) = .ok (.there .here) := rfl
+example : names.toNCtx.idx (Var.ofName "se01") (.val .int) = .ok (.there (.there .here)) := rfl
 example : names.toNCtx.idx (Var.ofName "se1") (.val .int) = .ok (.there .here) := rfl
 private def actualSourceTyping (Q : Source.Ctx) :=
   Correctness.Lowering.Sim.UncheckedV2.ProducerNegation.sourceTyping Q
