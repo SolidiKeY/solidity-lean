@@ -2327,6 +2327,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCasesV2
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementLexLift
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStructural
+import Solidity.Correctness.Elab.KnotStable.RankClosed.TailAlignedRoute
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailClauses
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDeclaredReached
