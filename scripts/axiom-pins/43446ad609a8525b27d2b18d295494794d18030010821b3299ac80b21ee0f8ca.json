@@ -19,6 +19,7 @@
   "propext"
  ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementOwnCharges.lean:Solidity.ElabKnotLaws.RankClosed.StatementOwnCharges.sliced_hoistStays": [
+  "Classical.choice",
   "Quot.sound",
   "propext"
  ]

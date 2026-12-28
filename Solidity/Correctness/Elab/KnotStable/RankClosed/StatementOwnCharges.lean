@@ -1,5 +1,5 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.LoopPaymentCharges
-import Solidity.Correctness.Elab.KnotStable.RankClosed.SlicePayment
+import Solidity.Correctness.Elab.KnotStable.RankClosed.PassPaymentCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCodings
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.AnyHoist
 
@@ -25,14 +25,18 @@ of each puts a component `c` that stays there before the payment; `fieldStays_co
 that the landed count of encoder and decoder calls is such a `c` for the four fields. `clause`,
 `own`, `message` and `reason` are then the four fields in the order of `pair (pair c (paymentAt u)) q`,
 each from the strict drop of `q` at the same site. `sliced_stays` and `sliced_hoistStays` are the
-instances at `sliced hoistWeights.call`, where byte literals are free.
+instances at `sliced hoistWeights.call`, where byte literals are free and `passes` holds by
+`PassPaymentCharges.sliced_peak`.
 
 **Hypotheses, and the plan step that proves each:**
 
 * `passes`, `StatementCodings.PassesKeep C (cost u)`: the passes raise no own expression above the
-  maximum. It follows from the same for `peak` (`passes_of_peak`): `et3r-pass-payment-any-charge`.
-* `keep`: a hoisted value is charged no more than its source: `et3r-outputs-payment-any-charge`. That
-  the outputs of the measured knot are within `R` is left to `et3r-rank-open-discharge`.
+  maximum. It follows from the same for `peak` (`passes_of_peak`), which
+  `PassPaymentCharges.prepared_peak` proves where the names that the passes write are free
+  (`et3r-pass-payment-any-charge`).
+* `keep`: a hoisted value is charged no more than its source. At `sliced` it holds for
+  `R := OutputsPaymentCharges.Kept C` (`Kept.keep`, `et3r-outputs-payment-any-charge`). That the
+  outputs of the measured knot are within `R` is left to `et3r-rank-open-discharge`.
 * The component `c` and the drops of `q`: `et3r-rank-closed-stmt`.
 
 **The last component.** At `potential C`, `message` holds (`message_potential`), and `clause` where the
@@ -59,18 +63,6 @@ variable {u : String → Nat} {n : Nat} {C : Contract} {R : RawExpr → RawExpr 
   {S : RawStmt → Prop} {sc sc' : ElabScope}
 
 /-! ## Expressions -/
-
-/-- What `requests` lists for an expression is charged no more than it. `StatementCodings.requests_le`
-asks more: that the charge treats `**` as its wrapping form. -/
-private theorem quiet_cost (e : RawExpr) : ∀ r ∈ requests C e, cost u r ≤ cost u e := by
-  fun_induction requests C e <;> intro r hr
-  case case1 => cases List.mem_singleton.mp hr; exact Nat.le_refl _
-  case case2 f ns args =>
-    cases List.mem_singleton.mp hr
-    have := named_selection_potential (withCalls u) ((C.structFields f).map (·.1)) ns args
-    simp only [cost, exprPotential, withCalls, hoistWeights] at *; omega
-  all_goals try simp only [List.mem_append, List.not_mem_nil] at hr
-  all_goals simp only [cost, exprPotential] at *; grind
 
 /-- Conjoined clauses are charged as the costliest of them. -/
 private theorem andAll_cost (es : List RawExpr) (c : RawExpr) (h : ∀ e ∈ es, cost u e ≤ n)
@@ -200,10 +192,10 @@ structure HolderStays (C : Contract) (R : RawExpr → RawExpr → Prop) (S : Raw
 
 /-- **The payment stays at the four fields**, where the passes keep the charges. -/
 theorem fieldStays (passes : ∀ sc Γ s, PassesKeep C (cost u) sc Γ s) : FieldStays C (paymentAt u) where
-  clause _ a' _ c' _ _ _ prep e he _ r hr := within (Nat.le_trans (quiet_cost e r hr)
+  clause _ a' _ c' _ _ _ prep e he _ r hr := within (Nat.le_trans (PassPaymentCharges.requests_cost e r hr)
     (Nat.le_trans (loopHoists_cost a' c' e he) (passes _ _ _ _ prep)))
   own _ _ _ _ _ prep e he _ r hr :=
-    within (Nat.le_trans (quiet_cost e r hr) (prepared_cost (passes _ _ _) prep he))
+    within (Nat.le_trans (PassPaymentCharges.requests_cost e r hr) (prepared_cost (passes _ _ _) prep he))
   message _ _ _ := within (Nat.zero_le _)
   reason _ _ _ _ _ _ prep _ :=
     within (one_cost (prepared_cost (passes _ _ _) prep (by simp [RawStmt.exprs]))).1
@@ -450,19 +442,22 @@ end Fields
 section Sliced
 variable [FreshNames] {α : Type} [WellFoundedRelation α] {c : Call → ElabScope → α}
 
-/-- **The four fields at `sliced`**: the pair of `c` and the payment stays there. -/
-theorem sliced_stays (first : FieldStays C c)
-    (passes : ∀ sc Γ s, PassesKeep C (cost (sliced hoistWeights.call)) sc Γ s) :
-    FieldStays C (pair c (paymentAt (sliced hoistWeights.call))) :=
-  first.pair (fieldStays passes)
+/-- The hypothesis `passes` at `sliced`. -/
+private theorem sliced_passes (sc : ElabScope) (Γ : ECtx) (s : RawStmt) :
+    PassesKeep C (cost (sliced hoistWeights.call)) sc Γ s :=
+  passes_of_peak fun _ => PassPaymentCharges.sliced_peak
 
-/-- **The sites of hoisting at `sliced`**, with the condition on the charges discharged. -/
+/-- **The four fields at `sliced`**: the pair of `c` and the payment stays there. -/
+theorem sliced_stays (first : FieldStays C c) :
+    FieldStays C (pair c (paymentAt (sliced hoistWeights.call))) :=
+  first.pair (fieldStays sliced_passes)
+
+/-- **The sites of hoisting at `sliced`**, with the conditions on the charges discharged. -/
 theorem sliced_hoistStays (first : HoistStays C R S c) (first' : HolderStays C R S c)
-    (keep : ∀ e a, R e a → cost (sliced hoistWeights.call) a ≤ cost (sliced hoistWeights.call) e)
-    (passes : ∀ sc Γ s, PassesKeep C (cost (sliced hoistWeights.call)) sc Γ s) :
+    (keep : ∀ e a, R e a → cost (sliced hoistWeights.call) a ≤ cost (sliced hoistWeights.call) e) :
     HoistStays C R S (pair c (paymentAt (sliced hoistWeights.call))) ∧
       HolderStays C R S (pair c (paymentAt (sliced hoistWeights.call))) :=
-  ⟨first.pair (hoistStays (by decide) keep passes), first'.pair (holderStays keep passes)⟩
+  ⟨first.pair (hoistStays (by decide) keep sliced_passes), first'.pair (holderStays keep sliced_passes)⟩
 
 end Sliced
 
@@ -479,7 +474,7 @@ end Sliced
   axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms reason_fails
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementOwnCharges.sliced_hoistStays' depends on
-  axioms: [propext, Quot.sound] -/
+  axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms sliced_hoistStays
 
 end Solidity.ElabKnotLaws.RankClosed.StatementOwnCharges
