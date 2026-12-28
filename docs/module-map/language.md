@@ -277,6 +277,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/HoistBuiltinDecreases/EncoderStatements.lean` | [et3r-hoist-builtin-producers.md](language.d/et3r-hoist-builtin-producers.md) |  |
 | `Correctness/Elab/KnotStable/HoistBuiltinDecreases/EncoderStatements/Packed.lean` | [et3r-hoist-builtin-producers.md](language.d/et3r-hoist-builtin-producers.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/LoopPaymentCharges.lean` | [et3r-loop-payment-general-charges.md](language.d/et3r-loop-payment-general-charges.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/PassPaymentCharges.lean` | [et3r-pass-payment-any-charge.md](language.d/et3r-pass-payment-any-charge.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/BuiltinCodings.lean` | [et3r-rank-closed-builtin-codings.md](language.d/et3r-rank-closed-builtin-codings.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/CallCodings.lean` | [et3r-rank-closed-call-codings.md](language.d/et3r-rank-closed-call-codings.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/CallLexLift.lean` | [et3r-rank-closed-call-lex-lift.md](language.d/et3r-rank-closed-call-lex-lift.md) |  |
@@ -286,6 +287,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/Dispatch.lean` | [et3r-rank-closed-dispatch.md](language.d/et3r-rank-closed-dispatch.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EncoderCodings.lean` | [et3r-rank-closed-encoder-codings.md](language.d/et3r-rank-closed-encoder-codings.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EncoderCosts.lean` | [et3r-rank-closed-encoder-costs.md](language.d/et3r-rank-closed-encoder-costs.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/EncodingRoute.lean` | [et3r-rank-closed-encoding-route.md](language.d/et3r-rank-closed-encoding-route.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/FreshCallValuePayment.lean` | [et3r-rank-closed-fresh-call-value-payment.md](language.d/et3r-rank-closed-fresh-call-value-payment.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/FreshCallValue.lean` | [et3r-rank-closed-fresh-call-value.md](language.d/et3r-rank-closed-fresh-call-value.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/LexLift.lean` | [et3r-rank-closed-lex-lift.md](language.d/et3r-rank-closed-lex-lift.md) |  |
@@ -330,6 +332,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/StmtDecreases/Value.lean` | [et3r-stmt-decrease-bounds-rest.md](language.d/et3r-stmt-decrease-bounds-rest.md) |  |
 | `Correctness/Elab/KnotStable/StmtDecreases/Call.lean` | [et3r-stmt-decrease-bounds-rest.md](language.d/et3r-stmt-decrease-bounds-rest.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/StatementStructuralCharges.lean` | [et3r-stmt-structural-any-charge.md](language.d/et3r-stmt-structural-any-charge.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/TailDeclaredReachedPaymentCharges.lean` | [et3r-tail-declared-payment-any-charge.md](language.d/et3r-tail-declared-payment-any-charge.md) |  |
 | `Correctness/Elab/KnotStable/TryDecreasesV2.lean` | [et3r-try-decreases-general-order.md](language.d/et3r-try-decreases-general-order.md) |  |
 | `Examples/ElabTotal/TryDecreasesV2.lean` | [et3r-try-decreases-general-order.md](language.d/et3r-try-decreases-general-order.md) |  |
 | `Examples/FreshNamesLaw.lean` | [freshnames-law.md](language.d/freshnames-law.md) |  |

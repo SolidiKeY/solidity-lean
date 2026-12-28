@@ -8,17 +8,25 @@ is (`charges_eq`): `SlicePayment.paymentAt` at `SlicePayment.sliced`. It is mean
 component of the final rank, on the slice route as well, where `payment` does not serve given
 `SlicePayment.CopyArm` (`SlicePayment.not_slice_noRise`).
 
-* The bounds of `LoopPayment` hold for it: each is the theorem of `LoopPaymentCharges` of the same
-  name at `charges`, whose conditions `LoopPaymentCharges.charges_sliced` meets.
+* These bounds of `LoopPayment` are proved for it, as the theorems of `LoopPaymentCharges` at
+  `charges`, whose conditions `LoopPaymentCharges.charges_sliced` meets: `nested_stays` with
+  `block_stays`, `branch_stays`, `body_stays` and `checked_stays`; `unchecked_stays`; `power_stays`,
+  `generated_stays`, `requests_stays`, `own_stays`; `slice_copy_stays`; `middle_stays`,
+  `middle_drops`; `loop_drops`, `loop_field`.
+* The two comparisons at the raw `.pushOpAssign`, `LoopPayment.push_power_raises` and
+  `LoopPayment.push_other_stays`, have no form here.
 * `slice_noRise`: `LexLift.NoRise` for `SliceRequest R` and `SliceGenerated R`; `slice_middle` is the
   same behind another component.
 
-Three hypotheses are named, not proved:
+Three hypotheses are named and not discharged here:
 
-* `OutputsKeep R` and `PassesKeep C sc Γ s`: `LoopPayment.OutputsKeep` and `LoopCodings.PassesKeep`
-  at the new charges. `et3r-rank-open-discharge` and `et3r-rank-closed-stmt` discharge them.
-* `SlicePayment.RawOpens charges`, for the slice route only: `et3r-slice-open-production-total`
-  proves it and `et3r-rank-closed-builtin-routes` discharges it.
+* `OutputsKeep R`, `LoopPayment.OutputsKeep` at the new charges: `power_stays`, `generated_stays`,
+  `requests_stays`, `own_stays` and the slice route use it. It depends on the final `R`, which
+  `et3r-rank-open-discharge` chooses.
+* `PassesKeep C sc Γ s`, `LoopCodings.PassesKeep` at the new charges: `loop_drops` and `loop_field`
+  use it. `PassPaymentCharges.sliced_keep` proves it at every statement.
+* `SlicePayment.RawOpens charges`, for the slice route only. It ranges over every raw view, also
+  where a `#slice` has not three arguments, and is not known to hold there.
 
 No final potential is defined, and `Solidity.Goals.elabKernelTotal` stays open.
 -/
