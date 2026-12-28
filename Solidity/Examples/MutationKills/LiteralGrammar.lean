@@ -87,6 +87,15 @@ theorem split_point (d : Nat) :
     split (.yul d) (ascii "1.5") = .ok (ascii "1", ascii ".5") ∧
       split .sol (ascii "1.5") = .ok (ascii "1.5", []) := ⟨rfl, rfl⟩
 
+/-- These spellings keep the dot-underscore member suffix outside the number. -/
+theorem split_numeric_member_neighbors :
+    split .sol (ascii "5 ._f()") = .ok (ascii "5", ascii " ._f()") ∧
+    split .sol (ascii "0x5._f()") = .ok (ascii "0x5", ascii "._f()") ∧
+    split .sol (ascii "1e3._f()") = .ok (ascii "1e3", ascii "._f()") ∧
+    split .sol (ascii "1e0._f()") = .ok (ascii "1e0", ascii "._f()") ∧
+    split .sol (ascii "1.0._f()") = .ok (ascii "1.0", ascii "._f()") :=
+  ⟨rfl, rfl, rfl, rfl, rfl⟩
+
 /-! ## The address checksum -/
 
 /-- The hash nibble that decides the case of digit `i`. -/
@@ -226,8 +235,8 @@ theorem fixture_row_control_expected :
 open Lean Elab Command in
 run_elab do
   for target in [``isHexDigit_iff, ``isAlpha_iff, ``hexVal_eq, ``lowerHex_eq, ``hexDigits_separator,
-      ``canonNat_nil, ``noGlue_yul, ``split_point, ``eip55_iff, ``eip55_case_flips,
-      ``absorb_length, ``keccak256_length, ``bidi_restart, ``utf8Shape_iff,
+      ``canonNat_nil, ``noGlue_yul, ``split_point, ``split_numeric_member_neighbors,
+      ``eip55_iff, ``eip55_case_flips, ``absorb_length, ``keccak256_length, ``bidi_restart, ``utf8Shape_iff,
       ``utf8Value_other, ``bodyMode_none, ``wordNonliteral_num, ``denominationBytes_table,
       ``fixture_row_control_expected] do
     let dependencies ← collectAxioms target
