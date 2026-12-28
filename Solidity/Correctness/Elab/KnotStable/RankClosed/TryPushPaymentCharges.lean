@@ -1,4 +1,4 @@
-import Solidity.Correctness.Elab.KnotStable.RankClosed.SlicePayment
+import Solidity.Correctness.Elab.KnotStable.RankClosed.LoopPaymentCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TryPushFamilies
 
 /-!
@@ -25,23 +25,20 @@ condition. `sliced hoistWeights.call`, which charges `#slice` as `#sliceCopy`, m
 
 Assumed, not proved:
 
-* `OutputsKeep u R`: hoisted values are charged no more than their sources. The step
-  `et3r-outputs-payment-any-charge` supplies it.
+* `LoopPaymentCharges.OutputsKeep u R`: hoisted values are charged no more than their sources.
+  The step `et3r-outputs-payment-any-charge` supplies it.
 * `PreparedKeep u C sc s`: the pure passes before hoisting do not raise the largest charge of an
   expression in `s`. This can restrict `u` further, since the passes write calls themselves. The
   step `et3r-pass-payment-any-charge` supplies it.
-* `LoopBounds u`: `nested_stays`, `own_stays` and `middle_stays` of `LoopPayment` at `u`.
-  The step `et3r-loop-payment-general-charges` proves them, and `et3r-rank-closed-stmt` discharges
-  the hypothesis. At the landed charges they hold (`loopBounds_landed`).
 
 `Solidity.Goals.elabKernelTotal` stays open.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.TryPushPaymentCharges
 open Semantics ElabV2 ElabV3 ElabAgree RankPotential StatementLexLift
-open LoopCodings (peak peak_le most)
+open LoopCodings (peak peak_le)
 open LoopPayment (hoistWeights)
+open LoopPaymentCharges (OutputsKeep nested_stays requests_stays own_stays middle_stays)
 open SlicePayment (cost paymentAt sliced withCalls)
-open ElabLoopMeasure (stmtCount)
 open ElabAgree.StmtDecreases (Prepared)
 open ElabAgree.TryDecreases (SimpleRaw DecodeCheck)
 open ElabAgree.ReceiverPushDecreases (pushOn getterCall hoistedFirst Received)
@@ -50,39 +47,12 @@ open TryPushFamilies (TryConditions PushConditions PushRequest)
 
 /-! ## What is assumed -/
 
-/-- A hoisted value is charged no more than its source. This is assumed here, not proved. -/
-def OutputsKeep (u : String → Nat) (R : RawExpr → RawExpr → Prop) : Prop :=
-  ∀ e a, R e a → cost u a ≤ cost u e
-
 /-- The pure passes before hoisting do not raise the largest charge of an expression in `s`.
-This is assumed here, not proved. -/
+This is assumed here, not proved. `LoopPaymentCharges.PassesKeep` is the same for the passes before
+loop lowering, without the last one, and at one given `Γ`. -/
 def PreparedKeep [FreshNames] (u : String → Nat) (C : Contract) (sc : ElabScope) (s : RawStmt) :
     Prop :=
   ∀ Γ s', Prepared C sc Γ s s' → peak (cost u) s' ≤ peak (cost u) s
-
-/-- **Three bounds of `LoopPayment` at the charges `u`**, under the names they have there. They are
-assumed here, not proved, except at the landed charges (`loopBounds_landed`). -/
-structure LoopBounds (u : String → Nat) : Prop where
-  /-- From a statement to one in its blocks. -/
-  nested_stays : ∀ {sc sc' : ElabScope} {s t : RawStmt} {b : List RawStmt}, b ∈ s.blocks → t ∈ b →
-    Stays (paymentAt u) (.stmt t) sc' (paymentAt u (.stmt s) sc)
-  /-- From a statement to what hoisting one of its prepared expressions requests, where byte
-  literals are free. -/
-  own_stays : ∀ {C : Contract} {R : RawExpr → RawExpr → Prop} {sc sc' : ElabScope},
-    u bytesLitName = 0 → OutputsKeep u R → ∀ {s s' : RawStmt},
-      peak (cost u) s' ≤ peak (cost u) s → ∀ {e : RawExpr}, e ∈ s'.exprs →
-        ∀ {i : Call}, Requests C R e i → Stays (paymentAt u) i sc' (paymentAt u (.stmt s) sc)
-  /-- Behind a component that stays. -/
-  middle_stays : ∀ {α : Type} [WellFoundedRelation α] {c : Call → ElabScope → α} {i : Call}
-    {sc : ElabScope} {m : α} {n : Nat}, Stays c i sc m → Stays (paymentAt u) i sc n →
-      Stays (pair c (paymentAt u)) i sc (m, n)
-
-/-- The three bounds hold at the landed charges, where they are those of `LoopPayment`. -/
-theorem loopBounds_landed : LoopBounds hoistWeights.call where
-  nested_stays := by rw [SlicePayment.paymentAt_landed]; exact LoopPayment.nested_stays
-  own_stays _ keep _ _ passes _ he _ h := by
-    rw [SlicePayment.paymentAt_landed]; exact LoopPayment.own_stays keep passes he h
-  middle_stays := by rw [SlicePayment.paymentAt_landed]; exact LoopPayment.middle_stays
 
 /-! ## The requests -/
 section Requests
@@ -190,37 +160,32 @@ theorem check_free {rets : List (RawTy × String)} {t : RawStmt} (h : DecodeChec
   | member => rfl
 
 /-- **`paymentAt u` does not rise at any request of a `try`**, where byte literals are free. -/
-theorem try_stays [FreshNames] (literal : u bytesLitName = 0) (loop : LoopBounds u)
-    (keep : OutputsKeep u R) {e g args rets ok err code pnc other}
+theorem try_stays [FreshNames] (literal : u bytesLitName = 0) (keep : OutputsKeep u R)
+    {e g args rets ok err code pnc other}
     (passes : PreparedKeep u C sc (.tryCall e g args rets ok err code pnc other)) :
     ∀ i sc', TryRequest C R e g args rets ok err code pnc other sc i sc' →
       Stays (paymentAt u) i sc'
         (paymentAt u (.stmt (.tryCall e g args rets ok err code pnc other)) sc) := by
   intro i sc' q
   cases q with
-  | operand prep ha hi => exact loop.own_stays literal keep (passes _ _ prep) ha hi
+  | operand prep ha hi => exact own_stays literal keep (passes _ _ prep) ha hi
   | attempt targets _ _ _ simple =>
     exact stays_nat_iff.mpr (attempt_free simple g targets ▸ Nat.zero_le _)
   | check ht => exact stays_nat_iff.mpr (check_free ht ▸ Nat.zero_le _)
   | own ht =>
-    rcases ht with ht | ⟨_, ht⟩ <;> exact loop.nested_stays (by simp [RawStmt.blocks]) ht
+    rcases ht with ht | ⟨_, ht⟩ <;> exact nested_stays (by simp [RawStmt.blocks]) ht
   | clause ht =>
-    rcases ht with ht | ht | ht <;> exact loop.nested_stays (by simp [RawStmt.blocks]) ht
+    rcases ht with ht | ht | ht <;> exact nested_stays (by simp [RawStmt.blocks]) ht
   | binder => exact stays_nat_iff.mpr (Nat.zero_le _)
 
 /-! ## The receiver push -/
 section Push
 variable {f : String} {r b : RawExpr}
 
-/-- No request of an expression is charged more than it: `own_stays` at `return e;`. -/
-private theorem request_le (literal : u bytesLitName = 0) (loop : LoopBounds u)
-    (keep : OutputsKeep u R) {e : RawExpr} {i : Call} (h : Requests C R e i) :
-    paymentAt u i sc ≤ cost u e := by
-  have := stays_nat_iff.mp (loop.own_stays (sc := sc) (sc' := sc) literal keep
-    (s := .ret (some e)) (Nat.le_refl _) (List.mem_singleton.mpr rfl) h)
-  have own : paymentAt u (.stmt (.ret (some e))) sc = cost u e := by
-    simp [paymentAt, SlicePayment.stmtCost, peak, most, RawStmt.exprs, stmtCount]
-  exact own ▸ this
+/-- No request of an expression is charged more than it. -/
+private theorem request_le (literal : u bytesLitName = 0) (keep : OutputsKeep u R) {e : RawExpr}
+    {i : Call} (h : Requests C R e i) : paymentAt u i sc ≤ cost u e :=
+  stays_nat_iff.mp (requests_stays (sc := sc) literal keep h)
 
 /-- What is hoisted before the final arm is part of the prepared push. -/
 private theorem first_le {e : RawExpr} (he : e ∈ hoistedFirst b r) :
@@ -248,7 +213,7 @@ theorem getter_le (keep : OutputsKeep u R) {as : List RawExpr} {b' : RawExpr}
 
 /-- **`paymentAt u` does not rise at any request of a receiver push**, where byte literals are
 free. -/
-theorem push_stays [FreshNames] (literal : u bytesLitName = 0) (loop : LoopBounds u)
+theorem push_stays [FreshNames] (literal : u bytesLitName = 0)
     (keep : OutputsKeep u R) {args : List RawExpr} {a : RawExpr}
     (passes : PreparedKeep u C sc (pushOn (.call f args) a)) :
     ∀ i, PushAsked C R f args a sc i →
@@ -266,11 +231,11 @@ theorem push_stays [FreshNames] (literal : u bytesLitName = 0) (loop : LoopBound
       Nat.le_trans (own b (.tail _ (.head _))) (Nat.le_add_right _ _)
     cases q with
     | first he hi =>
-      exact Nat.le_trans (request_le literal loop keep hi)
+      exact Nat.le_trans (request_le literal keep hi)
         (Nat.le_trans (first_le he) (Nat.max_le.mpr ⟨hr, hb⟩))
     | getter h => exact Nat.le_trans (getter_le keep h) hr
     | pushed h hi =>
-      refine Nat.le_trans (request_le literal loop keep hi) (Nat.le_trans ?_ hb)
+      refine Nat.le_trans (request_le literal keep hi) (Nat.le_trans ?_ hb)
       cases h with
       | getter => exact Nat.le_refl _
       | value _ _ low => exact keep _ _ low
@@ -286,8 +251,8 @@ theorem sliced_literal : sliced hoistWeights.call bytesLitName = 0 := by decide
 
 /-- **`try` at the charges that also charge `#slice`**: behind a component `c` that stays at every
 request of the `try`, the pair of `c` and the payment stays. -/
-theorem sliced_try (loop : LoopBounds (sliced hoistWeights.call))
-    (keep : OutputsKeep (sliced hoistWeights.call) R) {e g args rets ok err code pnc other}
+theorem sliced_try (keep : OutputsKeep (sliced hoistWeights.call) R)
+    {e g args rets ok err code pnc other}
     (passes : PreparedKeep (sliced hoistWeights.call) C sc
       (.tryCall e g args rets ok err code pnc other)) :
     let s := RawStmt.tryCall e g args rets ok err code pnc other
@@ -297,36 +262,32 @@ theorem sliced_try (loop : LoopBounds (sliced hoistWeights.call))
       Stays (pair c (paymentAt (sliced hoistWeights.call))) i sc'
         (pair c (paymentAt (sliced hoistWeights.call)) (.stmt s) sc) :=
   fun first i sc' q =>
-    loop.middle_stays (first i sc' q) (try_stays sliced_literal loop keep passes i sc' q)
+    middle_stays (first i sc' q) (try_stays sliced_literal keep passes i sc' q)
 
 /-- **The receiver push at the same charges**, likewise. -/
-theorem sliced_push (loop : LoopBounds (sliced hoistWeights.call))
-    (keep : OutputsKeep (sliced hoistWeights.call) R) {f : String} {args : List RawExpr}
-    {a : RawExpr}
+theorem sliced_push (keep : OutputsKeep (sliced hoistWeights.call) R)
+    {f : String} {args : List RawExpr} {a : RawExpr}
     (passes : PreparedKeep (sliced hoistWeights.call) C sc (pushOn (.call f args) a)) :
     let s := pushOn (.call f args) a
     (∀ i, PushAsked C R f args a sc i → Stays c i sc (c (.stmt s) sc)) →
     ∀ i, PushAsked C R f args a sc i →
       Stays (pair c (paymentAt (sliced hoistWeights.call))) i sc
         (pair c (paymentAt (sliced hoistWeights.call)) (.stmt s) sc) :=
-  fun first i q => loop.middle_stays (first i q) (push_stays sliced_literal loop keep passes i q)
+  fun first i q => middle_stays (first i q) (push_stays sliced_literal keep passes i q)
 end Sliced
 
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.TryPushPaymentCharges.try_stays' depends on
-  axioms: [propext, Quot.sound] -/
+  axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms try_stays
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.TryPushPaymentCharges.push_stays' depends on
   axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms push_stays
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.TryPushPaymentCharges.sliced_try' depends on
-  axioms: [propext, Quot.sound] -/
+  axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms sliced_try
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.TryPushPaymentCharges.sliced_push' depends on
   axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms sliced_push
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.TryPushPaymentCharges.loopBounds_landed' depends on
-  axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms loopBounds_landed
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.TryPushPaymentCharges.tryConditions_iff_stays'
   depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms tryConditions_iff_stays
