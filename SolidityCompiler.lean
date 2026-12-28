@@ -311,7 +311,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailClauses
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TryPushFamilies
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Codec
-import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Rank
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Member
 import Solidity.Correctness.Elab.KnotV2Assembled
 import Solidity.Correctness.Elab.ModifiedCallbackAssemblyV2
 import Solidity.Correctness.Elab.ModifiedCallbackClosureV2
