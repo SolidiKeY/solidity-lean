@@ -35,8 +35,9 @@ charge of `se` where the callee costs no more than they do; a candidate on captu
 its charge exceeds the arguments of the parent. Without a result the head is that of a call statement,
 which is free there.
 
-No bound asks how fresh names are spelled. et3r-rank-closed-builtin-routes, et3r-rank-closed-stmt and
-et3r-rank-open-discharge use these components in place of the unreserved ones.
+No bound asks how fresh names are spelled. Where a head must cover what is written, `Pays` is a
+premise: no charge that meets it is given here. et3r-rank-closed-builtin-routes, et3r-rank-closed-stmt
+and et3r-rank-open-discharge are to use these components in place of the unreserved ones.
 **`Solidity.Goals.elabKernelTotal` is not proved here** and stays open.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.DispatchReserve
