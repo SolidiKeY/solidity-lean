@@ -48,3 +48,9 @@ jobs:
           # Benchmark scoreboard ratchet: unknown verdicts of the corpus census may only fall.
           python3 -B scripts/benchmark-scoreboard/scoreboard.py check --base "$base" $mode
           python3 -B scripts/benchmark-scoreboard/scoreboard.py
+concurrency:
+  # Runs of one branch under cloud/ share a group, and a run entering it cancels the one before.
+  # GitHub ignores case here and orders by run, not by push. Any other ref gets a group per run.
+  # A cancelled lane check is not lost: every merge is checked again on master.
+  group: ${{ github.workflow }}-${{ startsWith(github.ref, 'refs/heads/cloud/') && github.ref || github.run_id }}
+  cancel-in-progress: true
