@@ -192,12 +192,26 @@ theorem landed_bounds (keep : OutputsKeep R) :
     Bounds C R sc f args (fun i => payment i sc ≤ payment (.hoist (.call f args)) sc) :=
   paymentAt_landed ▸ bounds requestsStay_landed (by decide) keep
 
-#print axioms declaredResult
-#print axioms bounds
-#print axioms result_reached
-#print axioms sliced_declaredResult
-#print axioms sliced_bounds
-#print axioms landed_declaredResult
-#print axioms landed_bounds
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.TailDeclaredReachedPaymentCharges.declaredResult' depends on
+  axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms declaredResult
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.TailDeclaredReachedPaymentCharges.bounds' depends on
+  axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms bounds
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.TailDeclaredReachedPaymentCharges.result_reached' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms result_reached
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.TailDeclaredReachedPaymentCharges.sliced_declaredResult' depends on
+  axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms sliced_declaredResult
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.TailDeclaredReachedPaymentCharges.sliced_bounds' depends on
+  axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms sliced_bounds
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.TailDeclaredReachedPaymentCharges.landed_declaredResult' depends on
+  axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms landed_declaredResult
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.TailDeclaredReachedPaymentCharges.landed_bounds' depends on
+  axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms landed_bounds
 
 end Solidity.ElabKnotLaws.RankClosed.TailDeclaredReachedPaymentCharges
