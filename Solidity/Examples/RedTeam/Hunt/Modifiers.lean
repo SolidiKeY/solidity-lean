@@ -21,6 +21,7 @@ contract's state variables or the function's parameters. `calleeBody`
 (`Solidity/Syntax/Elab/Arms.lean:826`) then renames it in the body and in the arguments of the
 modifiers, so there a state variable or a parameter of that name means the return variable. A
 modifier is not needed: by hand, `return _ret;` of a function without one also goes wrong.
+`Hunt/SurfaceSyntax.lean` and `Hunt/FrontendImport.lean` also describe the capture.
 
 **Outside source.** `go()` of `StateArg`, `LostWrite` and `ParamRet` returns 97, 5 and 45 in both
 pipelines of solc; the model returns 7, 0 and 1. The same program with the variable called `s`

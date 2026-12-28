@@ -109,6 +109,7 @@ import Solidity.Frontend.Admission.ProgramRoots
 import Solidity.Frontend.C3Exactness.Controls
 import Solidity.Frontend.C3Exactness.GraphControls
 import Solidity.Frontend.Checked.Certificate
+import Solidity.Frontend.Checked.LexExamples
 import Solidity.Frontend.Checked.TypeExampleCore
 import Solidity.Frontend.ConstantDepth.Correspondence
 import Solidity.Frontend.ExecutableAst.Shared.ObligationCapture
@@ -298,8 +299,10 @@ import Solidity.Tools.CallFunctionShare
 import Solidity.Tools.DifferentialObservationV2.ReadCorrespondence
 import Solidity.Tools.DifferentialObservationV2.StateWire
 import Solidity.Tools.ExecutableGoalBinding
+import Solidity.Tools.FastMode.Engine
+import Solidity.Tools.FastMode.Meta
 import Solidity.Tools.GoalPins.ObservedCorrect
-import Solidity.Tools.Inspect
+import Solidity.Tools.GoalPins.Split
 import Solidity.Tools.LeafArithmetic
 import Solidity.Tools.ProgramTrace
 import Solidity.Tools.QueryArithmetic
