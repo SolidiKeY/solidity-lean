@@ -16,11 +16,14 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.SlicePayment
 * `NestedLow`: `c` drops, or neither `c` nor `m` rises. It is `Stays` of `pair c m`
   (`stays_pair_iff`), asked call by call, so `m` may rise at each call where `c` drops.
   `nested_of_leading` has it from `LeadingBounds` of `c` and of `m`; `nested_of_drops` from a drop of
-  `c` alone at `memoryChain`, `candidate` and `receiver`, which write a call of a declared function or
-  of `address`, and from both bounds at the other five shapes.
-* `candidate_charged_fails`: `LeadingBounds` is false of `SlicePayment.paymentAt u` where `u` charges
-  a declared function, at the clause `candidate`, whose production arm is the internal dispatch of
-  `fnDispatchWith`. `candidate_needs_drop`: there `c` has to drop.
+  `c` alone at `memoryChain`, `candidate` and `receiver`, which can write an expression `g(…)` with `g`
+  a declared function or `address`, and from both bounds at the other five shapes.
+* Three clauses of `LeadingBounds` fail for `SlicePayment.paymentAt u`, each at a parent without
+  arguments: `memoryChain_charged_fails` if `u` charges a declared function and `C` has one (the arm
+  `fnMemoryDispatchWith`), `candidate_charged_fails` if it charges a declared function, with a result
+  and below the top (the internal arm of `fnDispatchWith`), and `receiver_charged_fails` if it charges
+  `address`, below the top (its external arm). `candidate_needs_drop`: in the second case the bounds on
+  the shapes need `c` to drop. That a run reaches these statements is not claimed.
 * `outsideAgree_of_low`, `outsideAgree_of_leading`: `OutsideAgree` at `pair (pair c m) (potential C)`,
   for every `FreshNames`, from the bounds and the hypothesis `UndeclaredCallValue`, which is the same
   agreement at the callee `#callValue`.
@@ -105,7 +108,8 @@ private theorem rises_le {d : Call → ElabScope → α} {m : α} {i : Call} {sc
 variable [DecidableRel (WellFoundedRelation.rel (α := α × Nat))] [FreshNames]
 
 /-- **The cut agreement of an ordinary Outside call at `pair d (potential C)`**, at any knot, for `d`
-in any well-founded order that stays on the shapes. The `#callValue` parent is excluded. -/
+in any well-founded order that stays on the shapes. The `#callValue` parent is excluded. The order of
+`α × Nat` is assumed decidable; a decidable order and decidable equality on `α` give that. -/
 theorem call_cut_agree {d : Call → ElabScope → α} (k : DecodeKnot C) (h : Outside sc f false)
     (hf : f ≠ callValueName)
     (keep : Shapes C sc f args res fun i => Stays d i sc (d (.callRet f args res w t false rn sf) sc)) :
@@ -155,8 +159,9 @@ theorem nested_of_leading {a b : Nat} (hc : LeadingBounds C c sc f args res a)
     (hm : LeadingBounds C m sc f args res b) : Shapes C sc f args res (NestedLow c m sc a b) :=
   (leadingBounds_iff.mp hc).map₂ (leadingBounds_iff.mp hm) fun _ h k => .inr ⟨h, k⟩
 
-/-- The bounds on the shapes where only `c` is known at the three that write a call of a declared
-function or of `address`: `c` drops there and `m` is free. At the other five neither rises. -/
+/-- The bounds on the shapes where only `c` is known at the three that can write an expression
+`g(…)` with `g` a declared function or `address`: `c` drops there and `m` is free. At the other five
+neither rises. -/
 theorem nested_of_drops {a b : Nat}
     (capture : ∀ s, Capture (Operand args) s → c (.stmt s) sc ≤ a ∧ m (.stmt s) sc ≤ b)
     (destination : ∀ T y, c (.stmt (.declMemory T y none)) sc ≤ a ∧
@@ -199,7 +204,31 @@ theorem nested_cut_agree (k : DecodeKnot C) (h : Outside sc f false) (hf : f ≠
         (.callRet f args res w t false rn sf)) :=
   call_cut_agree k h hf (keep.map fun _ => stays_pair_iff.mpr)
 
-/-! ## Where a declared name is charged -/
+/-! ## Where a declared name or `address` is charged -/
+
+/-- **The clause `memoryChain` fails for `paymentAt u`** at a parent without arguments, if `u` charges
+a function in scope: the chain of one test calls it. -/
+theorem memoryChain_charged_fails {u : String → Nat} {g : String} (some : 1 ≤ C.funs.length)
+    (declared : sc.funs.any (·.1 == g) = true) (charged : 0 < u g) :
+    ¬ LeadingBounds C (paymentAt u) sc f [] res
+      (paymentAt u (.callRet f [] res w t false rn sf) sc) := fun b => by
+  have := b.memoryChain (.name "t") "d" [] [(g, 1)] (.inr ⟨_, rfl⟩) nofun (Nat.le_refl _)
+    ⟨some, fun _ h => List.mem_singleton.mp h ▸ declared⟩
+  simp only [CallArm.memoryChain, List.foldr, paymentAt, SlicePayment.stmtCost, LoopCodings.peak,
+    LoopCodings.peaks, RawStmt.exprs, LoopCodings.most, SlicePayment.cost, ElabV3.exprPotential,
+    ElabV3.exprPotentials, SlicePayment.withCalls] at this
+  omega
+
+/-- **The clause `receiver` fails for `paymentAt u`** at a parent without arguments, below the top, if
+`u` charges `address`. -/
+theorem receiver_charged_fails {u : String → Nat} (top : sc.top = false) (charged : 0 < u "address") :
+    ¬ LeadingBounds C (paymentAt u) sc f [] res
+      (paymentAt u (.callRet f [] res w t false rn sf) sc) := fun b => by
+  have := b.receiver top (.named "address") "y" "a"
+  simp only [paymentAt, SlicePayment.stmtCost, LoopCodings.peak, RawStmt.exprs, Option.toList,
+    LoopCodings.most, SlicePayment.cost, ElabV3.exprPotential, ElabV3.exprPotentials,
+    SlicePayment.withCalls] at this
+  omega
 
 /-- A candidate with a result costs at least the charge of its name. -/
 private theorem candidate_charge (u : String → Nat) (r : Var × PrimTy) (g : String) :
@@ -277,6 +306,10 @@ example {α : Type} [WellFoundedRelation α] [DecidableEq α]
 #guard_msgs (whitespace := lax) in #print axioms nested_cut_agree
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.NestedOrdinaryOutside.candidate_charged_fails' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms candidate_charged_fails
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.NestedOrdinaryOutside.memoryChain_charged_fails' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms memoryChain_charged_fails
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.NestedOrdinaryOutside.receiver_charged_fails' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms receiver_charged_fails
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.NestedOrdinaryOutside.outsideAgree_of_low' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms outsideAgree_of_low
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.NestedOrdinaryOutside.outsideAgree_of_leading' depends on axioms: [propext, Classical.choice, Quot.sound] -/
