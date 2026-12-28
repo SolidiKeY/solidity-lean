@@ -35,6 +35,7 @@ Elab.KnotStable.HoistBuiltinDecreases.EncoderStatements	36414	c06a57018b78f631
 Elab.KnotStable.HoistBuiltinDecreases.EncoderStatements.Generators	1838	c06a57018b78f631
 Elab.KnotStable.HoistBuiltinDecreases.EncoderStatements.Packed	11049	c06a57018b78f631
 Elab.KnotStable.HoistBuiltinDecreases.EncodingNesting	5519	c06a57018b78f631
+Elab.KnotStable.HoistBuiltinDecreases.Encodings	20281	c06a57018b78f631
 Elab.KnotStable.HoistBuiltinDecreases.Reached	15620	c06a57018b78f631
 Elab.KnotStable.HoistBuiltinDecreases.ReachedV2	1762	c06a57018b78f631
 Elab.KnotStable.HoistBuiltinDecreases.Slices	4371	c06a57018b78f631
@@ -84,6 +85,7 @@ Elab.KnotStable.RankClosed.LoopPayment	189653	c06a57018b78f631
 Elab.KnotStable.RankClosed.LoopPreparationPeak	178504	c06a57018b78f631
 Elab.KnotStable.RankClosed.Loops	60668	c06a57018b78f631
 Elab.KnotStable.RankClosed.OutputCodings	939961	c06a57018b78f631
+Elab.KnotStable.RankClosed.OutsideOrdinary	29646	c06a57018b78f631
 Elab.KnotStable.RankClosed.ReceiverPush	284542	c06a57018b78f631
 Elab.KnotStable.RankClosed.SliceDecodeCosts	95665	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementCases	27481	c06a57018b78f631
@@ -203,6 +205,7 @@ Lowering.Loops.ForBreak	5925
 Lowering.Loops.Horizon	110866
 Lowering.Loops.Identity	73457	c06a57018b78f631
 Lowering.Loops.JumpFree	34278	c06a57018b78f631
+Lowering.Loops.OutputShape	215687	c06a57018b78f631
 Lowering.Loops.Refusals	84960	c06a57018b78f631
 Lowering.Loops.ReturnFamily	3898
 Lowering.Loops.ReturnThen	109576
