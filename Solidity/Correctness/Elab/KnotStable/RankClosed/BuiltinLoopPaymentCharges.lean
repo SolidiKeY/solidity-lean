@@ -1,5 +1,5 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.BuiltinCodings
-import Solidity.Correctness.Elab.KnotStable.RankClosed.SlicePayment
+import Solidity.Correctness.Elab.KnotStable.RankClosed.LoopPaymentCharges
 
 /-!
 # Loop payment at member and early hoists, at any charges of calls
@@ -78,21 +78,13 @@ theorem generated_cost (literal : u bytesLitName = 0) (recover : u "abi.encode" 
     (h : Generated R e s) : stmtCost u s ≤ cost u e := by
   cases h with
   | power hx hy body hs =>
-    have hx := atom_cost literal hx
-    have hy := atom_cost literal hy
-    have panic : cost u (.bytesLit ((encodePanic 0x11).map UInt8.toNat)) = 0 :=
-      Nat.le_zero.mp (Nat.le_trans (bytesLit_potential_le _ _) (Nat.le_of_eq literal))
-    clear keep
+    have free {a x : RawExpr} (h : CaptureAtom x) : cost u x ≤ cost u a :=
+      Nat.le_trans (Nat.le_of_eq (atom_cost literal h)) (Nat.zero_le _)
     cases body
-    generalize RawExpr.bytesLit ((encodePanic 0x11).map UInt8.toNat) = lit at hs panic
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hs
-    simp only [cost, withCalls, hoistWeights] at hx hy panic
-    -- Every expression of the body is free, so only its loop is left to pay for.
-    rcases hs with rfl | rfl <;>
-      simp only [stmtCost, peak, peaks, most, RawStmt.exprs, RawLoopSpec.exprs, Option.toList,
-        stmtCount, listCount, cost, exprPotential, withCalls, hoistWeights, List.nil_append,
-        List.flatMap_nil, hx, hy, panic, Nat.max_self, Nat.add_zero, Nat.zero_add,
-        Nat.zero_le, Nat.le_add_right]
+    exact StatementLexLift.stays_nat_iff.mp (LoopPaymentCharges.power_stays
+      (sc := {funs := []}) (sc' := {funs := []}) (R := fun a x => cost u x ≤ cost u a)
+      literal (fun _ _ h => h) _ _ _
+      (.inr (free hx)) (.inr (free hy)) s hs)
   | shortLeft b x short h => have := keep _ _ h; clear keep; charge
   | shortRight a b x short => clear keep; split <;> charge
   | conditional h body hs =>
