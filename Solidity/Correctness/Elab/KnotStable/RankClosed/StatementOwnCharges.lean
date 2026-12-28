@@ -9,16 +9,16 @@ import Solidity.Correctness.Elab.KnotStable.StmtDecreases.AnyHoist
 (`StatementLexLift.Stays`) from a statement to what the statement's own expressions request, nor to
 the statements that its reason or data arm writes:
 
-* `clause_stays`, `own_stays`, `message_stays`, `reason_stays`: at the sites of the fields
-  `clause`, `own`, `message` and `reason` of `StmtDecreases.StmtBoundsV2`, for every `u`.
-* `data_stays`, `held_stays`, `read_stays`: at the holder of a hoisted value and at the revert that
-  reads it, the fields `data`, `held` and `read` of `StmtDecreases.HoistBounds`, for every `u`.
-* `hoisted_stays`, `loopHoisted_stays`: at every `HoistCallTailDecreases.Requests` of an own
-  expression, as in `HoistBounds.own`, and of a loop's condition or clause, as in
-  `StmtDecreases.anyLoop`, without `quiet`. The one condition on `u` is `u bytesLitName = 0`.
+* `fieldStays`: at the sites of the fields `clause`, `own`, `message` and `reason` of
+  `StmtDecreases.StmtBoundsV2`, for every `u`.
+* `hoistStays`: at every `HoistCallTailDecreases.Requests` of an own expression, as in
+  `HoistBounds.own`, and of a loop's condition or clause, as in `StmtDecreases.anyLoop`, both without
+  `quiet`. The one condition on `u` is `u bytesLitName = 0`, for the byte literal in a power's block.
+* `holderStays`: at the holder of a hoisted value and at the revert that reads it, as in the fields
+  `data`, `held` and `read` of `HoistBounds`, for every `u`.
 
-`FieldStays` and `HoistStays` collect these sites for any component of a rank. `FieldStays.pair` and
-`HoistStays.pair` put a component `c` that stays there before the payment; `fieldStays_codings` shows
+`FieldStays`, `HoistStays` and `HolderStays` state these sites for any component of a rank. The `pair`
+of each puts a component `c` that stays there before the payment; `fieldStays_codings` shows
 that the landed count of encoder and decoder calls is such a `c` for the four fields. `clause`,
 `own`, `message` and `reason` are then the four fields in the order of `pair (pair c (paymentAt u)) q`,
 each from the strict drop of `q` at the same site. `sliced_stays` and `sliced_hoistStays` are the
@@ -35,7 +35,7 @@ instances at `sliced hoistWeights.call`, where the condition on `u` holds.
   general `own_stays` of that step is not needed.
 * The component `c` and the drops of `q`: `et3r-rank-closed-stmt`.
 
-**The last component.** At `potential C`, `message` holds (`potential_message`), and `clause` where the
+**The last component.** At `potential C`, `message` holds (`message_potential`), and `clause` where the
 passes raise no request above the loop's own expressions (`potential_clause`). The drop for `own` stays
 a hypothesis at one statement: `RankPotential.own_conflict` refutes it for all statements together with
 `MemberBounds`. The drop for `reason` is exactly `hoistCost C m' < max (hoistCost C c) (hoistCost C m)`
@@ -149,85 +149,13 @@ private theorem prepared_cost {s s' : RawStmt} (passes : PassesKeep C (cost u) s
     (prep : Prepared C sc Γ s s') {e : RawExpr} (he : e ∈ s'.exprs) : cost u e ≤ peak (cost u) s :=
   most_le.mp (passes s' prep) e he
 
-/-- **The sites of `StmtBoundsV2.clause`.** -/
-theorem clause_stays (a a' : RawLoopSpec) (c c' : RawExpr) (ss : List RawStmt) (Γ : ECtx)
-    (sc : ElabScope) (passes : PassesKeep C (cost u) sc Γ (.loop a c ss)) :
-    Prepared C sc Γ (.loop a c ss) (.loop a' c' ss) →
-      ∀ e ∈ loopHoists a' c', quiet e = true → ∀ r ∈ requests C e,
-        Stays (paymentAt u) (.hoist r) sc (paymentAt u (.stmt (.loop a c ss)) sc) :=
-  fun prep e he _ r hr => within (Nat.le_trans (quiet_cost e r hr)
-    (Nat.le_trans (loopHoists_cost a' c' e he) (passes _ prep)))
-
-/-- **The sites of `StmtBoundsV2.own`.** -/
-theorem own_stays (s s' : RawStmt) (Γ : ECtx) (sc : ElabScope)
-    (passes : PassesKeep C (cost u) sc Γ s) : ownHoisted s = true → Prepared C sc Γ s s' →
-      ∀ e ∈ s'.exprs, quiet e = true → ∀ r ∈ requests C e,
-        Stays (paymentAt u) (.hoist r) sc (paymentAt u (.stmt s) sc) :=
-  fun _ prep e he _ r hr => within (Nat.le_trans (quiet_cost e r hr) (prepared_cost passes prep he))
-
-/-- **Every request of an own expression**, as in `HoistBounds.own`, for any statement. -/
-theorem hoisted_stays (requests : RequestsStay u C R) (literal : u bytesLitName = 0)
-    (keep : ∀ e a, R e a → cost u a ≤ cost u e) (s s' : RawStmt) (Γ : ECtx) (sc : ElabScope)
-    (passes : PassesKeep C (cost u) sc Γ s) : Prepared C sc Γ s s' → ∀ e ∈ s'.exprs,
-      ∀ i, Requests C R e i → Stays (paymentAt u) i sc (paymentAt u (.stmt s) sc) :=
-  fun prep e he i hi => within (Nat.le_trans
-    (stays_nat_iff.mp (requests literal keep e i hi sc sc)) (prepared_cost passes prep he))
-
-/-- **Every request of a loop's condition or clause**, as in `StmtDecreases.anyLoop`. -/
-theorem loopHoisted_stays (requests : RequestsStay u C R) (literal : u bytesLitName = 0)
-    (keep : ∀ e a, R e a → cost u a ≤ cost u e) (a a' : RawLoopSpec) (c c' : RawExpr)
-    (ss : List RawStmt) (Γ : ECtx) (sc : ElabScope)
-    (passes : PassesKeep C (cost u) sc Γ (.loop a c ss)) :
-    Prepared C sc Γ (.loop a c ss) (.loop a' c' ss) → ∀ e ∈ loopHoists a' c',
-      ∀ i, Requests C R e i → Stays (paymentAt u) i sc (paymentAt u (.stmt (.loop a c ss)) sc) :=
-  fun prep e he i hi => within (Nat.le_trans
-    (stays_nat_iff.mp (requests literal keep e i hi sc sc))
-    (Nat.le_trans (loopHoists_cost a' c' e he) (passes _ prep)))
-
 omit [FreshNames] in
-/-- **The site of `StmtBoundsV2.message`**: the generated revert holds no expression. -/
-theorem message_stays (c : RawExpr) (m : String) (sc : ElabScope) :
-    Stays (paymentAt u) (.stmt (.revertMsg m)) {sc with top := false}
-      (paymentAt u (.stmt (.requireMsg c m)) sc) := within (Nat.zero_le _)
-
 /-- A generated statement that holds one expression, charged within the source. -/
 private theorem one_cost {m : RawExpr} (h : cost u m ≤ n) :
     paymentAt u (.stmt (.revertReason m)) sc' ≤ n ∧
       ∀ T x, paymentAt u (.stmt (holder T x m)) sc' ≤ n :=
   have : max (cost u m) 0 + 0 ≤ n := by omega
   ⟨this, fun _ _ => this⟩
-
-/-- **The site of `StmtBoundsV2.reason`.** -/
-theorem reason_stays (c c' m m' : RawExpr) (Γ : ECtx) (sc : ElabScope)
-    (passes : PassesKeep C (cost u) sc Γ (.requireReason c m)) :
-    Prepared C sc Γ (.requireReason c m) (.requireReason c' m') → m'.bytesLit?.isSome = true →
-      Stays (paymentAt u) (.stmt (.revertReason m')) {sc with top := false}
-        (paymentAt u (.stmt (.requireReason c m)) sc) :=
-  fun prep _ => within (one_cost (prepared_cost passes prep (by simp [RawStmt.exprs]))).1
-
-/-- **The site of `HoistBounds.data`**: the holder of computed revert data. -/
-theorem data_stays (keep : ∀ e a, R e a → cost u a ≤ cost u e) (w : RawExpr → RawStmt)
-    (form : w = .revertReason ∨ w = .revertRaw) (m m' v : RawExpr) (x : String) (Γ : ECtx)
-    (sc : ElabScope) (passes : PassesKeep C (cost u) sc Γ (w m)) :
-    Prepared C sc Γ (w m) (w m') → R m' v →
-      Stays (paymentAt u) (.stmt (holder "bytes" x v)) sc (paymentAt u (.stmt (w m)) sc) :=
-  fun prep h => within ((one_cost (Nat.le_trans (keep _ _ h) (prepared_cost passes prep
-    (by rcases form with rfl | rfl <;> simp [RawStmt.exprs])))).2 _ _)
-
-/-- **The site of `HoistBounds.held`**: the holder of a computed reason of `require`. -/
-theorem held_stays (keep : ∀ e a, R e a → cost u a ≤ cost u e) (c c' m m' v : RawExpr) (x : String)
-    (Γ : ECtx) (sc : ElabScope) (passes : PassesKeep C (cost u) sc Γ (.requireReason c m)) :
-    Prepared C sc Γ (.requireReason c m) (.requireReason c' m') → R m' v →
-      Stays (paymentAt u) (.stmt (holder "string" x v)) sc
-        (paymentAt u (.stmt (.requireReason c m)) sc) :=
-  fun prep h => within ((one_cost (Nat.le_trans (keep _ _ h)
-    (prepared_cost passes prep (by simp [RawStmt.exprs])))).2 _ _)
-
-omit [FreshNames] in
-/-- **The site of `HoistBounds.read`**: the generated revert that reads the holder. -/
-theorem read_stays (c m : RawExpr) (x : String) (sc : ElabScope) :
-    Stays (paymentAt u) (.stmt (.revertReason (.name x))) {sc with top := false}
-      (paymentAt u (.stmt (.requireReason c m)) sc) := within (one_cost (Nat.zero_le _)).1
 
 end Payment
 
@@ -249,14 +177,18 @@ structure FieldStays (C : Contract) (d : Call → ElabScope → α) : Prop where
     m'.bytesLit?.isSome = true → Stays d (.stmt (.revertReason m')) {sc with top := false}
       (d (.stmt (.requireReason c m)) sc)
 
-/-- The component `d` drops or is equal at the sites of `HoistBounds`, for the statements in `S`, and
-at those of `anyLoop`. The field `own` does not ask for `hoistOnly`. -/
+/-- The component `d` drops or is equal at the requests of `HoistBounds.own`, for the statements in
+`S` and without asking for `hoistOnly`, and at those of `anyLoop`. -/
 structure HoistStays (C : Contract) (R : RawExpr → RawExpr → Prop) (S : RawStmt → Prop)
     (d : Call → ElabScope → α) : Prop where
   own : ∀ s s' Γ sc, S s → Prepared C sc Γ s s' → ∀ e ∈ s'.exprs, ∀ i, Requests C R e i →
     Stays d i sc (d (.stmt s) sc)
   loop : ∀ a a' c c' ss Γ sc, S (.loop a c ss) → Prepared C sc Γ (.loop a c ss) (.loop a' c' ss) →
     ∀ e ∈ loopHoists a' c', ∀ i, Requests C R e i → Stays d i sc (d (.stmt (.loop a c ss)) sc)
+
+/-- The component `d` drops or is equal at the sites of `HoistBounds.data`, `held` and `read`. -/
+structure HolderStays (C : Contract) (R : RawExpr → RawExpr → Prop) (S : RawStmt → Prop)
+    (d : Call → ElabScope → α) : Prop where
   data : ∀ w, w = RawStmt.revertReason ∨ w = RawStmt.revertRaw → ∀ m m' v x Γ sc, S (w m) →
     Prepared C sc Γ (w m) (w m') → R m' v →
       Stays d (.stmt (holder "bytes" x v)) sc (d (.stmt (w m)) sc)
@@ -268,32 +200,45 @@ structure HoistStays (C : Contract) (R : RawExpr → RawExpr → Prop) (S : RawS
 
 /-- **The payment stays at the four fields**, for every `u`. -/
 theorem fieldStays (passes : ∀ sc Γ s, PassesKeep C (cost u) sc Γ s) : FieldStays C (paymentAt u) where
-  clause a a' c c' ss Γ sc := clause_stays a a' c c' ss Γ sc (passes ..)
-  own s s' Γ sc := own_stays s s' Γ sc (passes ..)
-  message := message_stays
-  reason c c' m m' Γ sc := reason_stays c c' m m' Γ sc (passes ..)
+  clause _ a' _ c' _ _ _ prep e he _ r hr := within (Nat.le_trans (quiet_cost e r hr)
+    (Nat.le_trans (loopHoists_cost a' c' e he) (passes _ _ _ _ prep)))
+  own _ _ _ _ _ prep e he _ r hr :=
+    within (Nat.le_trans (quiet_cost e r hr) (prepared_cost (passes _ _ _) prep he))
+  message _ _ _ := within (Nat.zero_le _)
+  reason _ _ _ _ _ _ prep _ :=
+    within (one_cost (prepared_cost (passes _ _ _) prep (by simp [RawStmt.exprs]))).1
 
-/-- **The payment stays at the sites of hoisting**, where byte literals are free. -/
+/-- **The payment stays at every request of hoisting**, where byte literals are free. -/
 theorem hoistStays (requests : RequestsStay u C R) (literal : u bytesLitName = 0)
     (keep : ∀ e a, R e a → cost u a ≤ cost u e) (passes : ∀ sc Γ s, PassesKeep C (cost u) sc Γ s) :
     HoistStays C R S (paymentAt u) where
-  own s s' Γ sc _ := hoisted_stays requests literal keep s s' Γ sc (passes ..)
-  loop a a' c c' ss Γ sc _ := loopHoisted_stays requests literal keep a a' c c' ss Γ sc (passes ..)
-  data w form m m' v x Γ sc _ := data_stays keep w form m m' v x Γ sc (passes ..)
-  held c c' m m' v x Γ sc _ := held_stays keep c c' m m' v x Γ sc (passes ..)
-  read c m x sc _ := read_stays c m x sc
+  own _ _ _ sc _ prep e he i hi := within (Nat.le_trans
+    (stays_nat_iff.mp (requests literal keep e i hi sc sc)) (prepared_cost (passes _ _ _) prep he))
+  loop _ a' _ c' _ _ sc _ prep e he i hi := within (Nat.le_trans
+    (stays_nat_iff.mp (requests literal keep e i hi sc sc))
+    (Nat.le_trans (loopHoists_cost a' c' e he) (passes _ _ _ _ prep)))
+
+/-- **The payment stays at the holders and at the revert that reads one**, for every `u`. -/
+theorem holderStays (keep : ∀ e a, R e a → cost u a ≤ cost u e)
+    (passes : ∀ sc Γ s, PassesKeep C (cost u) sc Γ s) : HolderStays C R S (paymentAt u) where
+  data _ form _ _ _ _ _ _ _ prep h := within ((one_cost (Nat.le_trans (keep _ _ h)
+    (prepared_cost (passes _ _ _) prep
+      (by rcases form with rfl | rfl <;> simp [RawStmt.exprs])))).2 _ _)
+  held _ _ _ _ _ _ _ _ _ prep h := within ((one_cost (Nat.le_trans (keep _ _ h)
+    (prepared_cost (passes _ _ _) prep (by simp [RawStmt.exprs])))).2 _ _)
+  read _ _ _ _ _ := within (one_cost (Nat.zero_le _)).1
 
 /-- The landed count of encoder and decoder calls stays at the four fields. -/
 theorem fieldStays_codings : FieldStays C fun i sc => asked (OutputCodings.codings sc) i :=
   have R := StatementCodings.reads_codings
   have h := StatementCodings.codings_conditions
   { clause := fun a a' c c' ss Γ sc =>
-      StatementCodings.clause R a a' c c' ss Γ sc (h sc) (StatementCodings.codings_kept ..)
+      StatementCodings.clause R a a' c c' ss Γ sc (h sc) (StatementCodings.codings_kept _ _ _ _)
     own := fun s s' Γ sc =>
-      StatementCodings.own R s s' Γ sc (h sc) (StatementCodings.codings_kept ..)
+      StatementCodings.own R s s' Γ sc (h sc) (StatementCodings.codings_kept _ _ _ _)
     message := StatementCodings.message R
     reason := fun c c' m m' Γ sc =>
-      StatementCodings.reason R c c' m m' Γ sc (StatementCodings.codings_kept ..) }
+      StatementCodings.reason R c c' m m' Γ sc (StatementCodings.codings_kept _ _ _ _) }
 
 variable {c : Call → ElabScope → α} {d : Call → ElabScope → Nat}
 
@@ -318,7 +263,7 @@ theorem FieldStays.pair (first : FieldStays C c) (second : FieldStays C d) :
   reason b b' m m' Γ sc prep lit :=
     both (first.reason b b' m m' Γ sc prep lit) (second.reason b b' m m' Γ sc prep lit)
 
-/-- **`c` before `d` stays at the sites of hoisting.** -/
+/-- **`c` before `d` stays at every request of hoisting.** -/
 theorem HoistStays.pair (first : HoistStays C R S c) (second : HoistStays C R S d) :
     HoistStays C R S (pair c d) where
   own s s' Γ sc chosen prep e he i hi :=
@@ -326,6 +271,10 @@ theorem HoistStays.pair (first : HoistStays C R S c) (second : HoistStays C R S 
   loop a a' b b' ss Γ sc chosen prep e he i hi :=
     both (first.loop a a' b b' ss Γ sc chosen prep e he i hi)
       (second.loop a a' b b' ss Γ sc chosen prep e he i hi)
+
+/-- **`c` before `d` stays at the holders and at the revert that reads one.** -/
+theorem HolderStays.pair (first : HolderStays C R S c) (second : HolderStays C R S d) :
+    HolderStays C R S (pair c d) where
   data w form m m' v x Γ sc chosen prep h :=
     both (first.data w form m m' v x Γ sc chosen prep h)
       (second.data w form m m' v x Γ sc chosen prep h)
@@ -340,11 +289,13 @@ end Sites
 
 section Fields
 variable [FreshNames] {α : Type} [WellFoundedRelation α] {c : Call → ElabScope → α}
-  {q : Call → ElabScope → Nat}
+  {q : Call → ElabScope → Nat} (first : FieldStays C c)
+  (passes : ∀ sc Γ s, PassesKeep C (cost u) sc Γ s)
+
+include first passes
 
 /-- **The field `clause`** in the order of `pair (pair c (paymentAt u)) q`. -/
-theorem clause (first : FieldStays C c) (passes : ∀ sc Γ s, PassesKeep C (cost u) sc Γ s)
-    (a a' : RawLoopSpec) (b b' : RawExpr) (ss : List RawStmt) (Γ : ECtx) (sc : ElabScope)
+theorem clause (a a' : RawLoopSpec) (b b' : RawExpr) (ss : List RawStmt) (Γ : ECtx) (sc : ElabScope)
     (drop : Prepared C sc Γ (.loop a b ss) (.loop a' b' ss) →
       ∀ e ∈ loopHoists a' b', quiet e = true → ∀ r ∈ requests C e,
         q (.hoist r) sc < q (.stmt (.loop a b ss)) sc) :
@@ -357,8 +308,7 @@ theorem clause (first : FieldStays C c) (passes : ∀ sc Γ s, PassesKeep C (cos
       (drop prep e he hq r hr)
 
 /-- **The field `own`** in the same order. The drop of `q` is asked at the one statement `s`. -/
-theorem own (first : FieldStays C c) (passes : ∀ sc Γ s, PassesKeep C (cost u) sc Γ s)
-    (s s' : RawStmt) (Γ : ECtx) (sc : ElabScope)
+theorem own (s s' : RawStmt) (Γ : ECtx) (sc : ElabScope)
     (drop : ownHoisted s = true → Prepared C sc Γ s s' → ∀ e ∈ s'.exprs, quiet e = true →
       ∀ r ∈ requests C e, q (.hoist r) sc < q (.stmt s) sc) :
     ownHoisted s = true → Prepared C sc Γ s s' → ∀ e ∈ s'.exprs, quiet e = true →
@@ -369,8 +319,7 @@ theorem own (first : FieldStays C c) (passes : ∀ sc Γ s, PassesKeep C (cost u
       (drop one prep e he hq r hr)
 
 /-- **The field `message`** in the same order. -/
-theorem message (first : FieldStays C c) (passes : ∀ sc Γ s, PassesKeep C (cost u) sc Γ s)
-    (b : RawExpr) (m : String) (sc : ElabScope)
+theorem message (b : RawExpr) (m : String) (sc : ElabScope)
     (drop : q (.stmt (.revertMsg m)) {sc with top := false} < q (.stmt (.requireMsg b m)) sc) :
     WellFoundedRelation.rel
       (pair (pair c (paymentAt u)) q (.stmt (.revertMsg m)) {sc with top := false})
@@ -379,8 +328,7 @@ theorem message (first : FieldStays C c) (passes : ∀ sc Γ s, PassesKeep C (co
     (.of_stays ((first.pair (fieldStays passes)).message b m sc) drop)
 
 /-- **The field `reason`** in the same order. -/
-theorem reason (first : FieldStays C c) (passes : ∀ sc Γ s, PassesKeep C (cost u) sc Γ s)
-    (b b' m m' : RawExpr) (Γ : ECtx) (sc : ElabScope)
+theorem reason (b b' m m' : RawExpr) (Γ : ECtx) (sc : ElabScope)
     (drop : Prepared C sc Γ (.requireReason b m) (.requireReason b' m') →
       m'.bytesLit?.isSome = true → q (.stmt (.revertReason m')) {sc with top := false} <
         q (.stmt (.requireReason b m)) sc) :
@@ -393,9 +341,8 @@ theorem reason (first : FieldStays C c) (passes : ∀ sc Γ s, PassesKeep C (cos
 
 /-! ## The landed potential as `q` -/
 
-/-- **`message` at `potential C`**, with no condition on it. -/
-theorem message_potential (first : FieldStays C c)
-    (passes : ∀ sc Γ s, PassesKeep C (cost u) sc Γ s) (b : RawExpr) (m : String) (sc : ElabScope) :
+/-- **`message` at `potential C`**. -/
+theorem message_potential (b : RawExpr) (m : String) (sc : ElabScope) :
     WellFoundedRelation.rel
       (pair (pair c (paymentAt u)) (potential C) (.stmt (.revertMsg m)) {sc with top := false})
       (pair (pair c (paymentAt u)) (potential C) (.stmt (.requireMsg b m)) sc) :=
@@ -404,8 +351,7 @@ theorem message_potential (first : FieldStays C c)
 /-- **`clause` at `potential C`**, asked only of a request that costs no more than an expression
 the loop was written with (`RankPotential.ClauseBounds`). Without that `potential C` can rise
 (`Loops.clause_fails`). -/
-theorem potential_clause (first : FieldStays C c) (passes : ∀ sc Γ s, PassesKeep C (cost u) sc Γ s)
-    (a a' : RawLoopSpec) (b b' : RawExpr) (ss : List RawStmt) (Γ : ECtx) (sc : ElabScope)
+theorem potential_clause (a a' : RawLoopSpec) (b b' : RawExpr) (ss : List RawStmt) (Γ : ECtx) (sc : ElabScope)
     (low : Prepared C sc Γ (.loop a b ss) (.loop a' b' ss) →
       ∀ e ∈ loopHoists a' b', quiet e = true → ∀ r ∈ requests C e,
         ∃ e₀ ∈ (RawStmt.loop a b ss).exprs,
@@ -417,7 +363,7 @@ theorem potential_clause (first : FieldStays C c) (passes : ∀ sc Γ s, PassesK
   clause first passes a a' b b' ss Γ sc fun prep e he hq r hr =>
     potential_clauseBounds C a a' b b' ss Γ sc prep e he hq r hr (low prep e he hq r hr)
 
-omit [FreshNames] in
+omit first passes [FreshNames] in
 /-- **The drop of `potential C` for `reason`**, exactly: a literal reason costs less than the
 condition or the written reason. -/
 theorem potential_reason_iff (b m m' : RawExpr) (sc : ElabScope) :
@@ -428,6 +374,7 @@ theorem potential_reason_iff (b m m' : RawExpr) (sc : ElabScope) :
     1 + max (max (hoistCost C b) (max (hoistCost C m) 0)) 0 ↔ _
   omega
 
+omit first passes in
 /-- The passes keep `require(true, "")`. -/
 private theorem require_prepared (Γ : ECtx) (sc : ElabScope) :
     Prepared C sc Γ (.requireReason (.bool true) (.bytesLit []))
@@ -435,6 +382,12 @@ private theorem require_prepared (Γ : ECtx) (sc : ElabScope) :
   have width : bytesTy? bytesLitName = none := by
     unfold bytesTy?
     rw [HoistConditional.prefix_first_ne_export bytesLitName "bytes" (by decide) (by decide)]; rfl
+  have order : (RawExpr.bytesLit []).orderNamed sc.funs = .ok (.bytesLit []) := by
+    obtain ⟨n, fuel⟩ : ∃ n, RawExpr.mapMSlack + (RawExpr.bytesLit []).fuel = n + 1 :=
+      ⟨_, (Nat.sub_add_cancel (m := 1) (by unfold RawExpr.mapMSlack; omega)).symm⟩
+    unfold RawExpr.orderNamed RawExpr.mapM
+    rw [fuel, RawExpr.mapMFuel_succ]
+    simp only [RawExpr.bytesLit, show ModOp.ofName? bytesLitName = none by decide, ite_self]; rfl
   have bytes : bytesPure C Γ (.call bytesLitName []) = .ok (.call bytesLitName []) := by
     rw [bytesPure_call C Γ _ _ (by decide)]
     simp only [List.mapM_nil, show bytesLitName.startsWith "#bytesPrefix" = false by decide,
@@ -448,7 +401,8 @@ private theorem require_prepared (Γ : ECtx) (sc : ElabScope) :
     | none => rfl
     | some d => cases h : d.params <;> simp [h, pure, Except.pure, bind, Except.bind]
   refine ⟨.requireReason (.bool true) (.bytesLit []), .requireReason (.bool true) (.bytesLit []),
-    .requireReason (.bool true) (.bytesLit []), rfl, ?_, ?_, ?_⟩
+    .requireReason (.bool true) (.bytesLit []), ?_, ?_, ?_, ?_⟩
+  · simp only [RawStmt.mapExprsM, order]; rfl
   · simp only [RawStmt.mapExprsM, (fnPure_other C Γ).2.2.1, RawExpr.bytesLit, List.map_nil,
       fnPure_call_nil]; rfl
   · simp only [bytesStmt, RawStmt.mapExprsM, (bytesPure_other C Γ).2.2.1, RawExpr.bytesLit,
@@ -456,6 +410,7 @@ private theorem require_prepared (Γ : ECtx) (sc : ElabScope) :
   · simp only [RawStmt.mapExprsM, (narrowPure_other C sc.unchecked Γ).2.2.1, RawExpr.bytesLit,
       List.map_nil, narrowPure_call, List.mapM_nil]; rfl
 
+omit first passes in
 /-- **The field `reason` fails at `potential C`**, in every contract and scope and at every charge
 of calls, behind any `c` that does not drop there: `require(true, "")` costs what the `revert("")`
 that its reason arm writes costs, in the payment and in the potential. -/
@@ -482,6 +437,7 @@ theorem reason_fails (C : Contract) (u : String → Nat) (Γ : ECtx) (sc : ElabS
     have : hoistCost C (.bytesLit []) = 8 := rfl
     omega
 
+omit first passes in
 /-- So it does behind the landed count of encoder and decoder calls. -/
 theorem reason_fails_codings (C : Contract) (u : String → Nat) (sc : ElabScope) :
     let p := pair (pair (fun i sc => asked (OutputCodings.codings sc) i) (paymentAt u)) (potential C)
@@ -499,9 +455,6 @@ end Fields
 section Sliced
 variable [FreshNames] {α : Type} [WellFoundedRelation α] {c : Call → ElabScope → α}
 
-/-- Byte literals are free at the charges that charge `#slice` as its copy. -/
-theorem sliced_literal : sliced hoistWeights.call bytesLitName = 0 := by decide
-
 /-- **The four fields at `sliced`**: the pair of `c` and the payment stays there. -/
 theorem sliced_stays (first : FieldStays C c)
     (passes : ∀ sc Γ s, PassesKeep C (cost (sliced hoistWeights.call)) sc Γ s) :
@@ -509,12 +462,13 @@ theorem sliced_stays (first : FieldStays C c)
   first.pair (fieldStays passes)
 
 /-- **The sites of hoisting at `sliced`**, with the condition on the charges discharged. -/
-theorem sliced_hoistStays (first : HoistStays C R S c)
+theorem sliced_hoistStays (first : HoistStays C R S c) (first' : HolderStays C R S c)
     (requests : RequestsStay (sliced hoistWeights.call) C R)
     (keep : ∀ e a, R e a → cost (sliced hoistWeights.call) a ≤ cost (sliced hoistWeights.call) e)
     (passes : ∀ sc Γ s, PassesKeep C (cost (sliced hoistWeights.call)) sc Γ s) :
-    HoistStays C R S (pair c (paymentAt (sliced hoistWeights.call))) :=
-  first.pair (hoistStays requests sliced_literal keep passes)
+    HoistStays C R S (pair c (paymentAt (sliced hoistWeights.call))) ∧
+      HolderStays C R S (pair c (paymentAt (sliced hoistWeights.call))) :=
+  ⟨first.pair (hoistStays requests (by decide) keep passes), first'.pair (holderStays keep passes)⟩
 
 end Sliced
 
@@ -522,31 +476,22 @@ end Sliced
   axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms fieldStays
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementOwnCharges.hoistStays' depends on
-  axioms: [propext, Classical.choice, Quot.sound] -/
+  axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms hoistStays
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementOwnCharges.fieldStays_codings' depends on
-  axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms fieldStays_codings
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementOwnCharges.clause' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms clause
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementOwnCharges.own' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms own
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementOwnCharges.message' depends on
-  axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms message
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementOwnCharges.reason' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms reason
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementOwnCharges.reason_fails' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms reason_fails
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementOwnCharges.sliced_stays' depends on
-  axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms sliced_stays
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementOwnCharges.sliced_hoistStays' depends on
-  axioms: [propext, Classical.choice, Quot.sound] -/
+  axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms sliced_hoistStays
 
 end Solidity.ElabKnotLaws.RankClosed.StatementOwnCharges
