@@ -14,20 +14,19 @@ one at the hoist of an undeclared `#callValue(as)`, two at a statement that make
 are the two `Exceptional` parents. At every contract, `FreshNames` and scope:
 
 * **Transfer.** A drop of `potential C` is one of `refined C` below every other parent (`transfer`)
-  and below every hoist (`transfer_hoist`). Below both exceptional parents a cost of at most the
-  `callCost` of their call pays (`self_pays`), and nothing more if the call below is not itself
-  `Exceptional` (`self_pays_iff`). The scale also falls from the statement to its hoist and on to
-  the `callRet` (`stmt_to_hoist`, `hoist_to_callRet`).
+  and below every hoist (`transfer_hoist`). `self_pays_iff` is the exact condition below the two; a
+  cost of at most their `callCost` pays (`self_pays`), and the scale falls from the statement to its
+  hoist and on to the `callRet` (`stmt_to_hoist`, `hoist_to_callRet`).
 * **Built-ins and call tail** hold in full: `refined_bounds`, `refined_early`, `refined_tailBoundsV2`.
 * **Statement arm.** No parent in `StmtBounds`, `TryBounds` or `ReceiverPushBounds` is `Exceptional`.
-  `refined_scopeBounds` holds in full, `own` and `clause` where the passes raise no cost
-  (`refined_restricted`), `try_bounds` and `push_paid` under the premises landed for `potential C`.
-  `refined_descent` and `refined_callStatement` hold below the exceptional statements too.
+  `refined_scopeBounds` holds in full, `own` and `clause` where the passes do not raise `refined C`
+  (`refined_restricted`), `try_bounds` and `push_paid` under the sufficient premises landed for
+  `potential C`. `refined_descent` and `refined_callStatement` hold at exceptional statements too.
 * **What is left** of `StmtBounds` is exactly `OwnResidual`, `ClauseResidual`, `ReasonResidual` and
-  `LoopResidual` (`stmtBounds_iff`). Each fails in every contract (`residuals_fail`), and so do `check`
-  of `TryBounds` and `getter` of `ReceiverPushBounds` (`entries_fail`): there an earlier component
-  must drop.
-* **As a last component**: `falls_plain` and `falls_self` feed the lifts of `StatementLexLift`;
+  `LoopResidual` (`stmtBounds_iff`); each fails in every contract (`residuals_fail`). `check` and
+  `attempt` of `TryBounds` and `getter` of `ReceiverPushBounds` fail too (`entries_fail`). The landed
+  failures of `operand`, `first` and `pushed` at `potential C` are not carried over.
+* **As a last component**: `falls_plain` and `falls_self` give `StatementLexLift.Falls`;
   `nested_refined_bounds`, `nested_refined_early` and `tail_pair` are conditional on the components
   before `refined C`.
 
@@ -121,8 +120,7 @@ the `slack` of the call below. -/
 theorem plain_iff (plain : ¬ Exceptional j sc') :
     refined C i sc < refined C j sc' ↔ potential C i sc < potential C j sc' + slack i sc := by
   have := slack_plain plain
-  have := refined_eq (C := C) i sc; have := refined_eq (C := C) j sc'
-  omega
+  have := refined_eq (C := C) i sc; have := refined_eq (C := C) j sc'; omega
 
 /-- **The general transfer**: a drop of the landed potential is a drop of `refined C` below every
 parent that is not `Exceptional`, at any two scopes. -/
@@ -133,8 +131,7 @@ theorem transfer (plain : ¬ Exceptional j sc') (low : potential C i sc < potent
 theorem transfer_hoist {e : RawExpr} (low : potential C i sc < potential C (.hoist e) sc') :
     refined C i sc < refined C (.hoist e) sc' := by
   have := refined_eq (C := C) i sc; have := refined_eq (C := C) (.hoist e) sc'
-  have := slack_hoist_le e sc'
-  omega
+  have := slack_hoist_le e sc'; omega
 
 /-- `plain_iff` at a statement that is not a captured `#callValue`. -/
 theorem stmt_iff (other : selfCall? s = none) : refined C i sc < refined C (.stmt s) sc' ↔
@@ -151,23 +148,22 @@ private theorem refined_self (h : Undeclared sc) :
       ∀ s, selfCall? s = some as → refined C (.stmt s) sc = 4 * callCost C sc callValueName as + 2 :=
   ⟨if_pos ⟨rfl, h⟩, fun s hs => by simp only [refined, hs, if_pos h]⟩
 
-/-- **What pays below both**: a cost of at most the `callCost` of the parent's call. -/
-theorem self_pays (h : Undeclared sc') (low : potential C i sc ≤ callCost C sc' callValueName as) :
-    refined C i sc < refined C (.hoist (.call callValueName as)) sc' ∧
-      ∀ s, selfCall? s = some as → refined C i sc < refined C (.stmt s) sc' := by
-  have := refined_le (C := C) i sc
+/-- **The exact condition below both**, in terms of the `callCost` of the parent's call: at most that
+cost, or one more at the `slack` shown. -/
+theorem self_pays_iff (h : Undeclared sc') :
+    (refined C i sc < refined C (.hoist (.call callValueName as)) sc' ↔
+      potential C i sc ≤ callCost C sc' callValueName as + slack i sc / 2) ∧
+    ∀ s, selfCall? s = some as → (refined C i sc < refined C (.stmt s) sc' ↔
+      potential C i sc ≤ callCost C sc' callValueName as + min 1 (slack i sc)) := by
+  have := refined_eq (C := C) i sc
   have parent := refined_self (C := C) (as := as) h
   exact ⟨by rw [parent.1]; omega, fun s hs => by rw [parent.2 s hs]; omega⟩
 
-/-- **The condition is exact** for each call below that is not itself `Exceptional`. -/
-theorem self_pays_iff (h : Undeclared sc') (plain : ¬ Exceptional i sc) :
-    (refined C i sc < refined C (.hoist (.call callValueName as)) sc' ↔
-      potential C i sc ≤ callCost C sc' callValueName as) ∧
-    ∀ s, selfCall? s = some as → (refined C i sc < refined C (.stmt s) sc' ↔
-      potential C i sc ≤ callCost C sc' callValueName as) := by
-  have := refined_eq (C := C) i sc; have := slack_plain plain
-  have parent := refined_self (C := C) (as := as) h
-  exact ⟨by rw [parent.1]; omega, fun s hs => by rw [parent.2 s hs]; omega⟩
+/-- **What pays below both, whatever the call**: a cost of at most the `callCost` of the parent's. -/
+theorem self_pays (h : Undeclared sc') (low : potential C i sc ≤ callCost C sc' callValueName as) :
+    refined C i sc < refined C (.hoist (.call callValueName as)) sc' ∧
+      ∀ s, selfCall? s = some as → refined C i sc < refined C (.stmt s) sc' :=
+  ⟨(self_pays_iff h).1.mpr (by omega), fun s hs => ((self_pays_iff h).2 s hs).mpr (by omega)⟩
 
 /-- **The step from the statement to its hoist.** -/
 theorem stmt_to_hoist (h : Undeclared sc) (hs : selfCall? s = some as) :
@@ -304,8 +300,7 @@ theorem refined_scopeBounds (C : Contract) : ScopeBounds (refined C) ∧
 private theorem hoist_le {a b : RawExpr} (h : refined C (.hoist a) sc ≤ refined C (.hoist b) sc) :
     potential C (.hoist a) sc ≤ potential C (.hoist b) sc := by
   have := refined_eq (C := C) (.hoist a) sc; have := refined_eq (C := C) (.hoist b) sc
-  have := slack_hoist_le a sc; have := slack_hoist_le b sc
-  omega
+  have := slack_hoist_le a sc; have := slack_hoist_le b sc; omega
 
 private theorem own_plain (h : ownHoisted s = true ∨ sourceLoop s = true) : selfCall? s = none := by
   cases s <;> first | rfl | (rcases h with h | h <;> cases h)
@@ -397,8 +392,7 @@ theorem residuals_fail (C : Contract) :
     have : potential C (.stmt (.ite (byteTest (.name "y")) [] [])) sc = 7 := rfl
     omega
   · obtain ⟨a', c', prep, e, he, hq, r, hr, high⟩ := Loops.clause_obstruction C sc
-    have := h _ _ _ _ _ _ _ prep e he hq r hr; have := slack_hoist_le r sc
-    omega
+    have := h _ _ _ _ _ _ _ prep e he hq r hr; have := slack_hoist_le r sc; omega
   · exact Nat.lt_irrefl 9 (h _ _ _ _ _ sc (empty_kept C) rfl)
   · obtain ⟨s, t, src, prep, low, high⟩ := Loops.loop_obstruction C sc [] 2
     have := h _ _ _ _ _ src prep low t List.mem_cons_self
@@ -438,13 +432,18 @@ theorem try_bounds {e : RawExpr} {g : String} {args : List RawExpr} {rets : List
     clause := fun t ht => transfer_stmt rfl (clause_field t ht)
     binder := fun T x n h => transfer_stmt rfl (binder_field T x n h) }
 
-/-- `check` fails at `try this.g() returns (T x) {} catch {}`, and `getter` at `f(x[y]).push(0);`. -/
+/-- `check` fails at `try this.g() returns (T x) {} catch {}`, `attempt` at `try this.g(1) {} catch {}`
+with `g` declared external, and `getter` at `f(x[y]).push(0);`. -/
 theorem entries_fail (C : Contract) (sc : ElabScope) (g x : String) (T : RawTy) :
-    ¬ TryBounds C (Within C) (refined C) (.env .selfAddress) g [] [(T, x)] [] [] none [] [] sc
-      (refined C (.stmt (bare (.env .selfAddress) g [] [(T, x)])) sc) ∧
-    ∀ R, ¬ ReceiverPushBounds C R (refined C) := by
+    let fails args rets := ¬ TryBounds C (Within C) (refined C) (.env .selfAddress) g args rets
+      [] [] none [] [] sc (refined C (.stmt (bare (.env .selfAddress) g args rets)) sc)
+    fails [] [(T, x)] ∧
+      (sc.funs.any (·.1 == g) = true → fnExternalEntry C g = true → fails [.num 1] []) ∧
+      ∀ R, ¬ ReceiverPushBounds C R (refined C) := by
   refine ⟨fun b => (check_fails g x T).1 _ _ ((stmt_iff rfl).mp
-    (b.check _ (.width (T := T) .int 256 List.mem_cons_self))), fun R b => ?_⟩
+      (b.check _ (.width (T := T) .int 256 List.mem_cons_self))),
+    fun declared entry b => attempt_fails declared entry (attempt_field.mp fun d x raw t l h =>
+      (stmt_iff rfl).mp (b.attempt d x raw t l h)), fun R b => ?_⟩
   let ⟨args, as, prep, high, _⟩ := ReceiverPush.getter_fails C {funs := []} (.inl rfl)
   exact Nat.not_lt.mpr high ((stmt_iff rfl).mp
     (b.getter _ args _ {funs := []} _ _ _ _ as _ prep (.getter rfl fun _ h => .inl h)))
@@ -457,15 +456,16 @@ variable {α : Type} [WellFoundedRelation α] {d : Call → ElabScope → α} {m
   {c : Call → ElabScope → Nat} {R : RawExpr → RawExpr → Prop}
 
 /-- **The transfer at `pair d (refined C)`**, below every hoist and every parent not `Exceptional`:
-`d` stays and the landed potential drops. This is the hypothesis of `StatementLexLift.Stmt`. -/
+`d` stays and the landed potential drops. The lifts `StatementLexLift.Stmt` assume this `Falls`. -/
 theorem falls_plain (parent : ¬ Exceptional j sc' ∨ ∃ e, j = .hoist e) (stays : Stays d i sc m)
     (low : potential C i sc < potential C j sc') : Falls d (refined C) i sc m (refined C j sc') :=
   .of_stays stays (parent.elim (transfer · low) fun ⟨_, h⟩ => by subst h; exact transfer_hoist low)
 
-/-- The same below an exceptional statement, at a cost of at most its `callRet`. -/
+/-- The same below an exceptional statement, at the exact cost; its hoist meets it. -/
 theorem falls_self (h : Undeclared sc') (hs : selfCall? s = some as) (stays : Stays d i sc m)
-    (low : potential C i sc ≤ callCost C sc' callValueName as) :
-    Falls d (refined C) i sc m (refined C (.stmt s) sc') := .of_stays stays ((self_pays h low).2 s hs)
+    (low : potential C i sc ≤ callCost C sc' callValueName as + min 1 (slack i sc)) :
+    Falls d (refined C) i sc m (refined C (.stmt s) sc') :=
+  .of_stays stays (((self_pays_iff h).2 s hs).mpr low)
 
 variable (narrow : ∀ e a, R e a → Within C e a)
 include narrow
