@@ -91,6 +91,7 @@ Elab.KnotStable.RankClosed.LexLift	9224	c06a57018b78f631
 Elab.KnotStable.RankClosed.LoopCodings	287738	c06a57018b78f631
 Elab.KnotStable.RankClosed.LoopPayment	189654	c06a57018b78f631
 Elab.KnotStable.RankClosed.LoopPaymentCharges	206291	c06a57018b78f631
+Elab.KnotStable.RankClosed.LoopPaymentV2	9921	c06a57018b78f631
 Elab.KnotStable.RankClosed.LoopPreparationPeak	178504	c06a57018b78f631
 Elab.KnotStable.RankClosed.Loops	60669	c06a57018b78f631
 Elab.KnotStable.RankClosed.NestedBuiltinLift	5189	c06a57018b78f631
