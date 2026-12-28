@@ -7,7 +7,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.TryPushCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.LoopPreparationPeak
 
 /-!
-# Two rank components that pay for the heads a function-value dispatch writes
+# Two rank components that charge the heads a function-value dispatch writes
 
 A dispatch replaces a call of `#callValue`, or of a name of function type, by calls whose heads are
 functions in scope or fresh names. Those names may be any strings, so the loop payment
@@ -35,9 +35,18 @@ charge of `se` where the callee costs no more than they do; a candidate on captu
 its charge exceeds the arguments of the parent. Without a result the head is that of a call statement,
 which is free there.
 
-No bound asks how fresh names are spelled. Where a head must cover what is written, `Pays` is a
-premise: no charge that meets it is given here. et3r-rank-closed-builtin-routes, et3r-rank-closed-stmt
-and et3r-rank-open-discharge are to use these components in place of the unreserved ones.
+No bound asks how fresh names are spelled. The premises differ:
+
+* `callValue_noRise`, `callValue_stays` and `dispatch_noRise` need `Pays`. No charge that meets it is
+  given here.
+* Three steps need an inequality that `Pays` does not give in general: `declared_hoist`, that `g`
+  costs no more than `#callValue` in an expression; `captured_stays` and `statement_hoist`, that the
+  call costs no more in an expression than its head. `hoist_callRet_iff` holds exactly
+  under the opposite inequality.
+* `memoryChain_le` and `tupleChain_le` need a bound on the calls and operands that the chain writes.
+
+et3r-rank-closed-builtin-routes, et3r-rank-closed-stmt and et3r-rank-open-discharge are to use these
+components in place of the unreserved ones.
 **`Solidity.Goals.elabKernelTotal` is not proved here** and stays open.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.DispatchReserve
