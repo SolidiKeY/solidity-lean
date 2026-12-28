@@ -1,4 +1,4 @@
-import Solidity.Correctness.Elab.KnotStable.RankClosed.SlicePayment
+import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValueRemainingPaymentCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailLexLift
 
 /-!
@@ -15,7 +15,7 @@ call. Most guards of the constructors are not needed and left out.
   reserved one, `u g ≤ u callValueName`. `redirect_charge` relates the two charges.
 * `dispatchTree_iff`: it does not rise exactly when no candidate is charged more than the whole
   call, nor is the byte literal of the panic (`u bytesLitName`) where failure data is kept.
-  `dispatchTree_le` gives the exact charge of the tree, for both failure statements.
+  The exact charge is `DeclaredCallValueRemainingPaymentCharges.memoryChain_le_iff`.
 
 The guards imply none of these conditions. `redirect_raised`, `dispatchTree_raised` and
 `panic_raised` are requests of `TailRequest` with their exact charges, for every `u` that charges
@@ -24,7 +24,7 @@ the name, or the byte literal, more than `callValueName`.
 `Sliced` states the results at `sliced hoistWeights.call`, which charges `#slice` and `#sliceCopy`
 three. There `callValueName` and byte literals are free, so what is left is a condition on these two
 names. At `redirect` it is that `g` is neither. At `dispatchTree` it is that no candidate is either,
-or the call is charged three already. `Landed` states the bounds for `LoopPayment.payment`, with
+or the call is charged at least three. `Landed` states the bounds for `LoopPayment.payment`, with
 fewer guards than `TailDispatchPayment`, and rederives the two conditions proved there.
 
 No bound of `LoopPayment` is needed at other charges. `keep` stays a hypothesis, and
@@ -134,47 +134,19 @@ theorem dispatchCapture {e : RawExpr} {T : RawTy} {y : String} {s : RawStmt}
   rcases hs with rfl | rfl | rfl | rfl <;>
     exact leaf_stays rfl rfl (by simp [RawStmt.exprs, low])
 
-/-- **The exact charge of a dispatch tree**, by its upper bounds: it is the largest of the charge of
-the tag, if there is a test, of the byte literal of the panic, if failure data is kept, and of the
-candidates. -/
-theorem dispatchTree_le (dst : String) (ys : List String) (keeps : Bool)
+/-- `memoryChain_le_iff` at the arguments and the failure statement of `TailRequest.dispatchTree`. -/
+private theorem dispatchTree_le (dst : String) (ys : List String) (keeps : Bool)
     (cands : List (String × Nat)) (n : Nat) :
     paymentAt u (.stmt (CallArm.memoryChain tag dst (ys.map .name)
         (if keeps then panicRevert else .revert) cands)) sc ≤ n ↔
-      (cands ≠ [] → cost u tag ≤ n) ∧ (keeps = true → u bytesLitName ≤ n) ∧
-        ∀ c ∈ cands, u c.1 ≤ n := by
-  have free : exprPotentials (withCalls u) (ys.map .name) = 0 :=
-    Nat.le_zero.mp <| potentials_le _ _ _ fun e he => by
-      obtain ⟨y, _, rfl⟩ := List.mem_map.mp he
-      exact name_le y 0
-  have panic : cost u (.bytesLit ((encodePanic 0x51).map UInt8.toNat)) = u bytesLitName :=
-    Nat.le_antisymm (bytesLit_potential_le (withCalls u) _) (Nat.le_add_right _ _)
-  suffices ∀ s, s = CallArm.memoryChain tag dst (ys.map .name)
-      (if keeps then panicRevert else .revert) cands → stmtCount s = 0 ∧ (peak (cost u) s ≤ n ↔
-        (cands ≠ [] → cost u tag ≤ n) ∧ (keeps = true → u bytesLitName ≤ n) ∧
-          ∀ c ∈ cands, u c.1 ≤ n) by
-    obtain ⟨count, low⟩ := this _ rfl
-    show peak (cost u) _ + stmtCount _ ≤ n ↔ _
-    rw [count]; exact low
-  rintro _ rfl
-  induction cands with
-  | nil =>
-    cases keeps <;> simp [CallArm.memoryChain, panicRevert, stmtCount, peak, most, RawStmt.exprs,
-      panic]
-  | cons c cands ih =>
-    obtain ⟨count, low⟩ := ih
-    have test : (withCalls u).binary .eqB = 0 := rfl
-    have atom : (withCalls u).atom = 0 := rfl
-    have call (f) : (withCalls u).call f = u f := rfl
-    constructor
-    · show stmtCount (.ite _ [.assign _ _] [CallArm.memoryChain _ _ _ _ cands]) = 0
-      simp only [stmtCount, listCount, count]
-    · show peak (cost u) (.ite (.binop .eqB tag (.num c.2)) [.assign (.name dst)
-        (.call c.1 (ys.map .name))] [CallArm.memoryChain _ _ _ _ cands]) ≤ n ↔ _
-      simp only [peak, peaks, most, RawStmt.exprs, cost, exprPotential, free, test, atom, call,
-        Nat.max_le, low, List.forall_mem_cons, Nat.zero_add, Nat.add_zero, Nat.zero_le,
-        and_true, true_and, ne_eq, reduceCtorEq, not_false_eq_true, forall_const]
-      grind
+      (cands ≠ [] → cost u tag ≤ n) ∧ (∀ c ∈ cands, u c.1 ≤ n) ∧
+        (keeps = true → u bytesLitName ≤ n) := by
+  have names : DispatchNames (ys.map .name) := fun e he => by
+    obtain ⟨y, _, rfl⟩ := List.mem_map.mp he; exact ⟨y, rfl⟩
+  cases keeps
+  · simpa [panicRevert] using
+      DeclaredCallValueRemainingPaymentCharges.memoryChain_le_iff names (.inl rfl)
+  · simpa using DeclaredCallValueRemainingPaymentCharges.memoryChain_le_iff names (.inr rfl)
 
 /-- **The weakest condition for `dispatchTree`**, under the guards on the call and the tag:
 neither a candidate nor, where failure data is kept, the byte literal is charged more than the
@@ -184,9 +156,9 @@ theorem dispatchTree_iff (dst : String) {ys : List String} {cands : List (String
     Stays (paymentAt u) (.stmt (CallArm.memoryChain tag dst (ys.map .name)
         (if sc.selfFrame || sc.retainFailureData then panicRevert else .revert) cands)) sc
       (paymentAt u (.hoist (.call f args)) sc) ↔
-    ((sc.selfFrame || sc.retainFailureData) = true →
-      u bytesLitName ≤ paymentAt u (.hoist (.call f args)) sc) ∧
-    ∀ c ∈ cands, u c.1 ≤ paymentAt u (.hoist (.call f args)) sc := by
+    (∀ c ∈ cands, u c.1 ≤ paymentAt u (.hoist (.call f args)) sc) ∧
+      ((sc.selfFrame || sc.retainFailureData) = true →
+        u bytesLitName ≤ paymentAt u (.hoist (.call f args)) sc) := by
   rw [stays_nat_iff, dispatchTree_le]
   exact and_iff_right fun _ => callee_le v ht
 
@@ -254,12 +226,12 @@ theorem dispatchTree_raised (keeps : Bool) (g : String) (more : u callValueName 
     · rw [tag]; cases keeps <;> simp <;> omega
     · have := (dispatchTree_le (u := u) (sc := sc) (tag := .num 0) "x" [] keeps [(g, 1)] _).mp
         (Nat.le_refl _)
-      have low := this.2.2 _ (.head _)
+      have low := this.2.1 _ (.head _)
       cases keeps
       · simpa using low
-      · exact Nat.max_le.mpr ⟨low, this.2.1 rfl⟩
+      · exact Nat.max_le.mpr ⟨low, this.2.2 rfl⟩
   · rw [stays_nat_iff, dispatchTree_le, call]
-    exact fun low => Nat.not_le.mpr more (low.2.2 _ (.head _))
+    exact fun low => Nat.not_le.mpr more (low.2.1 _ (.head _))
 
 /-- **The panic alone raises the charge**, to that of a byte literal, where that is charged more
 than `callValueName`: at `#callValue(0)` without candidates, in a frame that keeps failure data.
@@ -277,9 +249,9 @@ theorem panic_raised (more : u callValueName < u bytesLitName) : ∃ C sc,
   · rw [tree, fail]
     exact Nat.le_antisymm ((dispatchTree_le ..).mpr (by simp))
       (((dispatchTree_le (u := u) (sc := sc) (tag := .num 0) "x" [] true [] _).mp
-        (Nat.le_refl _)).2.1 rfl)
+        (Nat.le_refl _)).2.2 rfl)
   · rw [stays_nat_iff, dispatchTree_le, call]
-    exact fun low => Nat.not_le.mpr more (low.2.1 fail)
+    exact fun low => Nat.not_le.mpr more (low.2.2 fail)
 
 /-! ## One charge for some names -/
 
@@ -294,7 +266,7 @@ private theorem redirect_marked (pos : 0 < k) (marked : ∀ g, u g = if P g then
       (paymentAt u (.hoist (.call callValueName (.name g :: rest))) sc) ↔ ¬ P g := by
   rw [redirect_iff, free, marked]; split <;> simp_all <;> omega
 
-/-- There, `dispatchTree` needs candidates outside `P`, or a call that is charged `k`. -/
+/-- There, `dispatchTree` needs candidates outside `P`, or a call that is charged at least `k`. -/
 private theorem dispatchTree_marked (marked : ∀ g, u g = if P g then k else 0)
     (literal : u bytesLitName = 0) (dst : String) {ys : List String}
     (v : ValueCall C sc f args h rest) (ht : tag = h ∨ tag ∈ rest ∨ ∃ t, tag = .name t) :
@@ -302,7 +274,7 @@ private theorem dispatchTree_marked (marked : ∀ g, u g = if P g then k else 0)
         (if sc.selfFrame || sc.retainFailureData then panicRevert else .revert) cands)) sc
       (paymentAt u (.hoist (.call f args)) sc) ↔
     (∀ c ∈ cands, ¬ P c.1) ∨ k ≤ paymentAt u (.hoist (.call f args)) sc := by
-  rw [dispatchTree_iff dst v ht, literal, and_iff_right fun _ => Nat.zero_le _]
+  rw [dispatchTree_iff dst v ht, literal, and_iff_left fun _ => Nat.zero_le _]
   by_cases paid : k ≤ paymentAt u (.hoist (.call f args)) sc
   · exact iff_of_true (fun c _ => by rw [marked]; split <;> omega) (.inr paid)
   · rw [or_iff_left paid]
@@ -317,22 +289,14 @@ private theorem dispatchTree_most (marked : ∀ g, u g = if P g then k else 0)
         (if sc.selfFrame || sc.retainFailureData then panicRevert else .revert) cands)) sc ≤
       max (paymentAt u (.hoist (.call f args)) sc) k :=
   (dispatchTree_le ..).mpr ⟨fun _ => Nat.le_trans (callee_le v ht) (Nat.le_max_left ..),
-    fun _ => literal ▸ Nat.zero_le _, fun c _ => by rw [marked]; split <;> omega⟩
+    fun c _ => by rw [marked]; split <;> omega, fun _ => literal ▸ Nat.zero_le _⟩
 
 end Marked
 
 /-! ## With `#slice` charged as its copy -/
 namespace Sliced
 
-/-- `LoopPayment.hoistWeights.call`, but `#slice` costs what `#sliceCopy` does. -/
-local notation "charges" => sliced hoistWeights.call
-
-/-- **What these charges charge**: `#slice` and `#sliceCopy` three, every other name nothing. -/
-theorem charge (g : String) : charges g = if g = "#slice" ∨ g = "#sliceCopy" then 3 else 0 := by
-  unfold sliced
-  by_cases slice : g = "#slice"
-  · subst slice; decide
-  · simp only [slice, if_false, false_or]; rfl
+open DeclaredCallValueRemainingPaymentCharges.Sliced (charges charge)
 
 /-- The two conditions on the charges: the reserved name and byte literals are free. -/
 theorem free : charges callValueName = 0 ∧ charges bytesLitName = 0 := by decide
@@ -422,9 +386,7 @@ end Sliced
 /-! ## The landed charges -/
 namespace Landed
 
-/-- What the landed charges charge: `#sliceCopy` three, every other name nothing. -/
-private theorem charge (g : String) :
-    hoistWeights.call g = if g = "#sliceCopy" then 3 else 0 := rfl
+open DeclaredCallValueRemainingPaymentCharges.Landed (charge)
 
 /-- `structCapture` for `payment`. -/
 theorem structCapture {m : (Name × Ty) × RawExpr} (n : Name) (y : String)
