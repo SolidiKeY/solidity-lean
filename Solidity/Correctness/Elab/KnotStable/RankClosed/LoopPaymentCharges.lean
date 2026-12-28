@@ -32,19 +32,21 @@ open LoopPayment (hoistWeights)
 
 /-! ## The component -/
 
+set_option quotPrecheck false in
 /-- `LoopPayment.hoistWeights` with the charges `u` of calls. -/
 local notation "weights[" u "]" => ({hoistWeights with call := u} : ExprWeights)
+set_option quotPrecheck false in
 /-- The charge of an expression, along its costliest path. -/
 local notation "cost[" u "]" => exprPotential weights[u]
+set_option quotPrecheck false in
 /-- `LoopPayment.payment` at the charges `u`. -/
-local notation "pay[" u "]" => (fun (i : Call) (_ : ElabScope) => match i with
-  | .hoist e => cost[u] e
-  | .stmt s => peak cost[u] s + stmtCount s
-  | .callRet _ args .. => exprPotentials weights[u] args)
+local notation "pay[" u "]" => (fun (i : Call) (sc : ElabScope) => match i, sc with
+  | .hoist e, _ => cost[u] e
+  | .stmt s, _ => peak cost[u] s + stmtCount s
+  | .callRet _ args .., _ => exprPotentials weights[u] args)
 
 /-- **The landed component** is the instance at its own charges. -/
-theorem pay_landed : pay[hoistWeights.call] = LoopPayment.payment := by
-  funext i _; cases i <;> rfl
+theorem pay_landed : pay[hoistWeights.call] = LoopPayment.payment := rfl
 
 /-- **The conditions on the charges.** Each theorem below takes only the one it needs. -/
 structure Charges (u : String → Nat) : Prop where
@@ -162,7 +164,9 @@ private theorem uncheck_peaks (one : g (.num 1) = 0) (n : Nat) : ∀ ss, CalleeK
          simp only [CalleeKernel.stmtWeight, RawStmt.blocks, RawStmt.exprs,
            List.forall_mem_append, List.forall_mem_cons, List.not_mem_nil, false_implies,
            implies_true, and_true, true_and] at *
-         grind [uncheck_all, uncheck_option])
+         have all {es out} := uncheck_all keep (m := m) (es := es) (out := out)
+         have option {e out} := uncheck_option keep (m := m) (e := e) (out := out)
+         grind)
 
 end Uncheck
 
@@ -211,7 +215,12 @@ theorem power_stays (literal : u bytesLitName = 0) (keep : OutputsKeep u R) (T :
   generalize RawExpr.bytesLit ((encodePanic 0x11).map UInt8.toNat) = panic at hs lit
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hs
   clear keep
-  rcases hs with rfl | rfl <;> charge
+  suffices peak cost[u] s ≤ max (cost[u] a) (cost[u] b) ∧ stmtCount s ≤ 1 by
+    simp only [exprPotential, hoistWeights] at *; omega
+  rcases hs with rfl | rfl <;> refine ⟨?_, by simp only [stmtCount, listCount]; omega⟩ <;>
+    simp only [peak, peaks, most, RawStmt.exprs, RawLoopSpec.exprs, Option.toList, exprPotential,
+      hoistWeights, List.nil_append, List.flatMap_nil, Nat.max_le] at * <;>
+    repeat' first | apply And.intro | omega
 
 /-- **Every statement that a structural node writes itself**, where byte literals are free. -/
 theorem generated_stays (literal : u bytesLitName = 0) (keep : OutputsKeep u R) {e : RawExpr}
@@ -250,7 +259,7 @@ theorem requests_stays (literal : u bytesLitName = 0) (keep : OutputsKeep u R) {
     have := named_selection_potential weights[u] ((C.structFields f).map (·.1)) ns args
     clear keep; charge
   | operand ha _ ih => exact stays (Nat.le_trans (stays_nat_iff.mp ih) (operand_cost ha))
-  | generated g => exact generated_stays literal keep g
+  | generated g => exact generated_stays (sc := sc) literal keep g
 
 /-- The block of one power needs the marker to be free, whatever its names. -/
 theorem literal_needed {T : RawTy} {r i x y : String}
@@ -264,9 +273,9 @@ theorem literal_needed {T : RawTy} {r i x y : String}
 /-- **The condition of `requests_stays` is exact**, for outputs that keep the charges. -/
 theorem requests_iff (keep : OutputsKeep u R) :
     (∀ e i, Requests C R e i → Stays pay[u] i sc' (pay[u] (.hoist e) sc)) ↔ u bytesLitName = 0 :=
-  ⟨fun h => literal_needed (T := .named "uint") (r := "r") (i := "i") (x := "x") (y := "y")
+  ⟨fun h => literal_needed (sc := sc) (T := .named "uint") (r := "r") (i := "i") (x := "x") (y := "y")
       fun s hs => h _ (.stmt s) (.generated (.power _ _ _ (.inl ⟨_, rfl⟩) (.inl ⟨_, rfl⟩) hs)),
-    fun literal _ _ => requests_stays literal keep⟩
+    fun literal _ _ => requests_stays (sc := sc) literal keep⟩
 
 /-- From a statement to what hoisting one of its prepared expressions requests, where byte literals
 are free and the passes that lead from `s` to `s'` do not raise the maximum. -/
@@ -274,7 +283,7 @@ theorem own_stays (literal : u bytesLitName = 0) (keep : OutputsKeep u R) {s s' 
     (passes : peak cost[u] s' ≤ peak cost[u] s)
     {e : RawExpr} (he : e ∈ s'.exprs) {i : Call} (h : Requests C R e i) :
     Stays pay[u] i sc' (pay[u] (.stmt s) sc) := stays <|
-  Nat.le_trans (stays_nat_iff.mp (requests_stays (sc := sc) literal keep h)) <|
+  Nat.le_trans (stays_nat_iff.mp (requests_stays (sc := sc) (sc' := sc') literal keep h)) <|
     Nat.le_trans ((peak_le.mp passes).1 e he) (Nat.le_add_right _ _)
 
 /-! ## Slice copies -/
@@ -383,23 +392,49 @@ theorem loop_field (q : Call → ElabScope → Nat) (s s' : RawStmt) (Γ : ECtx)
       WellFoundedRelation.rel (pair (pair c pay[u]) q (.stmt t) sc)
         (pair (pair c pay[u]) q (.stmt s) sc) :=
   StatementLexLift.Stmt.loop s s' Γ sc ss fun source prep low t ht =>
-    .first (middle_drops (first prep low t ht) (loop_drops source keep prep low t ht))
+    .first (middle_drops (sc := sc) (first prep low t ht) (loop_drops source keep prep low t ht))
 
 end Middle
 
-#print axioms pay_landed
-#print axioms charges_landed
-#print axioms charges_sliced
-#print axioms unchecked_stays
-#print axioms power_stays
-#print axioms requests_stays
-#print axioms requests_iff
-#print axioms own_stays
-#print axioms slice_copy_stays
-#print axioms copy_needed
-#print axioms loop_drops
-#print axioms middle_stays
-#print axioms loop_field
-#print axioms nested_stays
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.LoopPaymentCharges.pay_landed' depends on
+  axioms: [propext] -/
+#guard_msgs (whitespace := lax) in #print axioms pay_landed
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.LoopPaymentCharges.charges_landed' does not depend on any axioms -/
+#guard_msgs (whitespace := lax) in #print axioms charges_landed
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.LoopPaymentCharges.charges_sliced' does not depend on any axioms -/
+#guard_msgs (whitespace := lax) in #print axioms charges_sliced
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.LoopPaymentCharges.unchecked_stays' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms unchecked_stays
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.LoopPaymentCharges.power_stays' depends on
+  axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms power_stays
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.LoopPaymentCharges.requests_stays' depends on
+  axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms requests_stays
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.LoopPaymentCharges.requests_iff' depends on
+  axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms requests_iff
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.LoopPaymentCharges.own_stays' depends on
+  axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms own_stays
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.LoopPaymentCharges.slice_copy_stays' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms slice_copy_stays
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.LoopPaymentCharges.copy_needed' depends on
+  axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms copy_needed
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.LoopPaymentCharges.loop_drops' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms loop_drops
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.LoopPaymentCharges.middle_stays' depends on
+  axioms: [propext] -/
+#guard_msgs (whitespace := lax) in #print axioms middle_stays
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.LoopPaymentCharges.loop_field' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms loop_field
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.LoopPaymentCharges.nested_stays' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms nested_stays
 
 end Solidity.ElabKnotLaws.RankClosed.LoopPaymentCharges
