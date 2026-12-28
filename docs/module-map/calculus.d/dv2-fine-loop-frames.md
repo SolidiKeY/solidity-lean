@@ -4,3 +4,4 @@
 | `Calculus/LoopFrames/Tactic.lean` | `core_loop_frame F K` and `core_loop_frame_mem F K ns`: the loop at the head of a goal by the rules with a kept fact. |
 | `Calculus/LoopFrames/Witness.lean` | What holds of the loops `Solidity.Goals.fineLoopFrames` names: kept facts past them, a root premise that fails, and an unsound frame that is refused. |
 | `Calculus/LoopFrames/Sound.lean` | The proof of `Solidity.Goals.fineLoopFrames`. |
+| `Calculus/LoopFrames/Print.lean` | Printers of frames (`LoopFrame.show`) and of the rules' premises in `dl{ … }`. |
