@@ -512,10 +512,8 @@ theorem castCapture_signed_ring_after_words (K : Contract) (Γ : ECtx)
               (.simple (.local (if ltr then .here else .there .here)))))))],
             .name (toString z)),
             ((toString z, .val .int bits) :: after, k + 2 + 1)), memo)) := by
-  have parse (j : Nat) : Var.ofName (toString (Var.fresh "se" j)) = .fresh "se" j := by
-    change (match FreshNames.parse (FreshNames.name "se" j) with
-      | some (b, i) => Var.fresh b i | none => Var.user _) = _
-    rw [FreshNames.roundTrip "se" (by simp) j]
+  have parse (j : Nat) : Var.ofName (toString (Var.fresh "se" j)) = .fresh "se" j :=
+    Var.ofName_toString_fresh "se" (by simp) j
   have distinct : toString (Var.fresh "se" k) ≠ toString (Var.fresh "se" (k + 1)) := by
     intro eq
     have := congrArg Var.ofName eq

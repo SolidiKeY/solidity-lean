@@ -57,7 +57,9 @@ theorem fresh (xs : List Name) : Fresh (if "a" ∈ xs then "a" ++ String.join xs
   · rw [ofName_a] at h
     unfold Var.ofName at h
     split at h
-    · cases h
+    · split at h
+      · cases h
+      · exact out x hx (Var.user.inj h)
     · exact out x hx (Var.user.inj h)
   · rw [ofName_a]; intro h; exact head "old" (by decide) (Var.user.inj h)
 end Solidity.TokenSpec

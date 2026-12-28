@@ -150,10 +150,8 @@ theorem by_two_increment_rejected : (checkWordOne true (body byTwo)).isNone = tr
 local instance : FreshNames := inferInstance
 
 example (base : String) (h : base ∈ ["se", "sp", "ie", "mv", "cnt", "brk", "first", "ret"])
-    (index : Nat) : Var.ofName (toString (Var.fresh base index)) = .fresh base index := by
-  change Var.ofName (FreshNames.name base index) = _
-  unfold Var.ofName
-  rw [FreshNames.roundTrip base h index]
+    (index : Nat) : Var.ofName (toString (Var.fresh base index)) = .fresh base index :=
+  Var.ofName_toString_fresh base h index
 
 private def contextX : NCtx := [(.user "x", .val .uint)]
 private def rawIncrement : RawStmt := .incDec .postInc (.name "x")

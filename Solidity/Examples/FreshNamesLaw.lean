@@ -17,6 +17,25 @@ example (base : String) (hb : base ∈ ["se", "sp", "ie", "mv", "cnt", "brk", "f
     (index : Nat) : table.parse (table.name base index) = some (base, index) :=
   table.roundTrip base hb index
 
+/-- A table’s printed names read back at every certified base. -/
+example (base : String) (hb : base ∈ ["se", "sp", "ie", "mv", "cnt", "brk", "first", "ret"])
+    (index : Nat) :
+    letI := table
+    Var.ofName (toString (Var.fresh base index)) = .fresh base index :=
+  @Var.ofName_toString_fresh table base hb index
+
+example : Var.ofName "se01" = .user "se01" := by decide
+
+/-- The table reads its printed alias and leaves the replaced spelling to the user. -/
+example :
+    letI := table
+    Var.ofName "value" = .fresh "se" 1 ∧ Var.ofName "se1" = .user "se1" := by decide
+
+/-- A custom prefix uses the same exact-spelling rule. -/
+example :
+    letI := FreshNames.ofPrefixes "tmp" "ref" "idx" "mref"
+    Var.ofName "tmp1" = .fresh "se" 1 ∧ Var.ofName "tmp01" = .user "tmp01" := by decide
+
 /-- An alias that masks another default spelling fails the finite table check. -/
 example : FreshNames.tableValid [("se2", "se1")] = false := by decide
 

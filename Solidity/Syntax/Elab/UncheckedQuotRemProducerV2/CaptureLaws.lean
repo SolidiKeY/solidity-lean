@@ -369,10 +369,8 @@ This does not assert that later name lookup preserves an older parsed alias. -/
 theorem capture_toNCtx (Γ : ECtx) (p : PrimTy) (n k : Nat) :
     ECtx.toNCtx ((toString (Var.fresh "se" k), .val p n) :: Γ) =
       (Var.fresh "se" k, .val p) :: Γ.toNCtx := by
-  have name : Var.ofName (toString (Var.fresh "se" k)) = .fresh "se" k := by
-    change (match FreshNames.parse (FreshNames.name "se" k) with
-      | some (b, i) => Var.fresh b i | none => Var.user _) = _
-    rw [FreshNames.roundTrip "se" (by simp) k]
+  have name : Var.ofName (toString (Var.fresh "se" k)) = .fresh "se" k :=
+    Var.ofName_toString_fresh "se" (by simp) k
   simp only [ECtx.toNCtx, List.map_cons, name]
   rfl
 /-- Actual chaining of a capture prefix uses the extended names and full context. -/
@@ -1020,8 +1018,8 @@ end Solidity.UncheckedQuotRemProducerV2
 /-! Complete numerical execution of actual named unsigned candidate captures and
 arbitrary typed continuations. Public statement/Receipt and Source linkage are separate. -/
 namespace Solidity.UncheckedQuotRemProducerV2.UnsignedContinuationLaws
-private theorem generated_se [FreshNames] (k : Nat) : Var.ofName (FreshNames.name "se" k) = .fresh "se" k := by
-  simp only [Var.ofName, FreshNames.roundTrip "se" (by simp) k]
+private theorem generated_se [FreshNames] (k : Nat) : Var.ofName (FreshNames.name "se" k) = .fresh "se" k :=
+  Var.ofName_toString_fresh "se" (by simp) k
 
 private theorem local_capture_run (C : Contract) (Γ : Ctx) (p : PrimTy) (name : Var)
     (i : Idx Γ (.val p)) (σ : State C Γ) :

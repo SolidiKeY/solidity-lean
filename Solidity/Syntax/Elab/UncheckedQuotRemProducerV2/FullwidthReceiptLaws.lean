@@ -655,10 +655,8 @@ theorem chain_fullwidth_raw_primitive (Γ : ECtx) (k : Nat)
         (.cons (.declLocal .int y (some signed))
           (.cons (.assignLocal dest (.simple (.local .here))) .nil)))⟩ := by
   dsimp only
-  have parse (j : Nat) : Var.ofName (toString (Var.fresh "se" j)) = .fresh "se" j := by
-    change (match FreshNames.parse (FreshNames.name "se" j) with
-      | some (b, i) => Var.fresh b i | none => Var.user _) = _
-    rw [FreshNames.roundTrip "se" (by simp) j]
+  have parse (j : Nat) : Var.ofName (toString (Var.fresh "se" j)) = .fresh "se" j :=
+    Var.ofName_toString_fresh "se" (by simp) j
   simp only [SStmt.of,ECtx.toNCtx,List.map_cons,LocalTy.toLTy]
   rw [parse k,parse (k+1)]
   have h := chain_fullwidth_primitive C Γ.toNCtx (.fresh "se" k) (.fresh "se" (k+1)) ia ib dest m hm
@@ -695,10 +693,8 @@ theorem chain_fullwidth_raw_enum (Γ : ECtx) (k : Nat)
         (.cons (.declLocal .uint y (some product)) (.cons member
           (.cons (.assignLocal dest (.simple (.local .here))) .nil))))⟩ := by
   dsimp only
-  have parse (j : Nat) : Var.ofName (toString (Var.fresh "se" j)) = .fresh "se" j := by
-    change (match FreshNames.parse (FreshNames.name "se" j) with
-      | some (b, i) => Var.fresh b i | none => Var.user _) = _
-    rw [FreshNames.roundTrip "se" (by simp) j]
+  have parse (j : Nat) : Var.ofName (toString (Var.fresh "se" j)) = .fresh "se" j :=
+    Var.ofName_toString_fresh "se" (by simp) j
   simp only [SStmt.of,ECtx.toNCtx,List.map_cons,LocalTy.toLTy]
   rw [parse k,parse (k+1)]
   have h := chain_fullwidth_enum C Γ.toNCtx (.fresh "se" k) (.fresh "se" (k+1)) ia ib dest m n hm hn payload

@@ -6,27 +6,13 @@ import Solidity.PredicateSpec.Meaning
 /-!
 # Hunt: labelled old states and named predicates
 
-One false specification is accepted (6b, `Capture`); the other attacks are refused or refuted.
+## Regression: generated names use exact spellings (`Capture`)
 
-## Finding: a quantifier captures a parameter spelled with another leading zero (`Capture`)
-
-**Claim.** Two names spelled apart are two variables: `predicate only(uint se1)
-{ forall uint se01; se01 == se1 }` says that every `uint` is its argument, so `only(0)` is false.
-
-**Culprit.** `Var.ofName` (`Solidity/AST.lean`) reads `se1` and `se01` as the one variable
-`.fresh "se" 1`, since `FreshNames.parse` drops leading zeros. `PredDecl.translate` and
-`Clause.form` (`Solidity/PredicateSpec/Translate.lean`) and `SpecExpr.fml`
-(`Solidity/Calculus/SurfaceSpec.lean`) compare and look up the spellings but declare the
-variables, so nothing sees the clash and the bound one shadows the parameter.
-
-**Witness.** `captured`: the translation of `only(0)` is accepted and valid. `expected`: with the
-names `a` and `b` it holds in no state. `clause`: the same happens without predicates. Both
-witnesses bind in `SpecExpr.fml`; `Clause.form`'s own quantifier and two parameters of one
-declaration are read from the source to have the same pattern, without a witness here. The core
-layer of `Calculus/SpecPredicates/` is not at fault (`not_captured`): it binds by position.
-
-**Suggested fix.** Let `FreshNames.parse` read only what `FreshNames.name` prints, or refuse in
-these translations two different names in scope with the same `Var.ofName`.
+`one_variable` checks that the default reader treats `se1` as generated and `se01` as a user
+variable. In `predicate only(uint se1) { forall uint se01; se01 == se1 }` the quantified name
+therefore leaves the parameter visible. `captured` checks that the translated `only(0)` is
+false in every state, as is the plain-name control `expected`. `clause` checks the same
+distinction in two nested specification quantifiers.
 
 ## The attacks
 
@@ -51,7 +37,7 @@ these translations two different names in scope with the same `Var.ofName`.
    (`no_fold`).
 6. In the core layer, `forall uint b; allEq(b)` does not capture its argument (`not_captured`);
    `PredicateSpec.call_ok` gives a translated call the meaning of the translated body under the
-   caller's arguments. It does not exclude a capture made by the translation (`captured`).
+   caller's arguments. The source-level spelling regression is checked by `Capture.captured`.
 7. A lemma that is false in some state is no `Lemma` (`no_false_lemma`), so `a == 0` for every `a`
    is none (`false_lemma`).
 
@@ -80,7 +66,7 @@ def total {Γ : Ctx} (s : Tm C Γ .st) : Tm C Γ (.val .uint) :=
 def owner {Γ : Ctx} (s : Tm C Γ .st) : Tm C Γ (.val .uint) :=
   .app2 .find s (.app0 (.root "owner" rfl))
 
-/-! ## 6b. The finding -/
+/-! ## 6b. Exact spellings in specifications -/
 
 namespace Capture
 open Solidity.PredicateSpec
@@ -114,15 +100,18 @@ theorem claim_of {x y : String} {φ : Form C [.val .uint]}
   simp only [bindCall, bindParams, only, SpecExpr.term]
   rfl
 
-/-- `se01` is spelled apart from `se1` and is the same variable. -/
-theorem one_variable : "se1" ≠ "se01" ∧ Var.ofName "se1" = Var.ofName "se01" := by decide
+/-- The canonical spelling is generated and the leading-zero spelling is a user name. -/
+theorem one_variable : Var.ofName "se1" = .fresh "se" 1 ∧
+    Var.ofName "se01" = .user "se01" := by decide
 
-/-- Actual: the bound `se01` captures the parameter `se1`, and `only(0)`, "every `uint` is `0`",
-holds in every state. -/
-theorem captured : ∃ φ, claim "se1" "se01" = .ok φ ∧ Fml.Valid φ.toFml := by
-  refine ⟨_, claim_of (φ := body (.fresh "se" 1) .here) ?_, fun _ _ => rfl⟩
-  show ((lift (SpecExpr.fml C _ _) >>= _) >>= _) = _
-  simp only [SpecExpr.fml, SpecExpr.termPair, SpecExpr.term]; rfl
+/-- The bound `se01` leaves the parameter `se1` visible, so `only(0)` is false in every state. -/
+theorem captured : ∃ φ, claim "se1" "se01" = .ok φ ∧ ∀ σ, ¬ holds σ φ.toFml := by
+  refine ⟨_, claim_of (φ := body (.user "se01") (.there .here)) ?_, fun _ h => ?_⟩
+  · show ((lift (SpecExpr.fml C _ _) >>= _) >>= _) = _
+    simp only [SpecExpr.fml, SpecExpr.termPair, SpecExpr.term]; rfl
+  · have h : (some 1 : Option Int) = some 0 :=
+      congrArg (Option.map fun v : PrimTy.uint.Denote => v.1) (h ⟨1, by decide⟩)
+    exact absurd h (by decide)
 
 /-- Expected: with the names `a` and `b` the same clause holds in no state. -/
 theorem expected : ∃ φ, claim "a" "b" = .ok φ ∧ ∀ σ, ¬ holds σ φ.toFml := by
@@ -133,15 +122,18 @@ theorem expected : ∃ φ, claim "a" "b" = .ok φ ∧ ∀ σ, ¬ holds σ φ.toF
       congrArg (Option.map fun v : PrimTy.uint.Denote => v.1) (h ⟨1, by decide⟩)
     exact absurd h (by decide)
 
-/-- The cause is in the clause compiler, not in the call: `forall uint se1; forall uint se01;
-se01 == se1`, a clause without predicates, is accepted and valid too. -/
+/-- The two quantifiers bind their own names. Choosing zero and one refutes the clause. -/
 theorem clause : ∃ r φ, (SpecExpr.all .uint "se1" (.all .uint "se01"
       (.binop .eqB (.name "se01") (.name "se1")))).fml C
         { storage := .storage, ensures := false, locals := [], result := none } = .ok r ∧
-      r [] = .ok φ ∧ Fml.Valid φ := by
-  refine ⟨.all (.ofName "se1") .uint (.all (.ofName "se01") .uint
-    (.eq (.pv (.ofName "se01")) (.pv (.ofName "se1")))), _, ?_, rfl, fun _ _ _ => rfl⟩
-  simp only [SpecExpr.fml, SpecExpr.termPair, SpecExpr.term]; rfl
+      r [] = .ok φ ∧ ∀ σ, ¬ holds σ φ := by
+  refine ⟨.all (.fresh "se" 1) .uint (.all (.user "se01") .uint
+    (.eq (.pv (.user "se01")) (.pv (.fresh "se" 1)))), _, ?_, rfl, fun _ h => ?_⟩
+  · simp only [SpecExpr.fml, SpecExpr.termPair, SpecExpr.term]; rfl
+  · have h : (some 1 : Option Int) = some 0 :=
+      congrArg (Option.map fun v : PrimTy.uint.Denote => v.1)
+        (h ⟨0, by decide⟩ ⟨1, by decide⟩)
+    exact absurd h (by decide)
 
 end Capture
 

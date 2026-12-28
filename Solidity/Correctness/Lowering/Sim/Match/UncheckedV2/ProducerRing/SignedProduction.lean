@@ -236,10 +236,8 @@ theorem signed_component_chain (K : Contract) (Γ : ECtx)
       · exact separateDest k (by simp)
       · exact separateDest (k + 1) (by simp)
       · exact separateDest (k + 2) (by simp)) hd id htd hid sc memo
-  have parse (j : Nat) : Var.ofName (toString (Var.fresh "se" j)) = .fresh "se" j := by
-    change (match FreshNames.parse (FreshNames.name "se" j) with
-      | some (base, n) => Var.fresh base n | none => Var.user _) = _
-    rw [FreshNames.roundTrip "se" (by simp) j]
+  have parse (j : Nat) : Var.ofName (toString (Var.fresh "se" j)) = .fresh "se" j :=
+    Var.ofName_toString_fresh "se" (by simp) j
   dsimp only
   simp only [bind, pure, ReaderT.bind, StateT.bind, ReaderT.pure, StateT.pure] at pair ⊢
   rw [pair]

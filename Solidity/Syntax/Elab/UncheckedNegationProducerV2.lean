@@ -8,8 +8,9 @@ import Solidity.Syntax.Elab.UncheckedNegationComputationV2
 
 Additive production helper for unchecked negation. The public elaborator does not yet
 select this helper. The consumer owns receipt binding and Source simulation.
-The allocator reserves semantic variable indices, including noncanonical
-spellings such as `se01`; it does not reject or rename caller bindings.
+The allocator conservatively reserves indices reported by the naming scheme.
+The shared reader treats noncanonical spellings such as default `se01` as
+ordinary caller bindings.
 
 The helper computation and placement retain both actual captures and writeback.
 Runtime controls reuse the retained transport. The original candidate hooks
@@ -32,8 +33,8 @@ def occupied (C : Contract) (Γ : ECtx) (sc : ElabScope) (dest operand : String)
     List String :=
   UncheckedNegationComputationV2.occupied C Γ sc dest operand
 
-/-- Reuse the existing alias-aware allocator. Names that do not parse as fresh
-variables do not advance the counter. This function never rejects an input. -/
+/-- Reuse the existing allocator, which reserves every candidate index from
+`FreshNames.parse`. This function never rejects an input. -/
 def start (C : Contract) (Γ : ECtx) (sc : ElabScope) (d a : String) (k : Nat) : Nat :=
   UncheckedNegationComputationV2.start C Γ sc d a k
 
@@ -48,22 +49,23 @@ theorem allocation_ne (C : Contract) (Γ : ECtx) (sc : ElabScope)
     (d a x base : String) (k j : Nat) (hx : x ∈ occupied C Γ sc d a)
     (hj : start C Γ sc d a k ≤ j) : Var.fresh base j ≠ Var.ofName x := by
   cases hp : FreshNames.parse x with
-  | none => simp [Var.ofName, hp]
+  | none => simp only [Var.ofName, hp, ne_eq, reduceCtorEq, not_false_eq_true]
   | some id =>
-    have hi := ValuesV2.parsed_lt_nextIndex (occupied C Γ sc d a) k x id hx hp
-    intro h
-    have he := congrArg Var.idx h
-    simp only [Var.ofName, hp, Var.idx] at he
-    change id.2 < start C Γ sc d a k at hi
-    omega
+    rcases id with ⟨b, i⟩
+    by_cases hname : (x == FreshNames.name b i) = true
+    · have hi := ValuesV2.parsed_lt_nextIndex (occupied C Γ sc d a) k x (b, i) hx hp
+      intro h
+      have he := congrArg Var.idx h
+      simp only [Var.ofName, hp, hname, ↓reduceIte, Var.idx] at he
+      change i < start C Γ sc d a k at hi
+      omega
+    · simp only [Var.ofName, hp, hname, ↓reduceIte, ne_eq, reduceCtorEq, not_false_eq_true]
 
 /-- The selected `se` declaration is interpreted as the allocated variable
 for every lawful production naming instance. -/
 theorem se_identity (j : Nat) :
-    Var.ofName (toString (Var.fresh "se" j)) = Var.fresh "se" j := by
-  change (match FreshNames.parse (FreshNames.name "se" j) with
-    | some (b, k) => Var.fresh b k | none => Var.user _) = _
-  rw [FreshNames.roundTrip "se" (by simp) j]
+    Var.ofName (toString (Var.fresh "se" j)) = Var.fresh "se" j :=
+  Var.ofName_toString_fresh "se" (by simp) j
 
 /-- The selected spelling passes the original declaration freshness check.
 This derives raw-name freshness from semantic reservation, rather than adding

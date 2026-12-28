@@ -30,10 +30,8 @@ theorem withShape_toNCtx [FreshNames] (x : String) (t : LocalTy)
 FreshNames instance; the class makes no such promise for arbitrary bases. -/
 theorem fresh_roundTrip [FreshNames] (base : String)
     (hb : base ∈ ["se", "sp", "ie", "mv", "cnt", "brk", "first", "ret"]) (n : Nat) :
-    Var.ofName (toString (Var.fresh base n)) = .fresh base n := by
-  change (match FreshNames.parse (FreshNames.name base n) with
-    | some (b, k) => Var.fresh b k | none => Var.user _) = _
-  rw [FreshNames.roundTrip base hb n]
+    Var.ofName (toString (Var.fresh base n)) = .fresh base n :=
+  Var.ofName_toString_fresh base hb n
 
 /-- A registered capture spelling adds the same intrinsic slot as its declaration. -/
 theorem fresh_toNCtx [FreshNames] (base : String)

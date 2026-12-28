@@ -198,10 +198,8 @@ namespace Solidity.UncheckedQuotRemProducerV2
 variable [FreshNames]
 /-- The existing fresh-name guarantee identifies each generated scalar capture. -/
 theorem scalar_capture_parse (k : Nat) :
-    Var.ofName (toString (Var.fresh "se" k)) = .fresh "se" k := by
-  change (match FreshNames.parse (FreshNames.name "se" k) with
-    | some (b, i) => Var.fresh b i | none => Var.user _) = _
-  rw [FreshNames.roundTrip "se" (by simp) k]
+    Var.ofName (toString (Var.fresh "se" k)) = .fresh "se" k :=
+  Var.ofName_toString_fresh "se" (by simp) k
 /-- Consecutive generated scalar names are distinct, without assumptions on caller names. -/
 theorem scalar_capture_names_ne (k : Nat) :
     toString (Var.fresh "se" (k + 1)) ≠ toString (Var.fresh "se" k) := by
