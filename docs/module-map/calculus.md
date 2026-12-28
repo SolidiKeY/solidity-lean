@@ -260,6 +260,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Calculus/LoopFrames/Rule.lean` | [dv2-fine-loop-frames.md](calculus.d/dv2-fine-loop-frames.md) |  |
 | `Calculus/LoopFrames/KeptRule.lean` | [dv2-fine-loop-frames.md](calculus.d/dv2-fine-loop-frames.md) |  |
 | `Calculus/LoopFrames/Tactic.lean` | [dv2-fine-loop-frames.md](calculus.d/dv2-fine-loop-frames.md) |  |
+| `Calculus/LoopFrames/Witness.lean` | [dv2-fine-loop-frames.md](calculus.d/dv2-fine-loop-frames.md) |  |
+| `Calculus/LoopFrames/Sound.lean` | [dv2-fine-loop-frames.md](calculus.d/dv2-fine-loop-frames.md) |  |
 | `Calculus/TotalRecursion/Basic.lean` | [dv3-recursive-decreases.md](calculus.d/dv3-recursive-decreases.md) |  |
 | `Calculus/TotalRecursion/Unroll.lean` | [dv3-recursive-decreases.md](calculus.d/dv3-recursive-decreases.md) |  |
 | `Calculus/TotalRecursion/Transfer.lean` | [dv3-recursive-decreases.md](calculus.d/dv3-recursive-decreases.md) |  |

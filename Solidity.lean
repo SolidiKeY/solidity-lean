@@ -1985,7 +1985,9 @@ import Solidity.Calculus.LoopFrames.Meaning
 import Solidity.Calculus.LoopFrames.Programs
 import Solidity.Calculus.LoopFrames.Rule
 import Solidity.Calculus.LoopFrames.Run
+import Solidity.Calculus.LoopFrames.Sound
 import Solidity.Calculus.LoopFrames.Tactic
+import Solidity.Calculus.LoopFrames.Witness
 import Solidity.Calculus.LoopFrames.Writes
 import Solidity.Calculus.LoopInvariantWk
 import Solidity.Calculus.Lower
@@ -3673,6 +3675,7 @@ import Solidity.Goals.Endpoint
 import Solidity.Goals.ExternalCallPatterns
 import Solidity.Goals.FailureReportsReadable
 import Solidity.Goals.FastModeAgrees
+import Solidity.Goals.FineLoopFrames
 import Solidity.Goals.Finish
 import Solidity.Goals.FrontendValidation
 import Solidity.Goals.GenericYulViewsPreserve
