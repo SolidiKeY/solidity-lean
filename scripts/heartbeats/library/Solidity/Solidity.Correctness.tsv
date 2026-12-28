@@ -80,6 +80,7 @@ Elab.KnotStable.RankClosed.Dispatch	93008	c06a57018b78f631
 Elab.KnotStable.RankClosed.Early	31366	c06a57018b78f631
 Elab.KnotStable.RankClosed.EncoderCodings	133767	c06a57018b78f631
 Elab.KnotStable.RankClosed.EncoderCosts	142257	c06a57018b78f631
+Elab.KnotStable.RankClosed.EncodingRoute	39149	c06a57018b78f631
 Elab.KnotStable.RankClosed.FreshCallValue	74156	c06a57018b78f631
 Elab.KnotStable.RankClosed.FreshCallValuePayment	2745	c06a57018b78f631
 Elab.KnotStable.RankClosed.LexLift	9224	c06a57018b78f631
@@ -96,6 +97,7 @@ Elab.KnotStable.RankClosed.OutsideOrdinary	29646	c06a57018b78f631
 Elab.KnotStable.RankClosed.OutsidePayment	33466	c06a57018b78f631
 Elab.KnotStable.RankClosed.PassCodings	45732	c06a57018b78f631
 Elab.KnotStable.RankClosed.PassPayment	286185	c06a57018b78f631
+Elab.KnotStable.RankClosed.PassPaymentCharges	278969	c06a57018b78f631
 Elab.KnotStable.RankClosed.ReceiverPush	284542	c06a57018b78f631
 Elab.KnotStable.RankClosed.SliceCodings	164134	c06a57018b78f631
 Elab.KnotStable.RankClosed.SliceDecodeCosts	95665	c06a57018b78f631
