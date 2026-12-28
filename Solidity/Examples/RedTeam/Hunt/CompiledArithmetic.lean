@@ -31,8 +31,8 @@ has data, so there the panic code is not compared. The last section compares
 3. *Signed `%`* has the sign of the dividend, and is `0` at the least value and `-1`: `Modulo`.
 4. *Shifts* by the width or more, and signed `>>`: `Shift`.
 5. *`**`* at the overflow limit: `Power`. The kernel checks the typed run on `powU8`, `powI8`, `powU` and `powI`, but only one
-   pair of compiled rows (`Power.checked_limit`); the other checked compiled rows are `#guard`s. Exponents
-   near `2^256` are too large for the typed run (`Power.powHuge`, `Power.powUnit`).
+   pair of compiled rows (`Power.checked_limit`); the other checked compiled rows are `#guard`s. The rows
+   of `Power.powHuge` and `Power.powUnit`, with exponents near `2^256`, have no typed run here.
 6. *Conversions* of words with bits above the target's width: `Convert`. Such bits come from a wider
    value or an operation. No row starts from a narrow variable that holds a value outside its type:
    `sol{ }` has no assembly to make one, and the typed write is `RedTeam/Typing/NarrowRootWrite`.
