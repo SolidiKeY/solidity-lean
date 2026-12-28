@@ -1,0 +1,77 @@
+{
+ "Solidity/Examples/TotalSpecs/EtherWallet.lean:Solidity.Examples.TotalSpecs.EtherWallet.add_refused": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/EtherWallet.lean:Solidity.Examples.TotalSpecs.EtherWallet.add_self": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/EtherWallet.lean:Solidity.Examples.TotalSpecs.EtherWallet.constructor_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/EtherWallet.lean:Solidity.Examples.TotalSpecs.EtherWallet.getBalance_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/EtherWallet.lean:Solidity.Examples.TotalSpecs.EtherWallet.runNet": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/EtherWallet.lean:Solidity.Examples.TotalSpecs.EtherWallet.runOther": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/EtherWallet.lean:Solidity.Examples.TotalSpecs.EtherWallet.runOverdrawn": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/EtherWallet.lean:Solidity.Examples.TotalSpecs.EtherWallet.withdraw_add": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/EtherWallet.lean:Solidity.Examples.TotalSpecs.EtherWallet.withdraw_add_returns_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/EtherWallet.lean:Solidity.Examples.TotalSpecs.EtherWallet.withdraw_effect": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/EtherWallet.lean:Solidity.Examples.TotalSpecs.EtherWallet.withdraw_not_total_funded": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/EtherWallet.lean:Solidity.Examples.TotalSpecs.EtherWallet.withdraw_returns_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/EtherWallet.lean:Solidity.Examples.TotalSpecs.EtherWallet.withdraw_reverts": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/EtherWallet.lean:Solidity.Examples.TotalSpecs.EtherWallet.withdraw_self": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/EtherWallet.lean:Solidity.Examples.TotalSpecs.EtherWallet.withdraw_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

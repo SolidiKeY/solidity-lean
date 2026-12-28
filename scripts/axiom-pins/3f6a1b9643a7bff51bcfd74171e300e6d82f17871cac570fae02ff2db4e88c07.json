@@ -1,0 +1,30 @@
+{
+ "Solidity/Semantics/Surface/LowerCorrect/Shape.lean:Solidity.LowerShapeCheck.hidden": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Shape.lean:Solidity.LowerShapeCheck.seq_lower": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Shape.lean:Solidity.XLower.Flags.Hidden.lower": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Shape.lean:Solidity.XProg.lower_cons": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Shape.lean:Solidity.XProg.lower_cons_false": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Shape.lean:Solidity.XProg.lower_cons_true": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Shape.lean:Solidity.XProg.lower_nil_iff": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Shape.lean:Solidity.XStmt.lower_false": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Shape.lean:Solidity.XStmt.lower_over": [
+  "propext"
+ ]
+}

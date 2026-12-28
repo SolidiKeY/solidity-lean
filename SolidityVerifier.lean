@@ -72,7 +72,6 @@ import Solidity.Calculus.SymexFragment
 import Solidity.Calculus.TacletShapes.Key
 import Solidity.Calculus.TacletShapes.Lean
 import Solidity.Calculus.TargetProfile
-import Solidity.Calculus.TotalRecursion.Frames
 import Solidity.Calculus.TotalSpec.Goal
 import Solidity.Controls.OffPath
 import Solidity.Controls.VerifierPackageIndependent
@@ -85,10 +84,10 @@ import Solidity.Correctness.Elab.KnotStable.HoistArithmeticConditional
 import Solidity.Correctness.Elab.KnotStable.HoistArrayConditional
 import Solidity.Correctness.Elab.KnotStable.HoistCallArgumentsConditional
 import Solidity.Correctness.Elab.KnotStable.HoistCallResultConditional
-import Solidity.Correctness.Elab.KnotStable.HoistCallTailDecreases.Preparation
 import Solidity.Correctness.Elab.KnotStable.HoistERC7201Conditional
 import Solidity.Correctness.Elab.KnotStable.HoistEncodeFlatConditional
 import Solidity.Correctness.Elab.KnotStable.HoistPowerConditional
+import Solidity.Correctness.Elab.KnotStable.HoistSliceConditional
 import Solidity.Correctness.Elab.KnotStable.ShortCircuitPotential
 import Solidity.Correctness.Elab.KnotStable.SignedCompoundBudgets
 import Solidity.Correctness.Elab.KnotStable.StmtLoopConditional
@@ -98,6 +97,7 @@ import Solidity.Correctness.Panic.Main
 import Solidity.Correctness.Panic.SessionFrame
 import Solidity.Correctness.Panic.SessionLaw
 import Solidity.Counterexamples.DiamondTry
+import Solidity.DecreasesSpec.Group
 import Solidity.Docs.ProseRatio
 import Solidity.Finish.Verifier
 import Solidity.FreshNames
@@ -108,6 +108,8 @@ import Solidity.Frontend.Admission.Profile
 import Solidity.Frontend.Admission.ProgramRoots
 import Solidity.Frontend.C3Exactness.Controls
 import Solidity.Frontend.C3Exactness.GraphControls
+import Solidity.Frontend.Checked.Certificate
+import Solidity.Frontend.Checked.TypeExampleCore
 import Solidity.Frontend.ConstantDepth.Correspondence
 import Solidity.Frontend.ExecutableAst.Shared.ObligationCapture
 import Solidity.Frontend.ExpressionUniqueness.BinaryControls
@@ -117,7 +119,9 @@ import Solidity.Frontend.ExpressionUniqueness.RootLevelControls
 import Solidity.Frontend.ExpressionUniqueness.SpanControls
 import Solidity.Frontend.ExpressionUniqueness.UnaryControls
 import Solidity.Frontend.LiteralGrammarH28.FullControls
-import Solidity.Frontend.NumericLiteralProofs.Controls
+import Solidity.Frontend.LiteralGrammarH28.Utf8Shape
+import Solidity.Frontend.NumericLiteralProofs.Fixtures
+import Solidity.Frontend.OverrideValidation.Memoized
 import Solidity.Frontend.PaymentImport
 import Solidity.Frontend.QualifiedUnits.NormalizationAdequacy
 import Solidity.Frontend.QualifiedUnits.SignatureGap
@@ -128,6 +132,7 @@ import Solidity.Frontend.SolcJson.ConstValTotal
 import Solidity.Frontend.SolcJson.HavocPlan
 import Solidity.Frontend.SolcJson.HavocSound
 import Solidity.Frontend.SolcJson.MachineDirectives
+import Solidity.Frontend.StatementGrammarH28.AtomDerives
 import Solidity.Frontend.StatementGrammarH28.FixtureControls.Case00
 import Solidity.Frontend.StatementGrammarH28.FixtureControls.Case01
 import Solidity.Frontend.StatementGrammarH28.FixtureControls.Case02
@@ -173,6 +178,11 @@ import Solidity.Frontend.StatementGrammarH28.FixtureControls.Case41
 import Solidity.Frontend.StatementGrammarH28.FixtureControls.Case42
 import Solidity.Frontend.StatementGrammarH28.FixtureControls.Case43
 import Solidity.Frontend.StatementGrammarH28.FixtureControls.Case44
+import Solidity.Frontend.StatementGrammarH28.TryCoverage
+import Solidity.Frontend.Static.UnitsExamples
+import Solidity.Frontend.Static.UserOps
+import Solidity.Frontend.TypeGrammarH28.Counterexamples
+import Solidity.Frontend.TypeGrammarH28.Exactness
 import Solidity.Frontend.WorldImport
 import Solidity.Goals.AgentServerAgrees
 import Solidity.Goals.BenchmarkBudgetsMet
@@ -191,6 +201,7 @@ import Solidity.Goals.FastModeAgrees
 import Solidity.Goals.GenericYulViewsPreserve
 import Solidity.Goals.InvariantCandidatesFiltered
 import Solidity.Goals.LabelledOld
+import Solidity.Goals.Loops
 import Solidity.Goals.MachineSpecs
 import Solidity.Goals.OracleRatchetGated
 import Solidity.Goals.ReentrancyShowcase
@@ -198,8 +209,11 @@ import Solidity.Goals.SolkeyTaclets
 import Solidity.Goals.SpecStrengthChecked
 import Solidity.Goals.SumInvariants
 import Solidity.Hash.CollisionBridgeCompiler
+import Solidity.Language.FixedPoint.Conformance
+import Solidity.Language.FixedPoint.Storage
 import Solidity.LeanInventory.Sound
 import Solidity.MachineSpec.Exact
+import Solidity.Precompiles.Osaka
 import Solidity.PredicateSpec.Meaning
 import Solidity.Roadmap.Controls
 import Solidity.Roadmap.V16.Relational
@@ -209,6 +223,9 @@ import Solidity.Semantics.CtxEquiv.Unify
 import Solidity.Semantics.EntryReturn
 import Solidity.Semantics.ExternalReturnDataV2
 import Solidity.Semantics.Panic.Run.UpdateProofs
+import Solidity.Semantics.Surface.Checks
+import Solidity.Semantics.Surface.LowerCorrect
+import Solidity.Semantics.Surface.RunFuel
 import Solidity.Site.Playground.Compose
 import Solidity.Site.Playground.LoopReturnClosed
 import Solidity.Site.Playground.LowerUnroll
@@ -240,14 +257,18 @@ import Solidity.Source.MonetaryRollback
 import Solidity.Source.MonetaryStorage
 import Solidity.Source.Preservation.MemoryBodyCalls
 import Solidity.Source.Progress.StaticDepthReachability
+import Solidity.Source.Unique
 import Solidity.Storage.Representation.GraphCompatibility
+import Solidity.Syntax.CheckedExact
 import Solidity.Syntax.Elab.CallFrameIntegrationV2
 import Solidity.Syntax.Elab.Guard
 import Solidity.Syntax.Elab.MeasureV3.SignedWrapPotential
 import Solidity.Syntax.Elab.MeasureV3.SlicePrelude
+import Solidity.Syntax.Elab.MeasureV3.StructLiterals
 import Solidity.Syntax.Elab.MeasureV3.WrittenCallBudgets
 import Solidity.Syntax.Elab.NarrowPreprocessingCompat
 import Solidity.Syntax.Elab.SliceOpenTotal
+import Solidity.Syntax.Elab.Surface.Plain
 import Solidity.Syntax.Elab.ValuesV2
 import Solidity.Syntax.NumericV2Correct
 import Solidity.Syntax.QuoteMemoV2
@@ -271,6 +292,7 @@ import Solidity.Theory.Mutability.Payable
 import Solidity.Theory.Reachable.CallerModel
 import Solidity.TokenSpec.Conservation
 import Solidity.TokenSpec.Obligation
+import Solidity.TokenSpec.OldKept
 import Solidity.Tools.CallFunctionShare
 import Solidity.Tools.DifferentialObservationV2.ReadCorrespondence
 import Solidity.Tools.DifferentialObservationV2.StateWire
@@ -283,3 +305,4 @@ import Solidity.Tools.QueryArithmetic
 import Solidity.Tools.SmtRefute.Run
 import Solidity.Tools.SolCases
 import Solidity.Tools.Verify
+import Solidity.Typing.CleanTailFlow.Accepts
