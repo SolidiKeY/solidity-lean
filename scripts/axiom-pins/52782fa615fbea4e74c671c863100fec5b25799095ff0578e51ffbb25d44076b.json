@@ -1,0 +1,25 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/OutputsPaymentCharges.lean:Solidity.ElabKnotLaws.RankClosed.OutputsPaymentCharges.calm_cost": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/OutputsPaymentCharges.lean:Solidity.ElabKnotLaws.RankClosed.OutputsPaymentCharges.cost_mono": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/OutputsPaymentCharges.lean:Solidity.ElabKnotLaws.RankClosed.OutputsPaymentCharges.outputsWithin_cost": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/OutputsPaymentCharges.lean:Solidity.ElabKnotLaws.RankClosed.OutputsPaymentCharges.outputsWithin_kept": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/OutputsPaymentCharges.lean:Solidity.ElabKnotLaws.RankClosed.OutputsPaymentCharges.outputsWithin_sliced": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
