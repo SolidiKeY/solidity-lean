@@ -243,6 +243,7 @@ class NameWatch:
     MOVED_TO = 0x80
     MODIFY = 0x02
     CLOSE_WRITE = 0x08
+    OPEN = 0x20
     CONFIG_EDITS = MODIFY | 0x04 | CLOSE_WRITE  # modify, attrib, close_write
     MASK_ADD = 0x20000000
 
@@ -257,7 +258,9 @@ class NameWatch:
         self.configs = {}
         self.config_inodes = {}
         self.config_locks = {}
+        self.config_opens = set()
         self.replaced = set()
+        self.unwatched = set()
 
     def add_watch(self, path, mask):
         wd = self.libc.inotify_add_watch(self.fd, os.fsencode(path), mask | self.MASK_ADD)
@@ -266,16 +269,18 @@ class NameWatch:
         return wd
 
     def watch(self, directory, name, shared_config=False):
-        mask = self.NAME_EVENTS | (self.CONFIG_EDITS if shared_config else 0)
+        mask = self.NAME_EVENTS | (self.CONFIG_EDITS | self.OPEN if shared_config else 0)
         wd = self.add_watch(directory, mask)
         name = os.fsencode(name)
         self.names.setdefault(wd, set()).add(name)
         return wd, name
 
-    def config_state(self, path):
+    def config_state(self, key, path):
         # Watch the inode as well, so writes via an already open descriptor
         # are seen even when they do not generate a directory event.
-        fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW)
+        # O_PATH pins the inode without emitting the open event we use to
+        # detect consumers of the replacement before it has an inode watch.
+        fd = os.open(path, os.O_PATH | os.O_NOFOLLOW)
         try:
             info = os.fstat(fd)
             if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
@@ -283,6 +288,12 @@ class NameWatch:
             opened = pathlib.Path("/proc/self/fd") / str(fd)
             wd = self.add_watch(opened, self.MODIFY)
             self.config_inodes[wd] = path
+            if key in self.unwatched:
+                # Refuse any open through the shared config name before its
+                # inode watch was installed. Final bytes cannot validate
+                # what Git could have read through that name earlier.
+                self.read_events()
+                self.unwatched.remove(key)
             digest = file_sha256(opened)
             stamp = stat_stamp(info)
         finally:
@@ -295,7 +306,7 @@ class NameWatch:
         key = self.watch(path.parent, path.name, shared_config=True)
         if key in self.configs:
             return
-        self.configs[key] = (path, self.config_state(path))
+        self.configs[key] = (path, self.config_state(key, path))
         self.config_locks[key[0]] = None
         # The baseline must predate any substitution we let through.
         self.read_events()
@@ -329,18 +340,32 @@ class NameWatch:
                 if wd in self.config_locks and name == b"config.lock":
                     if mask == self.CLOSE_WRITE:
                         self.config_locks[wd] = 0  # Git closed the staged write.
+                        self.config_opens.discard(wd)
                     elif mask == self.MOVED_FROM and self.config_locks[wd] == 0:
                         self.config_locks[wd] = cookie
                     elif mask & self.NAME_EVENTS:
                         self.config_locks[wd] = None
                 if key in self.configs:
+                    path = self.configs[key][0]
+                    if mask == self.OPEN:
+                        if key in self.unwatched:
+                            self.reject(f"{path} opened before its replacement was watched")
+                        if self.config_locks[wd] is not None:
+                            self.config_opens.add(wd)
+                        continue
                     # Check Git's lockfile publication. A second unverified
                     # publication can hide changed bytes in an intermediate file.
                     if (mask != self.MOVED_TO or not cookie or cookie != self.config_locks[wd]
                             or key in self.replaced):
-                        self.reject(self.configs[key][0])
+                        self.reject(path)
+                    # A consumer can open the new pathname before the rename
+                    # notification is queued. Also cover opens since the
+                    # staged lockfile was closed.
+                    if wd in self.config_opens:
+                        self.reject(f"{path} opened during lockfile publication")
                     self.config_locks[wd] = None
                     self.replaced.add(key)
+                    self.unwatched.add(key)
                 elif name in self.names.get(wd, ()) and mask & self.NAME_EVENTS:
                     self.reject(os.fsdecode(name))
         if self.changed is not None:
@@ -355,7 +380,7 @@ class NameWatch:
                 current = stat_stamp(path.lstat())
                 self.read_events()
                 if key in self.replaced:
-                    current, found = self.config_state(path)
+                    current, found = self.config_state(key, path)
                     self.read_events()
                     if current[:2] == stamp[:2] or found != identity:
                         self.reject(path)
@@ -1221,6 +1246,9 @@ class Tools:
         return out
 
     def verify_snapshot(self):
+        # Bind any replacement before the verifier itself invokes Git.
+        if getattr(self, "git_names_watch", None) is not None:
+            self.git_names_watch.verify()
         inventories = {}
         for path, expected in self.external.items():
             if self.external_inputs(path, inventories, self.child, getattr(self, "git_readers", {}).get(path, False)) != expected:

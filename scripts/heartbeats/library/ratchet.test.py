@@ -1353,15 +1353,15 @@ exec /usr/bin/git "$@"
                 if change == "identical":
                     git("config", "--local", "core.bare", "false", cwd=linked)
                     self.assertNotEqual(config.stat().st_ino, initial.st_ino)
+                    # The verifier binds the replacement before probing Git.
                 elif change == "persistent":
                     git("config", "--local", "heartbeat.fixture", "changed", cwd=linked)
-                    self.assertNotEqual(config.read_bytes(), original)
-                    self.assertEqual(tools.git_sources(tools.child), tools.git_names)
                 elif change == "restored through an alias":
                     alias = self.root.parent / "config-alias"
-                    alias.write_bytes(original)
                     lock = config.with_name("config.lock")
-                    os.link(alias, lock)
+                    lock.write_bytes(original)
+                    lock.chmod(initial.st_mode & 0o777)
+                    os.link(lock, alias)
                     os.replace(lock, config)
                     alias.write_bytes(original + b"\n[core]\nexcludesFile = " + os.fsencode(ignore) + b"\n")
                 elif change == "restored in place":
@@ -1377,9 +1377,6 @@ exec /usr/bin/git "$@"
                 elif change == "restored through an alias":
                     alias.write_bytes(original)
                     alias.unlink()
-                if change != "persistent":
-                    self.assertEqual(config.read_bytes(), original)
-                    self.assertIn("Visible.lean", tools.git_sources(tools.child)[0])
                 (dest / f"{module}.tsv").write_text("1\t1\t17\teoi\n")
                 return True
 
@@ -1388,9 +1385,18 @@ exec /usr/bin/git "$@"
                 if change == "identical":
                     self.assertIn("A.Top", ratchet.collect(directory, ["A.Top"]))
                 else:
-                    with self.assertRaisesRegex(ValueError, "input changed"):
+                    error = ("opened before its replacement was watched"
+                             if change == "restored through an alias" else "input changed")
+                    with self.assertRaisesRegex(ValueError, error):
                         ratchet.collect(directory, ["A.Top"])
                     self.assertFalse((directory / "records/A.Top.sha256").exists())
+            if change == "persistent":
+                self.assertNotEqual(config.read_bytes(), original)
+            else:
+                self.assertEqual(config.read_bytes(), original)
+            self.assertEqual(tools.git_sources(tools.child), tools.git_names)
+            if change == "identical":
+                tools.verify_snapshot()
             config.write_bytes(original)
 
     def test_shared_lake_cache_entries_are_bound_by_content(self):
