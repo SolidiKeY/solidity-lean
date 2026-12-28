@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { pins, compare, collect } from "./check-axiom-pins.mjs";
+import { inventory as relocationInventory } from "./h55/module-times/pin_dry_run.mjs";
 
 test("pins are read from guarded #print axioms, primes and wrapping included", () => {
   assert.deepEqual(pins("/-- info: 'A.b'' depends on axioms: [propext,\n Quot.sound] -/\n#guard_msgs in #print axioms b'\n"),
@@ -190,4 +191,34 @@ test("the RankPotential batch contributes the same exact inventory entries", () 
   const injected = pins("#rank_potential_axioms { A.x : [sorryAx] }", file)[0];
   const found = new Map([[`${file}:A.x`, { ...injected, file }]]);
   assert.match(compare(found, {}).errors[0], /non-standard axioms sorryAx/u);
+});
+
+test("relocation inventory preserves exact batch spans and legacy multiplicity", () => {
+  const file = "Solidity/Examples/ElabTotal/RankPotential.lean";
+  const guard = "/-- info: 'A.legacy' depends on axioms: [propext] -/\n#guard_msgs in #print axioms A.legacy";
+  const legacyFile = "Solidity/Examples/Legacy.lean";
+  const batch = "A.batch : [propext, Quot.sound]";
+  const text = `-- λ 🧪
+#rank_potential_axioms {
+  ${batch}
+  A.empty : []
+}
+${guard}
+`;
+  const result = relocationInventory([{ file, text }, { file: legacyFile, text: `${guard}\n${guard}` }]);
+  assert.deepEqual(result.rows.map(row => row.old_checker_key),
+    [`${file}:A.batch`, `${file}:A.empty`, `${file}:A.legacy`, `${legacyFile}:A.legacy`, `${legacyFile}:A.legacy`]);
+  assert.deepEqual(result.duplicate_checker_keys, [[`${legacyFile}:A.legacy`, 2]]);
+  assert.deepEqual(result.duplicate_suggested_keys, [["Solidity/Examples/AxiomPins.lean:A.legacy", 2]]);
+  assert.deepEqual(result.rows[0].axioms, ["Quot.sound", "propext"]);
+  assert.deepEqual(result.rows[1].axioms, []);
+  assert.ok(result.rows.slice(0, 3).every(row => row.suggested_destination === null));
+  const bytes = Buffer.from(text);
+  for (const [index, expected] of [batch, "A.empty : []", guard].entries()) {
+    const row = result.rows[index];
+    assert.equal(row.observed_block, expected);
+    assert.equal(bytes.subarray(row.start_byte, row.end_byte).toString(), expected);
+  }
+  assert.throws(() => relocationInventory([{ file, text: "#rank_potential_axioms { A.bad }" }]), /malformed/u);
+  assert.throws(() => relocationInventory([{ file, text: "#rank_potential_axioms { A.x : [] A.x : [] }" }]), /duplicate/u);
 });

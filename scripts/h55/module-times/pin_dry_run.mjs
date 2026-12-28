@@ -7,7 +7,6 @@ import { lstatSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { pins } from "../../check-axiom-pins.mjs";
-import { blankLean } from "../../check-trust.mjs";
 
 export function area(file) {
   const parts = file.split("/");
@@ -17,35 +16,39 @@ export function area(file) {
 export function inventory(files) {
   const areas = {}, rows = [], keys = new Map();
   for (const { file, text } of files) {
-    const found = pins(text);
+    const found = pins(text, file, { locations: true }).sort((a, b) => a.start - b.start);
     if (!found.length) continue;
     const hash = createHash("sha256").update(text).digest("hex");
     const name = area(file);
     areas[name] ??= { files: 0, occurrences: 0, unparsed_axioms: 0 };
     areas[name].files++;
-    const matches = [...blankLean(text).matchAll(/#guard_msgs\s*(?:\([^)]*\)\s*)?in\s+#print\s+axioms\s+(\S+)/gu)];
-    if (matches.length !== found.length) throw new Error(`scanner mismatch: ${file}`);
-    for (const [index, pin] of found.entries()) {
-      const match = matches[index];
-      const before = text.slice(0, match.index).replace(/\s+$/u, "");
-      const start = before.endsWith("-/") ? before.lastIndexOf("/--") : -1;
-      const blockStart = start >= 0 && !before.slice(start + 3, -2).includes("-/") ? start : match.index;
-      const block = text.slice(blockStart, match.index + match[0].length);
+    // A batch row is not a standalone Lean command. The preview operates
+    // on whole files, so mixed files also have no relocation destination.
+    const suggestedDestination = found.some(pin => pin.form === "batch-row") ? null : `${name}/AxiomPins.lean`;
+    let previousEnd = 0;
+    for (const { start, end, form, ...pin } of found) {
+      if (!Number.isInteger(start) || !Number.isInteger(end) || start < previousEnd ||
+          end > text.length || start >= end || !["guard", "batch-row"].includes(form))
+        throw new Error(`invalid or overlapping pin span: ${file}`);
+      previousEnd = end;
+      const block = text.slice(start, end);
       const key = `${file}:${pin.name}`;
       keys.set(key, (keys.get(key) ?? 0) + 1);
       areas[name].occurrences++;
       if (pin.axioms === null) areas[name].unparsed_axioms++;
       rows.push({ file, source_sha256: hash, ...pin, old_checker_key: key,
-                  start_byte: Buffer.byteLength(text.slice(0, blockStart)),
-                  end_byte: Buffer.byteLength(text.slice(0, match.index + match[0].length)),
+                  start_byte: Buffer.byteLength(text.slice(0, start)),
+                  end_byte: Buffer.byteLength(text.slice(0, end)),
                   observed_block: block, block_sha256: createHash("sha256").update(block).digest("hex"),
-                  suggested_destination: `${name}/AxiomPins.lean`,
-                  suggested_new_key: `${name}/AxiomPins.lean:${pin.name}`,
+                  suggested_destination: suggestedDestination,
+                  suggested_new_key: suggestedDestination ? `${suggestedDestination}:${pin.name}` : null,
                   destination: null, relocation: "unresolved" });
     }
   }
   const proposed = new Map();
-  for (const row of rows) proposed.set(row.suggested_new_key, (proposed.get(row.suggested_new_key) ?? 0) + 1);
+  for (const row of rows) {
+    if (row.suggested_new_key !== null) proposed.set(row.suggested_new_key, (proposed.get(row.suggested_new_key) ?? 0) + 1);
+  }
   return { areas, occurrences: rows.length, duplicate_checker_keys: [...keys].filter(([, n]) => n > 1),
            duplicate_suggested_keys: [...proposed].filter(([, n]) => n > 1), rows };
 }
