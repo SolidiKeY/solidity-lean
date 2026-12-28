@@ -54,7 +54,7 @@ variable {C : Contract} {V : RawExpr → Prop} {d : ByteSrc} {u : String → Nat
 def EnumsFree (C : Contract) (u : String → Nat) : Prop :=
   ∀ E, (lookupBy E C.enums).isSome = true → u E = 0
 
-/-- A conversion name is free where the enums are. -/
+/-- At `codingCost sc`, a conversion name is free if the enums of `C` are. -/
 theorem converts_free (enums : EnumsFree C (codingCost sc)) {f : String} (h : Converts C f) :
     codingCost sc f = 0 := by
   rcases h with rfl | h | h | h
@@ -77,7 +77,7 @@ private theorem coder_one {f : String} (hf : f ∈ coders) (builtin : sc.funs.al
     codingCost sc f = 1 := by
   simp only [codingCost, List.contains_iff_mem.mpr hf, builtin, Bool.or_true, Bool.and_self, if_true]
 
-/-- A conversion is cheaper than a decoder that `sc` does not declare, where the enums are free. -/
+/-- A conversion is cheaper than `#abiDecode` if `sc` does not declare it and the enums are free. -/
 theorem converts_lt (enums : EnumsFree C (codingCost sc))
     (builtin : sc.funs.all (·.1 != abiDecodeName) = true) (f : String) (h : Converts C f) :
     codingCost sc f < codingCost sc abiDecodeName := by
