@@ -6,18 +6,18 @@ import Solidity.Syntax.Splice
 import Solidity.Tools.DirectRuntime
 
 /-!
-# Executable-reader hunt: an attached `push` is read as the array's own
+# Executable-reader hunt: an attached `push` was read as the array's own
 
-**Claim.** `Solidity/Frontend/ExecutableAst/Shared/Translate.lean:613` refuses every member call
-but the array builtins ("non-builtin member call"), so an accepted `a.push(e)` is solc's builtin.
-
-**Culprit.** `Translate.lean:611` looks at the member's *name* only. solc records in
-`referencedDeclaration` that the call is a library function attached by `using L for uint[]`; the
-reader looks at that field for `assert`, `require` and `msg`, but not for a member callee. The
-other solc reader does (`Frontend.isPushCall` by `Frontend.nativeMember`,
-`Solidity/Frontend/SolcJson/Body.lean:1305` and `:251`). An overload
+**Finding (repaired).** The statement step of `Solidity/Frontend/ExecutableAst/Shared/Translate.lean`
+selects the array builtins `push` and `pop` by the member's *name* only. solc records in
+`referencedDeclaration` that a call is a library function attached by `using L for uint[]`; an overload
 `push(uint[] storage, address)` is chosen for an address argument, which the builtin of a `uint[]`
-does not take; in the model an address is a `uint`, so the elaborator accepts the builtin.
+does not take. In the model an address is a `uint`, so the elaborator accepts the builtin, and
+`DirectRuntime.check` answered `proved` for `f` below.
+
+**Repair.** `Shared.validateMetadata`, which `Shared.function` runs on each function that it has
+decoded, refuses a `push` or `pop` callee that is not `Frontend.nativeMember`, the guard of the other
+solc reader (`Frontend.isPushCall`). The statement step itself is unchanged.
 
 **Outside source.** solc 0.8.38+commit.1835d247 (`soljson`, sha256 `6c74ffba…4312d390`) accepts
 
@@ -33,15 +33,13 @@ does not take; in the model an address is a `uint`, so the elaborator accepts th
 and `f()` ends in `Panic(0x01)` on `@ethereumjs/evm` (Cancun, legacy and via IR, optimizer off):
 two elements were pushed, not one. `g()`, the control with the builtin, succeeds.
 
-**Witness.** `kernel_reading`: the reader's statement step turns solc's `arr.push(msg.sender)`
-into the builtin `push`, whatever declaration the callee names. `W_body` says that `readBody` is the
-body of the contract `W`; `model_run` and `calculus` are the model's answer for it, `solc_run` and
-`solc_refuted` the answer when `f` calls the function that solc calls (`Resolved`). The production
-reader is `partial`, so the kernel cannot unfold it: that `executableReader` reads `f` as
-`readBody`, and that `DirectRuntime.check` answers `proved` for `f`, are compiled checks at the
-end. No soundness theorem is refuted: the calculus is right about the program that it is given.
-
-**Suggested fix.** Refuse a `push` or `pop` callee that is not `Frontend.nativeMember`.
+**Witness.** The compiled checks at the end: `f` is refused with the guard's message and gets the
+verdict `unsupported`, as does an attached `pop`; the builtin `push` and `pop` are still read and
+`g` is still `proved`. Why the guard is needed: `kernel_reading` is the statement step's reading of
+solc's `arr.push(msg.sender)`, the builtin `push`, whatever declaration the callee names. `W_body` says
+that `readBody` is the body of the contract `W`; `model_run` and `calculus` are the model's answer for
+it, `solc_run` and `solc_refuted` the answer when `f` calls the function that solc calls (`Resolved`).
+No soundness theorem was refuted: the calculus is right about the program that it is given.
 
 ## The other points
 
@@ -57,7 +55,7 @@ Limits: struct locals are refused (`structRefs`, `structCopy`), so the aliasing 
 only (`arrayRefs`). `outcome` elaborates a call of the function read; the obligations that
 `DirectRuntime` builds from it are covered by its verdicts (`verdicts`), which decide neither
 `arrayRefs` nor `checkedAfter`. A field that the reader does not know is ignored, not refused
-(`futureField`); the finding above is the only case found where such a field changes the meaning.
+(`futureField`); the finding above is the only case found where such a field changed the meaning.
 
     contract P {
       struct S { uint a; }
@@ -230,6 +228,8 @@ def contractNode (name : String) (id : Int) (nodes : List Json) := node "Contrac
 
 /-! ## The finding -/
 
+def popTy := T "t_function_arraypop_nonpayable$_t_array$_t_uint256_$dyn_storage_ptr_$returns$__$attached_to$_t_array$_t_uint256_$dyn_storage_ptr_$"
+  "function (uint256[] storage pointer)"
 def receiver := nm "arr" 30 arrRef
 def sender := mem (nm "msg" (-15) msgTy) "sender" none addr
 
@@ -274,8 +274,8 @@ def readBody : List RawStmt :=
 def reads (array value : RawExpr) (j : Json) : Except String RawExpr :=
   .ok (if Frontend.J.kind j == "Identifier" then array else value)
 
-/-- Actual: a call of any declaration named `push`, solc's library function 22 included, is read
-as the builtin `push` of what the receiver and the argument are read as. -/
+/-- The statement step alone: a call of any declaration named `push`, solc's library function 22
+included, is read as the builtin `push` of what the receiver and the argument are read as. -/
 theorem kernel_reading (declaration : Int) (array value : RawExpr) (stmts types) :
     ControlTuple.statementsStep (reads array value) stmts types (pushCall (some declaration)) =
       .ok [.call (.field array "push") [value]] := by
@@ -287,19 +287,19 @@ theorem kernel_reading (declaration : Int) (array value : RawExpr) (stmts types)
 
 theorem W_body : W.funs.map (fun f => (f.1, f.2.body)) = [("f", readBody)] := by rfl
 
-/-- Actual: the program read runs through its `assert`. -/
+/-- The model: the program so read runs through its `assert`. -/
 theorem model_run : (Prog.run (State.init W) (sol[W]{ f(); })).isOk = true := by decide +kernel
 
-/-- Expected: the function that solc calls pushes twice, and the `assert` panics. -/
+/-- solc: the function that it calls pushes twice, and the `assert` panics. -/
 theorem solc_run :
     (Prog.run (State.init Resolved) (sol[Resolved]{ f(); })).halt? = some .panic := by
   decide +kernel
 
-/-- Actual: by the calculus the program read does not panic, from any state. That it ends normally is
+/-- The model: by the calculus the program so read does not panic, from any state. That it ends normally is
 checked from the initial state only (`model_run`). -/
 theorem calculus : ⊨ᶠ dl[W]{ [ f(); ] true } := by sol_auto
 
-/-- Expected: the corresponding sequent of `Resolved`, with solc's callee, is false. -/
+/-- solc: the corresponding sequent of `Resolved`, with solc's callee, is false. -/
 theorem solc_refuted : ¬ (⊨ᶠ dl[Resolved]{ [ f(); ] true }) := fun h =>
   Modality.afterRunTR_not_panic (h (State.init _)) (by decide +kernel)
 
@@ -472,15 +472,32 @@ run_elab do
   let read ← ofExcept (Shared.executableStatements (brk.setObjVal! "futureField" (.bool true)))
   unless read matches [.brk] do throwError "an unknown field: {repr read}"
 
--- The production reader returns the kernel-checked body and roots of `W`.
+/-- The production reader's result for a function `f` of `W` with this body. -/
+def readF (body : List Json) : Except String (List RawStmt) := do
+  let (_, d) ← Shared.function Shared.executableReader (fn "f" 55 "nonpayable" [] body) W.ast.compress
+  return d.body
+
+def popCall (callee : Option Int) : Json := ex (call (mem receiver "pop" callee popTy) [] unit)
+
+-- The production reader reads the roots of `W`, refuses a callee with a declaration of its own, and
+-- reads the builtins: no declaration, or a negative one.
 run_elab do
   let base ← ofExcept (Shared.contract Shared.executableReader W.ast)
   unless base.vars == W.vars do throwError "roots of W: {repr base.vars}"
-  let source := fn "f" 55 "nonpayable" [] (fBody (some 22))
-  let (_, d) ← ofExcept (Shared.function Shared.executableReader source W.ast.compress)
-  unless reprStr d.body == reprStr readBody do throwError "body of f: {repr d.body}"
+  for (name, body) in [("push", fBody (some 22)), ("pop", [popCall (some 22)]),
+      ("push", [unchk [ite (nm "b" 1 b) (blk [pushCall (some 22)])]])] do
+    match readF body with
+    | .error reason =>
+      unless reason == s!"compact verifier: member call `{name}` is not the array builtin" do
+        throwError "attached {name}: {reason}"
+    | .ok read => throwError "attached {name} is read: {repr read}"
+  for callee in [none, some (-1)] do
+    let push ← ofExcept (readF (fBody callee))
+    unless reprStr push == reprStr readBody do throwError "builtin push: {repr push}"
+    let pop ← ofExcept (readF [popCall callee])
+    unless pop matches [.call (.field (.name "arr") "pop") []] do throwError "builtin pop: {repr pop}"
   let verdict ← ofExcept (statuses W.ast)
-  unless verdict == ["proved", "proved"] do throwError "verdicts for f and g: {verdict}"
+  unless verdict == ["unsupported", "proved"] do throwError "verdicts for f and g: {verdict}"
 
 open Elab Command in
 run_elab do
