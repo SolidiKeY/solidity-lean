@@ -285,6 +285,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/BuiltinCodings.lean` | [et3r-rank-closed-builtin-codings.md](language.d/et3r-rank-closed-builtin-codings.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/CallCodings.lean` | [et3r-rank-closed-call-codings.md](language.d/et3r-rank-closed-call-codings.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/CallLexLift.lean` | [et3r-rank-closed-call-lex-lift.md](language.d/et3r-rank-closed-call-lex-lift.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/DeclaredCallValueAssembly.lean` | [et3r-rank-closed-declared-call-value-ass.md](language.d/et3r-rank-closed-declared-call-value-ass.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/DeclaredCallValueCodings.lean` | [et3r-rank-closed-declared-call-value-cod.md](language.d/et3r-rank-closed-declared-call-value-cod.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/DeclaredCallValuePayment.lean` | [et3r-rank-closed-declared-call-value-payment.md](language.d/et3r-rank-closed-declared-call-value-payment.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/DeclaredCallValue.lean` | [et3r-rank-closed-declared-call-value.md](language.d/et3r-rank-closed-declared-call-value.md) |  |
