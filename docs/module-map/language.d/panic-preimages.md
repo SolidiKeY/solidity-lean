@@ -6,3 +6,5 @@
 | `Correctness/Panic/Preimages/Success.lean` | `good_program`: a completed panic-carrying body lists hash inputs for words that differ between initial and final storage. |
 | `Correctness/Panic/Preimages/Passes.lean` | `passes`, the storages a run goes through, also in failing callees and handlers, excluding turns of nonterminating loops; `passes_last`. |
 | `Correctness/Panic/Preimages/Failure.lean` | `listed_passes`: every storage a panic-carrying body passes through (`passes`), whether it completes or fails, differs from the first one only in listed words. |
+| `Correctness/Panic/Preimages/Frames.lean` | The preimages of the frames `SessionLaw.call` and `SessionLaw.create`, on success (`call_lists`, `create_lists`) and on failure with rollback (`call_rollback`, `create_rollback`), and of a list of frames (`preimages_prefix`, `slotPreimages_sub`, `stored_slotPreimages`). |
+| `Correctness/Panic/Preimages/Checks/Frames.lean` | `write_lists` and `panic_lists`: a call that writes `m[1]` and succeeds, and a transaction that writes it, panics and rolls back, both list its hash input. |

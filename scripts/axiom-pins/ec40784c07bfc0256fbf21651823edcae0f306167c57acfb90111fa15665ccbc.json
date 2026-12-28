@@ -1,0 +1,22 @@
+{
+ "Solidity/Correctness/Panic/Preimages/Frames.lean:Solidity.Correctness.Panic.Preimages.call_lists": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Panic/Preimages/Frames.lean:Solidity.Correctness.Panic.Preimages.call_rollback": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Panic/Preimages/Frames.lean:Solidity.Correctness.Panic.Preimages.create_lists": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Panic/Preimages/Frames.lean:Solidity.Correctness.Panic.Preimages.create_rollback": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
