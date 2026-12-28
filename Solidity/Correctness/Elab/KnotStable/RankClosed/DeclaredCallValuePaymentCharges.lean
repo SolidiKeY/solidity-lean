@@ -69,7 +69,7 @@ theorem extCall_cost (u : String → Nat) {r : RawExpr} {g : String} {as : List 
     simpa [stmtCost, peak, peaks, stmtCount, listCount, RawStmt.exprs, name, most] using own
 
 /-- **`paymentAt u` does not rise at the five sites**, for all charges `u` of calls. The scope need
-not declare `#callValue`, which `declaredCallValue_of_bounds` would allow to assume. -/
+not declare `#callValue`, although `declaredCallValue_of_bounds` supplies that premise. -/
 theorem paymentAt_le (u : String → Nat) (sc : ElabScope) (h : RawExpr) (rest : List RawExpr)
     (res : Option (Var × PrimTy)) (w : Nat) (rn sf : Bool) :
     Sites h rest res w rn fun i => paymentAt u i sc ≤
@@ -94,8 +94,9 @@ theorem paymentAt_le (u : String → Nat) (sc : ElabScope) (h : RawExpr) (rest :
       simpa [paymentAt, stmtCost, peak, RawStmt.exprs, most, stmtCount] using this
   destination _ _ _ := Nat.zero_le _
 
-/-- **The five bounds for the middle component of the final rank**, where a slice is charged what
-its copy is. `paymentAt_le` asks nothing of the charges, so none is left to discharge. -/
+/-- **The five bounds at `sliced hoistWeights.call`**, a candidate middle component of the final
+rank, where a slice is charged what its copy is. `paymentAt_le` asks nothing of the charges, so
+nothing is left to discharge. -/
 theorem sliced_stays (sc : ElabScope) (h : RawExpr) (rest : List RawExpr)
     (res : Option (Var × PrimTy)) (w : Nat) (rn sf : Bool) :
     Sites h rest res w rn fun i => Stays (paymentAt (sliced hoistWeights.call)) i sc
