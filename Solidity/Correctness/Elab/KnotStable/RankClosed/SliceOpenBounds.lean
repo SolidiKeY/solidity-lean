@@ -3,24 +3,26 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.LoopPayment
 
 /-!
-# The total slice-opening family raises no charge
+# Charge bounds for the total slice-opening family
 
 The depth-cut family `SliceOpenTotal` is run from states whose list of views is empty.
 
 * `views_empty`: at every depth the list stays empty (opening, view lookup, node).
 * `map_node_le`: mapping `sliceNodeF n` over an expression does not raise `exprPotential w` where
-  `NodeCharges w` holds. `node_iff` shows those charges exact for one node. The arms of
+  `NodeCharges w` holds. `node_iff` shows those charges exact for one node at every depth, 0
+  included; exactness for the map is not proved. The arms of
   `#sliceIndex` and of the view marker are not reached without a view, so neither is compared.
 * `open_recorded`: what `openWith` records is charged at most the `#sliceRaw` that is opened and
-  holds no source loop (`Recorded`), where `OpenCharges w` holds.
+  holds no source loop (`Recorded`), where `OpenCharges w` holds (sufficient, not shown exact).
 * `totalOpen_payment` and `totalOpen_settled`: the loop payment at `copyWeights` and the settled
   count of codings, for `inlineSliceOpen` with the total family in place of the partial one.
-* `hoist_charges` refutes the landed loop charges: they charge `#sliceCopy` three and the
-  `#slice` it copies nothing. `copyWeights` charges both three.
+* `hoist_charges`: the landed loop charges do not meet `NodeCharges`, which asks at least three of
+  `#slice` where `#sliceCopy` costs three. `copyWeights` charges both three, as
+  `SlicePayment.sliced` does; the other bounds of `LoopPayment` are not proved there.
 
 Two hypotheses remain. `PackLaw` holds the equations of `slicePack`, which is `partial` and so
-opaque to the kernel. `Fit` asks a base and two bounds of each `#slice` unless copies are free
-(`Plain`); `payment_bare` refutes `totalOpen_payment` without it.
+opaque to the kernel. `Fit` asks a base and two bounds of each `#slice` unless `#sliceCopy` is
+free and `#sliceLength` costs no more than a member read (`Plain`); `payment_bare` refutes `totalOpen_payment` without it.
 
 Nothing here bounds the production `inlineSliceOpen` or gives `SliceCodings.RawOpens`, and
 `Solidity.Goals.elabKernelTotal` is not proved.
@@ -210,7 +212,7 @@ theorem node_runs (hC : C → NodeCharges w ∧ PackLaw) (n : Nat) (e : RawExpr)
       parts at h h₁ h₂ ⊢
       simp only [Plain] at *; grind
 
-/-- **Mapping the node over an expression does not raise its charge.** -/
+/-- **Mapping the node over an expression does not raise its charge**, given `PackLaw` and `Fit`. -/
 theorem map_node_le (charges : NodeCharges w) (law : PackLaw) (n : Nat) {e : RawExpr}
     (fit : Fit w e) (u : Bool × Bool) (s : SliceSt) (h : s.1 = []) :
     exprPotential w (e.mapM (sliceNodeF n) u s).1.1 ≤ exprPotential w e :=
@@ -259,7 +261,7 @@ def Recorded (C : Prop) (w : ExprWeights) (m : Nat) (t : RawStmt) : Prop :=
   t.blocks = [] ∧ ElabLoopMeasure.stmtCount t = 0 ∧ statementCallExprs t = t.exprs ∧
     (C → ∀ e ∈ t.exprs, exprPotential w e ≤ m)
 
-/-- The charges at which opening writes no more than its call. -/
+/-- Charges sufficient for opening to write no more than its call. -/
 structure OpenCharges (w : ExprWeights) : Prop extends NodeCharges w where
   unary : w.unary = 0
   le : w.binary .le = 0
@@ -379,7 +381,7 @@ theorem views_empty (n : Nat) (u : Bool × Bool) (s : SliceSt) (h : s.1 = []) :
       runs_bind (runs_modify (fun _ => rfl) fun _ hp => hp) fun _ _ => opened _ _ _ _ _
   · exact runs_pure trivial
 
-/-- **What `openWith` records** over the total family: each statement that was not there before is a
+/-- **What `openWith` records**, given `PackLaw` and `Fit`: each statement that was not there before is a
 leaf with no source loop, whose expressions are charged at most the call that is opened. -/
 theorem open_recorded (charges : OpenCharges w) (law : PackLaw) (n : Nat) (t : String)
     (fit : Fit w (.call "#sliceRaw" [b, i, j])) (u : Bool × Bool) (s : SliceSt) (h : s.1 = []) :
@@ -420,7 +422,7 @@ theorem totalOpen_recorded (charges : OpenCharges w) (law : PackLaw)
 def copyWeights : ExprWeights :=
   { LoopPayment.hoistWeights with call := fun f => if f = "#slice" ∨ f = "#sliceCopy" then 3 else 0 }
 
-/-- The landed loop charges fail: a copy costs three and the slice that it copies nothing. -/
+/-- The landed loop charges do not meet them: a copy costs three and its slice nothing. -/
 theorem hoist_charges : ¬ NodeCharges LoopPayment.hoistWeights := fun h => absurd h.copy (by decide)
 
 theorem copy_charges : OpenCharges copyWeights := by constructor; constructor; all_goals decide
@@ -467,8 +469,8 @@ private theorem settled_charges (sc : ElabScope) :
   refine ⟨⟨?_, rfl, rfl, rfl, rfl⟩, ?_⟩ <;> constructor <;> simp [callWeights,
     SliceCodings.settled, codingCost, coders, sliceRefusedName, abiDecodeName]
 
-/-- **The settled count of codings** of each statement is at most that of the slice, in every
-scope and at every expression: the statement of `SliceCodings.RawOpens` for `totalOpen`. -/
+/-- **The settled count of codings** of each statement is at most that of the slice, given `PackLaw`,
+in every scope and at every expression: `SliceCodings.RawOpens` with `totalOpen` as producer. -/
 theorem totalOpen_settled (law : PackLaw) (sc : ElabScope)
     (h : totalOpen n t b i j = .ok (v, pre)) : ∀ r ∈ pre,
       EncoderCodings.stmtCount (SliceCodings.settled (codingCost sc)) r ≤
