@@ -29,6 +29,10 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/NestedCallValueOutside.lean:Solidity.ElabKnotLaws.RankClosed.NestedCallValueOutside.member_absent": [
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/NestedCallValueOutside.lean:Solidity.ElabKnotLaws.RankClosed.NestedCallValueOutside.nested_agree": [
   "Classical.choice",
   "Quot.sound",

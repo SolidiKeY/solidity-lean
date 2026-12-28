@@ -11,10 +11,12 @@ payment and any `c` that does not drop there. `NestedCallLift.nested_reached` ta
 `captured` at every fresh name, also at a clash, whether or not some context captures `e` there
 (`captured_at_clash`).
 
-* `ReachedClauses`: the shapes of the calls that the parent `#callValue(e, as…)` reaches, guarded:
-  the memory dispatch only where `memoryCall` selects it, the scalar route without `named` only
-  below the top, the captured callee only where a context `Selects` it, and `#callValue(as…)` only
-  if a fresh name spells `#callValue`.
+* `ReachedClauses`: the calls that the parent `#callValue(e, as…)` reaches. A call of the memory
+  dispatch is one that a run of its prefix returns (`Dispatches`); a direct or an external call is
+  one that a run of the selection returns (`Chooses`), so an external call of a function that the
+  contract does not have is not asked for (`member_absent`); the captured callee is asked for only
+  where a context `Selects` it, and `#callValue(as…)` only if a fresh name spells `#callValue`. The
+  statements of a branch are asked for below the top only: at the top their scope rank falls.
 * `callValue_agree`: the cut agreement at any potential, in any well-founded order, at every knot,
   from the comparisons at those calls. It holds in every scope, so in every `Undeclared` one.
 * `clauses_of_keeps`: `Keeps` and `CapturePays` imply them, so this asks no more than
@@ -46,30 +48,47 @@ variable {C : Contract} {sc : ElabScope} {e : RawExpr} {as args : List RawExpr}
 
 /-! ## The calls that the parent reaches -/
 
-/-- **The shapes of the calls that the parent `#callValue(e, as…)` at `sc` reaches**, each
-satisfying `Below`. Each reached call has such a shape; generated names and types are arbitrary where
-a clause ranges over them, and `named` and `member` do not say that `e` is not captured. The memory
-dispatch runs at `sc`; the captures and the external call clear `top`, so there the scope component
-of the rank falls by itself unless `top` is false already. -/
+/-- In some context and at some counter the parent `#callValue(e, as…)` runs the memory dispatch,
+and its prefix returns `d`. -/
+def Dispatches [FreshNames] (C : Contract) (sc : ElabScope) (e : RawExpr) (as : List RawExpr)
+    (res : Option (Var × PrimTy)) (d : MemoryDispatchInput) : Prop :=
+  ∃ st memo ty st' memo', memoryCall C st.1 e res = true ∧ fnTyOfExpr C st.1 e = some ty ∧
+    Returned (memoryDispatchPrefix C e ty as) sc st memo d st' memo'
+
+/-- In some context and at some counter the parent `#callValue(e, as…)` runs the selection, not the
+memory dispatch, and it returns `out`: a name to call directly, or the statements of a branch. -/
+def Chooses [FreshNames] (C : Contract) (sc : ElabScope) (e : RawExpr) (as : List RawExpr)
+    (res : Option (Var × PrimTy)) (w : Nat) (rn : Bool)
+    (out : String ⊕ (List RawStmt × ECtx)) : Prop :=
+  ∃ st memo st' memo', memoryCall C st.1 e res = false ∧
+    Returned (callValueSelect C e as res w rn) sc st memo out st' memo'
+
+/-- **The calls that the parent `#callValue(e, as…)` at `sc` reaches**, each satisfying `Below`.
+Every clause is guarded by a run of the parent that makes the call at some knot; the shapes that
+such a run implies are given as further premises. The memory dispatch runs at `sc`; the captures and
+the external call clear `top`, so there the scope component of the rank falls by itself unless `top`
+is false already. -/
 structure ReachedClauses [FreshNames] (C : Contract) (sc : ElabScope) (e : RawExpr)
     (as : List RawExpr) (res : Option (Var × PrimTy)) (w : Nat) (rn : Bool)
     (Below : Call → Prop) : Prop where
   /-- Memory dispatch: a captured operand. -/
-  capture : (∃ Γ, memoryCall C Γ e res = true) →
-    ∀ s, Capture (Operand (e :: as)) s → Below (.stmt s)
+  capture : ∀ d, Dispatches C sc e as res d →
+    ∀ s ∈ d.pre, Capture (Operand (e :: as)) s → Below (.stmt s)
   /-- Memory dispatch: the destination. -/
-  destination : (∃ Γ, memoryCall C Γ e res = true) → ∀ T y, Below (.stmt (.declMemory T y none))
+  destination : ∀ d, Dispatches C sc e as res d → Below (.stmt (.declMemory d.dstTy d.dst none))
   /-- Memory dispatch: the chain of tests. -/
-  memoryChain : (∃ Γ, memoryCall C Γ e res = true) → ∀ tag dst xs cands,
-    Operand (e :: as) tag → DispatchNames xs → xs.length = as.length → Candidates C sc cands →
-    Below (.stmt (CallArm.memoryChain tag dst xs (memoryFail sc) cands))
+  memoryChain : ∀ d, Dispatches C sc e as res d → Operand (e :: as) d.tag →
+    DispatchNames d.actuals → d.actuals.length = as.length → Candidates C sc d.cands →
+    Below (.stmt (CallArm.memoryChain d.tag d.dst d.actuals (memoryFail sc) d.cands))
   /-- A callee that is called directly, at `sc` itself. -/
-  named : ∀ g, e = .name g → Below (.callRet g as res w false false rn false)
+  named : ∀ g, Chooses C sc e as res w rn (.inl g) → e = .name g →
+    Below (.callRet g as res w false false rn false)
   /-- The declaration of the captured callee. -/
   callee : sc.top = false → ∀ Γ ty, Selects C sc e res rn Γ ty → memoryCall C Γ e res = false →
     ∀ n, Below (.stmt (.decl (.named ty) (seName n) (some e)))
-  /-- The external call `r.g(…)`. -/
-  member : sc.top = false → ∀ r r' g s, e = .field r g → (r' = r ∨ r' = .env .selfAddress) →
+  /-- The external call `r.g(…)`, the only statement of its branch. -/
+  member : sc.top = false → ∀ s Γ, Chooses C sc e as res w rn (.inr ([s], Γ)) →
+    ∀ r r' g, e = .field r g → (r' = r ∨ r' = .env .selfAddress) →
     GeneratedExtCall r' g as s → Below (.stmt s)
   /-- The captured call, at a fresh name other than `#callValue`. -/
   captured : sc.top = false → (∃ Γ ty, Selects C sc e res rn Γ ty ∧ memoryCall C Γ e res = false) →
@@ -85,15 +104,14 @@ variable [FreshNames] {P Q R : Call → Prop}
 theorem ReachedClauses.map₂ (x : ReachedClauses C sc e as res w rn P)
     (y : ReachedClauses C sc e as res w rn Q) (imp : ∀ i, P i → Q i → R i) :
     ReachedClauses C sc e as res w rn R where
-  capture m s h := imp _ (x.capture m s h) (y.capture m s h)
-  destination m T z := imp _ (x.destination m T z) (y.destination m T z)
-  memoryChain m tag dst xs cands ht hn hl hc :=
-    imp _ (x.memoryChain m tag dst xs cands ht hn hl hc)
-      (y.memoryChain m tag dst xs cands ht hn hl hc)
-  named g h := imp _ (x.named g h) (y.named g h)
+  capture d m s h hs := imp _ (x.capture d m s h hs) (y.capture d m s h hs)
+  destination d m := imp _ (x.destination d m) (y.destination d m)
+  memoryChain d m ht hn hl hc :=
+    imp _ (x.memoryChain d m ht hn hl hc) (y.memoryChain d m ht hn hl hc)
+  named g run h := imp _ (x.named g run h) (y.named g run h)
   callee top Γ ty s m n := imp _ (x.callee top Γ ty s m n) (y.callee top Γ ty s m n)
-  member top r r' g s h hr hs :=
-    imp _ (x.member top r r' g s h hr hs) (y.member top r r' g s h hr hs)
+  member top s Γ run r r' g h hr hs :=
+    imp _ (x.member top s Γ run r r' g h hr hs) (y.member top s Γ run r r' g h hr hs)
   captured top s n h := imp _ (x.captured top s n h) (y.captured top s n h)
   clash h top s := imp _ (x.clash h top s) (y.clash h top s)
 
@@ -113,14 +131,14 @@ theorem clauses_of_landed (h : Undeclared sc)
   have out : Outside sc callValueName false := ⟨rfl, h⟩
   have room := room_outside (C := C) out (e :: as)
   exact {
-    capture := fun _ s hs => stmt s (capture room hs)
-    destination := fun _ T y => stmt _ (destination room T y)
-    memoryChain := fun _ tag dst xs cands ht hn _ hc => stmt _ <|
-      RankClosed.memoryChain room dst ht hn hc.1 hc.2 <| by
+    capture := fun _ _ s _ hs => stmt s (capture room hs)
+    destination := fun d _ => stmt _ (destination room d.dstTy d.dst)
+    memoryChain := fun d _ ht hn _ hc => stmt _ <|
+      RankClosed.memoryChain room d.dst ht hn hc.1 hc.2 <| by
         unfold memoryFail; split <;> first | exact .inr rfl | exact .inl rfl
-    named := by rintro g rfl; exact call g (named out g as)
+    named := by rintro g - rfl; exact call g (named out g as)
     callee := fun _ _ _ _ _ _ => stmt _ (capture room ⟨e, _, _, .inl List.mem_cons_self, .inl rfl⟩)
-    member := fun _ _ _ _ s he hr hs => stmt s (member room (by rw [he]) hr hs)
+    member := fun _ s _ _ _ _ _ he hr hs => stmt s (member room (by rw [he]) hr hs)
     captured := fun _ _ _ hn => stmt _ (captured out res e as hn)
     clash := clash }
 
@@ -158,6 +176,23 @@ private theorem entry_run (rc : ElabRec C) (st : ECtx × Nat) (memo : CallMemo) 
   · rw [ctx_bind]; cases fnTyOfExpr C st.1 e <;> rfl
   · rfl
 
+/-- **An external call of a function that the contract does not have is not reached**, in any
+context: the clause `member` asks nothing there. -/
+theorem member_absent {r : RawExpr} {g : String} (absent : lookupBy g C.funs = none)
+    {s : RawStmt} {Γ : ECtx} : ¬ Chooses C sc (.field r g) as res w rn (.inr ([s], Γ)) := by
+  rintro ⟨st, memo, st', memo', -, run⟩
+  have off : extMember? C st.1 (.field r g) = none := by simp [extMember?, absent]
+  unfold Returned callValueSelect at run
+  dsimp only at run
+  rw [pure_bind, ctx_bind, off] at run
+  dsimp only at run
+  cases typed : fnTyOfExpr C st.1 (.field r g) <;> rw [typed] at run
+  · cases run
+  rcases res with _ | ⟨x, q⟩ <;> cases rn <;> try cases run
+  change Except.bind (declare C (toString x) (.val q w) sc _ memo) _ = _ at run
+  cases h : declare C (toString x) (.val q w) sc (st.1, st.2 + 1) memo <;>
+    rw [h] at run <;> cases run
+
 variable [DecidableRel (WellFoundedRelation.rel (α := α))]
 
 /-- **The cut agreement at a parent `#callValue(…)`**, at any knot, from comparisons at the
@@ -181,7 +216,7 @@ theorem callValue_agree (k : DecodeKnot C) (args : List RawExpr)
   rw [entry_run, entry_run]
   by_cases mem : memoryCall C st.1 e res = true
   · rw [if_pos mem, if_pos mem]
-    cases fnTyOfExpr C st.1 e with
+    cases typed : fnTyOfExpr C st.1 e with
     | none => rfl
     | some ty =>
       refine bind_at (memory_cut C _ _ k sc e ty as st memo fun d st₁ m₁ ho => ?_)
@@ -189,19 +224,20 @@ theorem callValue_agree (k : DecodeKnot C) (args : List RawExpr)
       obtain ⟨h₁, h₂, h₃, h₄, h₅⟩ := memoryPrefix_out C ⟨st, memo, st₁, m₁, ho⟩
         (Operand (e :: as)) (.inl (by simp)) (fun a ha => .inl (by simp [ha]))
         fun z => .inr ⟨z, rfl⟩
+      have run : Dispatches C sc e as res d := ⟨st, memo, ty, st₁, m₁, mem, typed, ho⟩
       refine ⟨statementsDecrease_of_mem (fun s hs => weighted_rel C (.inl rfl) (fun _ => rfl) ?_)
         _ _, fun _ _ _ _ => ⟨weighted_rel C (.inl rfl) (fun _ => rfl)
-          (low.memoryChain ⟨_, mem⟩ _ d.dst _ _ h₂ h₃ h₄ h₅), fun _ _ _ _ => trivial⟩⟩
+          (low.memoryChain d run h₂ h₃ h₄ h₅), fun _ _ _ _ => trivial⟩⟩
       rcases List.mem_append.mp hs with hs | hs
-      · exact low.capture ⟨_, mem⟩ s (h₁ s hs)
-      · cases List.mem_singleton.mp hs; exact low.destination ⟨_, mem⟩ _ _
+      · exact low.capture d run s hs (h₁ s hs)
+      · cases List.mem_singleton.mp hs; exact low.destination d run
   rw [if_neg mem, if_neg mem]
   have mem := Bool.eq_false_iff.mpr mem
   refine bind_at (value_cut C _ _ k sc e as res w rn st memo fun got st₁ m₁ ho => ?_)
     fun _ _ _ _ => rfl
   rcases got with g | ⟨ss, Γ⟩
   · exact weighted_rel C (.inl rfl) (fun _ => rfl)
-      (low.named g (callValueSelect_out C ⟨_, _, _, _, ho⟩))
+      (low.named g ⟨_, _, _, _, mem, ho⟩ (callValueSelect_out C ⟨_, _, _, _, ho⟩))
   refine statementsDecrease_of_mem (fun s hs => ?_) _ _
   cases top : sc.top with
   | true => exact .left _ _ (.left _ _ (by simp only [top]; exact Nat.zero_lt_one))
@@ -214,7 +250,7 @@ theorem callValue_agree (k : DecodeKnot C) (args : List RawExpr)
     · by_cases clash : seName st.2 = callValueName
       · rw [clash]; exact low.clash ⟨_, clash⟩ top ⟨_, _, sel, mem⟩
       · exact low.captured top ⟨_, _, sel, mem⟩ _ clash
-  · cases List.mem_singleton.mp hs; exact low.member top r r' g _ he hr ext
+  · cases List.mem_singleton.mp hs; exact low.member top _ _ ⟨_, _, _, _, mem, ho⟩ r r' g he hr ext
 
 /-- `OutsideAgree` at the callee `#callValue` alone, unfolded there. -/
 abbrev AgreesUndeclared (C : Contract) (p : Call → ElabScope → α) : Prop :=
@@ -434,6 +470,8 @@ end Nested
 #guard_msgs (whitespace := lax) in #print axioms callValue_agree
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.NestedCallValueOutside.clauses_of_keeps' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms clauses_of_keeps
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.NestedCallValueOutside.member_absent' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms member_absent
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.NestedCallValueOutside.nested_agree' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms nested_agree
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.NestedCallValueOutside.refined_agree' depends on axioms: [propext, Classical.choice, Quot.sound] -/
