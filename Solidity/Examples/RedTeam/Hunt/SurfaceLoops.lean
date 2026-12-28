@@ -27,6 +27,13 @@ replaces the proof of the claim, `XProg.lowerLoops_correct` (`Semantics/Surface/
 | 7. halts in body, prefix, condition, update; divergence | `forHalts_body_update`, `forHalts_cond`, `doHalts_runs`, the prefix halts of 1, `forever_diverges`, `doForever_diverges` |
 | 8. a heap grown before a jump | `grows_break`, `grows_continue`, `grows_return` |
 
+**Limits.** Points 5 and 8 are run in `for` loops only; the nested loops are `for` in `for` and
+`do` in `do`, and no inner `for` has a `continue`.
+
+**Notation.** `for (; <prefix>; c; upd)` and `while (<prefix>; c)` in the docstrings write the
+condition prefix `pre` of `XStmt`, which is not Solidity syntax. Their local names tell the locals
+apart; the terms name every local `uint` `l` and every array `a`, and refer to them by index.
+
 **Against the Solidity documentation** (v0.8.30). "Control Structures" gives `break`, `continue`
 and `return` "the usual semantics known from C or JavaScript", and the 0.5.0 breaking changes say
 that `continue` in a `do ... while` "now jumps to the condition". The loop-free blocks are written
