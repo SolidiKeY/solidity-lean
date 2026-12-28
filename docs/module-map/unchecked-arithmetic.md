@@ -314,6 +314,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Lowering/Total/Pipeline/Allocation/LoopFlagSites/ReturnUpdate.lean` | [loop-flags-return-update.md](unchecked-arithmetic.d/loop-flags-return-update.md) |  |
 | `Examples/Lowering/Total/Pipeline/Allocation/LoopFlagSites/ReturnUpdate.lean` | [loop-flags-return-update.md](unchecked-arithmetic.d/loop-flags-return-update.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Simulation/LoopIteration.lean`, `Examples/Lowering/Total/Pipeline/Simulation/LoopIteration.lean` | [loop-iteration-execution.md](unchecked-arithmetic.d/loop-iteration-execution.md) |  |
+| `Correctness/Lowering/Loops/OutputShape.lean`, `Examples/Lowering/Loops/OutputShape.lean` | [loop-output-shape.md](unchecked-arithmetic.d/loop-output-shape.md) |  |
 | `Correctness/Lowering/Sim/CoverageV3/Loop.lean` | [loop-overflow-obstruction.md](unchecked-arithmetic.d/loop-overflow-obstruction.md) |  |
 | `Examples/Lowering/Sim/CoverageV3/Loop.lean` | [loop-overflow-obstruction.md](unchecked-arithmetic.d/loop-overflow-obstruction.md) |  |
 | `Correctness/Lowering/Total/Contract.lean` | [loops-contract-rest.md](unchecked-arithmetic.d/loops-contract-rest.md) |  |
