@@ -11,6 +11,10 @@ structure Rule where (holds : Prop) [dec : Decidable holds] (fault : String)
 def Rule.check : List Rule → Except String Unit
   | [] => .ok ()
   | r :: rs => have := r.dec; if r.holds then Rule.check rs else .error r.fault
+/-- `e` names an array, struct or mapping parameter. The specification compiler misses one of
+narrow elements (`uint8[] x`) and would read a state variable of its name. -/
+def namesRef (d : FunDecl) (e : SpecExpr) : Bool :=
+  e.any fun | .name x => some (d.params.any fun p => p.1 == x && !p.2 matches .prim _) | _ => none
 /-- `e` is a `uint` read on entry, by the specification compiler itself. `\old`, `\result`,
 memory contents and `this.balance`, which has no entry snapshot, are not. -/
 def isUint (C : Contract) (d : FunDecl) (e : SpecExpr) : Bool :=
@@ -19,7 +23,7 @@ def isUint (C : Contract) (d : FunDecl) (e : SpecExpr) : Bool :=
     locals := d.params.filterMap fun (n, T) => match T with | .prim p => some (n, p) | _ => none
     refs := (d.paramCtx.toOption.getD []).filter fun (_, t) => t matches .alias _ | .mem _ }
   !e.any (fun | .field (.name "this") "balance" => some true | _ => none) &&
-    match (atEntry C d e).term C ctx with | .ok (.prim .uint, _) => true | _ => false
+    !namesRef d e && match (atEntry C d e).term C ctx with | .ok (.prim .uint, _) => true | _ => false
 /-- A sender or receiver: a name, a literal, `this` or `msg.sender`. Any other expression
 may overflow, and an equation of two undefined reads holds, so it could hide a credit. -/
 def isParty (C : Contract) (d : FunDecl) (e : SpecExpr) : Bool :=
@@ -46,9 +50,11 @@ def Token.rules (C : Contract) : Token → List Rule
     ⟨isUint C { params := [], body := [] } t.address,
       s!"token {t.name}: the argument of {t.interface}(…) is not an address"⟩]
 def Op.rules (C : Contract) (d : FunDecl) (loc : String) (t : Token) (op : Op) : List Rule :=
-  let amount a : Rule := ⟨isAmount C d a, s!"{loc}: the amount is not a uint read on entry"⟩
+  let fault e s := if namesRef d e then s!"{loc}: an array, struct or mapping parameter is not an operand"
+    else s!"{loc}: {s}"
+  let amount a : Rule := ⟨isAmount C d a, fault a "the amount is not a uint read on entry"⟩
   let party x : Rule := ⟨isParty C d x,
-    s!"{loc}: a party is not an address: write a variable, a literal, this or msg.sender"⟩
+    fault x "a party is not an address: write a variable, a literal, this or msg.sender"⟩
   match t, op with
   | .own _, .moves a x y => [amount a, party x, party y]
   | .own _, .mints a x | .own _, .burns a x => [amount a, party x]
