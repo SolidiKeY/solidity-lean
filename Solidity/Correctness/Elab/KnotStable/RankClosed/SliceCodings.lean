@@ -38,8 +38,11 @@ result binder, following the landed statement measure.
   independently of raw opening or the second component.
 * `raw_iff_remaining` and `strict_iff_remaining` reduce the two comparisons
   to successful callback paths outside `LocalStmt`. The latter uses `Within`
-  and the landed potential. `slices_of_remaining` applies these reductions
-  with the structural and output hypotheses still explicit.
+  and the landed potential. `strict_fails` refutes its residual under
+  `MappedDecode`, an evaluated callback result beyond the head in `DecodeArm`.
+  `slices_of_remaining_at` leaves the second component open and transfers
+  only checked comparisons. It still needs the two residuals at the chosen
+  charges and second component, plus structural and output bounds.
 
 No potential is defined, and `Solidity.Goals.elabKernelTotal` is not proved here.
 -/
@@ -227,12 +230,11 @@ private theorem mapped (node : RawExpr → SliceM RawExpr) (e : RawExpr) (u s f 
   exact ⟨_, rfl⟩
 
 attribute [local irreducible] RawExpr.mapM in
-/-- Opening it writes a statement that holds the `#sliceDecode`. -/
-theorem decodedStart_open (arm : DecodeArm) (t : String) : ∃ v pre x as,
+private theorem decodedStart_capture (t : String) {as' : List RawExpr}
+    (h : (RawExpr.mapM sliceNode decoded (false, false) ([], [], 0, #[])).1.1 =
+      .call "#sliceDecode" as') : ∃ v pre x,
     inlineSliceOpen t decodedStart = .ok (v, pre) ∧
-      .decl (.named "uint") x (some (.call "#sliceDecode" as)) ∈ pre := by
-  obtain ⟨as, h⟩ := arm
-  obtain ⟨as', h⟩ := mapped _ _ _ _ _ _ h
+      .decl (.named "uint") x (some (.call "#sliceDecode" as')) ∈ pre := by
   generalize ho : RawExpr.mapM sliceNode decoded (false, false) ([], [], 0, #[]) = out at h
   obtain ⟨⟨r, u'⟩, vs, os, k, ss⟩ := out
   cases h
@@ -241,9 +243,19 @@ theorem decodedStart_open (arm : DecodeArm) (t : String) : ∃ v pre x as,
     modifyGet, MonadStateOf.modifyGet, StateT.modifyGet, StateT.lift, monadLift,
     MonadLift.monadLift, Functor.map, StateT.map, SliceView.len, sliceSub, if_true]
   simp only [Except.pure]
-  refine ⟨_, _, "#slice$" ++ t ++ "$view$" ++ "s", as', rfl, ?_⟩
+  refine ⟨_, _, "#slice$" ++ t ++ "$view$" ++ "s", rfl, ?_⟩
   simp only [ElabSliceOpen.bindBound_eq, sliceAdd]
   simp; split <;> simp
+
+attribute [local irreducible] RawExpr.mapM in
+/-- Opening it writes a statement that holds the `#sliceDecode`. -/
+theorem decodedStart_open (arm : DecodeArm) (t : String) : ∃ v pre x as,
+    inlineSliceOpen t decodedStart = .ok (v, pre) ∧
+      .decl (.named "uint") x (some (.call "#sliceDecode" as)) ∈ pre := by
+  obtain ⟨as, h⟩ := arm
+  obtain ⟨as', h⟩ := mapped _ _ _ _ _ _ h
+  obtain ⟨v, pre, x, run, mem⟩ := decodedStart_capture t h
+  exact ⟨v, pre, x, as', run, mem⟩
 
 /-- **So `RawOpens` needs `#sliceDecode` to cost no more than `abi.decode`**, where the other
 slice names are free. -/
@@ -792,32 +804,112 @@ private theorem copy_strict {t view v pre copy} (T : RawTy) (L j r : String)
     · statement_cost
     · exact ⟨by statement_cost, by statement_cost, by statement_cost, by statement_cost⟩
 
-/-- The only unproved strict comparisons at the landed potential come from
-actual raw openings. This equivalence does not select the final potential. -/
-theorem strict_iff_remaining (sub : ∀ e a, R e a → Within C e a) :
-    BuiltinBoundsV2 (SliceRequest R) (SliceGenerated R) (potential C) ↔
-      RemainingStrict (potential C) := by
+/-- Transfer a strict comparison on a slice edge when the landed costs prove it.
+This makes no demand on the ordering of an edge where those costs rise. -/
+structure Transfers (C : Contract) (R : RawExpr → RawExpr → Prop)
+    (q : Call → ElabScope → Nat) : Prop where
+  request : ∀ sc e a, SliceRequest R e a → hoistCost C a < hoistCost C e →
+    q (.hoist a) sc < q (.hoist e) sc
+  statement : ∀ sc e s, SliceGenerated R e s → stmtCost C sc s < hoistCost C e →
+    q (.stmt s) sc < q (.hoist e) sc
+
+/-- For instance a common increase on hoists, with statements increasing
+by at most that much, transfers every checked comparison. This alone says
+nothing about either callback residual or structural charges. -/
+theorem Transfers.of_slack (extra : ElabScope → Nat)
+    (hoist : ∀ sc e, q (.hoist e) sc = hoistCost C e + extra sc)
+    (stmt : ∀ sc s, q (.stmt s) sc ≤ stmtCost C sc s + extra sc) : Transfers C R q where
+  request sc e a _ lt := by rw [hoist, hoist]; omega
+  statement sc e s _ lt := by rw [hoist]; have := stmt sc s; omega
+
+private theorem landed_transfer : Transfers C R (potential C) :=
+  ⟨fun _ _ _ _ h => h, fun _ _ _ _ h => h⟩
+
+/-- At a component preserving the checked comparisons, the remaining strict
+inequalities concern actual raw openings at their original parents. -/
+theorem strict_iff_transfer (sub : ∀ e a, R e a → Within C e a) (tr : Transfers C R q) :
+    BuiltinBoundsV2 (SliceRequest R) (SliceGenerated R) q ↔ RemainingStrict q := by
   constructor
   · intro B sc f rest t b i j v pre s hf h
     exact B.statement sc _ _ (.prelude rest hf h.1 h.2.1)
   · intro rem
-    refine ⟨fun _ _ _ => request_strict sub, ?_⟩
+    refine ⟨fun sc e a h => tr.request sc e a h (request_strict sub h), ?_⟩
     intro sc e s h
-    change stmtCost C sc s < hoistCost C e
+    have move := tr.statement sc e s h
     cases h with
-    | held off len past x h => exact sliceIndex_held x (sub _ _ h)
-    | copy T L j r h hc hs => exact copy_strict T L j r h hc sc _ hs
+    | held off len past x h => exact move (sliceIndex_held x (sub _ _ h))
+    | copy T L j r h hc hs => exact move (copy_strict T L j r h hc sc _ hs)
     | @prelude f t view v pre s rest hf h hs =>
       rcases ElabCallHeight.inlineSliceOpen_cases _ _ _ _ h with ⟨_, rfl⟩ | ⟨b, i, j, rfl⟩
       · cases hs
       rcases local_or_remaining h hs with localCase | other
-      · exact (local_bounds C sc (fun _ => 0) f rest localCase).2
+      · exact move (local_bounds C sc (fun _ => 0) f rest localCase).2
       · exact rem sc f rest t b i j v pre s hf other
+
+/-- Exact reduction at the landed costs. Both sides fail under `MappedDecode`. -/
+theorem strict_iff_remaining (sub : ∀ e a, R e a → Within C e a) :
+    BuiltinBoundsV2 (SliceRequest R) (SliceGenerated R) (potential C) ↔
+      RemainingStrict (potential C) :=
+  strict_iff_transfer sub landed_transfer
+
+/-- The actual argument after mapping, beyond the call head supplied by `DecodeArm`.
+The kernel cannot unfold the partial callback. -/
+def MappedDecode : Prop :=
+  (RawExpr.mapM sliceNode decoded (false, false) ([], [], 0, #[])).1.1 =
+    .call "#sliceDecode" [.call "#sliceRaw" [.name "b", .num 0, .call "#sliceEnd" []]]
+
+#guard (RawExpr.mapM sliceNode decoded (false, false) ([], [], 0, #[])).1.1 matches
+  .call "#sliceDecode" [.call "#sliceRaw" [.name "b", .num 0, .call "#sliceEnd" []]]
+
+/-- The initializer after mapping costs exactly as much as the length call. -/
+theorem mapped_cost (C : Contract) :
+    hoistCost C (.call "#sliceDecode" [.call "#sliceRaw" [.name "b", .num 0, .call "#sliceEnd" []]]) =
+      hoistCost C (.call "#sliceLength" [decodedStart]) := by
+  unfold decodedStart decoded
+  rw [call_cost (k := 5) rfl (by decide) (by decide) (by decide),
+      call_cost (k := 2) rfl (by decide) (by decide) (by decide)]
+  simp only [weight, weights,
+    reserve_eq (C := C) (f := "#sliceRaw") (n := 1) rfl (by decide),
+    reserve_eq (C := C) (f := "#sliceDesc") (n := 1) rfl (by decide),
+    reserve_eq (C := C) (f := "#sliceEnd") (n := 1) rfl (by decide),
+    reserve_eq (C := C) (f := "#slice") (n := 1) rfl (by decide),
+    reserve_eq (C := C) (f := "abi.decode") (n := 2) rfl (by decide), unit]
+  omega
+
+/-- With the evaluated mapped result the declaration exceeds the parent
+even in the empty scope, independently of the leading charges. -/
+theorem strict_fails (mappedDecode : MappedDecode) (C : Contract) :
+    ¬ RemainingStrict (potential C) := by
+  intro rem
+  have B := (strict_iff_remaining (C := C) (R := Within C) (fun _ _ h => h)).mpr rem
+  obtain ⟨v, pre, x, run, mem⟩ := decodedStart_capture "t" mappedDecode
+  let sc : ElabScope := { funs := [] }
+  let init := RawExpr.call "#sliceDecode" [.call "#sliceRaw" [.name "b", .num 0, .call "#sliceEnd" []]]
+  have below := B.statement sc _ _ (.prelude (f := "#sliceLength") [] rfl run mem)
+  have above := charge_lt_stmtCost (C := C) (sc := sc)
+    (s := .decl (.named "uint") x (some init)) (e := init) (.head _)
+  change hoistCost C init < _ at above
+  have bad : hoistCost C init < hoistCost C (.call "#sliceLength" [decodedStart]) :=
+    Nat.lt_trans above below
+  exact (Nat.ne_of_lt bad) (mapped_cost C)
 
 end Opening
 
-/-- Specialize `count_slices` at the landed second component. The structural
-bounds and the two callback obligations remain explicit. -/
+/-- Apply `count_slices` with the checked inequalities transferred to the final
+component. In particular the callback residual is required only at that component. -/
+theorem slices_of_remaining_at (tr : Transfers C R q) (counts : Counts w d)
+    (charges : ∀ sc, Charges (w sc))
+    (raw : ∀ sc, RemainingCount (w sc)) (strict : RemainingStrict q)
+    (sub : ∀ e a, R e a → ∀ sc, count (w sc) a ≤ count (w sc) e)
+    (within : ∀ e a, R e a → Within C e a)
+    (structural : BuiltinBoundsV2 (MemberRequest C) (Generated R)
+      (CallLexLift.pair d q)) {k : DecodeKnot C} (out : OutputsWithin R k) :
+    SlicesBelow C (CallLexLift.pair d q) k :=
+  count_slices counts charges (fun sc => raw_iff_remaining.mpr (raw sc)) sub structural
+    ((strict_iff_transfer within tr).mpr strict) out
+
+/-- The landed specialization is unusable under `MappedDecode` by `strict_fails`.
+Use `slices_of_remaining_at` for the final component. -/
 theorem slices_of_remaining (counts : Counts w d) (charges : ∀ sc, Charges (w sc))
     (raw : ∀ sc, RemainingCount (w sc)) (strict : RemainingStrict (potential C))
     (sub : ∀ e a, R e a → ∀ sc, count (w sc) a ≤ count (w sc) e)
@@ -825,8 +917,7 @@ theorem slices_of_remaining (counts : Counts w d) (charges : ∀ sc, Charges (w 
     (structural : BuiltinBoundsV2 (MemberRequest C) (Generated R)
       (CallLexLift.pair d (potential C))) {k : DecodeKnot C} (out : OutputsWithin R k) :
     SlicesBelow C (CallLexLift.pair d (potential C)) k :=
-  count_slices counts charges (fun sc => raw_iff_remaining.mpr (raw sc)) sub structural
-    ((strict_iff_remaining within).mpr strict) out
+  slices_of_remaining_at landed_transfer counts charges raw strict sub within structural out
 
 end Pair
 
@@ -858,5 +949,14 @@ end Pair
 #guard_msgs (whitespace := lax) in #print axioms strict_iff_remaining
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.SliceCodings.slices_of_remaining' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms slices_of_remaining
+
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.SliceCodings.strict_iff_transfer' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms strict_iff_transfer
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.SliceCodings.mapped_cost' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms mapped_cost
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.SliceCodings.strict_fails' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms strict_fails
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.SliceCodings.slices_of_remaining_at' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms slices_of_remaining_at
 
 end Solidity.ElabKnotLaws.RankClosed.SliceCodings
