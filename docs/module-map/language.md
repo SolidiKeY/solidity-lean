@@ -339,6 +339,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/StmtDecreases/Call.lean` | [et3r-stmt-decrease-bounds-rest.md](language.d/et3r-stmt-decrease-bounds-rest.md) |  |
 | `Correctness/Elab/KnotStable/StmtDecreases/Assign.lean` | [et3r-stmt-decrease-bounds-rest.md](language.d/et3r-stmt-decrease-bounds-rest.md) |  |
 | `Correctness/Elab/KnotStable/StmtDecreases/Tuple.lean` | [et3r-stmt-decrease-bounds-rest.md](language.d/et3r-stmt-decrease-bounds-rest.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/StatementOwnCharges.lean` | [et3r-stmt-own-any-charge.md](language.d/et3r-stmt-own-any-charge.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/StatementStructuralCharges.lean` | [et3r-stmt-structural-any-charge.md](language.d/et3r-stmt-structural-any-charge.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/TailDeclaredReachedPaymentCharges.lean` | [et3r-tail-declared-payment-any-charge.md](language.d/et3r-tail-declared-payment-any-charge.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/TailPreparationPaymentCharges.lean` | [et3r-tail-preparation-payment-any-charge.md](language.d/et3r-tail-preparation-payment-any-charge.md) |  |
