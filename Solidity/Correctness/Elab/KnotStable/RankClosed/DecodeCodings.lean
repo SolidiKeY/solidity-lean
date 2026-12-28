@@ -7,8 +7,9 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceDecodeCosts
 /-!
 # The count and the payment at the statements and the request of `abi.decode`
 
-The inequalities that `RankCompose.OpenRoutes.decode` needs at the nested rank
-`pair (pair c payment) (potential C)`, at the call's own scope.
+The inequalities for `DecodeRequest` and `DecodeGenerated` at the nested rank
+`pair (pair c payment) (potential C)`, at the call's own scope. The operand that `#abiDecode` hoists
+is not treated here; `EncoderCodings.argument_drop` has its count.
 
 * `generated_named`: a statement of `DecodeGenerated` copies an admitted output, or is `Decoded` over
   the parts of the source and conversions `f(x)` with `SliceDecodeCosts.Converts C f`: `int256`,
@@ -24,16 +25,18 @@ The inequalities that `RankCompose.OpenRoutes.decode` needs at the nested rank
   `Leads`. The generated statements ask nothing of the payment or the potential.
 
 **The enum guard.** An enum block converts with the enum's own name, and a `Contract` may name an
-enum like an encoder or decoder. The count then need not drop (`coder_enum_stays`): `EnumsFree` is
-the exact condition (`codings_drop_iff`). `OpenRoutes.decode` is wanted for every contract, so the
-guard is a debt of `et3r-rank-closed-builtin-routes`, to be paid by the charge that
-`et3r-rank-closed-leading-count` chooses. No charge of names pays it for an enum named `#abiDecode`
-(`enum_not_free`).
+enum like an encoder or decoder. The count then need not drop (`coder_enum_stays`). At `codingCost sc`,
+under the hypotheses of `codings_drop`, `EnumsFree` is the exact condition (`codings_drop_iff`);
+`enumsFree_of_names` is a condition on the contract that suffices. `et3r-rank-closed-builtin-routes`
+must supply the guard. A charge of `et3r-rank-closed-leading-count` with `u E < u "#abiDecode"` at each
+enum `E` avoids it, but none exists if an enum is named `#abiDecode` (`enum_not_free`): there the
+route needs a condition on the contract or another argument.
 
 The route itself is not proved here: `et3r-rank-closed-decode-lex-lift` owns it, and
 `et3r-rank-closed-builtin-routes` joins it with these inequalities. That `R` does not raise the count
-is a hypothesis (`keep`); `et3r-rank-open-discharge` supplies the output relation at the measured
-knot. `Solidity.Goals.elabKernelTotal` is not proved here.
+is a hypothesis (`keep`). `OutputCodings.outputsWithin_codings` proves it of the measured knot's outputs
+at `codingCost`; `et3r-rank-open-discharge` supplies the output relation.
+`Solidity.Goals.elabKernelTotal` is not proved here.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.DecodeCodings
 open Semantics ElabV2 ElabV3 ElabControlProof ElabAgree ElabAgree.HoistBuiltinDecreases
@@ -369,8 +372,8 @@ theorem enum_written (R : RawExpr → RawExpr → Prop) (u : String → Nat) {E 
   simp [stmtCount, TailCodings.statement, TailCodings.most, TailCodings.nested,
     statementCallExprs, RawStmt.exprs, exprPotential, exprPotentials, callWeights]
 
-/-- **The guard is needed at every charge**: `u E = 0` for the bound by the arguments, and
-`u E < u "#abiDecode"` for the strict drop. -/
+/-- **The guard is needed at every charge**, for an enum not named `bytes` or `string`:
+`u E = 0` for the bound by the arguments, `u E < u "#abiDecode"` for the strict drop. -/
 theorem enum_needed {E : String} (enum : (lookupBy E C.enums).isSome = true)
     (plain : dynBytesTy E = false) :
     ((∀ args s, DecodeGenerated C R (.call abiDecodeName args) s →
@@ -397,7 +400,7 @@ theorem codings_drop (enums : EnumsFree C (codingCost sc))
     (h : DecodeGenerated C R e s) : stmtCodings sc s < codings sc e :=
   generated_lt (converts_lt enums builtin) keep h
 
-/-- **`EnumsFree` is the weakest guard** at the landed charge. -/
+/-- **`EnumsFree` is the weakest guard** at the landed charge, for outputs that keep the count. -/
 theorem codings_drop_iff (keep : ∀ e a, R e a → codings sc a ≤ codings sc e) :
     (∀ e s, DecodeGenerated C R e s → stmtCodings sc s < codings sc e) ↔
       EnumsFree C (codingCost sc) := by
