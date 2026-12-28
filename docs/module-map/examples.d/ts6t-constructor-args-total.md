@@ -1,1 +1,1 @@
-| `Examples/TotalSpecs/ConstructorArgs.lean` | Total specifications of the `ConstructorArgs` and `UsingFor` ports: squaring returns exactly below `2^128`, doubling exactly below `2^255`; the derived constructor returns with `m_a == 49`; reverts at both bounds. |
+| `Examples/TotalSpecs/ConstructorArgs.lean` | Total specifications for squaring below `2^128` and doubling below `2^255`. The diamonds allow exhaustion. The derived constructor returns with `m_a == 49`, and the boundary controls prove reverts at both bounds. |
