@@ -294,7 +294,7 @@ modifiers read off its attributes. -/
 def expandFun (enums : TyEnv)
     (mods : List (String × Array Term × Term × Array Term × Array Term)) (f : Ident)
     (ps : Array (TSyntax `sol_param)) (attrs : Array (TSyntax `sol_fattr))
-    (b : TSyntax `sol_block) (spec : Term) : MacroM Term := do
+    (b : TSyntax `sol_block) (spec : Term) (memberNames : List String := []) : MacroM Term := do
   -- Keep source locations before expandParamsW replaces parameters by
   -- their typed declarations: only these names establish calldata origin.
   let calldataRoots : List String := ps.toList.filterMap fun p =>
@@ -303,7 +303,9 @@ def expandFun (enums : TyEnv)
       let _ := T
       some (x.getId.toString false)
     | _ => none
-  let (ps, ws, locs) ← expandParamsW enums ps
+  let (paramRows, ws, locs) ← expandParamsW enums ps
+  -- expandParamsW has checked both parameter forms, which end in the name.
+  let paramNames := ps.toList.map fun p => p.raw.getArgs.back!.getId.toString false
   let mut ws := ws
   -- `payable` is an atom of the keyword reading and an identifier of the
   -- modifier reading
@@ -313,19 +315,28 @@ def expandFun (enums : TyEnv)
   let mut retMem := false
   let mut retStorage := false
   let mut apps : Array Term := #[]
+  -- `returns (uint)` and `view` also read as modifiers: take the other reading.
+  let attrs := attrs.map fun a => preferReading a.raw (!·.isOfKind ``solAttrMod)
+  let returnParams (a : Syntax) :=
+    -- A location also reads as the return variable's name: take the location.
+    a[2].getSepArgs.map fun p => preferReading p (!·[1].isNone)
+  let returnName (p : Syntax) := p[2].getOptional?.map (·.getId.toString false)
+  let namedReturns := attrs.toList.flatMap fun a =>
+    if a.isOfKind ``solAttrReturns then (returnParams a).toList.filterMap returnName else []
+  let mut declaredNames := memberNames ++ paramNames ++ namedReturns
   for a in attrs do
-    -- `returns (uint)` also reads as a modifier `returns` applied to `uint`,
-    -- and `view` as a modifier `view`: take the other reading
-    let a := preferReading a.raw (!·.isOfKind ``solAttrMod)
     if a.isOfKind ``solAttrKw then continue
     if a.isOfKind ``solAttrReturns then
       -- Return locations are separate from external try/catch parameters.
-      let ps := a[2].getSepArgs
+      let ps := returnParams a
       for i in [0:ps.size] do
-        -- A location also reads as the return variable's name: take the location.
-        let p := preferReading ps[i]! (!·[1].isNone)
-        let n := (p[2].getOptional?.map ((·.getId.toString false))).getD
-          (if ps.size == 1 then "_ret" else s!"_ret{i}")
+        let p := ps[i]!
+        let name := returnName p
+        let n := name.getD (if ps.size == 1 then "_ret" else s!"_ret{i}")
+        if name.isNone then
+          if declaredNames.contains n then
+            Macro.throwErrorAt p s!"unnamed return would synthesize '{n}', which is already declared"
+          declaredNames := n :: declaredNames
         let (t, w) ← expandStateTyW enums ⟨p[0]⟩
         for (k, b) in w do ws := ws.push (← `(($(quote (n ++ k)), $(quote b))))
         rets := rets.push (← `(($(quote n), $t)))
@@ -366,7 +377,7 @@ def expandFun (enums : TyEnv)
   let body ← if (b.raw.find? fun s => [``solSlice, ``solSliceFrom, ``solSliceTo, ``solSliceAll, ``solCalldataLocal].contains s.getKind).isSome
     then `($(mkIdent `Solidity.RawStmt.sliceViews) $body $(quote calldataRoots)) else pure body
   `(($(strLit f),
-    ({ params := [$ps,*], paramLocs := [$locs,*], rets := [$rets,*], retMem := $(quote retMem),
+    ({ params := [$paramRows,*], paramLocs := [$locs,*], rets := [$rets,*], retMem := $(quote retMem),
        retStorage := $(quote retStorage), body := $body,
        mods := [$apps,*], spec := $spec, payable := $(quote payable),
        widths := [$ws,*] } : FunDecl)))
@@ -413,10 +424,24 @@ macro_rules
       let mut invs : Array Lean.Term := #[]
       let mut ctor : Option Lean.Term := none
       let mut initRows : Array Lean.Term := #[]
-      for m in ms do
-        -- `requires x;` also reads as a state variable `x` of a type `requires`
-        let m : Lean.TSyntax `sol_member := ⟨preferReading m.raw fun a =>
+      -- `requires x;` also reads as a state variable `x` of a type `requires`.
+      let members : Array (Lean.TSyntax `sol_member) := ms.map fun m =>
+        ⟨preferReading m.raw fun a =>
           [``solRequires, ``solEnsures, ``solSkip, ``solInvariant, ``solAssignable].any a.isOfKind⟩
+      -- Contract members are in scope even when declared after the function.
+      let memberNames := members.toList.filterMap fun m =>
+        match m with
+        | `(sol_member| $_:sol_ty $_:sol_vis* $x:ident ;)
+        | `(sol_member| $_:sol_ty $_:sol_vis* $x:ident = $_:sol_expr ;)
+        | `(sol_member| function $x:ident ( $_:sol_param,* ) $_:sol_fattr* $_:sol_block)
+        | `(sol_member| modifier $x:ident $[( $_:sol_param,* )]? $_:sol_block)
+        | `(sol_member| enum $x:ident { $_:ident,* })
+        | `(sol_member| struct $x:ident { $[$_:sol_ty $_:ident ;]* })
+        | `(sol_member| event $x:ident ( $_:sol_eparam,* ) ;)
+        | `(sol_member| error $x:ident ( $_:sol_eparam,* ) ;) =>
+          some (x.getId.toString false)
+        | _ => none
+      for m in members do
         match m with
         | `(sol_member| requires $e:spec_expr ;) => reqs := reqs.push (← expandSpec e)
         | `(sol_member| ensures $e:spec_expr ;) => enss := enss.push (← expandSpec e)
@@ -461,7 +486,7 @@ macro_rules
             | none => `(none)
           let spec ← `(({ requires := [$reqs,*], ensures := [$enss,*], assignable := $asgT,
                           skip := $(Lean.quote skip) } : FunSpec))
-          funs := funs.push (← expandFun env mods f ps.getElems as b spec)
+          funs := funs.push (← expandFun env mods f ps.getElems as b spec memberNames)
           reqs := #[]; enss := #[]; skip := false; asg := none
         | `(sol_member| error $e:ident ( $ps:sol_eparam,* ) ;) =>
           -- its parameters, typed as a function's (`Contract.errors`)

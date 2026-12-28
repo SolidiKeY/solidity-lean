@@ -11,30 +11,13 @@ of the same contracts, with `go` public, run on `@ethereumjs/evm` (Prague). In `
 the elaborated program returns `l` from `go()`, and `r` when elaborated for via IR. Outside
 `Finding` these are solc's values. Most functions append digits to `t`, so a value is a trace.
 
-## Finding: an unnamed return captures the name `_ret` (`Finding`)
+## Admission regression for unnamed returns
 
-**Claim.** `Solidity/Syntax/Raw.lean:340` calls an unnamed return `_ret` and, of several, `_ret{i}`.
-Solidity gives it no name, so `_ret` in the source is whatever the source declares.
-
-**Culprit.** `Solidity/Syntax/Contract.lean:328` (`expandFun`) picks the name without checking the
-contract's state variables or the function's parameters. `calleeBody`
-(`Solidity/Syntax/Elab/Arms.lean:826`) then renames it in the body and in the arguments of the
-modifiers, so there a state variable or a parameter of that name means the return variable. A
-modifier is not needed: by hand, `return _ret;` of a function without one also goes wrong.
-`Hunt/SurfaceSyntax.lean` and `Hunt/FrontendImport.lean` also describe the capture.
-
-**Outside source.** `go()` of `StateArg`, `LostWrite` and `ParamRet` returns 97, 5 and 45 in both
-pipelines of solc; the model returns 7, 0 and 1. The same program with the variable called `s`
-returns 97 in both (`named`). The calculus derives a sequent about `StateArg` that is false of the
-compiled contract (`calculus`). No headline theorem is refuted: they speak of the elaborated
-program.
-
-**Limit of the finding.** Only `contract!{ … }` is shown to accept it. `solc_import` names an
-unnamed return the same way, but it reported a contract like `StateArg` as unsupported ("_ret is
-already declared, or names a state variable"); that check was also run by hand and is not in this
-file.
-
-**Suggested fix.** Choose a name that the contract and the function do not use, or refuse them.
+An unnamed return slot is spelled `_ret` for one return and `_ret0`, `_ret1`, …
+by position for several. The refusal guards pin collisions with state members,
+function parameters and explicit returns. `Finding.named` checks the ordinary
+unnamed case and `twice` checks an ordinary named return. The historical witness
+theorems in `Finding` use explicit slot names to retain the old raw contracts.
 
 ## No difference found
 
@@ -80,17 +63,70 @@ local macro "decide_loops" : tactic => `(tactic|
     exact Eq.trans (congrArg Except.isOk (EntryReturn.bounded_exact _ _ 9 (by decide +kernel)))
       (by decide +kernel))
 
-/-! ## Finding: `_ret` -/
+/-! ## Refusal at `contract!` admission -/
 
-namespace Finding
-
-/-- The argument `_ret` names the state variable, which holds 9. solc: 97. -/
-def StateArg : Contract := contract!{
+/-- error: unnamed return would synthesize '_ret', which is already declared -/
+#guard_msgs in
+example : Contract := contract!{
   uint _ret;
   uint t;
   modifier m(uint k) { t = k; _; }
   function f() m(_ret) returns(uint) { return 7; }
   function go() returns(uint) { _ret = 9; uint r = f(); return t * 10 + r; } }
+
+/-- error: unnamed return would synthesize '_ret1', which is already declared -/
+#guard_msgs in
+example : Contract := contract!{
+  modifier m() { _; }
+  function set(uint v) m returns(uint, uint) { _ret1 = v; return (1, 2); }
+  uint _ret1 = 0;
+  function go() returns(uint) { (uint a, uint b) = set(5); return _ret1; } }
+
+/-- error: unnamed return would synthesize '_ret', which is already declared -/
+#guard_msgs in
+example : Contract := contract!{
+  uint t;
+  modifier m(uint k) { t = k; _; }
+  function f(uint _ret) m(_ret) returns(uint) { return _ret + 1; }
+  function go() returns(uint) { uint r = f(4); return t * 10 + r; } }
+
+/-- error: unnamed return would synthesize '_ret0', which is already declared -/
+#guard_msgs in
+example : Contract := contract!{
+  function f() returns(uint, uint _ret0) { return (1, 2); } }
+
+/-- error: unnamed return would synthesize '_ret1', which is already declared -/
+#guard_msgs in
+example : Contract := contract!{
+  function f(uint[] memory _ret1) returns(uint r, uint) { return (1, 2); } }
+
+/-- error: unnamed return would synthesize '_ret', which is already declared -/
+#guard_msgs in
+example : Contract := contract!{
+  function _ret() { }
+  function f() returns(uint) { _ret(); return 1; } }
+
+/-- error: unnamed return would synthesize '_ret', which is already declared -/
+#guard_msgs in
+example : Contract := contract!{
+  uint _ret;
+  function f() returns(uint[] memory) { return new uint[](1); } }
+
+-- A similar name is fine when none of the unnamed slots would generate it.
+example : Contract := contract!{
+  function single(uint _ret1) returns(uint) { return _ret1; }
+  function mixed() returns(uint _ret0, uint) { return (1, 2); } }
+
+namespace Finding
+
+/-- Historical raw contract for the state-read collision. The corresponding
+Solidity with unnamed returns reads the state variable and returns 97. -/
+def StateArg : Contract := contract!{
+  uint _ret;
+  uint t;
+  modifier m(uint k) { t = k; _; }
+  function f() m(_ret) returns(uint _ret) { return 7; }
+  function go() returns(uint _ret) { _ret = 9; uint r = f(); return t * 10 + r; } }
 with_ir StateArg
 
 /-- Actual: the model returns 7 in both pipelines. -/
@@ -110,22 +146,24 @@ local instance : InContract := ⟨StateArg⟩
 theorem calculus : ⊢ dl!{ ⟨ _ret = 9; uint r = f(); ⟩ t == 0 } := by sol_prove
 end
 
-/-- The body writes the state variable `_ret1`; `_ret1` is also the second return. solc: 5. -/
+/-- Historical raw contract for the state-write collision. The corresponding
+Solidity with unnamed returns writes the state variable and returns 5. -/
 def LostWrite : Contract := contract!{
   uint _ret1;
   modifier m() { _; }
-  function set(uint v) m returns(uint, uint) { _ret1 = v; return (1, 2); }
+  function set(uint v) m returns(uint _ret0, uint _ret1) { _ret1 = v; return (1, 2); }
   function go() returns(uint) { (uint a, uint b) = set(5); return _ret1; } }
 with_ir LostWrite
 
 /-- Actual: the model returns 0 in both pipelines. -/
 theorem lostWrite : follows[LostWrite, 0, 0] := by decide +kernel
 
-/-- The parameter is called `_ret`, the return has no name. solc: 45. -/
+/-- Historical raw contract for the parameter collision. The corresponding
+Solidity with an unnamed return reads the parameter and returns 45. -/
 def ParamRet : Contract := contract!{
   uint t;
   modifier m(uint k) { t = k; _; }
-  function f(uint _ret) m(_ret) returns(uint) { return _ret + 1; }
+  function f(uint _ret) m(_ret) returns(uint _ret) { return _ret + 1; }
   function go() returns(uint) { uint r = f(4); return t * 10 + r; } }
 with_ir ParamRet
 
