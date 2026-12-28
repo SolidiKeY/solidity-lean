@@ -19,7 +19,9 @@ transitive; the measured knot needs it decidable.
   landed theorems. `WithinV2`, that the hoisted values of the measured knot stay within `R`, is a
   hypothesis; the step `et3r-rank-open-discharge` supplies it.
 * The theorems named like fields of `StatementCasesV2.StatementFamilies` have the statement of the
-  field as conclusion, from the bounds, `WithinV2` and the selection of the family's statements.
+  field as conclusion. Seventeen follow from both structures, `WithinV2` and the selection of the
+  family's statements. `transfer` takes `WithinV2` and its own inequality `low`; `loweredLoop` takes
+  `BranchBoundsV2`, `WithinV2` and its own `low`. A `low` at a pair is `rel_iff` at each request.
   `pushIncDecChecked` and `pushOpAssignChecked` are the fields `pushIncDec` and `pushOpAssign` at
   checked scopes only, as `hoistOnly` selects them; they do not fill the fields.
 * `branchBoundsV2_pair`, `hoistBoundsV2_pair`: at `StatementLexLift.pair d q` the two structures ask
@@ -41,8 +43,8 @@ states its family theorems for potentials in `Nat` only, so a rest row lacks a g
 |---|---|---|
 | `inertStmt`, `returned`, `decl`, `declStorage`, `declMemory`, `revertReason` | the same names in `StatementCasesV2` | general, no bounds |
 | `block`, `unchecked`, `checked`, `loop` | the same names in `StmtDecreases.V2` | general, from all of `StmtBoundsV2` |
-| `tryCall` | `TryDecreases.tryCallV2`, `TryPushFamilies.tryCall` | general, from `TryBoundsV2`; at `pair d (potential C)` |
-| `receiverPush` | `ReceiverPushDecreasesV2.receiverPushV2`, `TryPushFamilies.receiverPush` | general, from `ReceiverPushBoundsV2`; at `pair d (potential C)` |
+| `tryCall` | `TryDecreases.tryCallV2`, `TryPushFamilies.tryCall` | general, from `TryBoundsV2` and `OutputsWithin`; the second at `pair d (potential C)` |
+| `receiverPush` | `ReceiverPushDecreasesV2.receiverPushV2`, `TryPushFamilies.receiverPush` | general, from `ReceiverPushBoundsV2` and `OutputsWithin`; the second at `pair d (potential C)` |
 | `pushIncDec`, `pushOpAssign` inside `unchecked` | rest | `Nat` |
 | `declInit`, `declStorageInit`, `declMemoryInit`, `sliceBase` | rest | `Nat` |
 | `assign`, `opAssignOther` | rest | `Nat` |
@@ -51,6 +53,8 @@ states its family theorems for potentials in `Nat` only, so a rest row lacks a g
 | `revertErr`, `requireErr`, `sendAllGas` | rest | `Nat` |
 | `tupleDecl`, `tupleDeclSlice`, `tupleAssign`, `tupleAssignSlice` | rest | `Nat` |
 
+`TryPushPayment.try_family` and `push_family` give `tryCall` and `receiverPush` at
+`pair (pair c payment) (potential C)`, from conditions on `c` and on the output relation.
 The landed certificates for parts of the rest rows (`StmtDecreases/Value.lean`, and
 `StmtDecreases/Call.lean` except `CallBelow.lift`) name no potential, so they serve any order.
 `StatementCases.OpenFamilies` also names the open families, but only for potentials in `Nat`.
@@ -177,11 +181,13 @@ theorem anyTransferArgsV2 (out : WithinV2 C R p) (e : RawExpr) (as : List RawExp
 theorem anyTransferV2 (h : HoistBoundsV2 C R p S) (out : WithinV2 C R p) (e a : RawExpr) (sc st memo)
     (chosen : S (.call (.field e "transfer") [a])) :
     StmtSelectedDecreasesAt C p (.call (.field e "transfer") [a]) sc st memo :=
-  transfer_hoists e a sc st memo fun e' a' prep x hx => by
-    rcases hx with rfl | rfl
-    · exact low_hoistsV2 out fun i request => h.own _ _ _ sc chosen rfl prep (.field x "transfer")
-        (by simp [RawStmt.exprs]) i (.operand (by simp [HoistCallTailDecreases.operands]) request)
-    · exact h.hoists out chosen rfl prep (by simp [RawStmt.exprs])
+  anyTransferArgsV2 out e [a] sc st memo fun Γ e' as' prep i request => by
+    obtain ⟨a', rfl⟩ := prepared_one prep
+    have own {x} (hx) := h.own _ _ Γ sc chosen rfl prep x hx i
+    rcases request with request | ⟨_, ha, request⟩
+    · exact own (x := .field e' "transfer") (by simp [RawStmt.exprs])
+        (.operand (by simp [HoistCallTailDecreases.operands]) request)
+    · cases List.mem_singleton.mp ha; exact own (by simp [RawStmt.exprs]) request
 
 /-- **A lowered loop** with any condition, invariants, variant and quantified clauses. -/
 theorem anyLoopV2 (b : BranchBoundsV2 C p) (out : WithinV2 C R p) (a : RawLoopSpec) (c : RawExpr)
