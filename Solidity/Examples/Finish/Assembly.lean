@@ -1,6 +1,7 @@
 import Solidity.Finish.Assembly
 
-/-! Not a finish claim: `Solidity.Finish.project_finished` stays undeclared. -/
+/-! The assembly alone is not a finish claim: its import closure does not declare
+`Solidity.Finish.project_finished`, which is in `Solidity/Finish.lean`. -/
 
 namespace Solidity.Finish.Examples
 
@@ -13,7 +14,7 @@ run_cmd do
   if (← getEnv).contains `Solidity.Finish.project_finished then
     throwError "project_finished must not be declared by the assembly"
 
--- The two open components enter as hypotheses, exactly the goal constants.
+-- Two components enter as hypotheses, exactly the goal constants.
 example : Solidity.Goals.lowerLoopsCorrect → Solidity.Goals.runCarriesPanicCodes →
     Solidity.Goals.projectFinished := project_finished_of_open
 

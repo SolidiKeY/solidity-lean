@@ -1,11 +1,6 @@
 import Solidity.Goals.Plan
 
-/-! Inactive calibrated contract (prior recorded authorizations), separate from `ProseRatio`.
-At f2f915369596117bd9386cbbb51b539c5f7ad27a see `Plan.lean:870-1143`,
-`scripts/prose-backtest/README.md:65-138,234-247`, `backtest.py:812-830`
-(`v2_test`, `v2_allowance`), and calibration-additive.json
-specification.policy/selection/classifier/denominator_mapping/enforcement_exclusions.
-The old whole-number margin and path list contracts are unused. The calibration has no
+/-! Inactive calibrated contract, separate from `ProseRatio`. The calibration has no
 held-out evidence, Goals/Correctness/Lowering/Yul residual failures remain, inherited pb1
 provenance is UNVERIFIABLE, and in-sample success and post-hoc Scratch coverage cannot
 independently validate the policy. The envelope-margin policy lacks approval and generator
@@ -175,7 +170,6 @@ def decision (p : Policy) (measurement : Option Tree) : Bool :=
 def Within (p : Policy) (t : Tree) : Prop := ∀ a k, enforced a = true →
   (lookup p.entries (a, k)).Within (numerator p.scope t a k) (denominator p.scope t a)
 
-/-- Laws to prove downstream, universally quantified rather than fixture claims. -/
 structure Laws : Prop where
   exact : ∀ (w : Allowance) (n d : Nat), w.fits n d = true ↔ Allowance.Within w n d
   floorSum : ∀ (w : Allowance) (n d : Nat), n ≤ Allowance.lines w d ↔ w.Within n d
@@ -262,10 +256,8 @@ def ImplementationCorrespondence {Raw : Type} (i : CheckerInterface Raw) : Prop 
 
 end ProseCalibrated
 
-/-- Arithmetic and classification laws proved by `Solidity.Docs.prose_calibrated_ratio_rule_sound`.
-Actual pb2 must separately prove `ProseCalibrated.ImplementationCorrespondence` with its own
-path authorization. Arithmetic alone gives no evidence that Python parses, measures or
-verifies correctly. -/
+/-- Arithmetic and classification laws only: no evidence that Python parses, measures or
+verifies correctly. `ProseCalibrated.ImplementationCorrespondence` is a separate obligation. -/
 @[goal Solidity.Docs.prose_calibrated_ratio_rule_sound "pb2-prose-ratio-rule"]
 def proseCalibratedRatioRuleSound : Prop := ProseCalibrated.Laws
 

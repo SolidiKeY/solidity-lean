@@ -1,6 +1,6 @@
 import Solidity.Examples.Benchmark.Algorithms.FastExponentiation
 import Solidity.Examples.TotalSpecs.Support
-import Solidity.Semantics.RunFuel
+import Solidity.Semantics.RevertMemory
 
 /-!
 # Total specification of exponentiation by squaring, at run level
@@ -66,7 +66,8 @@ end RunTotalSpec
 /-! ## The invariant over `Nat` -/
 
 /-- **The invariant step**: `r * x ^ e` is kept when `e` is halved, `r`
-takes the odd factor and `x` is squared. -/
+takes the odd factor and `x` is squared.  (`Yul.pow_halve` is its first line,
+in the compiler library, which the verifier's examples do not import.) -/
 theorem square_step (r x e : Nat) :
     (if e % 2 = 1 then r * x else r) * (x * x) ^ (e / 2) = r * x ^ e := by
   have h : x ^ e = (x * x) ^ (e / 2) * x ^ (e % 2) := by
@@ -141,23 +142,14 @@ def loopStmt : Stmt FastExponentiation LoopCtx LoopCtx :=
 
 /-! ## One turn -/
 
-theorem ofInt?_nat (n : Nat) :
-    PrimTy.uint.ofInt? (n : Int) = if n < 2 ^ 256 then some (uintOfNat n) else none := by
-  split
-  · next h =>
-    rw [PrimTy.ofInt?, dif_pos (lenU_inRange h)]
-    exact congrArg some (Subtype.ext (uintOfNat_val h).symm)
-  · next h =>
-    have hr : ¬ PrimTy.uint.inRange n = true := by
-      simp only [PrimTy.inRange, decide_eq_true_eq]; omega
-    rw [PrimTy.ofInt?, dif_neg hr]
-
 theorem mul_eval {a b : Nat} (ha : a < 2 ^ 256) (hb : b < 2 ^ 256) :
     compoundT .mul .uint (uintOfNat a).1 (uintOfNat b).1 =
       if a * b < 2 ^ 256 then some (uintOfNat (a * b)) else none := by
   have h (x y : Int) : compoundT .mul .uint x y = PrimTy.uint.ofInt? (x * y) := rfl
   rw [h, uintOfNat_val ha, uintOfNat_val hb, ← Int.natCast_mul]
-  exact ofInt?_nat _
+  split
+  · next hf => exact Decide.uint_ofInt?_of_val (uintOfNat_val hf)
+  · next hf => rw [CloseS.ofInt?_uint, if_neg fun hr => hf (Int.ofNat_lt.1 hr.2)]
 
 section Turn
 
@@ -178,15 +170,15 @@ theorem half_eval (he : e < 2 ^ 256) :
     (Val.binop .div rfl rfl (.simple (.local .here)) (.simple (.lit 2 rfl)) :
       Val FastExponentiation LoopCtx .uint).evalT (locals σ r x e) = .ok (uintOfNat (e / 2)) := by
   show TRes.ofOpt (PrimTy.uint.ofInt? (Int.tdiv (uintOfNat e).1 2)) = _
-  rw [uintOfNat_val he, show Int.tdiv (e : Int) 2 = ((e / 2 : Nat) : Int) from rfl, ofInt?_nat,
-    if_pos (by omega)]
+  rw [uintOfNat_val he, show Int.tdiv (e : Int) 2 = ((e / 2 : Nat) : Int) from rfl,
+    Decide.uint_ofInt?_of_val (uintOfNat_val (by omega))]
   rfl
 
 theorem odd_eval (he : e < 2 ^ 256) : oddGuard.evalT (locals σ r x e) = .ok (decide (e % 2 = 1)) := by
   show ((TRes.ofOpt (PrimTy.uint.ofInt? (Int.tmod (uintOfNat e).1 2))).bind fun v =>
     Except.ok (decide (v.1 = 1)) : TRes Bool) = _
-  rw [uintOfNat_val he, show Int.tmod (e : Int) 2 = ((e % 2 : Nat) : Int) from rfl, ofInt?_nat,
-    if_pos (by omega)]
+  rw [uintOfNat_val he, show Int.tmod (e : Int) 2 = ((e % 2 : Nat) : Int) from rfl,
+    Decide.uint_ofInt?_of_val (uintOfNat_val (by omega))]
   show Except.ok (decide ((uintOfNat (e % 2)).1 = 1)) = _
   rw [uintOfNat_val (by omega)]
   exact congrArg Except.ok (decide_eq_decide.2 (by omega))
@@ -356,23 +348,14 @@ theorem power_total : RunTotalSpec powerRet powerBody
     obtain ⟨x', h⟩ := h
     have hb := body_run σ
     rw [h] at hb
-    unfold Prog.runSt at hb
-    revert hb
-    cases Prog.run (powerRet.enterT σ).st powerBody with
-    | error => exact nofun
-    | ok o =>
-      intro hb
-      exact ⟨o, rfl, congrArg (State.drop powerBody.ext) (Except.ok.inj hb)⟩
+    obtain ⟨o, ho, hs⟩ := tmap_ok_inv hb
+    exact ⟨o, ho, congrArg (State.drop powerBody.ext) hs⟩
   · intro σ hσ
     have h := key σ
     rw [Nat.one_mul, if_neg hσ] at h
     have hb := body_run σ
     rw [h] at hb
-    unfold Prog.runSt at hb
-    revert hb
-    cases Prog.run (powerRet.enterT σ).st powerBody with
-    | error => exact fun hb => congrArg _ (Except.error.inj hb)
-    | ok => exact nofun
+    exact TRes.eq_of_map_st (r' := .error .revert) hb
 
 /-! ## What it says -/
 
@@ -451,16 +434,12 @@ theorem returns_255 : ∃ o, Prog.run (enter2 (uintOfNat 255)) powerBody = .ok o
 
 /-- `power(2, 256)` reverts. -/
 theorem reverts_256 : Prog.run (enter2 (uintOfNat 256)) powerBody = .error .revert := by
-  have hF : (Prog.runF 9 powerBody (enter2 (uintOfNat 256))).halt? = some .revert := by
-    decide +kernel
-  rcases Prog.runF_approx 9 powerBody (enter2 (uintOfNat 256)) with h | h
-  · rw [h] at hF; cases hF
-  · rw [h] at hF
-    revert hF
-    show (Prog.run _ _).halt? = _ → _
-    cases Prog.run (enter2 (uintOfNat 256)) powerBody with
-    | error => exact fun hF => congrArg _ (Option.some.inj hF)
-    | ok => exact nofun
+  have h := Prog.run_halt_of_runF powerBody (enter2 (uintOfNat 256)) 9 (e := .revert) nofun
+    (by decide +kernel)
+  revert h
+  cases Prog.run (enter2 (uintOfNat 256)) powerBody with
+  | error => exact fun h => congrArg _ (Option.some.inj h)
+  | ok => exact nofun
 
 -- `#print axioms` of every headline theorem: at most the three standard axioms.
 open Lean Elab Command in run_elab do
