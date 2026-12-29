@@ -1,0 +1,73 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/AnyHoistV2.lean:Solidity.ElabKnotLaws.RankClosed.AnyHoistV2.anyDataV2": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/AnyHoistV2.lean:Solidity.ElabKnotLaws.RankClosed.AnyHoistV2.anyHoistV2": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/AnyHoistV2.lean:Solidity.ElabKnotLaws.RankClosed.AnyHoistV2.anyLoopV2": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/AnyHoistV2.lean:Solidity.ElabKnotLaws.RankClosed.AnyHoistV2.anyReasonV2": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/AnyHoistV2.lean:Solidity.ElabKnotLaws.RankClosed.AnyHoistV2.anyTransferArgsV2": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/AnyHoistV2.lean:Solidity.ElabKnotLaws.RankClosed.AnyHoistV2.anyTransferV2": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/AnyHoistV2.lean:Solidity.ElabKnotLaws.RankClosed.AnyHoistV2.branchBoundsV2_iff": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/AnyHoistV2.lean:Solidity.ElabKnotLaws.RankClosed.AnyHoistV2.branchBoundsV2_pair": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/AnyHoistV2.lean:Solidity.ElabKnotLaws.RankClosed.AnyHoistV2.conditional": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/AnyHoistV2.lean:Solidity.ElabKnotLaws.RankClosed.AnyHoistV2.hoistBoundsV2_iff": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/AnyHoistV2.lean:Solidity.ElabKnotLaws.RankClosed.AnyHoistV2.hoistBoundsV2_pair": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/AnyHoistV2.lean:Solidity.ElabKnotLaws.RankClosed.AnyHoistV2.loweredLoop": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/AnyHoistV2.lean:Solidity.ElabKnotLaws.RankClosed.AnyHoistV2.pushIncDecChecked": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/AnyHoistV2.lean:Solidity.ElabKnotLaws.RankClosed.AnyHoistV2.pushOpAssignChecked": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/AnyHoistV2.lean:Solidity.ElabKnotLaws.RankClosed.AnyHoistV2.transfer": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

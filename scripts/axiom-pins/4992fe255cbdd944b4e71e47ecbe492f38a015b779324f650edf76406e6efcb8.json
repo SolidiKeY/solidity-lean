@@ -1,0 +1,55 @@
+{
+ "Solidity/Correctness/Surface/Invariants.lean:Solidity.Prog.surface_asserts": [
+  "propext"
+ ],
+ "Solidity/Correctness/Surface/Invariants.lean:Solidity.XProg.keeps_all": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Surface/Invariants.lean:Solidity.XProg.run_noPanic": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Surface/Invariants.lean:Solidity.XProg.runTop_all": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Surface/Invariants.lean:Solidity.XProg.runTop_bnd": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Surface/Invariants.lean:Solidity.XProg.runTop_canon": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Surface/Invariants.lean:Solidity.XProg.runTop_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Surface/Invariants.lean:Solidity.XProg.runTop_noPanic": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Surface/Invariants.lean:Solidity.XProg.runTop_tight": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Surface/Invariants.lean:Solidity.XStmt.keeps_all": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Surface/Invariants.lean:Solidity.XStmt.run_noPanic": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
