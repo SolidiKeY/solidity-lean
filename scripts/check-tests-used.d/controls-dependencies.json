@@ -1394,18 +1394,18 @@
           "import_line": 20,
           "path": "tests/h62/item6/migrate-root-gate/test_public_api_inventory.py"
         },
-        "input_revision": "37d4fd3ce32e5a2b433a312d3ca2d3f150892d2a",
+        "input_revision": "fbf82caa6cbc11ff62d7b021390f6b732518d336",
         "kind": "handoff-witness-role",
         "module": {
-          "blob": "a5d6dde5be926751371f820ea6afb463281d515a",
-          "line": 349,
+          "blob": "340c5e4b6047cbd73a0888236d31c4421bd9cc59",
+          "line": 351,
           "path": "scripts/h62/item6/migrate-root-gate/public-api-inventory.py"
         },
         "operation": "main-root-read",
         "path": "scripts/h62/item6/migrate-root-gate/bulk-manifest.json",
         "purpose": "Exact reviewed witness bound to the pinned historical Git read or the literal repository-root main-path read, and to the current entry/import identity. Source retention only; no consumer route, invocation, execution, passing run, read anchor, fixture, output, ownership, compatibility, proof or runtime credit. External archives remain unavailable.",
         "read": {
-          "line": 200,
+          "line": 202,
           "path": "scripts/h62/item6/migrate-root-gate/public-api-inventory.py"
         },
         "source_blob": "225df645d3ebfc2903b2f54fce53b2e2f8295e87"

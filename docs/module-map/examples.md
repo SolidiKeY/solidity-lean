@@ -371,6 +371,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalRecursion/TwoCalls.lean` | [dv3g-two-call-recursion-total.md](examples.d/dv3g-two-call-recursion-total.md) |  |
 | `Examples/TotalRecursion/Accumulator.lean` | [dv3h-accumulator-recursion-total.md](examples.d/dv3h-accumulator-recursion-total.md) |  |
 | `Examples/SpecPredicates/Permits.lean` | [dv4g-two-argument-predicate.md](examples.d/dv4g-two-argument-predicate.md) |  |
+| `Examples/GhostState/Wrapping.lean` | [dv5e-ghost-wrapping-counter.md](examples.d/dv5e-ghost-wrapping-counter.md) |  |
 | `Examples/SpecCollections/Definedness.lean` | [dv7-spec-collections.md](examples.d/dv7-spec-collections.md) |  |
 | `Examples/SpecCollections/Eval.lean` | [dv7-spec-collections.md](examples.d/dv7-spec-collections.md) |  |
 | `Examples/SpecCollections/Notation.lean` | [dv7-spec-collections.md](examples.d/dv7-spec-collections.md) |  |
@@ -645,6 +646,9 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/ConstructorOrder.lean` | [ts6u-push-order-total.md](examples.d/ts6u-push-order-total.md) |  |
 | `Examples/TotalSpecs/HashForEther.lean` | [ts6w-hash-for-ether-total.md](examples.d/ts6w-hash-for-ether-total.md) |  |
 | `Examples/TotalSpecs/IntegerOverflow.lean` | [ts6x-integer-overflow-total.md](examples.d/ts6x-integer-overflow-total.md) |  |
+| `Examples/TotalSpecs/PairedCounters.lean` | [ts6y-paired-counters-total.md](examples.d/ts6y-paired-counters-total.md) |  |
+| `Examples/TotalSpecs/NarrowCounters.lean` | [ts6z-narrow-counters-total.md](examples.d/ts6z-narrow-counters-total.md) |  |
+| `Examples/TotalSpecs/StructAssertCases.lean` | [ts7a-struct-assert-cases-total.md](examples.d/ts7a-struct-assert-cases-total.md) |  |
 | `Examples/TotalSpecs/OpenArrayCopy.lean` | [ts7e-open-array-copy.md](examples.d/ts7e-open-array-copy.md) |  |
 | `Examples/SumInvariants/Vault.lean` | [vault-share-solvency.md](examples.d/vault-share-solvency.md) |  |
 | `Examples/TotalSpecs/VestingSchedule.lean` | [vesting-schedule-total.md](examples.d/vesting-schedule-total.md) |  |
