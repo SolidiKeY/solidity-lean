@@ -17,16 +17,16 @@ each at the scope and under the guards of its `TailLexLift.TailRequest` construc
 * `dispatchTree` holds under `TreeFits`: both reserved charges of each candidate fit the parent, the
   payment only on a leading tie. This is the exact condition (`dispatchTree_iff`).
 
-`TreeFits` holds for every call of `#callValue` (`callValue_fits`), and for every call when no
-candidate is named `#callValue`, `#slice` or `#sliceCopy` (`plain_fits`).
+`TreeFits` holds for every call of `#callValue` (`callValue_fits`), and for every call whose
+candidates are declared and none is named `#callValue`, `#slice` or `#sliceCopy` (`plain_fits`).
 
-**What is left** is `TreeFits` at a call of a name of function type with a candidate of one of these
-three names. It does not follow from the guards: for each of the three, `dispatchTree_fails` has a
-`TailRequest` at which `rank C` does not drop, so `TailAlignedRoute.AlignedTailBounds` is false at
-this rank for some contract (`not_aligned`), whatever the output relation is.
+**What is left** is `TreeFits` at a call of a value through another name, with a candidate of one of
+these three names. It does not follow from the guards: for each of the three, `dispatchTree_fails`
+has a `TailRequest` at which `rank C` does not drop, so `TailAlignedRoute.AlignedTailBounds` is false
+at this rank for some contract (`not_aligned`), whatever the output relation is. These are requests
+under the guards; that production makes them is not proved here.
 
-The leading and payment comparisons are proved from the emitted statement, not from the landed
-bounds: those bound a sum of calls and `LoopPayment.payment`, and neither gives the reserved charge.
+The transfers do not use the landed bounds they are given: each reserved comparison is proved directly.
 
 `et3r-rank-open-discharge` is to supply `OutputBounds` and to treat the remaining case.
 `Solidity.Goals.elabKernelTotal` is not proved here.
@@ -65,22 +65,27 @@ theorem count_tail (sc : ElabScope) : TailCodings.TailCount (TailCodings.Declare
   (TailCodings.count_tail_iff _).mpr
     ⟨LeadingCount.lead_other (by decide), fun _ => LeadingCount.lead_declared⟩
 
+/-- The count that charges nothing meets the premise as well. `push` uses it, so that it asks for no
+bound on a summed count of hoisted values. -/
+private theorem zero_tail (D : String → Prop) : TailCodings.TailCount D fun _ => 0 := by
+  have none (es : List RawExpr) : TailCodings.total (fun _ => 0) es = 0 := by
+    induction es <;> simp_all [TailCodings.total]
+  constructor <;> simp [none]
+
 /-- **The bounds on the output relation that `push` asks for** at the scope `sc`: a hoisted value has
-no more than its source of the summed count, the landed payment, both reserved charges and the
-weight. Assumed, not proved. -/
+no more than its source of the landed payment, both reserved charges and the weight. Assumed, not
+proved. The field `landed` serves only the premise `keepPayment` of the assembly. -/
 structure OutputBounds (C : Contract) (R : RawExpr → RawExpr → Prop) (sc : ElabScope) : Prop where
-  count : TailCodings.Keeps (count sc) R
   landed : LoopPayment.OutputsKeep R
   leading : TailCodings.Keeps (exprPotential (DispatchReserve.leading sc).w) R
   payment : TailCodings.Keeps (exprPotential (DispatchReserve.payment sc).w) R
   weight : ∀ e e', R e e' → Within C e e'
 
-/-- **The last component drops at every request of the tail**, from the landed bounds of
-`potential C` by `RefinedPotential.transfer_hoist`. -/
-theorem refined_drop (r : TailRequest C (Within C) sc f args i) :
+/-- The last component drops at every request of the tail (`RefinedPotential.refined_tailBoundsV2`:
+the landed bounds of `potential C` by `transfer_hoist`). -/
+private theorem refined_drop (r : TailRequest C (Within C) sc f args i) :
     Lowers (FreshCallValue.refined C) sc f args i :=
-  RefinedPotential.transfer_hoist
-    (TailLexLift.boundsV2_iff_requests.mp (Tail.tail_boundsV2 C) _ _ _ _ r)
+  TailLexLift.boundsV2_iff_requests.mp (RefinedPotential.refined_tailBoundsV2 C) _ _ _ _ r
 
 /-! ## The emitted statements at a scheme with free atoms -/
 
@@ -218,7 +223,7 @@ theorem structWrite {values : List RawExpr} {x : String} {s : RawStmt} (literal 
 theorem push (bounds : OutputBounds C R sc) {b b' : RawExpr} (T : RawTy) (x : String)
     (dispatched : Dispatched C sc callValueName [.field b "push"]) (output : R b b') :
     Lowers (rank C) sc callValueName [.field b "push"] (.stmt (.declStoragePush T x b')) :=
-  TailDispatchAssembly.push (count_tail sc) bounds.count bounds.landed T x dispatched output
+  TailDispatchAssembly.push (zero_tail _) (fun _ _ _ => Nat.le_refl 0) bounds.landed T x dispatched output
     (fun _ => push_stays T x (bounds.leading _ _ output))
     (fun _ _ => push_stays T x (bounds.payment _ _ output))
     fun _ _ => refined_drop (.push T x dispatched (bounds.weight _ _ output))
