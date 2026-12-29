@@ -10,3 +10,4 @@ Canonical descriptions and source links are in the linked fragments.
 | `WordLevel/Extension/LocalArithmetic.lean` | [ab11-word-local-arithmetic.md](compiler-passes.d/ab11-word-local-arithmetic.md) |  |
 | `WordLevel/Extension/LocalSequence.lean` | [wl5-local-sequences.md](compiler-passes.d/wl5-local-sequences.md) |  |
 | `WordLevel/Extension/LocalNot.lean` | [wl6-local-not.md](compiler-passes.d/wl6-local-not.md) |  |
+| `WordLevel/Extension/LocalArithmetic.lean` | [word-local-arithmetic.md](compiler-passes.d/word-local-arithmetic.md) |  |
