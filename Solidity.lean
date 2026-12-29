@@ -2312,6 +2312,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValuePaymentC
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValueRemainingPaymentCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DecodeCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DecodeLexLift
+import Solidity.Correctness.Elab.KnotStable.RankClosed.DecodeScopedRoute
 import Solidity.Correctness.Elab.KnotStable.RankClosed.Dispatch
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DispatchReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.Early
