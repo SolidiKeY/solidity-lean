@@ -430,7 +430,7 @@ Goals.LoopsProducer	13768
 Goals.LowerLoopsValidated	9	c06a57018b78f631
 Goals.LoweringSessionV2	1428	c06a57018b78f631
 Goals.MachineSpecs	161	c06a57018b78f631
-Goals.OffCriticalPath	49114	c06a57018b78f631
+Goals.OffCriticalPath	49173	c06a57018b78f631
 Goals.OpcodeEval	486	c06a57018b78f631
 Goals.OracleRatchetGated	1308
 Goals.Panic	9379	c06a57018b78f631
@@ -438,7 +438,7 @@ Goals.PanicProvenance	2691	c06a57018b78f631
 Goals.PanicRun	2450	c06a57018b78f631
 Goals.PanicSource	10941	c06a57018b78f631
 Goals.PartialVerificationSound	7117	c06a57018b78f631
-Goals.Pins	229022	c06a57018b78f631
+Goals.Pins	229024	c06a57018b78f631
 Goals.Plan	1	c06a57018b78f631
 Goals.Playground	2571	c06a57018b78f631
 Goals.ProseCalibrated	5708	c06a57018b78f631
@@ -1309,6 +1309,7 @@ TotalSpecs.WithdrawalContract	569509	c06a57018b78f631
 TotalSpecs.WrappedEther	616654	c06a57018b78f631
 TypedLinear	12422
 Verify	170116
+WordLevel.Extension.FixedArrayEvm	4558	c06a57018b78f631
 WordLevel.Extension.IntrinsicRun	4466	c06a57018b78f631
 WordLevel.Extension.LocalArithmetic	8315	c06a57018b78f631
 WordLevel.Extension.LocalNot	9402	c06a57018b78f631
