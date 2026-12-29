@@ -449,55 +449,22 @@ theorem signed_outer_reverse_sub (sc : ElabScope) (memo : CallMemo) :
 #print axioms produced_outer_signed_overflow
 #print axioms signed_outer_reverse_sub
 
-private theorem parsed_collision_check : check C (ECtx.toNCtx
-    [("se3", .val .uint 256), ("se03", .val .int 8)]) .uint
-    (.unop .toUint (.name "se03")) = .error "operator uint does not take uint" := by
-  have named : synth C (ECtx.toNCtx
-      [("se3", .val .uint 256), ("se03", .val .int 8)]) (.name "se03") =
-      .ok (.val .uint (.simple (.local .here))) := by
-    rw [synth]
-    rfl
-  rw [check, checkVia, synth, named]
-  rfl
-  all_goals simp only [RawExpr.unop.injEq, reduceCtorEq, false_and,
-    imp_self, implies_true]
-
-/-- Raw-name freshness does not imply parsed-name separation. This concrete
-counterexample explains the explicit representation premise on the second
-operand theorem; the actual cast refuses the shadowed unsigned slot. -/
+/-- The zero-padded operand is a user local. The cast reads that signed slot
+and emits an unsigned capture beside the canonical generated local. -/
 theorem signed_operand_parsed_collision (sc : ElabScope) (memo : CallMemo) :
     checkFresh C [("se03", .val .int 8)] "se3" = .ok () ∧
-    Var.ofName "se03" = Var.ofName "se3" ∧
+    Var.ofName "se03" = .user "se03" ∧ Var.ofName "se3" = .fresh "se" 3 ∧
     castCapture C "uint" (.name "se03") sc
       ([("se3", .val .uint 256), ("se03", .val .int 8)], 4) memo =
-      .error "operator uint does not take uint" := by
-  refine ⟨rfl, rfl, ?_⟩
-  have parsed : castTy? "uint" = some (.uint, 256) := by
-    unfold castTy?
-    rw [Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.narrowTy?_mk]
-    decide +kernel
-  have typed : intTyOf C [("se3", .val .uint 256), ("se03", .val .int 8)]
-      (.name "se03") = some (.int, 8) := by
-    change (match Semantics.lookupBy "se03"
-        [("se3", LocalTy.val .uint 256), ("se03", LocalTy.val .int 8)] with
-      | some (.val p n _) => some (p, n)
-      | some _ => some (.uint, 256)
-      | none => match C.rootType "se03" with
-        | some (.prim p) => some (p, (Semantics.lookupBy "se03" C.widths).getD 256)
-        | _ => some (.uint, 256)) = _
-    rfl
-  unfold castCapture
-  rw [parsed]
-  simp only [ctx, nctx, checkIn, bind, pure, get, getThe, MonadStateOf.get,
-    ReaderT.bind, StateT.bind, StateT.get, ReaderT.pure, StateT.pure,
-    liftM, monadLift, MonadLift.monadLift, Except.bind, Except.pure]
-  rw [typed]
-  simp only [RawExpr.litVal?, show (PrimTy.int == PrimTy.uint) = false from rfl,
-    show (PrimTy.uint == PrimTy.int) = false from rfl, BEq.rfl, Bool.false_and,
-    Bool.false_eq_true, ↓reduceIte, lowBits, Nat.le_refl,
-    ReaderT.bind, ReaderT.pure, ElabM.lift]
-  simp only [bind, pure, StateT.bind, StateT.pure, StateT.get,
-    StateT.lift, Except.bind, Except.pure, parsed_collision_check]
+      .ok ((([SStmt.of (ECtx.toNCtx [("se3", .val .uint 256), ("se03", .val .int 8)])
+        (.declLocal .uint (.fresh "se" 4) (some
+          (.unop .toUint rfl rfl (.simple (.local (.there .here))))))], .name "se4"),
+        ([("se4", .val .uint 256), ("se3", .val .uint 256), ("se03", .val .int 8)], 5)),
+        memo) := by
+  refine ⟨rfl, rfl, rfl, ?_⟩
+  exact castCapture_signed_operand C
+    [("se3", .val .uint 256), ("se03", .val .int 8)] "se03" 8 4
+    rfl (.there .here) rfl rfl sc memo
 
 #print axioms signed_operand_parsed_collision
 

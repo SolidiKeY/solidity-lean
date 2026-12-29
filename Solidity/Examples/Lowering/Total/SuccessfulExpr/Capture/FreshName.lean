@@ -1,7 +1,7 @@
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.FreshName
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.IntrinsicLookup
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.NameSelection
-/-! Parsed fresh names retain their spelling; intrinsic aliases are classified rather than excluded. -/
+/-! Zero-padded user names and canonical fresh names select their own bindings. -/
 namespace Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.FreshName
 open Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 open Source
@@ -16,10 +16,21 @@ private theorem context : RetainedContext ec sl :=
   .cons _ (.existing (.scalar (.ofKind .boolean [] rfl)))
     (.cons _ (.existing (.scalar (.ofKind (.integer ⟨false, 8, by decide⟩) [] rfl)))
       (.cons _ (.existing (.scalar (.ofKind .boolean [] rfl))) .nil))
-/-- Unguarded `se01` is kept at arbitrary depth with its noncanonical spelling. -/
-theorem noncanonical_kept : captureExpr C (.name "se01") { funs := [] } (ec, 9) {} =
-    .ok ((([], .name "se01"), (ec, 9)), {}) :=
-  capture_fresh_name_kept C "se01" "se" 1 _ _ _ _ rfl rfl
+/-- The ordinary `se01` local is captured at width eight. -/
+theorem noncanonical_captured : captureExpr C (.name "se01") { funs := [] } (ec, 9) {} =
+    .ok ((([.of ec.toNCtx (.declLocal .uint (.fresh "se" 9)
+      (some (.simple (.local (.there .here)))))], .name "se9"),
+      (("se9", .val .uint 8 []) :: ec, 10)), {}) := by
+  have named : synth C ec.toNCtx (.name "se01") =
+      .ok (.val .uint (.simple (.local (.there .here)))) := by
+    rw [synth]
+    rfl
+  simp only [captureExpr, synthM, nctx, ctx, bind, get, getThe, MonadStateOf.get,
+    pure, liftM, monadLift, MonadLift.monadLift, RawExpr.isLit, Bool.false_or, Bool.false_eq_true,
+    show Var.ofName "se01" = .user "se01" from rfl, ↓reduceIte, ReaderT.bind,
+    StateT.bind, StateT.get, ReaderT.pure, StateT.pure, ElabM.lift, StateT.lift,
+    Except.bind, Except.pure, named, TExpr.toVal?]
+  rfl
 /-- Source infers `uint8` for `se01` in the corresponding locals. -/
 theorem deep_source : ∃ d, Typed.infer (S.at sl) (.ident "se01") = some ⟨u8, d⟩ := by
   obtain ⟨τ, _, found, d, inferred⟩ :=
@@ -27,72 +38,42 @@ theorem deep_source : ∃ d, Typed.infer (S.at sl) (.ident "se01") = some ⟨u8,
   have same : u8 = τ := Option.some.inj found
   cases same
   exact ⟨d, inferred⟩
-/-- `se1` selects a distinct earlier parsed alias intrinsically, while raw lookup selects bool. -/
+/-- Both lookups select the Boolean `se1` slot, distinct from the user local `se01`. -/
 theorem distinct_selection :
-    NCtx.lookupTy (Var.ofName "se1") ec.toNCtx = some (.val .uint) ∧
+    NCtx.lookupTy (Var.ofName "se1") ec.toNCtx = some (.val .bool) ∧
     Semantics.lookupBy "se1" ec = some (.val .bool 256 []) ∧
-    Var.ofName "se01" = Var.ofName "se1" ∧ "se01" ≠ "se1" := by decide
+    Var.ofName "se01" = .user "se01" ∧ Var.ofName "se1" = .fresh "se" 1 ∧
+    "se01" ≠ "se1" := by decide
 /-- Source still infers the distinct identifier `se1` as bool. -/
 theorem distinct_source : ∃ d, Typed.infer (S.at sl) (.ident "se1") = some ⟨.bool, d⟩ := by
   obtain ⟨τ, _, found, d, inferred⟩ := context.infer_lookup S "se1" (binding := .val .bool 256 []) rfl
   have same : STy.bool = τ := Option.some.inj found
   cases same
   exact ⟨d, inferred⟩
-/-- Actual synthesis of `se1` selects the preceding `se01` uint local. -/
-theorem aliased_synth : synth C ec.toNCtx (.name "se1") =
-    .ok (.val .uint (.simple (.local (.there .here)))) := by
+/-- Synthesis selects the Boolean binding of canonical `se1`. -/
+theorem canonical_synth : synth C ec.toNCtx (.name "se1") =
+    .ok (.val .bool (.simple (.local (.there (.there .here))))) := by
   rw [synth]
   rfl
-/-- Guarding imported `se1` forces capture of the actual selected uint, while metadata lookup supplies width256. -/
+/-- Marking `se1` mutable captures its Boolean binding, with its width and shape. -/
 theorem guarded_capture : captureExpr C (.name "se1")
     { funs := [], mutableFreshNames := ["se1"] } (ec, 2) {} =
-    .ok ((([.of ec.toNCtx (.declLocal .uint (.fresh "se" 2)
-      (some (.simple (.local (.there .here)))))], .name "se2"),
-      (("se2", .val .uint 256 []) :: ec, 3)), {}) := by
-  simp only [captureExpr, synthM, nctx, ctx, bind, get, getThe, MonadStateOf.get,
-    pure, liftM, monadLift, MonadLift.monadLift, read, MonadReader.read, readThe,
-    MonadReaderOf.read, ReaderT.read]
-  simp only [show Var.ofName "se1" = .fresh "se" 1 from rfl, RawExpr.isLit,
-    Bool.false_or, Bool.false_eq_true, if_false]
-  simp only [show (C.rootType "se1").isSome = false from rfl]
-  simp only [
-       TExpr.toVal?]
-  simp only [bind, pure, ReaderT.bind, StateT.bind, ReaderT.pure, StateT.pure,
-    StateT.get, ElabM.lift, StateT.lift, Except.bind, Except.pure,
-    List.contains_cons, List.contains_nil, beq_self_eq_true,  List.any_nil,
-    Bool.false_or,  Bool.or_false,
-      ↓reduceIte, aliased_synth]
-  rfl
-/-- An inlined range containing index1 also disables `se1` passthrough. -/
+    .ok ((([.of ec.toNCtx (.declLocal .bool (.fresh "se" 2)
+      (some (.simple (.local (.there (.there .here))))))], .name "se2"),
+      (("se2", .val .bool 256 []) :: ec, 3)), {}) := by
+  exact capture_guarded_scalar_eq C "se1" "se" 1 _ ec 2 {} .bool
+    (.simple (.local (.there (.there .here)))) rfl rfl canonical_synth
+/-- An inlined range containing index one also disables `se1` passthrough. -/
 theorem inlined_capture : captureExpr C (.name "se1")
     { funs := [], inlined := [(1, 2)] } (ec, 2) {} =
-    .ok ((([.of ec.toNCtx (.declLocal .uint (.fresh "se" 2)
-      (some (.simple (.local (.there .here)))))], .name "se2"),
-      (("se2", .val .uint 256 []) :: ec, 3)), {}) := by
-  simp only [captureExpr, synthM, nctx, ctx, bind, get, getThe, MonadStateOf.get,
-    pure, liftM, monadLift, MonadLift.monadLift, read, MonadReader.read, readThe,
-    MonadReaderOf.read, ReaderT.read]
-  simp only [show Var.ofName "se1" = .fresh "se" 1 from rfl, RawExpr.isLit,
-    Bool.false_or, Bool.false_eq_true, if_false]
-  simp only [show (C.rootType "se1").isSome = false from rfl]
-  simp only [
-       TExpr.toVal?]
-  simp only [bind, pure, ReaderT.bind, StateT.bind, ReaderT.pure, StateT.pure,
-    StateT.get, ElabM.lift, StateT.lift, Except.bind, Except.pure,
-     List.contains_nil,  List.any_cons, List.any_nil,
-    Bool.false_or,  Bool.or_false, Bool.and_self,
-    show decide (1 ≤ 1) = true from rfl, show decide (1 < 2) = true from rfl, ↓reduceIte, aliased_synth]
-  rfl
-/-- Missing `se01` still takes the unguarded early return in an empty context. -/
-theorem missing_kept : captureExpr C (.name "se01") { funs := [] } ([], 9) {} =
-    .ok ((([], .name "se01"), ([], 9)), {}) :=
-  (capture_fresh_name_missing C [] [] .nil "se01" "se" 1 _ _ _ rfl rfl rfl).1
+    captureExpr C (.name "se1") { funs := [], mutableFreshNames := ["se1"] } (ec, 2) {} := by
+  rw [guarded_capture]
+  exact capture_guarded_scalar_eq C "se1" "se" 1 _ ec 2 {} .bool
+    (.simple (.local (.there (.there .here)))) rfl rfl canonical_synth
 /-- Source refuses missing `se01` in this concrete empty environment. -/
 theorem missing_source_refused : Typed.infer S (.ident "se01") = none := by rfl
-/-- Capture refuses the missing `se01` in this scope with `se01` marked mutable. -/
-theorem missing_guarded_refused : captureExpr C (.name "se01")
-    { funs := [], mutableFreshNames := ["se01"] } ([], 9) {} =
-      .error "unknown name se01" := by
+private theorem missing_se01 (sc : ElabScope) :
+    captureExpr C (.name "se01") sc ([], 9) {} = .error "unknown name se01" := by
   have hs : synth C (ECtx.toNCtx []) (.name "se01") = .error "unknown name se01" := by
     rw [synth]
     rfl
@@ -103,23 +84,34 @@ theorem missing_guarded_refused : captureExpr C (.name "se01")
     Bool.false_or, Bool.false_eq_true, if_false]
   simp only [bind, pure, ReaderT.bind, StateT.bind, ReaderT.pure, StateT.pure,
     StateT.get, ElabM.lift, StateT.lift, Except.bind, Except.pure, hs]
+/-- The ordinary missing name is refused in an unguarded scope. -/
+theorem missing_refused : captureExpr C (.name "se01") { funs := [] } ([], 9) {} =
+    .error "unknown name se01" :=
+  missing_se01 _
+/-- Capture refuses the missing `se01` in this scope with `se01` marked mutable. -/
+theorem missing_guarded_refused : captureExpr C (.name "se01")
+    { funs := [], mutableFreshNames := ["se01"] } ([], 9) {} =
+      .error "unknown name se01" :=
+  missing_se01 _
 /-- Exact-string freshness accepts `se1` beside `se01`; it does not assert parsed-name uniqueness. -/
 theorem freshness_distinction : checkFresh C [("se01", .val .uint 8 [])] "se1" = .ok () ∧
     checkFresh C [("se1", .val .uint 8 [])] "se1" =
       .error "se1 is already declared, or names a state variable" := ⟨rfl, rfl⟩
-/-- Aliased `se1` synthesizes uint while the distinct Source identifier still infers bool. -/
-theorem actual_mismatch : (∃ v, synth C ec.toNCtx (.name "se1") = .ok (.val .uint v)) ∧
+/-- Actual synthesis and Source inference agree on the Boolean type of `se1`. -/
+theorem synth_agrees_with_source : (∃ v, synth C ec.toNCtx (.name "se1") = .ok (.val .bool v)) ∧
     (∃ d, Typed.infer (S.at sl) (.ident "se1") = some ⟨.bool, d⟩) :=
-  ⟨synth_name_selected_scalar C ec "se1" .uint distinct_selection.1, distinct_source⟩
-/-- The selected uint for `se1` must come from a distinct parsed alias, not its bool Source binding. -/
-theorem alias_branch : ∃ y : String, y ≠ "se1" ∧ Var.ofName y = Var.ofName "se1" := by
-  obtain ⟨_, pre, suffix, y, binding, _, _, typed, result⟩ :=
-    selected_scalar_child_classification C S ec sl context "se1" .uint distinct_selection.1
-  rcases result with ⟨_, raw, _⟩ | alias
-  · have eq := Option.some.inj (raw.symm.trans distinct_selection.2.1)
-    subst binding
-    cases typed
-  · exact ⟨y, alias⟩
+  ⟨⟨_, canonical_synth⟩, distinct_source⟩
+/-- A distinct spelling cannot read as the same generated name as `se1`. -/
+theorem alias_branch : ¬ ∃ y : String, y ≠ "se1" ∧ Var.ofName y = Var.ofName "se1" := by
+  rintro ⟨y, distinct, same⟩
+  have printed : toString (Var.ofName y) = y := by
+    unfold Var.ofName
+    split
+    · split
+      · next canonical => exact canonical.symm
+      · rfl
+    · rfl
+  exact distinct (printed.symm.trans (congrArg toString same))
 /-- The `se2` binding agrees with the width and scalar shape of `se1` and passes freshness. -/
 theorem captured_selection :
     ("se2", .val .uint 256 []) :: ec =
