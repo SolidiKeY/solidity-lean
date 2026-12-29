@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/BuiltinLoopPayment.lean` | `member_noRise` and `early_noRise` bound loop payment for member and early requests and generated statements under `OutputsKeep`. |
