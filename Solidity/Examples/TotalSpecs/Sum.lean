@@ -19,8 +19,9 @@ clauses (`RunSpec.totalSpec`).
 * `sum_total`: the two halves, for every frame; `sum_natural`: the port's `NaturalSpec`.
 * `sum_keeps`: a run that returns keeps the storage, the heap, the ledger, the balance and
   the transaction.
-* `call_returns`, `call_reverts`: at a call statement in any context, the sum assigned to a
-  local where it fits, and a revert, whatever takes the result, where it does not.
+* `call_returns`, `call_reverts`: a call statement, in any context and with any form of return
+  that takes one `uint` (every `CallRet Γ [.val .uint] Γ'`), leaves the sum there where it fits
+  and reverts where it does not; `call_assigns`: `x = sum(xs);` changes only the local `x`.
 * `pair_reverts`, `pair_call_reverts`: `[2 ^ 255, 2 ^ 255]` sums to exactly `2 ^ 256` and
   reverts; `pair_returns`: with the second element one less, the sum is returned.
 
@@ -362,16 +363,27 @@ theorem sum_keeps {σ : State Sum Pars} {τ : State Sum (.val .uint :: Pars)} (h
 /-! ## At a call -/
 
 section Call
-variable {Γ : Ctx} {σ : State Sum Γ} {args : Args Sum Γ Pars} {r : HRef σ.H Arr}
+variable {Γ Γ' : Ctx} {σ : State Sum Γ} {args : Args Sum Γ Pars} {r : HRef σ.H Arr}
 
-/-- `x = sum(xs);` where the sum fits: the local `x` is the sum, and nothing else of the caller changed. -/
+/-- Every way a call takes one `uint` (`CallRet`: assigned to a local, discarded, or left in the
+caller's context) enters the callee's frame alike. -/
+theorem enterT_eq (q : CallRet Γ [.val .uint] Γ') (τ : State Sum Pars) :
+    q.enterT τ = ret.enterT τ := by
+  cases q with
+  | val => rfl
+  | rets bs => cases bs with | snoc bs => cases bs; rfl
+
+/-- **The call returns the sum where it fits**, whatever form of return takes it: the caller's
+locals are what `CallRet.leaveT` makes of the sum, and nothing else changed. -/
 theorem call_returns (ha : args.evalT σ = .ok (some r, ())) (hs : (values σ.heap r).sum < 2 ^ 256)
-    (f : Name) (y : Var) (x : Idx Γ (.val .uint)) :
-    Stmt.run σ (.call f args (.val .uint y (some x)) body) =
-      .ok ⟨σ.setLocal x (uintOf (values σ.heap r).sum), List.prefix_refl _⟩ := by
+    (f : Name) (q : CallRet Γ [.val .uint] Γ') :
+    Stmt.run σ (.call f args q body) =
+      .ok ⟨σ.withEnv (q.leaveT σ.env (uintOf (values σ.heap r).sum, ())), List.prefix_refl _⟩ := by
   have hb := (body_run (σ := σ.withEnv (Δ := Pars) (some r, ())) rfl).trans (if_pos hs)
-  show TRun.call (rs := [.val .uint]) args _ body.ext body.runR σ = _
+  show TRun.call (rs := [.val .uint]) args q body.ext body.runR σ = _
   rw [TRun.call_eq, ha]
+  show TRun.callFrom q body.ext body.runR σ (q.enterT (σ.withEnv (Δ := Pars) (some r, ()))) = _
+  rw [enterT_eq]
   show (Prog.run (ret.enterT (σ.withEnv (Δ := Pars) (some r, ()))).st body >>= _) = _
   unfold left at hb
   revert hb
@@ -382,20 +394,29 @@ theorem call_returns (ha : args.evalT σ = .ok (some r, ())) (hs : (values σ.he
     have key : ∀ (τ : State Sum (.val .uint :: Pars)) (e : σ.H <+: τ.H),
         τ = (σ.withEnv (Δ := Pars) (some r, ())).push (t := .val .uint)
           (uintOf (values σ.heap r).sum) →
-        (⟨τ.withEnv (TEnv.set x τ.env.1 (TEnv.wk e Γ σ.env)), e⟩ : Out Sum σ.H Γ) =
-          ⟨σ.setLocal x (uintOf (values σ.heap r).sum), List.prefix_refl _⟩ := by
+        (⟨τ.withEnv (q.leaveT (TEnv.wk e Γ σ.env) (TEnv.take [.val .uint] τ.env)), e⟩ :
+          Out Sum σ.H Γ') =
+          ⟨σ.withEnv (q.leaveT σ.env (uintOf (values σ.heap r).sum, ())), List.prefix_refl _⟩ := by
       rintro _ e rfl
       rw [TEnv.wk_self]; rfl
     exact congrArg Except.ok (key (o.st.drop body.ext) o.ext (Except.ok.inj hb))
 
-/-- **The call reverts whenever the sum does not fit**, whatever takes the result. -/
+/-- `x = sum(xs);` where the sum fits: only the local `x` changes, to the sum. -/
+theorem call_assigns (ha : args.evalT σ = .ok (some r, ())) (hs : (values σ.heap r).sum < 2 ^ 256)
+    (f : Name) (y : Var) (x : Idx Γ (.val .uint)) :
+    Stmt.run σ (.call f args (.val .uint y (some x)) body) =
+      .ok ⟨σ.setLocal x (uintOf (values σ.heap r).sum), List.prefix_refl _⟩ :=
+  call_returns ha hs f _
+
+/-- **The call reverts whenever the sum does not fit**, whatever form of return takes it. -/
 theorem call_reverts (ha : args.evalT σ = .ok (some r, ()))
-    (hs : ¬ (values σ.heap r).sum < 2 ^ 256) (f : Name) (y : Var)
-    (x : Option (Idx Γ (.val .uint))) :
-    Stmt.run σ (.call f args (.val .uint y x) body) = .error .revert := by
+    (hs : ¬ (values σ.heap r).sum < 2 ^ 256) (f : Name) (q : CallRet Γ [.val .uint] Γ') :
+    Stmt.run σ (.call f args q body) = .error .revert := by
   have hb := run_revert ((body_run (σ := σ.withEnv (Δ := Pars) (some r, ())) rfl).trans (if_neg hs))
-  show TRun.call (rs := [.val .uint]) args _ body.ext body.runR σ = _
+  show TRun.call (rs := [.val .uint]) args q body.ext body.runR σ = _
   rw [TRun.call_eq, ha]
+  show TRun.callFrom q body.ext body.runR σ (q.enterT (σ.withEnv (Δ := Pars) (some r, ()))) = _
+  rw [enterT_eq]
   show (Prog.run (ret.enterT (σ.withEnv (Δ := Pars) (some r, ()))).st body >>= _) = _
   rw [hb]; rfl
 
@@ -425,14 +446,13 @@ theorem pair_reverts : ∃ r, (pair (2 ^ 255) (2 ^ 255)).env.1 = some r ∧
   have hs : (values (pair (2 ^ 255) (2 ^ 255)).heap r).sum = 2 ^ 256 := by rw [hv]; decide
   exact ⟨r, hr, hv, hs, run_revert ((body_run hr).trans (if_neg (by rw [hs]; decide)))⟩
 
-/-- The call `sum(xs)` on it reverts. -/
-theorem pair_call_reverts (f : Name) (x y : Var) :
+/-- The call `sum(xs)` on it reverts, with any form of return. -/
+theorem pair_call_reverts {Γ' : Ctx} (f : Name) (x : Var) (q : CallRet Pars [.val .uint] Γ') :
     Stmt.run (pair (2 ^ 255) (2 ^ 255))
-      (.call f (.snocMemory .nil Arr x (.var .here rfl)) (.val .uint y none) body) =
-        .error .revert := by
+      (.call f (.snocMemory .nil Arr x (.var .here rfl)) q body) = .error .revert := by
   obtain ⟨r, hr, _, hs, _⟩ := pair_reverts
   exact call_reverts (r := r)
-    (by simp only [Args.evalT, MPath.mvalT, TEnv.get, hr]; rfl) (by rw [hs]; decide) f y none
+    (by simp only [Args.evalT, MPath.mvalT, TEnv.get, hr]; rfl) (by rw [hs]; decide) f q
 
 /-- One less in the second element fits: the sum `2 ^ 256 - 1` is returned. -/
 theorem pair_returns : left (pair (2 ^ 255) (2 ^ 255 - 1)) =
@@ -444,8 +464,8 @@ theorem pair_returns : left (pair (2 ^ 255) (2 ^ 255 - 1)) =
 -- The results rest on the standard axioms only.
 open Lean Elab Command in run_elab do
   for decl in [``RunSpec.totalSpec, ``memSeqV_values, ``loop_run, ``body_run, ``sum_total,
-      ``sum_natural, ``sum_keeps, ``call_returns, ``call_reverts, ``pair_reverts,
-      ``pair_call_reverts, ``pair_returns] do
+      ``sum_natural, ``sum_keeps, ``call_returns, ``call_assigns, ``call_reverts,
+      ``pair_reverts, ``pair_call_reverts, ``pair_returns] do
     let deps ← collectAxioms decl
     unless deps.all ([``propext, ``Classical.choice, ``Quot.sound].contains ·) do
       throwError "unexpected logical dependencies of {decl}: {deps}"
