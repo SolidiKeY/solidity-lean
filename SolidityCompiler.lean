@@ -317,6 +317,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementAssignGeneralOrd
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCases
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementLoopNested
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementOwnNested
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStorageInitGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStructuralCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailAlignedRoute
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDeclaredNested
