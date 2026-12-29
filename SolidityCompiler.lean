@@ -325,8 +325,8 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDeclaredReachedPaymen
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDispatchPayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDispatchPaymentCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailPreparationPaymentCharges
+import Solidity.Correctness.Elab.KnotStable.RankClosed.TryPushNested
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TryPushPayment
-import Solidity.Correctness.Elab.KnotStable.RankClosed.TryPushPaymentCharges
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.NarrowPass
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Assign
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Tuple
