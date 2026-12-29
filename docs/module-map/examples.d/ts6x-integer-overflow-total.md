@@ -1,0 +1,1 @@
+| `Examples/TotalSpecs/IntegerOverflow.lean` | Total specifications of the fixed SWC-101 subtraction's `sub` and `run`, the wrapped `count` every vulnerable `run` returns with, that it meets no total specification with the fixed `requires`, and the two versions compared. |

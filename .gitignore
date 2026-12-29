@@ -27,3 +27,6 @@ __pycache__/
 
 # H44: full parity inventory is restored from its checksum-bound VM bundle.
 /tests/editor-parity/inventory/
+
+# Local copy of the axiom-pin inventory; scripts/coord-tools/fragments.sh writes it from the tracked fragments.
+/scripts/g07-axiom-pins.json

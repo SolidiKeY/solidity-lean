@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/TailCodings.lean` | Conditions under which the requests of the hoister's call tail count at most the call, if hoisted values do not rise and arguments are prepared by position; the counts by name that meet them; where the landed premises let a count rise. |

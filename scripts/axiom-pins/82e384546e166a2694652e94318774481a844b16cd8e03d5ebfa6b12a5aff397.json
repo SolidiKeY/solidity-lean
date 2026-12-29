@@ -1,0 +1,6 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailDeclaredNested.lean:Solidity.ElabKnotLaws.RankClosed.TailDeclaredNested.declaredResult": [
+  "Quot.sound",
+  "propext"
+ ]
+}
