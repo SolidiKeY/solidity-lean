@@ -207,6 +207,7 @@ import Solidity.Examples.CallFrames.SameRuns
 import Solidity.Examples.CallFrames.Steps
 import Solidity.Examples.CallFrames.Views
 import Solidity.Examples.CallPatternClients.Approve
+import Solidity.Examples.CallPatternClients.BalanceRead
 import Solidity.Examples.CallPatternClients.Exchange
 import Solidity.Examples.CallPatternClients.SplitPayout
 import Solidity.Examples.CallPatternClients.Sweep
