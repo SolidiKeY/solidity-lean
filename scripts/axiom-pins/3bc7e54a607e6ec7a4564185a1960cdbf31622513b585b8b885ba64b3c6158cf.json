@@ -1,0 +1,82 @@
+{
+ "Solidity/Examples/CallPatternClients/Approve.lean:Solidity.Examples.CallPatternClients.Approve.grant_callback": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/CallPatternClients/Approve.lean:Solidity.Examples.CallPatternClients.Approve.grant_denied": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/CallPatternClients/Approve.lean:Solidity.Examples.CallPatternClients.Approve.grant_exit": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/CallPatternClients/Approve.lean:Solidity.Examples.CallPatternClients.Approve.grant_false": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/CallPatternClients/Approve.lean:Solidity.Examples.CallPatternClients.Approve.grant_no_data": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/CallPatternClients/Approve.lean:Solidity.Examples.CallPatternClients.Approve.grant_or_revert": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/CallPatternClients/Approve.lean:Solidity.Examples.CallPatternClients.Approve.grant_result": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/CallPatternClients/Approve.lean:Solidity.Examples.CallPatternClients.Approve.grantFirst_callback": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/CallPatternClients/Approve.lean:Solidity.Examples.CallPatternClients.Approve.grantFirst_exit": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/CallPatternClients/Approve.lean:Solidity.Examples.CallPatternClients.Approve.grantFirst_overwritten": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/CallPatternClients/Approve.lean:Solidity.Examples.CallPatternClients.Approve.grantFirst_result": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/CallPatternClients/Approve.lean:Solidity.Examples.CallPatternClients.Approve.grantFirst_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/CallPatternClients/Approve.lean:Solidity.Examples.CallPatternClients.Approve.regrant_denied": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/CallPatternClients/Approve.lean:Solidity.Examples.CallPatternClients.Approve.regrant_result": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/CallPatternClients/Approve.lean:Solidity.Examples.CallPatternClients.Approve.regrant_reverts": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/CallPatternClients/Approve.lean:Solidity.Examples.CallPatternClients.Approve.transaction": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

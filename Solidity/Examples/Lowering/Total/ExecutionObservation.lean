@@ -77,6 +77,7 @@ theorem failures_distinct {C Γ} (s : State C Γ) :
   cases bad
 
 open Solidity.Correctness.Lowering.Total
+local notation "srcGlob" => Source.SemanticsExamples.G0
 
 /-- The boundary exports recover both complete empty-program results, including
 all Source state and the intrinsic heap-extension witness. -/
@@ -204,7 +205,7 @@ def incrementSource : SourceProgram :=
 
 open Source.SemanticsExamples in
 def incrementInput : SourceExecution incrementSource :=
-  ⟨G0 .legacy, F0, 0, none, (l1, s0), none, true⟩
+  ⟨srcGlob .legacy, F0, 0, none, (l1, s0), none, true⟩
 
 open Source.SemanticsExamples in
 /-- `assume(true); ++x;` retains the actual incremented local and full state;
@@ -217,7 +218,7 @@ theorem true_wrapper_mutation_control :
     AnnotationInputProposal.execute
       ((LoopExhaustionReference.Program.ofSource incrementSource).assume "entry" (.bool false))
       incrementInput 9 =
-        (.error (.refused ⟨[uint], ⟨[], "entry"⟩, .bool false, G0 .legacy, F0, 8,
+        (.error (.refused ⟨[uint], ⟨[], "entry"⟩, .bool false, srcGlob .legacy, F0, 8,
           none, true, (l1, s0), (l1, s0), by rfl⟩), (.nil, s0)) := by
   constructor
   · rw [← AnnotationInputProposal.recursive_legacy_true_projection
@@ -257,7 +258,7 @@ def calldataSource : SourceProgram :=
 
 open Source.SemanticsExamples in
 def calldataInput : SourceExecution calldataSource :=
-  ⟨G0 .legacy, F0, 0, none, (.cons (.cdRef rfl 0 0) .nil, s0), none, false⟩
+  ⟨srcGlob .legacy, F0, 0, none, (.cons (.cdRef rfl 0 0) .nil, s0), none, false⟩
 
 open Source.SemanticsExamples in
 /-- Reading `data;` with unknown calldata is stuck; changing only the actual
