@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/ScopedEntryClosed.lean` | `Outputs` is the relation of `OutputRelation.outputsWithin_scoped` at any scoped charges, with its weight, count and payment projections; `Reserved` is it at the reserved rank. `outputsWithin_rank`, `memberScoped_rank` and `earlyScoped_rank` give three fields of `ScopedOpen` there from named, open comparisons. |
