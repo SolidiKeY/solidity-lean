@@ -11,9 +11,10 @@ carried, under the box:
 * `Form.reads`: which of the three a specification reads, the bodies of the
   predicates it calls included, one `Bool` each.
 * `split k U`: `U` as a residual update, its elements that write a part in
-  `k`, and a binding for the storage and the locals.  A term of the binding that reads a
-  part the residual writes would be read after the write, so the residual also
-  saves its value in a new local, as it does what no argument names (`place`).
+  `k` (or in memory, where `pins` needs it), and a binding for the storage and
+  the locals.  A term of the binding that reads a part the residual writes would
+  be read after the write, so the residual also saves its value in a new local,
+  as it does what no argument names (`place`).
 * `applyOnPredGlobal`: `{U} φ` from `{residual} φ[binding]`, for any `k` that
   has what `φ` reads; every call stays closed.
 -/
@@ -570,7 +571,7 @@ structure Split (C : Contract) (Γ Δ : Ctx) where
   upd : Upd C Γ (cs ++ Γ)
   η : Binding C (cs ++ Γ) Δ
 
-/-- The parts whose writes `split k U` keeps. -/
+/-- The parts whose writers `split k U` keeps, each element whole. -/
 def kept (k : Globs) (U : Upd C Γ Δ) : Globs :=
   { k with mem := k.mem || pins Δ fun _ i => U.held i }
 
@@ -630,16 +631,12 @@ theorem rdArg_held {σ : State C Γ} {H : HTy} {t : LTy} {v : t.TDenote C H} {x 
     rw [rdArg_heldArg x ha (v := v') (hv ▸ hx)]
     exact rdLocal_out hv
 
-/-- The state with the global part `g` and the locals `e`. -/
-def over {σ : State C Γ} (g : GlobT C σ.H) (e : TEnv C g.1.H Θ) : State C Θ :=
-  { g.1 with env := e }
-
 theorem get_under {σ : State C Γ} (g : GlobT C σ.H) {t : LTy} (i : Idx Γ t) :
     LTy.VDen.ofT t (TEnv.get i (TEnv.wk g.2 Γ σ.env)) = σ.getV i :=
   (congrArg (LTy.VDen.ofT _) (TEnv.get_wk g.2 i σ.env)).trans (LTy.VDen.ofT_wk g.2 _ _)
 
 /-- The state a residual update leaves, the locals `Γ` alone. -/
-def under {σ : State C Γ} (g : GlobT C σ.H) : State C Γ := over g (TEnv.wk g.2 Γ σ.env)
+def under {σ : State C Γ} (g : GlobT C σ.H) : State C Γ := g.1.withEnv (TEnv.wk g.2 Γ σ.env)
 
 /-- What `save` is given for a local fits the value `v` the update leaves in it. -/
 def Fits {σ : State C Γ} (g : GlobT C σ.H) {H : HTy} {t : LTy} (v : t.TDenote C H) :
@@ -652,10 +649,10 @@ theorem save_lands {σ : State C Γ} {V : Upd C Γ Γ} {g : GlobT C σ.H} {H : H
     (hV : V.globT σ = some g) (hp : ∀ {t : LTy} (i : Idx Γ t), V.held i = .pos i) :
     (Θ : Ctx) → (f : (t : LTy) → Idx Θ t → Arg C Γ t ⊕ Rhs C Γ t) → (u : TEnv C H Θ) →
     (∀ (t : LTy) (i : Idx Θ t), Fits g (TEnv.get i u) (f t i)) →
-    ∃ e : TEnv C g.1.H ((save V Θ f).cs ++ Γ), (save V Θ f).upd.Lands σ g (over g e) ∧
-      (∀ {t : LTy} (a : Arg C Γ t), rdArg (base (over g e)) (.of (over g e))
+    ∃ e : TEnv C g.1.H ((save V Θ f).cs ++ Γ), (save V Θ f).upd.Lands σ g (g.1.withEnv e) ∧
+      (∀ {t : LTy} (a : Arg C Γ t), rdArg (base (g.1.withEnv e)) (.of (g.1.withEnv e))
         (a.past (save V Θ f).cs) = rdArg (base (under g)) (.of (under g)) a) ∧
-      RdE.out Θ (rdArgs (base (over g e)) (.of (over g e)) (save V Θ f).args) =
+      RdE.out Θ (rdArgs (base (g.1.withEnv e)) (.of (g.1.withEnv e)) (save V Θ f).args) =
         RdE.out Θ (rdEnv Θ u)
   | [], _, _, _ => by
     refine ⟨TEnv.wk g.2 Γ σ.env, ⟨hV, rfl, fun i => ?_⟩, fun _ => rfl, rfl⟩
@@ -675,15 +672,15 @@ theorem save_lands {σ : State C Γ} {V : Upd C Γ Γ} {g : GlobT C σ.H} {H : H
       rw [hx] at h
       rw [hs]
       obtain ⟨v, hv, hv'⟩ := h
-      have hw : ∀ {t' : LTy} (a : Arg C _ t'), rdArg (base (over (Θ := t :: _) g (v, e)))
-          (.of (over (Θ := t :: _) g (v, e))) (a.wk (.drop .refl)) =
-          rdArg (base (over g e)) (.of (over g e)) a := fun a =>
-        rdArg_wk (Reading.of (over g e)) (rdLocal t v) a
+      have hw : ∀ {t' : LTy} (a : Arg C _ t'), rdArg (base (g.1.withEnv (Δ := t :: _) (v, e)))
+          (.of (g.1.withEnv (Δ := t :: _) (v, e))) (a.wk (.drop .refl)) =
+          rdArg (base (g.1.withEnv e)) (.of (g.1.withEnv e)) a := fun a =>
+        rdArg_wk (Reading.of (g.1.withEnv e)) (rdLocal t v) a
       refine ⟨(v, e), Upd.lands_decl hL _ hv, fun a => (hw _).trans (ha a), Prod.ext ?_ ?_⟩
       · refine Eq.trans (congrArg (RdV.out t) ?_) (rdLocal_out hv')
         cases t <;> rfl
       · exact (congrArg (RdE.out Θ)
-          (rdArgs_wk (Reading.of (over g e)) (rdLocal t v) _)).trans hr
+          (rdArgs_wk (Reading.of (g.1.withEnv e)) (rdLocal t v) _)).trans hr
 
 theorem pins_get : {Δ : Ctx} → {f : (t : LTy) → Idx Δ t → Held C Γ t} → {t : LTy} →
     (j : Idx Δ t) → pin (f _ j) = true → pins Δ f = true
@@ -698,9 +695,9 @@ variable {k : Globs} {U : Upd C Γ Δ} {σ : State C Γ} {g g₁ : GlobT C σ.H}
 /-- **What the split leaves**: where `U` lands on `σ'` so does the residual on
 a state in which the binding reads as `σ'`, but for the parts not in `k`. -/
 theorem split_lands (hL : U.Lands σ g σ') : ∃ (g₁ : GlobT C σ.H)
-    (e : TEnv C g₁.1.H ((split k U).cs ++ Γ)), (split k U).upd.Lands σ g₁ (over g₁ e) ∧
-      Alike k (base (over g₁ e)) (base σ')
-        ((split k U).η.rd (base (over g₁ e)) (.of (over g₁ e))) (.of σ') := by
+    (e : TEnv C g₁.1.H ((split k U).cs ++ Γ)), (split k U).upd.Lands σ g₁ (g₁.1.withEnv e) ∧
+      Alike k (base (g₁.1.withEnv e)) (base σ')
+        ((split k U).η.rd (base (g₁.1.withEnv e)) (.of (g₁.1.withEnv e))) (.of σ') := by
   obtain ⟨g₁, h₁, hk⟩ := rest_lands (kept k U) U hL.1
   obtain ⟨hp, hm, hf⟩ := rest_frame (kept k U) (σ := σ) U
   obtain ⟨hc, hs⟩ := hf h₁
@@ -771,9 +768,11 @@ theorem split_lands (hL : U.Lands σ g σ') : ∃ (g₁ : GlobT C σ.H)
     cases as; rfl
 
 /-- **`{U} φ` from `{residual} φ[binding]`**, under the box, for every update:
-`applyOnPred` without its refusals.  `k` is any set of parts with what `φ`
-reads: `.all` for a predicate whose body is not known, `φ.reads` to drop what
-`φ` cannot see (`split_unread`: all of it).  The calls stay closed. -/
+`applyOnPred` without its refusals; the calls stay closed.  `k` is any set of
+parts with what `φ` reads, `.all` if a body is not known.  An element of `U`
+that writes a part in `kept k U` stays in front whole: with `k := φ.reads` a
+payment still books the ledger where `φ` reads the balance alone.  Other writes
+of the three parts are left out; `split_unread` has nothing at all in front. -/
 theorem applyOnPredGlobal {k : Globs} (U : Upd C Γ Δ) (φ : Form C Δ) (hk : φ.reads ≤ k)
     (σ : State C Γ) (h : holds σ ((split k U).front φ)) : holds σ (.upd .box U φ.toFml) :=
   Upd.afterT_intro (fun _ => trivial) fun _ σ' hL => by
