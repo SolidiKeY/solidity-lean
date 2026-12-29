@@ -1,0 +1,19 @@
+{
+ "Solidity/Examples/MutationKills/ElabModifiersReturns.lean:Solidity.Examples.MutationKills.ElabModifiersReturns.allChecks": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ElabModifiersReturns.lean:Solidity.Examples.MutationKills.ElabModifiersReturns.hole_checked": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ElabModifiersReturns.lean:Solidity.Examples.MutationKills.ElabModifiersReturns.slot_storage_return": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ElabModifiersReturns.lean:Solidity.Examples.MutationKills.ElabModifiersReturns.unchecked_capture": [
+  "Quot.sound",
+  "propext"
+ ]
+}
