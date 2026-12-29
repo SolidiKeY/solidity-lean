@@ -108,14 +108,18 @@ theorem raised_prepared (out : ∀ f, TryPushCodings.Written f → ¬ K f)
   let C : Contract := { vars := [] }
   let Γ : ECtx := [("b", .val .uint 32 [("#bytes", 4)]), ("c", .val .uint 64 [("#bytes", 8)])]
   let c : RawExpr := .binop .eqB (.name "b") (.name "c")
+  let wide : RawExpr := .binop .eqB (.binop .shl (.call "uint64" [.name "b"]) (.num 32)) (.name "c")
+  let root : RawExpr := .call callValueName [.name "g"]
   let b : List RawStmt := [.call (.name callValueName) [.name "g"]]
-  [.whileLoop {} c b, .forLoop {} [] (some c) [] b, .doWhile {} b c].all fun s =>
+  let loops : List RawStmt := [.whileLoop {} c b, .forLoop {} [] (some c) [] b, .doWhile {} b c]
+  loops.all fun s =>
     match do bytesStmt C Γ (← (← s.mapExprsM (RawExpr.orderNamed [])).mapExprsM (fnPure C Γ)) with
-    | .ok s' => (dbgTraceVal (repr s'.exprs).pretty) != (repr s.exprs).pretty && (s'.flatMapDeep roots).length == 1
-    | .error e => dbgTrace e fun _ => false
+    | .ok s' => toString (repr s'.exprs) == toString (repr [wide]) &&
+        toString (repr (s'.flatMapDeep roots)) == toString (repr [root])
+    | .error _ => false
 
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementLoopPrepareReserve.value_prepared' depends on
-  axioms: [propext, Classical.choice, Quot.sound] -/
+  axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms value_prepared
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementLoopPrepareReserve.held_prepared' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/

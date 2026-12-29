@@ -10,7 +10,6 @@
   "propext"
  ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementLoopPrepareReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementLoopPrepareReserve.value_prepared": [
-  "Classical.choice",
   "Quot.sound",
   "propext"
  ]
