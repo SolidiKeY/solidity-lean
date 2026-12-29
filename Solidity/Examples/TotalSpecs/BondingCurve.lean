@@ -9,17 +9,19 @@ Of the port `Benchmark/FixedPoint/BondingCurve.lean`, which is unchanged. `pool`
 `getPoolBalance` over the integers with the source's truncations, `Fits` that none of its steps
 overflows. `pool_does`, `buy_does` and `sell_does` say when each function returns, and what it then
 leaves; where it does not return it reverts. `buy` and `sell` use only `pool_does` of
-`getPoolBalance`, and the round trip only `buy_does` and `sell_does`.
-
-`roundTrip` proves the port's `roundTrip_obligation`, which `sol_prove` leaves open (the port's
-status still says unknown): the two `getPoolBalance` chains are never compared, both are `pool`.
-Being a box, it says nothing where `buy` reverts. `sell_after_buy` adds that the sale cannot fail
-after a `buy` that returned.
+`getPoolBalance`.
 
 `pool_total`, `buy_total` and `sell_total` follow as total specifications, which speak only of the
 result and the four state variables. The clause of `Fits` is `fitsF`: clause arithmetic is checked,
-so it bounds the supply by a constant, and price and slope by quotients (`fits_iff`). `sol_symex; sol_close` runs out of heartbeats on `getPoolBalance` with this clause, so
-the specifications are proved from the runs.
+so it bounds the supply by a constant, and price and slope by quotients (`fits_iff`).
+`sol_symex; sol_close` runs out of heartbeats on `getPoolBalance` with this clause, so the
+specifications are proved from the runs.
+
+`roundTrip` proves the port's `roundTrip_obligation`, which `sol_prove` leaves open (the port's
+status still says unknown). It composes `buy_total` and `sell_total` (`TotalSpec.call`). Of the
+bodies it uses only that they keep their parameter and send no value: the two `getPoolBalance`
+chains are never compared, both are `pool`. Being a box, it says nothing where `buy` reverts. `sell_after_buy`, composed likewise, adds that the sale cannot
+fail after a `buy` that returned.
 -/
 namespace Solidity.Examples.TotalSpecs.BondingCurve
 open Solidity.Examples.Benchmark.FixedPoint.BondingCurve
@@ -228,18 +230,6 @@ theorem Does.call (hd : Does E B ok G) {e : Val C Γ .uint} {x y : Var} {i : Idx
         fun h => hB.1 (hb h).2
   · exact .stop ((TRun.call_eq ..).trans (by rw [hargs, ha]; rfl)) fun h => hp (hb h).1
 
-/-- A program that is all of a modality, by what it does. -/
-theorem holds_ends {m : Modality} {S : Prog C Γ Δ} {φ : Fml C Δ}
-    (h : Ends σ S.runC b (holds · φ)) (hm : m = .diamond → b) : holds σ (.modal m S .nil φ) := by
-  replace h := h.of_steps
-  rw [holds_modal_iff]; unfold Prog.runSt
-  unfold SumInvariants.Withdrawal.Ends at h; split at h <;> rename_i e <;> dsimp only at e <;> rw [e]
-  · exact ⟨h.2, nofun⟩
-  · obtain ⟨h, rfl⟩ := h
-    cases m
-    · exact (h (hm rfl)).elim
-    · exact ⟨trivial, nofun⟩
-
 end General
 
 /-! ## The three functions, in every state -/
@@ -384,40 +374,11 @@ theorem SellOk.of_buy (h : BuyOk s n)
   exact ⟨Int.le_add_of_nonneg_left (bounds s supply).1, h.2.1,
     Int.le_add_of_nonneg_left (bounds s reserve).1⟩
 
-/-! ## The round trip -/
-
 /-- The refund of what was just bought is its cost. -/
 theorem refund_eq {r : Int} (h : Moves s t (readWord s supply + n) r) :
     poolAt s (readWord s supply + n) - poolAt s (readWord s supply) =
       poolAt t (readWord t supply) - poolAt t (readWord t supply - n) := by
   unfold poolAt; rw [h.supply, h.slope, h.price, Int.add_sub_cancel]
-
-/-- **The round trip**: the port's `roundTrip_obligation`, by `buy_does` and `sell_does`. -/
-theorem roundTrip : Fml.Valid roundTrip_obligation := by
-  intro σ n
-  refine holds_ends (b := BuyOk σ.storage n.val) (.declRead supply (.declRead reserve
-    (.seq (o := ⟨_, List.prefix_refl _⟩) rfl (buy_does.call (i := .here) .local
-      (fun h => ⟨trivial, h⟩) fun _ ok t a ⟨ha, hm⟩ =>
-    .seq (o := ⟨_, List.prefix_refl _⟩) rfl (sell_does.call (i := .here) .local
-      (fun h => ⟨trivial, .of_buy h hm⟩) fun _ _ u b ⟨hb, hm'⟩ =>
-    .declRead supply (.declRead reserve (.nil ok ?_))))))) nofun
-  exact ⟨congrArg some (Subtype.ext (hm'.supply.trans ((congrArg (· - n.val) hm.supply).trans
-      (Int.add_sub_cancel ..)))),
-    congrArg some (Subtype.ext (hm'.reserve.trans ((congr (congrArg HSub.hSub hm.reserve)
-      (refund_eq hm).symm).trans (Int.add_sub_cancel ..)))),
-    congrArg some (Subtype.ext (ha.trans ((refund_eq hm).trans hb.symm)))⟩
-
-/-- **After a successful `buy(n)`, `sell(n)` returns**, and refunds the cost. -/
-theorem sell_after_buy : Fml.Valid (C := BondingCurve)
-    dl!{ [ uint a = buy(n); ] ⟨ uint b = sell(n); ⟩ a == b } := by
-  intro σ n
-  refine holds_ends (b := BuyOk σ.storage n.val) (.seq (o := ⟨_, List.prefix_refl _⟩) rfl
-    (buy_does.call (i := .here) .local (fun h => ⟨trivial, h⟩) fun _ ok t a ⟨ha, hm⟩ =>
-    .nil ok (holds_ends (b := True) (.seq (o := ⟨_, List.prefix_refl _⟩) rfl
-      (sell_does.call (i := .here) .local (fun _ => ⟨trivial, .of_buy ok hm⟩)
-        fun _ _ u b ⟨hb, _⟩ => .nil trivial
-          (congrArg some (Subtype.ext (ha.trans ((refund_eq hm).trans hb.symm))))))
-      fun _ => trivial))) nofun
 
 /-! ## Control: a reserve too small -/
 
@@ -463,7 +424,8 @@ end Runs
 section Bounds
 variable {C : Contract} {Γf : Ctx} {m p s v : Int} {r : TRes Word}
 
-/-- `a * b` fits in a word exactly if `a = 0 ∨ b <= max / a`, which cannot overflow. -/
+/-- For `0 ≤ a`, `a * b` is below the word bound exactly if `a = 0 ∨ b <= max / a`, which cannot
+overflow. That `a * b` is not negative is up to the caller. -/
 theorem mul_fits {a b : Int} (ha : 0 ≤ a) : a * b < Semantics.uintBound ↔
     a = 0 ∨ b ≤ (Semantics.uintBound - 1) / a := by
   by_cases h : a = 0
@@ -650,18 +612,64 @@ def tradeEns (hi lo s r : Tm BondingCurve Frame (.val .uint)) : Fml BondingCurve
 def buyEns := let s := old "totalPurchased"; tradeEns (s +ₜ arg) s (s +ₜ arg) (old "reserve" +ₜ res)
 def sellEns := let s := old "totalPurchased"; tradeEns s (s -ₜ arg) (s -ₜ arg) (old "reserve" -ₜ res)
 
-theorem tradeEns_of {hi lo s r} {ρ : State BondingCurve Frame} {x y a c : Int}
-    (hx : Den ρ hi x) (hy : Den ρ lo y) (hle : y ≤ x) (hs : Den ρ s a) (hc : Den ρ r c) :
+theorem tradeEns_iff {hi lo s r} {ρ : State BondingCurve Frame} {x y a c : Int}
+    (hx : Den ρ hi x) (hy : Den ρ lo y) (hle : y ≤ x) (hs : Den ρ s a) :
     let so : Storage BondingCurve := TEnv.get (.there (.there .here)) ρ.env
-    FitsAt so x → (TEnv.get .here ρ.env : Word).val = poolAt so x - poolAt so y →
-    Moves so ρ.storage a c → holds ρ (tradeEns hi lo s r ∧ₜ pricesKept) := by
-  intro so hf hr hm
+    let v := (TEnv.get .here ρ.env : Word).val
+    FitsAt so x → (v = poolAt so x - poolAt so y → Den ρ r c) →
+    (holds ρ (tradeEns hi lo s r ∧ₜ pricesKept) ↔
+      v = poolAt so x - poolAt so y ∧ Moves so ρ.storage a c) := by
+  intro so v hf hc
   have m₀ := (bounds so slope).1
   have p₀ := (bounds so price).1
-  exact ⟨⟨(holds_same .local (.sub (.pool .old .old hx hf) (.pool .old .old hy
-    (hf.mono m₀ p₀ hy.isWord.1 hle)) (hf.cost m₀ p₀ hy.isWord.1 hle))).2 hr,
-    (holds_same .now hs).2 hm.supply, (holds_same .now hc).2 hm.reserve⟩,
-    (holds_same .now .old).2 hm.slope, (holds_same .now .old).2 hm.price⟩
+  have h₁ := holds_same (.local (σ := ρ) (i := .here)) (.sub (h := rfl) (.pool .old .old hx hf)
+    (.pool .old .old hy (hf.mono m₀ p₀ hy.isWord.1 hle)) (hf.cost m₀ p₀ hy.isWord.1 hle))
+  constructor
+  · intro ⟨⟨hr, hS, hR⟩, hm, hp⟩
+    exact ⟨h₁.1 hr, (holds_same .now hs).1 hS, (holds_same .now (hc (h₁.1 hr))).1 hR,
+      (holds_same .now .old).1 hm, (holds_same .now .old).1 hp⟩
+  · intro ⟨hr, h⟩
+    exact ⟨⟨h₁.2 hr, (holds_same .now hs).2 h.supply, (holds_same .now (hc hr)).2 h.reserve⟩,
+      (holds_same .now .old).2 h.slope, (holds_same .now .old).2 h.price⟩
+
+/-- `ensures` and frame of `buy`, at the end `ρ` of a call that could run. -/
+theorem buyEns_iff (ρ : State BondingCurve Frame) :
+    let s : Storage BondingCurve := TEnv.get (.there (.there .here)) ρ.env
+    let n := (TEnv.get (.there (.there (.there .here))) ρ.env : Word).val
+    let c := poolAt s (readWord s supply + n) - poolAt s (readWord s supply)
+    BuyOk s n → (holds ρ (buyEns ∧ₜ pricesKept) ↔ (TEnv.get .here ρ.env : Word).val = c ∧
+      Moves s ρ.storage (readWord s supply + n) (readWord s reserve + c)) := by
+  intro s n c ok
+  have hn := (word_bounds (TEnv.get (.there (.there (.there .here))) ρ.env : Word)).1
+  have hs := (bounds s supply).1
+  have hle := Int.le_add_of_nonneg_right (a := readWord s supply) hn
+  have hc := ok.2.1.cost (bounds s slope).1 (bounds s price).1 hs hle
+  have hS : Den ρ (old "totalPurchased" +ₜ arg) (readWord s supply + n) :=
+    .add .old .local ⟨Int.add_nonneg hs hn, ok.1⟩
+  exact tradeEns_iff hS .old hle hS ok.2.1 fun h =>
+    (show readWord s reserve + _ = _ from congrArg _ h) ▸ .add .old .local
+      ((congrArg (fun v => IsWord (readWord s reserve + v)) h).mpr
+        ⟨Int.add_nonneg (bounds s reserve).1 hc.1, ok.2.2⟩)
+
+/-- `ensures` and frame of `sell`, at the end `ρ` of a call that could run. -/
+theorem sellEns_iff (ρ : State BondingCurve Frame) :
+    let s : Storage BondingCurve := TEnv.get (.there (.there .here)) ρ.env
+    let n := (TEnv.get (.there (.there (.there .here))) ρ.env : Word).val
+    let c := poolAt s (readWord s supply) - poolAt s (readWord s supply - n)
+    SellOk s n → (holds ρ (sellEns ∧ₜ pricesKept) ↔ (TEnv.get .here ρ.env : Word).val = c ∧
+      Moves s ρ.storage (readWord s supply - n) (readWord s reserve - c)) := by
+  intro s n c ok
+  have hn := (word_bounds (TEnv.get (.there (.there (.there .here))) ρ.env : Word)).1
+  have hle := Int.sub_le_self (readWord s supply) hn
+  have h₀ := Int.sub_nonneg_of_le ok.1
+  have hc := ok.2.1.cost (bounds s slope).1 (bounds s price).1 h₀ hle
+  have hS : Den ρ (old "totalPurchased" -ₜ arg) (readWord s supply - n) :=
+    .sub .old .local ⟨h₀, Int.lt_of_le_of_lt hle (bounds s supply).2⟩
+  exact tradeEns_iff .old hS hle hS ok.2.1 fun h =>
+    (show readWord s reserve - _ = _ from congrArg _ h) ▸ .sub .old .local
+      ((congrArg (fun v => IsWord (readWord s reserve - v)) h).mpr
+        ⟨Int.sub_nonneg_of_le ok.2.2, Int.lt_of_le_of_lt (Int.sub_le_self _ hc.1)
+          (bounds s reserve).2⟩)
 
 /-- **The total specification of `getPoolBalance`.** -/
 theorem pool_total {Γ : Ctx} {y : Var} {res : Option (Idx Γ (.val .uint))} :
@@ -673,63 +681,205 @@ theorem pool_total {Γ : Ctx} {y : Var} {res : Option (Idx Γ (.val .uint))} :
       (holds_same .now .old).2 rfl, (holds_same .now .old).2 rfl⟩
     exact hf
 
+theorem buyReq_iff (σ : State BondingCurve [.val .uint]) :
+    holds σ buyReq ↔ BuyOk σ.storage (TEnv.get .here σ.env : Word).val := by
+  have hn := (word_bounds (TEnv.get .here σ.env : Word)).1
+  have hs := bounds σ.storage supply
+  have hR := bounds σ.storage reserve
+  have hle := Int.le_add_of_nonneg_right (a := readWord σ.storage supply) hn
+  have hm := (bounds σ.storage slope).1
+  have hp := (bounds σ.storage price).1
+  have S : Den σ (now "totalPurchased") (readWord σ.storage supply) := .now
+  have R : Den σ (now "reserve") (readWord σ.storage reserve) := .now
+  refine (and_congr_left' (holds_le .local (.sub .num S
+    (by unfold IsWord at *; omega)))).trans ?_
+  refine Iff.trans (b := _ ∧ _) (and_congr (by omega) Iff.rfl) (and_congr_right fun h => ?_)
+  have ha : IsWord _ := ⟨Int.add_nonneg hs.1 hn, h⟩
+  refine (and_congr_left' (holds_fits .now .now (S.add .local ha))).trans
+    (and_congr_right fun hf => ?_)
+  have hc : IsWord (poolAt σ.storage _ - poolAt σ.storage _) := hf.cost hm hp hs.1 hle
+  have D : Den σ (poolNow (now "totalPurchased" +ₜ .pvV .here) -ₜ poolNow (now "totalPurchased"))
+      (poolAt σ.storage _ - poolAt σ.storage _) := .sub (.pool .now .now (S.add .local ha) hf)
+    (.pool .now .now S (hf.mono hm hp hs.1 hle)) hc
+  refine (holds_le R (.sub .num D ?_)).trans ?_
+  · unfold IsWord at *; omega
+  · omega
+
+theorem sellReq_iff (σ : State BondingCurve [.val .uint]) :
+    holds σ sellReq ↔ SellOk σ.storage (TEnv.get .here σ.env : Word).val := by
+  have hle := Int.sub_le_self (readWord σ.storage supply)
+    (word_bounds (TEnv.get .here σ.env : Word)).1
+  have hm := (bounds σ.storage slope).1
+  have hp := (bounds σ.storage price).1
+  refine (and_congr_left' (holds_le .local .now)).trans (and_congr_right fun h =>
+    (and_congr_left' (holds_fits .now .now .now)).trans (and_congr_right fun hf => ?_))
+  have h₀ := Int.sub_nonneg_of_le h
+  exact holds_le (.sub (.pool .now .now .now hf) (.pool .now .now (.sub .now .local
+    ⟨h₀, Int.lt_of_le_of_lt hle (bounds σ.storage supply).2⟩) (hf.mono hm hp h₀ hle))
+    (hf.cost hm hp h₀ hle)) .now
+
 /-- **The total specification of `buy`.** -/
 theorem buy_total {Γ : Ctx} {y : Var} {res : Option (Idx Γ (.val .uint))} :
-    TotalSpec (.val .uint y res) buyBody buyReq buyEns pricesKept := by
-  refine buy_does.total (fun σ => ?_) fun σ t r ok ⟨hr, hM⟩ => ?_ <;>
-    have hn := (word_bounds (TEnv.get .here σ.env : Word)).1 <;>
-    have hs := bounds σ.storage supply <;> have hR := bounds σ.storage reserve <;>
-    have hle := Int.le_add_of_nonneg_right (a := readWord σ.storage supply) hn
-  · have hm := (bounds σ.storage slope).1
-    have hp := (bounds σ.storage price).1
-    have S : Den σ (now "totalPurchased") (readWord σ.storage supply) := .now
-    have R : Den σ (now "reserve") (readWord σ.storage reserve) := .now
-    refine (and_congr_left' (holds_le .local (.sub .num S
-      (by unfold IsWord at *; omega)))).trans ?_
-    refine Iff.trans (b := _ ∧ _) (and_congr (by omega) Iff.rfl) (and_congr_right fun h => ?_)
-    have ha : IsWord _ := ⟨Int.add_nonneg hs.1 hn, h⟩
-    refine (and_congr_left' (holds_fits .now .now (S.add .local ha))).trans
-      (and_congr_right fun hf => ?_)
-    have hc : IsWord (poolAt σ.storage _ - poolAt σ.storage _) := hf.cost hm hp hs.1 hle
-    have D : Den σ (poolNow (now "totalPurchased" +ₜ .pvV .here) -ₜ poolNow (now "totalPurchased"))
-        (poolAt σ.storage _ - poolAt σ.storage _) := .sub (.pool .now .now (S.add .local ha) hf)
-      (.pool .now .now S (hf.mono hm hp hs.1 hle)) hc
-    refine (holds_le R (.sub .num D ?_)).trans ?_
-    · unfold IsWord at *; omega
-    · omega
-  · have ha : IsWord _ := ⟨Int.add_nonneg hs.1 hn, ok.1⟩
-    have hc := ok.2.1.cost (bounds σ.storage slope).1 (bounds σ.storage price).1 hs.1 hle
-    refine tradeEns_of (.add .old .local ?_) .old ?_ (.add .old .local ?_) (.add .old .local ?_)
-      ok.2.1 hr (hr.symm ▸ hM)
-    · exact ha
-    · exact hle
-    · exact ha
-    · exact hr.symm ▸ ⟨Int.add_nonneg hR.1 hc.1, ok.2.2⟩
+    TotalSpec (.val .uint y res) buyBody buyReq buyEns pricesKept :=
+  buy_does.total buyReq_iff fun _ _ _ ok h => (buyEns_iff _ (by exact ok)).2 h
 
 /-- **The total specification of `sell`.** -/
 theorem sell_total {Γ : Ctx} {y : Var} {res : Option (Idx Γ (.val .uint))} :
-    TotalSpec (.val .uint y res) sellBody sellReq sellEns pricesKept := by
-  refine sell_does.total (fun σ => ?_) fun σ t r ok ⟨hr, hM⟩ => ?_ <;>
-    have hn := (word_bounds (TEnv.get .here σ.env : Word)).1 <;>
-    have hs := bounds σ.storage supply <;> have hR := bounds σ.storage reserve <;>
-    have hle := Int.sub_le_self (readWord σ.storage supply) hn <;>
-    have hm := (bounds σ.storage slope).1 <;> have hp := (bounds σ.storage price).1
-  · refine (and_congr_left' (holds_le .local .now)).trans (and_congr_right fun h =>
-      (and_congr_left' (holds_fits .now .now .now)).trans (and_congr_right fun hf => ?_))
-    have h₀ := Int.sub_nonneg_of_le h
-    exact holds_le (.sub (.pool .now .now .now hf) (.pool .now .now (.sub .now .local
-      ⟨h₀, Int.lt_of_le_of_lt hle hs.2⟩) (hf.mono hm hp h₀ hle)) (hf.cost hm hp h₀ hle)) .now
-  · have h₀ := Int.sub_nonneg_of_le ok.1
-    have ha : IsWord _ := ⟨h₀, Int.lt_of_le_of_lt hle hs.2⟩
-    refine tradeEns_of .old (.sub .old .local ?_) ?_ (.sub .old .local ?_) (.sub .old .local ?_)
-      ok.2.1 hr (hr.symm ▸ hM)
-    · exact ha
-    · exact hle
-    · exact ha
-    · exact hr.symm ▸ ⟨Int.sub_nonneg_of_le ok.2.2, Int.lt_of_le_of_lt
-        (Int.sub_le_self _ (ok.2.1.cost hm hp h₀ hle).1) hR.2⟩
+    TotalSpec (.val .uint y res) sellBody sellReq sellEns pricesKept :=
+  sell_does.total sellReq_iff fun _ _ _ ok h => (sellEns_iff _ (by exact ok)).2 h
 
 end Clauses
+
+/-! ## The round trip, by the total specifications -/
+section Compose
+variable {C : Contract} {Γ Γ' Γf Γ₂ Γ₀ : Ctx} {m : Modality} {σ : State C Γ}
+  {κ : Frames C Γ₂ Γ₀} {φ : Fml C Γ₀}
+
+/-- A statement that ends, then the rest. -/
+theorem holds_step {s : Stmt C Γ Γ'} {τ : State C Γ'} {ω : Prog C Γ' Γ₂}
+    (hs : Stmt.runSt σ s = .ok τ) (h : holds τ (.modal m ω κ φ)) :
+    holds σ (.modal m (.cons s ω) κ φ) := by
+  rw [holds_modal_iff] at *; rw [Prog.runSt_cons, hs]; exact h
+/-- `uint x = n;` for a state variable `n`. -/
+theorem holds_read {x : Var} {n : Name} {hn : C.rootType n = some (.prim .uint)}
+    {ω : Prog C _ Γ₂}
+    (h : holds (σ.push (t := .val .uint) (word σ.storage (.ofRoot n hn))) (.modal m ω κ φ)) :
+    holds σ (.modal m (.cons (.declLocal .uint x (some (.read (.root n hn)))) ω) κ φ) :=
+  holds_step ((Stmt.runSt_declLocal ..).trans (congrArg _ (eval_read rfl rfl))) h
+theorem holds_end {φ : Fml C Γ} (h : holds σ φ) : holds σ (.modal m .nil .nil φ) :=
+  (holds_modal_iff ..).2 (by cases m <;> exact ⟨h, nofun⟩)
+
+/-- `i = f(e);` by a total specification of `f`: where `requires` holds, the rest from every storage
+and result that `ensures` and the frame allow. Where it fails `f` reverts, which only the box
+accepts. `body'` is `body` up to the names of its locals, which depend on where `f` is inlined. -/
+theorem _root_.Solidity.TotalSpec.call {f : Name} {x y : Var} {e : Val C Γ .uint}
+    {i : Idx Γ (.val .uint)} {body body' : Prog C [.val .uint, .val .uint] Γf}
+    {req : Fml C [.val .uint]} {ens frame : Fml C [.val .uint, .oldNet, .old, .val .uint]}
+    {ω : Prog C Γ Γ₂} {a : Word}
+    (hs : TotalSpec (.val .uint y (some i)) body req ens frame) (ha : e.evalT σ = .ok a)
+    (hq : m = .diamond → holds (σ.withEnv (Δ := [.val .uint]) (a, ())) req)
+    (k : holds (σ.withEnv (Δ := [.val .uint]) (a, ())) req → ∀ st nt sb, ∀ r : Word,
+      holds (((σ.withEnv (Δ := [.val .uint]) (a, ())).snap.havoc st nt sb).push (t := .val .uint) r)
+        (.and ens frame) → holds ((σ.havoc st nt sb).setLocal i r) (.modal m ω κ φ))
+    (hr : body'.runR = body.runR := by rfl) (he : body'.ext = body.ext := by rfl)
+    (hμ : Prog.within .nonpayable body = true := by rfl)
+    (hw : writesRets 1 body = true := by rfl) :
+    holds σ (.modal m (.cons (.call f (.snoc .nil .uint x e) (.val .uint y (some i)) body') ω)
+      κ φ) := by
+  rw [holds_modal_iff, Prog.runSt_cons]
+  show m.afterRunTR _ ((((TRun.call (ps := [.val .uint]) (rs := [.val .uint]) _ _
+    body'.ext body'.runR σ).map (·.st)).bind _).bind _)
+  have hargs : (Args.snoc .nil .uint x e).evalT σ = .ok (a, ()) := by
+    show (e.evalT σ >>= _) = _; rw [ha]; rfl
+  rw [hr, he, TRun.call_eq, hargs, ok_bind, TRun.callFrom_eq]
+  let τ := σ.withEnv (Δ := [.val .uint]) (a, ())
+  show m.afterRunTR _ (((Except.map _ (Except.map _
+    (body.runR (τ.push (t := .val .uint) (PrimTy.dflt .uint))))).bind _).bind _)
+  by_cases hr : holds τ req
+  · have hn := hs.normal _ hr
+    have hf := fun o => Prog.run_frame (σ := τ.push (t := .val .uint) (PrimTy.dflt .uint))
+      (o := o) body hμ 0
+    revert hn hf
+    show Modality.diamond.afterRunTR _ (Except.map _ (body.runR (τ.push _))) → _ → _
+    cases hB : body.runR (τ.push (t := .val .uint) (PrimTy.dflt .uint)) with
+    | error e' =>
+      intro hn _
+      obtain rfl : e' = .exhausted := hn.1
+      exact ⟨by cases m <;> first | trivial | rfl, nofun⟩
+    | ok o =>
+      intro hn hf
+      obtain ⟨hg, hag⟩ := hf o hB
+      obtain ⟨⟨st, H', heap, env, net, sb, tx⟩, ext⟩ := o
+      obtain ⟨hH, hheap, -, htx, -⟩ := hg
+      dsimp only [State.push, State.withEnv, τ] at hH hheap htx hag
+      subst hH; cases hheap
+      have hps : (TEnv.drop body.ext env).2 = (a, ()) :=
+        TLocAgree.drop_eq (ρ := [.val .uint]) (ps := [.val .uint]) (H := σ.H) (C := C)
+          (e := (PrimTy.dflt .uint, (a, ()))) hag hw
+      have h₁ : (State.drop body.ext ⟨st, σ.H, σ.heap, env, net, sb, tx⟩).withOlds [.val .uint]
+          σ.net σ.storage = (τ.snap.havoc st net sb).push (t := .val .uint)
+            (TEnv.drop body.ext env).1 := by
+        refine State.ext' rfl rfl HEq.rfl (heq_of_eq ?_) rfl rfl htx
+        show ((TEnv.drop body.ext env).1, TEnv.olds σ.net σ.storage (TEnv.drop body.ext env).2) = _
+        rw [hps]; rfl
+      have h := k hr st net sb (TEnv.drop body.ext env).1 (h₁ ▸ hn.1)
+      have h₂ : (σ.havoc st net sb).setLocal i (TEnv.drop body.ext env).1 =
+          (⟨st, σ.H, σ.heap, env, net, sb, tx⟩ : State C Γf).withEnv
+            (CallRet.leaveT σ.env (CallRet.val .uint y (some i))
+              (TEnv.take [LTy.val .uint] (TEnv.drop body.ext env))) :=
+        State.ext' rfl rfl HEq.rfl HEq.rfl rfl rfl htx.symm
+      rw [holds_modal_iff, h₂] at h
+      dsimp only [TRun.callLeave, bind, Except.bind, Except.map, pure, Except.pure]
+      rw [TEnv.wk_self]
+      exact h
+  · obtain ⟨e', he, h⟩ := hs.revert _ hr
+    rw [show body.runR (τ.push (t := .val .uint) (PrimTy.dflt .uint)) = .error e' from he]
+    cases m with
+    | box => exact ⟨trivial, fun hp => by cases hp; rcases h with h | ⟨_, h⟩ <;> cases h⟩
+    | diamond => exact (hr (hq rfl)).elim
+
+/-- `i = buy(e);` by `buy_total`. -/
+theorem buy_call {σ : State BondingCurve Γ} {κ : Frames BondingCurve Γ₂ Γ₀}
+    {φ : Fml BondingCurve Γ₀} {x y : Var} {e : Val BondingCurve Γ .uint} {i : Idx Γ (.val .uint)}
+    {ω : Prog BondingCurve Γ Γ₂} {n : Word} {s : Storage BondingCurve} (hs : σ.storage = s)
+    (hn : e.evalT σ = .ok n) (hq : m = .diamond → BuyOk s n.val)
+    (k : let c := poolAt s (readWord s supply + n.val) - poolAt s (readWord s supply)
+      BuyOk s n.val → ∀ t nt sb (r : Word), r.val = c →
+        Moves s t (readWord s supply + n.val) (readWord s reserve + c) →
+        holds ((σ.havoc t nt sb).setLocal i r) (.modal m ω κ φ)) :
+    holds σ (.modal m (.cons (.call "buy" (.snoc .nil .uint x e) (.val .uint y (some i)) buyBody)
+      ω) κ φ) := by
+  subst hs
+  exact buy_total.call hn (fun h => (buyReq_iff _).2 (hq h)) fun hr t nt sb r h =>
+    have ok := (buyReq_iff _).1 hr
+    have h := (buyEns_iff _ (by exact ok)).1 h
+    k ok t nt sb r h.1 h.2
+
+/-- `i = sell(e);` by `sell_total`. `body` is `sellBody` up to the names of its locals. -/
+theorem sell_call {σ : State BondingCurve Γ} {κ : Frames BondingCurve Γ₂ Γ₀}
+    {φ : Fml BondingCurve Γ₀} {x y : Var} {e : Val BondingCurve Γ .uint} {i : Idx Γ (.val .uint)}
+    {ω : Prog BondingCurve Γ Γ₂} {n : Word} {s : Storage BondingCurve} {body}
+    (hr : Prog.runR body = Prog.runR sellBody) (he : Prog.ext body = Prog.ext sellBody)
+    (hs : σ.storage = s) (hn : e.evalT σ = .ok n) (hq : m = .diamond → SellOk s n.val)
+    (k : let c := poolAt s (readWord s supply) - poolAt s (readWord s supply - n.val)
+      SellOk s n.val → ∀ t nt sb (r : Word), r.val = c →
+        Moves s t (readWord s supply - n.val) (readWord s reserve - c) →
+        holds ((σ.havoc t nt sb).setLocal i r) (.modal m ω κ φ)) :
+    holds σ (.modal m (.cons (.call "sell" (.snoc .nil .uint x e) (.val .uint y (some i)) body)
+      ω) κ φ) := by
+  subst hs
+  exact sell_total.call hn (fun h => (sellReq_iff _).2 (hq h)) (hr := hr) (he := he)
+    fun hr t nt sb r h =>
+      have ok := (sellReq_iff _).1 hr
+      have h := (sellEns_iff _ (by exact ok)).1 h
+      k ok t nt sb r h.1 h.2
+
+/-- **The round trip**: the port's `roundTrip_obligation`, from `buy_total` and `sell_total`. -/
+theorem roundTrip : Fml.Valid roundTrip_obligation := by
+  intro σ n
+  refine holds_read (holds_read (holds_step rfl ?_))
+  refine buy_call (s := σ.storage) (n := n) rfl rfl nofun fun _ t _ _ a ha hm => ?_
+  refine holds_step rfl ?_
+  refine sell_call (m := .box) (s := t) (n := n) rfl rfl rfl rfl nofun fun _ u _ _ b hb hm' => ?_
+  refine holds_read (holds_read (holds_end ?_))
+  exact ⟨congrArg some (Subtype.ext (hm'.supply.trans ((congrArg (· - n.val) hm.supply).trans
+      (Int.add_sub_cancel ..)))),
+    congrArg some (Subtype.ext (hm'.reserve.trans ((congr (congrArg HSub.hSub hm.reserve)
+      (refund_eq hm).symm).trans (Int.add_sub_cancel ..)))),
+    congrArg some (Subtype.ext (ha.trans ((refund_eq hm).trans hb.symm)))⟩
+
+/-- **After a successful `buy(n)`, `sell(n)` returns**, and refunds the cost: from `buy_total`,
+whose `ensures` gives the `requires` of `sell_total`. -/
+theorem sell_after_buy : Fml.Valid (C := BondingCurve)
+    dl!{ [ uint a = buy(n); ] ⟨ uint b = sell(n); ⟩ a == b } := by
+  intro σ n
+  refine holds_step rfl (buy_call (s := σ.storage) (n := n) rfl rfl nofun
+    fun ok t _ _ a ha hm => holds_end (holds_step rfl ?_))
+  refine sell_call (m := .diamond) (s := t) (n := n) rfl rfl rfl rfl (fun _ => .of_buy ok hm)
+    fun _ u _ _ b hb _ => holds_end ?_
+  exact congrArg some (Subtype.ext (ha.trans ((refund_eq hm).trans hb.symm)))
+
+end Compose
 
 -- The results rest on the standard axioms only.
 open Lean Elab Command in run_elab do
