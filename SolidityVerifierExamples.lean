@@ -493,6 +493,7 @@ import Solidity.Examples.SpecCollections.Eval
 import Solidity.Examples.SpecCollections.Notation
 import Solidity.Examples.SpecCollections.Values
 import Solidity.Examples.SpecPredicates.GlobalUpdates
+import Solidity.Examples.SpecPredicates.Layered
 import Solidity.Examples.SpecPredicates.Limited
 import Solidity.Examples.SpecPredicates.Permits
 import Solidity.Examples.SpecPredicates.Printed
