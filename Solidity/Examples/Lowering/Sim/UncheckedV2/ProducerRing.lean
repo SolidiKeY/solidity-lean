@@ -45,6 +45,7 @@ theorem signed_mul_alias :
       (TEnv.get (show Idx [.val .int, .val .uint, .val .uint, .val .int, .val .int] (.val .int) from .there (.there (.there (.there .here)))) out.st.env).val) = some (-128) := by decide +kernel
 
 open Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerRing
+open Solidity.Lowering.G16.Arithmetic
 
 /-- The actual quotation emits the retained-capture shape used by the adapter. -/
 theorem signed_add_capture_shape : signedAdd =
@@ -111,7 +112,7 @@ private def aliasMember (t : Source.IntTy) :
   ⟨0, 0, 0, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- All three names may alias at every supported integer type and ring operator. -/
-theorem source_alias_resolved (t : Source.IntTy) (op : Solidity.Lowering.G16.Arithmetic.RingOp) :
+theorem source_alias_resolved (t : Source.IntTy) (op : RingOp) :
     Source.RStmt.block ((aliasMember t).derivation op).toR =
       Solidity.Correctness.Lowering.Sim.UncheckedV2.convertedArithmeticBlock
         (R := []) (M := false) t op .here .here .here (.inl (integer_implicit sourceContext t)) :=
@@ -171,7 +172,7 @@ theorem narrow_unsigned_word :
 
 private def aliasWordNames : NCtx := [(Var.ofName "x", .val .uint)]
 
-private def checkedAlias (bits : Nat) (op : Solidity.Lowering.G16.Arithmetic.RingOp) :=
+private def checkedAlias (bits : Nat) (op : RingOp) :=
   check C aliasWordNames .int (signedAt bits (.binop (rawOp op) (.name "x") (.name "x")))
 
 /-- Actual checking followed by evaluation observes signed overflow with aliased operands. -/
@@ -241,7 +242,7 @@ theorem signed_capture_alias (sc : ElabScope) (memo : CallMemo) :
     castCapture C "int8" (.binop .addW (.name "x") (.name "x")) sc
       ([("x", .val .uint 256)], 7) memo =
       .ok ((([SStmt.of aliasWordNames (.declLocal .int (.fresh "se" 7) (some
-        (signedAtValue 8 (Solidity.Lowering.G16.Arithmetic.wrappingValue .u256 .add
+        (signedAtValue 8 (wrappingValue .u256 .add
           (.simple (.local .here)) (.simple (.local .here))))))], .name "se7"),
         ([("se7", .val .int 8), ("x", .val .uint 256)], 8)), memo) := by
   have h := castCapture_signed_ring C [("x", .val .uint 256)] "int8" "x" "x" 8 7 .add
@@ -315,7 +316,7 @@ theorem named_unsigned_alias_writeback (sc : ElabScope) (memo : CallMemo) :
 #print axioms named_unsigned_alias_writeback
 
 section
-open Solidity.Lowering.G16.Arithmetic Solidity.Lowering.V07
+open Solidity.Lowering.V07
 
 private def unsignedAliasProduced (bits : Nat) (op : RingOp)
     (sc : ElabScope) (memo : CallMemo) :
@@ -421,7 +422,7 @@ theorem produced_outer_signed_overflow (sc : ElabScope) (memo : CallMemo) :
         fun out => (TEnv.get (show Idx [.val .int, .val .uint, .val .uint] (.val .int)
           from .here) out.st.env).val) = some (-128) := by
   refine ⟨.cons (.declLocal .int (.fresh "se" 5) (some
-    (signedAtValue 8 (Solidity.Lowering.G16.Arithmetic.wrappingValue .u256 .add
+    (signedAtValue 8 (wrappingValue .u256 .add
       (.simple (.local (.there .here))) (.simple (.local .here)))))) .nil, ?_, ?_⟩
   · have h := castCapture_signed_ring_after_words C [] 8 3 (by decide) .add true sc memo
     change castCapture C "int8" (.binop .addW (.name "se3") (.name "se4")) sc
@@ -436,7 +437,7 @@ theorem signed_outer_reverse_sub (sc : ElabScope) (memo : CallMemo) :
       ([("se4", .val .uint 256), ("se3", .val .uint 256)], 5) memo =
       .ok ((([SStmt.of (ECtx.toNCtx [("se4", .val .uint 256), ("se3", .val .uint 256)])
         (.declLocal .int (.fresh "se" 5) (some
-          (signedAtValue 8 (Solidity.Lowering.G16.Arithmetic.wrappingValue .u256 .sub
+          (signedAtValue 8 (wrappingValue .u256 .sub
             (.simple (.local .here)) (.simple (.local (.there .here)))))))], .name "se5"),
         ([("se5", .val .int 8), ("se4", .val .uint 256), ("se3", .val .uint 256)], 6)), memo) := by
   exact castCapture_signed_ring_after_words C [] 8 3 (by decide) .sub false sc memo
