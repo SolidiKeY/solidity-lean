@@ -1,4 +1,5 @@
 import Solidity.Evm.MemoryRefArrayStatements
+import Solidity.Evm.Correct
 
 /-! A narrow checked compiler for nonallocating reference-array programs.
 The supplementary input relation owns every reference array, rather than
@@ -80,13 +81,6 @@ theorem StmtFrag.correct {b L frame : Nat} {Γ Δ : Ctx} {F : Frag Γ} {G : Frag
   | reference F dst src pointer value hd hs i hi => exact hd.writeReference h hs i hi
   | primitive F dst pointer hd v hv i hi => exact hd.writePrimitive h v hv i hi
 
-private theorem run_cons_revert {Γ Δ Ξ : Ctx} {σ : State C Γ}
-    {s : Stmt C Γ Δ} {P : Prog C Δ Ξ} (h : s.run σ = .error .revert) :
-    (Prog.cons s P).run σ = .error .revert := by
-  show TRun.seq s.runR P.runR σ = _
-  simp only [TRun.seq, Solidity.Stmt.run] at h ⊢
-  rw [h]
-
 theorem ProgFrag.correct {b L frame : Nat} {Γ Δ : Ctx} {F : Frag Γ} {G : Frag Δ}
     {P : Prog C Γ Δ} {code : List Instr} (hp : ProgFrag b F G P code)
     {σ : State C Γ} {base : Nat → Fin W} {m : Machine}
@@ -101,7 +95,7 @@ theorem ProgFrag.correct {b L frame : Nat} {Γ Δ : Ctx} {F : Frag Γ} {G : Frag
       · exact .inl ⟨⟨o'.st, o.ext.trans o'.ext⟩, m₂, by rw [ho']; rfl,
           hc', hm', hst'.trans hst⟩
       · exact .inr ⟨by rw [ho']; rfl, hc'⟩
-    · exact .inr ⟨run_cons_revert ho, run_append_revert hc⟩
+    · exact .inr ⟨Solidity.Evm.Prog.run_cons_error ho, run_append_revert hc⟩
 
 theorem ProgFrag.pushes_zero {b : Nat} {Γ Δ : Ctx} {F : Frag Γ} {G : Frag Δ}
     {P : Prog C Γ Δ} {code : List Instr} (hp : ProgFrag b F G P code) :
