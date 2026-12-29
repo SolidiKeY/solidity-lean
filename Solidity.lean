@@ -2367,6 +2367,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDeclaredReachedPaymen
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDispatchPayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDispatchPaymentCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailLexLift
+import Solidity.Correctness.Elab.KnotStable.RankClosed.TailPreparationAssembly
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailPreparationPayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailPreparationPaymentCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.Try
