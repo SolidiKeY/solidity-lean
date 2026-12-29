@@ -107,6 +107,7 @@ Elab.KnotStable.RankClosed.NestedBuiltinLift	5188	c06a57018b78f631
 Elab.KnotStable.RankClosed.NestedCallLift	15621	c06a57018b78f631
 Elab.KnotStable.RankClosed.NestedCallValueOutside	52015	c06a57018b78f631
 Elab.KnotStable.RankClosed.NestedOrdinaryOutside	26175	c06a57018b78f631
+Elab.KnotStable.RankClosed.OrdinaryOutsideRefined	5619	c06a57018b78f631
 Elab.KnotStable.RankClosed.OutputCodings	939961	c06a57018b78f631
 Elab.KnotStable.RankClosed.OutputRelation	34233	c06a57018b78f631
 Elab.KnotStable.RankClosed.OutputsPayment	241686	c06a57018b78f631
@@ -123,6 +124,7 @@ Elab.KnotStable.RankClosed.ScopedEntryAssembly	22165	c06a57018b78f631
 Elab.KnotStable.RankClosed.ScopedEntryRoute	56163	c06a57018b78f631
 Elab.KnotStable.RankClosed.SliceCodings	164134	c06a57018b78f631
 Elab.KnotStable.RankClosed.SliceDecodeCosts	95665	c06a57018b78f631
+Elab.KnotStable.RankClosed.SliceNested	29809	c06a57018b78f631
 Elab.KnotStable.RankClosed.SliceOpenBounds	264408	c06a57018b78f631
 Elab.KnotStable.RankClosed.SliceOpenBoundsV2	125428	c06a57018b78f631
 Elab.KnotStable.RankClosed.SlicePayment	61198	c06a57018b78f631
