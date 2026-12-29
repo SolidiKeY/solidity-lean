@@ -4,16 +4,18 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.DispatchReserve
 # Loop lowering at the components that charge the head of a call statement
 
 `DispatchReserve.value` charges a statement for its expressions and, by `DispatchReserve.roots`, for
-the calls that call statements in it make. `LoopCodings.lowers_peak` bounds the first part across
-loop lowering. This file bounds the second, and with it the whole component, at the same reader:
+the calls that call statements in it make (none for `push`, `pop` and `transfer`).
+`LoopCodings.lowers_peak` bounds the first part across loop lowering. This file bounds the second,
+and with it the whole component, at the same reader:
 
 * `lowers_roots`: every root in a statement that `Lowers` emits is a root in the statement that was
   lowered. It is membership, so a root may occur more often. `kernel_roots` follows `LowerKernel`
   through `lowerList` (with the rest of a block behind a guard), `lowerStmt` (with the branches of
-  `if`, blocks and the clauses of `try`) and `lowerLoop` (with a condition that has an increment,
-  moved into the body); `finish_roots` follows `loopFinish` (the initialisation and the update of
-  `for`, and the flag `first` by which `do … while` runs its first round: the body is emitted once).
-  A `return` in a loop is refused, as `Lowers` has no return variables.
+  `if`, blocks and the clauses of `try`) and `lowerLoop` (with the condition of a `while` that has an
+  increment, moved into the body if the loop has no invariant, variant or unwinding bound).
+  `finish_roots` follows `loopFinish`: the initialisation and the update of `for`, and the flag
+  `first` by which `do … while` runs its first round, so that the body is emitted once.
+  A `return` that lowering reaches in a loop is refused, as `Lowers` has no return variables.
 * `lowers_weight`: the charge of the expressions and roots does not rise, at any scheme whose
   expression weights meet `LoweringTerms`.
 * `lowers_leading` and `lowers_payment`: at `DispatchReserve.scheme`, for any charges of calls and of
@@ -76,22 +78,14 @@ private theorem keep_set {x : String} {b : Bool} : Keep xs (.setBool x b) := by
 
 /-! ## Outcomes of a lowering -/
 
-/-- Every result that `x` returns, from any flags, scope, state and memo, satisfies `Q`. The same
-notion is private to `LoopCodings`. -/
-private def Obs {α : Type} (x : LowerM α) (Q : α → Prop) : Prop :=
-  ∀ fl sc st m r, x fl sc st m = .ok r → Q r.1.1.1
-private theorem obs_pure {α : Type} {a : α} {Q : α → Prop} (h : Q a) : Obs (pure a) Q :=
-  fun _ _ _ _ _ run => by cases run; exact h
-private theorem obs_bind {α β : Type} {x : LowerM α} {f : α → LowerM β}
-    {P : α → Prop} {Q : β → Prop} (hx : Obs x P) (hf : ∀ a, P a → Obs (f a) Q) : Obs (x >>= f) Q := by
-  intro fl sc st m r h
-  obtain ⟨_, run, h⟩ := StmtDecreases.bind_ok (x := x fl sc st m) h
-  exact hf _ (hx _ _ _ _ _ run) _ _ _ _ _ h
-private theorem obs_any {α β : Type} {x : LowerM α} {f : α → LowerM β}
-    {Q : β → Prop} (hf : ∀ a, Obs (f a) Q) : Obs (x >>= f) Q :=
-  obs_bind (P := fun _ => True) (fun _ _ _ _ _ _ => trivial) fun a _ => hf a
-private theorem obs_throw {α : Type} {err : String} {Q : α → Prop} : Obs (throw err : LowerM α) Q :=
-  fun _ _ _ _ _ h => nomatch h
+/-- Read private names of `LoopCodings`, instead of copying them. -/
+local elab "from_codings " ids:ident* : command =>
+  Lean.Elab.Command.modifyScope fun s => { s with openDecls := ids.toList.map (fun id =>
+    Lean.OpenDecl.explicit id.getId (Lean.mkPrivateNameCore
+      `Solidity.Correctness.Elab.KnotStable.RankClosed.LoopCodings
+      (`Solidity.ElabKnotLaws.RankClosed.LoopCodings ++ id.getId))) ++ s.openDecls }
+-- `Obs x Q`: every result that `x` returns, from any flags, scope, state and memo, satisfies `Q`.
+from_codings Obs obs_pure obs_bind obs_any obs_throw obs_outside
 
 /-! ## The lowering -/
 
@@ -109,7 +103,7 @@ local macro "follow " h:ident : tactic => `(tactic| repeat' first
   | extract_lets)
 
 /-- `loopFinish` puts flags, the initialisation and the update around a lowered body, and an `if`
-around the update where an exit may skip it. None of these makes a call of its own. -/
+around the update where an exit may skip it. The flags and the `if` add no root. -/
 private theorem finish_roots [FreshNames] {spec : RawLoopSpec} {c : RawExpr} {init upd : List RawStmt}
     (isDo : Bool) {bodyCall : LowerM (List RawStmt × List Abrupt)}
     (hi : Keeps xs init) (hu : Keeps xs upd) (hb : Obs bodyCall (fun out => Keeps xs out.1)) :
@@ -174,7 +168,7 @@ private theorem finish_roots [FreshNames] {spec : RawLoopSpec} {c : RawExpr} {in
   simp only [before, iter]
   follow h0
 
-/-- A condition with an increment, moved into the body as `if (!c) break;`, calls nothing. -/
+/-- A condition with an increment, moved into the body as `if (!c) break;`, adds no root. -/
 private theorem rewrite_roots {s : RawStmt} (h : LowerKernel.loopGuard s = true) (hs : Keep xs s) :
     Keep xs (LowerKernel.loopRewrite s) := by
   cases s <;> simp only [LowerKernel.loopGuard, LowerKernel.loopParts, Bool.false_and,
@@ -228,7 +222,7 @@ private theorem kernel_roots [FreshNames] (m : Nat) :
         have whole := hn
         try simp only [keep_block, keep_unchecked, keep_checked, keep_ite, keep_try] at hn
         simp only [LowerKernel.stmtStep, LowerKernel.stmtOutside, LowerKernel.stmtInside, bind_assoc,
-          pure_bind, bind_pure, LowerM.outside]
+          pure_bind, bind_pure]
       all_goals repeat' first
         | contradiction
         | with_reducible exact obs_pure whole
@@ -239,6 +233,7 @@ private theorem kernel_roots [FreshNames] (m : Nat) :
         | (with_reducible refine obs_bind (recL _ (by
              simp only [LowerKernel.listMeasure, LowerKernel.stmtMeasure, LowerKernel.stmtWeight]
              omega) (by simp only [hn])) fun out h => ?_)
+        | with_reducible apply obs_outside
         | (with_reducible apply obs_any; intro x)
         | split
     · intro s hm hn
@@ -254,7 +249,7 @@ private theorem kernel_roots [FreshNames] (m : Nat) :
 
 variable [FreshNames] {sc : ElabScope} {s : RawStmt} {ss : List RawStmt}
 
-/-- **Loop lowering makes no new call statement**: every root in an emitted statement, at any depth,
+/-- **Loop lowering adds no root**: every root in an emitted statement, at any depth,
 is a root in the statement that was lowered, a prepared source loop included. -/
 theorem lowers_roots (low : Lowers sc s ss) :
     ∀ t ∈ ss, ∀ r ∈ t.flatMapDeep roots, r ∈ s.flatMapDeep roots := by
@@ -330,7 +325,7 @@ private def sample : RawStmt :=
     [.doWhile {} [.ite (.name "b") [f "a", .brk] [], .call (.field (.call "p" []) "g") []] (.name "d"),
      .whileLoop {} (.incDec .postInc (.name "x")) [f "w"], .ite (.name "e") [.brk] []]
 
--- `sample` is lowered: its five roots are kept, and no other occurs.
+-- `sample` is lowered: the heads of its five roots are kept, and no other head occurs.
 #guard match lowerLoops none [sample] {funs := []} ([], 0) {} with
   | .ok ((out, _), _) =>
     let heads (s : RawStmt) := (s.flatMapDeep roots).map fun | .call f _ => f | _ => ""
