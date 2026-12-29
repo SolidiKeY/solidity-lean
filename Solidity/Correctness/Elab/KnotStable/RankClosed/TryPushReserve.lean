@@ -15,20 +15,29 @@ not used, because they do not see the reserve of a `#callValue` nested in an ope
   `leading_keeps` for the path count, `payment_keeps` for the payment.
 * `own`, `clause`: `DispatchReserve.nested_le`, which also covers the call statements in a block. A
   reader below the top has the same charges.
-* `getter`: the head of the getter costs what its call does (`head_le`).
+* `getter`: the head of the getter costs no more than its call does (`head_le`).
 * `check`, `binder`, `late`: zero.
 * `attempt`: zero, unless the function attempted is named `#callValue`.
 
-**Residual.** `try this.#callValue(…)`, where `C` has an external function of that name, requests a
-`.callRet` whose head pays the reserve that the statement does not hold. `attempt_rises` and
-`attempt_payment_rises` are the counterexamples, under the premises of `Transfers`, to `leading_le`
-and `payment_le`; `tryBounds_fails` refutes the bounds of `tryCallV2` there for every last component.
-So `tryCall` assumes `fnExternalEntry C callValueName = false`, and `attempt_name_needed` shows that
-`leading_le` at every `try` and scope needs it. `receiverPush` has no such premise.
+**Residual: an attempt of `#callValue`.** `try this.#callValue(…)` requests a `.callRet` whose head
+pays the reserve that the statement does not hold. The request asks that the scope declares the name
+and that `fnExternalEntry C` admits it. The second holds also where `C` has no function of that name
+(the first example of the last section), and nothing ties the functions of a scope to those of `C`, so
+raw scopes reach the residual at such ordinary contracts too. In a scope that declares the name,
+`attempt_rises` and `attempt_payment_rises` are the counterexamples, under the premises of
+`Transfers`, to `leading_le` at `try this.#callValue() {}` and to `payment_le` at one scope;
+`tryBounds_fails` refutes the bounds of `tryCallV2` at the former for every last component. `attempt_scope_fails` shows that `leading_le` cannot
+hold at every scope of a contract where `fnExternalEntry C callValueName`.
 
-`tryCall` and `receiverPush` leave to `et3r-rank-closed-stmt` the drop of the last component `q` on a
-tie, the output relation `R` with its bounds `codingOut`, `countOut` and `chargeOut`, and, for `try`,
-the premise on the name. `Solidity.Goals.elabKernelTotal` stays open.
+So `tryCallAt` is the result at each entry outside the residual (`Outside`), for instance in every
+scope that does not declare `#callValue` (`outside_undeclared`). `tryCall`, the statement family at
+every scope, takes the decrease at the residual entries as its hypothesis `residual`, which is not
+proved here or known to hold; by `tryBounds_fails`, `tryCallV2` cannot give it in general.
+`receiverPush` has no residual.
+
+Left to `et3r-rank-closed-stmt`, besides the residual: the drop of the last component `q` on a tie
+(`LastDrops`), and the output relation `R` with its bounds `codingOut`, `countOut` and `chargeOut` and
+its hold at the measured knot, `outputs`. `Solidity.Goals.elabKernelTotal` stays open.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.TryPushReserve
 
@@ -43,6 +52,7 @@ open LoopPayment (hoistWeights)
 open LoopPaymentCharges (OutputsKeep)
 open SlicePayment (paymentAt sliced)
 open OutputCodings (count codings)
+open ElabAgree.StmtArmConditional (StmtSelectedDecreasesAt)
 open StatementCasesV2 (Always)
 open TryPushPaymentCharges (PreparedKeep TryRequest PushAsked)
 open TryPushNested (Transfers)
@@ -177,17 +187,25 @@ theorem copy_value (T : RawTy) (y : String) {e : Option RawExpr}
   rcases h with rfl | ⟨x, rfl⟩ <;>
     (rw [value, Scheme.weight, RawStmt.flatMapDeep_eq]; cases p <;> rfl)
 
+/-- The attempt of `g` is not one of a declared `#callValue`: all that the `try` comparisons exclude. -/
+def Outside (C : Contract) (sc : ElabScope) (g : String) : Prop :=
+  sc.funs.any (·.1 == g) = true → fnExternalEntry C g = true → g ≠ callValueName
+
+/-- A scope that does not declare `#callValue` is outside the residual, at every `g`. -/
+theorem outside_undeclared (free : sc.funs.any (·.1 == callValueName) = false) (g : String) :
+    Outside C sc g := fun declared _ eq => by rw [eq, free] at declared; cases declared
+
 /-- **No request of a `try` costs more than the statement**, at a reserved scheme that keeps the
 passes, requests and outputs. The premise `name` excludes the residual attempt. -/
 theorem try_le [FreshNames] (keep : Keeps C R (held r u p) sc) {e g args rets ok err code pnc other}
-    (name : fnExternalEntry C g = true → g ≠ callValueName) {i sc'}
+    (name : Outside C sc g) {i sc'}
     (h : TryRequest C R e g args rets ok err code pnc other sc i sc') :
     value (held r u p) i sc' ≤
       value (held r u p) (.stmt (.tryCall e g args rets ok err code pnc other)) sc := by
   cases h with
   | operand prep ha hi => exact Nat.le_trans (keep.request hi) (prepared_le keep prep ha)
-  | attempt targets _ entry _ simple =>
-    rw [attempt_value simple, if_neg (name entry)]; exact Nat.zero_le _
+  | attempt targets declared entry _ simple =>
+    rw [attempt_value simple, if_neg (name declared entry)]; exact Nat.zero_le _
   | check ht => rw [check_value ht]; exact Nat.zero_le _
   | own ht =>
     rcases ht with ht | ⟨_, ht⟩ <;>
@@ -257,10 +275,11 @@ abbrev LastDrops (q : Call → ElabScope → Nat) (s : RawStmt) (sc : ElabScope)
 
 variable [FreshNames] {q : Call → ElabScope → Nat}
 
-/-- **Every field of `Transfers` at a `try`** but `last_lt`, at any charge `v` of the premise. -/
+/-- **Every field of `Transfers` at a `try`** outside the residual but `last_lt`, at any charge `v` of
+the premise. -/
 theorem tryTransfers {v : String → Nat} (countOut : CountKeep R) (chargeOut : OutputsKeep payCharge R)
     {e g args rets ok err code pnc other}
-    (name : fnExternalEntry C g = true → g ≠ callValueName) :
+    (name : Outside C sc g) :
     let s := RawStmt.tryCall e g args rets ok err code pnc other
     let Asked := TryRequest C R e g args rets ok err code pnc other sc
     LastDrops q s sc Asked → Transfers v (value leading) (value payment) q s sc Asked :=
@@ -285,22 +304,42 @@ theorem pushTransfers {v : String → Nat} (countOut : CountKeep R)
 
 variable [DecidableRel (WellFoundedRelation.rel (α := (Nat × Nat) × Nat))]
 
-/-- **The `tryCall` family at the reserved rank**: its only comparison of ranks left is `last_lt`.
-The premise `name` excludes the residual attempt. -/
+/-- **The decrease at a `try` outside the residual, at the reserved rank**: its only comparison of
+ranks left is `last_lt`. -/
+theorem tryCallAt (codingOut : ∀ a b, R a b → OutputCodings.CodingsWithin a b)
+    (countOut : CountKeep R) (chargeOut : OutputsKeep payCharge R)
+    (outputs : OutputsWithin R
+      (knotWith (ElabV3.weightedRank C (pair (pair (value leading) (value payment)) q)) C))
+    {e g args rets ok err code pnc other} (name : Outside C sc g)
+    (last_lt : LastDrops q (.tryCall e g args rets ok err code pnc other) sc
+      (TryRequest C R e g args rets ok err code pnc other sc)) (st memo) :
+    StmtSelectedDecreasesAt C (pair (pair (value leading) (value payment)) q)
+      (.tryCall e g args rets ok err code pnc other) sc st memo :=
+  TryDecreases.tryCallV2 (TryPushNested.tryBounds (fun a b h => codingOut a b h sc) literal chargeOut
+    (preparedKeep C _ _) (tryTransfers countOut chargeOut name last_lt)) outputs st memo
+
+/-- **The `tryCall` family at the reserved rank**, given the decrease at the residual entries: outside
+them its only comparison of ranks left is `last_lt`. -/
 theorem tryCall (codingOut : ∀ a b, R a b → OutputCodings.CodingsWithin a b)
     (countOut : CountKeep R) (chargeOut : OutputsKeep payCharge R)
-    (name : fnExternalEntry C callValueName = false)
-    (last_lt : ∀ e g args rets ok err code pnc other sc,
+    (last_lt : ∀ e g args rets ok err code pnc other sc, Outside C sc g →
       LastDrops q (.tryCall e g args rets ok err code pnc other) sc
         (TryRequest C R e g args rets ok err code pnc other sc))
     (outputs : OutputsWithin R
-      (knotWith (ElabV3.weightedRank C (pair (pair (value leading) (value payment)) q)) C)) :
+      (knotWith (ElabV3.weightedRank C (pair (pair (value leading) (value payment)) q)) C))
+    (residual : ∀ e args rets ok err code pnc other, ∀ sc : ElabScope,
+      sc.funs.any (·.1 == callValueName) = true → fnExternalEntry C callValueName = true →
+      ∀ st memo, StmtSelectedDecreasesAt C (pair (pair (value leading) (value payment)) q)
+        (.tryCall e callValueName args rets ok err code pnc other) sc st memo) :
     ∀ e g args rets ok err code pnc other, Always C (pair (pair (value leading) (value payment)) q)
-      (.tryCall e g args rets ok err code pnc other) :=
-  TryPushNested.tryCall codingOut literal chargeOut (fun _ _ _ _ _ _ _ _ _ _ => preparedKeep C _ _)
-    (fun e g args rets ok err code pnc other sc => tryTransfers countOut chargeOut
-      (fun entry eq => by rw [eq, name] at entry; cases entry)
-      (last_lt e g args rets ok err code pnc other sc)) outputs
+      (.tryCall e g args rets ok err code pnc other) := by
+  intro e g args rets ok err code pnc other sc st memo
+  by_cases name : Outside C sc g
+  · exact tryCallAt codingOut countOut chargeOut outputs name
+      (last_lt e g args rets ok err code pnc other sc name) st memo
+  · simp only [Outside, Classical.not_imp, Decidable.not_not] at name
+    obtain ⟨declared, entry, rfl⟩ := name
+    exact residual e args rets ok err code pnc other sc declared entry st memo
 
 /-- **The `receiverPush` family at the reserved rank**: its only comparison of ranks left is
 `last_lt`. -/
@@ -383,27 +422,31 @@ theorem tryBounds_fails (declared : sc.funs.any (·.1 == callValueName) = true)
       congrArg Prod.fst h
     omega
 
-/-- **The premise `name` of `tryCall` is needed** for the leading comparison at every `try` and
-scope. -/
-theorem attempt_name_needed
-    (all : ∀ e g args rets ok err code pnc other sc i sc',
+/-- **The leading comparison at every `try` and every scope fails** wherever `fnExternalEntry C` admits
+`#callValue`. -/
+theorem attempt_scope_fails (entry : fnExternalEntry C callValueName = true) : ¬
+    (∀ e g args rets ok err code pnc other sc i sc',
       TryRequest C R e g args rets ok err code pnc other sc i sc' →
-        value leading i sc' ≤ value leading (.stmt (.tryCall e g args rets ok err code pnc other)) sc) :
-    fnExternalEntry C callValueName = false := by
-  rw [Bool.eq_false_iff]
-  intro entry
+        value leading i sc' ≤ value leading (.stmt (.tryCall e g args rets ok err code pnc other)) sc) := by
+  intro all
   obtain ⟨asked, _, _, one, zero⟩ := attempt_rises (R := R)
     (sc := LeadingCount.declares callValueName) (by decide) entry payCharge
   have := all _ _ _ _ _ _ _ _ _ _ _ _ asked
   rw [one, zero] at this
   exact absurd this (by decide)
 
-/-- Some contract has such an entry. -/
-example : ∃ C : Contract, fnExternalEntry C callValueName = true :=
-  ⟨{ vars := [], funs := [(callValueName, { params := [], body := [] })] }, by decide⟩
+/-- A contract without any function admits `#callValue` as an external entry. -/
+example : fnExternalEntry { vars := [], funs := [] } callValueName = true := by decide
+
+/-- So does one that has a function of that name. -/
+example : fnExternalEntry { vars := [], funs := [(callValueName, { params := [], body := [] })] }
+    callValueName = true := by decide
 
 end Residual
 
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.TryPushReserve.tryCallAt' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms tryCallAt
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.TryPushReserve.tryCall' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms tryCall
@@ -425,8 +468,8 @@ end Residual
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.TryPushReserve.tryBounds_fails' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms tryBounds_fails
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.TryPushReserve.attempt_name_needed' depends on
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.TryPushReserve.attempt_scope_fails' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms attempt_name_needed
+#guard_msgs (whitespace := lax) in #print axioms attempt_scope_fails
 
 end Solidity.ElabKnotLaws.RankClosed.TryPushReserve
