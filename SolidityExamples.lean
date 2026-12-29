@@ -207,7 +207,10 @@ import Solidity.Examples.CallFrames.SameRuns
 import Solidity.Examples.CallFrames.Steps
 import Solidity.Examples.CallFrames.Views
 import Solidity.Examples.CallPatternClients.Approve
+import Solidity.Examples.CallPatternClients.Exchange
+import Solidity.Examples.CallPatternClients.Sweep
 import Solidity.Examples.CallPatternClients.TokenDeposit
+import Solidity.Examples.CallPatternClients.TokenWithdraw
 import Solidity.Examples.CallPatternClients.ValuePayout
 import Solidity.Examples.CallPatterns.ERC20
 import Solidity.Examples.CallPatterns.ProtocolPolicy
@@ -481,6 +484,7 @@ import Solidity.Examples.GhostState.Rules
 import Solidity.Examples.GhostState.Run
 import Solidity.Examples.GhostState.Source
 import Solidity.Examples.GhostState.Syntax
+import Solidity.Examples.GhostState.Wrapping
 import Solidity.Examples.GoalPins.Check
 import Solidity.Examples.GoalPins.Decode
 import Solidity.Examples.GoalPins.EncodeDerive
@@ -586,6 +590,7 @@ import Solidity.Examples.IntrinsicStorage.Preimages.Frames
 import Solidity.Examples.IntrinsicStorage.Preimages.Ops
 import Solidity.Examples.InvariantCandidates.Collapse
 import Solidity.Examples.InvariantCandidates.InitFlag
+import Solidity.Examples.LabelledOld.Entries
 import Solidity.Examples.LabelledOld.Entry
 import Solidity.Examples.LabelledOld.Ledger
 import Solidity.Examples.LabelledOld.Lookup
@@ -1254,6 +1259,7 @@ import Solidity.Examples.SpecCollections.Values
 import Solidity.Examples.SpecPredicates.Calls
 import Solidity.Examples.SpecPredicates.Closed
 import Solidity.Examples.SpecPredicates.GlobalUpdates
+import Solidity.Examples.SpecPredicates.Layered
 import Solidity.Examples.SpecPredicates.Limited
 import Solidity.Examples.SpecPredicates.Meaning
 import Solidity.Examples.SpecPredicates.Permits
@@ -1280,12 +1286,14 @@ import Solidity.Examples.SumInvariants.Burnable
 import Solidity.Examples.SumInvariants.Capped
 import Solidity.Examples.SumInvariants.CappedSupply
 import Solidity.Examples.SumInvariants.Coin
+import Solidity.Examples.SumInvariants.ERC1155Supply
 import Solidity.Examples.SumInvariants.ERC721Ownership
 import Solidity.Examples.SumInvariants.EnglishAuction
 import Solidity.Examples.SumInvariants.Escrow
 import Solidity.Examples.SumInvariants.EtherStore
 import Solidity.Examples.SumInvariants.FeeOnTransfer
 import Solidity.Examples.SumInvariants.FixedRateVault
+import Solidity.Examples.SumInvariants.Fund
 import Solidity.Examples.SumInvariants.GovernorCounting
 import Solidity.Examples.SumInvariants.HardhatToken
 import Solidity.Examples.SumInvariants.KingOfEther
@@ -1298,6 +1306,7 @@ import Solidity.Examples.SumInvariants.SimpleAuction
 import Solidity.Examples.SumInvariants.StakingPool
 import Solidity.Examples.SumInvariants.SwcWallet
 import Solidity.Examples.SumInvariants.Tokens
+import Solidity.Examples.SumInvariants.TwoPools
 import Solidity.Examples.SumInvariants.Vault
 import Solidity.Examples.SumInvariants.Voting
 import Solidity.Examples.SumInvariants.Withdrawal
@@ -1545,6 +1554,7 @@ import Solidity.Examples.TotalSpecs.ConstantProduct
 import Solidity.Examples.TotalSpecs.ConstructorOrder
 import Solidity.Examples.TotalSpecs.Division
 import Solidity.Examples.TotalSpecs.DocsBallot
+import Solidity.Examples.TotalSpecs.DutchAuction
 import Solidity.Examples.TotalSpecs.ERC1155Approvals
 import Solidity.Examples.TotalSpecs.ERC20
 import Solidity.Examples.TotalSpecs.ERC20Burnable
@@ -1553,6 +1563,7 @@ import Solidity.Examples.TotalSpecs.ERC20Pausable
 import Solidity.Examples.TotalSpecs.ERC4626
 import Solidity.Examples.TotalSpecs.ERC721
 import Solidity.Examples.TotalSpecs.ERC721Burnable
+import Solidity.Examples.TotalSpecs.EnglishAuction
 import Solidity.Examples.TotalSpecs.EnumStatus
 import Solidity.Examples.TotalSpecs.EnumerableSet
 import Solidity.Examples.TotalSpecs.Escrow
@@ -1582,6 +1593,7 @@ import Solidity.Examples.TotalSpecs.ModifierOverride
 import Solidity.Examples.TotalSpecs.ModifierStacking
 import Solidity.Examples.TotalSpecs.MultiOwned
 import Solidity.Examples.TotalSpecs.Mutex
+import Solidity.Examples.TotalSpecs.NarrowCounters
 import Solidity.Examples.TotalSpecs.NestedMapping
 import Solidity.Examples.TotalSpecs.OZMath
 import Solidity.Examples.TotalSpecs.OZNonces
@@ -1593,9 +1605,11 @@ import Solidity.Examples.TotalSpecs.OpenTryResults
 import Solidity.Examples.TotalSpecs.OpenTryStorage
 import Solidity.Examples.TotalSpecs.OpenWordOperations
 import Solidity.Examples.TotalSpecs.Ownable2Step
+import Solidity.Examples.TotalSpecs.PairedCounters
 import Solidity.Examples.TotalSpecs.PaymentSplitter
 import Solidity.Examples.TotalSpecs.PrefixSums
 import Solidity.Examples.TotalSpecs.Queue
+import Solidity.Examples.TotalSpecs.RateLimiter
 import Solidity.Examples.TotalSpecs.RefundEscrow
 import Solidity.Examples.TotalSpecs.Reverse
 import Solidity.Examples.TotalSpecs.RingBuffer
@@ -1610,6 +1624,7 @@ import Solidity.Examples.TotalSpecs.StakingPool
 import Solidity.Examples.TotalSpecs.StateMachine
 import Solidity.Examples.TotalSpecs.StaticDispatch
 import Solidity.Examples.TotalSpecs.StorageMapping
+import Solidity.Examples.TotalSpecs.StructAssertCases
 import Solidity.Examples.TotalSpecs.Support
 import Solidity.Examples.TotalSpecs.SwcWallet
 import Solidity.Examples.TotalSpecs.Timelock
@@ -1626,6 +1641,7 @@ import Solidity.Examples.TotalSpecs.WrappedEther
 import Solidity.Examples.TypedLinear
 import Solidity.Examples.ValidatorsExercised.RationalArith
 import Solidity.Examples.Verify
+import Solidity.Examples.WordLevel.Extension.FixedArrayEvm
 import Solidity.Examples.WordLevel.Extension.IntrinsicRun
 import Solidity.Examples.WordLevel.Extension.LocalArithmetic
 import Solidity.Examples.WordLevel.Extension.LocalNot
