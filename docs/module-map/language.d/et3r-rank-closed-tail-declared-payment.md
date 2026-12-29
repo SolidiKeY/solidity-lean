@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/TailDeclaredReachedPayment.lean` | `declaredResult` bounds loop payment at both guarded declared result shapes from aligned prepared arguments and `OutputsKeep`. `chargeBounds` supplies the payment fields for `TailDeclaredReached.lexBelow`. |

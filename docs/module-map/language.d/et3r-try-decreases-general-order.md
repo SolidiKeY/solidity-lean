@@ -1,0 +1,2 @@
+| `Correctness/Elab/KnotStable/TryDecreasesV2.lean` | The Stmt arm's decreases at `try`/`catch` for a potential in any type with a `WellFoundedRelation`: `TryBoundsV2`, its equivalence with `TryBounds` on `Nat` (`tryBoundsV2_iff`), and `tryCallV2`. The bounds and `OutputsWithin` stay hypotheses. |
+| `Examples/ElabTotal/TryDecreasesV2.lean` | `tryCallV2` at `Nat × Nat` with the lexicographic order, one such potential within the bounds (`pair_bounds`, `pair_try`), and the statement of `tryCall` derived from `tryCallV2` (`tryCall_of_V2`). |

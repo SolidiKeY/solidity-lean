@@ -1,0 +1,1 @@
+| `Examples/RedTeam/Hunt/CalculusArithmetic.lean` | Red team: a narrow width lost under an assignment, a function value, `abi.decode`, an inline array, `% 256` or a literal power runs to another value than the bytecode; `c ? -100 : 1` and an implicit `uint8` to `int16` (rejected by solc) are accepted. |
