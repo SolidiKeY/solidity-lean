@@ -1726,6 +1726,7 @@ import Solidity.Calculus.Blocks
 import Solidity.Calculus.Budget
 import Solidity.Calculus.CallFrames.Agree
 import Solidity.Calculus.CallFrames.Check
+import Solidity.Calculus.CallFrames.Contract
 import Solidity.Calculus.CallFrames.Frame
 import Solidity.Calculus.CallFrames.LocSet
 import Solidity.Calculus.CallFrames.Locals
@@ -2297,12 +2298,14 @@ import Solidity.Correctness.Elab.KnotStable.HoistSliceLengthRefusal
 import Solidity.Correctness.Elab.KnotStable.HoistStructConditional
 import Solidity.Correctness.Elab.KnotStable.HoistStructRefusal
 import Solidity.Correctness.Elab.KnotStable.HoistStructuralDecreases
+import Solidity.Correctness.Elab.KnotStable.RankClosed.AnyHoistV2
 import Solidity.Correctness.Elab.KnotStable.RankClosed.BuiltinCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.BuiltinLoopPayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.BuiltinLoopPaymentCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.CallCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.CallLexLift
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValue
+import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValueAssembly
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValueCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValuePayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValuePaymentCharges
@@ -2310,6 +2313,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValueRemainin
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DecodeCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DecodeLexLift
 import Solidity.Correctness.Elab.KnotStable.RankClosed.Dispatch
+import Solidity.Correctness.Elab.KnotStable.RankClosed.DispatchReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.Early
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EncoderCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EncoderCosts
@@ -2330,6 +2334,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.NestedCallLift
 import Solidity.Correctness.Elab.KnotStable.RankClosed.NestedCallValueOutside
 import Solidity.Correctness.Elab.KnotStable.RankClosed.NestedOrdinaryOutside
 import Solidity.Correctness.Elab.KnotStable.RankClosed.OutputCodings
+import Solidity.Correctness.Elab.KnotStable.RankClosed.OutputRelation
 import Solidity.Correctness.Elab.KnotStable.RankClosed.OutputsPayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.OutputsPaymentCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.OutsideOrdinary
@@ -2353,6 +2358,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementOwnCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStructural
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStructuralCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.Tail
+import Solidity.Correctness.Elab.KnotStable.RankClosed.TailAlignedRoute
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailClauses
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDeclaredReached
@@ -2366,6 +2372,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.TailPreparationPaymentCha
 import Solidity.Correctness.Elab.KnotStable.RankClosed.Try
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TryPushCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TryPushFamilies
+import Solidity.Correctness.Elab.KnotStable.RankClosed.TryPushNested
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TryPushPayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TryPushPaymentCharges
 import Solidity.Correctness.Elab.KnotStable.RankCompose
