@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/SliceRawOpenTransfer.lean` | `settled_rawOpens` and `leading_rawOpens` transfer coding bounds under `RawOpenAgrees`. `statement_payment` bounds the sliced charges with `Formed` at the raw prelude site. `not_sliced_rawOpens_of_malformed` gives the obstruction when the malformed success is preserved. |
