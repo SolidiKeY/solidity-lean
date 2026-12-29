@@ -1,0 +1,1 @@
+| `Syntax/Elab/Surface/PlainRun.lean` | On a block without a loop or a jump, `elabLowered` gives production's program under an unused `return` flag, or its error (`elabLowered_plain`), and the two have equal runs (`elabLowered_run`; `elabLowered_run_raw` for the test on the block as written, given the equation of the partial `RawStmt.anyDeep`). |

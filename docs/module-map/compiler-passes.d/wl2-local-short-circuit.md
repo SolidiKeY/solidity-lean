@@ -1,1 +1,1 @@
-| `WordLevel/Extension/LocalBoolean.lean` | Short-circuit `&&`/`\|\|` on typed Boolean locals with a right operand that may fail, the right operand `x op y cmp z`, and Boolean negation: word-level and EVM assignments. |
+| `WordLevel/Extension/LocalBoolean.lean` | Short-circuit `&&`/`\|\|` on typed Boolean locals with a right operand that may fail and with the right operand `x op y cmp z`: word-level and EVM assignments. |

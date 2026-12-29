@@ -107,23 +107,12 @@ theorem or_local :
   obtain rfl : true = v := Option.some.inj hv
   exact ⟨ws', m', hw, he, hl .bool ib⟩
 
-/-- `a = !a`. -/
-theorem not_local :
-    ∃ ws' m', runLocalNot 8 8 (state true false u1) = some ws' ∧
-      Evm.run (localNotCode 8 8) (machine true false u1) = .ok m' 0 ∧ ws'.locals 8 = 0 := by
-  obtain ⟨v, ws', m', hv, hw, he, hl, _⟩ := local_not_assign
-    (rel true false u1) (sim true false u1) ia ia
-  obtain rfl : false = v := Option.some.inj hv
-  exact ⟨ws', m', hw, he, hl .bool ia⟩
-
 /-- info: 'Solidity.WordLevel.local_short_assign' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms local_short_assign
 /-- info: 'Solidity.WordLevel.local_short_local_assign' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms local_short_local_assign
 /-- info: 'Solidity.WordLevel.local_short_bin_cmp_assign' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms local_short_bin_cmp_assign
-/-- info: 'Solidity.WordLevel.local_not_assign' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms local_not_assign
 /-- info: 'Solidity.Examples.WordLevel.LocalBoolean.and_skips' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms and_skips
 /-- info: 'Solidity.Examples.WordLevel.LocalBoolean.and_reverts' depends on axioms: [propext, Classical.choice, Quot.sound] -/

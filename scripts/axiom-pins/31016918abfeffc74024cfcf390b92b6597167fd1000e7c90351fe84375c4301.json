@@ -9,11 +9,6 @@
   "Quot.sound",
   "propext"
  ],
- "Solidity/Examples/WordLevel/Extension/LocalBoolean.lean:Solidity.WordLevel.local_not_assign": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
  "Solidity/Examples/WordLevel/Extension/LocalBoolean.lean:Solidity.WordLevel.local_short_assign": [
   "Classical.choice",
   "Quot.sound",

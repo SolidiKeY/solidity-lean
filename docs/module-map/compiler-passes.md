@@ -9,3 +9,5 @@ Canonical descriptions and source links are in the linked fragments.
 | Other `Backend/Passes/*Controls.lean` and `*Pins.lean` | [00-base.md](compiler-passes.d/00-base.md) |  |
 | `WordLevel/Extension/LocalArithmetic.lean` | [ab11-word-local-arithmetic.md](compiler-passes.d/ab11-word-local-arithmetic.md) |  |
 | `WordLevel/Extension/LocalBoolean.lean` | [wl2-local-short-circuit.md](compiler-passes.d/wl2-local-short-circuit.md) |  |
+| `WordLevel/Extension/LocalSequence.lean` | [wl5-local-sequences.md](compiler-passes.d/wl5-local-sequences.md) |  |
+| `WordLevel/Extension/LocalNot.lean` | [wl6-local-not.md](compiler-passes.d/wl6-local-not.md) |  |

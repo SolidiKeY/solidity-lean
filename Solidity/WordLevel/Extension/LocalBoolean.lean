@@ -2,11 +2,11 @@ import Solidity.WordLevel.Extension.LocalArithmetic
 import Solidity.Evm.MemoryExpr
 
 /-!
-Short-circuit `&&`/`||` and `!` on typed Boolean locals, word level and EVM code. The code
-shapes are the existing `Evm.Memory.binaryCode` and `Evm.Memory.unaryCode`; `BinOp.shortT`
-says when the left operand decides, and `binopT` is the typed result. The right operand is a
-parameter: word code and EVM code with an explicit agreement hypothesis (`RightAgrees`),
-needed only when the left operand does not decide.
+Short-circuit `&&`/`||` on typed Boolean locals, word level and EVM code. The code shape is
+the existing `Evm.Memory.binaryCode`; `BinOp.shortT` says when the left operand decides, and
+`binopT` is the typed result. The right operand is a parameter: word code and EVM code with
+an explicit agreement hypothesis (`RightAgrees`), needed only when the left operand does not
+decide. Boolean negation is `local_un_assign` at `.not`, in `LocalNot.lean`.
 -/
 
 namespace Solidity.WordLevel
@@ -227,36 +227,5 @@ theorem local_short_bin_cmp_assign (hl : LocalRel base env ws) (hm : SimB ws m) 
         Assigned base (TEnv.set dst v env) (Evm.lvl base dst) ws ws' m m' :=
   local_short_assign hl hm hsc hscc dst lhs fun _ =>
     (local_bin_cmp_agrees hl hm hop hand hor hacc hcop hcand hcor hcmp x y z).cast hb
-
-/-! ### Negation -/
-
-def evalLocalNot (a : Nat) : Option Nat := do
-  let x ← decodeLocal .bool a
-  (UnOp.not.evalT rfl x).map (PrimTy.word .bool)
-
-def runLocalNot (dst src : Nat) (ws : WState) : Option WState :=
-  (evalLocalNot (ws.locals src)).map fun r =>
-    { ws with locals := fun x => if x = dst then r else ws.locals x }
-
-def localNotCode (dst src : Nat) : List Evm.Instr :=
-  Evm.Memory.unaryCode .not [.mload src] ++ [.mstore dst]
-
-/-- `dst = !src`, which never fails. `src` may alias `dst`. -/
-theorem local_not_assign (hl : LocalRel base env ws) (hm : SimB ws m)
-    (dst src : Idx Γ (.val .bool)) :
-    ∃ v ws' m', UnOp.not.evalT rfl (TEnv.get src env) = some v ∧
-      runLocalNot (Evm.lvl base dst) (Evm.lvl base src) ws = some ws' ∧
-      Evm.run (localNotCode (Evm.lvl base dst) (Evm.lvl base src)) m = .ok m' 0 ∧
-      Assigned base (TEnv.set dst v env) (Evm.lvl base dst) ws ws' m m' := by
-  have hload := local_read_evm hl hm src
-  have hc : Evm.run (Evm.Memory.unaryCode .not [.mload (Evm.lvl base src)]) m =
-      .ok (m.push (ew (PrimTy.word .bool (!TEnv.get src env : Bool)))) 0 := by
-    rw [Evm.Memory.unaryCode]
-    refine (Evm.run_append_ok hload).trans ?_
-    generalize TEnv.get src env = x
-    cases x <;> rfl
-  refine ⟨(!TEnv.get src env : Bool), _, _, rfl, ?_, ?_, store_sim hl hm dst _⟩
-  · simp only [runLocalNot, evalLocalNot, hl .bool src, decodeLocal_word]; rfl
-  · rw [localNotCode]; exact (Evm.run_append_ok hc).trans rfl
 
 end Solidity.WordLevel
