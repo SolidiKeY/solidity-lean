@@ -1,0 +1,1 @@
+| `Examples/MutationKills/ElabNumericTyping.lean` | How the elaborator types literals, joins operand types and converts at narrow widths (`constRat?`, `litAt`, `mobileTy`, `intTyOf`, `encodeCallArg`, `narrowPost` and others): theorems, `#guard`s and refused programs that, apart from three controls, fail under the mutants the modules checked in the run accepted. |

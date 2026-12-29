@@ -1,0 +1,12 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/OutsideOrdinary.lean:Solidity.ElabKnotLaws.RankClosed.OutsideOrdinary.call_cut_agree": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/OutsideOrdinary.lean:Solidity.ElabKnotLaws.RankClosed.OutsideOrdinary.LeadingBounds.ofUncounted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
