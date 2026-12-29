@@ -20,7 +20,7 @@ private theorem context : RetainedContext ec sl :=
 theorem noncanonical_kept : captureExpr C (.name "se01") { funs := [] } (ec, 9) {} =
     .ok ((([], .name "se01"), (ec, 9)), {}) :=
   capture_fresh_name_kept C "se01" "se" 1 _ _ _ _ rfl rfl
-/-- The kept `se01` actually infers uint8 in the corresponding Source locals. -/
+/-- Source infers `uint8` for `se01` in the corresponding locals. -/
 theorem deep_source : ∃ d, Typed.infer (S.at sl) (.ident "se01") = some ⟨u8, d⟩ := by
   obtain ⟨τ, _, found, d, inferred⟩ :=
     context.infer_lookup S "se01" (binding := .val .uint 8 []) rfl
@@ -89,7 +89,7 @@ theorem missing_kept : captureExpr C (.name "se01") { funs := [] } ([], 9) {} =
   (capture_fresh_name_missing C [] [] .nil "se01" "se" 1 _ _ _ rfl rfl rfl).1
 /-- Source refuses missing `se01` in this concrete empty environment. -/
 theorem missing_source_refused : Typed.infer S (.ident "se01") = none := by rfl
-/-- Marking missing `se01` mutable forces actual synthesis and its unknown-name refusal. -/
+/-- Capture refuses the missing `se01` in this scope with `se01` marked mutable. -/
 theorem missing_guarded_refused : captureExpr C (.name "se01")
     { funs := [], mutableFreshNames := ["se01"] } ([], 9) {} =
       .error "unknown name se01" := by
