@@ -1,5 +1,4 @@
 import Solidity.Yul.Compilation.CaseCompilation
-import Solidity.Yul.Compilation.ScopedControlCompilation
 /-! The `switch` constructor of the generic artifact over a finite case
 dispatch. The selector is computed once; case fuel and default runtime horizon
 remain distinct. This supplies no new source/checker admission or G24 closure. -/
@@ -60,25 +59,19 @@ def artifact (condition : ProducerExpressions.Compiled fc test) (selector : Arti
 
 /-- Compile the selector and take the lowered default and its dispatch. -/
 def dispatch (fuel : Nat) (test : Expr [] [] n 1) (default : Option (Artifact 0 fallback))
- (cases : ∀ default : Artifact 0 fallback, Option (Dispatch arms fallback default.profile)) :
+ (cases : Option (CaseCompilation.Compiled arms)) :
  Option (Artifact 0 (.switch test arms fallback)) := do
  let condition ← PureExpressions.compile fuel test
  let selector ← Artifact.Operand.select condition.lowered 0
- return artifact condition selector (← cases (← default))
-
-/-- Every case arm costs one unit of compiler fuel. -/
-def cases (fuel : Nat) (arms : Cases [] [] c n) (default : Artifact 0 fallback) : Option (Dispatch arms fallback default.profile) :=
- match fuel with
- | 0 => Dispatch.visit arms (some (.nil default)) (fun _ _ _ => none)
- | fuel+1 => Dispatch.visit arms (some (.nil default)) fun label body rest =>
-   Dispatch.push label (ScopedControlCompilation.lower fuel body) (cases fuel rest default)
-termination_by structural fuel
+ let default ← default
+ let cases ← cases
+ return artifact condition selector (cases fallback default)
 
 /-- Only an original `switch` with scoped-control arms and default is accepted. -/
 def lower {c : Control} {n : Nat} (fuel : Nat) (stmt : Stmt [] [] c n) : Option (Artifact 0 stmt) :=
  Artifact.Forms.visit {
   switch := fun test arms fallback =>
-   dispatch fuel test (ScopedControlCompilation.lower fuel fallback) (cases fuel arms) } stmt
+   dispatch fuel test (ScopedControlCompilation.lower fuel fallback) (CaseCompilation.compile fuel arms) } stmt
 
 end Solidity.Yul.Compilation.MultiSwitchCompilation
 

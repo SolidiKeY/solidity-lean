@@ -1,5 +1,6 @@
 import Solidity.Yul.Compilation.Artifact
 import Solidity.Yul.Compilation.FramedBranch
+import Solidity.Yul.Compilation.ScopedControlCompilation
 /-! Finite original Cases dispatch from generic arm artifacts. One full-word
 selector is retained between misses and retired exactly once before the
 selected arm or default. Static label admission remains the existing checker
@@ -157,24 +158,41 @@ def Dispatch.cons {body fallback : Stmt [] [] c n} {rest : Cases [] [] c n} {hf 
         exact ⟨hc+1,hd,out,⟨chosen,source_miss label _ arm.profile tail.profile hc locals chosen equal searched,continued⟩,
           parts.2.symm,parts.1.symm.trans frame⟩ }
 
-/-- `cons` with the comparison selected and the arm lowered. -/
-def Dispatch.push {body fallback : Stmt [] [] c n} {rest : Cases [] [] c n} {hf : StmtWordP fallback}
- (label : Solidity.Yul.Word) (arm : Option (Artifact 0 body)) (tail : Option (Dispatch rest fallback hf)) :
- Option (Dispatch (.cons label body rest) fallback hf) :=
- return .cons label (← Artifact.Operand.select (comparison label) 0) (← arm) (← tail)
+/-- Compiled cases: the dispatch they give in front of any lowered default. -/
+def Compiled (arms : Cases [] [] c n) :=
+ ∀ (fallback : Stmt [] [] c n) (default : Artifact 0 fallback), Dispatch arms fallback default.profile
+
+/-- No case left, whatever fuel remains: the default runs. -/
+def Compiled.nil (_fuel : Nat) : Compiled (.nil : Cases [] [] c n) := fun _ default => .nil default
+
+/-- One more case in front, with its comparison selected and its arm lowered. -/
+def Compiled.push {body : Stmt [] [] c n} {rest : Cases [] [] c n} (label : Solidity.Yul.Word)
+ (arm : Option (Artifact 0 body)) (tail : Option (Compiled rest)) : Option (Compiled (.cons label body rest)) := do
+ let compare ← Artifact.Operand.select (comparison label) 0
+ let arm ← arm
+ let tail ← tail
+ return fun fallback default => .cons label compare arm (tail fallback default)
 
 /-- The one inspection of the original case list. -/
-def Dispatch.visit {fallback : Stmt [] [] c n} {hf : StmtWordP fallback} (arms : Cases [] [] c n)
- (nil : Option (Dispatch .nil fallback hf))
- (cons : ∀ label body rest, Option (Dispatch (.cons label body rest) fallback hf)) : Option (Dispatch arms fallback hf) := by
- revert fallback
+def Compiled.visit (arms : Cases [] [] c n) (nil : Option (Compiled (.nil : Cases [] [] c n)))
+ (cons : ∀ label body rest, Option (Compiled (.cons label body rest : Cases [] [] c n))) : Option (Compiled arms) := by
  apply Cases.casesOn (motive_2 := fun F X c n arms =>
    match F,X with
-   | [],[] => ∀ {fallback : Stmt [] [] c n} {hf : StmtWordP fallback}, Option (Dispatch .nil fallback hf) →
-     (∀ label body rest, Option (Dispatch (.cons label body rest) fallback hf)) → Option (Dispatch arms fallback hf)
+   | [],[] => Option (Compiled (.nil : Cases [] [] c n)) →
+     (∀ label body rest, Option (Compiled (.cons label body rest : Cases [] [] c n))) → Option (Compiled arms)
    | _,_ => Unit) arms
  case nil => intro F X c n; cases F <;> cases X; exact fun nil _ => nil; all_goals exact ()
  case cons => intro F X c n label body rest; cases F <;> cases X; exact fun _ cons => cons label body rest; all_goals exact ()
+ exact nil
+ exact cons
+
+/-- Every case arm costs one unit of compiler fuel. -/
+def compile (fuel : Nat) (arms : Cases [] [] c n) : Option (Compiled arms) :=
+ match fuel with
+ | 0 => Compiled.visit arms (some (.nil 0)) (fun _ _ _ => none)
+ | fuel+1 => Compiled.visit arms (some (.nil (fuel+1))) fun label body rest =>
+   Compiled.push label (ScopedControlCompilation.lower fuel body) (compile fuel rest)
+termination_by structural fuel
 
 end Solidity.Yul.Compilation.CaseCompilation
 

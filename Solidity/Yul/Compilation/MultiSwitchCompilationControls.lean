@@ -98,7 +98,7 @@ theorem empty_target (b c : Scalar.Word) (m : Evm.Machine) (caller : List Evm.Wo
 #guard ([0,dirty.toFin] : List Solidity.Yul.Word).Nodup
 #guard (SwitchCompilation.lower 12 source).isNone
 #guard (lower 0 source).isNone
-#guard (cases 1 arms ((ScopedControlCompilation.lower 1 .skip).get (by rfl))).isNone
+#guard (CaseCompilation.compile 1 arms).isNone
 #guard (evalStmt 0 .nil True.intro source artifact.profile (sourceLocals #v[dirty,dirty])).isNone
 #guard (evalStmt 1 .nil True.intro nested nestedArtifact.profile (sourceLocals #v[SwitchCompilation.Controls.lowOnly,dirty])).isNone
 #guard (dirty &&& 255) = (SwitchCompilation.Controls.lowOnly &&& 255)

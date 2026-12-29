@@ -4,16 +4,16 @@ the visitor's own fuel. This is normal-source/model transport, not
 admission/native/G24 closure. -/
 namespace Solidity.Yul.Compilation.SwitchCompilation
 open Backend Scalar MachineAdapter Solidity.Yul.Closed ProducerExpressions
-open CaseCompilation (Dispatch)
+open CaseCompilation (Compiled)
 
 /-- Exactly one case and a default are accepted; multiple/zero cases refuse
 locally without altering the static checker. -/
 def lower {c : Control} {n : Nat} (fuel : Nat) (stmt : Stmt [] [] c n) : Option (Artifact 0 stmt) :=
  Artifact.Forms.visit {
   switch := fun test arms fallback =>
-   MultiSwitchCompilation.dispatch fuel test (ScopedControlCompilation.lower fuel fallback) fun default =>
-    Dispatch.visit arms none fun label body rest => Dispatch.push label (ScopedControlCompilation.lower fuel body)
-     (Dispatch.visit rest (some (.nil default)) fun _ _ _ => none) } stmt
+   MultiSwitchCompilation.dispatch fuel test (ScopedControlCompilation.lower fuel fallback) <|
+    Compiled.visit arms none fun label body rest => Compiled.push label (ScopedControlCompilation.lower fuel body)
+     (Compiled.visit rest (some (.nil fuel)) fun _ _ _ => none) } stmt
 
 /-- Original case selection transports a genuine matching-arm completion;
 no default-arm run is required. -/
