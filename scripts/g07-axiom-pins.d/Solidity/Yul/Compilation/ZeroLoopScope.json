@@ -16,6 +16,11 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Yul/Compilation/ZeroLoopScope.lean:Solidity.Yul.Compilation.ZeroLoopScope.lower_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Yul/Compilation/ZeroLoopScope.lean:Solidity.Yul.Compilation.ZeroLoopScope.scope": [
   "Classical.choice",
   "Quot.sound",

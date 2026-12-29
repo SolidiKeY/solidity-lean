@@ -39,6 +39,11 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Yul/Compilation/Artifact.lean:Solidity.Yul.Compilation.Artifact.seq_phases": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Yul/Compilation/Artifact.lean:Solidity.Yul.Compilation.Artifact.sequence_source": [
   "Quot.sound",
   "propext"

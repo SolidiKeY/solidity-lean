@@ -818,7 +818,6 @@ import Solidity.Yul.Checks.RawSequenceDoWhileHorizon
 import Solidity.Yul.Checks.RawSourceReturnControl
 import Solidity.Yul.Checks.RawU8For
 import Solidity.Yul.Checks.RawU8Horizon
-import Solidity.Yul.Compilation.ArtifactPreparation
 import Solidity.Yul.Compilation.BitMachineExecution
 import Solidity.Yul.Compilation.ComparisonBranch
 import Solidity.Yul.Compilation.ExponentMachine

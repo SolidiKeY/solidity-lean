@@ -90,29 +90,14 @@ def unsupported : Solidity.Yul.Stmt [] [] root 1 := .seq source .skip
 #guard Scalar.stackBound [Backend.Instr.op (.DUP 0)] (1024 : Int) = false
 #guard Scalar.run (popPrefix 1) [] = none
 
-/-- info: 'Solidity.Yul.Compilation.LetControlCompilation.Controls.body_source' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in
-#print axioms body_source
-/-- info: 'Solidity.Yul.Compilation.LetControlCompilation.Controls.middle_source' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in
-#print axioms middle_source
-/-- info: 'Solidity.Yul.Compilation.LetControlCompilation.Controls.source_done' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in
-#print axioms source_done
-/-- info: 'Solidity.Yul.Compilation.LetControlCompilation.Controls.target_done' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in
-#print axioms target_done
-/-- info: 'Solidity.Yul.Compilation.LetControlCompilation.Controls.middle_zero_early' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in
-#print axioms middle_zero_early
+/-- info: 'Solidity.Yul.Compilation.LetControlCompilation.Controls.body_source' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms body_source
+/-- info: 'Solidity.Yul.Compilation.LetControlCompilation.Controls.middle_source' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms middle_source
+/-- info: 'Solidity.Yul.Compilation.LetControlCompilation.Controls.source_done' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms source_done
+/-- info: 'Solidity.Yul.Compilation.LetControlCompilation.Controls.target_done' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms target_done
+/-- info: 'Solidity.Yul.Compilation.LetControlCompilation.Controls.middle_zero_early' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms middle_zero_early
 end Solidity.Yul.Compilation.LetControlCompilation.Controls

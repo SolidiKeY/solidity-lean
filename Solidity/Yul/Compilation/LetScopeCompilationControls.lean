@@ -77,24 +77,12 @@ example (a b : Scalar.Word) (m : Evm.Machine) (caller : List Evm.Word) :
 #guard Scalar.run (popPrefix 1) [] = none
 #guard Scalar.stackBound [Backend.Instr.op (.DUP 0)] (1024 : Int) = false
 
-/-- info: 'Solidity.Yul.Compilation.LetScopeCompilation.Controls.initial' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in
-#print axioms initial
-/-- info: 'Solidity.Yul.Compilation.LetScopeCompilation.Controls.body_source' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in
-#print axioms body_source
-/-- info: 'Solidity.Yul.Compilation.LetScopeCompilation.Controls.source_done' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in
-#print axioms source_done
-/-- info: 'Solidity.Yul.Compilation.LetScopeCompilation.Controls.target_done' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in
-#print axioms target_done
+/-- info: 'Solidity.Yul.Compilation.LetScopeCompilation.Controls.initial' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms initial
+/-- info: 'Solidity.Yul.Compilation.LetScopeCompilation.Controls.body_source' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms body_source
+/-- info: 'Solidity.Yul.Compilation.LetScopeCompilation.Controls.source_done' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms source_done
+/-- info: 'Solidity.Yul.Compilation.LetScopeCompilation.Controls.target_done' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms target_done
 end Solidity.Yul.Compilation.LetScopeCompilation.Controls
