@@ -254,6 +254,7 @@ import Solidity.Examples.IntrinsicStorage.Preimages.Ops
 import Solidity.Examples.InvariantCandidates.Collapse
 import Solidity.Examples.InvariantCandidates.CountingLoop
 import Solidity.Examples.InvariantCandidates.InitFlag
+import Solidity.Examples.InvariantCandidates.Reserve
 import Solidity.Examples.LabelledOld.Entries
 import Solidity.Examples.LabelledOld.Entry
 import Solidity.Examples.LabelledOld.Exchange
@@ -457,6 +458,7 @@ import Solidity.Examples.RedTeam.Typing.EnumConversions
 import Solidity.Examples.RedTeam.Typing.Mutability
 import Solidity.Examples.RedTeam.Typing.NarrowRootWrite
 import Solidity.Examples.Reentrancy.CrossFunction
+import Solidity.Examples.Reentrancy.MintLimit
 import Solidity.Examples.Reentrancy.PushPull
 import Solidity.Examples.Reentrancy.ReadOnly
 import Solidity.Examples.Reentrancy.Vault
@@ -601,7 +603,6 @@ import Solidity.Examples.Tactics.FilteredSets
 import Solidity.Examples.Tactics.FiniteSets
 import Solidity.Examples.Tactics.FunctionTypes
 import Solidity.Examples.Tactics.Hashing
-import Solidity.Examples.Tactics.Houdini
 import Solidity.Examples.Tactics.Inheritance
 import Solidity.Examples.Tactics.InheritedSelectorsImport
 import Solidity.Examples.Tactics.Join

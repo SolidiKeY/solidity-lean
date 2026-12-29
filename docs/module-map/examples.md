@@ -130,6 +130,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/DecisionHash*` | [00-base.md](examples.d/00-base.md) |  |
 | `Examples/Tactics/StaticStorageCompatibility.lean` | [00-base.md](examples.d/00-base.md) |  |
 | `Examples/TotalSpecs/AccessControl.lean` | [access-control-total.md](examples.d/access-control-total.md) |  |
+| `Examples/InvariantCandidates/Reserve.lean` | [ag4b-invariant-filter-inequalities.md](examples.d/ag4b-invariant-filter-inequalities.md) |  |
 | `Examples/InvariantCandidates/CountingLoop.lean` | [ag4c-invariant-filter-counting-loop.md](examples.d/ag4c-invariant-filter-counting-loop.md) |  |
 | `Examples/InvariantCandidates/InitFlag.lean` | [ag4d-invariant-filter-implications.md](examples.d/ag4d-invariant-filter-implications.md) |  |
 | `Examples/InvariantCandidates/Collapse.lean` | [ag4e-invariant-filter-collapse.md](examples.d/ag4e-invariant-filter-collapse.md) |  |
@@ -599,6 +600,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/RedTeam/Typing/EnumConversions.lean` | [rt-typing.md](examples.d/rt-typing.md) |  |
 | `Examples/RedTeam/Typing/Mutability.lean` | [rt-typing.md](examples.d/rt-typing.md) |  |
 | `Examples/RedTeam/Typing/NarrowRootWrite.lean` | [rt-typing.md](examples.d/rt-typing.md) |  |
+| `Examples/Reentrancy/MintLimit.lean` | [rx5-mint-limit-callback.md](examples.d/rx5-mint-limit-callback.md) |  |
 | `Examples/TotalSpecs/Saturating.lean` | [saturating-total.md](examples.d/saturating-total.md) |  |
 | `Examples/TotalSpecs/SendContract.lean` | [send-contract-total.md](examples.d/send-contract-total.md) |  |
 | `Examples/SumInvariants/Fund.lean` | [si21-fund-withdraw-solvency.md](examples.d/si21-fund-withdraw-solvency.md) |  |
