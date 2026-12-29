@@ -91,20 +91,30 @@ private def capturedScalar (locals : ECtx) (p : PrimTy) (width : Nat)
     Except String (((SProg C × RawExpr) × (ECtx × Nat)) × CallMemo) :=
   let decl := SStmt.of locals.toNCtx (.declLocal p (.fresh "se" 2) (some value))
   .ok ((([decl], .name "se2"), (("se2", .val p width []) :: locals, 3)), {})
+private def GuardedCapture (locals : ECtx) (p : PrimTy) (width : Nat)
+    (value : Val C locals.toNCtx.ctx p) : Prop :=
+  captureExpr C (.name "se1") { funs := [], mutableFreshNames := ["se1"] } (locals, 2) {} =
+    capturedScalar locals p width value
+
+private theorem guarded_captures :
+    GuardedCapture scalarNames .uint 8 (.simple (.local (.there (.there .here)))) ∧
+    GuardedCapture booleanNames .bool 256 (.simple (.local (.there (.there .here)))) := by
+  constructor
+  · exact capture_guarded_scalar_eq C "se1" "se" 1 _ scalarNames 2 {} .uint _
+      rfl rfl (by rw [synth]; rfl)
+  · exact capture_guarded_scalar_eq C "se1" "se" 1 _ booleanNames 2 {} .bool _
+      rfl rfl (by rw [synth]; rfl)
+
 /-- The guarded canonical `uint8 se1` captures the third slot at width eight. -/
-theorem canonical_capture : captureExpr C (.name "se1")
-    { funs := [], mutableFreshNames := ["se1"] } (scalarNames, 2) {} =
-    capturedScalar scalarNames .uint 8 (.simple (.local (.there (.there .here)))) := by
-  rw [capture_guarded_scalar_eq C "se1" "se" 1 _ scalarNames 2 {} .uint
-    (.simple (.local (.there (.there .here)))) rfl rfl (by rw [synth]; rfl)]
-  rfl
+theorem canonical_capture :
+    GuardedCapture scalarNames .uint 8 (.simple (.local (.there (.there .here)))) :=
+  guarded_captures.1
+
 /-- The guarded `bool se1` captures its own Boolean slot. -/
-theorem mismatch_capture : captureExpr C (.name "se1")
-    { funs := [], mutableFreshNames := ["se1"] } (booleanNames, 2) {} =
-    capturedScalar booleanNames .bool 256 (.simple (.local (.there (.there .here)))) := by
-  rw [capture_guarded_scalar_eq C "se1" "se" 1 _ booleanNames 2 {} .bool
-    (.simple (.local (.there (.there .here)))) rfl rfl (by rw [synth]; rfl)]
-  rfl
+theorem mismatch_capture :
+    GuardedCapture booleanNames .bool 256 (.simple (.local (.there (.there .here)))) :=
+  guarded_captures.2
+
 /-- Actual `uint8 se1` recapture derives the retained uint8 context. -/
 theorem alias_target_context : RetainedContext (("se2", .val .uint 8 []) :: scalarNames)
     [("se2", .int ⟨false, 8, by decide⟩), ("pad", .bool),
