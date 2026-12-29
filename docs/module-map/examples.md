@@ -647,6 +647,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/IntegerOverflow.lean` | [ts6x-integer-overflow-total.md](examples.d/ts6x-integer-overflow-total.md) |  |
 | `Examples/TotalSpecs/PairedCounters.lean` | [ts6y-paired-counters-total.md](examples.d/ts6y-paired-counters-total.md) |  |
 | `Examples/TotalSpecs/NarrowCounters.lean` | [ts6z-narrow-counters-total.md](examples.d/ts6z-narrow-counters-total.md) |  |
+| `Examples/TotalSpecs/StructAssertCases.lean` | [ts7a-struct-assert-cases-total.md](examples.d/ts7a-struct-assert-cases-total.md) |  |
 | `Examples/TotalSpecs/OpenArrayCopy.lean` | [ts7e-open-array-copy.md](examples.d/ts7e-open-array-copy.md) |  |
 | `Examples/SumInvariants/Vault.lean` | [vault-share-solvency.md](examples.d/vault-share-solvency.md) |  |
 | `Examples/TotalSpecs/VestingSchedule.lean` | [vesting-schedule-total.md](examples.d/vesting-schedule-total.md) |  |
