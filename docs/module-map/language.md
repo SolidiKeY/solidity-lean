@@ -485,6 +485,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/ElabTotal/Lower.lean` | [lower.md](language.d/lower.md) |  |
 | `Solidity/Correctness/Elab/KnotV2Assembled.lean` | [measured-assembled-induction.md](language.d/measured-assembled-induction.md) |  |
 | `Solidity/Examples/ElabTotal/KnotV2Assembled.lean` | [measured-assembled-induction.md](language.d/measured-assembled-induction.md) |  |
+| `Solidity/Correctness/Elab/KnotV2SliceDecode.lean` | [measured-assembled-slice-decode.md](language.d/measured-assembled-slice-decode.md) |  |
 | `Syntax/Elab/ModifiedCallbackClosureV2.lean` | [modified-callback-closure.md](language.d/modified-callback-closure.md) |  |
 | `Examples/ElabTotal/ModifiedCallbackClosureV2.lean` | [modified-callback-closure.md](language.d/modified-callback-closure.md) |  |
 | `Correctness/Elab/ModifiedCallbackClosureV2.lean` | [modified-callback-closure.md](language.d/modified-callback-closure.md) |  |
