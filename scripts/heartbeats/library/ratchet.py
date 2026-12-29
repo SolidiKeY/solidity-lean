@@ -67,6 +67,7 @@ import select
 import signal
 import stat
 import struct
+import threading
 import weakref
 import concurrent.futures, hashlib, importlib.util, itertools, json, os, pathlib, platform, re, shutil, subprocess, sys, tempfile, time
 
@@ -243,7 +244,8 @@ class NameWatch:
     MOVED_TO = 0x80
     MODIFY = 0x02
     CLOSE_WRITE = 0x08
-    OPEN = 0x20
+    # Read-only opens from other worktrees are neither changes nor evidence
+    # about the collector. Keep them out of the bounded kernel queue.
     CONFIG_EDITS = MODIFY | 0x04 | CLOSE_WRITE  # modify, attrib, close_write
     MASK_ADD = 0x20000000
 
@@ -258,9 +260,8 @@ class NameWatch:
         self.configs = {}
         self.config_inodes = {}
         self.config_locks = {}
-        self.config_opens = set()
         self.replaced = set()
-        self.unwatched = set()
+        self.verify_lock = threading.Lock()
 
     def add_watch(self, path, mask):
         wd = self.libc.inotify_add_watch(self.fd, os.fsencode(path), mask | self.MASK_ADD)
@@ -269,17 +270,17 @@ class NameWatch:
         return wd
 
     def watch(self, directory, name, shared_config=False):
-        mask = self.NAME_EVENTS | (self.CONFIG_EDITS | self.OPEN if shared_config else 0)
+        mask = self.NAME_EVENTS | (self.CONFIG_EDITS if shared_config else 0)
         wd = self.add_watch(directory, mask)
         name = os.fsencode(name)
         self.names.setdefault(wd, set()).add(name)
         return wd, name
 
-    def config_state(self, key, path):
+    def config_state(self, path):
         # Watch the inode as well, so writes via an already open descriptor
         # are seen even when they do not generate a directory event.
-        # O_PATH pins the inode without emitting the open event we use to
-        # detect consumers of the replacement before it has an inode watch.
+        # Pin the inode before opening it for a read, so a substitution
+        # with a non-regular file cannot block or redirect that read.
         fd = os.open(path, os.O_PATH | os.O_NOFOLLOW)
         try:
             info = os.fstat(fd)
@@ -288,12 +289,6 @@ class NameWatch:
             opened = pathlib.Path("/proc/self/fd") / str(fd)
             wd = self.add_watch(opened, self.MODIFY)
             self.config_inodes[wd] = path
-            if key in self.unwatched:
-                # Refuse any open through the shared config name before its
-                # inode watch was installed. Final bytes cannot validate
-                # what Git could have read through that name earlier.
-                self.read_events()
-                self.unwatched.remove(key)
             digest = file_sha256(opened)
             stamp = stat_stamp(info)
         finally:
@@ -306,7 +301,7 @@ class NameWatch:
         key = self.watch(path.parent, path.name, shared_config=True)
         if key in self.configs:
             return
-        self.configs[key] = (path, self.config_state(key, path))
+        self.configs[key] = (path, self.config_state(path))
         self.config_locks[key[0]] = None
         # The baseline must predate any substitution we let through.
         self.read_events()
@@ -340,58 +335,48 @@ class NameWatch:
                 if wd in self.config_locks and name == b"config.lock":
                     if mask == self.CLOSE_WRITE:
                         self.config_locks[wd] = 0  # Git closed the staged write.
-                        self.config_opens.discard(wd)
                     elif mask == self.MOVED_FROM and self.config_locks[wd] == 0:
                         self.config_locks[wd] = cookie
                     elif mask & self.NAME_EVENTS:
                         self.config_locks[wd] = None
                 if key in self.configs:
                     path = self.configs[key][0]
-                    if mask == self.OPEN:
-                        if key in self.unwatched:
-                            self.reject(f"{path} opened before its replacement was watched")
-                        if self.config_locks[wd] is not None:
-                            self.config_opens.add(wd)
-                        continue
                     # Check Git's lockfile publication. A second unverified
                     # publication can hide changed bytes in an intermediate file.
                     if (mask != self.MOVED_TO or not cookie or cookie != self.config_locks[wd]
                             or key in self.replaced):
                         self.reject(path)
-                    # A consumer can open the new pathname before the rename
-                    # notification is queued. Also cover opens since the
-                    # staged lockfile was closed.
-                    if wd in self.config_opens:
-                        self.reject(f"{path} opened during lockfile publication")
                     self.config_locks[wd] = None
                     self.replaced.add(key)
-                    self.unwatched.add(key)
                 elif name in self.names.get(wd, ()) and mask & self.NAME_EVENTS:
                     self.reject(os.fsdecode(name))
         if self.changed is not None:
             self.reject(self.changed)
 
     def verify(self):
-        self.read_events()
-        # A rename may arrive during the stat pass. Take a new observation
-        # for it before accepting, with a bound on concurrent churn.
-        for _ in range(2):
-            for key, (path, (stamp, identity)) in self.configs.items():
-                current = stat_stamp(path.lstat())
-                self.read_events()
-                if key in self.replaced:
-                    current, found = self.config_state(key, path)
-                    self.read_events()
-                    if current[:2] == stamp[:2] or found != identity:
-                        self.reject(path)
-                    self.configs[key] = (path, (current, found))
-                    self.replaced.remove(key)
-                elif current != stamp:
-                    self.reject(path)
+        # Parallel replays share the event stream and the earliest stamps.
+        # Registration happens outside the replay workers.
+        with self.verify_lock:
             self.read_events()
-            if not self.replaced:
-                return
-        self.reject("shared config changed during verification")
+            # A rename may arrive during the stat pass. Take a new observation
+            # for it before accepting, with a bound on concurrent churn.
+            for _ in range(2):
+                for key, (path, (stamp, identity)) in self.configs.items():
+                    current = stat_stamp(path.lstat())
+                    self.read_events()
+                    if key in self.replaced:
+                        current, found = self.config_state(path)
+                        self.read_events()
+                        if current[:2] == stamp[:2] or found != identity:
+                            self.reject(path)
+                        self.configs[key] = (path, (current, found))
+                        self.replaced.remove(key)
+                    elif current != stamp:
+                        self.reject(path)
+                self.read_events()
+                if not self.replaced:
+                    return
+            self.reject("shared config changed during verification")
 
 
 def olean_hashes(value):
@@ -1680,16 +1665,24 @@ def measure(tools, module, records, inputs):
     if (argv != expected or
             fingerprint(dict(env, HEARTBEATS_DIR="<records>")) != inputs["replay"]["env"]):
         raise ValueError(f"heartbeats: replay command changed for {module}")
-    if requires_fresh_replay(inputs) and tools.git_sources(env) != tools.git_names:
+    git_reader = requires_fresh_replay(inputs)
+    git_watch = getattr(tools, "git_names_watch", None) if git_reader else None
+    if git_watch is not None:
+        git_watch.verify()
+    if git_reader and tools.git_sources(env) != tools.git_names:
         raise ValueError("heartbeats: Git inventory changed with reserved outputs")
     # Output goes to unnamed files outside the checkout; only a failure reads them.
     parent = scratch_parent()
     with tempfile.TemporaryFile(dir=parent) as out, tempfile.TemporaryFile(dir=parent) as err:
+        if git_watch is not None:
+            git_watch.verify()
         done = subprocess.run(argv, cwd=ROOT, env=env, stdout=out, stderr=err)
         if done.returncode != 0:
             raise ValueError(f"heartbeats: pinned measurement failed for {module}: "
                              f"{exit_status(done.returncode)}\n"
                              f"stdout tail:\n{output_tail(out)}\nstderr tail:\n{output_tail(err)}")
+    if git_watch is not None:
+        git_watch.verify()
     if setup_path.read_bytes() != payload or file_stamp(setup_path) != stamp:
         raise ValueError(f"heartbeats: setup replaced during replay of {module}")
     tools.verify_files(module, inputs)

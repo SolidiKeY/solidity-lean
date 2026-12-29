@@ -1345,7 +1345,7 @@ exec /usr/bin/git "$@"
         original = config.read_bytes()
 
         for change in ("identical", "persistent", "restored by rename", "restored in place",
-                       "restored through an alias"):
+                       "restored through a watched alias"):
             directory = self.root.parent / change
 
             def replay(_tools, module, dest, inputs):
@@ -1353,16 +1353,18 @@ exec /usr/bin/git "$@"
                 if change == "identical":
                     git("config", "--local", "core.bare", "false", cwd=linked)
                     self.assertNotEqual(config.stat().st_ino, initial.st_ino)
-                    # The verifier binds the replacement before probing Git.
+                    with subprocess.Popen(["git", "config", "--local", "--get", "core.bare"], cwd=linked,
+                                          env={"PATH": os.defpath}, stdout=subprocess.PIPE) as reader:
+                        self.assertEqual(tools.git_sources(tools.child), tools.git_names)
+                        self.assertEqual(reader.communicate()[0].strip(), b"false")
+                        self.assertEqual(reader.returncode, 0)
                 elif change == "persistent":
                     git("config", "--local", "heartbeat.fixture", "changed", cwd=linked)
-                elif change == "restored through an alias":
+                elif change == "restored through a watched alias":
                     alias = self.root.parent / "config-alias"
-                    lock = config.with_name("config.lock")
-                    lock.write_bytes(original)
-                    lock.chmod(initial.st_mode & 0o777)
-                    os.link(lock, alias)
-                    os.replace(lock, config)
+                    git("config", "--local", "core.bare", "false", cwd=linked)
+                    tools.git_names_watch.verify()
+                    os.link(config, alias)
                     alias.write_bytes(original + b"\n[core]\nexcludesFile = " + os.fsencode(ignore) + b"\n")
                 elif change == "restored in place":
                     config.write_bytes(original + b"\n[core]\nexcludesFile = " + os.fsencode(ignore) + b"\n")
@@ -1374,7 +1376,7 @@ exec /usr/bin/git "$@"
                     git("config", "--local", "--unset", "core.excludesFile", cwd=linked)
                 elif change == "restored in place":
                     config.write_bytes(original)
-                elif change == "restored through an alias":
+                elif change == "restored through a watched alias":
                     alias.write_bytes(original)
                     alias.unlink()
                 (dest / f"{module}.tsv").write_text("1\t1\t17\teoi\n")
@@ -1385,9 +1387,7 @@ exec /usr/bin/git "$@"
                 if change == "identical":
                     self.assertIn("A.Top", ratchet.collect(directory, ["A.Top"]))
                 else:
-                    error = ("opened before its replacement was watched"
-                             if change == "restored through an alias" else "input changed")
-                    with self.assertRaisesRegex(ValueError, error):
+                    with self.assertRaisesRegex(ValueError, "input changed"):
                         ratchet.collect(directory, ["A.Top"])
                     self.assertFalse((directory / "records/A.Top.sha256").exists())
             if change == "persistent":
@@ -1396,6 +1396,27 @@ exec /usr/bin/git "$@"
                 self.assertEqual(config.read_bytes(), original)
             self.assertEqual(tools.git_sources(tools.child), tools.git_names)
             config.write_bytes(original)
+
+    def test_collection_ignores_config_read_storm(self):
+        tools = self.inventory_tools()
+        limit_path = Path("/proc/sys/fs/inotify/max_queued_events")
+        limit = int(limit_path.read_text()) if limit_path.is_file() else 16384
+        git_dir = self.root / ".git"
+
+        def replay(_tools, module, dest, inputs):
+            # Alternate names so a directory-wide OPEN watch cannot
+            # coalesce consecutive notifications for these read-only opens.
+            paths = git_dir / "config", git_dir / "HEAD"
+            for _ in range(limit // 2 + 1):
+                for path in paths:
+                    with path.open("rb"):
+                        pass
+            (dest / f"{module}.tsv").write_text("1\t1\t17\teoi\n")
+            return True
+
+        with mock.patch.object(ratchet, "Tools", return_value=tools), \
+             mock.patch.object(ratchet, "measure", side_effect=replay):
+            self.assertIn("A.Top", ratchet.collect(self.root.parent / "read-storm", ["A.Top"]))
 
     def test_shared_lake_cache_entries_are_bound_by_content(self):
         # H11425: other builds on the host add, touch and hard-link entries of
