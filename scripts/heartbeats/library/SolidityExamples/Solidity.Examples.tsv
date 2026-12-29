@@ -636,6 +636,7 @@ Lowering.Total.SuccessfulExpr.Normalize	285970
 Lowering.Total.SuccessfulExpr.Normalize.ShiftPower	279411
 MachineSpec.EnglishAuction	556315	c06a57018b78f631
 MachineSpec.Enum	437281	c06a57018b78f631
+MachineSpec.FundingRound	767387	c06a57018b78f631
 MachineSpec.Order	615310	c06a57018b78f631
 MachineSpec.PiggyBank	25924	c06a57018b78f631
 MachineSpec.PiggyBankProofs	512043	c06a57018b78f631
@@ -970,6 +971,7 @@ SumInvariants.Burnable	242658	c06a57018b78f631
 SumInvariants.Capped	35535	c06a57018b78f631
 SumInvariants.CappedSupply	94919	c06a57018b78f631
 SumInvariants.Coin	31109	c06a57018b78f631
+SumInvariants.DocsBallot	204433	c06a57018b78f631
 SumInvariants.ERC1155Supply	101712	c06a57018b78f631
 SumInvariants.ERC721Ownership	33220	c06a57018b78f631
 SumInvariants.EnglishAuction	107984	c06a57018b78f631
@@ -1283,7 +1285,7 @@ TotalSpecs.OZMath	359859	c06a57018b78f631
 TotalSpecs.OZNonces	605415	c06a57018b78f631
 TotalSpecs.OZPausable	311307	c06a57018b78f631
 TotalSpecs.OZReentrancyGuard	686348	c06a57018b78f631
-TotalSpecs.OpenArrayCopy	18743	c06a57018b78f631
+TotalSpecs.OpenArrayCopy	56977	c06a57018b78f631
 TotalSpecs.OpenCountdown	291576	c06a57018b78f631
 TotalSpecs.OpenTryResults	82219	c06a57018b78f631
 TotalSpecs.OpenTryStorage	158511	c06a57018b78f631
