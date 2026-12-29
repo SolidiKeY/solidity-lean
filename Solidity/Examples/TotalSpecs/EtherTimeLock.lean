@@ -1,6 +1,6 @@
 import Solidity.Examples.Benchmark.SolkeyMisc.TimeLock
 import Solidity.Examples.SumInvariants.Withdrawal
-import Solidity.Examples.TotalSpecs.Support
+import Solidity.Examples.TotalSpecs.RefundEscrow
 
 /-!
 # Total specifications of the Ether time lock
@@ -31,6 +31,7 @@ open scoped Scoped
 open Solidity.Examples.Benchmark.SolkeyMisc.TimeLock
 open MappingSum (MapSlot)
 open SumInvariants.Withdrawal (word find_word eval_read pay_balance Ends)
+open WithdrawalContract (seq_revertOnly assign_revertOnly total_of_revertOnly total_of_box)
 local instance : InContract := ⟨TimeLock⟩
 attribute [local semireducible] Path.append Path.index
 
@@ -40,30 +41,6 @@ def increaseCall : Fml TimeLock [] := dl!{ [ increaseLockTime(s); ] true }
 def withdrawCall : Fml TimeLock [] := dl!{ [ withdraw(); ] true }
 
 /-! ## `deposit` -/
-
-/-- A sequence halts only by a revert if its parts do. -/
-theorem seq_revertOnly {C : Contract} {Γ Γ₁ Γ₂ : Ctx} {s : TStep C Γ Γ₁} {P : TStep C Γ₁ Γ₂}
-    {σ : State C Γ} (hs : (s σ).RevertOnly) (hP : ∀ τ, (P τ).RevertOnly) :
-    (TRun.seq s P σ).RevertOnly := by
-  unfold TRun.seq
-  cases h : s σ with
-  | ok o => exact (hP o.st).map' _
-  | error e => intro e' he; cases he; exact hs _ h
-
-/-- `TotalSpec.ofValid'`, of any body whose runs halt only by a revert. -/
-theorem ofValidRun {C : Contract} {Γ rs Γ' ps Γf : Ctx} {args : Args C Γ ps} {ret : CallRet Γ rs Γ'}
-    {body : Prog C (rs ++ ps) Γf} {req : Fml C ps} {ens frame : Fml C (rs ++ (Olds ++ ps))}
-    (hb : ∀ σ, (Prog.run σ body).RevertOnly)
-    (hn : Fml.Valid (Fml.allArgs args (FunContract.obligation ret body req (.and ens frame) .diamond)))
-    (hr : Fml.Valid (Fml.allArgs args (FunContract.obligation ret body (.not req) .ff .box))) :
-    TotalSpec ret body req ens frame := by
-  refine ⟨FunContract.ofValid' hn, fun σ hq => ?_⟩
-  have h := FunContract.ofValid' hr σ hq
-  have hb := hb (ret.enterT σ).st
-  revert h hb
-  cases Prog.run (ret.enterT σ).st body with
-  | ok o => exact fun h _ => absurd h.1 fun hf => hf trivial
-  | error e => exact fun _ hb => ⟨e, rfl, .inl (hb e rfl)⟩
 
 /-- A specification of a call that leaves no result holds in every caller's
 context. -/
@@ -78,9 +55,7 @@ its storage assignment `lockTime[msg.sender] = timeNow + 1 weeks;`. -/
 theorem deposit_revertOnly (σ : State TimeLock []) :
     (Prog.run σ (call_part% 2 depositCall)).RevertOnly :=
   seq_revertOnly ((Val.evalT_revertOnly σ _).bind (OpLoc.storeT_revertOnly σ _ _)) fun τ =>
-    seq_revertOnly ((Src.valueT_revertOnly τ _).bind fun _ => (Loc.resolveT_revertOnly τ _).bind
-      fun _ => (TRes.RevertOnly.ofOpt _).bind fun _ => TRes.RevertOnly.ok _)
-      fun _ => TRes.RevertOnly.ok _
+    seq_revertOnly (assign_revertOnly _ _ τ) fun _ => TRes.RevertOnly.ok _
 
 /-- `requires balances[msg.sender] + msg.value` and `timeNow + 1 weeks` within
 `uint`, a revert otherwise, of
@@ -100,7 +75,8 @@ theorem deposit_total {Γ : Ctx} :
           ((∀ uint k; (k != msg.sender → find(storage, balances[k]) = find(old, balances[k]))) ∧
           ((∀ uint k; (k != msg.sender → find(storage, lockTime[k]) = find(old, lockTime[k]))) ∧
           (∀ uint k; net(k) = net(oldNet, k)))) } := by
-  refine atCtx (ofValidRun (args := call_part% 0 depositCall) deposit_revertOnly ?_ ?_) <;> (sol_symex; sol_close)
+  refine atCtx (total_of_revertOnly (FunContract.ofValid' (args := call_part% 0 depositCall) ?_)
+    (FunContract.ofValid' (args := call_part% 0 depositCall) ?_) deposit_revertOnly) <;> (sol_symex; sol_close)
 
 /-! ## `increaseLockTime` -/
 
@@ -195,17 +171,8 @@ theorem unlocked_iff (σ : State TimeLock []) :
 /-- The transfer returns exactly where the contract's funds cover the caller's
 balance and the caller accepts it (`State.canPay`, `PaymentConditions.canPay_iff`). -/
 theorem pays_iff (σ : State TimeLock []) :
-    holds σ pays ↔ σ.canPay σ.tx.msgSender (balance σ) = true := by
-  unfold pays
-  rw [holds_modal_iff, Prog.runSt_single]
-  show Modality.diamond.afterRunTR (fun _ => True)
-    (((TRun.transfer _ _ σ).map (·.st)).bind (Frames.runSt · .nil)) ↔ _
-  simp only [TRun.transfer, read_cell σ balances, ok_bind,
-    show (Val.simple (C := TimeLock) (Γ := []) (.env .msgSender rfl)).evalT σ =
-      .ok σ.tx.msgSender from rfl]
-  cases σ.canPay σ.tx.msgSender (balance σ) with
-  | true => exact ⟨fun _ => rfl, fun _ => ⟨trivial, nofun⟩⟩
-  | false => exact ⟨fun h => absurd (show THalt.revert = .exhausted from h.1) nofun, nofun⟩
+    holds σ pays ↔ σ.canPay σ.tx.msgSender (balance σ) = true :=
+  RefundEscrow.transfer_returns_iff rfl (read_cell σ balances)
 
 /-- `require(a > b);`, run, for `a` and `b` that return. -/
 theorem require_gt {σ : State TimeLock []} {a b : Val TimeLock [] .uint} {x y : MappingSum.Word}
@@ -251,8 +218,9 @@ theorem withdraw_when (σ : State TimeLock []) : holds σ (.and unlocked pays) �
 
 /-! ## `withdraw`: its effects -/
 
-/-- What `withdraw()` ensures where it returns: the port's first and third clauses,
-the third with the case of the contract itself. -/
+/-- What `withdraw()` ensures where it returns: the port's first clause, with
+`timeNow` read at entry (`withdraw_frame` keeps it), and the third, with the case of the contract
+itself. -/
 theorem withdraw_effects :
     FunContract (call_part% 1 withdrawCall) (call_part% 2 withdrawCall) .tt
       cdlIn![old, oldNet]{
@@ -294,16 +262,17 @@ theorem withdraw_total {Γ : Ctx} :
           ((∀ uint k; find(storage, lockTime[k]) = find(old, lockTime[k])) ∧
           ((∀ uint k; (k != msg.sender → find(storage, balances[k]) = find(old, balances[k]))) ∧
           (∀ uint k; (k != msg.sender → net(k) = net(oldNet, k))))) } := by
-  refine ⟨fun σ hq => ?_, fun σ hq =>
-    ⟨.revert, (withdraw_ends σ).reverts fun h => hq ((withdraw_when σ).2 h), .inl rfl⟩⟩
-  obtain ⟨o, ho⟩ := (withdraw_ends σ).iff.2 ((withdraw_when σ).1 hq)
-  change Prog.run σ _ = .ok o at ho
+  refine total_of_box (fun σ _ => ?_)
+    (fun σ hq => (withdraw_ends σ).iff.2 ((withdraw_when σ).1 hq))
+    fun σ hq => ⟨.revert, (withdraw_ends σ).reverts fun h => hq ((withdraw_when σ).2 h), .inl rfl⟩
   have h1 := withdraw_effects σ trivial
   have h2 := withdraw_frame σ trivial
   change Modality.box.afterRunTR _ ((Prog.run σ _).map _) at h1 h2
-  change Modality.diamond.afterRunTR _ ((Prog.run σ _).map _)
-  rw [ho] at h1 h2 ⊢
-  exact ⟨⟨h1.1, h2.1⟩, nofun⟩
+  change Modality.box.afterRunTR _ ((Prog.run σ _).map _)
+  revert h1 h2
+  cases Prog.run σ (call_part% 2 withdrawCall) with
+  | ok o => exact fun h1 h2 => ⟨⟨h1.1, h2.1⟩, h1.2⟩
+  | error e => exact fun h1 _ => h1
 
 /-- The port's clause
 `ensures net(msg.sender) == \old(net(msg.sender)) - \old(balances[msg.sender]);`

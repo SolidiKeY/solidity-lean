@@ -1,0 +1,104 @@
+{
+ "Solidity/Examples/RedTeam/Hunt/InheritanceOverrides.lean:Solidity.HuntInheritanceOverrides.body_isSome": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/InheritanceOverrides.lean:Solidity.HuntInheritanceOverrides.diamond_chain": [],
+ "Solidity/Examples/RedTeam/Hunt/InheritanceOverrides.lean:Solidity.HuntInheritanceOverrides.getter_accepted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/InheritanceOverrides.lean:Solidity.HuntInheritanceOverrides.getter_gap": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/InheritanceOverrides.lean:Solidity.HuntInheritanceOverrides.getter_resolves_to_base": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/InheritanceOverrides.lean:Solidity.HuntInheritanceOverrides.getter_validator_refuses": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/InheritanceOverrides.lean:Solidity.HuntInheritanceOverrides.hidden_accepted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/InheritanceOverrides.lean:Solidity.HuntInheritanceOverrides.hidden_ambiguous": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/InheritanceOverrides.lean:Solidity.HuntInheritanceOverrides.hidden_wide_ok": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/InheritanceOverrides.lean:Solidity.HuntInheritanceOverrides.incompatible_refused": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/InheritanceOverrides.lean:Solidity.HuntInheritanceOverrides.lists_agree": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/InheritanceOverrides.lean:Solidity.HuntInheritanceOverrides.location_accepted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/InheritanceOverrides.lean:Solidity.HuntInheritanceOverrides.missing_refused": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/InheritanceOverrides.lean:Solidity.HuntInheritanceOverrides.mutability_agrees": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/InheritanceOverrides.lean:Solidity.HuntInheritanceOverrides.overloads_agree": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/InheritanceOverrides.lean:Solidity.HuntInheritanceOverrides.private_accepted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/InheritanceOverrides.lean:Solidity.HuntInheritanceOverrides.private_named": [],
+ "Solidity/Examples/RedTeam/Hunt/InheritanceOverrides.lean:Solidity.HuntInheritanceOverrides.private_resolves_to_derived": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/InheritanceOverrides.lean:Solidity.HuntInheritanceOverrides.private_siblings_accepted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/InheritanceOverrides.lean:Solidity.HuntInheritanceOverrides.private_validator_refuses": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/InheritanceOverrides.lean:Solidity.HuntInheritanceOverrides.super_refused": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/InheritanceOverrides.lean:Solidity.HuntInheritanceOverrides.visibility_agrees": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

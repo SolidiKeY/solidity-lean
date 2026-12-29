@@ -1,0 +1,12 @@
+{
+ "Solidity/Examples/MutationKills/YulAdapters.lean:Solidity.MutationKillsYulAdapters.prepare_placement_error": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulAdapters.lean:Solidity.MutationKillsYulAdapters.prepare_scalarHeap": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

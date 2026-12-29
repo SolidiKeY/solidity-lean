@@ -1,0 +1,10 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/HoistBuiltinDecreases/Encodings.lean:Solidity.ElabAgree.HoistBuiltinDecreases.Encodings.encoding_below": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/HoistBuiltinDecreases/Encodings.lean:Solidity.ElabAgree.HoistBuiltinDecreases.Encodings.nat_conflict": [
+  "propext"
+ ]
+}
