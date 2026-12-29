@@ -695,7 +695,6 @@ import Solidity.Examples.TotalRecursion.StorageEffect
 import Solidity.Examples.TotalRecursion.TwoCalls
 import Solidity.Examples.TotalSpecs.AccessControl
 import Solidity.Examples.TotalSpecs.AccessRestriction
-import Solidity.Examples.TotalSpecs.AllowanceDelta
 import Solidity.Examples.TotalSpecs.ArrayRemoveByShifting
 import Solidity.Examples.TotalSpecs.ArrayReplaceFromEnd
 import Solidity.Examples.TotalSpecs.Average
@@ -757,6 +756,7 @@ import Solidity.Examples.TotalSpecs.OpenCountdown
 import Solidity.Examples.TotalSpecs.OpenTryResults
 import Solidity.Examples.TotalSpecs.OpenTryStorage
 import Solidity.Examples.TotalSpecs.OpenWordOperations
+import Solidity.Examples.TotalSpecs.PairedCounters
 import Solidity.Examples.TotalSpecs.PaymentSplitter
 import Solidity.Examples.TotalSpecs.PrefixSums
 import Solidity.Examples.TotalSpecs.RateLimiter
@@ -774,6 +774,7 @@ import Solidity.Examples.TotalSpecs.StakingPool
 import Solidity.Examples.TotalSpecs.StateMachine
 import Solidity.Examples.TotalSpecs.StaticDispatch
 import Solidity.Examples.TotalSpecs.StorageMapping
+import Solidity.Examples.TotalSpecs.StructAssertCases
 import Solidity.Examples.TotalSpecs.SwcWallet
 import Solidity.Examples.TotalSpecs.Timelock
 import Solidity.Examples.TotalSpecs.TokenERC20

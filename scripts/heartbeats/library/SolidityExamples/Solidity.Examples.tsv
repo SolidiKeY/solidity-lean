@@ -1270,6 +1270,7 @@ TotalSpecs.OpenTryResults	82219	c06a57018b78f631
 TotalSpecs.OpenTryStorage	158511	c06a57018b78f631
 TotalSpecs.OpenWordOperations	179741	c06a57018b78f631
 TotalSpecs.Ownable2Step	328195	c06a57018b78f631
+TotalSpecs.PairedCounters	1301044	c06a57018b78f631
 TotalSpecs.PaymentSplitter	106415	c06a57018b78f631
 TotalSpecs.PrefixSums	86079	c06a57018b78f631
 TotalSpecs.Queue	180420	c06a57018b78f631
@@ -1287,6 +1288,7 @@ TotalSpecs.StakingPool	356216	c06a57018b78f631
 TotalSpecs.StateMachine	258868	c06a57018b78f631
 TotalSpecs.StaticDispatch	103763	c06a57018b78f631
 TotalSpecs.StorageMapping	120910	c06a57018b78f631
+TotalSpecs.StructAssertCases	242917	c06a57018b78f631
 TotalSpecs.Support	5790	c06a57018b78f631
 TotalSpecs.SwcWallet	306642	c06a57018b78f631
 TotalSpecs.Timelock	547386	c06a57018b78f631
