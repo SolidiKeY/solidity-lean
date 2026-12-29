@@ -1,4 +1,5 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DispatchReserve
+import Solidity.Correctness.Elab.KnotStable.RankClosed.LoopPaymentV2
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RefinedPotential
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailAlignedRoute
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDispatchAssembly
@@ -32,8 +33,7 @@ bounds: those bound a sum of calls and `LoopPayment.payment`, and neither gives 
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.TailDispatchReserve
 open Semantics ElabV2 ElabV3 ElabV3.StructLiterals ElabAgree HoistCallTailDecreases CallArm
-  RankPotential
-open ElabAgree.CallDispatchConditional (Capture)
+open RankPotential (Within)
 open TailLexLift (pair TailRequest)
 open StatementLexLift (Stays stays_nat_iff)
 open DispatchReserve (Scheme Light Fits scheme_light scheme_call charge charges_low weight_le
@@ -98,6 +98,20 @@ private theorem leaf_stays {s : RawStmt} (loops : ElabLoopMeasure.stmtCount s = 
   args_stays (Fits.value ⟨loops, weight_le.mpr
     ⟨all, by rw [none]; exact Nat.zero_le _, by rw [blocks]; exact nofun⟩⟩)
 
+/-- What a value call captures or tests is an argument or a name. -/
+private theorem callee_operand {e : RawExpr} (value : ValueCall C sc f args h rest)
+    (expr : e = h ∨ e ∈ rest ∨ ∃ z, e = .name z) : Operand args e := by
+  unfold Operand
+  rcases value.callee with ⟨rfl, rfl⟩ | ⟨_, rfl, rfl⟩ <;> rcases expr with rfl | he | he <;> simp_all
+
+private theorem push_stays {b b' : RawExpr} (T : RawTy) (x : String)
+    (keep : exprPotential (S sc).w b' ≤ exprPotential (S sc).w b) :
+    Stays (DispatchReserve.value S) (.stmt (.declStoragePush T x b')) sc
+      (DispatchReserve.value S (.hoist (.call f [.field b "push"])) sc) :=
+  leaf_stays rfl rfl rfl fun e he => by
+    cases List.mem_singleton.mp he
+    simp only [exprPotentials, exprPotential]; omega
+
 section Sites
 variable (L : Light (S sc))
 include L
@@ -107,9 +121,9 @@ private theorem name_le (x : String) (n : Nat) : exprPotential (S sc).w (.name x
 
 private theorem capture_stays {n : Name} {m : (Name × Ty) × RawExpr} (y : String)
     (member : m ∈ (C.structFields f).zip args) : Stays (DispatchReserve.value S)
-      (.stmt (capture n m y)) sc (DispatchReserve.value S (.hoist (.call f args)) sc) := by
+      (.stmt (StructLiterals.capture n m y)) sc (DispatchReserve.value S (.hoist (.call f args)) sc) := by
   have own : Operand args m.2 := .inl (List.of_mem_zip member).2
-  unfold capture
+  unfold StructLiterals.capture
   split
   · exact args_stays (capture_le L ⟨_, _, y, own, .inl rfl⟩)
   · exact args_stays (capture_le L ⟨_, _, y, own, .inr (.inl rfl)⟩)
@@ -133,12 +147,6 @@ private theorem write_stays (unary : (S sc).w.unary = 0) {values : List RawExpr}
   · simp only [exprPotential, unary, L.atom]; exact Nat.zero_le _
   · exact low
 
-/-- What a value call captures or tests is an argument or a name. -/
-private theorem callee_operand {e : RawExpr} (value : ValueCall C sc f args h rest)
-    (expr : e = h ∨ e ∈ rest ∨ ∃ z, e = .name z) : Operand args e := by
-  unfold Operand
-  rcases value.callee with ⟨rfl, rfl⟩ | ⟨_, rfl, rfl⟩ <;> rcases expr with rfl | he | he <;> simp_all
-
 private theorem dispatchCapture_stays {T : RawTy} {y : String} {e : RawExpr} {s : RawStmt}
     (value : ValueCall C sc f args h rest) (expr : e = h ∨ e ∈ rest ∨ ∃ z, e = .name z)
     (member : s ∈ [.decl T y (some e), .declMemory T y (some e), .declStorage T y (some e),
@@ -148,14 +156,6 @@ private theorem dispatchCapture_stays {T : RawTy} {y : String} {e : RawExpr} {s 
   by_cases none : s = .declMemory T y none
   · subst none; exact leaf_stays rfl rfl rfl nofun
   · exact args_stays (capture_le L ⟨e, T, y, callee_operand value expr, by simp_all⟩)
-
-private theorem push_stays {b b' : RawExpr} (T : RawTy) (x : String)
-    (keep : exprPotential (S sc).w b' ≤ exprPotential (S sc).w b) :
-    Stays (DispatchReserve.value S) (.stmt (.declStoragePush T x b')) sc
-      (DispatchReserve.value S (.hoist (.call f [.field b "push"])) sc) :=
-  leaf_stays rfl rfl rfl fun e he => by
-    cases List.mem_singleton.mp he
-    simp only [exprPotentials, exprPotential]; omega
 
 /-- **A test chain fits a parent that covers its tag exactly when the parent covers the call of each
 candidate**, where the literal of a panic is free. Both failure statements are covered. -/
@@ -198,7 +198,7 @@ private theorem pay_light (sc : ElabScope) : Light (DispatchReserve.payment sc) 
 theorem structCapture {m : (Name × Ty) × RawExpr} {n : Name} (y : String)
     (literal : Literal C sc f args) (order : C.evalOrder.binaryLeftToRight = true)
     (name : C.structName? f = some n) (member : m ∈ (C.structFields f).zip args) :
-    Lowers (rank C) sc f args (.stmt (capture n m y)) :=
+    Lowers (rank C) sc f args (.stmt (StructLiterals.capture n m y)) :=
   TailDispatchAssembly.structCapture (count_tail sc) y literal order name member
     (fun _ => capture_stays (lead_light sc) y member)
     (fun _ _ => capture_stays (pay_light sc) y member)
@@ -219,8 +219,8 @@ theorem push (bounds : OutputBounds C R sc) {b b' : RawExpr} (T : RawTy) (x : St
     (dispatched : Dispatched C sc callValueName [.field b "push"]) (output : R b b') :
     Lowers (rank C) sc callValueName [.field b "push"] (.stmt (.declStoragePush T x b')) :=
   TailDispatchAssembly.push (count_tail sc) bounds.count bounds.landed T x dispatched output
-    (fun _ => push_stays (lead_light sc) T x (bounds.leading _ _ output))
-    (fun _ _ => push_stays (pay_light sc) T x (bounds.payment _ _ output))
+    (fun _ => push_stays T x (bounds.leading _ _ output))
+    (fun _ _ => push_stays T x (bounds.payment _ _ output))
     fun _ _ => refined_drop (.push T x dispatched (bounds.weight _ _ output))
 
 /-- **A redirect to a declared name**, `#sliceCopy` included: the reserve of `#callValue` covers the
@@ -353,7 +353,7 @@ theorem dispatchTree_fails {d : String} (hd : d ∈ charged) : ∃ C sc,
     exact ⟨LeadingCount.lead_other (by decide), by decide⟩
   have stays := (tree_stays (tag := .name "h") (ys := []) "x" value (.inl rfl)).1.mpr fits.1
   have paid := fits.2 (by rw [stays_nat_iff] at stays; rw [Tie]; omega) _ (.head _)
-  rw [free.2, DispatchReserve.held, (scheme_call d).1] at paid
+  simp only [free.2, DispatchReserve.held, scheme_call] at paid
   omega
 
 /-- **So the tail bounds that `TailAlignedRoute` asks for do not hold at `rank C` for every
@@ -362,5 +362,28 @@ theorem not_aligned (R : RawExpr → RawExpr → Prop) :
     ∃ C, ¬ TailAlignedRoute.AlignedTailBounds C R (rank C) :=
   have ⟨C, _, request, high⟩ := dispatchTree_fails (R := R) (d := "#sliceCopy") (by decide)
   ⟨C, fun bounds => high (bounds _ _ _ _ request trivial)⟩
+
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.TailDispatchReserve.structCapture' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms structCapture
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.TailDispatchReserve.structWrite' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms structWrite
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.TailDispatchReserve.push' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms push
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.TailDispatchReserve.redirect' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms redirect
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.TailDispatchReserve.dispatchCapture' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms dispatchCapture
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.TailDispatchReserve.dispatchTree' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms dispatchTree
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.TailDispatchReserve.dispatchTree_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms dispatchTree_iff
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.TailDispatchReserve.callValue_fits' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms callValue_fits
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.TailDispatchReserve.plain_fits' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms plain_fits
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.TailDispatchReserve.dispatchTree_fails' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms dispatchTree_fails
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.TailDispatchReserve.not_aligned' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms not_aligned
 
 end Solidity.ElabKnotLaws.RankClosed.TailDispatchReserve
