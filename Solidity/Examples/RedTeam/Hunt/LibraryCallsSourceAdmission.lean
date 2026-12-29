@@ -59,6 +59,17 @@ private def tryIgnoringResult (params call : String) : String :=
 #guard Text.returns (memoryLibrary ++ tryIgnoringResult "uint x" "L.value(x)")
     [⟨"g(uint256)", 0, [5]⟩] [1]
 
+-- The same qualified call cannot use an internal function as its try target.
+#guard Text.refused
+    ((memoryLibrary.replace "function value(uint x) public" "function value(uint x) internal") ++
+      tryIgnoringResult "uint x" "L.value(x)")
+
+-- The qualified form also admits a storage argument and preserves a revert.
+#guard
+  let src := Text.storageRef.replace "try s.p(x)" "try L.p(s, x)"
+  src != Text.storageRef &&
+    Text.returns src [⟨"g(uint256)", 0, [3]⟩, ⟨"g(uint256)", 0, [9]⟩] [3, 103]
+
 -- A zero-argument attached call can use L.f when I.f requires one argument.
 #guard Text.returns (Text.onContract.replace "function f()" "function f(uint)")
     [⟨"g(address)", 0, [3]⟩] [41]
