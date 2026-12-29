@@ -16,7 +16,7 @@ division by zero included, so a run is a partial value (`scheduleM`, `vestedM`, 
 * `releasable_returns`, `releasable_reverts`: `releasable()` returns exactly
   where `vestedAmount(uint64(block.timestamp))` does and is at least `_released`.
 * `atStart_reverts`: a state with zero duration at the start time; `beforeStart_returns`:
-  before the start it returns zero for any duration.
+  before the start it returns zero for any duration, if balance plus `_released` is a `uint256`.
 
 A `uint64` is a word below `2^256` in a typed state, so `_start + _duration`
 can overflow here (`ScheduleOk`); the parameter ranges over every word.
@@ -35,7 +35,7 @@ local instance : InContract := ⟨VestingWallet⟩
 abbrev W : Type := PrimTy.uint.Denote
 /-- The largest `uint256`. -/
 local notation "MAX" => (115792089237316195423570985008687907853269984665640564039457584007913129639935 : Int)
-/-- An integer as a `uint256`, `none` out of CloseS.uintRange. -/
+/-- An integer as a `uint256`, `none` out of range. -/
 def toW (n : Int) : Option W := PrimTy.ofInt? .uint n
 
 theorem toW_def (n : Int) :
