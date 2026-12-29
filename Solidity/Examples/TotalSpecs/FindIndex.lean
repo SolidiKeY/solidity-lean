@@ -1,5 +1,6 @@
 import Solidity.Examples.Benchmark.Algorithms.FindIndex
 import Solidity.Examples.TotalSpecs.Support
+import Solidity.Semantics.Surface.LowerCorrect.Flags
 import Solidity.Taclets.Loops.LoopRun
 
 /-!
@@ -72,11 +73,9 @@ theorem firstNeg_next (hi : i ≤ firstNeg l) (hv : l[i]? = some v) (h : ¬ v.1 
   refine Nat.lt_of_le_of_ne hi fun e => h ?_
   subst e; exact of_decide_eq_true (List.findIdx_getElem (w := hl))
 end First
-/-- `n` as a `uint`. -/
-def ix (n : Nat) (h : n < 2 ^ 256) : PrimTy.uint.Denote := ⟨n, PrimTy.inRange_uint_of_lt h⟩
 /-- The value both functions return. -/
 def result {H : HTy} (hp : Heap H) (r : Ref H) : PrimTy.uint.Denote :=
-  ix (firstNeg (elems hp r)) (Nat.lt_of_le_of_lt (firstNeg_le _) (hp.len_dyn_lt r))
+  lenU (firstNeg (elems hp r)) (Nat.lt_of_le_of_lt (firstNeg_le _) (hp.len_dyn_lt r))
 /-- A final frame: `result` pushed on the entry frame `σ`; storage, heap, ledger, balance,
 transaction and parameter are `σ`'s. -/
 def Ends {Γ : Ctx} (h : Ext [.val .uint, Ints] Γ) (σ : Entry) (r : Ref σ.H)
@@ -109,16 +108,6 @@ theorem lt_le_eval (hr : TEnv.get k σ.env = some r) :
 theorem lt_unset (hr : TEnv.get k σ.env = none) : (lenV .lt k j).evalT σ = .error .revert := by
   simp only [Val.evalT, MPath.mvalT, hr]; rfl
 
-/-- `a && b` past a true `a`. -/
-theorem and_eval {a b : Val FindIndex Γ .bool} {x : TRes Bool} (ha : a.evalT σ = .ok true)
-    (hb : b.evalT σ = x) : (Val.binop .and rfl rfl a b : Val FindIndex Γ .bool).evalT σ = x := by
-  rw [Val.evalT, ha, ← hb]
-  show (b.evalT σ >>= fun y : Bool => (.ok (true && y) : TRes Bool)) = _
-  rcases b.evalT σ with _ | _ | _ <;> rfl
-/-- `a && b` where `a` halts. -/
-theorem and_error {a b : Val FindIndex Γ .bool} {e : THalt} (ha : a.evalT σ = .error e) :
-    (Val.binop .and rfl rfl a b : Val FindIndex Γ .bool).evalT σ = .error e := by
-  rw [Val.evalT, ha]; rfl
 variable (hr : TEnv.get k σ.env = some r) {v : PrimTy.int.Denote}
   (hv : (elems σ.heap r)[(TEnv.get j σ.env).1.toNat]? = some v)
 include hr hv
@@ -136,15 +125,14 @@ end Reads
 /-- `i++` below the bound. -/
 theorem inc_run {Γ : Ctx} (σ : State FindIndex Γ) (j : Idx Γ (.val .uint)) {n : Nat}
     (h : n + 1 < 2 ^ 256) (hj : (TEnv.get j σ.env).1 = n) : Stmt.run σ (.incDec .postInc rfl
-      (.local j)) = .ok ⟨σ.setLocal j (ix (n + 1) h), List.prefix_refl _⟩ := by
-  have e : bumpT .postInc .uint (PrimTy.key (p := .uint) (TEnv.get j σ.env)) =
-      some (ix (n + 1) h) := by
-    show PrimTy.ofInt? .uint ((TEnv.get j σ.env).1 + 1) = _
+      (.local j)) = .ok ⟨σ.setLocal j (lenU (n + 1) h), List.prefix_refl _⟩ := by
+  have e : PrimTy.ofInt? .uint ((TEnv.get j σ.env).1 + 1) = some (lenU (n + 1) h) := by
     rw [hj, show (n : Int) + 1 = ((n + 1 : Nat) : Int) from rfl]
     generalize n + 1 = m at h
-    simp only [PrimTy.ofInt?, PrimTy.inRange_uint_of_lt h, ↓reduceDIte]; rfl
-  show (OpLoc.bumpT σ .postInc (.local j) >>= fun a => pure a.1) = _
-  simp only [OpLoc.bumpT, e]; rfl
+    simp only [PrimTy.ofInt?, lenU_inRange h, ↓reduceDIte]; rfl
+  show (((TRes.ofOpt (PrimTy.ofInt? .uint ((TEnv.get j σ.env).1 + 1)) >>= _ : TRes _)) >>= _ :
+    TRes _) = _
+  rw [e]; rfl
 
 section Runs
 variable {C : Contract} {Γ Γ₁ Γ₂ : Ctx} {σ : State C Γ} {Q : State C Γ₂ → Prop}
@@ -188,8 +176,8 @@ abbrev scanAt (σ : Entry) (ret : Bool) (i slot : PrimTy.uint.Denote) : ScanSt :
 first negative index and the result slot holds it. -/
 def Inv (σ : Entry) (r : Ref σ.H) (τ : ScanSt) : Prop :=
   ∃ (ret : Bool) (i : Nat) (hi : i < 2 ^ 256) (slot : PrimTy.uint.Denote),
-    τ = scanAt σ ret (ix i hi) slot ∧ i ≤ firstNeg (elems σ.heap r) ∧
-      (ret = true → i = firstNeg (elems σ.heap r) ∧ slot = ix i hi)
+    τ = scanAt σ ret (lenU i hi) slot ∧ i ≤ firstNeg (elems σ.heap r) ∧
+      (ret = true → i = firstNeg (elems σ.heap r) ∧ slot = lenU i hi)
 /-- What is left to scan: nothing past an early `return`. -/
 def left (σ : Entry) (r : Ref σ.H) (τ : ScanSt) : Nat :=
   if boolT (TEnv.get .here τ.env) then 0
@@ -199,7 +187,8 @@ theorem scan_guard {σ : Entry} {r : Ref σ.H} (hr : σ.env.1 = some r) {i slot}
     (Val.binop .and rfl rfl (.unop .not rfl rfl (.simple (.local .here)))
       (lenV .lt (.there (.there (.there .here))) (.there .here))).evalT (scanAt σ false i slot) =
       .ok (decide (i.1 < (elems σ.heap r).length)) :=
-  and_eval rfl (lt_le_eval (σ := scanAt σ false i slot) (k := .there (.there (.there .here))) hr).1
+  XLower.vand_ok (x := true) rfl
+    (lt_le_eval (σ := scanAt σ false i slot) (k := .there (.there (.there .here))) hr).1
 
 /-- `firstNegative` returns the first negative index, by induction on the remaining length. -/
 theorem firstNegative_finds : Finds scan where
@@ -207,7 +196,7 @@ theorem firstNegative_finds : Finds scan where
     have hL : (elems σ.heap r).length < 2 ^ 256 := σ.heap.len_dyn_lt r
     have hF := firstNeg_le (elems σ.heap r)
     refine run_cons rfl <| run_cons rfl <| run_loop
-      (σ := scanAt σ false (ix 0 (by decide)) (PrimTy.dflt .uint)) (left σ r) (Inv σ r)
+      (σ := scanAt σ false (lenU 0 (by decide)) (PrimTy.dflt .uint)) (left σ r) (Inv σ r)
       ⟨false, 0, by decide, _, rfl, Nat.zero_le _, nofun⟩ ?_ ?_ ?_
     · rintro _ ⟨ret, i, hi, slot, rfl, -⟩
       cases ret; exact ⟨_, scan_guard hr⟩; exact ⟨false, rfl⟩
@@ -218,18 +207,18 @@ theorem firstNegative_finds : Finds scan where
         Int.ofNat_lt.1 (of_decide_eq_true (Except.ok.inj hc))
       have hv := List.getElem?_eq_getElem hi'
       generalize (elems σ.heap r)[i] = v at hv
-      have hg := neg_eval (σ := scanAt σ false (ix i hi) slot)
+      have hg := neg_eval (σ := scanAt σ false (lenU i hi) slot)
         (k := .there (.there (.there .here))) (j := .there .here) hr hv
       by_cases hn : v.1 < 0
       · have hx := firstNeg_here hle hv hn
-        refine run_cons (o := ⟨scanAt σ true (ix i hi) (ix i hi), List.prefix_refl _⟩) ?_
+        refine run_cons (o := ⟨scanAt σ true (lenU i hi) (lenU i hi), List.prefix_refl _⟩) ?_
           (run_cons rfl ⟨_, rfl, ⟨true, i, hi, _, rfl, hle, fun _ => ⟨hx, rfl⟩⟩, ?_⟩)
         · rw [LoopRun.run_ite, LoopRun.ite_of_true
             (hg.trans (congrArg _ (decide_eq_true hn)))]; rfl
         · exact Nat.sub_pos_of_lt hi'
       · have hx := firstNeg_next hle hv hn
-        refine run_cons (o := ⟨scanAt σ false (ix i hi) slot, List.prefix_refl _⟩) ?_
-          (run_cons (o := ⟨scanAt σ false (ix (i + 1) (by omega)) slot, List.prefix_refl _⟩) ?_
+        refine run_cons (o := ⟨scanAt σ false (lenU i hi) slot, List.prefix_refl _⟩) ?_
+          (run_cons (o := ⟨scanAt σ false (lenU (i + 1) (by omega)) slot, List.prefix_refl _⟩) ?_
             ⟨_, rfl, ⟨false, i + 1, _, _, rfl, hx, nofun⟩, ?_⟩)
         · rw [LoopRun.run_ite, LoopRun.ite_of_false
             (hg.trans (congrArg _ (decide_eq_false hn)))]; rfl
@@ -242,19 +231,19 @@ theorem firstNegative_finds : Finds scan where
       rw [scan_guard hr] at hc
       have hi' : ¬ i < (elems σ.heap r).length := fun h =>
         of_decide_eq_false (Except.ok.inj hc) (Int.ofNat_lt.2 h)
-      refine run_cons (o := ⟨scanAt σ false (ix i hi) (σ.heap.lenU r), List.prefix_refl _⟩) ?_
+      refine run_cons (o := ⟨scanAt σ false (lenU i hi) (σ.heap.lenU r), List.prefix_refl _⟩) ?_
         ⟨_, rfl, ?_⟩
       · rw [LoopRun.run_ite, LoopRun.ite_of_false rfl]
         show (Prog.run _ (.cons _ .nil)).map _ = _
         rw [Prog.run_cons_ok (show Stmt.run _ _ = .ok _ by
           show TRun.assignLocal _ _ _ = _; rw [TRun.assignLocal, len_eval
-            (σ := scanAt σ false (ix i hi) slot) (k := .there (.there (.there .here))) hr]
+            (σ := scanAt σ false (lenU i hi) slot) (k := .there (.there (.there .here))) hr]
           rfl)]; rfl
       · show σ.push (t := .val .uint) _ = σ.push (t := .val .uint) _
         exact congrArg _ (Subtype.ext (Int.ofNat_inj.2 (show (elems σ.heap r).length = _ by omega)))
   unset σ hr := by
     rw [Prog.run_cons_ok rfl, Prog.run_cons_ok rfl, LoopRun.run_cons_error (loop_error ?_)]; rfl
-    exact and_eval rfl (lt_unset (k := .there (.there (.there .here))) hr)
+    exact (XLower.vand_eval _ _ _).trans (lt_unset (k := .there (.there (.there .here))) hr)
 
 /-- The frame of `firstNegativeGuarded` in its loop: `i`, the result slot. -/
 abbrev guardedAt (σ : Entry) (i slot : PrimTy.uint.Denote) : GuardSt :=
@@ -262,21 +251,21 @@ abbrev guardedAt (σ : Entry) (i slot : PrimTy.uint.Denote) : GuardSt :=
 /-- The loop invariant: no negative element before `i`. -/
 def GInv (σ : Entry) (r : Ref σ.H) (τ : GuardSt) : Prop :=
   ∃ (i : Nat) (hi : i < 2 ^ 256) (slot : PrimTy.uint.Denote),
-    τ = guardedAt σ (ix i hi) slot ∧ i ≤ firstNeg (elems σ.heap r)
+    τ = guardedAt σ (lenU i hi) slot ∧ i ≤ firstNeg (elems σ.heap r)
 
 /-- The guard `i < xs.length && xs[i] >= 0`: true exactly before the first negative index. -/
 theorem guarded_guard {σ : Entry} {r : Ref σ.H} (hr : σ.env.1 = some r)
     {i : Nat} {hi : i < 2 ^ 256} {slot : PrimTy.uint.Denote} (hle : i ≤ firstNeg (elems σ.heap r)) :
     (Val.binop .and rfl rfl (lenV .lt (.there (.there .here)) .here) (.binop .ge rfl rfl
       (readV (.there (.there .here)) .here) (.simple (.lit 0 rfl)))).evalT
-        (guardedAt σ (ix i hi) slot) = .ok (decide (i < firstNeg (elems σ.heap r))) := by
-  have h := (lt_le_eval (σ := guardedAt σ (ix i hi) slot) (k := .there (.there .here))
+        (guardedAt σ (lenU i hi) slot) = .ok (decide (i < firstNeg (elems σ.heap r))) := by
+  have h := (lt_le_eval (σ := guardedAt σ (lenU i hi) slot) (k := .there (.there .here))
     (j := .here) hr).1
   by_cases hl : i < (elems σ.heap r).length
   · have hv := List.getElem?_eq_getElem hl
     generalize (elems σ.heap r)[i] = v at hv
-    refine (and_eval (h.trans (congrArg _ (decide_eq_true (Int.ofNat_lt.2 hl))))
-      (nonneg_eval (σ := guardedAt σ (ix i hi) slot) (k := .there (.there .here)) (j := .here)
+    refine (XLower.vand_ok (h.trans (congrArg _ (decide_eq_true (Int.ofNat_lt.2 hl))))
+      (nonneg_eval (σ := guardedAt σ (lenU i hi) slot) (k := .there (.there .here)) (j := .here)
         hr hv)).trans ?_
     have := firstNeg_here hle hv
     exact congrArg _ (decide_eq_decide.2 ⟨fun _ => firstNeg_next hle hv (by omega), by omega⟩)
@@ -289,7 +278,7 @@ theorem firstNegativeGuarded_finds : Finds guarded where
   returns σ r hr := by
     have hL : (elems σ.heap r).length < 2 ^ 256 := σ.heap.len_dyn_lt r
     have hF := firstNeg_le (elems σ.heap r)
-    refine run_cons rfl <| run_loop (σ := guardedAt σ (ix 0 (by decide)) (PrimTy.dflt .uint))
+    refine run_cons rfl <| run_loop (σ := guardedAt σ (lenU 0 (by decide)) (PrimTy.dflt .uint))
       (fun τ => (elems σ.heap r).length - (TEnv.get .here τ.env).1.toNat) (GInv σ r)
       ⟨0, by decide, _, rfl, Nat.zero_le _⟩ ?_ ?_ ?_
     · rintro _ ⟨i, hi, slot, rfl, hle⟩
@@ -305,7 +294,8 @@ theorem firstNegativeGuarded_finds : Finds guarded where
       exact ⟨_, rfl, rfl⟩
   unset σ hr := by
     rw [Prog.run_cons_ok rfl, LoopRun.run_cons_error (loop_error ?_)]; rfl
-    exact and_error (lt_unset (k := .there (.there .here)) hr)
+    exact (XLower.vand_eval _ _ _).trans (congrArg (· >>= _) (lt_unset
+      (σ := (enter σ).push (t := .val .uint) (PrimTy.dflt .uint)) (k := .there (.there .here)) hr))
 
 /-- `xs.length >= 0`: holds exactly of a set array. -/
 abbrev isSet : Fml FindIndex [Ints] := cdlIn![int[] memory se1]{ se1.length >= 0 }
