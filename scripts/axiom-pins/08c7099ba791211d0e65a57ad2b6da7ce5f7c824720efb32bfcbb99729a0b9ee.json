@@ -1,0 +1,82 @@
+{
+ "Solidity/Examples/RedTeam/Hunt/UncheckedScope.lean:Solidity.Examples.RedTeam.Hunt.UncheckedScope.after_block": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/UncheckedScope.lean:Solidity.Examples.RedTeam.Hunt.UncheckedScope.bounds_stay": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/UncheckedScope.lean:Solidity.Examples.RedTeam.Hunt.UncheckedScope.calls_stay_checked": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/UncheckedScope.lean:Solidity.Examples.RedTeam.Hunt.UncheckedScope.compound": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/UncheckedScope.lean:Solidity.Examples.RedTeam.Hunt.UncheckedScope.div_assign_controls": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/UncheckedScope.lean:Solidity.Examples.RedTeam.Hunt.UncheckedScope.div_assign_reverts": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/UncheckedScope.lean:Solidity.Examples.RedTeam.Hunt.UncheckedScope.div_assign_targets": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/UncheckedScope.lean:Solidity.Examples.RedTeam.Hunt.UncheckedScope.div_assign_viaIR": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/UncheckedScope.lean:Solidity.Examples.RedTeam.Hunt.UncheckedScope.div_wraps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/UncheckedScope.lean:Solidity.Examples.RedTeam.Hunt.UncheckedScope.modifiers": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/UncheckedScope.lean:Solidity.Examples.RedTeam.Hunt.UncheckedScope.powers": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/UncheckedScope.lean:Solidity.Examples.RedTeam.Hunt.UncheckedScope.self_call_stays_checked": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/UncheckedScope.lean:Solidity.Examples.RedTeam.Hunt.UncheckedScope.wrapped_operands": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/UncheckedScope.lean:Solidity.Examples.RedTeam.Hunt.UncheckedScope.wraps_signed": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/UncheckedScope.lean:Solidity.Examples.RedTeam.Hunt.UncheckedScope.wraps_unsigned": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/UncheckedScope.lean:Solidity.Examples.RedTeam.Hunt.UncheckedScope.zero_divisor": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

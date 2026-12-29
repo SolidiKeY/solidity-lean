@@ -8,7 +8,7 @@ import Solidity.Frontend.Testing
 `AnyId.sol` is `HashedTimelock.sol` under another name, without the clauses of
 the functions other than `open`, and with two lines of `open` changed: the id is
 a fourth argument `anyId` in place of the `keccak256(abi.encode(..))` of the
-swap's terms, whose 192 byte writes no closer gets past. The facts hold for
+swap's terms, whose byte writes stop the walk (`Blockers.lean`). The facts hold for
 every `anyId`, so for the hash too, but that step is not proved: they are
 theorems about `HashedTimelockAnyId`, not about `HashedTimelock`.
 Not proved here: the totals, the deadline's bounds and the guards.

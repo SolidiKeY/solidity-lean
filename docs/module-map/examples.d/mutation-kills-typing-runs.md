@@ -1,0 +1,1 @@
+| `Examples/MutationKills/TypingRuns.lean` | Properties of typed-run definitions (`ordinaryDefaultFold`, `liveInv`, `NewLhs.isStore`, `ReceiverOp.isPush`, `Stmt.ctSafe`, `Balances.five`, `Balances.dup`) that fail under the mutants the existing modules accepted. |

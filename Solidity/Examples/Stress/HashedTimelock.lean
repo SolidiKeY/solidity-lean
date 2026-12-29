@@ -16,20 +16,24 @@ the model reads its AST.
 
 Per function, against the clauses in the source:
 
-* proved: the constructor, `refund` but for its payment, `setPaused`,
-  `setGuardian`, `isRefundable`;
-* not proved here: `claim`, whose hash takes `sol_prove` past its heartbeats;
-  `open` (`HashedTimelock/AnyId.lean` proves a changed contract); and
-  `getSwap`, whose `spec!` is refused; `hashOf` and the private `_release` carry
-  `@custom:key skip`, since no clause can name a hash or a private call.
+* proved: the constructor, `refund`, `setPaused`, `setGuardian`,
+  `isRefundable`. The source has no clause for `refund`'s payment and none is
+  proved here; `Pay` in `HashedTimelock/Blockers.lean` shows `sol_prove` leaving
+  such a clause on a small contract;
+* not proved here: `claim`, `open` (`HashedTimelock/AnyId.lean` proves part of a
+  changed contract) and `getSwap`, whose `spec!` is refused;
+* without clauses, `@custom:key skip`: `hashOf`, since no clause can name its
+  hash, and the private `_release`, left to its two callers.
 
 Runs are deterministic: the payee of `_release` does not call back in. No clause
 here is shown under callbacks.
 
-Of the contract-wide property, that each swap is settled at most once and by the
-right party, `HashedTimelock/Runs.lean` has every call but `open` and `claim`.
-`HashedTimelock/Blockers.lean` pins what the frontend refuses and the closers
-leave, each on the smallest contract that shows it.
+The contract-wide property, that each swap is settled at most once and by the
+right party, is not proved. `HashedTimelock/Runs.lean` has its step for three
+functions only: `refund`, `setPaused` and `setGuardian`. The constructor,
+`open`, `claim` and the views have no such theorem.
+`HashedTimelock/Blockers.lean` pins refusals of the frontend and clauses the
+closers leave on small contracts, and says which remarks it does not check.
 -/
 
 solc_import "HashedTimelock/HashedTimelock.ast.json" hash 0xf97ad535d94f3a41

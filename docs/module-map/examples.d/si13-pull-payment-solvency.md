@@ -1,0 +1,1 @@
+| `Examples/SumInvariants/Withdrawal.lean` | WithdrawalContract: `sum(pendingWithdrawals)` is at most the contract's balance, kept by each call with the credit of `msg.value` explicit; when `becomeRichest` and `withdraw` commit, and when the credit overflows; the recipient's premise; runs that break the invariant or need it. |

@@ -1,0 +1,1 @@
+| `Examples/SumInvariants/GovernorCounting.lean` | The three tallies of a governor proposal sum to the voting power of its voters, with the exact overflow conditions of a vote and of the quorum check. |

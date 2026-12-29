@@ -1,0 +1,172 @@
+{
+ "schemaVersion": 2,
+ "family": "SolkeyGames",
+ "workloads": [
+  {
+   "input": "Solidity/Examples/Benchmark/SolkeyGames/EtherGame.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "f80810089460bd7f9a6f88398615ac82839c6adf86dbbec2b5bf680278e5e221",
+    "fixture": "fixtures/SolkeyGames/EtherGame.sol",
+    "fixtureSha256": "582c133638a46fded97a952e2b41ac58bbb290759777364313c4a84885aacc0c"
+   },
+   "workload": {
+    "path": "SolkeyGames/EtherGameState.sol",
+    "sha256": "78632fa5fd794a04f8f8c6a4773241d0c6eacf237909bd156a358fdb55c70636"
+   },
+   "contract": "EtherGameState",
+   "operations": [
+    {
+     "contract": "EtherGame",
+     "signature": "deposit()"
+    }
+   ],
+   "state": {
+    "storage": {
+     "balance": "2000000000000000000",
+     "winner": "0"
+    },
+    "transaction": {
+     "msgSender": "4097",
+     "selfAddress": "4098",
+     "msgValue": "1000000000000000000",
+     "timestamp": "0"
+    },
+    "balance": "3000000000000000000",
+    "ledger": []
+   }
+  },
+  {
+   "input": "Solidity/Examples/Benchmark/SolkeyGames/EtherStore.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "2e5c5755eadd73aa3260e5eba8bf65f4c67516a0e642be2cb70beb5798688cdd",
+    "fixture": "fixtures/SolkeyGames/EtherStore.sol",
+    "fixtureSha256": "2a6c0f924a35113a8fdfdefa300e656dfbca3b6a310cea6ae41018b7e4eb721a"
+   },
+   "workload": {
+    "path": "SolkeyGames/EtherStoreState.sol",
+    "sha256": "5ce9190e98b2bc76b0f8acef095fca285ba2d576fe2ec89d6e83384650c0bdcb"
+   },
+   "contract": "EtherStoreState",
+   "operations": [
+    {
+     "contract": "EtherStore",
+     "signature": "withdraw()"
+    }
+   ],
+   "state": {
+    "storage": {
+     "balances": {
+      "entries": [
+       [
+        "4097",
+        "4"
+       ]
+      ],
+      "default": "0"
+     }
+    },
+    "transaction": {
+     "msgSender": "4097",
+     "selfAddress": "4098",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "4",
+    "ledger": [
+     {
+      "address": "4097",
+      "amount": "0"
+     }
+    ]
+   }
+  },
+  {
+   "input": "Solidity/Examples/Benchmark/SolkeyGames/KingOfEther.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "81b2344dc69b476fe82a9bd6bf6b72e7d218e4bfd76a33ce39c8b4cdb02a34e4",
+    "fixture": "fixtures/SolkeyGames/KingOfEther.sol",
+    "fixtureSha256": "520293bdb1c4573f154ba1aae793ade6c135db516ab674d9d51a43d6ac03459d"
+   },
+   "workload": {
+    "path": "SolkeyGames/KingOfEtherState.sol",
+    "sha256": "8b1cfcad5efc3aca13874719bf3ab43c51cdc7f762c9cf30320bd203ee6ed15e"
+   },
+   "contract": "KingOfEtherState",
+   "operations": [
+    {
+     "contract": "KingOfEther",
+     "signature": "withdraw()"
+    }
+   ],
+   "state": {
+    "storage": {
+     "king": "4099",
+     "balance": "2",
+     "balances": {
+      "entries": [
+       [
+        "4097",
+        "4"
+       ]
+      ],
+      "default": "0"
+     }
+    },
+    "transaction": {
+     "msgSender": "4097",
+     "selfAddress": "4098",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "6",
+    "ledger": [
+     {
+      "address": "4097",
+      "amount": "0"
+     }
+    ]
+   }
+  },
+  {
+   "input": "Solidity/Examples/Benchmark/SolkeyGames/SendEther.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "b9984f399572da023a35041ef0b9de9d44b0c769a3f1fd9f5dcdd347fd9b142f",
+    "fixture": "fixtures/SolkeyGames/SendEther.sol",
+    "fixtureSha256": "1060dd815259b02b7929611fc6173edf3fff96a8b39696c8453b841b399b6534"
+   },
+   "workload": {
+    "path": "SolkeyGames/SendEtherState.sol",
+    "sha256": "c825b555358d3d592cbab7e7ded7dccf8708759e62f65d6c94d15e487053de9e"
+   },
+   "contract": "SendEtherState",
+   "operations": [
+    {
+     "contract": "SendEther",
+     "signature": "sendViaTransfer(address payable)"
+    }
+   ],
+   "state": {
+    "storage": {
+     "to": "4099"
+    },
+    "transaction": {
+     "msgSender": "4097",
+     "selfAddress": "4098",
+     "msgValue": "5",
+     "timestamp": "0"
+    },
+    "balance": "5",
+    "ledger": [
+     {
+      "address": "4099",
+      "amount": "0"
+     }
+    ]
+   }
+  }
+ ]
+}

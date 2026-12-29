@@ -3,9 +3,9 @@ import Solidity.Examples.Stress.HashedTimelock
 /-!
 # What stops the automation on `HashedTimelock`
 
-Each refusal of the frontend, and each clause the closers leave, pinned on the
-smallest program that shows it, with the nearest statement that holds where
-there is one.
+Refusals of the frontend and clauses the closers leave, on small programs, with
+the nearest statement that holds where there is one. An `example` or a
+`#guard_msgs` checks each, but for the remarks marked *not checked*.
 -/
 
 namespace Solidity.Examples.Stress.HashedTimelock.Blockers
@@ -19,9 +19,10 @@ local instance : InContract := ⟨HashedTimelock⟩
 /-! ## Around `open` and `claim`
 
 **The inline encoding.** `abi.encode` and `abi.encodePacked` are lowered to
-one shift and one memory write a byte, so a hash of six words is most of `open`.
-The walk of `open` runs out of recursion depth. (With more depth, and in
-`sol_prove`, it ran out of heartbeats; those runs are not repeated here.) -/
+one shift and one memory write a byte, so `open`, which
+hashes six words, is a long program.
+The walk of `open` runs out of recursion depth. (*Not checked*: with more depth,
+and in `sol_prove`, it ran out of heartbeats, and so did `sol_prove` on `claim`.) -/
 
 /-- The size of the program a formula runs, called bodies counted. -/
 def size {Γ : Ctx} : Fml HashedTimelock Γ → Nat
@@ -43,7 +44,8 @@ example : ⊨ᶠ dl!{ [ i = «open»(r, h, d); ] true } := by sol_symex
 
 /-! **A value-returning call that allocates has no contract rule.** (A memory
 return has `useContractM_of_valid`.) `useContractC_of_valid`
-asks that the body be `Prog.within` its mutability; `hashOf` builds the byte
+asks that the body be `Prog.within` a mutability, and not even
+`nonpayable` admits this one: `hashOf` builds the byte
 string it hashes. -/
 
 /-- The body of the first call. -/
@@ -51,12 +53,12 @@ def callee {Γ : Ctx} : Fml HashedTimelock Γ → (Δ Δ' : Ctx) × Prog HashedT
   | .modal _ (.cons (.call _ _ _ body) _) _ _ => ⟨_, _, body⟩
   | _ => ⟨[], [], .nil⟩
 
-example : Prog.within .view (callee cdlIn![uint p, uint r]{ [ r = hashOf(p); ] true }).2.2 =
+example : Prog.within .nonpayable (callee cdlIn![uint p, uint r]{ [ r = hashOf(p); ] true }).2.2 =
     false := by decide +kernel
 
 /-! **`bytes32` in a clause.** The model's `bytes32` is a `uint`, but a
-quantifier and a formula's local must say `uint`; so do the frames in
-`HashedTimelock.sol`. -/
+clause's quantifier cannot say `bytes32`; the frames in `HashedTimelock.sol` say
+`uint`. -/
 
 /-- error: a quantifier ranges over uint, int, bool or address, not bytes32 -/
 #guard_msgs in
@@ -98,9 +100,9 @@ end Timelock
 /-! ## On contracts of their own
 
 **A payment after an arithmetic write.** `net(msg.sender)` going down by the
-amount is what `refund` and `claim` are for. The closers prove it after a plain
-write and leave it after `total -= s.n`. (`sol_auto` leaves the same goal,
-after a minute; that run is not repeated here.) -/
+amount is what `refund` and `claim` are for. `sol_auto` proves it after a plain
+write; `sol_prove` leaves it after `total -= s.n`. (*Not checked*: `sol_auto`
+leaves the same goal, after a minute.) -/
 
 namespace Pay
 
@@ -167,7 +169,8 @@ end Named
 
 /-! **A deadline read through its negation.** After `if (now < d) revert`,
 `sol_prove` closes `!(now < d)` and leaves `now >= d`, which `sol_auto` closes
-here but not in `refund`; the clause in `HashedTimelock.sol` is the first. -/
+here. The clause in `HashedTimelock.sol` is the first. (*Not checked*: on
+`refund`, `sol_auto` left `now >= d` too.) -/
 
 namespace Late
 
