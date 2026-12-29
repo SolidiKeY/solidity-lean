@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/EncoderReservedInputs.lean` | `encoder_charges` preserves the charge at each undeclared encoder and the zero charges at `uint8` and `keccak256`. `input_below` gives the `EncodeInput` comparison for all seven routes at the reserved rank, with arbitrary payment and trailing components. |
