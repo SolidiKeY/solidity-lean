@@ -1,0 +1,1 @@
+| `Examples/MutationKills/MappingSums.lean` | Laws of `Calculus/Sum/{Spec,Syntax,Formula}.lean` definitions (`readWord`, `extend`, `sumCall`, `Formula.sat`) that mutants of those definitions break and no earlier statement gave. |

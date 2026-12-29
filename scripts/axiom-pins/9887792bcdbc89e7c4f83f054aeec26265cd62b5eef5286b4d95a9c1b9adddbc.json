@@ -1,0 +1,16 @@
+{
+ "Solidity/Examples/MutationKills/SpecStrength.lean:Solidity.Examples.MutationKills.SpecStrength.checked_iff": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/SpecStrength.lean:Solidity.Examples.MutationKills.SpecStrength.isStrong_iff": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/SpecStrength.lean:Solidity.Examples.MutationKills.SpecStrength.isVacuous_iff": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/SpecStrength.lean:Solidity.Examples.MutationKills.SpecStrength.isWeak_iff": [
+  "Quot.sound",
+  "propext"
+ ]
+}

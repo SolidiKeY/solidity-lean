@@ -1,0 +1,10 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/HoistBuiltinDecreases/EncoderStatements/Generators.lean:Solidity.ElabAgree.HoistBuiltinDecreases.EncoderStatements.elements_encoded": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/HoistBuiltinDecreases/EncoderStatements/Generators.lean:Solidity.ElabAgree.HoistBuiltinDecreases.EncoderStatements.flatStatic_encoded": [
+  "Quot.sound",
+  "propext"
+ ]
+}
