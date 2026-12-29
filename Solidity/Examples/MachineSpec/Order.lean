@@ -95,8 +95,12 @@ example : Specified.ctor.map (·.spec.ensures) = some [now ["Open"]] := rfl
 
 theorem constructor_spec : ⊢ spec[Specified]{constructor} := by sol_prove
 theorem pay_spec : ⊢ spec[Specified]{pay} := by sol_prove
-theorem ship_spec : ⊢ spec[Specified]{ship} := by sol_auto
-theorem cancel_spec : ⊢ spec[Specified]{cancel} := by sol_auto
+theorem ship_spec : ⊢ spec[Specified]{ship} := by
+  sol_prove
+  all_goals (sol_leaf; sol_merge; sol_close)
+theorem cancel_spec : ⊢ spec[Specified]{cancel} := by
+  sol_prove
+  all_goals (sol_leaf; sol_merge; sol_close)
 
 /-! ## The final states -/
 
@@ -235,7 +239,9 @@ example : Loose.inv = Specified.inv ∧ Loose.ctor = Specified.ctor ∧
   ⟨rfl, rfl, rfl⟩
 
 /-- The line alone does not break it: `Order`'s own `ship` still ships from `Paid` only. -/
-theorem loose_ship_spec : ⊢ spec[Loose]{ship} := by sol_auto
+theorem loose_ship_spec : ⊢ spec[Loose]{ship} := by
+  sol_prove
+  all_goals (sol_leaf; sol_merge; sol_close)
 
 /-- The contract that uses the line: its `ship` accepts `Open`. -/
 def Eager : Contract := loose.annotate (swap "ship")
