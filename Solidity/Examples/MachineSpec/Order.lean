@@ -76,8 +76,9 @@ private abbrev E (S : Name) : SpecExpr := .field (.name "Phase") S
 private abbrev now (Ss : List Name) : SpecExpr := .member .uint (.name "phase") (Ss.map E)
 private abbrev was (Ss : List Name) : SpecExpr := .member .uint (.old (.name "phase")) (Ss.map E)
 
-/-- The three facts, as invariants. -/
-example : Specified.inv = [.imp (now ["Open"]) spec!(paid == 0),
+/-- The invariants: `phase` is a declared state, and the three facts. -/
+example : Specified.inv = [now ["Open", "Paid", "Shipped", "Cancelled"],
+    .imp (now ["Open"]) spec!(paid == 0),
     .imp (now ["Paid", "Shipped"]) spec!(paid == price),
     .imp (now ["Cancelled"]) spec!(paid == 0)] := rfl
 

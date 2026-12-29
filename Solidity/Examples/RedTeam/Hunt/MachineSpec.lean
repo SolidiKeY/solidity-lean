@@ -6,11 +6,11 @@ import Solidity.Calculus.Closers
 /-!
 # Machine-specification hunt: a public function the machine leaves out
 
-**Claim.** `Solidity/MachineSpec/Basic.lean:42`: `external` is "the public and external functions
-of the contract", so the lines are all the moves, and a state is final when no line leaves it (`:61`).
+**Claim.** `Solidity/MachineSpec/Basic.lean:43`: `external` is "the public and external functions
+of the contract", so the lines are all the moves, and a state is final when no line leaves it (`:62`).
 
 **Culprit.** `Machine.Accepted` checks that each listed function is declared (`declared`,
-`Basic.lean:144`), not that each public function is listed. A function left out gets no clause, and
+`Basic.lean:149`), not that each public function is listed. A function left out gets no clause, and
 no obligation is asked of it. The header there says that `external` is an input, read off the
 source, because a contract keeps no visibility: a wrong list breaks a documented assumption, and
 this is a missing check of an input. But a declaration can carry its visibility
