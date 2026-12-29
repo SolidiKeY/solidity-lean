@@ -199,6 +199,7 @@ import Solidity.Examples.Calculus.PortedMemory
 import Solidity.Examples.Calculus.PortedStorage
 import Solidity.Examples.CallFrames.Bodies
 import Solidity.Examples.CallFrames.Callees
+import Solidity.Examples.CallFrames.Carried
 import Solidity.Examples.CallFrames.Frames
 import Solidity.Examples.CallFrames.Known
 import Solidity.Examples.CallFrames.Locations
@@ -475,6 +476,7 @@ import Solidity.Examples.GhostState.CallOrder
 import Solidity.Examples.GhostState.HighWater
 import Solidity.Examples.GhostState.History
 import Solidity.Examples.GhostState.InOut
+import Solidity.Examples.GhostState.MappingTotal
 import Solidity.Examples.GhostState.Rules
 import Solidity.Examples.GhostState.Run
 import Solidity.Examples.GhostState.Source
@@ -1030,6 +1032,7 @@ import Solidity.Examples.Panic.SessionLaw
 import Solidity.Examples.Panic.Source
 import Solidity.Examples.ParameterReduction
 import Solidity.Examples.PartialVerification.AssemblyLocal
+import Solidity.Examples.PartialVerification.Branches
 import Solidity.Examples.PartialVerification.ExternalCall
 import Solidity.Examples.Preconditions
 import Solidity.Examples.PredicateSpec.Declarations
@@ -1290,6 +1293,7 @@ import Solidity.Examples.SumInvariants.Operations
 import Solidity.Examples.SumInvariants.PaymentSplitter
 import Solidity.Examples.SumInvariants.RefundEscrow
 import Solidity.Examples.SumInvariants.RoleMint
+import Solidity.Examples.SumInvariants.SimpleAuction
 import Solidity.Examples.SumInvariants.StakingPool
 import Solidity.Examples.SumInvariants.SwcWallet
 import Solidity.Examples.SumInvariants.Tokens
@@ -1585,6 +1589,7 @@ import Solidity.Examples.TotalSpecs.Ownable2Step
 import Solidity.Examples.TotalSpecs.PaymentSplitter
 import Solidity.Examples.TotalSpecs.PrefixSums
 import Solidity.Examples.TotalSpecs.Queue
+import Solidity.Examples.TotalSpecs.RefundEscrow
 import Solidity.Examples.TotalSpecs.Reverse
 import Solidity.Examples.TotalSpecs.RingBuffer
 import Solidity.Examples.TotalSpecs.Rotate
@@ -1617,6 +1622,7 @@ import Solidity.Examples.WordLevel.Extension.IntrinsicRun
 import Solidity.Examples.WordLevel.Extension.LocalArithmetic
 import Solidity.Examples.WordLevel.Extension.LocalNot
 import Solidity.Examples.WordLevel.Extension.LocalSequence
+import Solidity.Examples.WordLevel.Extension.LocalStorage
 import Solidity.Examples.WordLevel.Extension.StoragePaths
 import Solidity.Examples.WordLevel.Reads
 import Solidity.Examples.WordLevel.Toggle
