@@ -297,13 +297,12 @@ import Solidity.Correctness.Elab.KnotStable.HoistCompoundAssignmentEntry
 import Solidity.Correctness.Elab.KnotStable.HoistIndexConditional
 import Solidity.Correctness.Elab.KnotStable.RankClosed.AnyHoistV2
 import Solidity.Correctness.Elab.KnotStable.RankClosed.BuiltinLoopPayment
-import Solidity.Correctness.Elab.KnotStable.RankClosed.BuiltinLoopPaymentCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValueAssembly
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValuePayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValueRemainingPayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DecodeCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DecodeScopedRoute
-import Solidity.Correctness.Elab.KnotStable.RankClosed.DispatchReserve
+import Solidity.Correctness.Elab.KnotStable.RankClosed.EarlyGeneratedReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EncodingRoute
 import Solidity.Correctness.Elab.KnotStable.RankClosed.FreshCallValuePaymentCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.FreshOutsideOperands
