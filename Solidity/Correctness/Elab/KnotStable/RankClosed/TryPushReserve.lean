@@ -247,6 +247,14 @@ theorem push_le [FreshNames] (keep : Keeps C R (held r u p) sc) {f : String} {ar
 
 /-! ## The transfers -/
 section Transfers
+
+/-- **The rank input that is left**: the field `last_lt` of `Transfers` at the reserved components. The
+last component drops at each request where both of them tie. -/
+abbrev LastDrops (q : Call → ElabScope → Nat) (s : RawStmt) (sc : ElabScope)
+    (Asked : Call → ElabScope → Prop) : Prop :=
+  ∀ i sc', Asked i sc' → value leading i sc' = value leading (.stmt s) sc →
+    value payment i sc' = value payment (.stmt s) sc → q i sc' < q (.stmt s) sc
+
 variable [FreshNames] {q : Call → ElabScope → Nat}
 
 /-- **Every field of `Transfers` at a `try`** but `last_lt`, at any charge `v` of the premise. -/
@@ -255,9 +263,7 @@ theorem tryTransfers {v : String → Nat} (countOut : CountKeep R) (chargeOut : 
     (name : fnExternalEntry C g = true → g ≠ callValueName) :
     let s := RawStmt.tryCall e g args rets ok err code pnc other
     let Asked := TryRequest C R e g args rets ok err code pnc other sc
-    (last_lt : ∀ i sc', Asked i sc' → value leading i sc' = value leading (.stmt s) sc →
-      value payment i sc' = value payment (.stmt s) sc → q i sc' < q (.stmt s) sc) →
-    Transfers v (value leading) (value payment) q s sc Asked :=
+    LastDrops q s sc Asked → Transfers v (value leading) (value payment) q s sc Asked :=
   fun last_lt =>
     { leading_le := fun _ _ h _ => try_le (leading_keeps countOut sc) name h
       payment_le := fun _ _ h _ _ => try_le (payment_keeps chargeOut sc) name h
@@ -269,9 +275,7 @@ theorem pushTransfers {v : String → Nat} (countOut : CountKeep R)
     (chargeOut : OutputsKeep payCharge R) {f : String} {args : List RawExpr} {a : RawExpr} :
     let s := pushOn (.call f args) a
     let Asked := fun i sc' => sc' = sc ∧ PushAsked C R f args a sc i
-    (last_lt : ∀ i sc', Asked i sc' → value leading i sc' = value leading (.stmt s) sc →
-      value payment i sc' = value payment (.stmt s) sc → q i sc' < q (.stmt s) sc) →
-    Transfers v (value leading) (value payment) q s sc Asked :=
+    LastDrops q s sc Asked → Transfers v (value leading) (value payment) q s sc Asked :=
   fun last_lt =>
     { leading_le := fun _ _ h _ => h.1 ▸ push_le (leading_keeps countOut sc) h.2
       payment_le := fun _ _ h _ _ => h.1 ▸ push_le (payment_keeps chargeOut sc) h.2
@@ -287,10 +291,8 @@ theorem tryCall (codingOut : ∀ a b, R a b → OutputCodings.CodingsWithin a b)
     (countOut : CountKeep R) (chargeOut : OutputsKeep payCharge R)
     (name : fnExternalEntry C callValueName = false)
     (last_lt : ∀ e g args rets ok err code pnc other sc,
-      let s := RawStmt.tryCall e g args rets ok err code pnc other
-      ∀ i sc', TryRequest C R e g args rets ok err code pnc other sc i sc' →
-        value leading i sc' = value leading (.stmt s) sc →
-        value payment i sc' = value payment (.stmt s) sc → q i sc' < q (.stmt s) sc)
+      LastDrops q (.tryCall e g args rets ok err code pnc other) sc
+        (TryRequest C R e g args rets ok err code pnc other sc))
     (outputs : OutputsWithin R
       (knotWith (ElabV3.weightedRank C (pair (pair (value leading) (value payment)) q)) C)) :
     ∀ e g args rets ok err code pnc other, Always C (pair (pair (value leading) (value payment)) q)
@@ -304,16 +306,14 @@ theorem tryCall (codingOut : ∀ a b, R a b → OutputCodings.CodingsWithin a b)
 `last_lt`. -/
 theorem receiverPush (codingOut : ∀ a b, R a b → OutputCodings.CodingsWithin a b)
     (countOut : CountKeep R) (chargeOut : OutputsKeep payCharge R)
-    (last_lt : ∀ f args a sc, let s := pushOn (.call f args) a
-      ∀ i, PushAsked C R f args a sc i → value leading i sc = value leading (.stmt s) sc →
-        value payment i sc = value payment (.stmt s) sc → q i sc < q (.stmt s) sc)
+    (last_lt : ∀ f args a sc, LastDrops q (pushOn (.call f args) a) sc
+      fun i sc' => sc' = sc ∧ PushAsked C R f args a sc i)
     (outputs : OutputsWithin R
       (knotWith (ElabV3.weightedRank C (pair (pair (value leading) (value payment)) q)) C)) :
     ∀ f args a, Always C (pair (pair (value leading) (value payment)) q)
       (.call (.field (.call f args) "push") [a]) :=
   TryPushNested.receiverPush codingOut literal chargeOut (fun _ _ _ _ => preparedKeep C _ _)
-    (fun f args a sc => pushTransfers countOut chargeOut fun i sc' h => by
-      obtain ⟨rfl, h⟩ := h; exact last_lt f args a _ i h) outputs
+    (fun f args a sc => pushTransfers countOut chargeOut (last_lt f args a sc)) outputs
 
 end Transfers
 
