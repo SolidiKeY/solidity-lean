@@ -1,9 +1,10 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.AnyHoistV2
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Tuple
 
-/-! Literal tuple assignment and declaration decrease in the general order.
-The comparisons concern statements generated at the original reader. Both forms
-use the tuple component certificate after statement preprocessing. A declaration
+/-! Given the caller's comparisons for generated statements at the original
+reader, literal tuple assignment and declaration have selected decrease in the
+general order. Both forms use the tuple component certificate after statement
+preprocessing. A declaration
 first issues the uninitialized locals. The shared `WithinV2` input is unused here
 because statement preparation leaves the tuple to its final arm. -/
 
@@ -88,9 +89,10 @@ local macro "literal_stage" : tactic => `(tactic|
   | (refine Below.ite (fun test => ?_) (fun test => ?_) <;> try (cases test; done)))
 
 
-/-- The non-direct writes and captures of a literal tuple assignment decrease
-if its prepared components decrease at the assignment's reader. The components
-also cover evaluation of impure values in omitted slots. -/
+/-- A literal tuple assignment has selected decrease given the caller's
+`component` comparison for the prepared tuple at the original reader with
+matching arity. The components cover captures, writes, and evaluation of
+impure values in omitted slots. -/
 theorem tupleAssign (ts : List (Option RawExpr)) (es : List RawExpr) (sc st memo)
     (_out : WithinV2 C R p)
     (component : ∀ ts' es', Prepared C sc st.1 (.tupleAssign ts (.tuple es)) (.tupleAssign ts' (.tuple es')) →
@@ -158,8 +160,11 @@ theorem tupleAssign (ts : List (Option RawExpr)) (es : List RawExpr) (sc st memo
       fun _ _ _ _ => .bind (.const _ _ _ _) fun _ _ _ _ => .const _ _ _ _
     exact (componentsBelow _ _ false _ _ _ fun len s hs _ _ => underSame (low len s hs))
 
-/-- The uninitialized declarations and direct tuple writes decrease at the
-declaration's reader, after production checks that the RHS reads no new name. -/
+/-- A literal tuple declaration has selected decrease given the caller's
+`declare` and `component` comparisons at the original reader. Both comparisons
+may use the check that the RHS reads no newly declared name. The component
+comparison may also use matching arity and successful elaboration of the
+uninitialized declarations. -/
 theorem tupleDecl (vs : List (Option (RawTy × String))) (es : List RawExpr) (sc st memo)
     (_out : WithinV2 C R p)
     (declare : ∀ es', Prepared C sc st.1 (.tupleDecl vs (.tuple es)) (.tupleDecl vs (.tuple es')) →
