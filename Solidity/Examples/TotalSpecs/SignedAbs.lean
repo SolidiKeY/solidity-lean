@@ -1,5 +1,6 @@
 import Solidity.Calculus.ExactRun
 import Solidity.Examples.Benchmark.MathLib.SignedAbs
+import Solidity.Examples.TotalSpecs.Log2
 import Solidity.Examples.TotalSpecs.Support
 
 /-!
@@ -8,16 +9,17 @@ import Solidity.Examples.TotalSpecs.Support
 The functions are the port's (`Examples/Benchmark/MathLib/SignedAbs.lean`).
 
 * `neg` returns `-n` exactly where `n` is not `type(int256).min` (`neg_total`)
-  and reverts there (`neg_min_reverts`); `requires true` is refuted
+  and reverts at `type(int256).min` (`neg_min_reverts`); `requires true` is refuted
   (`neg_true_not_total`).
 * `abs` returns from every state (`abs_total`), and its result is the
   mathematical `|n|` (`abs_natural`), `2^255` at the minimum (`abs_min`).
 * Two negations return the start value exactly off the minimum
   (`neg_neg`, `neg_neg_iff`).
 
-A clause compares two terms of one type, so the `ensures` of `abs_total` does
-not relate the `uint` result to the `int` argument: it compares each with
-literals only, and `|n|` is stated of the run. Missing: a comparison of an
+A clause compares two terms of one type, so the `ensures` of `abs_total` has
+no direct comparison of the `uint` result with the `int` argument: it compares
+each with literals, which relates them at `0` and at the minimum only, and
+`|n|` is stated of the run. Missing: a comparison of an
 `int` and a `uint` in clauses. (A formula with a cast under a modality is not
 a clause.) Neither can a formula equate `storage` and `old`, and this contract
 has no state variable to read, so the frame formulas are `true`. The contract
@@ -29,6 +31,7 @@ namespace Solidity.Examples.TotalSpecs.SignedAbs
 
 open scoped Scoped
 open Solidity.Examples.Benchmark.MathLib.SignedAbs (SignedAbs AbsNaturalSpec)
+open Solidity.Examples.TotalSpecs.Log2 (runSt_cons_ok)
 
 local instance : InContract := ⟨SignedAbs⟩
 
@@ -148,11 +151,6 @@ theorem abs_total :
   refine ⟨FunContract.ofValid' (args := call_part% 0 absCall) ?_, fun _ h => absurd trivial h⟩
   sol_symex; sol_close
 
-private theorem runSt_step {Γ Γ₁ Γ₂ : Ctx} {σ : State SignedAbs Γ} {τ : State SignedAbs Γ₁}
-    {s : Stmt SignedAbs Γ Γ₁} {P : Prog SignedAbs Γ₁ Γ₂} (h : Stmt.runSt σ s = .ok τ) :
-    Prog.runSt σ (.cons s P) = Prog.runSt τ P := by
-  rw [Prog.runSt_cons, h]; rfl
-
 private theorem runSt_decl {Γ : Ctx} {σ : State SignedAbs Γ} {p : PrimTy} {x : Var}
     {e : Val SignedAbs Γ p} {v : p.Denote} (h : e.evalT σ = .ok v) :
     Stmt.runSt σ (.declLocal p x (some e)) = .ok (σ.push (t := .val p) v) := by
@@ -179,7 +177,7 @@ theorem neg_run (σ : State SignedAbs [.val .int]) (hn : σ.env.1.1 ≠ intMin) 
   have hr := Decide.int_val_bounds σ.env.1
   unfold intMin at hn
   obtain ⟨z, hz, hv⟩ := int_ofInt?_some (n := -σ.env.1.1) (by omega) (by omega)
-  exact ⟨_, runSt_step ((Stmt.runSt_assignLocal ..).trans
+  exact ⟨_, runSt_cons_ok ((Stmt.runSt_assignLocal ..).trans
     (congrArg (Except.map _) (congrArg TRes.ofOpt hz))), hv, rfl⟩
 
 /-- The run of `abs`'s body over its operators' values: `r` is what the
@@ -194,9 +192,9 @@ private theorem abs_run (σ : State SignedAbs [.val .int]) (r : PrimTy.int.Denot
       (τ.drop (call_part% 2 absCall).ext).env.1 = v ∧ τ.storage = σ.storage := by
   let σ₀ := ((call_part% 1 absCall).enterT σ).st
   let σ₁ := σ₀.push (t := .val .int) (PrimTy.dflt .int)
-  refine ⟨_, (runSt_step (τ := σ₁) rfl).trans
-    ((runSt_step (τ := σ₀.push (t := .val .int) r) ?_).trans
-      (runSt_step (runSt_decl (congrArg TRes.ofOpt hc)))), rfl, rfl⟩
+  refine ⟨_, (runSt_cons_ok (τ := σ₁) rfl).trans
+    ((runSt_cons_ok (τ := σ₀.push (t := .val .int) r) ?_).trans
+      (runSt_cons_ok (runSt_decl (congrArg TRes.ofOpt hc)))), rfl, rfl⟩
   rw [Stmt.runSt_ite]
   show (if boolT (decide (0 ≤ σ.env.1.1)) then _ else _) = _
   split at hb
@@ -204,8 +202,8 @@ private theorem abs_run (σ : State SignedAbs [.val .int]) (r : PrimTy.int.Denot
   next h =>
     obtain ⟨w, z, hw, hz, hr⟩ := hb
     rw [decide_eq_false h]
-    refine (congrArg (Except.map _) ((runSt_step (σ := σ₁) (τ := σ₁.push (t := .val .uint) w)
-      (runSt_decl ?_)).trans (runSt_step (runSt_decl (v := r) ?_)))).trans rfl
+    refine (congrArg (Except.map _) ((runSt_cons_ok (σ := σ₁) (τ := σ₁.push (t := .val .uint) w)
+      (runSt_decl ?_)).trans (runSt_cons_ok (runSt_decl (v := r) ?_)))).trans rfl
     · exact congrArg TRes.ofOpt hw
     show (TRes.ofOpt (BinOp.evalT .subW (p := .uint) rfl ⟨0, by decide⟩ w)).bind
       (fun z => TRes.ofOpt (UnOp.evalT .toInt (p := .uint) rfl z)) = _
@@ -246,12 +244,39 @@ theorem abs_min (σ : State SignedAbs [.val .int]) (hm : σ.env.1.1 = intMin) : 
   refine ⟨τ, hτ, h.trans ?_⟩
   rw [hm]; decide +kernel
 
--- The build fails if one of these rests on more than the three standard axioms.
-open Lean Elab Command in run_elab do
-  for decl in [``storage_eq, ``neg_total, ``requires_iff, ``neg_run, ``neg_min_reverts,
-      ``neg_true_not_total, ``neg_neg, ``neg_neg_iff, ``abs_total, ``abs_natural, ``abs_min] do
-    let deps ← collectAxioms decl
-    unless deps.all ([``propext, ``Classical.choice, ``Quot.sound].contains ·) do
-      throwError "unexpected logical dependencies of {decl}: {deps}"
+/-! ## Axioms -/
+
+/-- info: 'Solidity.Examples.TotalSpecs.SignedAbs.storage_eq' depends on axioms: [propext] -/
+#guard_msgs in #print axioms storage_eq
+
+/-- info: 'Solidity.Examples.TotalSpecs.SignedAbs.neg_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms neg_total
+
+/-- info: 'Solidity.Examples.TotalSpecs.SignedAbs.requires_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms requires_iff
+
+/-- info: 'Solidity.Examples.TotalSpecs.SignedAbs.neg_run' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms neg_run
+
+/-- info: 'Solidity.Examples.TotalSpecs.SignedAbs.neg_min_reverts' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms neg_min_reverts
+
+/-- info: 'Solidity.Examples.TotalSpecs.SignedAbs.neg_true_not_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms neg_true_not_total
+
+/-- info: 'Solidity.Examples.TotalSpecs.SignedAbs.neg_neg' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms neg_neg
+
+/-- info: 'Solidity.Examples.TotalSpecs.SignedAbs.neg_neg_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms neg_neg_iff
+
+/-- info: 'Solidity.Examples.TotalSpecs.SignedAbs.abs_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms abs_total
+
+/-- info: 'Solidity.Examples.TotalSpecs.SignedAbs.abs_natural' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms abs_natural
+
+/-- info: 'Solidity.Examples.TotalSpecs.SignedAbs.abs_min' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms abs_min
 
 end Solidity.Examples.TotalSpecs.SignedAbs
