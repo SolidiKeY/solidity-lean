@@ -225,7 +225,7 @@ def run : CoreM Unit := do
     A hash selects candidates; normalized expression equality confirms each match. -/
 def query : CoreM Unit := do
   verifyOleans
-  let files : Array (String × String) ← readInput "DECLINDEX_QUERY"
+  let files : Array (String × (String × ModuleSetup)) ← readInput "DECLINDEX_QUERY"
   let library ← getEnv
   let mut byType : Std.HashMap UInt64 (Array (Name × Name × Expr)) := {}
   for i in [:library.header.moduleNames.size] do
@@ -238,9 +238,10 @@ def query : CoreM Unit := do
       byType := byType.alter statement.hash (fun bucket =>
         some ((bucket.getD #[]).push (moduleName, privateToUserName n, statement)))
   let mut results := #[]
-  for (file, moduleName) in files do
+  for (file, moduleName, setup) in files do
     let moduleName := moduleName.toName
     let some env ← Elab.runFrontend (← IO.FS.readFile file) {} file moduleName
+        (setup? := some { setup with name := moduleName })
       | throwError "{file}: elaboration failed"
     let thms := env.constants.map₂.toList.toArray.qsort (fun a b => a.1.lt b.1)
     let mut matched := #[]

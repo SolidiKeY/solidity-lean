@@ -23,9 +23,9 @@ matter). On that index:
               touched checks duplicates against the merge base or its newest cached
               first-parent ancestor, and statements against the exact merge base only.
               With no usable cached index it reports SKIP.
+              GATE_STATEMENT_PRESERVING=1 adds --statement-preserving.
   query       elaborate each file (proofs may use sorry) and find matching theorem
               statements in Solidity, including in modules the file does not import.
-              GATE_STATEMENT_PRESERVING=1 adds --statement-preserving.
 Cache: $DECL_INDEX_CACHE, else <git common dir>/decl-index (shared by worktrees), one
 <sha>.jsonl per indexed commit (about 45 MB), the newest 10 kept.
 
@@ -325,17 +325,11 @@ def _link_pass(build, lib, arts, need, linked, stale):
 
 
 
-def link_build(top, lib, need=(), *, tracked=False):
-    """Stage Lake's artifacts for the requested modules and their project imports."""
+def link_build(top, lib, need=()):
+    """Stage artifacts for the slow-example heartbeat collector, which uses LEAN_PATH."""
     build = top / ".lake/build/lib/lean"
     closure = import_closure(top, need)
     need_all = closure | set(need)
-    if tracked:
-        dirs = source_dirs(top)
-        files = set(git("ls-files", "-z", "--", "*.lean", cwd=top).split("\0"))
-        untracked = sorted(m for m in closure if str(module_source(dirs, m).relative_to(top)) not in files)
-        if untracked:
-            raise SetupError(f"untracked source in commit index: {', '.join(untracked)}")
     if not build.is_dir():
         raise SetupError(f"{', '.join(need)}: no build in {build} (run lake build first)")
     arts = list(artifacts() or [])
@@ -374,6 +368,58 @@ def lake_build(top, modules):
                          + "\n".join(failed[:10] + details[-8:]))
 
 
+def lake_setup(top, file):
+    """Ask Lake which artifacts it would supply to Lean for this source."""
+    env = dict(os.environ, LEAN_NUM_THREADS="1")
+    r = subprocess.run(["lake", "setup-file", str(file)], cwd=top, env=env,
+                       capture_output=True, text=True)
+    if r.returncode:
+        raise SetupError(f"lake setup-file {file} failed (exit {r.returncode}): "
+                         f"{(r.stdout + r.stderr).strip()}")
+    return json.loads(r.stdout)
+
+
+def resolved_artifacts(top, modules, setup, *, tracked, full_closure=True):
+    artifacts = setup["importArts"]
+    closure = set(modules)
+    if full_closure:
+        closure.update(import_closure(top, modules))
+    else:
+        # Module-mode imports need only the transitive artifacts Lake actually supplied.
+        closure.update(artifacts)
+    if tracked:
+        dirs = source_dirs(top)
+        files = set(git("ls-files", "-z", "--", "*.lean", cwd=top).split("\0"))
+        untracked = sorted(m for m in closure if str(module_source(dirs, m).relative_to(top)) not in files)
+        if untracked:
+            raise SetupError(f"untracked source in commit index: {', '.join(untracked)}")
+    build = top / ".lake/build/lib/lean"
+    manifest = []
+    for module in sorted(closure):
+        paths = artifacts.get(module, [])
+        if not paths or not paths[0].endswith(".olean"):
+            raise SetupError(f"{module}: Lake did not resolve a primary .olean")
+        expected = None
+        for path in map(pathlib.Path, paths):
+            if not path.is_file():
+                raise SetupError(f"{module}: Lake resolved a missing artifact {path}")
+            stem, _, ext = path.name.partition(".")
+            if path.parent.name == "artifacts" and stem.isdecimal():
+                digest = str(int(stem))
+            else:
+                if expected is None:
+                    trace = build.joinpath(*module.split(".")).with_suffix(".trace")
+                    try:
+                        expected = olean_outputs(json.loads(trace.read_text()).get("outputs"))
+                    except (OSError, ValueError, AttributeError) as e:
+                        raise SetupError(f"{module}: cannot read output hashes from {trace}: {e}") from e
+                if ext not in expected:
+                    raise SetupError(f"{module}: no recorded hash for {path}")
+                digest = str(int(expected[ext], 16))
+            manifest.append((module, (str(path), digest)))
+    return manifest
+
+
 def run_index(top, work, build, imports, out, *, request=None, entry="run", tracked=False):
     """Run the Lean extractor with a verified artifact view and a private output file."""
     subject = ", ".join(imports or build) if request is None else ", ".join(f for f, _ in request)
@@ -383,26 +429,39 @@ def run_index(top, work, build, imports, out, *, request=None, entry="run", trac
         src = work / "DeclIndexRun.lean"
         src.write_text(text)
         lake_build(top, build)
-        lib = work / "lib"
         manifest = work / "oleans.json"
         need = list(dict.fromkeys([*imports, *(m.removeprefix("+") for m in build)]))
-        manifest.write_text(json.dumps(link_build(top, lib, need, tracked=tracked)))
+        header = work / "Dependencies.lean"
+        header.write_text("".join(f"import {m}\n" for m in need))
+        setup = lake_setup(top, header)
+        checks = resolved_artifacts(top, need, setup, tracked=tracked)
+        setup.pop("imports", None)
+        setup_file = work / "setup.json"
+        setup_file.write_text(json.dumps(setup))
         env = dict(os.environ, DECLINDEX_OUT=str(out), LEAN_NUM_THREADS="1",
-                   DECLINDEX_LIB=str(lib), DECLINDEX_OLEANS=str(manifest))
+                   DECLINDEX_OLEANS=str(manifest))
         env.pop("DECLINDEX_LOCAL", None)
         if tracked or request is not None:
             env.pop("DECLINDEX_PREFIX", None)
         if request is not None:
             inputs = work / "query.json"
-            inputs.write_text(json.dumps(request))
+            queries = []
+            dirs = source_dirs(top)
+            for file, module in request:
+                file_setup = lake_setup(top, file)
+                deps = [m for m in header_imports(pathlib.Path(file).read_text()) if module_source(dirs, m)]
+                checks.extend(resolved_artifacts(top, deps, file_setup, tracked=False, full_closure=False))
+                queries.append((file, (module, file_setup)))
+            inputs.write_text(json.dumps(queries))
             env["DECLINDEX_QUERY"] = str(inputs)
-        r = subprocess.run(["lake", "env", "sh", "-c",
-                            'LEAN_PATH="$DECLINDEX_LIB:$LEAN_PATH" exec lean -j1 --tstack=131072 "$1"',
-                            "sh", str(src)], cwd=top, env=env, capture_output=True, text=True)
+        manifest.write_text(json.dumps(list(dict.fromkeys(checks))))
+        r = subprocess.run(["lake", "env", "lean", "-j1", "--tstack=131072",
+                            "--setup", str(setup_file), str(src)], cwd=top, env=env,
+                           capture_output=True, text=True)
         if r.returncode or not out.is_file():
             raise SetupError(f"Lean failed (exit {r.returncode}): {(r.stdout + r.stderr).strip()}")
         return r.stdout.strip()
-    except (OSError, UnicodeError, SetupError, KeyboardInterrupt) as e:
+    except (OSError, ValueError, KeyError, TypeError, SetupError, KeyboardInterrupt) as e:
         reason = "interrupted" if isinstance(e, KeyboardInterrupt) else str(e)
         raise SetupError(f"{subject}: {reason}") from e
 

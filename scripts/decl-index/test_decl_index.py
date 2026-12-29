@@ -238,8 +238,11 @@ class LakeImports(unittest.TestCase):
                 calls.append(cmd[:2])
                 if cmd[:2] == ["lake", "build"]:
                     (lib / "M.olean").write_text("Old\nMemoryStructDefaultPlan\n")
+                elif cmd[:2] == ["lake", "setup-file"]:
+                    return subprocess.CompletedProcess(cmd, 0,
+                        json.dumps({"importArts": {"Solidity.M": [str(lib / "M.olean")]}}), "")
                 elif cmd[:2] == ["lake", "env"]:
-                    names = (pathlib.Path(env["DECLINDEX_LIB"]) / "Solidity/M.olean").read_text().split()
+                    names = (lib / "M.olean").read_text().split()
                     pathlib.Path(env["DECLINDEX_OUT"]).write_text(
                         "".join(json.dumps(row(n, i, "Solidity.M")) + "\n" for i, n in enumerate(names)))
                     return subprocess.CompletedProcess(cmd, 0, f"decls={len(names)}\n", "")
@@ -256,7 +259,7 @@ class LakeImports(unittest.TestCase):
 
     def test_lake_build_runs_first(self):
         calls, names = self.dump_stale()
-        self.assertEqual(calls, [["lake", "build"], ["lake", "env"]])
+        self.assertEqual(calls, [["lake", "build"], ["lake", "setup-file"], ["lake", "env"]])
         self.assertIn("MemoryStructDefaultPlan", names)
 
     def test_old_invocation_misses_the_declaration(self):
@@ -466,6 +469,26 @@ class HostCache(unittest.TestCase):
             d.link_build(self.top, self.lib / "broken", [self.M])
 
 
+class LakeResolution(unittest.TestCase):
+    def test_selected_cache_artifact_can_differ_from_replayed_local_trace(self):
+        with tempfile.TemporaryDirectory() as t:
+            top = pathlib.Path(t)
+            cache = top / "artifacts"
+            cache.mkdir()
+            built = top / ".lake/build/lib/lean/Solidity"
+            built.mkdir(parents=True)
+            selected = cache / "12345.olean"
+            selected.touch()
+            (built / "Shard.olean").touch()
+            (built / "Shard.trace").write_text(json.dumps({"outputs": {"o": ["67890"]}}))
+            setup = {"importArts": {"Solidity.Shard": [str(selected)]}}
+            self.assertEqual(d.resolved_artifacts(top, ["Solidity.Shard"], setup, tracked=False),
+                             [("Solidity.Shard", (str(selected), "12345"))])
+            selected.unlink()
+            with self.assertRaisesRegex(d.SetupError, "Solidity.Shard.*missing artifact"):
+                d.resolved_artifacts(top, ["Solidity.Shard"], setup, tracked=False)
+
+
 class SetupFailures(unittest.TestCase):
     def test_build_failure_and_interruption_never_publish(self):
         for result in ("build failed", "interrupted", "partial output"):
@@ -486,7 +509,8 @@ class SetupFailures(unittest.TestCase):
 
                 msg = io.StringIO()
                 with mock.patch.object(d, "root", return_value=top), \
-                     mock.patch.object(d, "link_build", return_value=[]), \
+                     mock.patch.object(d, "lake_setup", return_value={}), \
+                     mock.patch.object(d, "resolved_artifacts", return_value=[]), \
                      mock.patch.object(d.subprocess, "run", side_effect=run), contextlib.redirect_stderr(msg):
                     self.assertEqual(d.main(["dump", "--out", str(out), "Solidity.Broken"]), 2)
                 self.assertIn("Solidity.Broken", msg.getvalue())
@@ -716,6 +740,20 @@ class QueryIntegration(unittest.TestCase):
             with self.assertRaisesRegex(d.SetupError, "Solidity.Other: .* disagrees with Lake"):
                 d.dump(out, ["Solidity"])
         self.assertFalse(out.exists())
+
+    def test_module_mode_query_with_a_private_transitive_import(self):
+        self.write("lakefile.toml", 'name = "fixture"\nleanOptions = {experimental.module = true}\n'
+                   '[[lean_lib]]\nname = "Solidity"\n')
+        self.write("Solidity.lean", "import Solidity.Bridge\nimport Solidity.Other\n")
+        self.write("Solidity/Visible.lean", "module\npublic theorem privateDependency : True := True.intro\n")
+        self.write("Solidity/Bridge.lean", "module\nimport Solidity.Visible\n"
+                   "public theorem visible (n : Nat) : n + 0 = n := rfl\n")
+        self.write("Draft.lean", "module\nimport Solidity.Bridge\n"
+                   "public theorem draft (n : Nat) : n + 0 = n := by sorry\n")
+        res = self.query("Draft.lean")
+        self.assertEqual(res.returncode, 1, res.stderr)
+        self.assertIn("visible (Solidity.Bridge, imported)", res.stdout)
+        self.assertIn("hidden (Solidity.Other, not imported)", res.stdout)
 
     def test_none_and_elaboration_failure_have_distinct_status(self):
         self.write("Draft.lean", "theorem different : True := by sorry\n")
