@@ -72,6 +72,11 @@ private def isChecksumError (result : Except String α) : Bool :=
 #guard_msgs in
 example := sol[Accepted]{ address a = 0X5aaeb6053F3E94C9b9A09f33669435E7Ef1BeAed; }
 
+-- `unchecked` folds numeric constants before lowering the operators.
+#guard match sol_raw!{ unchecked { uint8 n = 0x00000000000000000000000000000000000000ff - 1; }; } with
+  | [.unchecked [.decl _ _ (some e)]] => e.constRat? == some (254, 1)
+  | _ => false
+
 example := sol[Accepted]{
   address a = echo(0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed);
   address b = readOwner();

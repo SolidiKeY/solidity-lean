@@ -615,6 +615,12 @@ def RawExpr.quotedHex? : RawExpr → Option (String × Nat)
     else none
   | _ => none
 
+/-- A direct numeral in an arithmetic operand is read as a number. -/
+private def numericQuotationOperand (e : RawExpr) : RawExpr :=
+  match e.quotedHex? with
+  | some (_, value) => .num value
+  | none => e
+
 partial def expandExpr (e : TSyntax `sol_expr) : MacroM Term := do
   if e.raw.isOfKind ``solInlineArray then
     return ← `(RawExpr.call "#array" [$(← e.raw[1].getSepArgs.mapM (expandExpr ⟨·⟩)),*])
@@ -633,7 +639,12 @@ partial def expandExpr (e : TSyntax `sol_expr) : MacroM Term := do
         $(← expandExpr ⟨r[3]⟩))
   -- the operators, by their table: one arm for all of them
   if let some (op, a, b) := binParts? e then
-    return ← `(RawExpr.binop $(ctorIdent ``BinOp op) $(← expandExpr ⟨a⟩) $(← expandExpr ⟨b⟩))
+    let left ← expandExpr ⟨a⟩
+    let right ← expandExpr ⟨b⟩
+    if [BinOp.add, .sub, .mul, .div].contains op then
+      return ← `(RawExpr.binop $(ctorIdent ``BinOp op)
+        (numericQuotationOperand $left) (numericQuotationOperand $right))
+    return ← `(RawExpr.binop $(ctorIdent ``BinOp op) $left $right)
   if let some (op, a) := incDecParts? e then
     return ← `(RawExpr.incDec $(ctorIdent ``IncDec op) $(← expandExpr ⟨a⟩))
   expandExpr1 e
@@ -669,7 +680,7 @@ where
       `(RawExpr.call "#slice" [$(← expandExpr e), RawExpr.num 0, $(← expandExpr j)])
   | `(sol_expr| ( $e:sol_expr )) => expandExpr e
   | `(sol_expr| ! $a) => do `(RawExpr.unop .not $(← expandExpr a))
-  | `(sol_expr| - $a) => do `(RawExpr.unop .neg $(← expandExpr a))
+  | `(sol_expr| - $a) => do `(RawExpr.unop .neg (numericQuotationOperand $(← expandExpr a)))
   | `(sol_expr| ~ $a) => do `(RawExpr.unop .bnot $(← expandExpr a))
   | `(sol_expr| $c ? $a : $b) => do
       `(RawExpr.ternary $(← expandExpr c) $(← expandExpr a) $(← expandExpr b))

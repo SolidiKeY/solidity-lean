@@ -842,7 +842,6 @@ def RawStmt.renameQInv (ρ : List (String × String)) : RawStmt → RawStmt
 negative or fractional values are not checked at the target word type. -/
 def RawExpr.constRat? : RawExpr → Option (Int × Int)
   | .num n => some (n, 1)
-  | e@(.call ..) => e.quotedHex?.map fun (_, n) => (n, 1)
   | .unop .neg a => do
     let (n, d) ← a.constRat?
     pure (-n, d)
@@ -858,9 +857,7 @@ def RawExpr.constRat? : RawExpr → Option (Int × Int)
   | _ => none
 
 /-- Fold an integral constant once, before capturing or typing its operands. -/
-def RawExpr.foldConst (e : RawExpr) : Except String RawExpr := do
-  -- A whole quoted token keeps its spelling until contextual admission.
-  if e.quotedHex?.isSome then return e
+def RawExpr.foldConst (e : RawExpr) : Except String RawExpr :=
   match e.constRat? with
   | none => pure e
   | some (n, d) =>
