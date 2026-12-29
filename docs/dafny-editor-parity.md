@@ -2274,7 +2274,7 @@ Capabilities aggregate constituents and keep their modes in the evidence. Mode
 `injected` means some injected part; `native` means a local stdio initialize
 only, never full native row execution or proof.
 
-391 rows also bind 439 tests of 94 files under `vscode/test/features`, beside
+389 rows also bind 439 tests of 94 files under `vscode/test/features`, beside
 their original controls and replacing none. None uses a real editor. A skipped
 one stays an unmet reason; a failed or unexecuted one stops the audit.
 

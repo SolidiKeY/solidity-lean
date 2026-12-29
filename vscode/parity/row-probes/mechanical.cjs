@@ -2675,14 +2675,14 @@ const featureBindings = bindFeatures(specs, {
     'symbol lenses are served by the one client command pair, with the lens target as sent': ['callsite:src/language/dafnyLanguageClient.ts:208:12:sendRequest', 'callsite:src/language/dafnyLanguageClient.ts:212:12:sendRequest'],
   },
   'vscode/test/features/gutter/gutter-view.test.cjs': {
-    'icon mapping covers every line status and unknown codes draw nothing': ['visual:open:icons', 'visual:first-feedback:icons', 'visual:verified:icons', 'visual:proof-broken:icons', 'visual:proof-fixed:icons'],
+    'icon mapping covers every line status and unknown codes draw nothing': ['visual:open:icons', 'visual:first-feedback:icons', 'visual:verified:icons', 'visual:proof-broken:icons'],
     'decoration types follow the original contract: whole line, closed range, gutter icon and ruler colour': [
       'callsite:src/ui/verificationGutterStatusView.ts:128:12:createTextEditorDecorationType', 'visual:open:colours', 'visual:open:icons',
       'visual:first-feedback:colours', 'visual:first-feedback:icons', 'visual:verified:colours', 'visual:verified:icons', 'visual:proof-broken:colours',
-      'visual:proof-broken:icons', 'visual:proof-fixed:colours', 'visual:proof-fixed:icons'],
+      'visual:proof-broken:icons'],
     'line statuses draw per icon; closed, foreign, stale and malformed notifications change nothing': [
       'callsite:src/language/dafnyLanguageClient.ts:178:12:onNotification', 'callsite:src/ui/verificationGutterStatusView.ts:210:7:setDecorations',
-      'visual:verified:gutter', 'visual:proof-broken:gutter', 'visual:proof-fixed:gutter'],
+      'visual:verified:gutter', 'visual:proof-broken:gutter'],
     'verifying lines animate between two frames and the timer stops when nothing is verifying': ['callsite:src/ui/verificationGutterStatusView.ts:164:7:setDecorations', 'visual:first-feedback:gutter'],
     'edit, close, editor switches and the display setting redraw without losing other files': [
       'callsite:src/ui/verificationGutterStatusView.ts:118:7:onDidCloseTextDocument',
