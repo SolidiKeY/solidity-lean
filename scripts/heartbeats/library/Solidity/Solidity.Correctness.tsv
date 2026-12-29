@@ -141,6 +141,7 @@ Elab.KnotStable.RankClosed.TailPreparationPaymentCharges	9036	c06a57018b78f631
 Elab.KnotStable.RankClosed.Try	133278	c06a57018b78f631
 Elab.KnotStable.RankClosed.TryPushCodings	353364	c06a57018b78f631
 Elab.KnotStable.RankClosed.TryPushFamilies	24560	c06a57018b78f631
+Elab.KnotStable.RankClosed.TryPushNested	27855	c06a57018b78f631
 Elab.KnotStable.RankClosed.TryPushPayment	10522	c06a57018b78f631
 Elab.KnotStable.RankClosed.TryPushPaymentCharges	13702	c06a57018b78f631
 Elab.KnotStable.RankCompose	52113	c06a57018b78f631
