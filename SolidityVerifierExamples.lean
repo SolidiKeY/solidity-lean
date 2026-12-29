@@ -344,6 +344,7 @@ import Solidity.Examples.Panic.SessionLaw
 import Solidity.Examples.Panic.Source
 import Solidity.Examples.ParameterReduction
 import Solidity.Examples.PartialVerification.AssemblyLocal
+import Solidity.Examples.PartialVerification.Branches
 import Solidity.Examples.PartialVerification.ExternalCall
 import Solidity.Examples.Preconditions
 import Solidity.Examples.PredicateSpec.Declarations
