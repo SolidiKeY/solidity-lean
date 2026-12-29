@@ -74,31 +74,34 @@ private def scalarNames : ECtx := [("pad", .val .bool 256 []),
 /-- Guarded `se1` retains its own eight-bit width beside the padded uint16. -/
 theorem alias_width : widthIn C scalarNames (.name "se1") = 8 :=
   scalar_lookup_width C scalarNames "se1" .uint 8 [] rfl
-#guard (captureExpr C (.name "se1") { funs := [], mutableFreshNames := ["se1"] } (scalarNames, 2) {}).toOption.map
-  (fun z => z.1.2.1.head?) == some (some ("se2", .val .uint 8 []))
+private def capturedHead (locals : ECtx) :=
+  (captureExpr C (.name "se1") { funs := [], mutableFreshNames := ["se1"] }
+    (locals, 2) {}).toOption.map (fun run => run.1.2.1.head?)
+#guard capturedHead scalarNames == some (some ("se2", .val .uint 8 []))
 private def booleanNames : ECtx := [("pad", .val .bool 256 []),
   ("se01", .val .uint 16 []), ("se1", .val .bool 256 [])]
 /-- Guarded `se1` selects the Boolean in both intrinsic and raw lookup. -/
 theorem boolean_selection :
     NCtx.lookupTy (Var.ofName "se1") booleanNames.toNCtx = some (.val .bool) ∧
     Semantics.lookupBy "se1" booleanNames = some (.val .bool 256 []) := ⟨rfl, rfl⟩
-#guard (captureExpr C (.name "se1") { funs := [], mutableFreshNames := ["se1"] } (booleanNames, 2) {}).toOption.map
-  (fun z => z.1.2.1.head?) == some (some ("se2", .val .bool 256 []))
+#guard capturedHead booleanNames == some (some ("se2", .val .bool 256 []))
+
+private def capturedScalar (locals : ECtx) (p : PrimTy) (width : Nat)
+    (value : Val C locals.toNCtx.ctx p) :
+    Except String (((SProg C × RawExpr) × (ECtx × Nat)) × CallMemo) :=
+  let decl := SStmt.of locals.toNCtx (.declLocal p (.fresh "se" 2) (some value))
+  .ok ((([decl], .name "se2"), (("se2", .val p width []) :: locals, 3)), {})
 /-- The guarded canonical `uint8 se1` captures the third slot at width eight. -/
 theorem canonical_capture : captureExpr C (.name "se1")
     { funs := [], mutableFreshNames := ["se1"] } (scalarNames, 2) {} =
-    .ok ((([.of scalarNames.toNCtx (.declLocal .uint (.fresh "se" 2)
-      (some (.simple (.local (.there (.there .here))))))], .name "se2"),
-      (("se2", .val .uint 8 []) :: scalarNames, 3)), {}) := by
+    capturedScalar scalarNames .uint 8 (.simple (.local (.there (.there .here)))) := by
   rw [capture_guarded_scalar_eq C "se1" "se" 1 _ scalarNames 2 {} .uint
     (.simple (.local (.there (.there .here)))) rfl rfl (by rw [synth]; rfl)]
   rfl
 /-- The guarded `bool se1` captures its own Boolean slot. -/
 theorem mismatch_capture : captureExpr C (.name "se1")
     { funs := [], mutableFreshNames := ["se1"] } (booleanNames, 2) {} =
-    .ok ((([.of booleanNames.toNCtx (.declLocal .bool (.fresh "se" 2)
-      (some (.simple (.local (.there (.there .here))))))], .name "se2"),
-      (("se2", .val .bool 256 []) :: booleanNames, 3)), {}) := by
+    capturedScalar booleanNames .bool 256 (.simple (.local (.there (.there .here)))) := by
   rw [capture_guarded_scalar_eq C "se1" "se" 1 _ booleanNames 2 {} .bool
     (.simple (.local (.there (.there .here)))) rfl rfl (by rw [synth]; rfl)]
   rfl
