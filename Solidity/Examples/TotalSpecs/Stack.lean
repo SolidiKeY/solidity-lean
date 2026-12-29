@@ -152,10 +152,8 @@ theorem lenW_succ {st so : Storage Stack} :
 /-- `n - 1` does not underflow where `0 < n`. -/
 theorem arith_sub {n : Nat} (h : n < 2 ^ 256) (h0 : 0 < n) : BinOp.evalT .sub (p := .uint) rfl
     (uintOfNat n) (PrimTy.ofLit .uint 1 rfl) = some (uintOfNat (n - 1)) := by
-  show PrimTy.uint.ofInt? ((uintOfNat n).1 - 1) = _
-  have h' : n - 1 < 2 ^ 256 := Nat.lt_of_le_of_lt (Nat.sub_le ..) h
-  rw [uintOfNat_val h, uintOfNat_eq_lenU h', show (n : Int) - 1 = (n - 1 : Nat) by omega]
-  exact Decide.ofInt?_uint (lenU_inRange h')
+  refine (binopT_some .sub rfl _ _).symm.trans (PushSuffix.sub_one _ _ ?_)
+  rw [uintOfNat_val h, uintOfNat_val (Nat.lt_of_le_of_lt (Nat.sub_le ..) h)]; omega
 
 /-- `arr.length - 1` of a nonempty array. -/
 theorem predW_eq {st : Storage Stack} (h : 0 < st.obs.len arrL) :
@@ -445,9 +443,10 @@ theorem push_then_top : ⊨ᶠ dl!{ ⟨ push(v); uint256 t = top(); ⟩ t == v }
       rw [predW_eq (hl ▸ Nat.succ_pos _), hl, Nat.add_sub_cancel] at hr'
       exact hr'.trans ht
 
-/-- `⟨ push(v); pop(); ⟩` restores the length and, `j` being any index, every element. -/
-theorem push_then_pop : ⊨ᶠ dl!{ n == arr.length ∧ j < n ∧ x == arr[j] →
-    ⟨ push(v); pop(); ⟩ (arr.length == n ∧ arr[j] == x) } := by
+/-- `⟨ push(v); pop(); ⟩` restores the length, of the empty array too, and, `j` being any
+index, every element. -/
+theorem push_then_pop : ⊨ᶠ dl!{ n == arr.length ∧ (j < n → x == arr[j]) →
+    ⟨ push(v); pop(); ⟩ (arr.length == n ∧ (j < n → arr[j] == x)) } := by
   storage_contract push_total push_storage
   · sol_symex; sol_close
   · iterate 3 sol_step
@@ -456,15 +455,17 @@ theorem push_then_pop : ⊨ᶠ dl!{ n == arr.length ∧ j < n ∧ x == arr[j] �
       have hl := lenW_succ.1 h.1.1 <;> land <;> land
     · exact (holds_nonempty _).2 (show 0 < st.obs.len arrL from hl ▸ Nat.succ_pos _)
     · intro st' _ _ (h' : PopFact st' st ∧ _); land
-      obtain ⟨hn, hj, hx⟩ : some n = lenW (σ.storage.obs.len arrL) ∧
-        binopT (p := .uint) .lt rfl j (some n) = some true ∧ _ := hp
-      rw [hn, lt_arr] at hj
+      obtain ⟨hn, hx⟩ : some n = lenW (σ.storage.obs.len arrL) ∧
+        (binopT (p := .uint) .lt rfl j (some n) = some true → some x = some (elemAt _ j)) := hp
       have hl' := h'.1.1
       rw [lenW_arr, predW_eq (hl ▸ Nat.succ_pos _), hl, Nat.add_sub_cancel] at hl'
       replace hl' := Decide.netConst_inj (Decide.obs_len_lt _ arrR) (Decide.obs_len_lt _ arrR)
         (Option.some.inj hl')
-      exact ⟨(congrArg lenW hl').trans hn.symm, (h'.1.2 j (lt_arr.2 (hl' ▸ hj))).trans
-        ((h.1.2.2 j (lt_arr.2 hj)).trans hx.symm)⟩
+      refine ⟨(congrArg lenW hl').trans hn.symm,
+        fun (hj : binopT (p := .uint) .lt rfl j (some n) = some true) => ?_⟩
+      have hx := hx hj
+      rw [hn, lt_arr] at hj
+      exact (h'.1.2 j (lt_arr.2 (hl' ▸ hj))).trans ((h.1.2.2 j (lt_arr.2 hj)).trans hx.symm)
 
 /-! ## The port's two obligations -/
 
