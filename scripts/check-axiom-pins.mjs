@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Roadmap G07: the axiom inventory of every `#guard_msgs`-pinned
-// `#print axioms` in the tracked Lean sources
+// Roadmap G07: the axiom inventory of tracked `#guard_msgs`-pinned
+// `#print axioms` commands and the scoped RankPotential batch
 // (docs/feature-work/roadmap-g07-gates.md, "Axiom inventory").
 //
 // Lean checks each pin when it builds the file; this gate checks the pins
@@ -32,25 +32,62 @@ export const STANDARD = ["propext", "Classical.choice", "Quot.sound"];
 // Pins in one file: [{ name, target, axioms }]. A pin is a
 // `#guard_msgs (opts)? in #print axioms X` outside comments, with the doc
 // comment that ends right before it; `name` is the printed name, which must
-// end with `X`.
-export function pins(text) {
+// end with `X`. The RankPotential example also accepts named batch rows.
+// Location mode includes UTF-16 source spans for the relocation inventory.
+const rankPotentialFile = "Solidity/Examples/ElabTotal/RankPotential.lean";
+
+export function pins(text, file, { locations = false } = {}) {
   const out = [];
   const clean = blankLean(text);
   const re = /#guard_msgs\s*(?:\([^)]*\)\s*)?in\s+#print\s+axioms\s+(\S+)/gu;
   for (const m of clean.matchAll(re)) {
     const before = text.slice(0, m.index).replace(/\s+$/u, "");
     let doc = null;
+    let start = m.index;
     if (before.endsWith("-/")) {
-      const start = before.lastIndexOf("/--");
-      const body = start < 0 ? null : before.slice(start + 3, -2);
-      if (body !== null && !body.includes("-/")) doc = body.replace(/\s+/gu, " ");
+      const docStart = before.lastIndexOf("/--");
+      const body = docStart < 0 ? null : before.slice(docStart + 3, -2);
+      if (body !== null && !body.includes("-/")) {
+        start = docStart;
+        doc = body.replace(/\s+/gu, " ");
+      }
     }
     const dep = doc?.match(/'(\S+)' depends on axioms: \[([^\]]*)\]/u);
     const none = doc?.match(/'(\S+)' does not depend on any axioms/u);
     const target = m[1];
-    if (dep) out.push({ name: dep[1], target, axioms: dep[2].split(",").map((a) => a.trim()).filter(Boolean).sort() });
-    else if (none) out.push({ name: none[1], target, axioms: [] });
-    else out.push({ name: target, target, axioms: null });
+    const name = dep?.[1] ?? none?.[1] ?? target;
+    const axioms = dep ? dep[2].split(",").map(a => a.trim()).filter(Boolean).sort() : none ? [] : null;
+    const location = locations ? { start, end: m.index + m[0].length, form: "guard" } : {};
+    out.push({ name, target, axioms, ...location });
+  }
+  if (file === rankPotentialFile) {
+    // This local command closes the example namespace. Requiring that exact
+    // layout also refuses rows in a string, quoted identifier or quotation.
+    const commands = [...clean.matchAll(/^#rank_potential_axioms\b/gmu)];
+    if (commands.length > 1) throw new Error(`${file}: multiple RankPotential pin blocks`);
+    const seen = new Set(out.map(({ name }) => name));
+    const ident = "[A-Za-z_][A-Za-z0-9_']*(?:\\.[A-Za-z_][A-Za-z0-9_']*)*";
+    const row = new RegExp(`^\\s*(${ident})\\s*:\\s*\\[\\s*((?:${ident}(?:\\s*,\\s*${ident})*)?)\\s*\\]`, "u");
+    for (const command of commands) {
+      const body = clean.slice(command.index).match(/^#rank_potential_axioms(?:\s+compare_canonical)?\s*\{([^}]*)\}\s+end Solidity\.Examples\.ElabTotal\.RankPotential\s*$/u);
+      if (!body || !body[1].trim()) throw new Error(`${file}: malformed RankPotential pin block`);
+      let start = command.index + body[0].indexOf("{") + 1;
+      let rest = body[1];
+      while (rest.trim()) {
+        const match = row.exec(rest);
+        if (!match) throw new Error(`${file}: malformed RankPotential axiom pin`);
+        const [, name, expected] = match;
+        if (seen.has(name)) throw new Error(`${file}: duplicate axiom pin for ${name}`);
+        seen.add(name);
+        const axioms = expected ? expected.split(",").map(a => a.trim()).sort() : [];
+        if (new Set(axioms).size !== axioms.length) throw new Error(`${file}: duplicate axiom for ${name}`);
+        const end = start + match[0].length;
+        const location = locations ? { start: start + match[0].search(/\S/u), end, form: "batch-row" } : {};
+        out.push({ name, target: name, axioms, ...location });
+        start = end;
+        rest = rest.slice(match[0].length);
+      }
+    }
   }
   return out;
 }
@@ -243,7 +280,7 @@ export function collect(root) {
     }
   })("");
   const found = new Map();
-  for (const file of files) for (const pin of pins(readFileSync(join(root, file), "utf8")))
+  for (const file of files) for (const pin of pins(readFileSync(join(root, file), "utf8"), file))
     found.set(`${file}:${pin.name}`, { ...pin, file });
   return found;
 }

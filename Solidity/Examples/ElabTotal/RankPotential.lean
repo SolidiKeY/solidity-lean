@@ -1,3 +1,4 @@
+import Lean
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Conflicts
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Weight
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential
@@ -5,6 +6,9 @@ import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Laye
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Congr
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.NarrowNode
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.NarrowPass
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Named
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Names
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Fn
 
 /-! `RankPotential.weight` and `RankPotential.potential` evaluated at one contract, by
 `decide` in the kernel, and the axioms of the landed bounds and conflicts. No program is
@@ -87,53 +91,91 @@ example : potential C (.callRet callValueName [.name "h", x] none 256 false fals
       potential C (.stmt (.assign (.name "m") (.call "f" [x]))) sc := by
   decide +kernel
 
-/-- info: 'Solidity.ElabKnotLaws.RankPotential.named_redirect_conflict' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms named_redirect_conflict
-/-- info: 'Solidity.ElabKnotLaws.RankPotential.dispatch_literal_conflict' depends on axioms: [propext] -/
-#guard_msgs in #print axioms dispatch_literal_conflict
-/-- info: 'Solidity.ElabKnotLaws.RankPotential.prepared_length_conflict' depends on axioms: [propext] -/
-#guard_msgs in #print axioms prepared_length_conflict
-/-- info: 'Solidity.ElabKnotLaws.RankPotential.memberCount_named' depends on axioms: [propext] -/
-#guard_msgs in #print axioms memberCount_named
-/-- info: 'Solidity.ElabKnotLaws.RankPotential.uncheck_weight' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms uncheck_weight
-/-- info: 'Solidity.ElabKnotLaws.RankPotential.potential_memberBounds' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms potential_memberBounds
-/-- info: 'Solidity.ElabKnotLaws.RankPotential.potential_structuralBounds' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in #print axioms potential_structuralBounds
-/-- info: 'Solidity.ElabKnotLaws.RankPotential.MemberBounds.version2' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms MemberBounds.version2
-/-- info: 'Solidity.ElabKnotLaws.RankPotential.potential_scopeBounds' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms potential_scopeBounds
-/-- info: 'Solidity.ElabKnotLaws.RankPotential.potential_ownBounds' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms potential_ownBounds
-/-- info: 'Solidity.ElabKnotLaws.RankPotential.own_conflict' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms own_conflict
-/-- info: 'Solidity.ElabKnotLaws.RankPotential.no_narrow_measure' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms no_narrow_measure
-/-- info: 'Solidity.ElabKnotLaws.RankPotential.narrow_conflict' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms narrow_conflict
-/-- info: 'Solidity.ElabKnotLaws.RankPotential.potential_tailBounds' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms potential_tailBounds
-/-- info: 'Solidity.ElabKnotLaws.RankPotential.undeclared_conflict' depends on axioms: [propext] -/
-#guard_msgs in #print axioms undeclared_conflict
-/-- info: 'Solidity.ElabKnotLaws.RankPotential.receiver_conflict' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms receiver_conflict
-/-- info: 'Solidity.ElabKnotLaws.RankPotential.potential_message' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms potential_message
-/-- info: 'Solidity.ElabKnotLaws.RankPotential.potential_clauseBounds' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms potential_clauseBounds
-/-- info: 'Solidity.ElabKnotLaws.RankPotential.potential_callStatement' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms potential_callStatement
-/-- info: 'Solidity.ElabKnotLaws.RankPotential.key_hashed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms key_hashed
-/-- info: 'Solidity.ElabKnotLaws.RankPotential.Pass.trans' depends on axioms: [propext] -/
-#guard_msgs in #print axioms Pass.trans
-/-- info: 'Solidity.ElabKnotLaws.RankPotential.Args.call' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms Args.call
-/-- info: 'Solidity.ElabKnotLaws.RankPotential.narrowPure_pass' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms narrowPure_pass
+open Lean Elab Command
+
+private def axiomEdges (info : ConstantInfo) : Array Lean.Name × Array Lean.Name :=
+  match info with
+  | .axiomInfo v => (v.type.getUsedConstants, #[v.name])
+  | .inductInfo v => (v.type.getUsedConstants ++ v.ctors.toArray, #[])
+  | .quotInfo _ => (#[], #[])
+  | _ => (info.type.getUsedConstants ++ ((info.value? true).map Expr.getUsedConstants).getD #[], #[])
+
+private structure AxiomGraph where
+  parents : Std.HashMap Lean.Name (List Lean.Name) := {}
+  visited : Std.HashSet Lean.Name := {}
+  axioms : Array Lean.Name := #[]
+
+/-- Collect the reachable kernel graph once and record the reverse dependencies. -/
+private partial def axiomGraph (env : Environment) : List Lean.Name → AxiomGraph → Except Lean.Name AxiomGraph
+  | [], g => .ok g
+  | n :: rest, g => do
+    if g.visited.contains n then return ← axiomGraph env rest g
+    let some info := env.checked.get.find? n | throw n
+    let (deps, axioms) := axiomEdges info
+    let parents := deps.foldl (fun map dep => map.insert dep (n :: map[dep]?.getD [])) g.parents
+    axiomGraph env (deps.foldr List.cons rest) ⟨parents, g.visited.insert n, g.axioms ++ axioms⟩
+
+/-- A declaration depends on an axiom exactly when this reverse walk reaches it. -/
+private partial def reaches (g : AxiomGraph) : List Lean.Name → Std.HashSet Lean.Name → Std.HashSet Lean.Name
+  | [], seen => seen
+  | n :: rest, seen =>
+    if seen.contains n then reaches g rest seen else
+      reaches g ((g.parents[n]?.getD []).foldr List.cons rest) (seen.insert n)
+
+declare_syntax_cat rankPotentialAxiomPin
+local syntax ident " : " "[" ident,* "]" : rankPotentialAxiomPin
+local elab "#rank_potential_axioms" canonical:("compare_canonical")? "{" pins:rankPotentialAxiomPin+ "}" : command => do
+  let env ← getEnv
+  let graph ← match axiomGraph env (pins.toList.map (·.raw[0].getId)) {} with
+    | .error missing => throwError "missing kernel declaration {missing}"
+    | .ok graph => pure graph
+  unless graph.axioms.all (fun ax => #[`propext, `Classical.choice, `Quot.sound].contains ax) do
+    throwError "non-standard axioms in RankPotential pins: {graph.axioms}"
+  let dependencies := graph.axioms.map (fun ax => (ax, reaches graph [ax] {}))
+  let mut targets : NameSet := {}
+  for pin in pins do
+    let `(rankPotentialAxiomPin| $target:ident : [$expected:ident,*]) := pin
+      | throwErrorAt pin "invalid RankPotential pin"
+    if !graph.visited.contains target.getId || targets.contains target.getId then
+      throwErrorAt target "unchecked or duplicate RankPotential pin {target.getId}"
+    targets := targets.insert target.getId
+    let actual := (dependencies.filterMap fun (ax, seen) =>
+      if seen.contains target.getId then some ax else none).qsort Lean.Name.lt
+    if canonical.isSome then
+      let original ← Lean.collectAxioms target.getId
+      unless actual == original.qsort Lean.Name.lt do
+        throwErrorAt target "cached and canonical sets disagree for {target.getId}"
+    unless actual == (expected.getElems.map (·.getId)).qsort Lean.Name.lt do
+      throwErrorAt target "incorrect pin for {target.getId}: expected {expected.getElems.map (·.getId)}, got {actual}"
+  if canonical.isSome then
+    logInfo m!"Compared {pins.size} RankPotential pins with Lean's canonical collector"
+
+#rank_potential_axioms {
+  Solidity.ElabKnotLaws.RankPotential.named_redirect_conflict : [propext, Classical.choice, Quot.sound]
+  Solidity.ElabKnotLaws.RankPotential.dispatch_literal_conflict : [propext]
+  Solidity.ElabKnotLaws.RankPotential.prepared_length_conflict : [propext]
+  Solidity.ElabKnotLaws.RankPotential.memberCount_named : [propext]
+  Solidity.ElabKnotLaws.RankPotential.uncheck_weight : [propext, Classical.choice, Quot.sound]
+  Solidity.ElabKnotLaws.RankPotential.potential_memberBounds : [propext, Classical.choice, Quot.sound]
+  Solidity.ElabKnotLaws.RankPotential.potential_structuralBounds : [propext, Classical.choice, Quot.sound]
+  Solidity.ElabKnotLaws.RankPotential.MemberBounds.version2 : [propext, Quot.sound]
+  Solidity.ElabKnotLaws.RankPotential.potential_scopeBounds : [propext, Classical.choice, Quot.sound]
+  Solidity.ElabKnotLaws.RankPotential.potential_ownBounds : [propext, Classical.choice, Quot.sound]
+  Solidity.ElabKnotLaws.RankPotential.own_conflict : [propext, Quot.sound]
+  Solidity.ElabKnotLaws.RankPotential.no_narrow_measure : [propext, Quot.sound]
+  Solidity.ElabKnotLaws.RankPotential.narrow_conflict : [propext, Classical.choice, Quot.sound]
+  Solidity.ElabKnotLaws.RankPotential.potential_tailBounds : [propext, Classical.choice, Quot.sound]
+  Solidity.ElabKnotLaws.RankPotential.undeclared_conflict : [propext]
+  Solidity.ElabKnotLaws.RankPotential.receiver_conflict : [propext, Quot.sound]
+  Solidity.ElabKnotLaws.RankPotential.potential_message : [propext, Quot.sound]
+  Solidity.ElabKnotLaws.RankPotential.potential_clauseBounds : [propext, Quot.sound]
+  Solidity.ElabKnotLaws.RankPotential.potential_callStatement : [propext, Quot.sound]
+  Solidity.ElabKnotLaws.RankPotential.key_hashed : [propext, Classical.choice, Quot.sound]
+  Solidity.ElabKnotLaws.RankPotential.Pass.trans : [propext]
+  Solidity.ElabKnotLaws.RankPotential.Args.call : [propext, Quot.sound]
+  Solidity.ElabKnotLaws.RankPotential.narrowPure_pass : [propext, Classical.choice, Quot.sound]
+  Solidity.ElabKnotLaws.RankPotential.orderNamed_pass : [propext, Classical.choice, Quot.sound]
+  Solidity.ElabKnotLaws.RankPotential.field_pass : [propext, Classical.choice, Quot.sound]
+}
 
 end Solidity.Examples.ElabTotal.RankPotential
