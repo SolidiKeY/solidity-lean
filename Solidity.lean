@@ -2422,11 +2422,13 @@ import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Own
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Place
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.PushWrap
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Reason
+import Solidity.Correctness.Elab.KnotStable.StmtDecreases.RefDecl
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Settled
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.SourceLoop
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Target
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Transfer
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Tuple
+import Solidity.Correctness.Elab.KnotStable.StmtDecreases.TupleCall
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Value
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.ValueCall
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.WrapAssign
