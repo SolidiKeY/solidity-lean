@@ -27,7 +27,7 @@ private def recordLoopProofAxioms : CommandElab := fun stx => withRef stx[0] do
   let some (.thmInfo _) := env.checked.get.find? proof
     | throwError "expected a checked theorem for {proof}"
   if env.isImportedConst proof then
-    throwError "axiom record must be made in the defining module of {proof}"
+    throwError "record must be made in the defining module of {proof}"
   let axioms ← collectAxioms proof
   let record := Name.num (proof ++ `roadmapAxioms) 0
   liftCoreM <| addDecl <| .defnDecl <| mkDefinitionValEx record []
