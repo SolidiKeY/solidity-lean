@@ -196,6 +196,7 @@ CallFrames.SameRuns	4005	c06a57018b78f631
 CallFrames.Steps	4373	c06a57018b78f631
 CallFrames.Views	2212	c06a57018b78f631
 CallPatternClients.Exchange	43265	c06a57018b78f631
+CallPatternClients.Sweep	38152	c06a57018b78f631
 CallPatternClients.TokenDeposit	91308	c06a57018b78f631
 CallPatternClients.TokenWithdraw	53419	c06a57018b78f631
 CallPatternClients.ValuePayout	39769	c06a57018b78f631
@@ -430,7 +431,7 @@ Goals.LoopsProducer	13768
 Goals.LowerLoopsValidated	9	c06a57018b78f631
 Goals.LoweringSessionV2	1428	c06a57018b78f631
 Goals.MachineSpecs	161	c06a57018b78f631
-Goals.OffCriticalPath	49114	c06a57018b78f631
+Goals.OffCriticalPath	49173	c06a57018b78f631
 Goals.OpcodeEval	486	c06a57018b78f631
 Goals.OracleRatchetGated	1308
 Goals.Panic	9379	c06a57018b78f631
@@ -438,7 +439,7 @@ Goals.PanicProvenance	2691	c06a57018b78f631
 Goals.PanicRun	2450	c06a57018b78f631
 Goals.PanicSource	10941	c06a57018b78f631
 Goals.PartialVerificationSound	7117	c06a57018b78f631
-Goals.Pins	229022	c06a57018b78f631
+Goals.Pins	229024	c06a57018b78f631
 Goals.Plan	1	c06a57018b78f631
 Goals.Playground	2571	c06a57018b78f631
 Goals.ProseCalibrated	5708	c06a57018b78f631
@@ -960,6 +961,7 @@ SumInvariants.Burnable	242658	c06a57018b78f631
 SumInvariants.Capped	35535	c06a57018b78f631
 SumInvariants.CappedSupply	94919	c06a57018b78f631
 SumInvariants.Coin	31109	c06a57018b78f631
+SumInvariants.ERC1155Supply	101712	c06a57018b78f631
 SumInvariants.ERC721Ownership	33220	c06a57018b78f631
 SumInvariants.EnglishAuction	107984	c06a57018b78f631
 SumInvariants.Escrow	21944	c06a57018b78f631
@@ -1234,6 +1236,7 @@ TotalSpecs.ERC20Pausable	487215	c06a57018b78f631
 TotalSpecs.ERC4626	634857	c06a57018b78f631
 TotalSpecs.ERC721	1214787	c06a57018b78f631
 TotalSpecs.ERC721Burnable	154347	c06a57018b78f631
+TotalSpecs.EnglishAuction	116349	c06a57018b78f631
 TotalSpecs.EnumStatus	189822	c06a57018b78f631
 TotalSpecs.EnumerableSet	57297	c06a57018b78f631
 TotalSpecs.Escrow	95586	c06a57018b78f631
@@ -1309,6 +1312,7 @@ TotalSpecs.WithdrawalContract	569509	c06a57018b78f631
 TotalSpecs.WrappedEther	616654	c06a57018b78f631
 TypedLinear	12422
 Verify	170116
+WordLevel.Extension.FixedArrayEvm	4558	c06a57018b78f631
 WordLevel.Extension.IntrinsicRun	4466	c06a57018b78f631
 WordLevel.Extension.LocalArithmetic	8315	c06a57018b78f631
 WordLevel.Extension.LocalNot	9402	c06a57018b78f631

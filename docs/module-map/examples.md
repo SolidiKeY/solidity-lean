@@ -600,6 +600,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/SendContract.lean` | [send-contract-total.md](examples.d/send-contract-total.md) |  |
 | `Examples/SumInvariants/Fund.lean` | [si21-fund-withdraw-solvency.md](examples.d/si21-fund-withdraw-solvency.md) |  |
 | `Examples/SumInvariants/SimpleAuction.lean` | [si22-simple-auction-solvency.md](examples.d/si22-simple-auction-solvency.md) |  |
+| `Examples/SumInvariants/ERC1155Supply.lean` | [si27-erc1155-supply-hook.md](examples.d/si27-erc1155-supply-hook.md) |  |
 | `Examples/SumInvariants/EtherStore.lean` | [si32-ether-store-solvency.md](examples.d/si32-ether-store-solvency.md) |  |
 | `Examples/SumInvariants/TwoPools.lean` | [si34-two-pool-conservation.md](examples.d/si34-two-pool-conservation.md) |  |
 | `Examples/SumInvariants/FeeOnTransfer.lean` | [si5-fee-token-sum-invariant.md](examples.d/si5-fee-token-sum-invariant.md) |  |
@@ -637,6 +638,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/MultiOwned.lean` | [ts3n-multi-owned-total.md](examples.d/ts3n-multi-owned-total.md) |  |
 | `Examples/TotalSpecs/AccessRestriction.lean` | [ts3o-access-restriction-total.md](examples.d/ts3o-access-restriction-total.md) |  |
 | `Examples/TotalSpecs/VestingWalletRelease.lean` | [ts4l-vesting-release-total.md](examples.d/ts4l-vesting-release-total.md) |  |
+| `Examples/TotalSpecs/EnglishAuction.lean` | [ts6i-english-auction-total.md](examples.d/ts6i-english-auction-total.md) |  |
 | `Examples/TotalSpecs/SimpleAuction.lean` | [ts6j-simple-auction-total-rest.md](examples.d/ts6j-simple-auction-total-rest.md) |  |
 | `Examples/TotalSpecs/Fund.lean` | [ts6m-fund-withdraw-total.md](examples.d/ts6m-fund-withdraw-total.md) |  |
 | `Examples/TotalSpecs/StakingPool.lean` | [ts6n-staking-pool-views-total.md](examples.d/ts6n-staking-pool-views-total.md) |  |
@@ -655,6 +657,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/SumInvariants/Voting.lean` | [voting-tally-conservation.md](examples.d/voting-tally-conservation.md) |  |
 | `Examples/TotalSpecs/WadMath.lean` | [wad-math-total.md](examples.d/wad-math-total.md) |  |
 | `Examples/TotalSpecs/WithdrawalContract.lean` | [withdrawal-contract-total.md](examples.d/withdrawal-contract-total.md) |  |
+| `Examples/WordLevel/Extension/FixedArrayEvm.lean` | [wl3-fixed-array-evm.md](examples.d/wl3-fixed-array-evm.md) |  |
 | `Examples/WordLevel/Extension/LocalSequence.lean` | [wl5-local-sequences.md](examples.d/wl5-local-sequences.md) |  |
 | `Examples/WordLevel/Extension/LocalNot.lean` | [wl6-local-not.md](examples.d/wl6-local-not.md) |  |
 | `Examples/WordLevel/Extension/LocalArithmetic.lean` | [word-local-arithmetic.md](examples.d/word-local-arithmetic.md) |  |
@@ -663,3 +666,4 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/CallPatternClients/ValuePayout.lean` | [xc3-value-call-client.md](examples.d/xc3-value-call-client.md) |  |
 | `Examples/CallPatternClients/Approve.lean` | [xc5-approve-client.md](examples.d/xc5-approve-client.md) |  |
 | `Examples/CallPatternClients/TokenWithdraw.lean` | [xc6-token-withdraw-client.md](examples.d/xc6-token-withdraw-client.md) |  |
+| `Examples/CallPatternClients/Sweep.lean` | [xc8-token-sweep-client.md](examples.d/xc8-token-sweep-client.md) |  |

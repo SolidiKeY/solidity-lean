@@ -113,7 +113,7 @@ def staleMembers (fresh : Snapshot) : List String × List String :=
 
 open Lean Elab Command in
 /--
-info: verifier 2916
+info: verifier 2919
 (top): LeanTeX SolidityCorpus SolidityVerifierControls SolkeyTestSuite
 LeanTeX: Basic Builtins Defs LatexChar LatexCmd MkAppN RuleSyntax
 Solidity: AST ERC7201 Eqns FreshNames Hashes Keccak KeySort RevertBytes Scope Secp256k1 Semantics Signature SpecSyntax Syntax TypeGraph Update
@@ -200,7 +200,7 @@ Solidity.Examples.BenchmarkCorpus.MachineSpec: OzTransitions PurchaseTransitions
 Solidity.Examples.BenchmarkCorpus.Refutations: HashForEther IntegerOverflowMinimal MultiOwnedVulnerable TimeLock WalletRefundNoSub WrappedEther
 Solidity.Examples.Calculus: PortedMemory PortedStorage
 Solidity.Examples.CallFrames: Bodies Callees Carried Frames Known Locations SameRuns Steps Views
-Solidity.Examples.CallPatternClients: Approve Exchange TokenDeposit TokenWithdraw ValuePayout
+Solidity.Examples.CallPatternClients: Approve Exchange Sweep TokenDeposit TokenWithdraw ValuePayout
 Solidity.Examples.CallPatterns: ERC20 ProtocolPolicy
 Solidity.Examples.Chains: Arithmetic CheckedArithmetic EvaluationOrder FixedLength Memory MemoryArrays MemoryCoverage MemoryDelete MemoryToStorage Payment Storage StorageArrays StorageCoverage StorageDelete StorageToMemory
 Solidity.Examples.Correctness: ExternalReturnDataV2
@@ -258,7 +258,7 @@ Solidity.Examples.SpecPredicates: Calls Closed GlobalUpdates Layered Limited Mea
 Solidity.Examples.Stress: PaymentChannel RebasingToken
 Solidity.Examples.Stress.PaymentChannel: Close Contract Paths
 Solidity.Examples.Stress.RebasingToken: Allowance Contract Shares Transfer TransferFrom
-Solidity.Examples.SumInvariants: Accounting Burnable Capped CappedSupply Coin ERC721Ownership EnglishAuction Escrow EtherStore FeeOnTransfer FixedRateVault Fund GovernorCounting HardhatToken KingOfEther Multisig Operations PaymentSplitter RefundEscrow RoleMint SimpleAuction StakingPool SwcWallet Tokens TwoPools Vault Voting Withdrawal WrappedEther
+Solidity.Examples.SumInvariants: Accounting Burnable Capped CappedSupply Coin ERC1155Supply ERC721Ownership EnglishAuction Escrow EtherStore FeeOnTransfer FixedRateVault Fund GovernorCounting HardhatToken KingOfEther Multisig Operations PaymentSplitter RefundEscrow RoleMint SimpleAuction StakingPool SwcWallet Tokens TwoPools Vault Voting Withdrawal WrappedEther
 Solidity.Examples.Summaries: ArgumentHalts BodyHalts CallChain Library Pricing StorageChain Support Token Vault
 Solidity.Examples.Syntax: QuoteMemoV2
 Solidity.Examples.Syntax.Elab: ValuesV2
@@ -270,7 +270,7 @@ Solidity.Examples.Tactics.Recursion: CallbackMemoryAndNonlinear
 Solidity.Examples.Tactics.SmtRefute: Leaf Replay
 Solidity.Examples.TokenSpec: Coin
 Solidity.Examples.TotalRecursion: Accumulator BinarySearch Functions Gcd Mutual Power Refused StorageEffect Sum TwoCalls Walk
-Solidity.Examples.TotalSpecs: AccessControl AccessRestriction AllowanceDelta ArrayRemoveByShifting ArrayReplaceFromEnd Average Benchmarks BinarySearch BitMap BondingCurve BubbleSort Burnable ByteAt CappedSupply CeilDiv CircuitBreaker CommitReveal ConstantProduct ConstructorOrder Division DocsBallot DutchAuction ERC1155Approvals ERC20 ERC20Burnable ERC20Capped ERC20Pausable ERC4626 ERC721 ERC721Burnable EnumStatus EnumerableSet Escrow EtherGame EtherWallet FeeOnTransfer FeeSplit Fibonacci FixedRateVault FunctionModifier Fund HardhatToken HashForEther HexDigit InsertionSort IntegerOverflow IsSorted IterableMapping KingOfEther LinearInterest LinearSearch LinkedList Log2 Maximum MinMax ModifierOverride ModifierStacking MultiOwned Mutex NarrowCounters NestedMapping OZMath OZNonces OZPausable OZReentrancyGuard OpenCountdown OpenTryResults OpenTryStorage OpenWordOperations Ownable2Step PairedCounters PaymentSplitter PrefixSums Queue RateLimiter RefundEscrow Reverse RingBuffer Rotate Saturating SendContract SimpleAuction SliceCopy SolmateERC20 Sqrt StakingPool StateMachine StaticDispatch StorageMapping StructAssertCases Support SwcWallet Timelock TokenERC20 TwoStepOwnership UniswapV2Library VestingSchedule VestingWalletRelease Voting WadMath Withdrawal WithdrawalContract WrappedEther
+Solidity.Examples.TotalSpecs: AccessControl AccessRestriction AllowanceDelta ArrayRemoveByShifting ArrayReplaceFromEnd Average Benchmarks BinarySearch BitMap BondingCurve BubbleSort Burnable ByteAt CappedSupply CeilDiv CircuitBreaker CommitReveal ConstantProduct ConstructorOrder Division DocsBallot DutchAuction ERC1155Approvals ERC20 ERC20Burnable ERC20Capped ERC20Pausable ERC4626 ERC721 ERC721Burnable EnglishAuction EnumStatus EnumerableSet Escrow EtherGame EtherWallet FeeOnTransfer FeeSplit Fibonacci FixedRateVault FunctionModifier Fund HardhatToken HashForEther HexDigit InsertionSort IntegerOverflow IsSorted IterableMapping KingOfEther LinearInterest LinearSearch LinkedList Log2 Maximum MinMax ModifierOverride ModifierStacking MultiOwned Mutex NarrowCounters NestedMapping OZMath OZNonces OZPausable OZReentrancyGuard OpenCountdown OpenTryResults OpenTryStorage OpenWordOperations Ownable2Step PairedCounters PaymentSplitter PrefixSums Queue RateLimiter RefundEscrow Reverse RingBuffer Rotate Saturating SendContract SimpleAuction SliceCopy SolmateERC20 Sqrt StakingPool StateMachine StaticDispatch StorageMapping StructAssertCases Support SwcWallet Timelock TokenERC20 TwoStepOwnership UniswapV2Library VestingSchedule VestingWalletRelease Voting WadMath Withdrawal WithdrawalContract WrappedEther
 Solidity.Finish: Calculus Taclets Verifier VerifierAssembly
 Solidity.Frontend: AdditionalConstructorInitializationV1 CreationTryImport Import LibraryTryImport PaymentImport PaymentPlan Problems SolcJson Source SourceUnits Testing WorldImport
 Solidity.Frontend.Admission: Controls DeclarationOccurrences ElementaryFeatures ExclusionFeatures LocationFeatures ModifierRootControls ModifierRoots NameResolutionControls NameResolutionRoots Profile ProgramObservationControls ProgramObservations ProgramRootControls ProgramRoots RootObservations StructuralFeatures SyntaxOccurrenceControls SyntaxOccurrenceLaws SyntaxOccurrences
