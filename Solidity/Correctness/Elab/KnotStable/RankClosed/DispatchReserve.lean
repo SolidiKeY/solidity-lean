@@ -41,15 +41,15 @@ which is free there.
 No bound asks how fresh names are spelled. The premises differ:
 
 * `callValue_noRise`, `callValue_stays` and `dispatch_noRise` need `Pays`. `held_pays` gives it for
-  `#callValue` only, `raised_pays` for every name.
+  `#callValue` only, `raised_pays` for every name, where `r` bounds the charges.
 * Three steps need an inequality that `Pays` does not give in general: `declared_hoist`, that `g`
   costs no more than `#callValue` in an expression; `captured_stays` and `statement_hoist`, that the
   call costs no more in an expression than its head. `hoist_callRet_iff` holds exactly
   under the opposite inequality. At `held`, `held_declared` gives the first where `r` bounds `u g`, and
   `held_enter` the others for `#callValue`. At `raised`, `raised_declared` gives the first where also
   `#callValue` is in `K`, and `raised_enter` the others, the opposite one in `K` only.
-* `memoryChain_le` and `tupleChain_le` need a bound on the tag, on the targets and on the call of
-  every `Head`.
+* `memoryChain_le` and `tupleChain_le` need a bound on the tag and on the call of every `Head`, the
+  second also on the targets.
 
 et3r-rank-closed-builtin-routes, et3r-rank-closed-stmt and et3r-rank-open-discharge are to use these
 components in place of the unreserved ones.
@@ -69,24 +69,27 @@ A bound of the unreserved component holds at `held` too in two cases:
 * the child makes no call of `#callValue` (`transfer`);
 * the reserve adds at most `r` to the child and at least `r` to the parent (`transfer_reserve`).
   `parent_pays` and `statement_pays` give the second for a call of `#callValue`. The first is a
-  hypothesis: it fails where calls of `#callValue` are nested in the child.
+  hypothesis: it can fail where calls of `#callValue` are nested in the child.
 
 A bound of `paymentAt` at the charge that holds the reserve, under its own hypotheses, gives one at the
 payment part of `held` where the child is a hoist or a statement without a call statement in it
 (`general`). There is no transfer to `raised` here. Known to be missing, `n` being the value of the
 parent:
 
-* At `held`, a dispatch through any other name of function type: the name does not pay (`held_other`).
-  The charge of each candidate and of the literal of a panic would have to be at most `n`.
-* A loop or an `unchecked` block that writes a statement `t` with a call statement in it: besides what
+* At `held`, a dispatch through any other name of function type: the name does not pay if `r` is
+  positive (`held_other`). It would be enough that the calls of the candidates, of the literal of a
+  panic and of `address` cost at most `n`.
+* For the payment, a loop or an `unchecked` block that writes a statement `t` with a call statement in
+  it, at `held` only where `t` calls `#callValue`: besides what
   `LoopPaymentCharges.loop_drops` and `unchecked_stays` bound, `most root (t.flatMapDeep roots)` plus
   the charge of the source loops of `t` has to be less than `n`, or at most `n` (`statement_le_iff`).
 * A discarded built-in call `f(as);`, which the `Stmt` arm reads as `.eval [f(as)]`. At `held` the head
   of the statement is free, so this fails where `u f` is positive (`LeadingCount.discarded_raises` is
   the case of the unreserved count). At `raised` a call costs no more than its head (`raised_enter`).
-* At `raised`, from an expression or a hoist to the `.callRet` of a name `f` outside `K`: this needs
-  `max (u f) r ≤ u f` (`hoist_callRet_iff`). A memory or tuple chain that they write needs the charge
-  of each candidate, at least `r` in `K`, to be at most `n`, which need not reach `r`.
+* At `raised`, from the hoist of a call of a name `f` outside `K` to its `.callRet`: this needs
+  `max (u f) r ≤ u f` (`hoist_callRet_iff`). For a memory or tuple chain written by a hoist or a
+  statement it is enough that the calls of the candidates, at least `r` in `K`, and of the literal of
+  a panic cost at most `n`, which need not reach `r`.
 * `try this.g(…)` runs `g` by a `.callRet` (`trySelfBodyWith`), and a call that sends value to the
   contract itself runs `receive` (`receiveSelfBodyWith`). The statement does not charge these heads, so
   at `raised` it has to cover `max (u g) r` and the arguments. At `held` these heads are free, unless
@@ -272,7 +275,8 @@ theorem hoist_callRet_iff : value S (.callRet f as res w t c₀ rn sf) sc ≤
     value S (.hoist (.call f as)) sc ↔ (S sc).head f ≤ (S sc).w.call f := by
   simp only [value, exprPotential]; omega
 
-/-- **The rewriting of a callee that is not a name to `#callValue` changes nothing.** -/
+/-- **The rewriting of a callee that is not a name to `#callValue` changes nothing**, where atoms are
+free: built-in members, `push`, `pop` and `transfer` are not rewritten. -/
 theorem rewrite_eq (L : Light (S sc)) {e : RawExpr} (name : ∀ x, e ≠ .name x)
     (kept : ∀ b m, e = .field b m → ["push", "pop", "transfer"].contains m = false)
     (member : ∀ n m, e = .field (.name n) m → builtinMember n m = false) :
@@ -431,7 +435,8 @@ end Sites
 
 variable [FreshNames] {C : Contract} {h : RawExpr} {rest args : List RawExpr}
 
-/-- **Every site of `CallValueBounds` stays below a parent that pays**, `m` being its value. -/
+/-- **Every site of `CallValueBounds` stays below a parent that pays**, `m` being at
+least its value. -/
 theorem callValue_noRise (P : Pays (S sc) sc callValueName) {m : Nat}
     (parent : (S sc).head callValueName + exprPotentials (S sc).w (h :: rest) ≤ m) :
     CallValueNoRise C (value S) sc h rest res w rn m := by
@@ -536,7 +541,7 @@ noncomputable def held (r : Nat) (u : ElabScope → String → Nat) (p : Part) (
   scheme (charge (· = callValueName) r (u sc))
     (fun f => if f = callValueName then max (u sc f) r else 0) p
 
-/-- **The form that also pays at names of function type**: every head costs at least `r`, and so does
+/-- **The form that also pays at names of function type**, if `r` bounds every charge: every head costs at least `r`, and so does
 a call of a name in `K`. -/
 noncomputable def raised (K : String → Prop) (r : Nat) (u : ElabScope → String → Nat) (p : Part)
     (sc : ElabScope) : Scheme := scheme (charge K r (u sc)) (fun f => max (u sc f) r) p
@@ -577,7 +582,7 @@ theorem held_declared {g : String} (low : u sc g ≤ r) :
   have := (charge_le (K := (· = callValueName)) (r := r) (u sc) g).2
   simp only [held, scheme_call, charge, if_true] at this ⊢; omega
 
-/-- **At the reserved form no other name `f` pays**: its head is free. -/
+/-- **At the reserved form with a positive reserve no other name `f` pays**: its head is free. -/
 theorem held_other [FreshNames] (hf : f ≠ callValueName) (pos : 0 < r) :
     ¬ Pays (held r u p sc) sc f := fun P => by
   have := P.head callValueName
@@ -763,9 +768,9 @@ theorem general (v : String → Nat) (i : Call) (sc : ElabScope) :
 
 /-! ## At the leading count and the payment -/
 
-/-- `LeadingCount.leading`, and the payment, with a reserve at `#callValue`. -/
+/-- `LeadingCount.leading` with a reserve of one at `#callValue`. -/
 noncomputable abbrev leading : ElabScope → Scheme := held 1 LeadingCount.lead .leading
-@[inherit_doc leading]
+/-- `paymentAt` at `sliced hoistWeights.call` with a reserve of three at `#callValue`. -/
 noncomputable abbrev payment : ElabScope → Scheme := held 3 (fun _ => sliced hoistWeights.call) .payment
 
 /-- **The bounds of the two charges**: one for the count and three for the payment. -/
