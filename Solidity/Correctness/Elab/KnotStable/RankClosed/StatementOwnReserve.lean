@@ -16,7 +16,8 @@ there: the request at its own scope costs at most the statement at the scope of 
 * The passes keep the charges by `DispatchReserve.reserved_passes`: with `PassCodings.prepared_peak`, on
   the count along a path, and with `PassPaymentCharges.prepared_peak`.
 * `leading_reserved` and `payment_reserved` are the same bounds for a reserve at any names outside
-  `TryPushCodings.Written` and any charge of heads, `DispatchReserve.raised` at `Callable` included.
+  `TryPushCodings.Written` and any charge of heads that does not read `ElabScope.top`,
+  `DispatchReserve.raised` at `Callable` included.
 
 Two hypotheses are named and not discharged for the final `R`, which `et3r-rank-open-discharge`
 chooses: `LeadingKeeps` and `PaymentKeeps`, that a hoisted value costs no more than its source.
@@ -124,14 +125,14 @@ abbrev LeadingKeeps (K : String → Prop) (R : RawExpr → RawExpr → Prop) : P
     count (charge K 1 (LeadingCount.lead sc)) e
 
 /-- **The leading count with a reserve at `K`**, names that no pass writes, does not rise at the
-seven sites, whatever heads cost. -/
+seven sites, at any charge of heads that does not read `top`. -/
 theorem leading_reserved [FreshNames] (out : ∀ f, TryPushCodings.Written f → ¬ K f)
     {h : ElabScope → String → Nat} (top : ∀ sc, h {sc with top := false} = h sc)
     (keep : LeadingKeeps K R) :
     let A := fun sc => scheme (charge K 1 (LeadingCount.lead sc)) (h sc) .leading
     Sites C R S fun i sc s parent => value A i sc ≤ value A (.stmt s) parent := by
   have meets (sc : ElabScope) := (reserved_passes (K := K) out sc).2
-  refine sites (fun sc => by dsimp only; rw [top]; rfl) (fun _ => rfl)
+  refine sites (fun sc => by rw [top]; rfl) (fun _ => rfl)
     (fun sc _ _ _ prep => PassCodings.prepared_peak (meets sc) prep)
     (fun sc e r hr => PassCodings.requests_le (meets sc) e r hr) (fun sc e i req => ?_) keep
   refine Nat.le_trans (Nat.le_of_eq ?_) (TryPushCodings.requests_le (meets sc) (keep sc) req)
@@ -152,7 +153,7 @@ abbrev PaymentKeeps (K : String → Prop) (R : RawExpr → RawExpr → Prop) : P
   LoopPaymentCharges.OutputsKeep (charge K 3 (sliced hoistWeights.call)) R
 
 /-- **The payment with a reserve at `K`**, names that no pass writes, does not rise at the seven
-sites, whatever heads cost. -/
+sites, at any charge of heads that does not read `top`. -/
 theorem payment_reserved [FreshNames] (out : ∀ f, TryPushCodings.Written f → ¬ K f)
     {h : ElabScope → String → Nat} (top : ∀ sc, h {sc with top := false} = h sc)
     (keep : PaymentKeeps K R) :
@@ -161,7 +162,7 @@ theorem payment_reserved [FreshNames] (out : ∀ f, TryPushCodings.Written f →
   have free (sc : ElabScope) := (reserved_passes (K := K) out sc).1
   have literal : charge K 3 (sliced hoistWeights.call) bytesLitName = 0 :=
     (if_neg (out _ (.fixed (by decide)))).trans (by decide)
-  refine sites (fun sc => by dsimp only; rw [top]) (fun _ => rfl)
+  refine sites (fun sc => by rw [top]) (fun _ => rfl)
     (fun sc _ _ _ prep => PassPaymentCharges.prepared_peak (free sc) prep)
     (fun sc e r hr => PassPaymentCharges.requests_cost e r hr) (fun sc e i req => ?_)
     (fun _ => keep)
@@ -189,7 +190,7 @@ example [FreshNames] (count : LeadingKeeps Callable R) (pay : PaymentKeeps Calla
 example [FreshNames] {α : Type} [WellFoundedRelation α]
     [DecidableRel (WellFoundedRelation.rel (α := α))] (μ : Call → ElabScope → α) (C : Contract)
     (out : ∀ f, TryPushCodings.Written f → ¬ K f) :
-    ∃ R, LeadingKeeps K R ∧ RankPotential.OutputsWithin R (knotWith μ C) := by
+    ∃ R, LeadingKeeps K R ∧ HoistBuiltinDecreases.OutputsWithin R (knotWith μ C) := by
   refine ⟨_, fun sc _ _ h => h.1 sc, SliceCodings.outputsWithin_count μ C
     (w := fun sc => charge K 1 (LeadingCount.lead sc)) fun sc f silent => ?_⟩
   refine (if_neg (out f ?_)).trans (LeadingCount.lead_silent sc f silent)
@@ -215,7 +216,20 @@ theorem emptyReason_ties (sc : ElabScope) :
     refine congrArg (· + _) ?_
     exact (Nat.zero_max _).symm
 
-#print axioms leading_sites
-#print axioms payment_sites
-#print axioms emptyReason_ties
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementOwnReserve.leading_reserved' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms leading_reserved
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementOwnReserve.leading_sites' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms leading_sites
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementOwnReserve.payment_reserved' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms payment_reserved
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementOwnReserve.payment_sites' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms payment_sites
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementOwnReserve.emptyReason_ties' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms emptyReason_ties
+
 end Solidity.ElabKnotLaws.RankClosed.StatementOwnReserve
