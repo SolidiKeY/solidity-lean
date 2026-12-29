@@ -642,6 +642,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/SwcWallet.lean` | [ts7h-swc-wallet-total.md](examples.d/ts7h-swc-wallet-total.md) |  |
 | `Examples/TotalSpecs/StorageMapping.lean` | [ts7i-storage-mapping-total.md](examples.d/ts7i-storage-mapping-total.md) |  |
 | `Examples/TotalSpecs/StaticDispatch.lean` | [ts7j-static-dispatch-total.md](examples.d/ts7j-static-dispatch-total.md) |  |
+| `Examples/TotalSpecs/VestingWallet.lean` | [vesting-wallet-total.md](examples.d/vesting-wallet-total.md) |  |
 | `Examples/Panic/Origins.lean` | [w3s-origins-covered.md](examples.d/w3s-origins-covered.md) |  |
 | `Examples/WordLevel/Extension/LocalSequence.lean` | [wl5-local-sequences.md](examples.d/wl5-local-sequences.md) |  |
 | `Examples/WordLevel/Extension/LocalNot.lean` | [wl6-local-not.md](examples.d/wl6-local-not.md) |  |
