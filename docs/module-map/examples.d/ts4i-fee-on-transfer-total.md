@@ -1,1 +1,1 @@
-| `Examples/TotalSpecs/FeeOnTransfer.lean` | The fee-on-transfer token: the balances after three writes for every aliasing of source, receiver and sink, the total specification of `transferFrom`, and why it needs `fee <= wad`. |
+| `Examples/TotalSpecs/FeeOnTransfer.lean` | The fee-on-transfer token: the balances after three writes for every aliasing of source, receiver and sink, the total specifications of `transferFrom` and `transfer`, why `fee <= wad` is needed, and the validity of the port's two obligations with their checked three-balance sum. |

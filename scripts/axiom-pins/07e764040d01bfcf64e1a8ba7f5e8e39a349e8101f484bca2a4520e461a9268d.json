@@ -1,0 +1,7 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/DeclaredCallValueAssembly.lean:Solidity.ElabKnotLaws.RankClosed.DeclaredCallValueAssembly.declaredCallValue": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
