@@ -390,6 +390,7 @@ GhostState.CallOrder	40241	c06a57018b78f631
 GhostState.HighWater	34100	c06a57018b78f631
 GhostState.History	26833	c06a57018b78f631
 GhostState.InOut	46494	c06a57018b78f631
+GhostState.MappingTotal	48070	c06a57018b78f631
 GhostState.Rules	1074	c06a57018b78f631
 GhostState.Run	4239	c06a57018b78f631
 GhostState.Source	1723	c06a57018b78f631
@@ -426,7 +427,7 @@ Goals.LoopsProducer	13768
 Goals.LowerLoopsValidated	9	c06a57018b78f631
 Goals.LoweringSessionV2	1428	c06a57018b78f631
 Goals.MachineSpecs	161	c06a57018b78f631
-Goals.OffCriticalPath	48963	c06a57018b78f631
+Goals.OffCriticalPath	48970	c06a57018b78f631
 Goals.OpcodeEval	486	c06a57018b78f631
 Goals.OracleRatchetGated	1308
 Goals.Panic	9379	c06a57018b78f631
@@ -452,7 +453,7 @@ Goals.Taclets	57
 Goals.Total	5901
 Goals.TotalSpecs	46853	c06a57018b78f631
 Goals.Verifier	52240
-Goals.VerifierPackageIndependent	14146	c06a57018b78f631
+Goals.VerifierPackageIndependent	14147	c06a57018b78f631
 Goals.WordLevel	2345	c06a57018b78f631
 GovernanceLeaves.ModelLeaves	760857	c06a57018b78f631
 InputReduction	146472
@@ -739,6 +740,7 @@ Panic.SessionLaw	5941	c06a57018b78f631
 Panic.Source	15548	c06a57018b78f631
 ParameterReduction	172381
 PartialVerification.AssemblyLocal	24416	c06a57018b78f631
+PartialVerification.Branches	29842	c06a57018b78f631
 PartialVerification.ExternalCall	21391	c06a57018b78f631
 Preconditions	29253
 PredicateSpec.Declarations	10599	c06a57018b78f631
@@ -966,6 +968,7 @@ SumInvariants.Operations	3448
 SumInvariants.PaymentSplitter	78867	c06a57018b78f631
 SumInvariants.RefundEscrow	38869	c06a57018b78f631
 SumInvariants.RoleMint	77307	c06a57018b78f631
+SumInvariants.SimpleAuction	68036	c06a57018b78f631
 SumInvariants.StakingPool	217882	c06a57018b78f631
 SumInvariants.SwcWallet	32259	c06a57018b78f631
 SumInvariants.Tokens	50485
@@ -1207,6 +1210,7 @@ TotalSpecs.ByteAt	208329	c06a57018b78f631
 TotalSpecs.CappedSupply	308057	c06a57018b78f631
 TotalSpecs.CeilDiv	321601	c06a57018b78f631
 TotalSpecs.CircuitBreaker	143861	c06a57018b78f631
+TotalSpecs.CommitReveal	371308	c06a57018b78f631
 TotalSpecs.ConstantProduct	229189	c06a57018b78f631
 TotalSpecs.ConstructorOrder	65476	c06a57018b78f631
 TotalSpecs.DocsBallot	450271	c06a57018b78f631
@@ -1290,6 +1294,7 @@ WordLevel.Extension.IntrinsicRun	4466	c06a57018b78f631
 WordLevel.Extension.LocalArithmetic	8315	c06a57018b78f631
 WordLevel.Extension.LocalNot	9402	c06a57018b78f631
 WordLevel.Extension.LocalSequence	13633	c06a57018b78f631
+WordLevel.Extension.LocalStorage	12040	c06a57018b78f631
 WordLevel.Extension.StoragePaths	3405	c06a57018b78f631
 WordLevel.Reads	32	c06a57018b78f631
 WordLevel.Toggle	2407	c06a57018b78f631
