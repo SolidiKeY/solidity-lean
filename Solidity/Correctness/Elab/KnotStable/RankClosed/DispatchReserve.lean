@@ -41,16 +41,16 @@ which is free there.
 
 No bound asks how fresh names are spelled. The premises differ:
 
-* `callValue_noRise`, `callValue_stays` and `dispatch_noRise` need `Pays`. `held_pays` gives it for
+* `callValue_noRise`, `callValue_stays` and `dispatch_noRise` assume `Pays`. `held_pays` gives it for
   `#callValue` only, `raised_pays` for every name, where `r` bounds the charges.
-* Three steps need an inequality that `Pays` does not give in general: `declared_hoist`, that `g`
+* Three steps assume an inequality that `Pays` does not give in general: `declared_hoist`, that `g`
   costs no more than `#callValue` in an expression; `captured_stays` and `statement_hoist`, that the
-  call costs no more in an expression than its head. `hoist_callRet_iff` holds exactly under the
-  opposite inequality. At `held`, `held_declared` gives the first where `r` bounds `u g`, and
+  call costs no more in an expression than its head. The step of `hoist_callRet_iff` holds
+  exactly under the opposite inequality. At `held`, `held_declared` gives the first where `r` bounds `u g`, and
   `held_enter` the others for `#callValue`. At `raised`, `raised_declared` gives the first where also
   `#callValue` is in `K`, and `raised_enter` the second and third; there the opposite one holds exactly
   for `f` in `K` or where `r` is at most `u f`.
-* `memoryChain_le` and `tupleChain_le` need a bound on the tag and on the call of every `Head`, the
+* `memoryChain_le` and `tupleChain_le` assume a bound on the tag and on the call of every `Head`, the
   second also on the targets.
 
 et3r-rank-closed-builtin-routes, et3r-rank-closed-stmt and et3r-rank-open-discharge are to use these
@@ -66,7 +66,7 @@ bounds `u` (`raised_pays`). `leading` and `payment` are `LeadingCount.leading` a
 `sliced hoistWeights.call` in the first form, with reserves 1 and 3. `#callValue` pays at both
 (`final_pays`), so `pair_callValue` puts them before any last component that meets `CallValueBounds`.
 
-A bound of the unreserved component holds at `held` too in two cases:
+A bound of the unreserved component holds at `held` too in each of these cases:
 
 * the child makes no call of `#callValue` (`transfer`);
 * the reserve adds at most `r` to the child and at least `r` to the parent (`transfer_reserve`).
@@ -84,7 +84,8 @@ parent:
 * For the payment, a loop or an `unchecked` block that writes a statement `t` with a call statement in
   it, at `held` only where `t` calls `#callValue`: besides what
   `LoopPaymentCharges.loop_drops` and `unchecked_stays` bound, `most root (t.flatMapDeep roots)` plus
-  the charge of the source loops of `t` has to be less than `n`, or at most `n` (`statement_le_iff`).
+  the charge of the source loops of `t` has to be less than `n` for the loop and at most `n`
+  for the block (`statement_le_iff`).
 * A discarded built-in call `f(as);`, which the `Stmt` arm reads as `.eval [f(as)]`. At `held` the head
   of the statement is free, so this fails where `u f` is positive (`LeadingCount.discarded_raises` is
   the case of the unreserved count). At `raised` a call costs no more than its head (`raised_enter`).
@@ -94,8 +95,8 @@ parent:
   a panic cost at most `n`, which need not reach `r`.
 * `try this.g(…)` runs `g` by a `.callRet` (`trySelfBodyWith`), and a call that sends value to the
   contract itself runs `receive` (`receiveSelfBodyWith`). The statement does not charge these heads, so
-  at `raised` it has to cover `max (u g) r` and the arguments. At `held` these heads are free, unless
-  a contract function is named `#callValue`.
+  at `raised` it has to cover `max (u g) r` and the arguments. At `held` these heads are free, except
+  that of a contract function named `#callValue`.
 
 ## Names of function type
 
@@ -104,7 +105,7 @@ on names does exactly if the call of `g` costs no more than the head of `f` (`di
 that head is free for `f` other than `#callValue`, so whatever the reserve is, `LeadingBounds` fails
 for `f()` with a result, outside the top level, where a function in scope is charged
 (`held_dispatch_rises`). A function named `#callValue` is such a candidate for both components, and one named
-`#sliceCopy` for the payment; a run below selects the latter. At `raised` the name pays (`final_pays`). If `K` holds no name in `TryPushCodings.Written`,
+`#sliceCopy` for the payment; a run below selects the latter. At `raised` the name pays (`raised_pays`). If `K` holds no name in `TryPushCodings.Written`,
 as for `Callable`, the charges with the reserve meet the landed conditions for the passes and narrowing
 (`reserved_passes`): by `PassPaymentCharges.prepared_peak` these do not raise the largest payment of an
 expression in a statement. At `Callable` the payment also meets the `Charges` of the loop and of the
@@ -114,8 +115,8 @@ slice files (`callable_charges`); their `OutputsKeep` and `RawOpens` stay hypoth
 * the call statements in a statement under the passes;
 * `require(c, f(as))` with `f` no custom error, read as `.requireErr c f as`, whose expressions leave
   out `f`: it becomes `.requireReason c (.call f as)`, so the call has to cost at most the statement;
-* that a fresh name used as a head is in `K`: an arbitrary `FreshNames` need not make it `Callable`,
-  which also leaves out names that the passes write, such as `keccak256`.
+* that a fresh name `f` used as a head is in `K` or has `r ≤ u f`: an arbitrary `FreshNames` need not
+  make it `Callable`, which also leaves out names that the passes write, such as `keccak256`.
 
 The unreserved count can rise at `#callValue`: `fresh_count_rises` has fresh names that spell
 `abi.encode` in a scope that does not declare it.
@@ -284,12 +285,12 @@ theorem statement_callRet : value S (.callRet f as res w t c₀ rn sf) sc ≤
     value S (.stmt (.call (.name f) as)) sc := by
   rw [call_statement]; exact Nat.le_max_right _ _
 
-/-- A statement costs each call in it: the `n` of `memoryChain_le` and `tupleChain_le` there. -/
+/-- A statement costs at least each call in it: the `n` of `memoryChain_le` and `tupleChain_le` there. -/
 theorem statement_call (h : .call f as ∈ s.exprs) :
     (S sc).w.call f + exprPotentials (S sc).w as ≤ value S (.stmt s) sc :=
   Nat.le_trans ((weight_le.mp (Nat.le_refl ((S sc).weight s))).1 _ h) (Nat.le_add_right _ _)
 
-/-- From a call statement to the hoist of its call: the head must cost what the call does. -/
+/-- From a call statement to the hoist of its call: it is enough that the head costs what the call does. -/
 theorem statement_hoist (enter : (S sc).w.call f ≤ (S sc).head f) :
     value S (.hoist (.call f as)) sc ≤ value S (.stmt (.call (.name f) as)) sc := by
   rw [call_statement]
