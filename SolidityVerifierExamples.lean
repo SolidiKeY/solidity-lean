@@ -742,6 +742,7 @@ import Solidity.Examples.TotalSpecs.LinearInterest
 import Solidity.Examples.TotalSpecs.LinearSearch
 import Solidity.Examples.TotalSpecs.LinkedList
 import Solidity.Examples.TotalSpecs.Log2
+import Solidity.Examples.TotalSpecs.Maximum
 import Solidity.Examples.TotalSpecs.MinMax
 import Solidity.Examples.TotalSpecs.ModifierOverride
 import Solidity.Examples.TotalSpecs.ModifierStacking
