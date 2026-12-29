@@ -259,7 +259,7 @@ private theorem final_below (bounds : RevertErrorBounds C R p) (within : WithinV
                 | ref t =>
                   rw [typed] at checked
                   by_cases sameType : (t == r) = true
-                  · simp only [if_pos sameType, pure_bind] at checked
+                  · simp only [if_pos sameType] at checked
                     change (ElabM.lift (shapeCheck C firstState.1 (shapeUnder d.widths n) a) >>= fun _ =>
                       pure none) sc firstState firstMemo = _ at checked
                     obtain ⟨⟨⟨v, next⟩, mm⟩, shapeRun, remainder⟩ :=
