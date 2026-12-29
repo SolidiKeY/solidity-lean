@@ -254,6 +254,7 @@ import Solidity.Examples.InvariantCandidates.Collapse
 import Solidity.Examples.InvariantCandidates.InitFlag
 import Solidity.Examples.LabelledOld.Entries
 import Solidity.Examples.LabelledOld.Entry
+import Solidity.Examples.LabelledOld.Exchange
 import Solidity.Examples.LabelledOld.Ledger
 import Solidity.Examples.LabelledOld.Lookup
 import Solidity.Examples.LabelledOld.Phases
@@ -783,7 +784,6 @@ import Solidity.Examples.TotalSpecs.StateMachine
 import Solidity.Examples.TotalSpecs.StaticDispatch
 import Solidity.Examples.TotalSpecs.StorageMapping
 import Solidity.Examples.TotalSpecs.StructAssertCases
-import Solidity.Examples.TotalSpecs.Timelock
 import Solidity.Examples.TotalSpecs.TokenERC20
 import Solidity.Examples.TotalSpecs.TwoStepOwnership
 import Solidity.Examples.TotalSpecs.VestingWalletRelease

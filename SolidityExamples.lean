@@ -593,6 +593,7 @@ import Solidity.Examples.InvariantCandidates.Collapse
 import Solidity.Examples.InvariantCandidates.InitFlag
 import Solidity.Examples.LabelledOld.Entries
 import Solidity.Examples.LabelledOld.Entry
+import Solidity.Examples.LabelledOld.Exchange
 import Solidity.Examples.LabelledOld.Ledger
 import Solidity.Examples.LabelledOld.Lookup
 import Solidity.Examples.LabelledOld.Loop
