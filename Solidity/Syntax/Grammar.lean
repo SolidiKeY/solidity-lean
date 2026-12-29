@@ -601,6 +601,20 @@ private partial def quoteBytes (bytes : List Nat) : MacroM Term := do
   let right ← quoteBytes (bytes.drop half)
   `(List.append $left $right)
 
+private def quotedHexPrefix : String := "#quotedHex:"
+
+/-- Quotation metadata for an address-sized hexadecimal token. Keep the Lean
+numeral so numeric uses can recover their original raw expression. -/
+def RawExpr.quotedHex (spelling : String) (value : Nat) : RawExpr :=
+  .call (quotedHexPrefix ++ spelling) [.num value]
+
+/-- Read the spelling and value carried by a quotation. -/
+def RawExpr.quotedHex? : RawExpr → Option (String × Nat)
+  | .call tag [.num value] =>
+    if tag.startsWith quotedHexPrefix then some (tag.drop quotedHexPrefix.length, value)
+    else none
+  | _ => none
+
 partial def expandExpr (e : TSyntax `sol_expr) : MacroM Term := do
   if e.raw.isOfKind ``solInlineArray then
     return ← `(RawExpr.call "#array" [$(← e.raw[1].getSepArgs.mapM (expandExpr ⟨·⟩)),*])
