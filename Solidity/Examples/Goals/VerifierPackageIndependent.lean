@@ -113,7 +113,7 @@ def staleMembers (fresh : Snapshot) : List String × List String :=
 
 open Lean Elab Command in
 /--
-info: verifier 2930
+info: verifier 2932
 (top): LeanTeX SolidityCorpus SolidityVerifierControls SolkeyTestSuite
 LeanTeX: Basic Builtins Defs LatexChar LatexCmd MkAppN RuleSyntax
 Solidity: AST ERC7201 Eqns FreshNames Hashes Keccak KeySort RevertBytes Scope Secp256k1 Semantics Signature SpecSyntax Syntax TypeGraph Update
@@ -200,7 +200,7 @@ Solidity.Examples.BenchmarkCorpus.MachineSpec: OzTransitions PurchaseTransitions
 Solidity.Examples.BenchmarkCorpus.Refutations: HashForEther IntegerOverflowMinimal MultiOwnedVulnerable TimeLock WalletRefundNoSub WrappedEther
 Solidity.Examples.Calculus: PortedMemory PortedStorage
 Solidity.Examples.CallFrames: Bodies Callees Carried Frames Known Locations SameRuns Steps Views
-Solidity.Examples.CallPatternClients: Approve Exchange SplitPayout Sweep TokenDeposit TokenWithdraw ValuePayout
+Solidity.Examples.CallPatternClients: Approve BalanceRead Exchange SplitPayout Sweep TokenDeposit TokenWithdraw ValuePayout
 Solidity.Examples.CallPatterns: ERC20 ProtocolPolicy
 Solidity.Examples.Chains: Arithmetic CheckedArithmetic EvaluationOrder FixedLength Memory MemoryArrays MemoryCoverage MemoryDelete MemoryToStorage Payment Storage StorageArrays StorageCoverage StorageDelete StorageToMemory
 Solidity.Examples.Correctness: ExternalReturnDataV2
@@ -221,7 +221,7 @@ Solidity.Examples.IntrinsicSession: Run Spec Step
 Solidity.Examples.IntrinsicSession.Laws: Boundary Common Frames Structure
 Solidity.Examples.IntrinsicStorage: Accounting
 Solidity.Examples.IntrinsicStorage.Preimages: Frames Ops
-Solidity.Examples.InvariantCandidates: Collapse InitFlag
+Solidity.Examples.InvariantCandidates: Collapse CountingLoop InitFlag
 Solidity.Examples.LabelledOld: Entries Entry Exchange Ledger Lookup Loop Meaning Phases Programs Refusals Restore Rules Run
 Solidity.Examples.LeanInventory: Sound
 Solidity.Examples.LifetimeMachine: Job
