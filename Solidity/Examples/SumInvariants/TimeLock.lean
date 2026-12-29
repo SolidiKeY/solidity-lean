@@ -1,5 +1,6 @@
 import Solidity.Examples.SumInvariants.SwcWallet
 import Solidity.Examples.SumInvariants.FeeOnTransfer
+import Solidity.Examples.SumInvariants.Voting
 import Solidity.Examples.Benchmark.SolkeyMisc.TimeLock
 
 /-!
@@ -13,8 +14,8 @@ port `Benchmark/SolkeyMisc/TimeLock.lean` is unchanged. The theorems on calls ar
   credits and the funds.
 * `deposit_solvent_iff`: the exact premise of `deposit`. `msg.value` is credited on entry, not in
   the body, so with funds `b` before the payment: a sender that is not the contract keeps the
-  invariant (`deposit_other`); **the contract paying itself does not** (`deposit_self`: exactly when
-  `sum + msg.value ≤ b`; `deposit_self_breaks`: a run that breaks it).
+  invariant (`deposit_other`); **the contract paying itself need not** (`deposit_self`: it does exactly
+  when `sum + msg.value ≤ b`; `deposit_self_breaks`: a run that breaks it).
 * `withdraw_keeps`: `withdraw` keeps the invariant whoever calls. For another account the surplus
   of funds over credits stays (`withdraw_other`); for the contract itself no Ether moves and the
   surplus grows by the cleared credit (`withdraw_self`).
@@ -24,15 +25,15 @@ port `Benchmark/SolkeyMisc/TimeLock.lean` is unchanged. The theorems on calls ar
   whoever sends it, so this says nothing against `deposit_self_breaks`.
 * `spares_others`: no function lowers another account's credit (nor raises it: the `_exact`
   theorems); `functions` lists the functions of the contract.
-* `clears_other_breaks`: the control, a `withdraw` that clears the credit of a second address. On a
-  store where the port's `withdraw` commits (`withdraw_commits`) it lowers another account's credit
-  and breaks the invariant.
+* `clears_other_breaks`: the control, a `withdraw` that clears the credit of a second address. From
+  the entries, funds and caller with which the port's `withdraw` commits (`withdraw_commits`)
+  it lowers another account's credit and breaks the invariant.
 -/
 
 namespace Solidity.Examples.SumInvariants.TimeLock
 open MappingSum Lifetime Operations Solidity.Examples.Benchmark.SolkeyMisc.TimeLock
 open FeeOnTransfer (Adds read_root)
-open SwcWallet (Solvent)
+open SwcWallet (Solvent commits)
 attribute [local irreducible] bsum
 attribute [local semireducible] Path.append Path.index
 
@@ -47,11 +48,8 @@ def Spares (m : MapSlot C) (P : Prog C Γ Δ) : Prop :=
 theorem gt_of_true {a b : Val C Γ .uint} {x y : Word} {ha hq} (hx : a.evalT σ = .ok x)
     (hy : b.evalT σ = .ok y) (h : (.binop .gt ha hq a b : Val C Γ .bool).evalT σ = .ok true) :
     y.val < x.val := by
-  have e : (.binop .gt ha hq a b : Val C Γ .bool).evalT σ =
-      .ok (decide (y.val < x.val) : Bool) := by
-    show (a.evalT σ >>= _) = _; rw [hx]
-    show (b.evalT σ >>= _) = _; rw [hy]; rfl
-  rw [e] at h; exact of_decide_eq_true (Except.ok.inj h)
+  rw [Voting.cmp_ok (decide (y.val < x.val)) hx hy rfl rfl] at h
+  exact of_decide_eq_true (Except.ok.inj h)
 /-- No payment calls back. -/
 abbrev plain : StateInv C := ⟨fun _ => True, false⟩
 end General
@@ -151,7 +149,7 @@ theorem withdraw_exact {σ : State TimeLock _} {o} (run : Prog.run σ withdrawCa
 /-- The invariant holds at deployment. -/
 theorem initially {tx : TTx} : Solvent credits (State.deploy TimeLock tx) :=
   Int.le_trans (Int.le_of_eq credits.initial) (PrimTy.uint_nonneg _)
-/-- **The funds cover every single credit.** -/
+/-- Under the invariant the funds cover each credit. -/
 theorem covers {Γ : Ctx} {σ : State TimeLock Γ} (h : Solvent credits σ) (k : Word) :
     credit σ.storage k ≤ σ.selfBalance.val := Int.le_trans (credits.le_sum _ k) h
 /-- The body starts with the funds that `msg.value` leaves of the funds `b` before the payment:
@@ -267,9 +265,7 @@ theorem book_sum {C : Contract} {m : MapSlot C} {now : SRef C (.prim .uint)}
   obtain ⟨t, h₂⟩ := Option.ne_none_iff_exists'.1 (Storage.save_ne_none_total
     s (m.cell ⟨2, rfl⟩) rfl (.prim ⟨3, rfl⟩))
   obtain ⟨u, h₃⟩ := Option.ne_none_iff_exists'.1 (Storage.save_ne_none_total t now ht (.prim ⟨1, rfl⟩))
-  have zero (k) : readWord (Storage.init C) (m.cell k) = 0 := by
-    have := m.le_sum (Storage.init C) k; have := (bounds (Storage.init C) (m.cell k)).1
-    rw [m.initial] at *; omega
+  have zero (k) := Voting.read_initial (C := C) (w := m) k
   have a₁ : Adds m (Storage.init C) ⟨1, rfl⟩ 5 s := ⟨_, by rw [zero]; rfl, h₁⟩
   have a₂ : Adds m s ⟨2, rfl⟩ 3 t := ⟨_, by rw [a₁.other two_ne_one, zero]; rfl, h₂⟩
   unfold book
@@ -283,29 +279,22 @@ def call {C : Contract} {Γ : Ctx} (s : Storage C) (env : TEnv C [] Γ) (sender 
 /-- The port's store. -/ abbrev good : Storage TimeLock := book credits now
 /-- `1` withdraws from the port at `self`. -/ abbrev leaving (self : Word) :=
   call (Γ := [.oldNet, .old]) good ([], good, ()) ⟨1, rfl⟩ self ⟨0, rfl⟩
-/-- The port's `withdraw` commits in the control's state, for another caller and for itself. -/
+/-- The port's `withdraw` commits from the entries, funds and caller of the control (`self = 9`),
+and when the contract itself is the caller (`self = 1`). -/
 theorem withdraw_commits (self : Word) (h : self = ⟨9, rfl⟩ ∨ self = ⟨1, rfl⟩) :
     Solvent credits (leaving self) ∧ ∃ o, Prog.run (leaving self) withdrawCall = .ok o := by
   refine ⟨Int.le_of_eq (book_sum (by decide) rfl), ?_⟩
-  have ok : (Prog.run (leaving self) withdrawCall).isOk = true := by
-    rcases h with rfl | rfl <;> decide +kernel
-  cases hr : Prog.run (leaving self) withdrawCall with
-  | error => rw [hr] at ok; cases ok
-  | ok o => exact ⟨o, rfl⟩
+  rcases h with rfl | rfl <;> exact commits (by decide +kernel)
 /-- The contract at `1` calls its own `deposit` with `5`; no Ether arrives.
 A constructed entry state: no code of the port makes this call. -/
 abbrev selfPay := call (Γ := [.old]) good (good, ()) ⟨1, rfl⟩ ⟨1, rfl⟩ ⟨5, rfl⟩
 /-- **The contract paying itself**: funded and committed, it breaks the invariant. -/
 theorem deposit_self_breaks : Entered selfPay ⟨8, rfl⟩ ∧ Solvent credits selfPay ∧
     ∃ o, Prog.run selfPay depositCall = .ok o ∧ ¬ Solvent credits o.st := by
-  refine ⟨rfl, Int.le_of_eq (book_sum (by decide) rfl), ?_⟩
-  have ok : (Prog.run selfPay depositCall).isOk = true := by decide +kernel
-  cases hr : Prog.run selfPay depositCall with
-  | error => rw [hr] at ok; cases ok
-  | ok o =>
-    refine ⟨o, rfl, fun h => ?_⟩
-    have : credits.sum good + 5 ≤ 8 := (deposit_solvent_iff hr).1 h
-    rw [book_sum (by decide) rfl] at this; exact absurd this (by decide)
+  obtain ⟨o, hr⟩ := commits (x := Prog.run selfPay depositCall) (by decide +kernel)
+  refine ⟨rfl, Int.le_of_eq (book_sum (by decide) rfl), o, hr, fun h => ?_⟩
+  have : credits.sum good + 5 ≤ 8 := (deposit_solvent_iff hr).1 h
+  rw [book_sum (by decide) rfl] at this; exact absurd this (by decide)
 /-- The control's store. -/
 abbrev bad : Storage ClearsOther := book badCredits (.ofRoot "timeNow" rfl)
 /-- The control's call. -/ abbrev clearing := sumCall[ClearsOther]{ withdraw }
