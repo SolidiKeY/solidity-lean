@@ -32,6 +32,7 @@ namespace Solidity.Correctness.Elab.KnotV2SliceDecode
 
 open Solidity.Semantics Solidity.SliceOpenDepth
 open Solidity.Goals (ElabRan ElabSat)
+open Solidity.Correctness.Lowering.Sim
 open Solidity.Correctness.Lowering.Sim.CompositionV2
 open Solidity.Correctness.Elab.KnotV2Assembled
 
@@ -312,15 +313,11 @@ theorem elabKernelTotalV2_of_measured {α : Type} [WellFoundedRelation α]
 
 /-! ## Axiom checks -/
 
-/-- info: 'Solidity.Correctness.Elab.KnotV2SliceDecode.inlineSliceOpenV2_noTuple' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
+/-- info: 'Solidity.Correctness.Elab.KnotV2SliceDecode.inlineSliceOpenV2_noTuple' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms inlineSliceOpenV2_noTuple
 
-/-- info: 'Solidity.Correctness.Elab.KnotV2SliceDecode.slices_of_step' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
+/-- info: 'Solidity.Correctness.Elab.KnotV2SliceDecode.slices_of_step' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms slices_of_step
 
