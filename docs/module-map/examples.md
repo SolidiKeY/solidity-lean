@@ -372,6 +372,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalRecursion/Gcd.lean` | [dv3c-recursive-gcd-total.md](examples.d/dv3c-recursive-gcd-total.md) |  |
 | `Examples/TotalRecursion/StorageEffect.lean` | [dv3d-recursive-storage-total.md](examples.d/dv3d-recursive-storage-total.md) |  |
 | `Examples/TotalRecursion/Power.lean` | [dv3e-recursive-power-total.md](examples.d/dv3e-recursive-power-total.md) |  |
+| `Examples/TotalRecursion/TwoCalls.lean` | [dv3g-two-call-recursion-total.md](examples.d/dv3g-two-call-recursion-total.md) |  |
 | `Examples/TotalRecursion/Accumulator.lean` | [dv3h-accumulator-recursion-total.md](examples.d/dv3h-accumulator-recursion-total.md) |  |
 | `Examples/SpecPredicates/Permits.lean` | [dv4g-two-argument-predicate.md](examples.d/dv4g-two-argument-predicate.md) |  |
 | `Examples/SpecCollections/Definedness.lean` | [dv7-spec-collections.md](examples.d/dv7-spec-collections.md) |  |
@@ -565,11 +566,13 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/SumInvariants/StakingPool.lean` | [si18-staking-pool-sum-invariant.md](examples.d/si18-staking-pool-sum-invariant.md) |  |
 | `Examples/SumInvariants/Escrow.lean` | [si19-escrow-solvency.md](examples.d/si19-escrow-solvency.md) |  |
 | `Examples/SumInvariants/WrappedEther.lean` | [si2-wrapped-ether-sum-invariant.md](examples.d/si2-wrapped-ether-sum-invariant.md) |  |
+| `Examples/SumInvariants/SimpleAuction.lean` | [si22-simple-auction-solvency.md](examples.d/si22-simple-auction-solvency.md) |  |
 | `Examples/SumInvariants/CappedSupply.lean` | [si23-capped-update-sum-invariant.md](examples.d/si23-capped-update-sum-invariant.md) |  |
 | `Examples/SumInvariants/KingOfEther.lean` | [si25-king-of-ether-solvency.md](examples.d/si25-king-of-ether-solvency.md) |  |
 | `Examples/SumInvariants/SwcWallet.lean` | [si26-swc-wallet-solvency.md](examples.d/si26-swc-wallet-solvency.md) |  |
 | `Examples/SumInvariants/Coin.lean` | [si28-coin-balance-sum.md](examples.d/si28-coin-balance-sum.md) |  |
 | `Examples/SumInvariants/Burnable.lean` | [si3-burnable-sum-invariant.md](examples.d/si3-burnable-sum-invariant.md) |  |
+| `Examples/SumInvariants/EtherStore.lean` | [si32-ether-store-solvency.md](examples.d/si32-ether-store-solvency.md) |  |
 | `Examples/SumInvariants/Capped.lean` | [si4-capped-sum-invariant.md](examples.d/si4-capped-sum-invariant.md) |  |
 | `Examples/SumInvariants/FeeOnTransfer.lean` | [si5-fee-token-sum-invariant.md](examples.d/si5-fee-token-sum-invariant.md) |  |
 | `Examples/SumInvariants/Vault.lean` | [si6-vault-share-solvency.md](examples.d/si6-vault-share-solvency.md) |  |
@@ -604,9 +607,13 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/NestedMapping.lean` | [ts2y-nested-mapping-total.md](examples.d/ts2y-nested-mapping-total.md) |  |
 | `Examples/TotalSpecs/EnumerableSet.lean` | [ts3a-enumerable-set-total.md](examples.d/ts3a-enumerable-set-total.md) |  |
 | `Examples/TotalSpecs/IterableMapping.lean` | [ts3b-iterable-mapping-total.md](examples.d/ts3b-iterable-mapping-total.md) |  |
+| `Examples/TotalSpecs/StateMachine.lean` | [ts3d-state-machine-total.md](examples.d/ts3d-state-machine-total.md) |  |
 | `Examples/TotalSpecs/Saturating.lean` | [ts3h-saturating-total.md](examples.d/ts3h-saturating-total.md) |  |
+| `Examples/TotalSpecs/Average.lean` | [ts3i-average-total.md](examples.d/ts3i-average-total.md) |  |
 | `Examples/TotalSpecs/SolmateERC20.lean` | [ts3l-solmate-erc20-total.md](examples.d/ts3l-solmate-erc20-total.md) |  |
 | `Examples/TotalSpecs/ERC721Burnable.lean` | [ts3m-erc721-burn-total.md](examples.d/ts3m-erc721-burn-total.md) |  |
+| `Examples/TotalSpecs/MultiOwned.lean` | [ts3n-multi-owned-total.md](examples.d/ts3n-multi-owned-total.md) |  |
+| `Examples/TotalSpecs/AccessRestriction.lean` | [ts3o-access-restriction-total.md](examples.d/ts3o-access-restriction-total.md) |  |
 | `Examples/TotalSpecs/MinMax.lean` | [ts4a-min-max-clamp-total.md](examples.d/ts4a-min-max-clamp-total.md) |  |
 | `Examples/TotalSpecs/Sqrt.lean` | [ts4b-sqrt-total.md](examples.d/ts4b-sqrt-total.md) |  |
 | `Examples/TotalSpecs/LinearInterest.lean` | [ts4d-linear-interest-total.md](examples.d/ts4d-linear-interest-total.md) |  |
@@ -624,6 +631,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/ERC20Capped.lean` | [ts4x-erc20-capped-mint-total.md](examples.d/ts4x-erc20-capped-mint-total.md) |  |
 | `Examples/TotalSpecs/ERC20.lean` | [ts5b-erc20-transfer-total.md](examples.d/ts5b-erc20-transfer-total.md) |  |
 | `Examples/TotalSpecs/Escrow.lean` | [ts6h-escrow-total.md](examples.d/ts6h-escrow-total.md) |  |
+| `Examples/TotalSpecs/SimpleAuction.lean` | [ts6j-simple-auction-total-rest.md](examples.d/ts6j-simple-auction-total-rest.md) |  |
 | `Examples/TotalSpecs/WrappedEther.lean` | [ts6k-wrapped-ether-total.md](examples.d/ts6k-wrapped-ether-total.md) |  |
 | `Examples/TotalSpecs/Fund.lean` | [ts6m-fund-withdraw-total.md](examples.d/ts6m-fund-withdraw-total.md) |  |
 | `Examples/TotalSpecs/StakingPool.lean` | [ts6n-staking-pool-views-total.md](examples.d/ts6n-staking-pool-views-total.md) |  |
