@@ -26,6 +26,10 @@ theorem decode_route (trans : Transitive α) (B : ScopedEntryRoute.MemberScoped 
         LowerV2 C p (.call f args) sc site.entry site.scope := by
   intro f args sc st memo free decoder
   refine reached_of_agree (LowerV2 C p (.call f args) sc) fun K same => ?_
+  have agreeStmt (s : RawStmt)
+      (low : WellFoundedRelation.rel (p (.stmt s) sc) (p (.hoist (.call f args)) sc)) :
+      Agree sc (k (.stmt s)) (K (.stmt s)) :=
+    same _ _ (lowerV2_stmt low)
   have S := ScopedEntryRoute.MemberScoped.structural B sc
   have hoist {a : RawExpr}
       (low : WellFoundedRelation.rel (p (.hoist a) sc) (p (.hoist (.call f args)) sc)) :
@@ -35,7 +39,7 @@ theorem decode_route (trans : Transitive α) (B : ScopedEntryRoute.MemberScoped 
       { operand := fun _ nc bound _ h => trans (S.operand _ nc _ h) bound
         named := fun name names operands bound => trans (S.named name names operands) bound
         statement := fun _ nc bound _ h => trans (S.statement _ nc _ h) bound }
-      out (fun _ _ h => same _ _ (lowerV2_hoist h)) (fun _ h => same _ _ (lowerV2_stmt h)) a low
+      out (fun _ _ h => same _ _ (lowerV2_hoist h)) agreeStmt a low
   suffices Agree sc (hoistDecode C k f args) (hoistDecode C K f args) from this st memo
   simp only [Bool.or_eq_true, beq_iff_eq] at decoder
   rcases decoder with rfl | rfl
@@ -49,7 +53,7 @@ theorem decode_route (trans : Transitive α) (B : ScopedEntryRoute.MemberScoped 
     · obtain ⟨b, T, i, n, rfl⟩ := shape
       have stmt {s} (h : DecodeGenerated C R (.call abiDecodeName [b, T, .num i, .num n]) s) :
           Agree sc (k (.stmt s)) (K (.stmt s)) :=
-        same _ _ (lowerV2_stmt (D.statement _ _ _ free h))
+        agreeStmt s (D.statement _ _ _ free h)
       refine abiDecodeWith_agree C _ _ _ _ _ _ _ _ sc _ b T i n ?_ ?_ ?_ ?_
       · exact fun _ _ => hoist (B.request _ _ _ (.operand (List.mem_cons_self ..)))
       · exact fun _ ordinary P b' run => memBytes_agree b' fun x =>
