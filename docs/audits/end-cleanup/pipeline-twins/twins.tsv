@@ -45,6 +45,8 @@ pipeline	cut-listed	Solidity.Evm.MemoryLoopScopeSourceExamples	checkedArrays	80	
 pipeline	cut-listed	Solidity.Evm.MemoryLoopScopeSourceExamples	checkedRecords	82	1	Solidity.Evm.MemoryLoopScopeSourceExamples	checkedRecordsIR	83	1	1.00	exact	Ordered	
 pipeline	cut-listed	Solidity.Evm.MemoryLoopScopeSourceExamples	arrays_simulate	85	7	Solidity.Evm.MemoryLoopScopeSourceExamples	arraysIR_simulate	93	7	1.00	exact	Ordered	
 pipeline	cut-listed	Solidity.Evm.MemoryLoopScopeSourceExamples	records_simulate	101	7	Solidity.Evm.MemoryLoopScopeSourceExamples	recordsIR_simulate	109	7	1.00	exact	Ordered	
+pipeline	cut-listed	Solidity.Evm.MemoryLoopScopeSourceExamples	@128	128	2	Solidity.Evm.MemoryLoopScopeSourceExamples	@131	131	2	1.00	exact	Ordered	
+pipeline	cut-listed	Solidity.Evm.MemoryLoopScopeSourceExamples	@134	134	2	Solidity.Evm.MemoryLoopScopeSourceExamples	@137	137	2	1.00	exact	Ordered	
 pipeline	cut-listed	Solidity.Evm.MemoryLoopSourceExamples	arrays	43	7	Solidity.Evm.MemoryLoopSourceExamples	arraysIR	50	7	1.00	exact	Ordered	
 pipeline	cut-listed	Solidity.Evm.MemoryLoopSourceExamples	records	57	7	Solidity.Evm.MemoryLoopSourceExamples	recordsIR	64	7	1.00	exact	Ordered	
 pipeline	cut-listed	Solidity.Evm.MemoryLoopSourceExamples	compiledArrays	72	1	Solidity.Evm.MemoryLoopSourceExamples	compiledArraysIR	73	1	1.00	exact	Ordered	
@@ -53,6 +55,8 @@ pipeline	cut-listed	Solidity.Evm.MemoryLoopSourceExamples	checkedArrays	79	1	Sol
 pipeline	cut-listed	Solidity.Evm.MemoryLoopSourceExamples	checkedRecords	81	1	Solidity.Evm.MemoryLoopSourceExamples	checkedRecordsIR	82	1	1.00	exact	Ordered	
 pipeline	cut-listed	Solidity.Evm.MemoryLoopSourceExamples	arrays_simulate	84	7	Solidity.Evm.MemoryLoopSourceExamples	arraysIR_simulate	92	7	1.00	exact	Ordered	
 pipeline	cut-listed	Solidity.Evm.MemoryLoopSourceExamples	records_simulate	100	7	Solidity.Evm.MemoryLoopSourceExamples	recordsIR_simulate	108	7	1.00	exact	Ordered	
+pipeline	cut-listed	Solidity.Evm.MemoryLoopSourceExamples	@127	127	2	Solidity.Evm.MemoryLoopSourceExamples	@130	130	2	1.00	exact	Ordered	
+pipeline	cut-listed	Solidity.Evm.MemoryLoopSourceExamples	@133	133	2	Solidity.Evm.MemoryLoopSourceExamples	@136	136	2	1.00	exact	Ordered	
 pipeline	cut-listed	Solidity.Evm.MemoryStructDefaultExamples	failedArgument	130	3	Solidity.Evm.MemoryStructDefaultExamples	failedArgumentIR	173	3	0.93	near	Ordered	→[ irContract ]; C→irContract
 pipeline	cut-listed	Solidity.Evm.MemoryStructDefaultExamples	failedLastArgumentIR	181	3	Solidity.Evm.MemoryStructDefaultExamples	failedLastArgumentLegacy	187	3	0.93	near	Ordered	[ irContract ]→; irContract→C
 pipeline	cut-listed	Solidity.Evm.MemoryStructReferenceDefaultExamples	program	49	17	Solidity.Evm.MemoryStructReferenceDefaultExamples	irProgram	156	17	0.98	near	Ordered	→[ irContract ]; C→irContract
@@ -74,6 +78,9 @@ pipeline	cut-listed	Solidity.Examples.Source.ModelWidthV2	@543	543	6	Solidity.Ex
 pipeline	cut-listed	Solidity.Examples.Source.ModelWidthV2	@690	690	6	Solidity.Examples.Source.ModelWidthV2	@697	697	5	0.95	near	Observed	( . int 200 ( by decide ) )→v
 pipeline	cut-listed	Solidity.Examples.Source.ModelWidthV2	@856	856	5	Solidity.Examples.Source.ModelWidthV2	@862	862	6	0.95	near	Observed	v→( . int 200 ( by decide ) )
 pipeline	cut-listed	Solidity.Examples.Source.ModelWidthV2	@942	942	4	Solidity.Examples.Source.ModelWidthV2	@947	947	5	0.94	near	Observed	v→( . int 200 ( by decide ) )
+pipeline	cut-listed	Solidity.Examples.Tactics.AuditRepairs	@20	20	4	Solidity.Examples.Tactics.AuditRepairs	@24	24	4	0.98	near	Ordered	Bank→IR
+pipeline	cut-listed	Solidity.Examples.Tactics.AuditRepairs	@30	30	4	Solidity.Examples.Tactics.AuditRepairs	@34	34	4	0.97	near	Ordered	Bank→IR
+pipeline	cut-listed	Solidity.Examples.Tactics.AuditRepairs	@59	59	3	Solidity.Examples.Tactics.AuditRepairs	@62	62	3	0.97	near	Ordered	Bank→IR
 pipeline	cut-listed	Solidity.Examples.Tactics.CreationTrySource	both	20	5	Solidity.Examples.Tactics.CreationTrySourceIR	bothIR	13	5	1.00	exact	Imported	
 pipeline	cut-listed	Solidity.Examples.Tactics.CreationTrySource	original_outputs	28	3	Solidity.Examples.Tactics.CreationTrySourceIR	original_outputs_ir	20	3	1.00	exact	Imported	
 pipeline	cut-listed	Solidity.Examples.Tactics.EntryReturnFlow	start	25	1	Solidity.Examples.Tactics.EntryReturnFlowIR	start	9	1	1.00	exact	Ordered	
@@ -87,11 +94,13 @@ pipeline	cut-listed	Solidity.Examples.Tactics.EntryReturnFunction	actual	26	1	So
 pipeline	cut-listed	Solidity.Examples.Tactics.EntryReturnFunction	packed_return	32	1	Solidity.Examples.Tactics.EntryReturnFunction	packed_return_ir	46	1	1.00	exact	Ordered	
 pipeline	cut-listed	Solidity.Examples.Tactics.EntryReturnFunction	ordinary	35	3	Solidity.Examples.Tactics.EntryReturnFunction	ordinary_ir	48	3	1.00	exact	Ordered	
 pipeline	cut-listed	Solidity.Examples.Tactics.EvaluationOrder	@53	53	3	Solidity.Examples.Tactics.EvaluationOrder	@58	58	3	0.98	near	Ordered	panic→revert
-pipeline	cut-listed	Solidity.Examples.Tactics.FunctionTypes	memOrder	488	6	Solidity.Examples.Tactics.FunctionTypes	memOrderIR	505	6	0.98	near	Ordered	101→901
-pipeline	cut-listed	Solidity.Examples.Tactics.FunctionTypes	memOrder_run	496	2	Solidity.Examples.Tactics.FunctionTypes	memOrderIR_run	513	3	1.00	exact	Ordered	
-pipeline	cut-listed	Solidity.Examples.Tactics.FunctionTypes	memOrderDirectIR	518	5	Solidity.Examples.Tactics.FunctionTypes	memOrderDirect	530	5	0.98	near	Ordered	901→101
-pipeline	cut-listed	Solidity.Examples.Tactics.FunctionTypes	memOrderDirectIR_run	525	3	Solidity.Examples.Tactics.FunctionTypes	memOrderDirect_run	537	3	1.00	exact	Ordered	
+pipeline	cut-listed	Solidity.Examples.Tactics.FunctionTypes	memOrder	490	6	Solidity.Examples.Tactics.FunctionTypes	memOrderIR	507	6	0.98	near	Ordered	101→901
+pipeline	cut-listed	Solidity.Examples.Tactics.FunctionTypes	memOrder_run	498	2	Solidity.Examples.Tactics.FunctionTypes	memOrderIR_run	515	3	1.00	exact	Ordered	
+pipeline	cut-listed	Solidity.Examples.Tactics.FunctionTypes	memOrderDirectIR	520	5	Solidity.Examples.Tactics.FunctionTypes	memOrderDirect	532	5	0.98	near	Ordered	901→101
+pipeline	cut-listed	Solidity.Examples.Tactics.FunctionTypes	memOrderDirectIR_run	527	3	Solidity.Examples.Tactics.FunctionTypes	memOrderDirect_run	539	3	1.00	exact	Ordered	
 pipeline	cut-listed	Solidity.Examples.Tactics.LibraryTrySource	ordered	31	8	Solidity.Examples.Tactics.LibraryTrySourceIR	orderedIR	13	8	1.00	exact	Imported	
+pipeline	cut-listed	Solidity.Examples.Tactics.OperatorAliasesImport	@25	25	4	Solidity.Examples.Tactics.OperatorAliasesImport	@29	29	4	1.00	exact	Imported	
+pipeline	cut-listed	Solidity.Examples.Tactics.OperatorAliasesImport	@33	33	2	Solidity.Examples.Tactics.OperatorAliasesImport	@35	35	2	1.00	exact	Imported	
 pipeline	cut-listed	Solidity.Examples.Tactics.OperatorAliasesImport	legacy_numeric	39	3	Solidity.Examples.Tactics.OperatorAliasesImport	viaIR_numeric	113	3	1.00	exact	Imported	
 pipeline	cut-listed	Solidity.Examples.Tactics.OperatorAliasesImport	legacy_comparisons	44	3	Solidity.Examples.Tactics.OperatorAliasesImport	viaIR_comparisons	118	3	1.00	exact	Imported	
 pipeline	cut-listed	Solidity.Examples.Tactics.OperatorAliasesImport	legacy_unary	49	3	Solidity.Examples.Tactics.OperatorAliasesImport	viaIR_unary	123	3	1.00	exact	Imported	
@@ -116,6 +125,7 @@ pipeline	cut-listed	Solidity.Examples.Tactics.OperatorAliasesImport	checked_lega
 pipeline	cut-listed	Solidity.Examples.Tactics.OperatorAliasesImport	checked_legacy_modular	272	7	Solidity.Examples.Tactics.OperatorAliasesImport	checked_viaIR_modular	308	7	1.00	exact	Imported	
 pipeline	cut-listed	Solidity.Examples.Tactics.OperatorAliasesImport	legacy_paddingCapture	317	3	Solidity.Examples.Tactics.OperatorAliasesImport	viaIR_paddingCapture	331	3	1.00	exact	Imported	
 pipeline	cut-listed	Solidity.Examples.Tactics.OperatorAliasesImport	native_legacy_paddingCapture	322	7	Solidity.Examples.Tactics.OperatorAliasesImport	native_viaIR_paddingCapture	336	7	1.00	exact	Imported	
+pipeline	cut-listed	Solidity.Examples.Tactics.QuantifiedDiamond	@23	23	1	Solidity.Examples.Tactics.QuantifiedDiamond	@82	82	1	1.00	exact	Imported	
 pipeline	cut-listed	Solidity.Examples.Tactics.QuantifiedDiamond	count	26	3	Solidity.Examples.Tactics.QuantifiedDiamond	countIR	85	3	1.00	exact	Imported	
 pipeline	cut-listed	Solidity.Examples.Tactics.QuantifiedDiamond	forCount	31	3	Solidity.Examples.Tactics.QuantifiedDiamond	forCountIR	90	3	1.00	exact	Imported	
 pipeline	cut-listed	Solidity.Examples.Tactics.QuantifiedDiamond	quantified_post	36	3	Solidity.Examples.Tactics.QuantifiedDiamond	quantified_postIR	95	3	1.00	exact	Imported	
@@ -171,6 +181,12 @@ pipeline	cut-listed	Solidity.Examples.Tactics.SelfPowerData	ternaryCodeP	130	1	S
 pipeline	cut-listed	Solidity.Examples.Tactics.SelfPowerData	ternaryCode_returns	132	2	Solidity.Examples.Tactics.SelfPowerData	ternaryCode_returns	255	2	1.00	exact	Imported	
 pipeline	cut-listed	Solidity.Examples.Tactics.SelfPowerData	indexCodeP	135	1	Solidity.Examples.Tactics.SelfPowerData	indexCodeP	258	1	1.00	exact	Imported	
 pipeline	cut-listed	Solidity.Examples.Tactics.SelfPowerData	indexCode_returns	137	2	Solidity.Examples.Tactics.SelfPowerData	indexCode_returns	260	2	1.00	exact	Imported	
+pipeline	cut-listed	Solidity.Examples.Tactics.SignedNumericImport	@12	12	1	Solidity.Examples.Tactics.SignedNumericImport	@13	13	1	1.00	exact	Imported	
+pipeline	cut-listed	Solidity.Examples.Tactics.SignedNumericImport	@26	26	1	Solidity.Examples.Tactics.SignedNumericImport	@37	37	1	1.00	exact	Imported	
+pipeline	cut-listed	Solidity.Examples.Tactics.SignedNumericImport	@27	27	1	Solidity.Examples.Tactics.SignedNumericImport	@38	38	1	1.00	exact	Imported	
+pipeline	cut-listed	Solidity.Examples.Tactics.SignedNumericImport	@28	28	1	Solidity.Examples.Tactics.SignedNumericImport	@39	39	1	1.00	exact	Imported	
+pipeline	cut-listed	Solidity.Examples.Tactics.SignedNumericImport	@29	29	1	Solidity.Examples.Tactics.SignedNumericImport	@40	40	1	1.00	exact	Imported	
+pipeline	cut-listed	Solidity.Examples.Tactics.SignedNumericImport	@30	30	1	Solidity.Examples.Tactics.SignedNumericImport	@41	41	1	1.00	exact	Imported	
 pipeline	cut-listed	Solidity.Examples.Tactics.SignedNumericImport	legacy_wrongShift	31	2	Solidity.Examples.Tactics.SignedNumericImport	viaIR_wrongShift	42	2	1.00	exact	Imported	
 pipeline	cut-listed	Solidity.Examples.Tactics.SignedNumericImport	legacy_checkedOverflow	33	2	Solidity.Examples.Tactics.SignedNumericImport	viaIR_checkedOverflow	44	2	1.00	exact	Imported	
 pipeline	cut-listed	Solidity.Examples.Tactics.SignedNumericImport	legacy_parity	35	2	Solidity.Examples.Tactics.SignedNumericImport	viaIR_parity	46	2	1.00	exact	Imported	
@@ -205,6 +221,7 @@ pipeline	cut-listed	Solidity.Examples.Tactics.SliceReferenceCopies	narrowFailure
 pipeline	cut-listed	Solidity.Examples.Tactics.SliceReferenceCopies	narrowFailure_run	185	4	Solidity.Examples.Tactics.SliceReferenceCopies	narrowFailure_run	373	4	1.00	exact	Imported	
 pipeline	cut-listed	Solidity.Examples.Tactics.SliceReferenceCopies	inlineCopyInput	190	5	Solidity.Examples.Tactics.SliceReferenceCopies	inlineCopyInput	378	5	1.00	exact	Imported	
 pipeline	cut-listed	Solidity.Examples.Tactics.SliceReferenceCopies	inlineCopy_run	196	4	Solidity.Examples.Tactics.SliceReferenceCopies	inlineCopy_run	384	4	1.00	exact	Imported	
+pipeline	cut-listed	Solidity.Examples.Tactics.SourceUnitsImport	@24	24	1	Solidity.Examples.Tactics.SourceUnitsImport	@25	25	1	1.00	exact	Imported	
 pipeline	cut-listed	Solidity.Examples.Tactics.SourceUnitsImport	normal_legacy	44	6	Solidity.Examples.Tactics.SourceUnitsImport	normal_viaIR	51	6	1.00	exact	Imported	
 pipeline	cut-listed	Solidity.Examples.Tactics.SourceUnitsImport	qualifiedLegacyEntry	72	2	Solidity.Examples.Tactics.SourceUnitsImport	qualifiedIREntry	76	2	1.00	exact	Imported	
 pipeline	cut-listed	Solidity.Examples.Tactics.SourceUnitsImport	nestedLegacyEntry	74	2	Solidity.Examples.Tactics.SourceUnitsImport	nestedIREntry	78	2	1.00	exact	Imported	
@@ -258,11 +275,6 @@ pipeline	cut-listed	Solidity.Lowering.V07.AssignmentControls	legacy_pair	14	5	So
 pipeline	cut-listed	Solidity.Lowering.V07.AssignmentControls	legacy_source	26	4	Solidity.Lowering.V07.AssignmentControls	viaIR_source	31	4	0.99	near	Observed	4→0
 pipeline	cut-listed	Solidity.Lowering.V07.AssignmentControls	legacy_prefix	36	4	Solidity.Lowering.V07.AssignmentControls	viaIR_prefix	41	4	0.98	near	Observed	3→7
 pipeline	cut-listed	Solidity.Lowering.V07.AssignmentControls	legacy_target	46	4	Solidity.Lowering.V07.AssignmentControls	viaIR_target	51	4	0.99	near	Observed	4→0
-pipeline	cut-listed	Solidity.Lowering.V07.UnsignedQuotRemEffectsControls	source_zero_legacy_client	24	3	Solidity.Lowering.V07.UnsignedQuotRemEffectsControls	source_zero_viaIR_client	28	3	0.97	near	Observed	zlSrc→zvSrc; 17→; →5
-pipeline	cut-listed	Solidity.Lowering.V07.UnsignedQuotRemEffectsControls	code_zero_legacy_client	38	2	Solidity.Lowering.V07.UnsignedQuotRemEffectsControls	code_zero_viaIR_client	41	2	0.95	near	Observed	zlTgt→zvTgt; 17→; →5
-pipeline	cut-listed	Solidity.Lowering.V07.UnsignedQuotRemEffectsControls	operand_zero_legacy_client	47	2	Solidity.Lowering.V07.UnsignedQuotRemEffectsControls	operand_zero_viaIR_client	50	2	0.95	near	Observed	zlTgt→zvTgt; 17→; →5
-pipeline	cut-listed	Solidity.Lowering.V07.UnsignedQuotRemEffectsControls	zero_legacy_client	58	4	Solidity.Lowering.V07.UnsignedQuotRemEffectsControls	zero_viaIR_client	63	4	0.95	near	Observed	zlSrc zlTgt→zvSrc zvTgt; →5; 17→
-pipeline	cut-listed	Solidity.Lowering.V07.UnsignedQuotRemPassControls	zero_legacy_client	30	4	Solidity.Lowering.V07.UnsignedQuotRemPassControls	zero_viaIR_client	36	4	0.95	near	Observed	zlSrc zlTgt→zvSrc zvTgt; →5; 17→
 pipeline	cut-listed	Solidity.Lowering.V08.LiteralFailureBoolPrefixControls	@195	195	1	Solidity.Lowering.V08.LiteralFailureBoolPrefixControls	@196	196	1	1.00	exact	Pipeline	
 pipeline	cut-listed	Solidity.Lowering.V08.LiteralFailureBoolPrefixControls	@197	197	1	Solidity.Lowering.V08.LiteralFailureBoolPrefixControls	@198	198	1	1.00	exact	Pipeline	
 pipeline	cut-listed	Solidity.Lowering.V08.LiteralFailureCalldataCopyControls	@128	128	1	Solidity.Lowering.V08.LiteralFailureCalldataCopyControls	@129	129	1	1.00	exact	Pipeline	
@@ -293,7 +305,7 @@ pipeline	cut-listed	Solidity.Lowering.V08.LiteralFailureStringPrefixControls	@12
 pipeline	cut-listed	Solidity.Lowering.V08.LiteralFailureTypedFieldsControls	@135	135	1	Solidity.Lowering.V08.LiteralFailureTypedFieldsControls	@136	136	1	1.00	exact	Pipeline	
 pipeline	cut-listed	Solidity.Lowering.V08.LiteralFailureTypedFieldsControls	@137	137	1	Solidity.Lowering.V08.LiteralFailureTypedFieldsControls	@138	138	1	1.00	exact	Pipeline	
 pipeline	cut-listed	Solidity.Semantics.Nondeterminism.SourceWitness	order_legacy	90	4	Solidity.Semantics.Nondeterminism.SourceWitness	order_viaIR	96	4	0.98	near	Observed	3→4
-pipeline	cut-listed	Solidity.Semantics.Nondeterminism.SourceWitness	@146	146	1	Solidity.Semantics.Nondeterminism.SourceWitness	@148	148	1	1.00	exact	Pipeline	
+pipeline	cut-listed	Solidity.Solkey.QuantifiedDiamond	@7	7	1	Solidity.Solkey.QuantifiedDiamond	@9	9	1	1.00	exact	Pipeline	
 pipeline	cut-listed	Solidity.Source.AssumptionV2.Stability	@820	820	9	Solidity.Source.AssumptionV2.Stability	@830	830	9	0.94	near	Observed	→{; →with fnLocals : = ⟨ [ . bool ] , . cons ( . bool false ) . nil ⟩ }
 pipeline	cut-listed	Solidity.Source.Progress.ScalarBuiltinControls	legacy_argument_order	54	4	Solidity.Source.Progress.ScalarBuiltinControls	viaIR_argument_order	58	4	0.97	near	Observed	1→2; 2→3
 pipeline	cut-listed	Solidity.Yul.Adapters.AllocatedComputedFrameControls	@48	48	1	Solidity.Yul.Adapters.AllocatedComputedFrameControls	@50	50	1	1.00	exact	Pipeline	
@@ -370,14 +382,22 @@ pipeline	cut-listed	Solidity.Yul.Views.RetainedPairControls	rpairLegacy	15	1	Sol
 pipeline	cut-listed	Solidity.Yul.Views.RetainedPairControls	rpair_legacy_actual	19	3	Solidity.Yul.Views.RetainedPairControls	rpair_viaIR_actual	23	3	0.98	near	Observed	rtAlias→rpairOther
 pipeline	cut-listed	Solidity.Yul.Views.RetainedPairControls	rpair_legacy_late_halt	47	3	Solidity.Yul.Views.RetainedPairControls	rpair_viaIR_early_halt	51	3	1.00	exact	Pipeline	
 pipeline	outside	Solidity.Examples.MutationKills.ElabModifiersReturns	slot_parameter	183	2	Solidity.Examples.MutationKills.ElabModifiersReturns	legacy_parameter	187	2	0.97	near	Observed	3→4
+pipeline	outside	Solidity.Examples.RedTeam.Hunt.AbiEntry	@486	486	2	Solidity.Examples.RedTeam.Hunt.AbiEntry	@488	488	2	1.00	exact	Pipeline	
 pipeline	outside	Solidity.Examples.RedTeam.Hunt.CompiledArithmetic	@486	486	1	Solidity.Examples.RedTeam.Hunt.CompiledArithmetic	@487	487	1	1.00	exact	Pipeline	
 pipeline	outside	Solidity.Examples.RedTeam.Hunt.ConstantsImmutables	legacy_order	275	7	Solidity.Examples.RedTeam.Hunt.ConstantsImmutables	viaIR_order	285	8	0.87	near	Observed	for X in ( ( E.linearize c ) . getD [ c ] ) . reverse do runInits G F n ( G.prog.inits X )→; →runInits G F n ( G.prog.inits X )
 pipeline	outside	Solidity.Examples.RedTeam.Hunt.ConstantsImmutables	@308	308	1	Solidity.Examples.RedTeam.Hunt.ConstantsImmutables	@309	309	1	1.00	exact	Pipeline	
+pipeline	outside	Solidity.Examples.RedTeam.Hunt.ConstantsImmutables	@315	315	1	Solidity.Examples.RedTeam.Hunt.ConstantsImmutables	@316	316	1	1.00	exact	Pipeline	
+pipeline	outside	Solidity.Examples.RedTeam.Hunt.ConstantsImmutables	@322	322	1	Solidity.Examples.RedTeam.Hunt.ConstantsImmutables	@323	323	1	0.94	near	Observed	1→11
+pipeline	outside	Solidity.Examples.RedTeam.Hunt.ConstantsImmutables	@329	329	1	Solidity.Examples.RedTeam.Hunt.ConstantsImmutables	@330	330	1	0.94	near	Observed	7→0
+pipeline	outside	Solidity.Examples.RedTeam.Hunt.ConstantsImmutables	@335	335	1	Solidity.Examples.RedTeam.Hunt.ConstantsImmutables	@336	336	1	1.00	exact	Pipeline	
 pipeline	outside	Solidity.Examples.RedTeam.Hunt.ConstantsImmutables	@383	383	1	Solidity.Examples.RedTeam.Hunt.ConstantsImmutables	@386	386	1	1.00	exact	Pipeline	
 pipeline	outside	Solidity.Examples.RedTeam.Hunt.ConstantsImmutables	@384	384	1	Solidity.Examples.RedTeam.Hunt.ConstantsImmutables	@388	388	1	1.00	exact	Pipeline	
 pipeline	outside	Solidity.Examples.RedTeam.Hunt.Creation	no_data	237	2	Solidity.Examples.RedTeam.Hunt.Creation	viaIR_agrees	241	2	1.00	exact	Pipeline	
+pipeline	outside	Solidity.Examples.RedTeam.Hunt.Creation	@262	262	2	Solidity.Examples.RedTeam.Hunt.Creation	@264	264	2	0.92	near	Observed	2→0; 2→7; 1→6
+pipeline	outside	Solidity.Examples.RedTeam.Hunt.DeleteCopies	@154	154	2	Solidity.Examples.RedTeam.Hunt.DeleteCopies	@156	156	2	1.00	exact	Pipeline	
 pipeline	outside	Solidity.Examples.RedTeam.Hunt.DeleteCopies	@336	336	1	Solidity.Examples.RedTeam.Hunt.DeleteCopies	@337	337	1	1.00	exact	Pipeline	
 pipeline	outside	Solidity.Examples.RedTeam.Hunt.LibraryCalls	memory_shared_viaIR	305	2	Solidity.Examples.RedTeam.Hunt.LibraryCalls	memory_shared_legacy	307	2	1.00	exact	Pipeline	
 pipeline	outside	Solidity.Examples.RedTeam.Hunt.LowLevelCalls	@149	149	1	Solidity.Examples.RedTeam.Hunt.LowLevelCalls	@150	150	1	1.00	exact	Pipeline	
 pipeline	outside	Solidity.Examples.RedTeam.Hunt.Tuples	@117	117	1	Solidity.Examples.RedTeam.Hunt.Tuples	@118	118	1	1.00	exact	Pipeline	
 pipeline	outside	Solidity.Examples.RedTeam.Hunt.Tuples	@120	120	1	Solidity.Examples.RedTeam.Hunt.Tuples	@121	121	1	1.00	exact	Pipeline	
+pipeline	outside	Solidity.Examples.RedTeam.Hunt.UncheckedScope	div_assign_reverts	183	3	Solidity.Examples.RedTeam.Hunt.UncheckedScope	div_assign_viaIR	198	3	0.96	near	Ordered	T→IR

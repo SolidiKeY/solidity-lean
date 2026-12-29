@@ -2,7 +2,7 @@
 
 A worklist for ec3b: every pair of declarations that differs only by pipeline
 (`Roadmap.Pipeline.legacy` / `.viaIR`) or by dirty-bit cleaning, with its size and
-the record that would merge it. Measured at master `6b35cfa6`; modules that land
+the record that would merge it. Measured at master `5b5b68ea`; modules that land
 later are not in the list. No Lean file is changed.
 
 ## Result
@@ -10,8 +10,8 @@ later are not in the list. No Lean file is changed.
 | Axis | Where | Pairs | Lines, both sides | Lines, smaller side |
 |---|---|--:|--:|--:|
 | Pipeline | headline cone | 21 | 64 | 32 |
-| Pipeline | cut-listed, not yet deleted | 342 | 2,293 | 1,134 |
-| Pipeline | neither (added after the cut list) | 12 | 43 | 21 |
+| Pipeline | cut-listed, not yet deleted | 354 | 2,329 | 1,152 |
+| Pipeline | neither (added after the cut list) | 20 | 69 | 34 |
 | Dirty bits | headline cone | 0 | 0 | 0 |
 | Dirty bits | cut-listed, not yet deleted | 7 | 30 | 15 |
 
@@ -37,7 +37,7 @@ later are not in the list. No Lean file is changed.
   axis words are removed, and `near` otherwise. A near pair is at least 80% similar, and
   `other_changes` lists every other change in full: an expected value, a premise, or an
   artifact name. `record` names a section below.
-- [rejected.tsv](rejected.tsv): 453 pairs that look like twins and are not, with the reason.
+- [rejected.tsv](rejected.tsv): 459 pairs that look like twins and are not, with the reason.
 - [skipped.tsv](skipped.tsv): twins that the cut has already removed.
 - [summary.json](summary.json): totals, pinned to the measured commit.
 - [twins.py](twins.py): the scanner, about a minute.
@@ -55,8 +55,8 @@ later are not in the list. No Lean file is changed.
 | `Source.WellFormed`: `Settings.coder_legacy` / `coder_viaIR` | 3 / 3 | Leave. They are the two equations of one match, so a merged lemma restates `Settings.coder`. |
 | `Source.SemanticsExamples`: `order_*`, `modifier_twice_*`, `ctor_order_*` | 3 / 3 | Leave as they are. Each is one line and states a different observed value. |
 
-The first and fourth rows hold most of the hand-written text that can be saved. None of these declarations is the proof
-of a registered goal.
+The first and fourth rows hold most of the hand-written text that can be saved. None of
+these declarations is the proof of a registered goal.
 
 ## Records
 
@@ -65,12 +65,12 @@ Each interface is passed as an explicit argument, as `Shrink.Geometry` and
 
 | Record | Pairs | Smaller side | Used by |
 |---|--:|--:|---|
-| `Pipeline` | 94 | 132 | Only the constant changes, so the argument `p : Roadmap.Pipeline` is enough |
-| `Observed` | 75 | 336 | `Yul.Checks`, `Lowering.V07` and `ModelWidthV2` controls whose result or proof differs |
+| `Pipeline` | 98 | 138 | Only the constant changes, so the argument `p : Roadmap.Pipeline` is enough |
+| `Observed` | 73 | 325 | `Yul.Checks`, `Lowering.V07` and `ModelWidthV2` controls whose result or proof differs |
 | `Operands` | 3 | 40 | `Yul.LocalU8Source`, `LocalU8Compare`, `LocalU8Expr`: the two equations of an evaluator that already takes the pipeline |
 | `Placeholder` | 4 | 46 | `RecursiveRefusal.Statement` and `StatementPrimitive`, with their examples |
-| `Ordered` | 36 | 138 | `Evm.Memory*` examples, `EntryReturn*`, `FunctionTypes`, `KnotStableHoist` |
-| `Imported` | 153 | 473 | `Examples.Tactics` modules that import a legacy and a viaIR solc AST |
+| `Ordered` | 44 | 160 | `Evm.Memory*` examples, `EntryReturn*`, `FunctionTypes`, `KnotStableHoist`, `AuditRepairs` |
+| `Imported` | 163 | 487 | `Examples.Tactics` modules that import a legacy and a viaIR solc AST |
 | `Artifact` | 10 | 22 | solc output bundles and call metadata; use the existing `BundleKey` or fixture type |
 | `Payload` | 7 | 15 | `Backend.CalldataPackets.RawBytesN.Controls` |
 
@@ -141,9 +141,10 @@ and `TransientControls`; they are skipped here.
 
 ## Limits
 
-- The comparison is lexical, and strings are compared too. A pair needs an axis word in its names or bodies, and at
+- The comparison is lexical, and strings are compared too. A pair needs an axis word in the name or body of at least one side, and at
   least 80% similarity. Twins under unrelated names with larger changes are missed.
-- `#print` commands are left out: an axiom pin only follows its theorem. Commands of
+- Axiom pins are left out: a pin only follows its theorem. The expected output of a
+  `#guard_msgs` is a comment, so it is not compared; the two outputs may differ. Commands of
   fewer than four tokens are left out too. Unnamed commands with extra tokens on one
   side are compared only within 80 lines of each other.
 - The module comparison covers modules of at least 300 tokens and similar length.

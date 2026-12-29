@@ -31,7 +31,7 @@ def tool(path, name):
 reach = tool('direction-tools/reachability/reach.py', 'reach')
 near = tool('architecture-tools/near_files.py', 'near')
 TOK = re.compile(r"\"(?:\\.|[^\"\\])*\"|[^\W\d][\w'!?]*(?:\.[^\W\d][\w'!?]*)*|\d+|\S", re.U | re.S)
-BREAK = (r'^\s*(?:namespace|section|end|open|variable|attribute|set_option|import)\b|^(?:@\[|#|(?:mutual|omit|include|universe|export|local|scoped|private|protected'
+BREAK = (r'^[ \t]*(?:namespace|section|end|open|variable|attribute|set_option|import)\b|^(?:@\[|#|(?:mutual|omit|include|universe|export|local|scoped|private|protected'
          r'|noncomputable|partial|deriving instance|initialize|elab_rules|macro_rules|unseal|run_\w+%s)(?!\w))')
 # A project command (`solc_import …`): the first literal of a `syntax … : command` declaration.
 OWN = re.compile(r'^[ \t]*(?:(?:scoped|local)\s+)?(?:syntax|macro|elab)\b[^"\n]*"([a-z]\w*)[^"]*"(?:(?!\n\S)[^`])*?:\s*command\b', re.M)
@@ -52,7 +52,7 @@ RECORDS = [
     ('pipeline', r'RecursiveRefusal\.Statement(Primitive)?:', 'Placeholder'),
     ('pipeline', r'WellFormed:Settings', 'Observed'),
     ('pipeline', r'Tactics\.(SelfPowerData|SliceReferenceCopies|TransientWorldSource|OperatorAliasesImport|SignedNumericImport|SourceUnitsImport|QuantifiedDiamond|LibraryTrySource|CreationTrySource)', 'Imported'),
-    ('pipeline', r'Evm\.Memory|EntryReturn|FunctionTypes|KnotStableHoist|EvaluationOrder', 'Ordered'),
+    ('pipeline', r'Evm\.Memory|EntryReturn|FunctionTypes|KnotStableHoist|EvaluationOrder|AuditRepairs|Hunt\.UncheckedScope', 'Ordered'),
     ('pipeline', r'', 'Pipeline'),
     ('dirty', r'CalldataPackets\.RawBytesN\.Controls', 'Payload'),
 ]
@@ -62,7 +62,10 @@ REJECT = [
     ('pipeline', r'ModelWidthV2:@', FIXTURE, r'nativeOverflow|nativePower|nativeOne|\. logical'),
     ('pipeline', r'[^d]FrameHeapControls:@', FIXTURE, '# eval decide'),
     ('pipeline', r'Tactics\.EvaluationOrder:@', FIXTURE, r'\( x \+ 1 \) \+ a'),
-    ('pipeline', r'Hunt\.EvaluationOrder:memory_read|:aliasIRRequire', FIXTURE),
+    ('pipeline', r'Hunt\.EvaluationOrder:memory_read|:aliasIRRequire|:alias34IR', FIXTURE),
+    ('pipeline', r'SourceUnitsImport:@', FIXTURE, '"clean"'),
+    ('pipeline', r'MemoryStructReferenceDefaultExamples:@', FIXTURE, 'Compiler.compile 0'),
+    ('pipeline', r'UnsignedQuotRem\w+Controls:', FIXTURE, r'z[lv](Src|Tgt)'),
     ('pipeline', r'PhysicalObjectControls:@', FIXTURE, r'legacy false|viaIR true|false \. legacy|true \. viaIR'),
     ('pipeline', r'Yul\.Checks\.LocalU8Expr:@', FIXTURE, 'checkedOverflow'),
     ('pipeline', r'AssumptionV2\.Provenance:@', FIXTURE, 'legacyLeft|viaIRRight'),
@@ -106,15 +109,17 @@ def parse(item):
     path, text, stop = item
     ct = reach.clean(text); table = reach.scopes(ct); full = restrung(text, ct)
     heads = list(reach.DECL.finditer(ct)); cmds = list(reach.COMMAND.finditer(ct))
-    cuts = sorted({len(ct)} | {x.start() for x in heads + cmds} | {x.start() for x in re.finditer(stop, ct, re.M)})
+    # A blanked string before a command reads as blank space, so start at the keyword.
+    begin = lambda x: x.end() - len(x.group().lstrip())
+    cuts = sorted({len(ct)} | {begin(x) for x in heads + cmds} | {x.start() for x in re.finditer(stop, ct, re.M)})
     module, out = path[:-5].replace('/', '.'), []
     for x in heads + cmds:
-        line = ct.count('\n', 0, x.start(1) if x.re is reach.DECL else x.end()) + 1
+        line = text.count('\n', 0, x.start(1) if x.re is reach.DECL else x.end()) + 1
         name = x.group(2) if x.re is reach.DECL else None
         kind = x.group(1) if x.re is reach.DECL else 'command'
         if not name or name in (':', ':='): name = '@%d' % line
-        raw = full[x.start():cuts[bisect.bisect_right(cuts, x.end())]].strip()
-        if raw.startswith('#print'): continue  # an axiom pin only follows its theorem
+        raw = full[begin(x):cuts[bisect.bisect_right(cuts, x.end())]].strip()
+        if '#print axioms' in raw: continue  # an axiom pin only follows its theorem
         toks = TOK.findall(raw)
         if name in toks: toks[toks.index(name)] = '□'
         out.append(dict(module=module, name=name, kind=kind, line=line, lines=raw.count('\n') + 1, toks=toks,
@@ -147,9 +152,11 @@ def pairs(axis, decls):
     names, bodies, shapes = C.defaultdict(list), C.defaultdict(list), C.defaultdict(list)
     for n in decls:
         if n['name'][0] != '@' and strip(axis, n['q']) in keys: names[strip(axis, n['q'])].append(n)
-    for n in marked:
-        if len(n['toks']) < 4: continue
-        bodies[tuple(strip(axis, t) for t in n['toks'])].append(n)
+    modules, axial_ids = {n['module'] for n in marked}, {id(n) for n in marked}
+    # `T` against `IR := { T with … }`: only one side may carry an axis word.
+    for n in decls if axis == 'pipeline' else marked:
+        if n['module'] not in modules or len(n['toks']) < 4: continue
+        if id(n) in axial_ids: bodies[tuple(strip(axis, t) for t in n['toks'])].append(n)
         shapes[(n['module'],) + tuple('i' if t[0].isalnum() else t[0] for t in n['toks'])].append(n)
     def add(a, b):
         if a is b or a['toks'] == b['toks'] and strip(axis, a['q']) != strip(axis, b['q']): return
@@ -161,8 +168,9 @@ def pairs(axis, decls):
     for group in shapes.values():
         for a, b in itertools.combinations(group, 2):
             holes = {(x, y) for x, y in zip(a['toks'], b['toks']) if x != y}
-            axial = {(x, y) for x, y in holes if strip(axis, x) == strip(axis, y)}
-            if axial and len(holes - axial) <= 5: add(a, b)
+            axial = {(x, y) for x, y in holes if strip(axis, x) == strip(axis, y) and (rx.search(x) or rx.search(y))}
+            oneside = axis == 'pipeline' and len(holes) == 1 and any(rx.search(t) and not strip(axis, t) for hole in holes for t in hole)
+            if (axial or oneside) and len(holes - axial) <= 5: add(a, b)
     # Unnamed commands a few lines apart may gain or lose tokens, so shapes miss them.
     unnamed = C.defaultdict(list)
     for n in marked if axis == 'pipeline' else ():

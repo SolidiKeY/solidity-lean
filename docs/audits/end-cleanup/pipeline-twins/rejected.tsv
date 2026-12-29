@@ -12,9 +12,9 @@ dirty	cone	Solidity.Calculus.Fml	UpdElem	94	17	Solidity.Calculus.SurfaceNotation
 dirty	cone	Solidity.Calculus.Fml	Fml	197	34	Solidity.Calculus.SurfaceNotation	RawFml	163	30	0.30	only the name matches
 dirty	cone	Solidity.Calculus.Quote	qCtxRaw	48	3	Solidity.Calculus.Quote	qCtx	68	1	0.31	only the name matches
 dirty	cone	Solidity.Calculus.RuleSyntax.Grammar	Scope	386	1	Solidity.Calculus.RuleSyntax.Grammar	rawScope	389	1	0.42	only the name matches
-dirty	cone	Solidity.Calculus.Step	Stmt.maxIdx	133	34	Solidity.Syntax.Elab.Context	RawStmt.maxIdx	1207	4	0.05	only the name matches
-dirty	cone	Solidity.Calculus.SurfaceNotation	Readers	707	13	Solidity.Calculus.SurfaceNotation	readers	916	6	0.31	only the name matches
-dirty	cone	Solidity.Calculus.SurfaceNotation	tVal	924	1	Solidity.Theory.Typed.Obs.Paths	TVal	191	1	0.42	only the name matches
+dirty	cone	Solidity.Calculus.Step	Stmt.maxIdx	133	34	Solidity.Syntax.Elab.Context	RawStmt.maxIdx	1210	4	0.05	only the name matches
+dirty	cone	Solidity.Calculus.SurfaceNotation	Readers	708	13	Solidity.Calculus.SurfaceNotation	readers	919	6	0.31	only the name matches
+dirty	cone	Solidity.Calculus.SurfaceNotation	tVal	927	1	Solidity.Theory.Typed.Obs.Paths	TVal	191	1	0.42	only the name matches
 dirty	cone	Solidity.Calculus.TailMode	ValidTail	69	3	Solidity.Calculus.TailMode	validTail_clean	75	2	0.58	only the name matches
 dirty	cone	Solidity.Correctness.Elab.Total	callbacks_call_output_height	662	16	Solidity.Correctness.Elab.Total	callbacks_call_output_height_raw	811	12	0.82	raw = raw expression resolved by the producer
 dirty	cone	Solidity.Correctness.Lowering.Sim.Match.Cases	StmtFamily	160	4	Solidity.Correctness.Lowering.Sim.Match.Cases	stmtFamily	166	18	0.22	only the name matches
@@ -33,17 +33,17 @@ dirty	cone	Solidity.Goals.GoalPinSpecBase	Canonical	64	12	Solidity.Goals.GoalPin
 dirty	cone	Solidity.Goals.GoalPinsSpec	raw	52	7	Solidity.Goals.GoalPinsSpec	Clean	321	2	0.19	raw or clean has another meaning here
 dirty	cone	Solidity.Goals.GoalPinsSpec	Label	81	5	Solidity.Goals.GoalPinsSpec	label	88	4	0.32	raw or clean has another meaning here
 dirty	cone	Solidity.Goals.GoalPinsSpec	Signature	104	6	Solidity.Goals.GoalPinsSpec	signature	122	14	0.11	raw or clean has another meaning here
-dirty	cone	Solidity.Syntax.Elab.Arms	ElabRec	37	43	Solidity.Syntax.Elab.Stmt	elabRec	1250	2	0.03	only the name matches
+dirty	cone	Solidity.Syntax.Elab.Arms	ElabRec	37	43	Solidity.Syntax.Elab.Stmt	elabRec	1255	2	0.03	only the name matches
 dirty	cone	Solidity.Syntax.Elab.CallMeasure	decode_request_lt	135	7	Solidity.Syntax.Elab.CallOutput	raw_decode_request_lt	729	11	0.46	only the name matches
-dirty	cone	Solidity.Syntax.Elab.Lower	AbiKind	1210	13	Solidity.Syntax.Elab.Lower	abiKind	2417	32	0.14	only the name matches
+dirty	cone	Solidity.Syntax.Elab.Lower	AbiKind	1210	13	Solidity.Syntax.Elab.Lower	abiKind	2418	32	0.14	only the name matches
 dirty	cone	Solidity.Syntax.Elab.Lower	AbiTy	1476	9	Solidity.Syntax.Elab.Lower	abiRawTy	1540	13	0.11	only the name matches
-dirty	cone	Solidity.Syntax.Elab.Lower	Contractive	2604	10	Solidity.Syntax.Elab.Lower	contractive	2765	21	0.18	only the name matches
-dirty	cone	Solidity.Syntax.Elab.Lower	LoopParts	2704	1	Solidity.Syntax.Elab.Lower	loopParts	2706	5	0.06	only the name matches
+dirty	cone	Solidity.Syntax.Elab.Lower	Contractive	2605	10	Solidity.Syntax.Elab.Lower	contractive	2766	21	0.18	only the name matches
+dirty	cone	Solidity.Syntax.Elab.Lower	LoopParts	2705	1	Solidity.Syntax.Elab.Lower	loopParts	2707	5	0.06	only the name matches
 dirty	cone	Solidity.Syntax.Elab.MeasureV3	sliceElementCopy_potential_zero	122	24	Solidity.Syntax.Elab.MeasureV3	raw_sliceElementCopy_potential_zero	150	18	0.52	only the name matches
-dirty	cone	Solidity.Syntax.Elab.Stmt	PanicProducerRec	30	9	Solidity.Syntax.Elab.Stmt	panicProducerRec	1118	2	0.09	only the name matches
-dirty	cone	Solidity.Syntax.Elab.Stmt	loopQ	1191	2	Solidity.Syntax.Scoped	LoopQ	316	4	0.25	only the name matches
-dirty	cone	Solidity.Syntax.Elab.Stmt	elabScope	1199	2	Solidity.Syntax.Elab.Values	ElabScope	601	33	0.17	only the name matches
-dirty	cone	Solidity.Syntax.Elab.Values	FunDecl.extTy?	877	5	Solidity.Syntax.Elab.Values	FunDecl.rawExtTy?	1314	6	0.42	only the name matches
+dirty	cone	Solidity.Syntax.Elab.Stmt	PanicProducerRec	30	9	Solidity.Syntax.Elab.Stmt	panicProducerRec	1123	2	0.09	only the name matches
+dirty	cone	Solidity.Syntax.Elab.Stmt	loopQ	1196	2	Solidity.Syntax.Scoped	LoopQ	316	4	0.25	only the name matches
+dirty	cone	Solidity.Syntax.Elab.Stmt	elabScope	1204	2	Solidity.Syntax.Elab.Values	ElabScope	602	33	0.17	only the name matches
+dirty	cone	Solidity.Syntax.Elab.Values	FunDecl.extTy?	878	5	Solidity.Syntax.Elab.Values	FunDecl.rawExtTy?	1316	6	0.42	only the name matches
 dirty	cone	Solidity.Syntax.Raw	RawStmt	143	97	Solidity.Syntax.Scoped	Stmt	405	108	0.17	only the name matches
 dirty	cone	Solidity.Tools.GoalPins	pushRaw	109	3	Solidity.Tools.GoalPins	push	120	1	0.48	raw or clean has another meaning here
 dirty	cone	Solidity.Tools.GoalPins	feedChildrenRaw	1163	17	Solidity.Tools.GoalPins	feedChildren	1209	8	0.48	raw or clean has another meaning here
@@ -140,8 +140,6 @@ dirty	cut-listed	Solidity.Lowering.StorageOps.SourceCapturedByteCommitControls	a
 dirty	cut-listed	Solidity.Lowering.StorageOps.SourceCapturedByteCommitControls	client	28	17	Solidity.Lowering.StorageOps.SourceCapturedByteCommitControls	dirty_client	222	17	1.00	dirty = leftover storage tail, not unclean high bits
 dirty	cut-listed	Solidity.Lowering.StorageOps.SourceCapturedByteCommitControls	observations	116	3	Solidity.Lowering.StorageOps.SourceCapturedByteCommitControls	dirty_observations	242	9	0.09	dirty = leftover storage tail, not unclean high bits
 dirty	cut-listed	Solidity.Lowering.StorageOps.SourceCapturedByteCommitControls	journal_observations	153	3	Solidity.Lowering.StorageOps.SourceCapturedByteCommitControls	dirty_journal_observations	252	16	0.05	dirty = leftover storage tail, not unclean high bits
-dirty	cut-listed	Solidity.Lowering.StorageOps.SourceCapturedByteCommitControls	@276	276	1	Solidity.Lowering.StorageOps.SourceStorageCopyPrefixControls	@271	271	1	1.00	dirty = leftover storage tail, not unclean high bits
-dirty	cut-listed	Solidity.Lowering.StorageOps.SourceCapturedByteCommitControls	@279	279	1	Solidity.Lowering.StorageOps.SourceStorageCopyPrefixControls	@277	277	1	1.00	dirty = leftover storage tail, not unclean high bits
 dirty	cut-listed	Solidity.Lowering.StorageOps.SourceStorageCopyPrefixControls	wordAt	66	2	Solidity.Lowering.StorageOps.SourceStorageCopyPrefixControls	rawWordAt	68	2	0.97	raw = optional storage cell against its defaulted read
 dirty	cut-listed	Solidity.Lowering.StorageOps.SourceStorageCopyPrefixControls	rawView	70	1	Solidity.Lowering.StorageOps.SourceStorageCopyPrefixControls	view	71	1	1.00	raw = optional storage cell against its defaulted read
 dirty	cut-listed	Solidity.Lowering.StorageOps.SourceStorageCopyPrefixControls	ordered	113	12	Solidity.Lowering.StorageOps.SourceStorageCopyPrefixControls	rawOrdered	125	12	0.93	raw = optional storage cell against its defaulted read
@@ -326,7 +324,7 @@ pipeline	cone	Solidity.Calculus.ChainKit	Fml.Via	343	4	Solidity.Calculus.Fml	Fml
 pipeline	cone	Solidity.Calculus.ChainKit	Fml.Via.valid	494	3	Solidity.Calculus.Logic	Fml.Valid	142	1	0.30	only the name matches
 pipeline	cone	Solidity.Evm.MemoryObjectAllocator	AllocatorRepr	28	5	Solidity.Evm.MemoryObjectAllocator	AllocatorRepr.legacy	35	13	0.40	only the name matches
 pipeline	cone	Solidity.Evm.MemoryObjects	StateRepr	169	6	Solidity.Evm.MemoryObjects	StateRepr.legacy	176	6	0.49	only the name matches
-pipeline	cone	Solidity.Syntax.Elab.Values	checkVia	460	5	Solidity.Syntax.Elab.Values	check	466	32	0.21	only the name matches
+pipeline	cone	Solidity.Syntax.Elab.Values	checkVia	461	5	Solidity.Syntax.Elab.Values	check	467	32	0.21	only the name matches
 pipeline	cone	Solidity.Syntax.Raw	EvalOrder	392	6	Solidity.Syntax.Raw	EvalOrder.viaIR	400	1	0.26	only the name matches
 pipeline	cone	Solidity.Yul.Views.CanonicalCompatibility	decodeExtendedMemoryMember_legacy	8	19	Solidity.Yul.Views.CanonicalMemory	decodeExtendedMemoryMember	22	5	0.42	only the name matches
 pipeline	cone	Solidity.Yul.Views.CanonicalCompatibility	decodeCanonicalArray_legacy	28	8	Solidity.Yul.Views.CanonicalMemory	decodeCanonicalArray	94	2	0.50	only the name matches
@@ -356,6 +354,7 @@ pipeline	cut-listed	Solidity.Correctness.Lowering.Total.Pipeline.Simulation.Call
 pipeline	cut-listed	Solidity.Correctness.Lowering.Total.RecursiveObservationRefinement	terminal	12	6	Solidity.Correctness.Lowering.Total.RecursiveObservationRefinement	legacy_terminal	64	16	0.18	only the name matches
 pipeline	cut-listed	Solidity.Evm.MemoryLoopScopeSourceExamples	C	9	1	Solidity.Evm.MemoryLoopScopeSourceExamples	irC	10	1	0.50	only the name matches
 pipeline	cut-listed	Solidity.Evm.MemoryLoopSourceExamples	C	8	1	Solidity.Evm.MemoryLoopSourceExamples	irC	9	1	0.50	only the name matches
+pipeline	cut-listed	Solidity.Evm.MemoryStructReferenceDefaultExamples	@107	107	1	Solidity.Evm.MemoryStructReferenceDefaultExamples	@173	173	1	0.91	different programs, fixtures or refuted values, not only the pipeline
 pipeline	cut-listed	Solidity.Examples.ElabTotal.SliceOpenSwitchBefore	MalformedAgreement	178	4	Solidity.Examples.ElabTotal.SliceOpenSwitchBefore	malformedAgreement	185	7	0.45	only the name matches
 pipeline	cut-listed	Solidity.Examples.Lowering.Total.ExecutionObservation.FlagStaticErasure	Empty	9	2	Solidity.Examples.Lowering.Total.ExecutionObservation.FlagStaticErasure	emptyLegacy	16	11	0.30	only the name matches
 pipeline	cut-listed	Solidity.Examples.Panic.Result	Site	19	4	Solidity.Examples.Panic.Result	legacySite	130	3	0.21	only the name matches
@@ -369,17 +368,24 @@ pipeline	cut-listed	Solidity.Examples.Tactics.EntryReturnFlow	Flow	9	15	Solidity
 pipeline	cut-listed	Solidity.Examples.Tactics.EntryReturnFunction	Probe	9	13	Solidity.Examples.Tactics.EntryReturnFunction	ProbeIR	39	1	0.12	only the name matches
 pipeline	cut-listed	Solidity.Examples.Tactics.EvaluationOrder	Legacy	18	5	Solidity.Examples.Tactics.EvaluationOrder	IR	24	1	0.20	only the name matches
 pipeline	cut-listed	Solidity.Examples.Tactics.EvaluationOrder	@74	74	6	Solidity.Examples.Tactics.EvaluationOrder	@98	98	6	0.92	different programs, fixtures or refuted values, not only the pipeline
-pipeline	cut-listed	Solidity.Examples.Tactics.FunctionTypes	MemArgs	373	37	Solidity.Examples.Tactics.FunctionTypes	MemArgsIR	500	1	0.03	only the name matches
+pipeline	cut-listed	Solidity.Examples.Tactics.FunctionTypes	MemArgs	374	37	Solidity.Examples.Tactics.FunctionTypes	MemArgsIR	502	1	0.03	only the name matches
 pipeline	cut-listed	Solidity.Examples.Tactics.LibraryTrySource	initial	12	2	Solidity.Examples.Tactics.LibraryTrySourceIR	initialIR	11	1	0.33	only the name matches
 pipeline	cut-listed	Solidity.Examples.Tactics.LibraryTrySource	original_outputs	60	3	Solidity.Examples.Tactics.LibraryTrySourceIR	original_outputs_ir	23	3	0.25	only the name matches
 pipeline	cut-listed	Solidity.Examples.Tactics.OperatorAliasesImport	CaptureOrder	236	5	Solidity.Examples.Tactics.OperatorAliasesImport	CaptureOrderIR	242	1	0.21	only the name matches
+pipeline	cut-listed	Solidity.Examples.Tactics.SourceUnitsImport	@30	30	1	Solidity.Examples.Tactics.SourceUnitsImport	@33	33	1	0.96	different programs, fixtures or refuted values, not only the pipeline
 pipeline	cut-listed	Solidity.Examples.Tactics.SourceUnitsImport	aliasLegacyEntry	92	2	Solidity.Examples.Tactics.SourceUnitsImport	aliasIRRequire	94	2	0.95	different programs, fixtures or refuted values, not only the pipeline
+pipeline	cut-listed	Solidity.Examples.Tactics.SourceUnitsImport	alias34L	97	2	Solidity.Examples.Tactics.SourceUnitsImport	alias34IR	99	2	0.95	different programs, fixtures or refuted values, not only the pipeline
 pipeline	cut-listed	Solidity.Frontend.SpecOriginsV1	SpecOriginsV1	34	5	Solidity.Frontend.SpecOriginsV1	specOriginsV1	111	8	0.44	only the name matches
 pipeline	cut-listed	Solidity.Lowering.Readonly.SourceSequenceControls	arguments	12	1	Solidity.Lowering.Readonly.SourceSequenceControls	viaIR_arguments	50	3	0.16	only the name matches
 pipeline	cut-listed	Solidity.Lowering.V07.ConditionalControls	@71	71	1	Solidity.Lowering.V07.ConditionalControls	@160	160	2	0.70	only the name matches
 pipeline	cut-listed	Solidity.Lowering.V07.ReferenceRegisteredControls	@41	41	1	Solidity.Lowering.V07.ReferenceRegisteredControls	@42	42	1	0.94	different programs, fixtures or refuted values, not only the pipeline
 pipeline	cut-listed	Solidity.Lowering.V07.SignedWidthCastControls	@94	94	1	Solidity.Lowering.V07.SignedWidthCastControls	@95	95	1	0.89	different programs, fixtures or refuted values, not only the pipeline
 pipeline	cut-listed	Solidity.Lowering.V07.UnsignedCastControls	@83	83	1	Solidity.Lowering.V07.UnsignedCastControls	@84	84	1	0.89	different programs, fixtures or refuted values, not only the pipeline
+pipeline	cut-listed	Solidity.Lowering.V07.UnsignedQuotRemEffectsControls	source_zero_legacy_client	24	3	Solidity.Lowering.V07.UnsignedQuotRemEffectsControls	source_zero_viaIR_client	28	3	0.97	different programs, fixtures or refuted values, not only the pipeline
+pipeline	cut-listed	Solidity.Lowering.V07.UnsignedQuotRemEffectsControls	code_zero_legacy_client	38	2	Solidity.Lowering.V07.UnsignedQuotRemEffectsControls	code_zero_viaIR_client	41	2	0.95	different programs, fixtures or refuted values, not only the pipeline
+pipeline	cut-listed	Solidity.Lowering.V07.UnsignedQuotRemEffectsControls	operand_zero_legacy_client	47	2	Solidity.Lowering.V07.UnsignedQuotRemEffectsControls	operand_zero_viaIR_client	50	2	0.95	different programs, fixtures or refuted values, not only the pipeline
+pipeline	cut-listed	Solidity.Lowering.V07.UnsignedQuotRemEffectsControls	zero_legacy_client	58	4	Solidity.Lowering.V07.UnsignedQuotRemEffectsControls	zero_viaIR_client	63	4	0.95	different programs, fixtures or refuted values, not only the pipeline
+pipeline	cut-listed	Solidity.Lowering.V07.UnsignedQuotRemPassControls	zero_legacy_client	30	4	Solidity.Lowering.V07.UnsignedQuotRemPassControls	zero_viaIR_client	36	4	0.95	different programs, fixtures or refuted values, not only the pipeline
 pipeline	cut-listed	Solidity.Lowering.V07.UnsignedWidthCastControls	@91	91	1	Solidity.Lowering.V07.UnsignedWidthCastControls	@92	92	1	0.89	different programs, fixtures or refuted values, not only the pipeline
 pipeline	cut-listed	Solidity.Lowering.V07.WrappedPairControls	uncaptured_read_wrong	99	3	Solidity.Lowering.V07.WrappedPairControls	stale_initial_read_wrong	103	3	0.95	different programs, fixtures or refuted values, not only the pipeline
 pipeline	cut-listed	Solidity.Semantics.Nondeterminism.Pipelines	orderToy	232	4	Solidity.Semantics.Nondeterminism.Pipelines	orderToy_legacy	239	2	0.29	only the name matches
