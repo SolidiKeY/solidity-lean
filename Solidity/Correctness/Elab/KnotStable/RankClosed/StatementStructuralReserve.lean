@@ -47,7 +47,8 @@ structure Kept (S : ElabScope → Scheme) : Prop where
 theorem Kept.of_funs (funs : ∀ sc sc' : ElabScope, sc'.funs = sc.funs → S sc' = S sc) : Kept S :=
   ⟨fun sc => funs sc _ rfl, fun _ sc => funs sc _ rfl, fun sc => funs sc _ rfl⟩
 
-/-- **Charges that read only the functions of the scope are kept**, with either reserve. -/
+/-- **Charges that read only the functions of the scope are kept**, at both reserved
+forms and for any reserve. -/
 theorem kept_funs {K : String → Prop} {r : Nat} {u : ElabScope → String → Nat}
     (funs : ∀ sc sc' : ElabScope, sc'.funs = sc.funs → u sc' = u sc) :
     Kept (held r u p) ∧ Kept (raised K r u p) := by
@@ -93,7 +94,8 @@ private def nameOf : RawExpr → Option String
   | .name x => some x
   | _ => none
 
-/-- What `roots` reads of a callee: its name, or its member and the name that is taken of. -/
+/-- What `roots` reads of a callee: its name, or its member with the name of the base, if the base
+is a name. -/
 private def callee : RawExpr → Option (String ⊕ Option String × String)
   | .name x => some (.inl x)
   | .field e m => some (.inr (nameOf e, m))
