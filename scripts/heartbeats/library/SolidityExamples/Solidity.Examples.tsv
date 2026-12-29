@@ -739,6 +739,7 @@ Panic.SessionLaw	5941	c06a57018b78f631
 Panic.Source	15548	c06a57018b78f631
 ParameterReduction	172381
 PartialVerification.AssemblyLocal	24416	c06a57018b78f631
+PartialVerification.Branches	29842	c06a57018b78f631
 PartialVerification.ExternalCall	21391	c06a57018b78f631
 Preconditions	29253
 PredicateSpec.Declarations	10599	c06a57018b78f631
@@ -966,6 +967,7 @@ SumInvariants.Operations	3448
 SumInvariants.PaymentSplitter	78867	c06a57018b78f631
 SumInvariants.RefundEscrow	38869	c06a57018b78f631
 SumInvariants.RoleMint	77307	c06a57018b78f631
+SumInvariants.SimpleAuction	68036	c06a57018b78f631
 SumInvariants.StakingPool	217882	c06a57018b78f631
 SumInvariants.SwcWallet	32259	c06a57018b78f631
 SumInvariants.Tokens	50485
