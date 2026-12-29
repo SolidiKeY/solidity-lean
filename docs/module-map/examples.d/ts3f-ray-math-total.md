@@ -1,1 +1,1 @@
-| `Examples/TotalSpecs/RayMath.lean` | Total specifications of Aave's `rayMul` and `rayDiv`: half-up rounding where the code's bound holds, a revert elsewhere; the port's two obligations valid (`⊨ᶠ`) by them. |
+| `Examples/TotalSpecs/RayMath.lean` | Total specifications of Aave's `rayMul` and `rayDiv`. `rayMul` returns the product rounded half up if `a == 0`, `b == 0` or `a` is within the code's bound; `rayDiv` returns the quotient rounded half up if `b != 0` and `a` is within the code's bound; otherwise each reverts. The port's two obligations are valid (`⊨ᶠ`) by them. |
