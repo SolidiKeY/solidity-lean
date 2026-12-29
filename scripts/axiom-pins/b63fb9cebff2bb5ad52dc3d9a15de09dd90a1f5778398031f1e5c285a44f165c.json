@@ -1,0 +1,7 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/DecodeScopedRoute.lean:Solidity.ElabKnotLaws.RankClosed.DecodeScopedRoute.decode_route": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

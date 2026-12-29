@@ -41,6 +41,20 @@ theorem storage_arm (T : RawTy) (x : String) (r : RawExpr) (sc st memo)
   | _ => exact .const _ _ _ _
 
 omit [FreshNames] in
+/-- The hoisting traversal of a statement of one expression is that expression's hoist. -/
+theorem mapped_hoist (hoist : RawExpr → ElabM (SProg C × RawExpr)) (w : RawExpr → RawStmt) (r : RawExpr)
+    (one : ∀ f : RawExpr → StateT (SProg C) ElabM RawExpr, (w r).mapExprsM f = w <$> f r) :
+    ((w r).mapExprsM fun e => do
+      let (Q, e) ← hoist e
+      modify (· ++ Q)
+      pure e : StateT (SProg C) ElabM RawStmt).run [] = hoist r >>= fun v => pure (w v.2, [] ++ v.1) := by
+  rw [one]
+  funext sc st memo
+  simp only [StateT.run, StateT.bind, StateT.lift, modify, modifyGet, MonadStateOf.modifyGet, StateT.modifyGet,
+    StateT.pure, StateT.map, Functor.map, bind, pure, liftM, monadLift, MonadLift.monadLift]
+  finish_mapped_hoist (hoist r sc st memo)
+
+omit [FreshNames] in
 /-- The slice arm reads only its reserved type. -/
 theorem memory_else {β : Type} (T : RawTy) (x : String) (r : RawExpr) (plain : T ≠ .named "#sliceBase")
     (F : String → RawExpr → β) (G : β) :
