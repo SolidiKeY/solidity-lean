@@ -3,7 +3,7 @@ import Solidity.GhostSpec.Translate
 /-!
 # Ghost code at the edges of a program
 
-A dead call does not stand for a placed line; a runtime condition that looks
+A dead call, or a `try` not inlined, places no line; a runtime condition that looks
 like a marker is runtime code; modifiers and the constructor are runtime code;
 the `result` a function's call declares is no name of the source.
 -/
@@ -19,6 +19,7 @@ def Edges : Contract := contract!{
   function f() internal returns (uint[] storage r) { r = xs; total += 1; }
   function dead() public { return; f(); }
   function live() public { f(); }
+  function early() public { try this.two(1) { } catch { } }  -- before `two`: not inlined
   function two(uint v) public returns (uint) { return v; }
   function big(uint v) public {
     if (57896044618658097711785492504343953926634992332820282019728792003956564819968 ==
@@ -63,6 +64,8 @@ reference: translate a block that calls it
 #eval show_ "dead" { fields := [("g", .int)], funs := [("f", [inc "g" 0])] }
 /-- info: 1 placed -/
 #guard_msgs in #eval show_ "live" { fields := [("g", .int)], funs := [("f", [inc "g" 0])] }
+/-- info: refused: ghost line 1 of two: `try this.two` is not inlined here: its ghost code has no place -/
+#guard_msgs in #eval show_ "early" { fields := [("g", .int)], funs := [("two", [inc "g" 0])] }
 
 /-! ## A runtime condition like a marker -/
 
