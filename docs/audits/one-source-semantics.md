@@ -501,7 +501,7 @@ prototype of the surface layer stays on this lane's branch at commit `9b8865a8`.
   follow-up steps), with write scope `Solidity/Semantics/Surface/**`, to land
   the `XProg` prototype (commit `9b8865a8`), and the steps after it?
 - **Q-SS1-PIN and Q-SS1-SURFACE** were answered "not in this lane, not now"
-  by the user.
+  by the coordinator; the user had not decided them.
 - **Q-SS1-GOALS** and **Q-SS1-XCHECK** are in the user's queue. Their options
   follow.
 
