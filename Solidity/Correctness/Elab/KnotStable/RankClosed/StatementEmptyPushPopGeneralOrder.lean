@@ -96,7 +96,7 @@ private theorem hoistArgs_empty (H : RawExpr → ElabM (SProg C × RawExpr)) (ar
   cases args with
   | nil => exact ElabControlProof.obs_pure (by rfl)
   | cons a args =>
-    unfold hoistArgsWith
+    rw [hoistArgsWith]
     refine ElabControlProof.obs_any fun _ => ?_
     dsimp only
     repeat' first
