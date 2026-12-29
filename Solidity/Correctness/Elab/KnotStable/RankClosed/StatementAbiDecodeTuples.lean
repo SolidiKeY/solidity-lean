@@ -40,6 +40,16 @@ private theorem mapTupleAssign {ls : List (Option RawExpr)} {r : RawExpr}
 variable [FreshNames] {C : Contract} {α : Type} [WellFoundedRelation α]
   [DecidableRel (WellFoundedRelation.rel (α := α))] {p : Call → ElabScope → α}
 
+private theorem decodeList_below (whole : RawStmt) (pre parts : List RawStmt) (sc st memo)
+    (low : ∀ s ∈ pre ++ parts, WellFoundedRelation.rel (p (.stmt s) sc) (p (.stmt whole) sc)) :
+    Below C (knotWith (ElabV3.weightedRank C p) C) (Under C p whole sc)
+      (fun K => do
+        let rest ← pure parts
+        let result ← elabStmtsPWith C (fun s => K (.stmt s)) (pre ++ rest)
+        pure result) sc st memo :=
+  .start _ _ (.bind (stmts_below _ sc _ _ fun s mem _ _ => Prod.Lex.right _ (low s mem))
+    fun _ _ _ _ => .const _ _ _ _)
+
 /-- A tuple declaration reaching builtin decoding decreases when each emitted
 statement decreases at the tuple's reader. A length mismatch is refused. -/
 theorem tupleDecl (vs : List (Option (RawTy × String))) (r : RawExpr) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
@@ -78,8 +88,7 @@ theorem tupleDecl (vs : List (Option (RawTy × String))) (r : RawExpr) (sc : Ela
   repeat refine Below.known rfl ?_
   dsimp only
   refine Below.ite (fun same => .known rfl ?_) (fun _ => .refused _ _ _ _ _)
-  exact .start _ _ (.bind (stmts_below _ sc _ _ fun s mem _ _ =>
-    Prod.Lex.right _ (drops (by simpa using same) (toString x) s mem)) fun _ _ _ _ => .const _ _ _ _)
+  exact decodeList_below _ _ _ sc _ _ (drops (by simpa using same) (toString x))
 
 /-- A tuple assignment reaching builtin decoding decreases when each emitted
 statement decreases at the tuple's reader, using the targets after both passes. -/
@@ -119,8 +128,7 @@ theorem tupleAssign (ls : List (Option RawExpr)) (r : RawExpr) (sc : ElabScope) 
   repeat refine Below.known rfl ?_
   dsimp only
   refine Below.ite (fun same => .known rfl ?_) (fun _ => .refused _ _ _ _ _)
-  exact .start _ _ (.bind (stmts_below _ sc _ _ fun s mem _ _ =>
-    Prod.Lex.right _ (drops (by simpa using same) (toString x) s mem)) fun _ _ _ _ => .const _ _ _ _)
+  exact decodeList_below _ _ _ sc _ _ (drops (by simpa using same) (toString x))
 
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementAbiDecodeTuples.tupleDecl' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms tupleDecl
