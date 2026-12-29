@@ -179,6 +179,11 @@ local macro "array_bytes_shape" mode:ident args:ident first:ident second:ident b
     `(tactic| (have empty := bytes_empty $first $second $bytes; subst $args))
   else `(tactic| skip)
 
+-- A call shape needs no post-hoist declaration or target check.
+local macro "finish_member" final:term : tactic => `(tactic|
+  (repeat refine Below.known rfl ?_
+   exact .bind $final fun _ _ _ _ => .const _ _ _ _))
+
 -- The member/binary alternatives come from the same preprocessing certificates as transfer.
 local macro "array_rest" pass₁:ident go:ident member:ident mode:ident : tactic => `(tactic|
   (repeat refine Below.known rfl ?_
@@ -207,17 +212,13 @@ local macro "array_rest" pass₁:ident go:ident member:ident mode:ident : tactic
      first
      | (have refusal := narrow_computed narrow
         refine computed_below _ _ refusal _ _ _ _ fun _ _ => ?_
-        refine .bind (.const _ _ _ _) fun _ _ _ _ => ?_
-        refine .bind (.const _ _ _ _) fun _ _ _ _ => ?_
-        refine .bind (computed_final _ _ refusal _ _ _) fun _ _ _ _ => ?_
-        target_finish)
+        finish_member (computed_final _ _ refusal _ _ _))
      | (rw [narrowPure_field] at narrow
         obtain ⟨_, _, eq⟩ := bind_ok narrow; cases eq
         refine $go _ _ ⟨_, _, _, $pass₁, pass₂, pass₃, pass₄⟩ ?_ _ _ _ ?_
         · first | exact .inr rfl | exact .inl ⟨rfl, (Except.ok.inj argsRun).symm⟩
         · intro P r args st memo final
-          repeat refine Below.known rfl ?_
-          exact .bind final fun _ _ _ _ => .const _ _ _ _)))
+          finish_member final)))
 
 omit [FreshNames] in
 private theorem builtin_member_call (m : String) (builtin : ∀ n, ¬ builtinMember n m = true)
