@@ -281,25 +281,6 @@ def Forms.visit (forms : Forms depth) (stmt : Stmt [] [] c n) : Option (Artifact
     cases F <;> cases X; exact forms.for_ pre test post body; all_goals exact ()
   all_goals intro F X; cases F <;> cases X <;> intros <;> first | exact forms.leaf _ | exact ()
 
-/-- The exact image keeps the original constructor evidence, not just code. -/
-structure Image {E : Type} (encode : E → Artifact depth stmt) where
-  original : E
-  artifact : Artifact depth stmt
-  agrees : artifact = encode original
-
-def toImage {E : Type} (encode : E → Artifact depth stmt) (original : E) : Image encode :=
-  ⟨original,encode original,rfl⟩
-
-def fromImage {E : Type} {encode : E → Artifact depth stmt} (image : Image encode) : E := image.original
-
-theorem source_roundtrip {E : Type} (encode : E → Artifact depth stmt) (original : E) :
-    fromImage (toImage encode original) = original := rfl
-
-theorem image_roundtrip {E : Type} {encode : E → Artifact depth stmt} (image : Image encode) :
-    toImage encode (fromImage image) = image := by
-  rcases image with ⟨original,artifact,agrees⟩
-  cases agrees
-  rfl
 /-- Typed result certificates extend the common interface to computations whose
 stack effect differs from normal statement completion. Source, input and output
 observations are the actual existing typed evaluators and machine frames; this
