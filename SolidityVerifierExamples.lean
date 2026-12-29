@@ -508,8 +508,8 @@ import Solidity.Examples.StaticLinear
 import Solidity.Examples.Stress.PaymentChannel
 import Solidity.Examples.Stress.RebasingToken
 import Solidity.Examples.StringLaws
-import Solidity.Examples.SumInvariants.CappedSupply
 import Solidity.Examples.SumInvariants.Coin
+import Solidity.Examples.SumInvariants.ERC1155Supply
 import Solidity.Examples.SumInvariants.Escrow
 import Solidity.Examples.SumInvariants.EtherStore
 import Solidity.Examples.SumInvariants.FixedRateVault
