@@ -612,6 +612,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/SolmateERC20.lean` | [ts3l-solmate-erc20-total.md](examples.d/ts3l-solmate-erc20-total.md) |  |
 | `Examples/TotalSpecs/ERC721Burnable.lean` | [ts3m-erc721-burn-total.md](examples.d/ts3m-erc721-burn-total.md) |  |
 | `Examples/TotalSpecs/MultiOwned.lean` | [ts3n-multi-owned-total.md](examples.d/ts3n-multi-owned-total.md) |  |
+| `Examples/TotalSpecs/AccessRestriction.lean` | [ts3o-access-restriction-total.md](examples.d/ts3o-access-restriction-total.md) |  |
 | `Examples/TotalSpecs/MinMax.lean` | [ts4a-min-max-clamp-total.md](examples.d/ts4a-min-max-clamp-total.md) |  |
 | `Examples/TotalSpecs/Sqrt.lean` | [ts4b-sqrt-total.md](examples.d/ts4b-sqrt-total.md) |  |
 | `Examples/TotalSpecs/LinearInterest.lean` | [ts4d-linear-interest-total.md](examples.d/ts4d-linear-interest-total.md) |  |

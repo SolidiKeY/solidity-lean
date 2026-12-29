@@ -691,6 +691,7 @@ import Solidity.Examples.TotalRecursion.Power
 import Solidity.Examples.TotalRecursion.StorageEffect
 import Solidity.Examples.TotalRecursion.TwoCalls
 import Solidity.Examples.TotalSpecs.AccessControl
+import Solidity.Examples.TotalSpecs.AccessRestriction
 import Solidity.Examples.TotalSpecs.AllowanceDelta
 import Solidity.Examples.TotalSpecs.ArrayRemoveByShifting
 import Solidity.Examples.TotalSpecs.ArrayReplaceFromEnd
