@@ -124,6 +124,25 @@ theorem run_split {first last : List Evm.Instr} {initial final : Evm.Machine} {s
   | fault => rw [actual] at whole; cases whole
   | ok middle pending => rw [actual] at whole; exact ⟨middle,pending,rfl,whole⟩
 
+/-- A run of the concatenated codes is a run of each: both source phases, the
+machine frame between them and the final frame are recovered. -/
+theorem seq_phases {a b : Stmt [] [] c n} (left : Artifact depth a) (right : Artifact depth b)
+    (locals : Vector Scalar.Word n) (newer : Vector Scalar.Word depth) (m final : Evm.Machine)
+    (caller : List Evm.Word) (skip : Nat)
+    (ran : Evm.run (left.code ++ right.code)
+      {m with stack := (newer.toList ++ locals.toList).map coreWord ++ caller} = .ok final skip) :
+    ∃ (lo hi : Nat) (mid out : Vector Scalar.Word n),
+      evalStmt lo .nil True.intro a left.profile (sourceLocals locals) = some ⟨sourceLocals mid,.normal⟩ ∧
+      evalStmt hi .nil True.intro b right.profile (sourceLocals mid) = some ⟨sourceLocals out,.normal⟩ ∧
+      Evm.run left.code {m with stack := (newer.toList ++ locals.toList).map coreWord ++ caller} =
+        .ok {m with stack := (newer.toList ++ mid.toList).map coreWord ++ caller} 0 ∧
+      skip = 0 ∧ final = {m with stack := (newer.toList ++ out.toList).map coreWord ++ caller} := by
+  obtain ⟨middle,pending,first,last⟩ := run_split ran
+  obtain ⟨lo,mid,firstSource,done,frame⟩ := left.model_to_source locals newer m middle caller pending first
+  subst done frame
+  obtain ⟨hi,out,lastSource,done,frame⟩ := right.model_to_source mid newer m final caller skip last
+  exact ⟨lo,hi,mid,out,firstSource,lastSource,first,done,frame⟩
+
 /-- Sequence constructor: the two codes are concatenated. -/
 def seq {a b : Stmt [] [] c n} (left : Artifact depth a) (right : Artifact depth b) :
     Artifact depth (.seq a b) where
@@ -142,10 +161,7 @@ def seq {a b : Stmt [] [] c n} (left : Artifact depth a) (right : Artifact depth
       exact ⟨out,same,(Evm.run_append_ok firstRun).trans lastRun⟩
   model_to_source := by
     intro locals newer m final caller skip ran
-    obtain ⟨middle,pending,first,last⟩ := run_split ran
-    obtain ⟨lo,mid,firstSource,done,frame⟩ := left.model_to_source locals newer m middle caller pending first
-    subst done frame
-    obtain ⟨hi,out,lastSource,done,frame⟩ := right.model_to_source mid newer m final caller skip last
+    obtain ⟨lo,hi,mid,out,firstSource,lastSource,_,done,frame⟩ := seq_phases left right locals newer m final caller skip ran
     exact ⟨max lo hi+1,out,sequence_source a b left.profile right.profile _ _ _ _
       (evalStmt_stable (Nat.le_max_left lo hi) .nil True.intro a left.profile _ firstSource)
       (evalStmt_stable (Nat.le_max_right lo hi) .nil True.intro b right.profile _ lastSource),done,frame⟩
@@ -349,3 +365,6 @@ end Solidity.Yul.Compilation
 
 /-- info: 'Solidity.Yul.Compilation.Artifact.Forms.visit' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms Solidity.Yul.Compilation.Artifact.Forms.visit
+
+/-- info: 'Solidity.Yul.Compilation.Artifact.seq_phases' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.Yul.Compilation.Artifact.seq_phases

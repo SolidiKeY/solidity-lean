@@ -53,7 +53,10 @@ def comparisonProgram := ((CaseCompilation.comparison dirty.toFin).code 0).get (
 def beyondSource : Solidity.Yul.Stmt [] [] root 17 := .switch (.local 16) (.cons 0 .skip .nil) .skip
 #guard (lower 0 beyondSource).isNone
 #guard (lower 1 beyondSource).isNone
-#guard (MultiSwitchCompilation.lower 2 (Solidity.Yul.Stmt.switch (F := []) (X := []) (c := root) (n := 17) (.local 16) .nil .skip)).isNone
+def beyondEmpty : Solidity.Yul.Stmt [] [] root 17 := .switch (.local 16) .nil .skip
+#guard (MultiSwitchCompilation.lower 2 beyondEmpty).isNone
+example : evalStmt 2 .nil True.intro beyondEmpty (by repeat constructor) (sourceLocals (Vector.replicate 17 0)) =
+ some ⟨sourceLocals (Vector.replicate 17 0),.normal⟩ := by rfl
 example : evalStmt 3 .nil True.intro beyondSource ⟨True.intro,⟨True.intro,True.intro⟩,True.intro⟩
  (sourceLocals (Vector.replicate 17 0)) = some ⟨sourceLocals (Vector.replicate 17 0),.normal⟩ := by rfl
 #guard (ScopedControlCompilation.lower 10 switchSource).isNone

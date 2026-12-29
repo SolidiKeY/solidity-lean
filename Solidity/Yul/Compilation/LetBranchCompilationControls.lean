@@ -67,6 +67,8 @@ def lastSource : Solidity.Yul.Stmt [] [] root 16 := .if_ (.local 15) (.let_ 1 (.
 def beyondSource : Solidity.Yul.Stmt [] [] root 17 := .if_ (.local 16) (.let_ 1 (.literal 0) .skip)
 #guard (lower 2 lastSource).isSome
 #guard (lower 2 beyondSource).isNone
+example : evalStmt 2 .nil True.intro beyondSource (by repeat constructor) (sourceLocals (Vector.replicate 17 0)) =
+ some ⟨sourceLocals (Vector.replicate 17 0),.normal⟩ := by rfl
 #guard Scalar.stackBound [Backend.Instr.op (.DUP 0)] (1024 : Int) = false
 #guard Scalar.run (popPrefix 1) [] = none
 

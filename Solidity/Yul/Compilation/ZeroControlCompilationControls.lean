@@ -87,6 +87,7 @@ def beyondSource : Solidity.Yul.Stmt [] [] root 1 :=
  .zero 16 (.if_ (.local 16) (.let_ 1 (.literal 0) .skip))
 #guard (lower 4 lastSource).isSome
 #guard (lower 4 beyondSource).isNone
+#guard (lower 9 beyondSource).isNone
 -- These actual operation bounds remain separate from whole model success.
 #guard Scalar.stackBound (ZeroLoopScope.entry 1) (1024 : Int) = false
 #guard Scalar.run (popPrefix 1) [] = none

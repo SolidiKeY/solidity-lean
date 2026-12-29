@@ -1,4 +1,4 @@
-import Solidity.Yul.Compilation.Artifact
+import Solidity.Yul.Compilation.ArtifactPreparation
 import Solidity.Yul.Compilation.ScopedStatements
 /-! Lexical scopes over the generic artifact: `scope` runs an entry that puts
 the fresh words in front, then the body, then retires exactly the fresh prefix.
@@ -95,6 +95,20 @@ def lower (fresh : Nat) {body : Stmt [] [] c (fresh+n)} (inner : Artifact 0 body
    (fun locals m caller => WordExecution.run _ begin selected _ _
      (by simpa only [Vector.toList_append] using pushPrefix_run (Vector.replicate fresh (0 : Scalar.Word)).toList locals.toList) m caller)
 
+/-- The scope itself never refuses: its entry and exit always select code, so
+only the body's own lowering can. -/
+theorem lower_total (fresh : Nat) {body : Stmt [] [] c (fresh+n)} (inner : Artifact 0 body) :
+ (lower fresh inner).isSome := by
+ obtain ⟨_,entering⟩ := Artifact.pushPrefix_selection_total (Vector.replicate fresh (0 : Scalar.Word)).toList
+ unfold lower
+ split
+ next refused => cases refused.symm.trans entering
+ next =>
+  unfold scope
+  split
+  next refused => cases refused.symm.trans (Artifact.popPrefix_selected fresh)
+  next => rfl
+
 /-- Entry capacity is a SEPARATE actual trace obligation. Scalar or model
 execution success alone supplies no such 1024-word bound. -/
 theorem entry_capacity (locals : Vector Scalar.Word n) (tail : Stack)
@@ -123,3 +137,6 @@ end Solidity.Yul.Compilation.ZeroLoopScope
 
 /-- info: 'Solidity.Yul.Compilation.ZeroLoopScope.source_zero' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms Solidity.Yul.Compilation.ZeroLoopScope.source_zero
+
+/-- info: 'Solidity.Yul.Compilation.ZeroLoopScope.lower_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.Yul.Compilation.ZeroLoopScope.lower_total

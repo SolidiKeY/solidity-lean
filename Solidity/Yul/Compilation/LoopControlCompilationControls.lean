@@ -45,6 +45,8 @@ def nestedBody : Solidity.Yul.Stmt [] [] root 2 :=
  .for_ .skip (.literal 0) .skip (.for_ .skip (.literal 0) .skip .skip)
 #guard (lower 8 source 0).isSome
 #guard (lower 0 source 0).isNone
+#guard (lower 1 (Solidity.Yul.Stmt.skip (F := []) (X := []) (c := root) (n := 0)) 2).isSome
+#guard (lower 0 (Solidity.Yul.Stmt.skip (F := []) (X := []) (c := root) (n := 0)) 2).isNone
 #guard (lower 8 source 15).isNone
 #guard (lower 8 nestedBody 0).isNone
 #guard (evalStmt 0 .nil True.intro source profile (sourceLocals #v[99,dirty])).isNone

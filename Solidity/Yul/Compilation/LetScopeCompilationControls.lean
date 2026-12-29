@@ -56,6 +56,24 @@ def lastSource : Solidity.Yul.Stmt [] [] root 16 := .let_ 1 (.local 15) .skip
 def beyondSource : Solidity.Yul.Stmt [] [] root 17 := .let_ 1 (.local 16) .skip
 #guard (lower 2 lastSource).isSome
 #guard (lower 2 beyondSource).isNone
+example : ∃ out, evalStmt 3 .nil True.intro beyondSource (by repeat constructor) (sourceLocals (Vector.replicate 17 0)) = some out := ⟨_,rfl⟩
+
+-- The statement and expression producers at two newer words, and their refusal of local 0 beyond DUP range.
+def sum : Expr [] [] 1 1 := .builtin (.pure .add) (Fin.cases (.local 0) (fun _ => .literal 3))
+def increment : Solidity.Yul.Stmt [] [] root 1 := .assign (fun _ : Fin 1 => .local 0) sum
+def summed := (ProducerExpressions.compile 2 sum).get (by rfl)
+def incremented := (ProducerStatements.compile 3 increment).get (by rfl)
+example (a b : Scalar.Word) (m : Evm.Machine) (caller : List Evm.Word) :
+ Evm.run ((WordMachine.selectCode ((incremented.lowered.code 2).get (by rfl))).get (by rfl))
+  {m with stack := ([a,b,7] : List Scalar.Word).map coreWord++caller} =
+ .ok {m with stack := ([a,b,10] : List Scalar.Word).map coreWord++caller} 0 :=
+ WordExecution.loweredStmt_machine incremented.lowered 2 _ _ rfl rfl #v[7] #v[a,b] m caller
+example (a b : Scalar.Word) (m : Evm.Machine) (caller : List Evm.Word) :
+ Evm.run ((WordMachine.selectCode ((summed.lowered.code 2).get (by rfl))).get (by rfl))
+  {m with stack := ([a,b,7] : List Scalar.Word).map coreWord++caller} =
+ .ok {m with stack := ([10,a,b,7] : List Scalar.Word).map coreWord++caller} 0 :=
+ WordExecution.loweredExpr_machine summed.lowered 2 _ _ rfl rfl #v[7] #v[a,b] m caller
+#guard (incremented.lowered.code 16).isNone && (summed.lowered.code 16).isNone
 #guard Scalar.run (popPrefix 1) [] = none
 #guard Scalar.stackBound [Backend.Instr.op (.DUP 0)] (1024 : Int) = false
 
