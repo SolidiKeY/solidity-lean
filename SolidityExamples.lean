@@ -427,6 +427,7 @@ import Solidity.Examples.ElabTotal.ReceiverPushDecreases
 import Solidity.Examples.ElabTotal.ReceiverPushDecreasesV2
 import Solidity.Examples.ElabTotal.ShortCircuitPotential
 import Solidity.Examples.ElabTotal.SignedCompoundBudgets
+import Solidity.Examples.ElabTotal.SliceOpenSwitchBefore
 import Solidity.Examples.ElabTotal.SliceOpenTotal
 import Solidity.Examples.ElabTotal.StatementPreprocessingControl
 import Solidity.Examples.ElabTotal.StmtArmConditional
@@ -1516,6 +1517,7 @@ import Solidity.Examples.TotalRecursion.Power
 import Solidity.Examples.TotalRecursion.Refused
 import Solidity.Examples.TotalRecursion.StorageEffect
 import Solidity.Examples.TotalRecursion.Sum
+import Solidity.Examples.TotalRecursion.TwoCalls
 import Solidity.Examples.TotalRecursion.Walk
 import Solidity.Examples.TotalSpecs.AccessControl
 import Solidity.Examples.TotalSpecs.AllowanceDelta
@@ -1588,6 +1590,7 @@ import Solidity.Examples.TotalSpecs.RingBuffer
 import Solidity.Examples.TotalSpecs.Rotate
 import Solidity.Examples.TotalSpecs.Saturating
 import Solidity.Examples.TotalSpecs.SendContract
+import Solidity.Examples.TotalSpecs.SimpleAuction
 import Solidity.Examples.TotalSpecs.SliceCopy
 import Solidity.Examples.TotalSpecs.SolmateERC20
 import Solidity.Examples.TotalSpecs.Sqrt

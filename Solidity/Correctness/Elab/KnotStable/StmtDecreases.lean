@@ -7,14 +7,13 @@ supplies a certificate that follows production and concludes
 `StmtSelectedDecreasesAt`. The proofs are in `BoundsV2`, for a potential in any well-founded
 order; the theorems here are their instances at `Nat`.
 
-This neither defines `rankV3` nor proves `Solidity.Goals.elabKernelTotal`, and
-`StmtSelectedDecreases` itself is not concluded: only the entries named by the
-theorems are. An own expression must be `quiet` after the passes: otherwise the
-hoister elaborates generated statements, and some of their bounds need the size
-of an earlier hoist's output. Every other form is left open: initialized
-declarations, `=` and tuples, the operators outside `hasCompoundAssign`, push
-arithmetic inside `unchecked`, computed reasons, `revertRaw` and custom errors, calls but
-`transfer`, value calls that forward the gas and `try`. -/
+The theorems below cover the statement entries they name, with `quiet`
+premises where stated. The companion module `StmtDecreases.AnyHoist` supplies
+bounds for expression hoists, including generated statement callbacks, for
+the forms selected by `hoistOnly` and for its separate transfer and lowered-loop
+theorems. `StmtDecreases.Assign` proves the selected declaration and assignment
+decreases from its potential inequalities and `Within` premise, using
+`anyDecl` and `anyAssign`. The kernel totality goal remains open. -/
 namespace Solidity.ElabAgree.StmtDecreases
 open Semantics ElabV2 StmtTraceExistence StmtArmConditional
 
@@ -232,7 +231,7 @@ theorem requireMsg (b : StmtBounds C p) (c : RawExpr) (m : String) (sc st memo)
   V2.requireMsg (stmtBoundsV2_iff.mpr b) c m sc st memo calm
 
 /-- `revert(s);` whose prepared reason is a literal. A computed reason may
-be bound to a memory local after its hoist, and is not covered. -/
+be bound to a memory local after its hoist (`anyData`). -/
 theorem revertReason (m : RawExpr) (sc st memo)
     (literal : ∀ m', Prepared C sc st.1 (.revertReason m) (.revertReason m') → m'.bytesLit?.isSome = true) :
     StmtSelectedDecreasesAt C p (.revertReason m) sc st memo :=
