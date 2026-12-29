@@ -91,14 +91,14 @@ example : potential C (.callRet callValueName [.name "h", x] none 256 false fals
       potential C (.stmt (.assign (.name "m") (.call "f" [x]))) sc := by
   decide +kernel
 
-/-- A fixed-bytes type, its prefix operation, and its ABI marker have distinct charges. -/
+/-- Fixed-bytes and prefix names select the hash category, and the ABI marker selects the cast category. -/
 example (h : bytesTy? "bytes24" = some 24) : hashName "bytes24" = true ∧ castName "bytes24" = false ∧
     hashName ("#bytesPrefix" ++ toString 24) = true ∧ castName (abiBytesMark 24) = true :=
   ⟨bytes24, bytes_plain h, prefix_hash 24, mark_cast 24⟩
 
-example {f : String} (h : encodeBuiltin f = true) : codecRank f = 1 ∧ bytesTy? f = none ∧ castTy? f = none :=
-  ⟨encoder_rank h, (codec_untyped (by rw [encoder_rank h]; decide)).1,
-    (codec_untyped (by rw [encoder_rank h]; decide)).2.1⟩
+example {f : String} (h : encodeBuiltin f = true) : codecRank f = 1 ∧ bytesTy? f = none ∧ castTy? f = none := by
+  obtain ⟨hb, hc, _, _⟩ := codec_untyped (f := f) (by rw [encoder_rank h]; decide)
+  exact ⟨encoder_rank h, hb, hc⟩
 
 example : (castName "keccak256" = false ∧ hashName "keccak256" = true) ∧
     (castName bytesIndexName = false ∧ hashName bytesIndexName = false) := ⟨keccak_hash, index_plain⟩
