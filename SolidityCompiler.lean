@@ -295,7 +295,6 @@ import Solidity.Correctness.Elab.KnotStable.DeclaredCallValue.Witness
 import Solidity.Correctness.Elab.KnotStable.HoistAssignmentEntry
 import Solidity.Correctness.Elab.KnotStable.HoistCompoundAssignmentEntry
 import Solidity.Correctness.Elab.KnotStable.HoistIndexConditional
-import Solidity.Correctness.Elab.KnotStable.RankClosed.AnyHoistV2
 import Solidity.Correctness.Elab.KnotStable.RankClosed.BuiltinLoopPayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.BuiltinLoopPaymentCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValueAssembly
@@ -316,6 +315,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.PassPayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RefinedPotential
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedEntryRoute
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceOpenBoundsV2
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementAssignGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCases
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementOwnCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStructuralCharges
@@ -328,7 +328,6 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.TailPreparationPaymentCha
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TryPushNested
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TryPushPayment
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.NarrowPass
-import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Assign
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Tuple
 import Solidity.Correctness.Elab.KnotV2Assembled
 import Solidity.Correctness.Elab.ModifiedCallbackAssemblyV2
