@@ -27,7 +27,7 @@ variable {C : Contract} {Γ Δ Θ : Ctx}
 
 /-! ## What a specification reads -/
 
-/-- Parts of the state no binding holds: memory, the contract's balance and
+/-- Parts of the state no binding can set: memory, the contract's balance and
 the current ledger. -/
 structure Globs where
   mem : Bool := false
@@ -481,7 +481,7 @@ theorem alike_rest {w r : Globs} {σ σ₁ : State C Γ} (hk : Keep w.compl σ.g
   rw [hs]
   rfl
 
-/-- **A residual write to a part that is not read can be dropped**: the
+/-- **A residual that writes only parts that are not read can be dropped**: the
 specification, its calls closed, is then used with no update in front. -/
 theorem drop_unread {k : Globs} {U : Upd C Γ Δ} {σ : State C Γ} (φ : Form C Γ)
     (hr : φ.reads.meets (writes (rest k U)) = false)
@@ -578,7 +578,7 @@ def kept (k : Globs) (U : Upd C Γ Δ) : Globs :=
 /-- **`U` as a residual update and a binding.**  Total: the residual has `U`'s
 elements that write a part in `k`, in order (a payment whole, and memory
 wherever `pins` asks for it), and what `save` keeps; the binding has the
-storage and the locals `U` leaves.  Both are read in the state before `U`. -/
+storage and the locals `U` leaves.  The binding is read behind the residual. -/
 def split (k : Globs) (U : Upd C Γ Δ) : Split C Γ Δ :=
   let V := rest (kept k U) U
   let c := save V (.old :: Δ) fun _ i =>

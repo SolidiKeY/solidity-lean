@@ -76,8 +76,8 @@ example : split .all (.decl (.decl (.snoc (.snoc .nil (.netMt (lit 3) (lit 1)))
 
 /-! ## Dropping a write that is not read -/
 
-/-- `isOwner` reads none of the three: `isOwner(7)` stays closed, with nothing
-in front, behind the memory write. -/
+/-- `isOwner` reads none of the three: `isOwner(7)` with nothing in front gives it
+behind the memory write, still closed. -/
 theorem memoryUnread (σ : State E [.val .uint, A]) (h : holds σ (p7 isOwner).toFml) :
     holds σ (.upd .box (rest .all writeMem) (p7 isOwner).toFml) := drop_unread _ rfl h
 
@@ -98,7 +98,8 @@ def unpaid : Pred E [.val .uint] :=
   ⟨"unpaid", .eq (.app2 (.zcmp .eqB rfl) (.app1 .net (.pvV .here)) (.app0 (.zlit 0)))
     (.app0 (.lit (p := .bool) true))⟩
 
-/-- The body's ledger is the call's: read at the current one, not at a snapshot. -/
+/-- The body's `net` is the call's ledger: it counts as read where the call binds
+the current one, not a snapshot. -/
 example : (p7 unpaid : Form E Olds).reads = { net := true } ∧
     (unpaid.callAt (.old (.there .here) .here) args![.val (lit 7)] : Form E Olds).reads = {} :=
   ⟨rfl, rfl⟩
