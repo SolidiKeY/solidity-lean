@@ -1,6 +1,7 @@
 import Solidity.Examples.SumInvariants.FeeOnTransfer
 import Solidity.Examples.SumInvariants.RefundEscrow
 import Solidity.Examples.Benchmark.SolkeyMisc.WETH9
+import Solidity.Examples.TotalSpecs.Support
 
 /-!
 # WETH9: transfers conserve `sum(balanceOf)`, and the contract's Ether covers it
@@ -153,21 +154,13 @@ theorem runs_spent {a b : Ext Γ Γ} {Q : State WETH9 Γ → Prop} {h}
     show (Loc.resolveT σ _ >>= _) = _; rw [allowLoc_ok]; rfl
   · simp only [if_neg hl, exists_eq_left]; exact runs_nil
 end Reads
-/-- The body of the function called `f` in a program that calls it. -/
-local syntax "bodyOf% " str term : term
-open Lean Elab Term Meta in
-elab_rules : term
-  | `(bodyOf% $f:str $p:term) => do
-    let e ← instantiateMVars (← elabTerm p none)
-    let some c := e.find? fun x => x.isAppOf ``Stmt.call && x.getAppArgs.any (· == toExpr f.getString)
-      | throwError "no call"
-    return c.appArg!
 /-- The body of `transferFrom`, in the calls of `transferFrom` and of `transfer`. -/
-def transferBody := bodyOf% "transferFrom" sumCall[WETH9]{ transferFrom }
+def transferBody := call_part% 2 (Fml.modal .box sumCall[WETH9]{ transferFrom } .nil .tt)
 /-- Its frame: the result, `wad`, `dst` and `src`. -/
 abbrev Frame := State WETH9 [.val .bool, .val .uint, .val .uint, .val .uint]
-/-- **The body of `transferFrom` commits exactly along `Paid`**, for an arbitrary typed store, and
-changes nothing but the storage. -/
+/-- **The body of `transferFrom` commits exactly along `Paid`**, for an arbitrary typed store. In the
+global state (`State.glob`) only the storage changes; the locals, which `glob` drops, are not
+described: the body also sets its result. -/
 theorem body_runs (σ : Frame) (I : State WETH9 [] → Prop) :
     Runs σ transferBody.runC (fun t => I t.glob) ↔ Paid σ.storage σ.tx.msgSender
       σ.env.2.2.2.1 σ.env.2.2.1 σ.env.2.1 fun t => I (σ.glob.withStorage t) := by
@@ -223,8 +216,9 @@ theorem deposit_runs (σ : DepositState) (I : State WETH9 [] → Prop) :
   exact runs_seq.trans <| runs_credit.trans <| exists_congr fun t => and_congr_right' runs_nil
 
 /-! ## The sum -/
-/-- What a committed `transferFrom` called by `c` does to the storage, for a self-transfer and for
-distinct accounts, and for a limited and an unlimited (or unused) allowance. -/
+/-- What a committed `transferFrom` called by `c` does to the sum, the balances of `src` and `dst`
+and the allowance of `c` from `src`, for a self-transfer and for distinct accounts, and for a limited
+and an unlimited (or unused) allowance. It does not describe other entries. -/
 structure Moved (c src dst wad : Word) (s t : Storage WETH9) : Prop where
   sum : total t = total s
   self : src = dst → bal t src = bal s src
