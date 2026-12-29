@@ -17,10 +17,10 @@ effects (`push_body`), each step on the state the previous one returned:
 5. `mstore(0, array)` and `keccak256(0, 32)`, giving the data area `h`;
 6. `sload(h + l)` (the old slot content) and `sstore(h + l, value0)`.
 
-A machine whose storage reads return what was stored (the physical storage of
-VX4/VY4, not assumed here) therefore stores the value at `keccak(array) + l` and
+A machine whose storage reads return what was stored (physical storage,
+not assumed here) therefore stores the value at `keccak(array) + l` and
 the length `l + 1` at `array`; that reading, and the relation to the source's
-`push`, are G01's and D3's and are not asserted here. The update of the slot is
+`push`, are not asserted here. The update of the slot is
 `update_byte_slice_dynamic32(old, 0, value)`, which is `value` (`slice_zero`).
 -/
 namespace Solidity.SolcValidation.IrSyntax

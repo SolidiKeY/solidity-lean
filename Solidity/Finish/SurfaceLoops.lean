@@ -2,16 +2,13 @@ import Solidity.Finish.Assembly
 import Solidity.Correctness.Panic.Main
 import Solidity.Semantics.Surface.Lower
 
-/-! The finish line, conditional on the typed loop lowering. Not a finish claim: both
-hypotheses of the theorem below are open. -/
+/-! The finish line from the typed loop lowering; `Solidity/Finish.lean` supplies both
+hypotheses. -/
 
 namespace Solidity.Finish
 
-/-- **Conditional**: `projectFinished` from two hypotheses, neither available yet.
-`loops`, the correctness of the typed loop lowering, is for `ss4e-surface-lower-assembly`
-to discharge. `bind` leads from it to the frozen goal `lowerLoopsCorrect`, which is
-`Unstated`; it is available only after the user's decision to bind that goal and the
-re-point in `fl-project-finished`. -/
+/-- `projectFinished` from the correctness of the typed loop lowering (`loops`) and the
+step from it to the goal `lowerLoopsCorrect` (`bind`). -/
 theorem project_finished_of_surface_loops
     (bind : Solidity.LowerLoopsCorrect → Solidity.Goals.lowerLoopsCorrect)
     (loops : Solidity.LowerLoopsCorrect) : Solidity.Goals.projectFinished :=
