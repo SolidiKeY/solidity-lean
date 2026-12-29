@@ -424,7 +424,11 @@ def run_index(top, work, build, imports, out, *, request=None, entry="run", trac
     """Run the Lean extractor with a verified artifact view and a private output file."""
     subject = ", ".join(imports or build) if request is None else ", ".join(f for f, _ in request)
     try:
-        text = "".join(f"import {m}\n" for m in imports) + SCRIPT.read_text()
+        text = SCRIPT.read_text()
+        template_import = "import Solidity\n"
+        if text.count(template_import) != 1:
+            raise SetupError(f"{SCRIPT}: expected one Solidity template import")
+        text = text.replace(template_import, "".join(f"import {m}\n" for m in imports), 1)
         text += f"\n#eval DeclIndex.{entry}\n"
         src = work / "DeclIndexRun.lean"
         src.write_text(text)

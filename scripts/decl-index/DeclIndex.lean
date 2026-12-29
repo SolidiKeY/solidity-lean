@@ -15,6 +15,7 @@ Whole `Solidity`: about 4 min and 5 GB on one thread.
 -/
 import Lean
 import Lake.Build.Trace
+import Solidity
 
 open Lean Meta
 
