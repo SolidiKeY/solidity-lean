@@ -373,6 +373,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalRecursion/Gcd.lean` | [dv3c-recursive-gcd-total.md](examples.d/dv3c-recursive-gcd-total.md) |  |
 | `Examples/TotalRecursion/StorageEffect.lean` | [dv3d-recursive-storage-total.md](examples.d/dv3d-recursive-storage-total.md) |  |
 | `Examples/TotalRecursion/Power.lean` | [dv3e-recursive-power-total.md](examples.d/dv3e-recursive-power-total.md) |  |
+| `Examples/TotalRecursion/TwoCalls.lean` | [dv3g-two-call-recursion-total.md](examples.d/dv3g-two-call-recursion-total.md) |  |
 | `Examples/TotalRecursion/Accumulator.lean` | [dv3h-accumulator-recursion-total.md](examples.d/dv3h-accumulator-recursion-total.md) |  |
 | `Examples/SpecPredicates/Permits.lean` | [dv4g-two-argument-predicate.md](examples.d/dv4g-two-argument-predicate.md) |  |
 | `Examples/SpecCollections/Definedness.lean` | [dv7-spec-collections.md](examples.d/dv7-spec-collections.md) |  |
@@ -625,6 +626,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/ERC20Capped.lean` | [ts4x-erc20-capped-mint-total.md](examples.d/ts4x-erc20-capped-mint-total.md) |  |
 | `Examples/TotalSpecs/ERC20.lean` | [ts5b-erc20-transfer-total.md](examples.d/ts5b-erc20-transfer-total.md) |  |
 | `Examples/TotalSpecs/Escrow.lean` | [ts6h-escrow-total.md](examples.d/ts6h-escrow-total.md) |  |
+| `Examples/TotalSpecs/SimpleAuction.lean` | [ts6j-simple-auction-total-rest.md](examples.d/ts6j-simple-auction-total-rest.md) |  |
 | `Examples/TotalSpecs/WrappedEther.lean` | [ts6k-wrapped-ether-total.md](examples.d/ts6k-wrapped-ether-total.md) |  |
 | `Examples/TotalSpecs/Fund.lean` | [ts6m-fund-withdraw-total.md](examples.d/ts6m-fund-withdraw-total.md) |  |
 | `Examples/TotalSpecs/StakingPool.lean` | [ts6n-staking-pool-views-total.md](examples.d/ts6n-staking-pool-views-total.md) |  |

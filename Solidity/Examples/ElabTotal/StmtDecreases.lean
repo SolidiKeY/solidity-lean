@@ -1,17 +1,21 @@
-import Solidity.Correctness.Elab.KnotStable.StmtDecreases
+import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Assign
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.LoopWeight
 import Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws
 
-/-! `StmtBounds` is satisfiable: `weight`, a statement weight that counts source loops
-twice and a `require` with a reason above the revert it generates, with every
-request at zero, meets every inequality together. For positive `k`, `weightAt k`
-charges `2 * k` for an assertion and `2 * k + 1` for a reasoned require. The
-extra unit covers the generated revert branch. Blocks and
-source loops then decrease with no other premise, and the other families under
-the premises their theorems state. `pair` meets the same inequalities (`StmtBoundsV2`) in the
-lexicographic order of `Nat × Nat`. A constant potential fails. A zero request
-makes `own` and `clause` trivial, so this shows consistency, not a rank that also serves the
-hoist arm; it is not `rankV3`. -/
+/-! `weightAt k` meets `StmtBounds` for positive `k`. It counts twice the leaf
+weight, charges `2 * k` for an assertion and `2 * k + 1` for a reasoned require,
+and assigns zero to non-statement entries. The extra unit covers the generated
+revert. The original `weight` uses `k = 1`, and `pair` meets `StmtBoundsV2`
+in the lexicographic order of `Nat × Nat`.
+
+At `k = 100`, `weight_hoists` supplies `HoistBounds` for `Heavy` statements
+and any relation `R`. `request_light` bounds structural hoist callbacks,
+including generated statements, strictly below 200. `weight_any` uses these
+bounds for statements that satisfy both `Heavy` and `hoistOnly`.
+`weight_transfer` covers every transfer argument list, including refusals.
+`no_bounds_for_all` exhibits a conditional for which the structural request
+relation with `R` always true admits a callback to that same statement.
+The hoist arm and `rankV3` remain open. -/
 namespace Solidity.Examples.ElabTotal.StmtDecreases
 open Semantics ElabV2 ElabAgree ElabAgree.StmtArmConditional ElabAgree.StmtDecreases
 
@@ -22,13 +26,16 @@ def generated : RawStmt → Nat
 
 private theorem generated_le (s : RawStmt) : generated s ≤ 1 := by unfold generated; split <;> omega
 
-/-- Twice the leaf weight, and one for a generated revert; requests cost nothing. -/
+/-- Twice the leaf weight plus the generated-revert charge. Non-statement entries cost zero. -/
 def weightAt (k : Nat) : Call → ElabScope → Nat
   | .stmt s, _ => 2 * leafWeight k s + generated s
   | _, _ => 0
 
 /-- The original example potential, recovered at `k = 1`. -/
 abbrev weight : Call → ElabScope → Nat := weightAt 1
+
+/-- The example potential at `k = 100`. -/
+abbrev heavyWeight : Call → ElabScope → Nat := weightAt 100
 
 variable {k : Nat}
 
@@ -103,6 +110,42 @@ theorem pair_bounds (C : Contract) [FreshNames] : StmtBoundsV2 C pair :=
     reason := fun c c' m m' Γ sc h l => pair_lt (b.reason c c' m m' Γ sc h l)
     loop := fun s s' Γ sc ss h h' l t m => pair_lt (b.loop s s' Γ sc ss h h' l t m) }
 
+/-- Statements with leaf weight at least 100 at `k = 100`. -/
+def Heavy (s : RawStmt) : Prop := 100 ≤ leafWeight 100 s
+
+/-- Statements in the structural `Generated` relation have weight below 200. -/
+private theorem generated_light {R : RawExpr → RawExpr → Prop} {e : RawExpr} {s : RawStmt}
+    (h : ElabAgree.HoistCallTailDecreases.Generated R e s) (sc : ElabScope) : heavyWeight (.stmt s) sc < 200 := by
+  cases h with
+  | power T r i _ _ m =>
+    simp only [ElabAgree.HoistCallTailDecreases.powerBlock, List.mem_cons, List.not_mem_nil, or_false] at m
+    rcases m with rfl | rfl <;> simp [heavyWeight, weightAt, generated, leafWeight, leafWeights]
+  | shortCircuit x _ _ m =>
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at m
+    rcases m with rfl | rfl <;> simp [heavyWeight, weightAt, generated, leafWeight, leafWeights]
+  | ternary T x _ m =>
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at m
+    rcases m with rfl | rfl | rfl <;> simp [heavyWeight, weightAt, generated, leafWeight, leafWeights]
+  | assign | opAssign => simp [heavyWeight, weightAt, generated, leafWeight]
+
+/-- Each callback in the structural request relation has weight below 200. -/
+private theorem request_light {C : Contract} {R : RawExpr → RawExpr → Prop} {e : RawExpr} {i : Call}
+    (request : ElabAgree.HoistCallTailDecreases.Requests C R e i) (sc : ElabScope) : heavyWeight i sc < 200 := by
+  induction request with
+  | call | named => simp [heavyWeight, weightAt]
+  | operand _ _ ih => exact ih
+  | generated h => exact generated_light h sc
+
+/-- The same potential meets `HoistBounds` at every `Heavy`, for every relation `R`. -/
+theorem weight_hoists (C : Contract) [FreshNames] (R : RawExpr → RawExpr → Prop) :
+    HoistBounds C R heavyWeight Heavy where
+  own s _ _ sc leaf _ _ _ _ _ request :=
+    Nat.lt_of_lt_of_le (request_light request sc) (by unfold Heavy at leaf; simp only [heavyWeight, weightAt]; omega)
+  data w form m _ v x _ sc heavy _ _ := by
+    unfold Heavy at heavy; simp only [heavyWeight, weightAt, leafWeight, generated] at heavy ⊢; omega
+  held _ _ _ _ _ _ _ _ _ _ _ := by simp [heavyWeight, weightAt, generated, leafWeight]
+  read _ _ _ _ _ := by simp [heavyWeight, weightAt, generated, leafWeight]
+
 /-- A potential that ignores its entry pays for no nested statement. -/
 example (C : Contract) [FreshNames] (n : Nat) (sc : ElabScope) : ¬StmtBounds C fun _ _ => n := fun b =>
   Nat.lt_irrefl _ (b.block [.brk] sc .brk (by simp))
@@ -121,6 +164,18 @@ theorem weight_selected (ss : List RawStmt) (o : OFMode) (sc st memo) :
 theorem pair_selected (ss : List RawStmt) (s : RawStmt) (sc st memo) (source : sourceLoop s = true) :
     StmtSelectedDecreasesAt C pair (.block ss) sc st memo ∧ StmtSelectedDecreasesAt C pair s sc st memo :=
   ⟨V2.block (pair_bounds C) ss sc st memo, V2.loop (pair_bounds C) s sc st memo source⟩
+
+/-- Decrease at `heavyWeight` for every `Heavy` statement selected by `hoistOnly`. -/
+theorem weight_any (s : RawStmt) (sc st memo) (heavy : Heavy s) (one : hoistOnly sc s = true) :
+    StmtSelectedDecreasesAt C heavyWeight s sc st memo :=
+  anyHoist (weightAt_bounds C 100).branches (weight_hoists C fun _ _ => True) (fun _ _ _ _ => trivial) s sc st memo heavy one
+
+/-- `transfer` with any number of arguments. -/
+theorem weight_transfer (e : RawExpr) (as : List RawExpr) (sc st memo) :
+    StmtSelectedDecreasesAt C heavyWeight (.call (.field e "transfer") as) sc st memo :=
+  anyTransferArgs (R := fun _ _ => True) (fun _ _ _ _ => trivial) e as sc st memo fun _ _ _ _ i request => by
+    rcases request with own | ⟨_, _, own⟩ <;>
+      simpa [heavyWeight, weightAt, generated, leafWeight] using request_light own sc
 
 /-- Every source loop at the concrete weight. -/
 theorem weight_loop (s : RawStmt) (sc st memo) (source : sourceLoop s = true) :
@@ -143,6 +198,80 @@ theorem weight_if (t e : List RawStmt) (sc st memo) :
   simp only [bytesStmt, RawStmt.mapExprsM, bytes, bind, Except.bind, pure, Except.pure] at h₃
   cases h₃
   simp only [RawStmt.mapExprsM, narrow, bind, Except.bind, pure, Except.pure] at h₄
+  cases h₄
+  rfl
+
+/-- `true ? true : false`, which every pass keeps. -/
+private abbrev choice : RawExpr := .ternary (.bool true) (.bool true) (.bool false)
+
+omit [FreshNames] in
+private theorem order_choice (funs : List (Name × FunDecl)) : RawExpr.orderNamed funs choice = .ok choice := by
+  simp [RawExpr.orderNamed, RawExpr.mapM, RawExpr.mapMSlack, RawExpr.fuel, RawExpr.mapMFuel, pure, Except.pure,
+    bind, Except.bind]
+private theorem fn_choice : fnPure C [] choice = .ok choice := by
+  simp [fnPure, pure, Except.pure, bind, Except.bind]
+private theorem bytes_choice : bytesPure C [] choice = .ok choice := by
+  have none (b : Bool) : bytesOf? C [] (.bool b) = none := by with_unfolding_all rfl
+  simp [bytesPure, none, joinBytes, toBytesAt?, pure, Except.pure, bind, Except.bind]
+private theorem narrow_choice (u : Bool) : narrowPure C u [] choice = .ok choice := by
+  simp [narrowPure, pure, Except.pure, bind, Except.bind]
+
+/-- A conditional admitted as its own generated callback by the all-true relation:
+`if (true ? true : false) x = true; else x = false;`. -/
+private def looping (x : String) : RawStmt :=
+  .ite choice [.assign (.name x) (.bool true)]
+    [.assign (.name x) (.bool false)]
+
+/-- When `R` is always true, the structural request relation for the condition includes
+`looping` itself. Bounds of this form for every conditional need a relation that
+constrains the hoist result. -/
+theorem no_bounds_for_all (p : Call → ElabScope → Nat) (S : RawStmt → Prop) (x : String) (sc : ElabScope)
+    (chosen : S (looping x)) : ¬HoistBounds C (fun _ _ => True) p S := fun b => by
+  have order := order_choice sc.funs
+  have fn := fn_choice C
+  have bytes := bytes_choice C
+  have narrow := narrow_choice C sc.unchecked
+  have kept : Prepared C sc ([] : ECtx) (looping x) (looping x) := by
+    refine ⟨looping x, looping x, looping x, ?_, ?_, ?_, ?_⟩ <;>
+      simp only [looping, choice, RawStmt.mapExprsM, bytesStmt, order, fn, bytes, narrow, pure, Except.pure, bind,
+        Except.bind] at *
+  exact Nat.lt_irrefl _ (b.own _ _ _ sc chosen rfl kept choice
+    (by simp [looping, RawStmt.exprs]) (.stmt (looping x))
+    (.generated (.ternary (c' := choice) (.named "bool") x trivial
+      (by simp [looping]))))
+
+/-- `uint x = 1;` at the concrete weight. -/
+theorem weight_decl (x : String) (sc st memo) :
+    StmtSelectedDecreasesAt C weight (.decl (.named "uint") x (some (.num 1))) sc st memo := by
+  suffices kept : ∀ Γ r', Prepared C sc Γ (.decl (.named "uint") x (some (.num 1)))
+      (.decl (.named "uint") x (some r')) → r' = .num 1 by
+    refine anyDecl (R := fun _ _ => True) (fun _ _ _ _ => trivial) _ _ _ sc st memo ?_ ?_ <;> intro Γ r' prep <;>
+      cases kept Γ r' prep
+    · rintro i (request | ⟨_, _, eq, _⟩)
+      · cases request with
+        | operand m => simp [ElabAgree.HoistCallTailDecreases.operands] at m
+        | generated g => cases g
+      · cases eq
+    · rintro f as (⟨form, _⟩ | value | ⟨_, _, _, eq, _⟩)
+      · cases form
+      · cases value
+      · cases eq
+  rintro Γ r' ⟨s₁, s₂, s₃, h₁, h₂, h₃, h₄⟩
+  have ty : bytesTy? "uint" = none := by
+    unfold bytesTy?
+    rw [show "uint".startsWith "bytes" = false from
+      (Correctness.Lowering.Total.FunctionTypeParserLaws.startsWith_lit "uint".data "bytes").trans (by decide)]
+    rfl
+  cases h₁
+  have fn : fnPure C Γ (.num 1) = .ok (.num 1) := by simp [fnPure, pure, Except.pure]
+  have bytes : bytesPure C Γ (.num 1) = .ok (.num 1) := by simp [bytesPure, pure, Except.pure]
+  have narrow : narrowPure C sc.unchecked Γ (.num 1) = .ok (.num 1) := by simp [narrowPure, pure, Except.pure]
+  simp only [RawStmt.mapExprsM, Option.mapM, fn, bind, Except.bind, pure, Except.pure, Functor.map, Except.map] at h₂
+  cases h₂
+  simp only [bytesStmt, RawStmt.mapExprsM, Option.mapM, bytes, ty, toBytesAt?, bind, Except.bind, pure, Except.pure,
+    Functor.map, Except.map] at h₃
+  cases h₃
+  simp only [RawStmt.mapExprsM, Option.mapM, narrow, bind, Except.bind, pure, Except.pure, Functor.map, Except.map] at h₄
   cases h₄
   rfl
 
@@ -201,6 +330,18 @@ example (f : String) (as : List RawExpr) (a b : RawExpr) :
 /-- info: 'Solidity.Examples.ElabTotal.StmtDecreases.pair_selected' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms pair_selected
+
+/-- info: 'Solidity.Examples.ElabTotal.StmtDecreases.weight_any' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms weight_any
+
+/-- info: 'Solidity.Examples.ElabTotal.StmtDecreases.weight_decl' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms weight_decl
+
+/-- info: 'Solidity.Examples.ElabTotal.StmtDecreases.no_bounds_for_all' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms no_bounds_for_all
+
+/-- info: 'Solidity.ElabAgree.StmtDecreases.anyAssign' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms anyAssign
 
 /-- info: 'Solidity.Examples.ElabTotal.StmtDecreases.weight_loop' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
