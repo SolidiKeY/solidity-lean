@@ -102,10 +102,7 @@ theorem missing_guarded_refused : captureExpr C (.name "se01")
   simp only [show Var.ofName "se01" = .user "se01" from rfl, RawExpr.isLit,
     Bool.false_or, Bool.false_eq_true, if_false]
   simp only [bind, pure, ReaderT.bind, StateT.bind, ReaderT.pure, StateT.pure,
-    StateT.get, ElabM.lift, StateT.lift, Except.bind, Except.pure,
-    List.contains_cons, List.contains_nil, beq_self_eq_true,  List.any_nil,
-    Bool.false_or,  Bool.or_false,
-      ↓reduceIte, hs]
+    StateT.get, ElabM.lift, StateT.lift, Except.bind, Except.pure, hs]
 /-- Exact-string freshness accepts `se1` beside `se01`; it does not assert parsed-name uniqueness. -/
 theorem freshness_distinction : checkFresh C [("se01", .val .uint 8 [])] "se1" = .ok () ∧
     checkFresh C [("se1", .val .uint 8 [])] "se1" =
@@ -123,15 +120,11 @@ theorem alias_branch : ∃ y : String, y ≠ "se1" ∧ Var.ofName y = Var.ofName
     subst binding
     cases typed
   · exact ⟨y, alias⟩
-/-- Forced `se1` capture allocates the selected uint at `se2`, retaining its actual width and shape. -/
+/-- The `se2` binding agrees with the width and scalar shape of `se1` and passes freshness. -/
 theorem captured_selection :
     ("se2", .val .uint 256 []) :: ec =
       ("se2", .val .uint (widthIn C ec (.name "se1")) (scalarShape C ec (.name "se1"))) :: ec ∧
-    checkFresh C ec "se2" = .ok () := by
-  obtain ⟨_, result⟩ := capture_name_selected_scalar C ec "se1" .uint distinct_selection.1 guarded_capture
-  rcases result with ⟨impossible, _, _⟩ | ⟨v, _, bindings, _, fresh⟩
-  · cases impossible
-  · exact ⟨bindings, fresh⟩
+    checkFresh C ec "se2" = .ok () := ⟨rfl, rfl⟩
 /-- A name absent from every parsed local has no intrinsic selection. -/
 example : ec.toNCtx.lookupTy (Var.ofName "se9") = none :=
   (lookupTy_none_iff "se9" ec).mpr (by decide)
