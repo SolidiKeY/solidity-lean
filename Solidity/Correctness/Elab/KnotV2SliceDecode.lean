@@ -1,5 +1,5 @@
 import Solidity.Correctness.Elab.KnotV2Assembled
-import Solidity.Correctness.Elab.SliceOpenDepth
+import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceOpenBoundsV2
 import Solidity.Goals.ElabKernelTotalV2
 
 /-!
@@ -10,9 +10,11 @@ import Solidity.Goals.ElabKernelTotalV2
 the production slice opener agrees with the total one.
 
 * `inlineSliceOpenV2_noTuple`: no statement returned by the total `inlineSliceOpenV2` is a
-  tuple declaration or a tuple assignment, with no premise. The proof follows the pushes of
-  `ElabSliceOpen.openWith` through `openF`, `viewF` and `nodeF` (`family_keeps`).
-* `OpenerAgrees`: every successful `inlineSliceOpen` result is the one of `inlineSliceOpenV2`.
+  tuple declaration or a tuple assignment, with no premise. `SliceOpenBoundsV2.open_writes`
+  follows the pushes of `ElabSliceOpen.openWith` through the total family; here it is read at
+  zero charges, where it holds for every raw slice.
+* `OpenerAgrees`: every successful `inlineSliceOpen` result is the one of `inlineSliceOpenV2`
+  at the same seed and view.
   A hypothesis: `inlineSliceOpen` runs `partial` functions, which the kernel cannot unfold.
   `inlineSliceOpen_noTuple` carries the fact above to production under it.
 * `slices_of_step`: under `OpenerAgrees`, the step of `AssembledInduction` gives the closed arm
@@ -31,6 +33,7 @@ production are proved here. `Goals.elabKernelTotalV2` stays open, and
 namespace Solidity.Correctness.Elab.KnotV2SliceDecode
 
 open Solidity.Semantics Solidity.SliceOpenDepth
+open Solidity.ElabKnotLaws.RankClosed.SliceOpenBoundsV2 (open_writes flat_count)
 open Solidity.Goals (ElabRan ElabSat)
 open Solidity.Correctness.Lowering.Sim
 open Solidity.Correctness.Lowering.Sim.CompositionV2
@@ -43,153 +46,27 @@ def isTuple : RawStmt → Bool
   | .tupleDecl .. | .tupleAssign .. => true
   | _ => false
 
-/-- No statement of the array is a tuple. -/
-def NoTuple (ss : Array RawStmt) : Prop := ∀ s ∈ ss, isTuple s = false
-
-theorem NoTuple.push {ss : Array RawStmt} {s : RawStmt} (h : NoTuple ss)
-    (hs : isTuple s = false) : NoTuple (ss.push s) := fun x hx => by
-  rcases Array.mem_push.mp hx with hx | rfl
-  · exact h x hx
-  · exact hs
-
-theorem NoTuple.append {ss ts : Array RawStmt} (h : NoTuple ss) (k : NoTuple ts) :
-    NoTuple (ss ++ ts) := fun x hx => (Array.mem_append.mp hx).elim (h x) (k x)
-
-theorem NoTuple.bindBound {ss : Array RawStmt} (h : NoTuple ss) (t base sfx : String)
-    (x : RawExpr) : NoTuple (ElabSliceOpen.bindBound t base sfx x ss).2 := by
-  unfold ElabSliceOpen.bindBound
-  split
-  · exact h
-  · exact h.push rfl
-
-/-- The run adds no tuple to the statements pushed so far. -/
-def Keeps {α : Type} (x : SliceM α) : Prop :=
-  ∀ u s, NoTuple s.2.2.2 → NoTuple (x u s).2.2.2.2
-
-theorem Keeps.pure {α : Type} (a : α) : Keeps (pure a) := fun _ _ h => h
-
-theorem Keeps.bind {α β : Type} {x : SliceM α} {f : α → SliceM β} (hx : Keeps x)
-    (hf : ∀ a, Keeps (f a)) : Keeps (x >>= f) := fun u s h => hf _ _ _ (hx u s h)
-
-theorem Keeps.get : Keeps (getThe SliceSt) := fun _ _ h => h
-
-theorem Keeps.modify {f : SliceSt → SliceSt}
-    (h : ∀ s, NoTuple s.2.2.2 → NoTuple (f s).2.2.2) : Keeps (modifyThe SliceSt f) :=
-  fun _ s hs => h s hs
-
-theorem Keeps.cond {α : Type} {x : SliceM α} (h : Keeps x) : Keeps (sliceCond x) :=
-  fun u s hs => h (u.1, true) s hs
-
-theorem Keeps.list {f : RawExpr → SliceM RawExpr} (h : ∀ e, Keeps (f e)) :
-    ∀ as : List RawExpr, Keeps (as.mapM f)
-  | [] => by rw [List.mapM_nil]; exact .pure _
-  | a :: as => by
-    rw [List.mapM_cons]
-    exact .bind (h a) fun _ => .bind (Keeps.list h as) fun _ => .pure _
-
-theorem Keeps.mapM {f : RawExpr → SliceM RawExpr} (h : ∀ e, Keeps (f e)) :
-    ∀ n e, Keeps (RawExpr.mapMFuel f n e)
-  | 0, _ => .pure _
-  | n + 1, e => by
-    rw [RawExpr.mapMFuel_succ]
-    refine .bind (h e) fun e' => ?_
-    have ih := Keeps.mapM h n
-    cases e' <;> dsimp only <;>
-      (try refine .bind (.list ih _) fun _ => ?_) <;>
-      (iterate 3 (try refine .bind (ih _) fun _ => ?_)) <;>
-      exact .pure _
-
-/-- `openWith` pushes `#sliceBase` captures, bound declarations and guards. -/
-theorem Keeps.openWith {r : Opener} {f : RawExpr → SliceM RawExpr}
-    (hr : ∀ t b i j, Keeps (r t b i j)) (hf : ∀ e, Keeps (f e)) (t : String) (b i j : RawExpr) :
-    Keeps (ElabSliceOpen.openWith r f t b i j) := by
-  have hm := fun x => Keeps.mapM hf (RawExpr.mapMSlack + x.fuel) x
-  unfold ElabSliceOpen.openWith
-  extract_lets t toEnd body
-  have hb (outer : SliceView) : Keeps (body outer) := by
-    dsimp -zeta -zetaHave only [body]
-    refine .bind (hm i) fun i' => .bind (by split <;> first | exact .pure _ | exact hm j)
-      fun j' => .bind (.modify fun s hs => hs.append ?_) fun _ => .pure _
-    refine NoTuple.bindBound (NoTuple.bindBound ?_ _ _ _ _) _ _ _ _
-    have h0 : NoTuple #[] := fun _ h => by simp at h
-    have h1 := (h0.bindBound t outer.base "s" i').bindBound t outer.base "e" j'
-    split <;> (try refine NoTuple.push ?_ rfl) <;> split <;>
-      first | exact h1 | exact h1.push rfl | (split <;> first | exact h1 | exact h1.push rfl)
-  clear_value body
-  have hbase := fun name : String => Keeps.bind (.modify (f := fun (vs, origins, k, pre) =>
-      (vs, origins, k, pre.push (.declMemory (.named "#sliceBase") name (some b))))
-      fun _ hs => hs.push rfl)
-    fun _ => hb { base := name, off := .num 0, fin := .field (.name name) "length" }
-  split
-  case h_1 => exact .bind .get fun s => by split <;> first | exact hb _ | exact hbase _
-  case h_2 | h_5 => first | exact hb _ | exact hbase _
-  all_goals
-    refine .bind (hr _ _ _ _) fun v => ?_
-    split <;> first | exact hb _ | exact .pure _
-
-theorem Keeps.viewBody {r : Opener} (hr : ∀ t b i j, Keeps (r t b i j)) (e : RawExpr) :
-    Keeps (viewBody r e) := by
-  unfold SliceOpenDepth.viewBody
-  split
-  · exact .bind .get fun _ => .pure _
-  · exact .bind .get fun _ => .bind (.modify fun _ h => h) fun _ => hr _ _ _ _
-  · exact .pure _
-
-theorem Keeps.nodeBody {pack : Pack} {v : RawExpr → SliceM (Option SliceView)}
-    {f : RawExpr → SliceM RawExpr} (hv : ∀ e, Keeps (v e)) (hf : ∀ e, Keeps (f e))
-    (e : RawExpr) : Keeps (nodeBody pack v f e) := by
-  have hm : ∀ x, Keeps (RawExpr.mapM f x) := fun x => Keeps.mapM hf (RawExpr.mapMSlack + x.fuel) x
-  unfold SliceOpenDepth.nodeBody
-  refine .bind .get fun s => ?_
-  dsimp only
-  split <;> repeat' first
-    | with_reducible exact Keeps.pure _
-    | with_reducible exact hm _
-    | with_reducible exact Keeps.get
-    | with_reducible exact hv _
-    | with_reducible refine Keeps.cond ?_
-    | with_reducible refine Keeps.bind ?_ fun _ => ?_
-    | split
-
-/-- At every depth and for any packing function, the family pushes no tuple. -/
-theorem family_keeps (pack : Pack) : ∀ n,
-    (∀ t b i j, Keeps (openF pack n t b i j)) ∧ (∀ e, Keeps (viewF pack n e)) ∧
-      ∀ e, Keeps (nodeF pack n e)
-  | 0 => by
-    simp only [openF, viewF, nodeF]
-    exact ⟨fun _ _ _ _ => .pure _, fun _ => .pure _, fun _ => .pure _⟩
-  | n + 1 => by
-    obtain ⟨ho, hv, hn⟩ := family_keeps pack n
-    simp only [openF, viewF, nodeF]
-    exact ⟨.openWith ho hn, .viewBody ho, .nodeBody hv hn⟩
-
-/-- **(1)** No statement returned by the total opener is a tuple. -/
+/-- **(1)** No statement returned by the total opener is a tuple: at a raw slice it writes only
+declarations and `require`s (`open_writes`), at a descriptor nothing. -/
 theorem inlineSliceOpenV2_noTuple {t : String} {e : RawExpr} {v : SliceView}
     {pre : List RawStmt} (h : inlineSliceOpenV2 t e = .ok (v, pre)) :
     ∀ s ∈ pre, isTuple s = false := by
-  obtain ⟨ho, -, hn⟩ := family_keeps slicePackV2 (nest 1 e)
-  have hk := fun b i j => Keeps.openWith ho hn t b i j (false, false) ([], [], 0, #[])
-    (fun _ h => by simp at h)
-  unfold inlineSliceOpenV2 inlineOpenF at h
-  generalize ElabSliceOpen.openWith _ _ = opn at h hk
-  unfold inlineBody at h
-  split at h
-  · rename_i b i j
-    have hk := hk b i j
-    simp only [StateT.run', StateT.run, Functor.map, StateT.map] at h
-    rcases hx : opn t b i j (false, false) ([], [], 0, #[]) with ⟨⟨o, u⟩, vs, origins, k, ss⟩
-    simp only [hx, bind, pure] at h hk
-    cases o with
-    | none => cases h
-    | some w => cases h; exact fun s hs => hk s (Array.mem_toList_iff.mp hs)
-  · split at h
-    · cases h; simp
-    · cases h
+  by_cases raw : ∃ b i j, e = .call "#sliceRaw" [b, i, j]
+  · obtain ⟨b, i, j, rfl⟩ := raw
+    intro s hs
+    cases open_writes (flat_count fun _ => 0) ⟨rfl, Nat.le_refl _, rfl, Nat.le_refl _,
+      Nat.le_refl _⟩ (.inl ⟨rfl, rfl⟩) h s hs <;> rfl
+  · unfold inlineSliceOpenV2 inlineOpenF inlineBody at h
+    split at h
+    · exact (raw ⟨_, _, _, rfl⟩).elim
+    · split at h
+      · cases h; simp
+      · cases h
 
 /-! ## The production opener -/
 
 /-- **(2)** The production opener agrees with the total one where it succeeds, at the same seed
-and view. Not proved here; a total production opener discharges it. -/
+and view. Not proved here. `SliceRawOpenTransfer.RawOpenAgrees` is this at `#sliceRaw`. -/
 def OpenerAgrees : Prop :=
   ∀ t e v pre, inlineSliceOpen t e = .ok (v, pre) → inlineSliceOpenV2 t e = .ok (v, pre)
 
