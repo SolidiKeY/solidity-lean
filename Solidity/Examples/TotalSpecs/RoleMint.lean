@@ -3,7 +3,6 @@ import Solidity.Examples.TotalSpecs.AllowanceDelta
 import Solidity.Examples.TotalSpecs.ERC20
 import Solidity.Examples.TotalSpecs.ERC20Capped
 import Solidity.Examples.TotalSpecs.OZReentrancyGuard
-import Solidity.Calculus.Recursion
 /-!
 # Total specifications of role-gated granting and minting
 
@@ -15,7 +14,7 @@ returns with the promised state exactly where its `requires` holds, and reverts 
   unchecked, so both word cases of the balance are in `ensures`.
 * `mint_total`: both conditions of `_mint`, and the caller has the minter role.
 * `grant_then_mint`: with `total_contract`, a caller with the admin role of the minter role grants
-  itself that role and mints, at the diamond.
+  itself that role and then mints under `_mint`'s bounds, at the diamond.
 * `mint_port`: the port's obligation `mint_obligation`, by the same reading of the credit
   (`wrapped_credit`). `_mint`'s is `Benchmark.LeafExport.RoleMint.mint_proved`.
 * `mint_not_total_without_role`: with `_mint`'s `requires` alone, no `ensures` and frame give a
@@ -29,8 +28,7 @@ the bodies' halting is `RevRuns` (`AllowanceDelta.lean`) and the parts are joine
 namespace Solidity.Examples.TotalSpecs.RoleMint
 
 open Solidity.Examples.Benchmark.TokenExtensions.RoleMint
-open TotalSpecs.AllowanceDelta (RevRuns contract_mono run_assign run_declLocal run_call
-  total_of_parts total_at_call)
+open TotalSpecs.AllowanceDelta (RevRuns contract_mono total_of_parts total_at_call)
 open TotalSpecs.ERC20 (weaken)
 open TotalSpecs.ERC20Capped (creditCases wordOp wrapped_credit)
 open TotalSpecs.OZReentrancyGuard (ite_revertOnly totalSpec_of)
@@ -38,11 +36,6 @@ open scoped Scoped
 
 section General
 variable {C : Contract} {Γ Γ₁ Γ₂ Γ' rs ps Γf : Ctx}
-
-/-- `run_call`'s companion for a branch. -/
-theorem run_ite {c : Val C Γ .bool} {thn : Prog C Γ Γ₁} {els : Prog C Γ Γ₂} (ht : RevRuns thn)
-    (he : RevRuns els) (σ : State C Γ) : ((Stmt.ite c thn els).run σ).RevertOnly :=
-  ite_revertOnly (ht σ) (he σ)
 
 /-- Where `requires` fails, a total specification is a box contract of `false`. -/
 theorem revertContract {ret : CallRet Γ rs Γ'} {body : Prog C (rs ++ ps) Γf} {req : Fml C ps}
@@ -65,7 +58,8 @@ theorem preAnd (H : Hyps C [] Γ) {args : Args C Γ ps} {φ ψ : Fml C ps} {m : 
     all_goals first | exact fun a b => And.intro a b | exact fun a _ => a) σ (h₁ σ) (h₂ σ)
 
 open Lean Elab Tactic in
-/-- `at_context f`: `apply f H`, `H` the context of the goal `⊨ᶠ φ` (`Recursion.goalParts`). -/
+/-- `at_context f`: `apply f H`, `H` the context of the goal `⊨ᶠ φ` (`Recursion.goalParts`);
+`total_contract`'s own reader of the context is private. -/
 elab "at_context " f:term : tactic => withMainContext do
   let some (_, H, _) ← Recursion.goalParts (← getMainGoal) | throwError "at_context: expected `⊨ᶠ φ`"
   let H ← Term.exprToSyntax H
@@ -121,7 +115,9 @@ abbrev grantFrame : Fml RoleMint (Olds ++ [.val .uint, .val .uint]) := cdlIn![ui
 
 /-! ## The wrapping credit -/
 
-/-- The port's clauses at a leaf, from the credit as the body writes it (`wrapped_credit`). -/
+/-- The port's clauses at a leaf, from the credit as the body writes it (`wrapped_credit`).
+`close_wrapped` (`SolmateERC20.lean`) does not serve: `sol_export` of `mint`'s leaf exceeds the
+standard heartbeats. -/
 theorem creditLeaf {Γ : Ctx} (H : Hyps RoleMint [] Γ) {A B D₁ D₂ E : Fml RoleMint Γ}
     {n o a : Tm RoleMint Γ (.val .uint)} {max one : PrimTy.uint.Denote}
     (hc : Fml.and D₁ D₂ = creditCases n o a max one)
@@ -136,7 +132,7 @@ theorem creditLeaf {Γ : Ctx} (H : Hyps RoleMint [] Γ) {A B D₁ D₂ E : Fml R
 /-! ## `grantRole` -/
 
 theorem grantRole_runs : RevRuns (call_part% 2 grantRoleCall) := by
-  rev_runs; exact .cons (run_ite (by rev_runs) (by rev_runs)) (by rev_runs)
+  rev_runs; exact .cons (fun σ => ite_revertOnly ((by rev_runs : RevRuns _) σ) ((by rev_runs : RevRuns _) σ)) (by rev_runs)
 theorem grantRole_normal : ⊨ᶠ Fml.allArgs (call_part% 0 grantRoleCall) (FunContract.obligation (call_part% 1 grantRoleCall)
     (call_part% 2 grantRoleCall) grantReq (.and grantEns grantFrame) .diamond) := by
   sol_prove
@@ -168,7 +164,7 @@ theorem mintCore_revert : ⊨ᶠ Fml.allArgs (call_part% 0 mintCoreCall) (FunCon
 /-- The box contract's clauses, its credit read in both word cases. -/
 theorem mint_clauses {τ : State RoleMint (Olds ++ [.val .uint, .val .uint])}
     (h : holds τ (.and (.and supplyEns creditW) mintFrame)) :
-    holds τ (.and (.and supplyEns creditEns) mintFrame) := 
+    holds τ (.and (.and supplyEns creditEns) mintFrame) :=
   ⟨⟨h.1.1, (wrapped_credit τ rfl rfl rfl rfl rfl).1 h.1.2⟩, h.2⟩
 
 /-- `_mint(account, amount)`, exactly where the account is not zero and the new supply is a word:
