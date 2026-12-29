@@ -150,16 +150,17 @@ def seq {a b : Stmt [] [] c n} (left : Artifact depth a) (right : Artifact depth
       (evalStmt_stable (Nat.le_max_left lo hi) .nil True.intro a left.profile _ firstSource)
       (evalStmt_stable (Nat.le_max_right lo hi) .nil True.intro b right.profile _ lastSource),done,frame⟩
 
-/-- Selected code of an emitted block, certified from both equations. -/
+/-- Selected code of an emitted block: each certificate must carry exactly the
+code selected from the emitted block. -/
 def ofBlock (emission : Option Backend.Block)
     (certify : ∀ block code, emission = some block → WordControl.blockCode block = some code →
-      Artifact depth stmt) : Option (Artifact depth stmt) :=
+      {artifact : Artifact depth stmt // artifact.code = code}) : Option (Artifact depth stmt) :=
   match (generalizing := false) emitted : emission with
   | none => none
   | some block =>
     match selected : WordControl.blockCode block with
     | none => none
-    | some code => some (certify block code emitted selected)
+    | some code => some (certify block code emitted selected).1
 
 /-! ### Empty newer prefix -/
 

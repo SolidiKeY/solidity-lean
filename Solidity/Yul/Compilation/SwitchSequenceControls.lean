@@ -10,7 +10,7 @@ open SourceLoop.Controls (root)
 def second : Solidity.Yul.Stmt [] [] root 2 :=
  .switch (.local 1) (.cons 3 MultiSwitchCompilation.Controls.head .nil) .skip
 def secondArtifact := (MultiSwitchCompilation.lower 12 second).get (by rfl)
-def lower (f g : Nat) (a b : Stmt [] [] root 2) : Option (Artifact 0 (.seq a b)) :=
+def lower {c : Control} {n : Nat} (f g : Nat) (a b : Stmt [] [] c n) : Option (Artifact 0 (.seq a b)) :=
  return .seq (← MultiSwitchCompilation.lower f a) (← MultiSwitchCompilation.lower g b)
 def artifact := (lower 12 12 MultiSwitchCompilation.Controls.source second).get (by rfl)
 

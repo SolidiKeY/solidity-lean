@@ -11,7 +11,7 @@ def setFresh : Solidity.Yul.Stmt [] [] root 2 := .assign (fun _ : Fin 1 => .loca
 def setReference : ProducerStatements.Compiled 2 setFresh := ProducerStatements.assign 0 (literal 0 dirty.toFin)
 def body : Solidity.Yul.Stmt [] [] root 2 := .seq SequenceCompilation.Controls.source setFresh
 def bodyArtifact := (SequenceCompilation.lower 15 body).get (by rfl)
-def lower {n : Nat} (fresh fuel : Nat) (body : Stmt [] [] root (fresh+n)) : Option (Artifact 0 (.zero fresh body)) :=
+def lower {c : Control} {n : Nat} (fresh fuel : Nat) (body : Stmt [] [] c (fresh+n)) : Option (Artifact 0 (.zero fresh body)) :=
  (SequenceCompilation.lower fuel body).bind (ZeroLoopScope.lower fresh)
 def one := (lower (n := 1) 1 15 body).get (by rfl)
 def two := (lower (n := 0) 2 15 body).get (by rfl)

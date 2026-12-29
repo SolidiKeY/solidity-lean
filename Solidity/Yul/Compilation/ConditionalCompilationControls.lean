@@ -9,7 +9,7 @@ open SourceLoop.Controls (root dirty)
 open SequenceCompilation.Controls (source)
 
 def test : Expr [] [] 2 1 := .literal dirty.toFin
-def lower (f g : Nat) (test : Expr [] [] 2 1) (body : Stmt [] [] root 2) : Option (Artifact 0 (.if_ test body)) :=
+def lower {c : Control} {n : Nat} (f g : Nat) (test : Expr [] [] n 1) (body : Stmt [] [] c n) : Option (Artifact 0 (.if_ test body)) :=
  ConditionalCompilation.lower f test (SequenceCompilation.lower g body)
 def condition := (PureExpressions.compile 2 test).get (by rfl)
 def zeroCondition := (PureExpressions.compile (n := 2) 2 (.literal 0)).get (by rfl)

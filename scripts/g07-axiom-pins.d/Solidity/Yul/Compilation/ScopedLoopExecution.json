@@ -8,5 +8,10 @@
   "Classical.choice",
   "Quot.sound",
   "propext"
+ ],
+ "Solidity/Yul/Compilation/ScopedLoopExecution.lean:Solidity.Yul.Compilation.ScopedLoopExecution.selection": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
  ]
 }

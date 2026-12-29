@@ -7,7 +7,7 @@ namespace Solidity.Yul.Compilation.InitializedSequenceCompilation.Controls
 open Backend Scalar MachineAdapter Solidity.Yul.Closed ProducerExpressions
 open SourceLoop.Controls (root dirty)
 
-def lower {n : Nat} (f g : Nat) (rhs : Expr [] [] n 1) (body : Stmt [] [] root (1+n)) : Option (Artifact 0 (.let_ 1 rhs body)) :=
+def lower {c : Control} {n : Nat} (f g : Nat) (rhs : Expr [] [] n 1) (body : Stmt [] [] c (1+n)) : Option (Artifact 0 (.let_ 1 rhs body)) :=
  LetScopeCompilation.scope f rhs (SequenceCompilation.lower g body)
 def initializer := localExpr (n := 1) 1 0
 def entry := (Artifact.Operand.select initializer.lowered 0).get (by rfl)

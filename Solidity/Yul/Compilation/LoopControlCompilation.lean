@@ -10,8 +10,8 @@ open Backend Scalar MachineAdapter Solidity.Yul.Closed ProducerExpressions
 def leaf {c : Control} {n fuel : Nat} {stmt : Stmt [] [] c n}
  (compiled : NormalControl.Derivation fuel stmt) (depth : Nat) : Option (Artifact depth stmt) :=
  Artifact.ofBlock (compiled.emit depth) fun block code emitted selected =>
-  .ofTotalRun compiled.profile code _ compiled.update compiled.source
-   (NormalWordTransport.machine compiled depth block code emitted selected)
+  ⟨.ofTotalRun compiled.profile code _ compiled.update compiled.source
+   (NormalWordTransport.machine compiled depth block code emitted selected),rfl⟩
 
 /-- Compiler recursion fuel is not a source execution horizon for `for`. -/
 def lower {c : Control} {n : Nat} (fuel : Nat) (stmt : Stmt [] [] c n) (depth : Nat) : Option (Artifact depth stmt) :=

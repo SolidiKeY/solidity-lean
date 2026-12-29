@@ -82,6 +82,23 @@ theorem model (condition : ProducerExpressions.Compiled fc test)
  rw [ended]
  rfl
 
+/-- The emitted loop block selects exactly the instruction `model` executes,
+for any blocks whose selections are the component codes. -/
+theorem selection {condition : ProducerExpressions.Compiled fc test}
+ (post : Artifact 0 step) (body : Artifact 0 work) (guard : Artifact.Operand condition.lowered 0)
+ {postBlock bodyBlock : Backend.Block} (posted : WordControl.blockCode postBlock = some post.code)
+ (worked : WordControl.blockCode bodyBlock = some body.code) :
+ (condition.lowered.code 0).map (fun p => Backend.Block.loop p (.seq bodyBlock postBlock)) =
+  some (.loop guard.program (.seq bodyBlock postBlock)) ∧
+ WordControl.blockCode (.loop guard.program (.seq bodyBlock postBlock)) =
+  some [.loop guard.code (body.code++post.code)] := by
+ refine ⟨by rw [guard.emitted]; rfl,?_⟩
+ change (WordMachine.selectCode guard.program).bind (fun q =>
+   ((WordControl.blockCode bodyBlock).bind (fun b => (WordControl.blockCode postBlock).map (fun p => b++p))).map
+     (fun b => [Evm.Instr.loop q b])) = _
+ rw [guard.selected,worked,posted]
+ rfl
+
 end Solidity.Yul.Compilation.ScopedLoopExecution
 
 /-- info: 'Solidity.Yul.Compilation.ScopedLoopExecution.finite' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -89,3 +106,6 @@ end Solidity.Yul.Compilation.ScopedLoopExecution
 
 /-- info: 'Solidity.Yul.Compilation.ScopedLoopExecution.model' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms Solidity.Yul.Compilation.ScopedLoopExecution.model
+
+/-- info: 'Solidity.Yul.Compilation.ScopedLoopExecution.selection' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.Yul.Compilation.ScopedLoopExecution.selection

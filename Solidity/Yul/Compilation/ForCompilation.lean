@@ -14,10 +14,10 @@ def artifact {c : Control} {n fuel : Nat} {pre : Stmt [] [] ⟨c.function,false�
  (step : ProducerStatements.Compiled fuel post) (work : ProducerStatements.Compiled fuel body) (depth : Nat) :
  Option (Artifact depth (.for_ (c := c) pre test post body)) :=
  Artifact.ofBlock (SourceLoopInitializer.emit initializer condition step work depth) fun block code emitted selected =>
-  { profile := ⟨initializer.profile,condition.profile,step.profile,work.profile⟩
-    code := code
-    source_to_model := SourceLoopInitializer.source_to_model initializer condition step work depth block code emitted selected
-    model_to_source := InitializedLoopCompletion.model_to_source initializer condition step work depth block code emitted selected }
+  ⟨{ profile := ⟨initializer.profile,condition.profile,step.profile,work.profile⟩
+     code := code
+     source_to_model := SourceLoopInitializer.source_to_model initializer condition step work depth block code emitted selected
+     model_to_source := InitializedLoopCompletion.model_to_source initializer condition step work depth block code emitted selected },rfl⟩
 
 /-- Only an original `for` with normal components is accepted. -/
 def lower {c : Control} {n : Nat} (fuel : Nat) (stmt : Stmt [] [] c n) (depth : Nat) : Option (Artifact depth stmt) :=

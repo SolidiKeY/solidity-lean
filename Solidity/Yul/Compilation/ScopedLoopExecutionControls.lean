@@ -26,6 +26,14 @@ def guardCondition := localExpr (n := 2) 5 0
 def scopeProfile : StmtWordP scopeSource := ⟨initializer.profile,innerReference.profile⟩
 def guard := (Artifact.Operand.select condition.lowered 0).get (by rfl)
 def code := [Evm.Instr.loop guard.code (body.code++post.code)]
+/-- The body block of the original scoped conditional, from its component emissions. -/
+def bodyBlock : Backend.Block :=
+ .ite ((guardCondition.lowered.code 0).get (by rfl))
+  (.seq (.code (ZeroLoopScope.entry 1)) (.seq
+   (.seq (.code ((initializer.lowered.code 0).get (by rfl)))
+    (.seq (.code ((innerReference.lowered.code 0).get (by rfl))) (.code (popPrefix 1))))
+   (.code (popPrefix 1)))) (.code [])
+def block := Backend.Block.loop guard.program (.seq bodyBlock (.code []))
 
 theorem inner_source (b c : Scalar.Word) :
  evalStmt 3 .nil True.intro inner innerReference.profile (sourceLocals #v[c,0,b,c]) =
@@ -70,6 +78,13 @@ theorem loop_source (b c : Scalar.Word) (nonzero : b ≠ 0) :
  change evalLoop (c := root) 6 .nil True.intro (.local 0) condition.profile postSource post.profile
    work body.profile (sourceLocals #v[0,c]) = _
  rfl
+
+theorem emitted_selected :
+ (condition.lowered.code 0).map (fun p => Backend.Block.loop p (.seq bodyBlock (.code []))) = some block ∧
+ WordControl.blockCode block = some code := by
+ have posted : WordControl.blockCode (.code []) = some post.code := by rfl
+ have worked : WordControl.blockCode bodyBlock = some body.code := by rfl
+ exact selection (c := root) post body guard posted worked
 
 theorem target_done (b c : Scalar.Word) (nonzero : b ≠ 0) (m : Evm.Machine) (caller : List Evm.Word) :
  Evm.run code {m with stack := coreWord b::coreWord c::caller} =
@@ -129,6 +144,11 @@ def wholeSource : Solidity.Yul.Stmt [] [] root 2 := .for_ .skip (.local 0) .skip
  Quot.sound] -/
 #guard_msgs in
 #print axioms target_done
+/-- info: 'Solidity.Yul.Compilation.ScopedLoopExecution.Controls.emitted_selected' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms emitted_selected
 /-- info: 'Solidity.Yul.Compilation.ScopedLoopExecution.Controls.zero_source' depends on axioms: [propext,
  Classical.choice,
  Quot.sound] -/
