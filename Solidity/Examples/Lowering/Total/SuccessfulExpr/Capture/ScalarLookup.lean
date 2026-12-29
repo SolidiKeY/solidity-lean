@@ -1,5 +1,6 @@
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.NameSelection
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarLookup
-/-! Non-head scalar conversion, first-match shadowing and admitted parsed-name aliases. -/
+/-! Non-head scalar conversion, first-match shadowing and distinct padded and canonical names. -/
 namespace Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.ScalarLookup
 open Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 open Source
@@ -93,23 +94,23 @@ theorem bytes_width_control :
     bytesOf? C [("pad", .val .bool 256 []), ("b", .val .uint 32 [("#bytes", 4)])] (.name "b") = some 4 := by
   refine ⟨?_, rfl, rfl⟩
   rw [synth]; rfl
-private def aliases : ECtx :=
+private def distinctNames : ECtx :=
   [("pad", .val .bool 256 []), ("se01", .val .uint 16 []), ("se1", .val .bool 256 [])]
-/-- Admitted `se01:uint16` aliases `se1:bool` intrinsically but not in raw metadata lookup. -/
-theorem alias_counterexample :
-    Var.ofName "se01" = Var.ofName "se1" ∧
-    Semantics.lookupBy "se1" aliases = some (.val .bool 256 []) ∧
-    aliases.toNCtx.lookupTy (Var.ofName "se1") = some (.val .uint) ∧
-    synth C aliases.toNCtx (.name "se1") =
-      .ok (.val .uint (.simple (.local (.there .here)))) ∧
-    widthIn C aliases (.name "se1") = 256 := by
-  refine ⟨rfl, rfl, rfl, ?_, rfl⟩
+/-- The canonical Boolean and the ordinary padded uint16 keep distinct lookup slots. -/
+theorem distinct_selection :
+    Var.ofName "se01" = .user "se01" ∧ Var.ofName "se1" = .fresh "se" 1 ∧
+    Semantics.lookupBy "se1" distinctNames = some (.val .bool 256 []) ∧
+    distinctNames.toNCtx.lookupTy (Var.ofName "se1") = some (.val .bool) ∧
+    synth C distinctNames.toNCtx (.name "se1") =
+      .ok (.val .bool (.simple (.local (.there (.there .here))))) ∧
+    widthIn C distinctNames (.name "se1") = 256 := by
+  refine ⟨rfl, rfl, rfl, rfl, ?_, rfl⟩
   rw [synth]; rfl
-/-- The same admitted alias context infers raw `se1` as bool on the Source side. -/
+/-- Source independently infers the canonical spelling as bool in the mixed context. -/
 theorem alias_source : ∃ d, Typed.infer
     (S.at [("pad", .bool), ("se01", .int ⟨false, 16, by decide⟩), ("se1", .bool)])
     (.ident "se1") = some ⟨.bool, d⟩ := by
-  have hc : Context aliases
+  have hc : Context distinctNames
       [("pad", .bool), ("se01", .int ⟨false, 16, by decide⟩), ("se1", .bool)] :=
     .cons _ (.scalar (.ofKind .boolean [] rfl))
       (.cons _ (.scalar (.ofKind (.integer ⟨false, 16, by decide⟩) [] rfl))
@@ -118,42 +119,33 @@ theorem alias_source : ∃ d, Typed.infer
   have eq : STy.bool = τ := Option.some.inj found
   cases eq
   exact child
-private def alignedAliases : ECtx :=
+private def alignedNames : ECtx :=
   [("se01", .val .uint 16 []), ("se1", .val .uint 8 [])]
 private def alignedSource : List (String × STy) :=
   [("se01", .int ⟨false, 16, by decide⟩), ("se1", .int ⟨false, 8, by decide⟩)]
-/-- The guarded raw uint8 name captures the earlier normalized uint16 slot with width 8. -/
-theorem aligned_alias_capture : captureExpr C (.name "se1")
-    { funs := [], mutableFreshNames := ["se1"] } (alignedAliases, 2) {} =
-    .ok ((([.of alignedAliases.toNCtx (.declLocal .uint (.fresh "se" 2)
-      (some (.simple (.local .here))))], .name "se2"),
-      (("se2", .val .uint 8 []) :: alignedAliases, 3)), {}) := by
-  have hs : synth C alignedAliases.toNCtx (.name "se1") =
-      .ok (.val .uint (.simple (.local .here))) := by rw [synth]; rfl
-  simp only [captureExpr, synthM, nctx, ctx, bind, get, getThe, MonadStateOf.get,
-    pure, liftM, monadLift, MonadLift.monadLift, read, MonadReader.read, readThe,
-    MonadReaderOf.read, ReaderT.read]
-  simp only [show Var.ofName "se1" = .fresh "se" 1 from rfl, RawExpr.isLit,
-    Bool.false_or, Bool.false_eq_true, if_false, show (C.rootType "se1").isSome = false from rfl]
-  simp only [bind, pure, ReaderT.bind, StateT.bind, ReaderT.pure, StateT.pure,
-    StateT.get, ElabM.lift, StateT.lift, Except.bind, Except.pure,
-    List.contains_cons, List.contains_nil, beq_self_eq_true, List.any_nil,
-    Bool.or_false, ↓reduceIte, hs, TExpr.toVal?]
+/-- The guarded raw uint8 name captures its own slot with width 8. -/
+theorem aligned_capture : captureExpr C (.name "se1")
+    { funs := [], mutableFreshNames := ["se1"] } (alignedNames, 2) {} =
+    .ok ((([.of alignedNames.toNCtx (.declLocal .uint (.fresh "se" 2)
+      (some (.simple (.local (.there .here)))))], .name "se2"),
+      (("se2", .val .uint 8 []) :: alignedNames, 3)), {}) := by
+  rw [capture_guarded_scalar_eq C "se1" "se" 1 _ alignedNames 2 {} .uint
+    (.simple (.local (.there .here))) rfl rfl (by rw [synth]; rfl)]
   rfl
-/-- Equal primitives permit conversion typing even when normalized and raw slots differ. -/
-theorem aligned_alias_conversion :
+/-- The guarded capture derives uint8 conversion typing from the same raw slot. -/
+theorem aligned_conversion :
     ScalarLookupConversion C (.integer ⟨false, 8, by decide⟩) S alignedSource "se1"
-      (.int ⟨false, 8, by decide⟩) alignedAliases 2
-      ([.of alignedAliases.toNCtx (.declLocal .uint (.fresh "se" 2)
-        (some (.simple (.local .here))))], .name "se2")
-      (("se2", .val .uint 8 []) :: alignedAliases) 3 {} {} := by
-  have hc : Context alignedAliases alignedSource :=
+      (.int ⟨false, 8, by decide⟩) alignedNames 2
+      ([.of alignedNames.toNCtx (.declLocal .uint (.fresh "se" 2)
+        (some (.simple (.local (.there .here)))))], .name "se2")
+      (("se2", .val .uint 8 []) :: alignedNames) 3 {} {} := by
+  have hc : Context alignedNames alignedSource :=
     .cons _ (.scalar (.ofKind (.integer ⟨false, 16, by decide⟩) [] rfl))
       (.cons _ (.scalar (.ofKind (.integer ⟨false, 8, by decide⟩) [] rfl)) .nil)
   obtain ⟨σ, _, found, result⟩ := capture_scalar_raw_lookup_conversion C
     (.integer ⟨false, 8, by decide⟩) S alignedSource
-    Solidity.Correctness.Lowering.Total.Decode.tables1 [] alignedAliases "se1" []
-    hc rfl rfl rfl _ 2 {} _ _ 3 {} aligned_alias_capture
+    Solidity.Correctness.Lowering.Total.Decode.tables1 [] alignedNames "se1" []
+    hc rfl rfl rfl _ 2 {} _ _ 3 {} aligned_capture
   have eq : STy.int ⟨false, 8, by decide⟩ = σ := Option.some.inj found
   cases eq
   exact result
@@ -161,7 +153,7 @@ theorem aligned_alias_conversion :
 theorem aligned_alias_initializer : ∃ d, StmtD.inferSimple S (k := .body) alignedSource
     (.declVar (.varDecl (.elem (.int false 8 (by decide))) none "se2") (.some (.ident "se1"))) =
       some ⟨("se2", .int ⟨false, 8, by decide⟩) :: alignedSource, d⟩ := by
-  rcases aligned_alias_conversion.2.2.2 with ⟨bad, _⟩ |
+  rcases aligned_conversion.2.2.2 with ⟨bad, _⟩ |
     ⟨y, output, _, _, _, guards, _⟩
   · cases bad
   · have spelling : toString y = "se2" := RawExpr.name.inj output.symm

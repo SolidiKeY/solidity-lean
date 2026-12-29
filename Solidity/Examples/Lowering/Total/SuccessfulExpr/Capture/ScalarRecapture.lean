@@ -69,85 +69,71 @@ theorem address_to_payable_refused : StmtD.inferSimple S (k := .body) (source fa
   rcases (conversion false true).2.2 with ⟨_, refused⟩ | ⟨bad, _⟩
   · exact refused
   · cases bad
-private def aliases : ECtx := [("pad", .val .bool 256 []),
+private def scalarNames : ECtx := [("pad", .val .bool 256 []),
   ("se01", .val .uint 16 []), ("se1", .val .uint 8 [])]
-/-- Guarded `se1` reads the earlier parsed uint alias while retaining the raw eight-bit width. -/
-theorem alias_width : widthIn C aliases (.name "se1") = 8 :=
-  scalar_lookup_width C aliases "se1" .uint 8 [] rfl
-#guard (captureExpr C (.name "se1") { funs := [], mutableFreshNames := ["se1"] } (aliases, 2) {}).toOption.map
+/-- Guarded `se1` retains its own eight-bit width beside the padded uint16. -/
+theorem alias_width : widthIn C scalarNames (.name "se1") = 8 :=
+  scalar_lookup_width C scalarNames "se1" .uint 8 [] rfl
+#guard (captureExpr C (.name "se1") { funs := [], mutableFreshNames := ["se1"] } (scalarNames, 2) {}).toOption.map
   (fun z => z.1.2.1.head?) == some (some ("se2", .val .uint 8 []))
-private def mismatch : ECtx := [("pad", .val .bool 256 []),
+private def booleanNames : ECtx := [("pad", .val .bool 256 []),
   ("se01", .val .uint 16 []), ("se1", .val .bool 256 [])]
-/-- Guarded `se1` may synthesize uint while raw lookup selects bool; the mismatch remains explicit. -/
-theorem mismatch_selection :
-    NCtx.lookupTy (Var.ofName "se1") mismatch.toNCtx = some (.val .uint) ∧
-    Semantics.lookupBy "se1" mismatch = some (.val .bool 256 []) := ⟨rfl, rfl⟩
-#guard (captureExpr C (.name "se1") { funs := [], mutableFreshNames := ["se1"] } (mismatch, 2) {}).toOption.map
-  (fun z => z.1.2.1.head?) == some (some ("se2", .val .uint 256 []))
-/-- The guarded alias case `uint8 se1` really captures the earlier uint16 slot with raw width8. -/
-theorem alias_capture : captureExpr C (.name "se1")
-    { funs := [], mutableFreshNames := ["se1"] } (aliases, 2) {} =
-    .ok ((([.of aliases.toNCtx (.declLocal .uint (.fresh "se" 2)
-      (some (.simple (.local (.there .here)))))], .name "se2"),
-      (("se2", .val .uint 8 []) :: aliases, 3)), {}) := by
-  have hs : synth C aliases.toNCtx (.name "se1") =
-      .ok (.val .uint (.simple (.local (.there .here)))) := by rw [synth]; rfl
-  simp only [captureExpr, synthM, nctx, ctx, bind, get, getThe, MonadStateOf.get,
-    pure, liftM, monadLift, MonadLift.monadLift, read, MonadReader.read, readThe,
-    MonadReaderOf.read, ReaderT.read]
-  simp only [show Var.ofName "se1" = .fresh "se" 1 from rfl, RawExpr.isLit,
-    Bool.false_or, Bool.false_eq_true, if_false, show (C.rootType "se1").isSome = false from rfl]
-  simp only [bind, pure, ReaderT.bind, StateT.bind, ReaderT.pure, StateT.pure,
-    StateT.get, ElabM.lift, StateT.lift, Except.bind, Except.pure,
-    List.contains_cons, List.contains_nil, beq_self_eq_true, List.any_nil,
-    Bool.false_or, Bool.or_false, ↓reduceIte, hs, TExpr.toVal?]
+/-- Guarded `se1` selects the Boolean in both intrinsic and raw lookup. -/
+theorem boolean_selection :
+    NCtx.lookupTy (Var.ofName "se1") booleanNames.toNCtx = some (.val .bool) ∧
+    Semantics.lookupBy "se1" booleanNames = some (.val .bool 256 []) := ⟨rfl, rfl⟩
+#guard (captureExpr C (.name "se1") { funs := [], mutableFreshNames := ["se1"] } (booleanNames, 2) {}).toOption.map
+  (fun z => z.1.2.1.head?) == some (some ("se2", .val .bool 256 []))
+/-- The guarded canonical `uint8 se1` captures the third slot at width eight. -/
+theorem canonical_capture : captureExpr C (.name "se1")
+    { funs := [], mutableFreshNames := ["se1"] } (scalarNames, 2) {} =
+    .ok ((([.of scalarNames.toNCtx (.declLocal .uint (.fresh "se" 2)
+      (some (.simple (.local (.there (.there .here))))))], .name "se2"),
+      (("se2", .val .uint 8 []) :: scalarNames, 3)), {}) := by
+  rw [capture_guarded_scalar_eq C "se1" "se" 1 _ scalarNames 2 {} .uint
+    (.simple (.local (.there (.there .here)))) rfl rfl (by rw [synth]; rfl)]
   rfl
-/-- The guarded `bool se1` mismatch really captures the parsed uint slot without changing its primitive. -/
+/-- The guarded `bool se1` captures its own Boolean slot. -/
 theorem mismatch_capture : captureExpr C (.name "se1")
-    { funs := [], mutableFreshNames := ["se1"] } (mismatch, 2) {} =
-    .ok ((([.of mismatch.toNCtx (.declLocal .uint (.fresh "se" 2)
-      (some (.simple (.local (.there .here)))))], .name "se2"),
-      (("se2", .val .uint 256 []) :: mismatch, 3)), {}) := by
-  have hs : synth C mismatch.toNCtx (.name "se1") =
-      .ok (.val .uint (.simple (.local (.there .here)))) := by rw [synth]; rfl
-  simp only [captureExpr, synthM, nctx, ctx, bind, get, getThe, MonadStateOf.get,
-    pure, liftM, monadLift, MonadLift.monadLift, read, MonadReader.read, readThe,
-    MonadReaderOf.read, ReaderT.read]
-  simp only [show Var.ofName "se1" = .fresh "se" 1 from rfl, RawExpr.isLit,
-    Bool.false_or, Bool.false_eq_true, if_false, show (C.rootType "se1").isSome = false from rfl]
-  simp only [bind, pure, ReaderT.bind, StateT.bind, ReaderT.pure, StateT.pure,
-    StateT.get, ElabM.lift, StateT.lift, Except.bind, Except.pure,
-    List.contains_cons, List.contains_nil, beq_self_eq_true, List.any_nil,
-    Bool.false_or, Bool.or_false, ↓reduceIte, hs, TExpr.toVal?]
+    { funs := [], mutableFreshNames := ["se1"] } (booleanNames, 2) {} =
+    .ok ((([.of booleanNames.toNCtx (.declLocal .bool (.fresh "se" 2)
+      (some (.simple (.local (.there (.there .here))))))], .name "se2"),
+      (("se2", .val .bool 256 []) :: booleanNames, 3)), {}) := by
+  rw [capture_guarded_scalar_eq C "se1" "se" 1 _ booleanNames 2 {} .bool
+    (.simple (.local (.there (.there .here)))) rfl rfl (by rw [synth]; rfl)]
   rfl
-/-- Actual `uint8 se1` alias recapture derives target context; it asserts no equality of runtime values. -/
-theorem alias_target_context : RetainedContext (("se2", .val .uint 8 []) :: aliases)
+/-- Actual `uint8 se1` recapture derives the retained uint8 context. -/
+theorem alias_target_context : RetainedContext (("se2", .val .uint 8 []) :: scalarNames)
     [("se2", .int ⟨false, 8, by decide⟩), ("pad", .bool),
       ("se01", .int ⟨false, 16, by decide⟩), ("se1", .int ⟨false, 8, by decide⟩)] := by
-  have hctx : RetainedContext aliases [("pad", .bool),
+  have hctx : RetainedContext scalarNames [("pad", .bool),
       ("se01", .int ⟨false, 16, by decide⟩), ("se1", .int ⟨false, 8, by decide⟩)] :=
     .cons _ (.existing (.scalar (.ofKind .boolean [] rfl)))
       (.cons _ (.existing (.scalar (.ofKind (.integer ⟨false, 16, by decide⟩) [] rfl)))
         (.cons _ (.existing (.scalar (.ofKind (.integer ⟨false, 8, by decide⟩) [] rfl))) .nil))
   obtain ⟨σ, _, _, _, outcome⟩ := capture_scalar_name_conversion C (.integer ⟨false, 8, by decide⟩)
-    S aliases _ hctx "se1" .uint [] rfl rfl rfl alias_capture
+    S scalarNames _ hctx "se1" .uint [] rfl rfl rfl canonical_capture
   rcases outcome with ⟨impossible, _, _⟩ | ⟨v, _, _, _, _, _, result⟩
   · cases impossible
   · rcases result with bad | ⟨_, retained, _⟩
     · exact (bad rfl).elim
     · exact retained
-/-- Actual `bool se1` alias recapture takes the classifier's primitive-mismatch branch. -/
-theorem mismatch_branch : PrimTy.uint ≠ ScalarKind.boolean.prim := by
-  have hctx : RetainedContext mismatch [("pad", .bool),
+/-- The actual Boolean capture derives the aligned branch and retains its own Source declaration. -/
+theorem boolean_target_context : RetainedContext (("se2", .val .bool 256 []) :: booleanNames)
+    [("se2", .bool), ("pad", .bool),
+      ("se01", .int ⟨false, 16, by decide⟩), ("se1", .bool)] := by
+  have hctx : RetainedContext booleanNames [("pad", .bool),
       ("se01", .int ⟨false, 16, by decide⟩), ("se1", .bool)] :=
     .cons _ (.existing (.scalar (.ofKind .boolean [] rfl)))
       (.cons _ (.existing (.scalar (.ofKind (.integer ⟨false, 16, by decide⟩) [] rfl)))
         (.cons _ (.existing (.scalar (.ofKind .boolean [] rfl))) .nil))
-  obtain ⟨σ, _, _, _, outcome⟩ := capture_scalar_name_conversion C .boolean S mismatch _ hctx
-    "se1" .uint [] rfl rfl rfl mismatch_capture
+  obtain ⟨σ, _, _, _, outcome⟩ := capture_scalar_name_conversion C .boolean S booleanNames _ hctx
+    "se1" .bool [] rfl rfl rfl mismatch_capture
   rcases outcome with ⟨impossible, _, _⟩ | ⟨v, _, _, _, _, _, result⟩
   · cases impossible
-  · rcases result with bad | ⟨impossible, _⟩
-    · exact bad
-    · cases impossible
+  · rcases result with bad | ⟨_, retained, _⟩
+    · exact (bad rfl).elim
+    · exact retained
+/-- The two fixture types have distinct intrinsic primitives. -/
+theorem mismatch_branch : PrimTy.uint ≠ ScalarKind.boolean.prim := by decide
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.ScalarRecapture
