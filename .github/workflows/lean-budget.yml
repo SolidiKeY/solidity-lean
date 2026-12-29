@@ -49,8 +49,7 @@ jobs:
           python3 -B scripts/benchmark-scoreboard/scoreboard.py check --base "$base" $mode
           python3 -B scripts/benchmark-scoreboard/scoreboard.py
 concurrency:
-  # Runs of one branch under cloud/ share a group, and a run entering it cancels the one before.
-  # GitHub ignores case here and orders by run, not by push. Any other ref gets a group per run.
-  # A cancelled lane check is not lost: every merge is checked again on master.
+  # Runs of one cloud/ branch share a group: a new run cancels the group's pending or active run.
+  # Any other ref gets a group per run.
   group: ${{ github.workflow }}-${{ startsWith(github.ref, 'refs/heads/cloud/') && github.ref || github.run_id }}
   cancel-in-progress: true
