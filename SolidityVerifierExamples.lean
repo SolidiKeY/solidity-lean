@@ -398,7 +398,7 @@ import Solidity.Examples.RedTeam.Hunt.Grammars
 import Solidity.Examples.RedTeam.Hunt.InlineAssembly
 import Solidity.Examples.RedTeam.Hunt.InvariantFilter
 import Solidity.Examples.RedTeam.Hunt.LabelsPredicates
-import Solidity.Examples.RedTeam.Hunt.LibraryCalls
+import Solidity.Examples.RedTeam.Hunt.LibraryCallsSourceAdmission
 import Solidity.Examples.RedTeam.Hunt.LoopFrames
 import Solidity.Examples.RedTeam.Hunt.LowLevelCalls
 import Solidity.Examples.RedTeam.Hunt.MachineSpec
