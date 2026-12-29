@@ -2412,6 +2412,7 @@ import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Callee
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Certificate
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Compound
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Condition
+import Solidity.Correctness.Elab.KnotStable.StmtDecreases.CustomError
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Data
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Discard
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Inert
@@ -2419,6 +2420,7 @@ import Solidity.Correctness.Elab.KnotStable.StmtDecreases.LoopWeight
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.LoweredLoop
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Own
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Place
+import Solidity.Correctness.Elab.KnotStable.StmtDecreases.PushWrap
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Reason
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Settled
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.SourceLoop
@@ -2426,6 +2428,8 @@ import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Target
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Transfer
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Tuple
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Value
+import Solidity.Correctness.Elab.KnotStable.StmtDecreases.ValueCall
+import Solidity.Correctness.Elab.KnotStable.StmtDecreases.WrapAssign
 import Solidity.Correctness.Elab.KnotStable.StmtLoopConditional
 import Solidity.Correctness.Elab.KnotStable.StmtReceiverPushConditional
 import Solidity.Correctness.Elab.KnotStable.StmtTraceExistence
