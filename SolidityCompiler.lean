@@ -305,8 +305,8 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.DecodeScopedRoute
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EncoderGeneratedLeading
 import Solidity.Correctness.Elab.KnotStable.RankClosed.FreshCallValuePaymentCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.FreshOutsideOperands
-import Solidity.Correctness.Elab.KnotStable.RankClosed.OrdinaryOutsideRefined
 import Solidity.Correctness.Elab.KnotStable.RankClosed.OutputRelation
+import Solidity.Correctness.Elab.KnotStable.RankClosed.OutsideClosed
 import Solidity.Correctness.Elab.KnotStable.RankClosed.OutsidePaymentCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.PassPayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedEntryAssembly
