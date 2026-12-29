@@ -26,14 +26,14 @@ oracle for plain validity and one for callback validity:
 * `settle_leaves`: the callback states that explain the losses.  Candidate 1 is
   lost because `I` lets the callee leave `owed = 10`, `paid = 0` (`lost_1`);
   against a callee that also keeps candidate 1 nothing is lost (`kept_strong`).
-  So `I` is too weak for candidate 1, it is not a re-entrancy bug: without
-  callbacks this contract's functions preserve the plain list (`kept_plain`).
+  So the loss is relative to `I`, which does not imply candidate 1.  Whether a
+  concrete re-entrant execution reaches such a state is not decided here.
 * `callback_inductive`: from the goal `invariantCandidatesFiltered`, the
   conjunction kept with callbacks is inductive with callbacks.
 * `Early`: the call before the bookkeeping.  Without callbacks the same three
   candidates are kept; with them the filter returns `none`, whatever the oracle
-  (`Early.callback_none`), and here the callback state is the storage
-  a second `settle()` leaves (`Early.reentered`).
+  (`Early.callback_none`).  The run resumes in the storage `0`, `10`, which an
+  ordinary run of `settle()` from the same books also ends in (`Early.settle_books`).
 
 `Examples/Tactics/Houdini.lean` filters with a callback oracle too, on a
 contract that calls nobody, where the two readings agree.  Here they differ.
@@ -53,23 +53,24 @@ section Table
 
 variable {C : Contract} {cs : List (Spec C [])}
 
-theorem sat_conj {σ : State C []} : ∀ {ks : List Nat},
-    Spec.sat σ (conjAt cs ks) ↔ ∀ i ∈ ks, Spec.sat σ (cand cs i)
-  | [] => by simp [conjAt, conj, Spec.sat]
+/-- A reading `T` of statements that takes `.tt` and `.and` as they are, as both
+`Spec.sat` and `Spec.satC` do at a state, reads a conjunction as its conjuncts. -/
+theorem reads_conj {T : Spec C [] → Prop} (htt : T .tt)
+    (hand : ∀ a b, T (.and a b) ↔ T a ∧ T b) : ∀ {ks : List Nat},
+    T (conjAt cs ks) ↔ ∀ i ∈ ks, T (cand cs i)
+  | [] => by simp [conjAt, conj, htt]
   | [i] => by simp [conjAt, conj]
   | i :: j :: ks => by
-    have := sat_conj (σ := σ) (ks := j :: ks)
-    simp only [conjAt, List.map, conj, Spec.sat, List.forall_mem_cons] at this ⊢
-    rw [this]
+    rw [List.forall_mem_cons, ← reads_conj htt hand (ks := j :: ks)]
+    exact hand _ _
 
-theorem satC_conj {I : Invariant C} {σ : State C []} : ∀ {ks : List Nat},
-    Spec.satC I true σ (conjAt cs ks) ↔ ∀ i ∈ ks, Spec.satC I true σ (cand cs i)
-  | [] => by simp [conjAt, conj, Spec.satC]
-  | [i] => by simp [conjAt, conj]
-  | i :: j :: ks => by
-    have := satC_conj (I := I) (σ := σ) (ks := j :: ks)
-    simp only [conjAt, List.map, conj, Spec.satC, List.forall_mem_cons] at this ⊢
-    rw [this]
+/-- `reads_conj` without callbacks. -/
+abbrev plainConj (σ : State C []) {ks : List Nat} :=
+  reads_conj (cs := cs) (T := Spec.sat σ) (ks := ks) trivial fun _ _ => Iff.rfl
+
+/-- `reads_conj` with callbacks. -/
+abbrev callbackConj (I : Invariant C) (σ : State C []) {ks : List Nat} :=
+  reads_conj (cs := cs) (T := Spec.satC I true σ) (ks := ks) trivial fun _ _ => Iff.rfl
 
 /-- Consequence for `V`: assume a whole conjunction where candidate `0` was
 enough, keep one conjunct of what was proved. -/
@@ -85,9 +86,9 @@ theorem picks : Picks (C := C) Spec.Valid := by
     simp only [Spec.sat] at h ⊢
     cases hr : Prog.run σ P <;> simp only [hr] at h ⊢
     · exact h
-    · exact sat_conj.1 h i hi
+    · exact (plainConj _).1 h i hi
   exact fun cs p P js i hi => ⟨fun h σ hp => post hi (h σ hp),
-    fun ks h0 h σ hp => post hi (h σ ⟨hp.1, sat_conj.1 hp.2 0 h0⟩)⟩
+    fun ks h0 h σ hp => post hi (h σ ⟨hp.1, (plainConj _).1 hp.2 0 h0⟩)⟩
 
 theorem picksC (I : Invariant C) : Picks (C := C) (Spec.ValidC I ·) := by
   have post {σ : State C []} {cs : List (Spec C [])} {P : Prog C [] []} {js : List Nat} {i : Nat}
@@ -96,10 +97,10 @@ theorem picksC (I : Invariant C) : Picks (C := C) (Spec.ValidC I ·) := by
     intro o ho
     have := h o ho
     cases o with
-    | ok o => exact satC_conj.1 this i hi
+    | ok o => exact (callbackConj _ _).1 this i hi
     | halt _ | violated => exact this
   exact fun cs p P js i hi => ⟨fun h σ hp => post hi (h σ hp),
-    fun ks h0 h σ hp => post hi (h σ ⟨hp.1, satC_conj.1 hp.2 0 h0⟩)⟩
+    fun ks h0 h σ hp => post hi (h σ ⟨hp.1, (callbackConj _ _).1 hp.2 0 h0⟩)⟩
 
 /-- The obligations of the rounds `rounds` that the constructor (`E`), the
 first function (`A`) and the second one (`B`) meet. -/
@@ -266,7 +267,7 @@ theorem settle_leaves {ks : List Nat} (st : Storage Payer)
     (hI : (I.fml.stateInv true).holds (world st))
     (h : Spec.ValidC I ((S.steps.getD 1 default).preserves (conjAt cs ks) (conjAt cs ks))) :
     ∀ i ∈ ks, Spec.satC I true (world st) (cand cs i) := by
-  have H := h (world books(5, 5)) ⟨trivial, satC_conj.2 fun i _ => all_at_55 i⟩ _
+  have H := h (world books(5, 5)) ⟨trivial, (callbackConj _ _).2 fun i _ => all_at_55 i⟩ _
     (.cons (.callBody rfl
       (.cons (execOfRun rfl rfl) (.cons (execOfRun rfl rfl) (.cons (execOfRun rfl rfl)
         (.cons (execOfRun rfl rfl)
@@ -274,7 +275,7 @@ theorem settle_leaves {ks : List Nat} (st : Storage Payer)
           rfl rfl ?exit ?resume) .nil)))))) .nil)
   case exit => with_unfolding_all exact rfl
   case resume => exact hI
-  exact satC_conj.1 H
+  exact (callbackConj _ _).1 H
 
 /-- The callee may leave `owed = 10`, `paid = 0`: `I` holds, candidate 1 does not. -/
 theorem lost_1 : (I.fml.stateInv true).holds (world books(10, 0)) ∧
@@ -311,13 +312,13 @@ theorem plain_most (O' : Oracle Spec.Valid S cs) {n : Nat} {ks : List Nat}
     he _ (.head _) (world books(5, 5)) trivial
   have at55 : ∀ i, Spec.sat (world books(5, 5)) (cand cs i) := by all_hold
   have s : Spec.sat (world books(0, 10)) (conjAt cs ks) :=
-    hs _ (.tail _ (.head _)) (world books(5, 5)) ⟨trivial, sat_conj.2 fun i _ => at55 i⟩
+    hs _ (.tail _ (.head _)) (world books(5, 5)) ⟨trivial, (plainConj _).2 fun i _ => at55 i⟩
   intro i hi
   have hi5 : i < 5 := hlt i hi
   match i with
   | 0 | 1 | 2 => decide
-  | 3 => exact absurd (sat_conj.1 s 3 hi) (by fails)
-  | 4 => exact absurd (sat_conj.1 e 4 hi) (by fails)
+  | 3 => exact absurd ((plainConj _).1 s 3 hi) (by fails)
+  | 4 => exact absurd ((plainConj _).1 e 4 hi) (by fails)
 
 /-! ### A callee that keeps more -/
 
@@ -389,14 +390,15 @@ theorem kept_callback : filter OC 3 = none ∧
     [0, 1, 2, 3, 4].filter (keeps OC [0, 1, 2, 3, 4]) = [1] ∧
     [1].filter (keeps OC [1]) = [] := by decide +kernel
 
-/-- **The callback storage is what a second `settle()` leaves**: run from
-`owed = 5`, `paid = 5`, it ends in `0` and `10`. -/
-theorem reentered :
+/-- An ordinary run of `settle()` from `owed = 5`, `paid = 5` ends in `0` and `10`:
+the storage in which `settle_twice` resumes. -/
+theorem settle_books :
     (Prog.run (world books(5, 5)) (S.steps.getD 1 default).prog).map (·.st.storage) =
       .ok books(0, 10) := by
   with_unfolding_all rfl
 
-/-- The outer `settle()` then pays the same `5` into the books again: `15`. -/
+/-- From `owed = 5`, `paid = 5`, when the call resumes with `0` and `10` in the books,
+`settle()` books its `5` on top and ends in `0` and `15`. -/
 theorem settle_twice {J : Spec Payer []} {ks : List Nat}
     (hJ : Spec.satC I true (world books(5, 5)) J)
     (h : Spec.ValidC I ((S.steps.getD 1 default).preserves J (conjAt cs ks))) :
@@ -409,7 +411,7 @@ theorem settle_twice {J : Spec Payer []} {ks : List Nat}
         (.cons (execOfRun rfl rfl) (.cons (execOfRun rfl rfl) .nil)))))) .nil)
   case exit => with_unfolding_all exact rfl
   case resume => with_unfolding_all exact rfl
-  exact satC_conj.1 H
+  exact (callbackConj _ _).1 H
 
 /-- From `owed = 0`, `paid = 11`, where candidate 1 holds, control leaves with `I` broken. -/
 theorem settle_exit {J Q : Spec Payer []} (hJ : Spec.satC I true (world books(0, 11)) J) :
@@ -423,7 +425,7 @@ theorem settle_exit {J Q : Spec Payer []} (hJ : Spec.satC I true (world books(0,
   exact absurd hI (by with_unfolding_all decide)
 
 /-- **With callbacks no candidate survives, whatever the oracle**: 0, 2, 3 and 4
-fail once `settle()` is re-entered, and 1 alone lets `I` break at the call. -/
+fail when the call resumes with `0` and `10` in the books, and 1 alone lets `I` break at the call. -/
 theorem callback_none (O' : Oracle (Spec.ValidC I ·) S cs) (n : Nat) : filter O' n = none := by
   cases h : filter O' n with
   | none => rfl
@@ -431,8 +433,8 @@ theorem callback_none (O' : Oracle (Spec.ValidC I ·) S cs) (n : Nat) : filter O
     obtain ⟨hlt, -, hs⟩ := filter_sound (fun _ _ _ _ => satC_boxAnd) O' h
     have hs := hs _ (.tail _ (.head _))
     have at55 : ∀ i, Spec.satC I true (world books(5, 5)) (cand cs i) := by all_hold
-    have twice := settle_twice (satC_conj.2 fun i _ => at55 i) hs
-    refine (settle_exit (satC_conj.2 fun i hi => ?_) hs).elim
+    have twice := settle_twice ((callbackConj _ _).2 fun i _ => at55 i) hs
+    refine (settle_exit ((callbackConj _ _).2 fun i hi => ?_) hs).elim
     have hi5 : i < 5 := hlt i hi
     match i with
     | 0 => exact absurd (twice 0 hi) (by fails)
