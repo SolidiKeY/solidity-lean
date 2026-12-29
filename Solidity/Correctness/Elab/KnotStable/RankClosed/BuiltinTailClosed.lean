@@ -1,4 +1,6 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DispatchReserve
+import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.Encodings
+import Solidity.Correctness.Elab.KnotStable.RankClosed.LoopPaymentV2
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailAlignedRoute
 
 /-! # The call tail at three nested components, from one comparison per request
@@ -21,7 +23,7 @@ here for any rank, and `Solidity.Goals.elabKernelTotal` is not proved. The steps
 `et3r-rank-closed-tail-declared-reserve` are to prove the three groups at `reservedRank C`, and
 `et3r-rank-open-discharge` is to discharge what remains. -/
 namespace Solidity.ElabKnotLaws.RankClosed.BuiltinTailClosed
-open Semantics ElabV2 ElabV3.StructLiterals CallArm ElabAgree ElabAgree.HoistCallTailDecreases
+open Semantics ElabV2 ElabV3 ElabV3.StructLiterals CallArm ElabAgree ElabAgree.HoistCallTailDecreases
   ElabAgree.HoistConditional TailCodings TailLexLift TailAlignedRoute
 open HoistBuiltinDecreases (OutputsWithin)
 open HoistBuiltinDecreases.CallEntry (TailRoute)
@@ -53,7 +55,7 @@ structure TailComparisons (C : Contract) (R : RawExpr → RawExpr → Prop)
   structCapture : ∀ {sc f args m n} (y), Literal C sc f args →
     C.evalOrder.binaryLeftToRight = true → C.structName? f = some n →
     m ∈ (C.structFields f).zip args →
-    Lowers (pair (pair leading payment) q) sc f args (.stmt (capture n m y))
+    Lowers (pair (pair leading payment) q) sc f args (.stmt (StructLiterals.capture n m y))
   structWrite : ∀ {sc f args values x s}, Literal C sc f args →
     (C.evalOrder.binaryLeftToRight = false ∧ values = args ∨
       C.evalOrder.binaryLeftToRight = true ∧ ∃ ys : List String, values = ys.map .name) →
@@ -70,11 +72,11 @@ structure TailComparisons (C : Contract) (R : RawExpr → RawExpr → Prop)
     (e = h ∨ e ∈ rest ∨ ∃ z, e = .name z) →
     s ∈ [.decl T y (some e), .declMemory T y (some e), .declStorage T y (some e),
       .declMemory T y none] → Lowers (pair (pair leading payment) q) sc f args (.stmt s)
-  dispatchTree : ∀ {sc f args h rest tag} (dst) {ys : List String} {cands},
+  dispatchTree : ∀ {sc f args h rest tag} {ys : List String} {cands} (dst),
     ValueCall C sc f args h rest → (tag = h ∨ tag ∈ rest ∨ ∃ t, tag = .name t) →
     ys.length = rest.length → cands.length ≤ C.funs.length →
     (∀ c ∈ cands, sc.funs.any (·.1 == c.1) = true) →
-    Lowers (pair (pair leading payment) q) sc f args (.stmt (memoryChain tag dst (ys.map .name)
+    Lowers (pair (pair leading payment) q) sc f args (.stmt (CallArm.memoryChain tag dst (ys.map .name)
       (if sc.selfFrame || sc.retainFailureData then panicRevert else .revert) cands))
 
 /-- **The comparisons give the aligned bounds of the call tail.** The premise `Placed` is used at
@@ -140,7 +142,7 @@ example : DispatchReserve.payment =
     DispatchReserve.held 3 (fun _ => LoopPaymentV2.charges) .payment := rfl
 end Route
 
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.BuiltinTailClosed.TailComparisons.aligned' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.BuiltinTailClosed.TailComparisons.aligned' depends on axioms: [propext] -/
 #guard_msgs (whitespace := lax) in #print axioms TailComparisons.aligned
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.BuiltinTailClosed.reservedTail' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms reservedTail
