@@ -37,6 +37,14 @@ def abiSelector : RawStmt → Option (RawExpr × List RawExpr)
   | .tupleAssign _ (.call "abi.decode" [d, .tuple ts]) => some (d, ts)
   | _ => none
 
+private def abiDeclaration (C : Contract) (init : RawExpr) : RawTy × String → RawStmt
+  | (T, x) =>
+    match T with
+    | .named t =>
+      if dynBytesTy t || (C.structName? t).isSome then .declMemory T x (some init)
+      else .decl T x (some init)
+    | _ => .declMemory T x (some init)
+
 /-- The ABI targets checked and generated after the fresh capture. -/
 def Targets.abiRest (C : Contract) (targets : Targets) (d : RawExpr) (ts : List RawExpr)
     (x : String) : ElabM (List RawStmt) := do
@@ -45,12 +53,7 @@ def Targets.abiRest (C : Contract) (targets : Targets) (d : RawExpr) (ts : List 
   | .decl vs =>
     unless vs.length == ts.length do
       throw s!"abi.decode gives {ts.length} values, not {vs.length}"
-    pure (vs.zipIdx.filterMap fun (v, i) => v.map fun (T, y) =>
-      match T with
-      | .named t =>
-        if dynBytesTy t || (C.structName? t).isSome then .declMemory T y (some (one i))
-        else .decl T y (some (one i))
-      | _ => .declMemory T y (some (one i)))
+    pure (vs.zipIdx.filterMap fun (v, i) => v.map (abiDeclaration C (one i)))
   | .assign ls =>
     let n := ts.length
     unless ls.length == n do throw s!"abi.decode gives {n} values, not {ls.length}"
