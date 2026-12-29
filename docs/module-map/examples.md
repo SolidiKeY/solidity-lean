@@ -402,7 +402,6 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/DecreasesSpec/Measures.lean` | [function-decreases-core.md](examples.d/function-decreases-core.md) |  |
 | `Examples/DecreasesSpec/Groups.lean` | [function-decreases-core.md](examples.d/function-decreases-core.md) |  |
 | `Examples/TotalSpecs/FunctionModifier.lean` | [function-modifier-total.md](examples.d/function-modifier-total.md) |  |
-| `Examples/SumInvariants/Fund.lean` | [fund-withdraw-solvency.md](examples.d/fund-withdraw-solvency.md) |  |
 | `Examples/SumInvariants/GovernorCounting.lean` | [governor-tally-conservation.md](examples.d/governor-tally-conservation.md) |  |
 | `Examples/SumInvariants/HardhatToken.lean` | [hardhat-token-sum-invariant.md](examples.d/hardhat-token-sum-invariant.md) |  |
 | `Examples/TotalSpecs/IterableMapping.lean` | [iterable-mapping-total.md](examples.d/iterable-mapping-total.md) |  |
@@ -598,6 +597,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/RedTeam/Typing/NarrowRootWrite.lean` | [rt-typing.md](examples.d/rt-typing.md) |  |
 | `Examples/TotalSpecs/Saturating.lean` | [saturating-total.md](examples.d/saturating-total.md) |  |
 | `Examples/TotalSpecs/SendContract.lean` | [send-contract-total.md](examples.d/send-contract-total.md) |  |
+| `Examples/SumInvariants/Fund.lean` | [si21-fund-withdraw-solvency.md](examples.d/si21-fund-withdraw-solvency.md) |  |
 | `Examples/SumInvariants/SimpleAuction.lean` | [si22-simple-auction-solvency.md](examples.d/si22-simple-auction-solvency.md) |  |
 | `Examples/SumInvariants/EtherStore.lean` | [si32-ether-store-solvency.md](examples.d/si32-ether-store-solvency.md) |  |
 | `Examples/SumInvariants/FeeOnTransfer.lean` | [si5-fee-token-sum-invariant.md](examples.d/si5-fee-token-sum-invariant.md) |  |
