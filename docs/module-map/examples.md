@@ -425,6 +425,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/MinMax.lean` | [min-max-clamp-total.md](examples.d/min-max-clamp-total.md) |  |
 | `Examples/MachineSpec/PiggyBankProofs.lean` | [ms1b-piggybank-machine-obligations.md](examples.d/ms1b-piggybank-machine-obligations.md) |  |
 | `Examples/MachineSpec/Order.lean` | [ms6d-order-machine-facts.md](examples.d/ms6d-order-machine-facts.md) |  |
+| `Examples/MachineSpec/FundingRound.lean` | [ms6g-funding-round-machine.md](examples.d/ms6g-funding-round-machine.md) |  |
 | `Examples/MutationKills/AgentServer.lean` | [mu-agent-server.md](examples.d/mu-agent-server.md) |  |
 | `Examples/MutationKills/BackendAggregates.lean` | [mu-backend-aggregates.md](examples.d/mu-backend-aggregates.md) |  |
 | `Examples/MutationKills/BackendCreation.lean` | [mu-backend-creation.md](examples.d/mu-backend-creation.md) |  |
@@ -608,6 +609,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/SumInvariants/ERC1155Supply.lean` | [si27-erc1155-supply-hook.md](examples.d/si27-erc1155-supply-hook.md) |  |
 | `Examples/SumInvariants/StakingRewards.lean` | [si29-staking-rewards-stake-sum.md](examples.d/si29-staking-rewards-stake-sum.md) |  |
 | `Examples/SumInvariants/Pausable.lean` | [si30-pausable-token-sum.md](examples.d/si30-pausable-token-sum.md) |  |
+| `Examples/SumInvariants/DocsBallot.lean` | [si31-docs-ballot-vote-sum.md](examples.d/si31-docs-ballot-vote-sum.md) |  |
 | `Examples/SumInvariants/EtherStore.lean` | [si32-ether-store-solvency.md](examples.d/si32-ether-store-solvency.md) |  |
 | `Examples/SumInvariants/TwoPools.lean` | [si34-two-pool-conservation.md](examples.d/si34-two-pool-conservation.md) |  |
 | `Examples/SumInvariants/FeeOnTransfer.lean` | [si5-fee-token-sum-invariant.md](examples.d/si5-fee-token-sum-invariant.md) |  |

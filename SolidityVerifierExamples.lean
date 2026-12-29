@@ -278,6 +278,7 @@ import Solidity.Examples.LoopFrames.Runs
 import Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerQuotRem
 import Solidity.Examples.Lowering.Total.CaptureRationalExecution
 import Solidity.Examples.MachineSpec.EnglishAuction
+import Solidity.Examples.MachineSpec.FundingRound
 import Solidity.Examples.MachineSpec.Order
 import Solidity.Examples.MachineSpec.PiggyBankProofs
 import Solidity.Examples.MachineSpec.Purchase
@@ -520,6 +521,7 @@ import Solidity.Examples.Stress.RebasingToken
 import Solidity.Examples.Stress.StringsLib
 import Solidity.Examples.StringLaws
 import Solidity.Examples.SumInvariants.Coin
+import Solidity.Examples.SumInvariants.DocsBallot
 import Solidity.Examples.SumInvariants.ERC1155Supply
 import Solidity.Examples.SumInvariants.Escrow
 import Solidity.Examples.SumInvariants.EtherStore
