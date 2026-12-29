@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/NonVacuity/ElabKernelTotal.lean:Solidity.Examples.NonVacuity.ElabKernelTotal.results": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
