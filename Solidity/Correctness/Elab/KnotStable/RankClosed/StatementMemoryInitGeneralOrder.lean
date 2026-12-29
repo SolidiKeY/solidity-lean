@@ -3,7 +3,8 @@ import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Assign
 
 /-! Selected-site decreases for initialized memory declarations outside the
 `#sliceBase` rewrite. The certificate follows size-expression hoisting, retained
-call preparation and result binding, and ordinary memory right-hand sides. -/
+call preparation and result binding, and ordinary memory right-hand sides,
+under the hoist output and callback comparison premises. -/
 namespace Solidity.ElabKnotLaws.RankClosed.StatementMemoryInitGeneralOrder
 open Semantics ElabV2 ElabAgree
 open ElabAgree.StmtDecreases
@@ -14,7 +15,7 @@ open AnyHoistV2 (WithinV2 low_hoistsV2)
 variable {C : Contract} [FreshNames]
 
 /-- The prepared call is retained for result binding when it names a declared
-function whose result is outside storage. -/
+function whose declaration has `retStorage = false`. -/
 def retainsCall (sc : ElabScope) (f : String) : Bool :=
   (sc.funs.find? (·.1 == f)).any (fun (_, d) => !d.retStorage)
 
