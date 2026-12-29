@@ -10,9 +10,10 @@ loop payment, each with the reserve of `DispatchReserve.held` at `#callValue`, b
 `FreshCallValue.refined C`. `conversion`, `argument`, `lateCopy`, `valueResult` and `base` are the
 theorems of `TailPreparationAssembly` at this rank, each with its guards and without its transfers.
 
-* The first three premises of the assembly are at the unreserved charge `LeadingCount.lead sc`
-  (`tailCount`). The reserved components are bounded at the request itself, not from the unreserved
-  bounds: that step (`DispatchReserve.transfer_reserve`) needs a bound on the reserve a request adds.
+* The count premises of the assembly are at the unreserved charge `LeadingCount.lead sc` (`tailCount`,
+  `Kept.total`), and its payment premise at `sliced hoistWeights.call` (`Kept.sliced`). The reserved
+  components are bounded at the request itself, not from the unreserved bounds: that step
+  (`DispatchReserve.transfer_reserve`) needs a bound on the reserve a request adds.
 * No request of an argument is a result or holds a call statement (`requests_plain`), so there both
   components are the unreserved ones at the charge that holds the reserve.
 * `valueResult` compares the head of the result with the charge of the call (`head_le`).
@@ -50,7 +51,9 @@ noncomputable abbrev payCharge : String → Nat :=
   charge (· = callValueName) 3 (sliced hoistWeights.call)
 
 /-- **What is assumed of a hoisted output** at the scope `sc`: no more weight, and no more of the leading
-count and of the payment. -/
+count and of the payment. Only the premises of `TailPreparationAssembly` need `total` and `sliced`; the
+reserved components are bounded from `leading` and `payment`. `OutputRelation.outputsWithin_scoped` is about
+the path count `OutputCodings.count`, not about the sum in `total`. -/
 structure Kept (C : Contract) (R : RawExpr → RawExpr → Prop) (sc : ElabScope) : Prop where
   within : ∀ a b, R a b → Within C a b
   /-- The unreserved charge summed over all calls, as `TailCodings.TailCount` asks. -/
