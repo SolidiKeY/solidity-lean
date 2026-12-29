@@ -17,6 +17,10 @@ open FreshCallValue (refined)
 open ScopedEntryRoute (ScopedRequest Undeclared)
 open StatementLexLift (pair rel_iff Falls)
 
+/-- The two reserved dispatch components followed by the refined potential. -/
+noncomputable abbrev reservedRank (C : Contract) : Call → ElabScope → (Nat × Nat) × Nat :=
+  pair (pair (value leading) (value payment)) (refined C)
+
 variable {C : Contract} {sc : ElabScope} {e a : RawExpr}
 
 private noncomputable abbrev leadingCharge (sc : ElabScope) : String → Nat :=
@@ -84,18 +88,14 @@ private theorem request_drop
     (first : value leading (.hoist a) sc ≤ value leading (.hoist e) sc)
     (second : value payment (.hoist a) sc ≤ value payment (.hoist e) sc)
     (last : refined C (.hoist a) sc < refined C (.hoist e) sc) :
-    WellFoundedRelation.rel
-      (pair (pair (value leading) (value payment)) (refined C) (.hoist a) sc)
-      (pair (pair (value leading) (value payment)) (refined C) (.hoist e) sc) :=
+    WellFoundedRelation.rel (reservedRank C (.hoist a) sc) (reservedRank C (.hoist e) sc) :=
   rel_iff.mpr (Falls.of_stays
     (NestedOrdinaryOutside.stays_pair_iff.mpr (.inr ⟨first, second⟩)) last)
 
 /-- The request field of `ScopedEntryRoute.MemberScoped` at the reserved rank. -/
 theorem member_request (C : Contract) (sc : ElabScope) (e a : RawExpr)
     (h : ScopedRequest C sc e a) :
-    WellFoundedRelation.rel
-      (pair (pair (value leading) (value payment)) (refined C) (.hoist a) sc)
-      (pair (pair (value leading) (value payment)) (refined C) (.hoist e) sc) := by
+    WellFoundedRelation.rel (reservedRank C (.hoist a) sc) (reservedRank C (.hoist e) sc) := by
   have request : MemberRequest C e a := by
     cases h with
     | operand hm => exact .operand hm
@@ -108,9 +108,7 @@ theorem member_request (C : Contract) (sc : ElabScope) (e a : RawExpr)
 /-- The request field of `ScopedEntryRoute.EarlyScoped` at the reserved rank. -/
 theorem early_request (C : Contract) (sc : ElabScope) (e a : RawExpr)
     (h : Undeclared (fun _ => true) sc e ∧ EarlyRequest e a) :
-    WellFoundedRelation.rel
-      (pair (pair (value leading) (value payment)) (refined C) (.hoist a) sc)
-      (pair (pair (value leading) (value payment)) (refined C) (.hoist e) sc) :=
+    WellFoundedRelation.rel (reservedRank C (.hoist a) sc) (reservedRank C (.hoist e) sc) :=
   request_drop (early_leading h.1 h.2)
     (BuiltinLoopPaymentCharges.early_request payment_charges.slot
       (fun f n _ hn => payment_charges.cast n hn ▸ Nat.zero_le (paymentCharge f)) h.2)
