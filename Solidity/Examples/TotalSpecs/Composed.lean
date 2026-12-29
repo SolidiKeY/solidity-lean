@@ -5,16 +5,18 @@ import Solidity.Taclets.Loops.LoopRun
 /-! A total specification from those of the callees: `convert(v)` calls `take(v)`, then
 `issue(v)`.  The composition is proved of **any** two bodies `tb`, `ib` that meet the
 specifications `TakeSpec` and `IssueSpec` (`convertOf tb ib`), so no proof can read a callee
-body; the side conditions `Prog.within` and `writesRets` of the use rule are premises.  Where both `requires` hold it returns with its `ensures`, in the sense of a total
+body; the side conditions of the use rule, `Prog.within` and `writesRets`, are premises.
+Where both `requires` hold it returns with its `ensures`, in the sense of a total
 specification (the diamond, exhaustion accepted: `convertOf_normal`); where the first fails
 it reverts (`convertOf_reverts_first`); where only the second fails it ends in a revert or
 exhausted, never in a state (`convertOf_halts_second`).
 
 The specifications do not exclude exhaustion, and no more follows from them: a body that
 meets `TakeSpec` and exhausts (`exhausting_take`) gives a `convertOf` that neither returns
-nor reverts (`convertOf_not_strict`).  With the further premise that the callees never
-exhaust (`Quiet`), `convertOf` returns a state (`convertOf_returns`), and its total
-specification holds (`convertOf_total`).  The source's functions meet it (`quiet_of_revOnly`). -/
+nor reverts (`convertOf_not_strict`).  Where `take` never exhausts (`Quiet`), the total
+specification of `convertOf` holds (`convertOf_total`); where neither callee does, it returns
+a state (`convertOf_returns`).  For the source's functions `Quiet` is read from the kinds of
+their statements (`quiet_of_revOnly`), which `convert_normal` does not need. -/
 
 namespace Solidity.Examples.TotalSpecs.Composed
 
@@ -32,8 +34,11 @@ def Exchange : Contract := contract!{
 
 local instance : InContract := ⟨Exchange⟩
 
+/-- `[ take(v); ] true`, read for its call by `call_part%`. -/
 def takeCall : Fml Exchange [] := dl!{ [ take(v); ] true }
+/-- `[ issue(v); ] true`, likewise. -/
 def issueCall : Fml Exchange [] := dl!{ [ issue(v); ] true }
+/-- `[ convert(v); ] true`, likewise. -/
 def convertCall : Fml Exchange [] := dl!{ [ convert(v); ] true }
 
 /-- `v <= reserve`, what `take(v)` requires. -/
@@ -84,15 +89,16 @@ theorem spec_at {b : Prog Exchange [.val .uint] [.val .uint]} {req : Fml Exchang
     TotalSpec (CallRet.none (Γ := Γ)) (ps := [.val .uint]) b req ens frame :=
   ⟨h.normal, h.revert⟩
 
-/-- `take(v);` with the callee body `tb`. -/
-abbrev takeStmt (tb : Prog Exchange [.val .uint] [.val .uint]) :
+/-- `f(v);` with the callee body `b`, its parameter the call's fresh `se<n>`. -/
+abbrev callStmt (f : Name) (n : Nat) (b : Prog Exchange [.val .uint] [.val .uint]) :
     Stmt Exchange [.val .uint] [.val .uint] :=
-  .call "take" (Args.nil.snoc .uint (.fresh "se" 2) (.simple (.local .here))) .none tb
+  .call f (Args.nil.snoc .uint (.fresh "se" n) (.simple (.local .here))) .none b
 
-/-- `issue(v);` with the callee body `ib`. -/
-abbrev issueStmt (ib : Prog Exchange [.val .uint] [.val .uint]) :
-    Stmt Exchange [.val .uint] [.val .uint] :=
-  .call "issue" (Args.nil.snoc .uint (.fresh "se" 3) (.simple (.local .here))) .none ib
+/-- `take(v);` with the callee body `b`. -/
+abbrev takeStmt := callStmt "take" 2
+
+/-- `issue(v);` with the callee body `b`. -/
+abbrev issueStmt := callStmt "issue" 3
 
 /-- `take(v); issue(v);` with the callee bodies `tb` and `ib`. -/
 abbrev convertOf (tb ib : Prog Exchange [.val .uint] [.val .uint]) :
@@ -125,7 +131,7 @@ theorem convertOf_normal {Γ : Ctx} (ht : TakeSpec tb) (hi : IssueSpec ib)
       (μ := .nonpayable) (spec_at hi) ?pre ?post wi ri
     all_goals (sol_symex; sol_close)
 
-/-- **The first fails: `convert(v)` reverts**, by `take`'s specification alone. -/
+/-- **The first fails: `convert(v)` reverts**, by `take`'s specification. -/
 theorem convertOf_reverts_first (ht : TakeSpec tb) (σ : State Exchange [.val .uint])
     (h : ¬ holds σ covered) :
     ∃ e, Prog.run σ (convertOf tb ib) = .error e ∧ (e = .revert ∨ ∃ d, e = .revertWith d) :=
@@ -148,9 +154,10 @@ theorem take_prefix (ht : TakeSpec tb)
     (spec_at ht) ?pre ?post wt rt
   all_goals (sol_symex; sol_close)
 
-/-- **Only the second fails: `convert(v)` leaves no state**, by the two specifications alone.
-Either `take(v)` exhausts, or it returns with `reserve` lowered by `v` and `convert(v)` then
-reverts: the run ends in `.error`, which carries no state, so that write does not survive. -/
+/-- **Only the second fails: `convert(v)` leaves no state**, by the two specifications
+(with the side conditions of the use rule for `take`).  Either `take(v)` exhausts, or it
+returns with `reserve` lowered by `v` and `convert(v)` then reverts: the run ends in
+`.error`, which carries no state, so that write does not survive. -/
 theorem convertOf_halts_second (ht : TakeSpec tb) (hi : IssueSpec ib)
     (wt : Prog.within .nonpayable tb = true) (rt : writesRets 0 tb = true)
     (σ : State Exchange [.val .uint]) (h₁ : holds σ covered) (h₂ : ¬ holds σ fits) :
@@ -263,13 +270,22 @@ theorem quiet_of_revOnly {b : Prog Exchange [.val .uint] [.val .uint]} (hb : b.r
     (σ : State Exchange [.val .uint]) : Quiet (Prog.run σ b) :=
   (Prog.run_revertOnly b hb σ).ends.2
 
-/-- **The total specification of `convert`**, the instance of `convertOf_total`. -/
+/-- **Both hold: the source's `convert(v)` returns with `converted`** (the diamond), the
+instance of `convertOf_normal`: its callees' specifications and the use rule's checks. -/
+theorem convert_normal {Γ : Ctx} :
+    FunContract (CallRet.none (Γ := Γ)) (call_part% 2 convertCall) (.and covered fits)
+      (.and converted cdlIn![uint v, old, oldNet]{ true }) .diamond :=
+  convertOf_normal take_total issue_total rfl rfl rfl rfl
+
+/-- **The total specification of `convert`**, the instance of `convertOf_total`; that `take`
+never exhausts is read from its statements (`quiet_of_revOnly`). -/
 theorem convert_total {Γ : Ctx} :
     TotalSpec (CallRet.none (Γ := Γ)) (call_part% 2 convertCall) (.and covered fits)
       converted cdlIn![uint v, old, oldNet]{ true } :=
   convertOf_total take_total issue_total rfl rfl rfl rfl (quiet_of_revOnly rfl)
 
-/-- **`convert(v)` returns a state** where both hold, the instance of `convertOf_returns`. -/
+/-- **`convert(v)` returns a state** where both hold, the instance of `convertOf_returns`;
+that the callees never exhaust is read from their statements (`quiet_of_revOnly`). -/
 theorem convert_returns (σ : State Exchange [.val .uint]) (h₁ : holds σ covered)
     (h₂ : holds σ fits) : ∃ o, Prog.run σ (call_part% 2 convertCall) = .ok o ∧
       holds (State.withOlds [] σ.net σ.storage o.st) converted :=
@@ -319,15 +335,21 @@ theorem convert_not_total_covered {Γ : Ctx}
 /-- **A strict return does not follow from the two specifications**: the callees
 `exhausting` and the source's `issue` meet them, both requirements hold at `ready`
 (`reserve == 1`, `issued == 0`, `v == 1`), and the run exhausts.  At `full`, where only the
-second fails, it does not revert either. -/
+second fails (`full_reverts`), it does not revert either.  Both callees also meet the side
+conditions of the use rule. -/
 theorem convertOf_not_strict :
-    TakeSpec exhausting ∧ IssueSpec (call_part% 2 issueCall) ∧
+    (TakeSpec exhausting ∧ Prog.within .nonpayable exhausting = true ∧
+        writesRets 0 exhausting = true) ∧
+      (IssueSpec (call_part% 2 issueCall) ∧
+        Prog.within .nonpayable (call_part% 2 issueCall) = true ∧
+        writesRets 0 (call_part% 2 issueCall) = true) ∧
       (holds ready covered ∧ holds ready fits ∧
         Prog.run ready (convertOf exhausting (call_part% 2 issueCall)) = .error .exhausted) ∧
       Prog.run full (convertOf exhausting (call_part% 2 issueCall)) = .error .exhausted :=
-  ⟨exhausting_take, issue_total, ⟨rfl, rfl, rfl⟩, rfl⟩
+  ⟨⟨exhausting_take, rfl, rfl⟩, ⟨issue_total, rfl, rfl⟩, ⟨rfl, rfl, rfl⟩, rfl⟩
 
-/-- The program returns from `drained`, so each `assert` it reaches holds. -/
+/-- The program returns from `drained`, so no `assert` it reaches outside a caught
+call fails. -/
 abbrev Passes {Γ : Ctx} (P : Prog Exchange [] Γ) : Prop :=
   (Prog.run drained P).toOption.isSome = true
 
@@ -343,12 +365,11 @@ theorem drained_rolled_back :
 /-- `Passes` sees a failed `assert`. -/
 theorem drained_assert_fails : ¬ Passes sol{ assert(reserve == 0); } := by decide +kernel
 
--- The theorems rest on the standard axioms only; `convert_total` covers both callee
--- specifications and both of its halves.
+-- The theorems listed rest on the standard axioms only.
 open Lean Elab Command in run_elab do
   for decl in [``convertOf_normal, ``convertOf_total, ``convertOf_returns,
-      ``convertOf_not_strict, ``convert_total, ``convert_returns, ``convertReturns,
-      ``convert_not_total_covered,
+      ``convertOf_not_strict, ``convert_normal, ``convert_total, ``convert_returns,
+      ``convertReturns, ``convert_not_total_covered,
       ``drained_rolled_back] do
     let deps ← collectAxioms decl
     unless deps.all ([``propext, ``Classical.choice, ``Quot.sound].contains ·) do
