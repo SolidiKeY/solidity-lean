@@ -1,3 +1,4 @@
+import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.Encodings
 import Solidity.Correctness.Elab.KnotStable.HoistCallTailDecreasesV2.Preparation
 import Solidity.Correctness.Elab.KnotStable.RankClosed.AnyHoistV2
 
@@ -10,7 +11,6 @@ open Semantics ElabV2 ElabAgree
 open ElabAgree.StmtDecreases
 open ElabAgree.ReceiverPushDecreases
 open ElabAgree.HoistCallTailDecreases (Requests)
-open ElabControlProof (Obs)
 open AnyHoistV2 (WithinV2 low_hoistsV2)
 open StatementCasesV2 (Always)
 
@@ -82,10 +82,9 @@ private theorem entry (b a : RawExpr) (sc st memo)
     first
     | (have refusal := narrow_computed callee
        refine computed_below _ _ refusal _ _ _ _ fun _ _ => ?_
-       refine .bind (.const _ _ _ _) fun _ _ _ _ => ?_
-       refine .bind (.const _ _ _ _) fun _ _ _ _ => ?_
-       refine .bind (computed_final _ _ refusal _ _ _) fun _ _ _ _ => ?_
-       target_finish)
+       target_finish
+       exact .transfer (fun K => by rw [← StmtConditional.statementFinal_eq])
+         (computed_final _ _ refusal _ _ _))
     | (rw [narrowPure_field] at callee
        obtain ⟨_, _, eq⟩ := bind_ok callee; cases eq
        obtain ⟨hoist, final⟩ := steps _ _ ⟨_, _, _, ordered, functions, bytes, narrow⟩ st _
@@ -129,8 +128,7 @@ theorem pushValue (out : WithinV2 C R p) (b a : RawExpr)
     (_nonCall : ∀ f args, b ≠ .call f args) (bounds : PushValueBounds C R p b a) :
     Always C p (.call (.field b "push") [a]) := by
   intro sc st memo
-  have outputs (e) : Obs ((callBodyRec C (knot C p)).hoist e) (fun o => R e o.2) :=
-    fun sc st m o st' m' run => out e sc o ⟨st, m, st', m', run⟩
+  have outputs := HoistBuiltinDecreases.Encodings.outputs_obs out
   refine entry b a sc st memo fun r x prep st memo => ?_
   have first := bounds.first sc _ r x prep
   have arm (r' x') (received : ∀ g as, r' = .call g as → Received R x r g as x')
