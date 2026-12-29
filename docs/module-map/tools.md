@@ -22,9 +22,9 @@ Canonical descriptions and source links are in the linked fragments.
 | `Tools/LatexSolkey.lean` | [00-base.md](tools.d/00-base.md) |  |
 | `Tools/Elementary.lean` | [00-base.md](tools.d/00-base.md) |  |
 | `Tools/ProgramTrace.lean` | [00-base.md](tools.d/00-base.md) |  |
-| `Automation/H28/Chain.lean` | [00-base.md](tools.d/00-base.md) |  |
-| `Automation/H28/Context.lean` | [00-base.md](tools.d/00-base.md) |  |
-| `Automation/H28/Prove.lean` | [00-base.md](tools.d/00-base.md) |  |
+| `Automation/Benchmark/Chain.lean` | [00-base.md](tools.d/00-base.md) |  |
+| `Automation/Benchmark/Context.lean` | [00-base.md](tools.d/00-base.md) |  |
+| `Automation/Benchmark/Prove.lean` | [00-base.md](tools.d/00-base.md) |  |
 | `Tools/VerifierMetadata.lean` | [dafny-parity.md](tools.d/dafny-parity.md) |  |
 | `Tools/ExecutableGoalBinding.lean` | [executable-candidate-binding.md](tools.d/executable-candidate-binding.md) |  |
 | `Tools/GoalPins/ObservedCorrect.lean` | [gp-observed-snapshot-proof-land.md](tools.d/gp-observed-snapshot-proof-land.md) |  |
@@ -52,6 +52,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Site/Playground.lean` | [pg-playground-unsupported-label.md](tools.d/pg-playground-unsupported-label.md) |  |
 | `Site/Playground/Witnessed.lean` | [pg-playground-witnessed.md](tools.d/pg-playground-witnessed.md) |  |
 | `Examples/Site/Playground/Witnessed.lean` | [pg-playground-witnessed.md](tools.d/pg-playground-witnessed.md) |  |
+| `Site/Playground/GoalProof/Transport/Map.lean` | [pg2-contract-transport.md](tools.d/pg2-contract-transport.md) |  |
+| `Site/Playground/GoalProof/Transport/Checks.lean` | [pg2-contract-transport.md](tools.d/pg2-contract-transport.md) |  |
 | `Site/Playground/GoalProof/RenameUnroll.lean` | [pg2-playground-proof.md](tools.d/pg2-playground-proof.md) |  |
 | `Site/Playground/GoalProof/Commutes.lean` | [pg2-playground-proof.md](tools.d/pg2-playground-proof.md) |  |
 | `Site/Playground/GoalProof/RenameClean.lean` | [pg2-playground-proof.md](tools.d/pg2-playground-proof.md) |  |

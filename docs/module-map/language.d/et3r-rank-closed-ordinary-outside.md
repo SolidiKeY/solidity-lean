@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/OutsideOrdinary.lean` | `call_cut_agree` proves agreement at an ordinary Outside callee at the pair of an arbitrary leading component and the landed potential, given `LeadingBounds` on ordinary dispatch statements. `LeadingBounds.ofUncounted` supplies these bounds for a count under `CallCodings.Uncounted`. |

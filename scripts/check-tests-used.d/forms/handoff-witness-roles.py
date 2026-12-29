@@ -58,7 +58,7 @@ HANDOFF_WITNESS_REVIEWED = frozenset({
      *_HW_REPLAY, *_HW_PAIRED, 24, _HW_REPLAY[0], 38),
     (_HW_GATE + 'bulk-manifest.json', '225df645d3ebfc2903b2f54fce53b2e2f8295e87', 'main-root-read',
      'tests/h62/item6/migrate-root-gate/test_public_api_inventory.py', 'c4e0b487f0a70e1d8f6435bc8ea8a38e6b5ac7cd', 20,
-     _HW_GATE + 'public-api-inventory.py', 'a5d6dde5be926751371f820ea6afb463281d515a', 349, _HW_GATE + 'public-api-inventory.py', 200),
+     _HW_GATE + 'public-api-inventory.py', '340c5e4b6047cbd73a0888236d31c4421bd9cc59', 351, _HW_GATE + 'public-api-inventory.py', 202),
 })
 HANDOFF_WITNESS_UNRESOLVED = ('scripts/h62/item2/audit-theories/handoff/scope-manifest.json', 'scripts/h62/item2/audit-precompiles/serial.toml')
 _HW_RUNS = ('check_output', 'run')

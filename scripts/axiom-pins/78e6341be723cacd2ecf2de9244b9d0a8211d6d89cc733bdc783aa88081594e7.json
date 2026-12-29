@@ -1,0 +1,99 @@
+{
+ "Solidity/Examples/MutationKills/ElabHoisting.lean:Solidity.Examples.MutationKills.ElabHoisting.array_branch_not_taken": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ElabHoisting.lean:Solidity.Examples.MutationKills.ElabHoisting.compound_value_before_target": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ElabHoisting.lean:Solidity.Examples.MutationKills.ElabHoisting.decode_length_bound": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ElabHoisting.lean:Solidity.Examples.MutationKills.ElabHoisting.decode_offset_bound": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ElabHoisting.lean:Solidity.Examples.MutationKills.ElabHoisting.discarded_modulus_IR": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ElabHoisting.lean:Solidity.Examples.MutationKills.ElabHoisting.failed_receive": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ElabHoisting.lean:Solidity.Examples.MutationKills.ElabHoisting.modular_right_operand_first": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ElabHoisting.lean:Solidity.Examples.MutationKills.ElabHoisting.modulus_panic": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ElabHoisting.lean:Solidity.Examples.MutationKills.ElabHoisting.narrow_increment_value": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ElabHoisting.lean:Solidity.Examples.MutationKills.ElabHoisting.negation_keeps_prefix": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ElabHoisting.lean:Solidity.Examples.MutationKills.ElabHoisting.producers_fnDispatch": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ElabHoisting.lean:Solidity.Examples.MutationKills.ElabHoisting.push_compound_value_first": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ElabHoisting.lean:Solidity.Examples.MutationKills.ElabHoisting.rebound_alias_base": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ElabHoisting.lean:Solidity.Examples.MutationKills.ElabHoisting.receiver_before_amount": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ElabHoisting.lean:Solidity.Examples.MutationKills.ElabHoisting.retMem_not_endsWithCall": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ElabHoisting.lean:Solidity.Examples.MutationKills.ElabHoisting.self_call_sender": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ElabHoisting.lean:Solidity.Examples.MutationKills.ElabHoisting.self_require_reads_arguments": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ElabHoisting.lean:Solidity.Examples.MutationKills.ElabHoisting.string_branch_not_taken": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ElabHoisting.lean:Solidity.Examples.MutationKills.ElabHoisting.unset_memory_pointer": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ElabHoisting.lean:Solidity.Examples.MutationKills.ElabHoisting.unset_tuple_pointer": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

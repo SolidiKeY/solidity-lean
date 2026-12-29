@@ -1,0 +1,77 @@
+{
+ "Solidity/Examples/TotalSpecs/PairedCounters.lean:Solidity.Examples.TotalSpecs.PairedCounters.add_entered": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/PairedCounters.lean:Solidity.Examples.TotalSpecs.PairedCounters.add_entry": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/PairedCounters.lean:Solidity.Examples.TotalSpecs.PairedCounters.add_incorrect_2_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/PairedCounters.lean:Solidity.Examples.TotalSpecs.PairedCounters.add_incorrect_2_returns": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/PairedCounters.lean:Solidity.Examples.TotalSpecs.PairedCounters.add_incorrect_2_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/PairedCounters.lean:Solidity.Examples.TotalSpecs.PairedCounters.add_incorrect_break_witness": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/PairedCounters.lean:Solidity.Examples.TotalSpecs.PairedCounters.add_incorrect_breaks": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/PairedCounters.lean:Solidity.Examples.TotalSpecs.PairedCounters.add_incorrect_breaks_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/PairedCounters.lean:Solidity.Examples.TotalSpecs.PairedCounters.add_incorrect_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/PairedCounters.lean:Solidity.Examples.TotalSpecs.PairedCounters.add_incorrect_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/PairedCounters.lean:Solidity.Examples.TotalSpecs.PairedCounters.add_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/PairedCounters.lean:Solidity.Examples.TotalSpecs.PairedCounters.add_one_bound": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/PairedCounters.lean:Solidity.Examples.TotalSpecs.PairedCounters.add_returns_x": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/PairedCounters.lean:Solidity.Examples.TotalSpecs.PairedCounters.add_returns_y": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/PairedCounters.lean:Solidity.Examples.TotalSpecs.PairedCounters.add_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
