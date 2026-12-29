@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/FreshOutsideOperands.lean` | `kept` proves the reached capture, destination, named, callee and member comparisons at scoped count and payment charges. It takes the guarded memory-chain, captured-call and clash comparisons as inputs. |
