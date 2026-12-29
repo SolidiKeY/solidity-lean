@@ -381,6 +381,8 @@ def lake_setup(top, file):
 
 def resolved_artifacts(top, modules, setup, *, tracked, full_closure=True):
     artifacts = setup["importArts"]
+    if not isinstance(artifacts, dict):
+        raise SetupError("Lake setup-file returned an invalid importArts mapping")
     closure = set(modules)
     if full_closure:
         closure.update(import_closure(top, modules))
@@ -397,7 +399,8 @@ def resolved_artifacts(top, modules, setup, *, tracked, full_closure=True):
     manifest = []
     for module in sorted(closure):
         paths = artifacts.get(module, [])
-        if not paths or not paths[0].endswith(".olean"):
+        if (not isinstance(paths, list) or not paths
+            or not all(isinstance(path, str) for path in paths) or not paths[0].endswith(".olean")):
             raise SetupError(f"{module}: Lake did not resolve a primary .olean")
         expected = None
         for path in map(pathlib.Path, paths):

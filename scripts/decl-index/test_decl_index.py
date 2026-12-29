@@ -503,6 +503,10 @@ class LakeResolution(unittest.TestCase):
 
 
 class SetupFailures(unittest.TestCase):
+    def test_invalid_lake_artifact_mapping_is_a_setup_error(self):
+        with self.assertRaisesRegex(d.SetupError, "invalid importArts mapping"):
+            d.resolved_artifacts(pathlib.Path.cwd(), ["Solidity"], {"importArts": None}, tracked=False)
+
     def test_build_failure_and_interruption_never_publish(self):
         for result in ("build failed", "interrupted", "partial output"):
             with self.subTest(result=result), tempfile.TemporaryDirectory() as t:
@@ -758,6 +762,21 @@ class QueryIntegration(unittest.TestCase):
         res = self.query("Draft.lean")
         self.assertEqual(res.returncode, 0, res.stderr)
         self.assertIn("draft: no matching theorems", res.stdout)
+
+    def test_overlap_names_come_from_the_detached_merge_base(self):
+        self.write("Solidity/Visible.lean", "theorem before : True := True.intro\n")
+        self.assertEqual(self.run_cmd("git", "add", "Solidity").returncode, 0)
+        self.assertEqual(self.run_cmd("git", "add", "Solidity.lean", "lakefile.toml", "lean-toolchain").returncode, 0)
+        self.assertEqual(self.run_cmd("git", "commit", "-qm", "base").returncode, 0)
+        base = self.run_cmd("git", "rev-parse", "HEAD").stdout.strip()
+        self.write("Solidity/Visible.lean", "theorem after : True := True.intro\n")
+        work = self.top / "work"
+        work.mkdir()
+        with mock.patch.dict(os.environ, {"LAKE_ARTIFACT_CACHE": "false"}):
+            names = d.merge_base_names(self.top, base, ["Solidity.Visible"], work)
+        self.assertIn(("", "before"), names)
+        self.assertNotIn(("", "after"), names)
+        self.assertFalse((work / "merge-base").exists())
 
     def test_incremental_commit_reindexes_unchanged_importers(self):
         cache = self.top / "indexes"
