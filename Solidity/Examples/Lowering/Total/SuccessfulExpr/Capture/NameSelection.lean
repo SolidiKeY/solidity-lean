@@ -32,6 +32,12 @@ example : keepsCanonical { funs := [], inlined := [(0, 1)] } ∧
   refine ⟨?_, ?_, ?_, ?_⟩ <;>
     exact capture_fresh_name_kept C "se1" "se" 1 _ _ _ _ rfl rfl
 
+private def capturedSe7 {K : Contract} (locals : ECtx)
+    (value : Val K locals.toNCtx.ctx .uint) :
+    Except String (((SProg K × RawExpr) × (ECtx × Nat)) × CallMemo) :=
+  let decl := SStmt.of locals.toNCtx (.declLocal .uint (.fresh "se" 7) (some value))
+  .ok ((([decl], .name "se7"), (("se7", .val .uint 8 []) :: locals, 8)), {})
+
 private theorem capturedCanonical (K : Contract) (sc : ElabScope)
     (guarded : ((K.rootType "se1").isSome || sc.mutableFreshNames.contains "se1" ||
       sc.inlined.any (fun r => decide (r.1 ≤ 1) && decide (1 < r.2))) = true)
@@ -39,9 +45,7 @@ private theorem capturedCanonical (K : Contract) (sc : ElabScope)
       .ok (.val .uint (.simple (.local .here))))
     (fresh : checkFresh K canonicalEc "se7" = .ok ()) :
     captureExpr K (.name "se1") sc (canonicalEc, 7) {} =
-      .ok ((([.of canonicalEc.toNCtx (.declLocal .uint (.fresh "se" 7)
-        (some (.simple (.local .here))))], .name "se7"),
-        (("se7", .val .uint 8 []) :: canonicalEc, 8)), {}) :=
+        capturedSe7 canonicalEc (.simple (.local .here)) :=
   (capture_guarded_scalar_eq K "se1" "se" 1 sc canonicalEc 7 {} .uint
     (.simple (.local .here)) rfl guarded child).trans (by rw [show
       checkFresh K canonicalEc (toString (Var.fresh "se" 7)) = .ok () from fresh]; rfl)
@@ -68,9 +72,7 @@ local macro "expose_padded_synthesis" : tactic => `(tactic|
 
 private theorem padded_capture (sc : ElabScope) :
     captureExpr C (.name "se01") sc (ec, 7) {} =
-      .ok ((([.of ec.toNCtx (.declLocal .uint (.fresh "se" 7)
-        (some (.simple (.local .here))))], .name "se7"),
-        (("se7", .val .uint 8 []) :: ec, 8)), {}) := by
+      capturedSe7 ec (.simple (.local .here)) := by
   expose_padded_synthesis
   rw [synth]
   rfl
@@ -78,9 +80,7 @@ private theorem padded_capture (sc : ElabScope) :
 /-- The padded name is ordinary and gets captured with no generated-name guard. -/
 example : Var.ofName "se01" = .user "se01" ∧
     captureExpr C (.name "se01") { funs := [] } (ec, 7) {} =
-      .ok ((([.of ec.toNCtx (.declLocal .uint (.fresh "se" 7)
-        (some (.simple (.local .here))))], .name "se7"),
-        (("se7", .val .uint 8 []) :: ec, 8)), {}) :=
+      capturedSe7 ec (.simple (.local .here)) :=
   ⟨rfl, padded_capture _⟩
 
 /-- The ordinary scalar local shadows a primitive root of the same spelling. -/
