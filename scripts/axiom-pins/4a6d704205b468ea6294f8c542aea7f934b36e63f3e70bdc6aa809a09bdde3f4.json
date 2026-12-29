@@ -1,0 +1,22 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TryPushNested.lean:Solidity.ElabKnotLaws.RankClosed.TryPushNested.receiverPush": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TryPushNested.lean:Solidity.ElabKnotLaws.RankClosed.TryPushNested.receiverPushBounds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TryPushNested.lean:Solidity.ElabKnotLaws.RankClosed.TryPushNested.tryBounds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TryPushNested.lean:Solidity.ElabKnotLaws.RankClosed.TryPushNested.tryCall": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
