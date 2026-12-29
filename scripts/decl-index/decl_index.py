@@ -420,6 +420,15 @@ def resolved_artifacts(top, modules, setup, *, tracked, full_closure=True):
     return manifest
 
 
+def artifact_stamp(module, path):
+    """Track which artifact Lean could have read while checking the manifest."""
+    try:
+        stat = os.stat(path)
+    except OSError as e:
+        raise SetupError(f"{module}: cannot stat build artifact {path}: {e}") from e
+    return stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns
+
+
 def run_index(top, work, build, imports, out, *, request=None, entry="run", tracked=False):
     """Run the Lean extractor with a verified artifact view and a private output file."""
     subject = ", ".join(imports or build) if request is None else ", ".join(f for f, _ in request)
@@ -458,25 +467,30 @@ def run_index(top, work, build, imports, out, *, request=None, entry="run", trac
                 queries.append((file, (module, file_setup)))
             inputs.write_text(json.dumps(queries))
             env["DECLINDEX_QUERY"] = str(inputs)
-        manifest.write_text(json.dumps(list(dict.fromkeys(checks))))
+        checks = list(dict.fromkeys(checks))
+        manifest.write_text(json.dumps(checks))
+        stamps = [(module, path, artifact_stamp(module, path)) for module, (path, _) in checks]
         r = subprocess.run(["lake", "env", "lean", "-j1", "--tstack=131072",
                             "--setup", str(setup_file), str(src)], cwd=top, env=env,
                            capture_output=True, text=True)
         if r.returncode or not out.is_file():
             raise SetupError(f"Lean failed (exit {r.returncode}): {(r.stdout + r.stderr).strip()}")
+        for module, path, stamp in stamps:
+            if artifact_stamp(module, path) != stamp:
+                raise SetupError(f"{module}: build artifact changed during indexing: {path}")
         return r.stdout.strip()
     except (OSError, ValueError, KeyError, TypeError, SetupError, KeyboardInterrupt) as e:
         reason = "interrupted" if isinstance(e, KeyboardInterrupt) else str(e)
         raise SetupError(f"{subject}: {reason}") from e
 
 
-def dump(out, modules, *, build=None, tracked=False):
+def dump(out, modules, *, build=None, tracked=False, top=None):
     """Publish only a complete index after both Lake and Lean have succeeded."""
     out = pathlib.Path(out).resolve()
     out.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".decl-index.", dir=out.parent) as work:
         part = pathlib.Path(work) / "index.jsonl"
-        report = run_index(root(), pathlib.Path(work), build or modules, modules, part,
+        report = run_index(top or root(), pathlib.Path(work), build or modules, modules, part,
                            entry="run" if modules else "verifyBuild", tracked=tracked)
         result = re.search(r"^decls=(\d+)(?: .*)?$", report, re.MULTILINE)
         if not result:
@@ -496,7 +510,11 @@ def read_rows(path):
                 row = json.loads(line)
                 if not all(isinstance(row[k], str) for k in ("name", "module", "kind")):
                     raise ValueError("invalid name, module or kind")
-                hash(key(row))
+                type_hash, shape_hash, consts, lit_hash = key(row)
+                if (any(type(value) not in (int, str) for value in (type_hash, shape_hash))
+                    or type(consts) is not int or consts < 0
+                    or type(lit_hash) not in (int, str, type(None))):
+                    raise ValueError("invalid statement key")
                 hash(identity(row))
                 yield row
             except (ValueError, TypeError, KeyError) as e:
@@ -602,7 +620,7 @@ def identity(r):
 
 
 def compare(base_rows, head_rows, touched, statement_preserving=False, waived=frozenset(),
-            *, exact_base=True):
+            *, exact_base=True, existing_names=frozenset()):
     """(ok, report lines)."""
     touched = set(touched)
     base = {identity(r): r for r in base_rows}
@@ -619,6 +637,7 @@ def compare(base_rows, head_rows, touched, statement_preserving=False, waived=fr
         if old is not None:
             if exact_base and key(old) != key(r): changed.append(r)
             continue
+        if identity(r) in existing_names: continue
         if not countable(r): continue
         fresh[key(r)].append(r)
         same = by_hash.get(key(r), [])
@@ -756,6 +775,22 @@ def index_commit(d, head):
     return out
 
 
+def merge_base_names(top, merge, modules, work):
+    """Read names in overlapping modules without putting a partial index in the cache."""
+    at_base = set(git("ls-tree", "-r", "--name-only", merge, "--", "Solidity/", cwd=top).splitlines())
+    modules = [m for m in modules if m.replace(".", "/") + ".lean" in at_base]
+    if not modules:
+        return set()
+    base_tree = work / "merge-base"
+    git("worktree", "add", "--detach", str(base_tree), merge, cwd=top)
+    try:
+        out = work / "merge-base.jsonl"
+        dump(out, modules, top=base_tree)
+        return {identity(r) for r in read_rows(out)}
+    finally:
+        git("worktree", "remove", "--force", str(base_tree), cwd=top)
+
+
 def gate(mode):
     d = cache_dir()
     if mode in ("checkpoint", "full"):
@@ -780,6 +815,7 @@ def gate(mode):
     else:
         print(f"SKIP decl-index: no usable cached index for {merge} or its first-parent ancestors")
         return 0
+    overlap = set()
     if base != merge:
         print(f"decl-index: using cached ancestor {base} for duplicates")
         print(f"SKIP decl-index statements: no usable cached index for exact merge base {merge}")
@@ -788,19 +824,14 @@ def gate(mode):
             imported = import_closure(top, ["Solidity", *existing]) - {"Solidity"}
             upstream_touched = affected_modules(top, imported, upstream_touched)
         rows = [r for r in rows if r["module"] not in upstream_touched]
-        overlap = sorted(set(existing) & upstream_touched)
-        if overlap:
-            print("SKIP decl-index duplicates in modules changed since cached ancestor: "
-                  + ", ".join(overlap))
-            existing = [m for m in existing if m not in upstream_touched]
-            if not existing:
-                return 0
-    with tempfile.TemporaryDirectory(prefix="decl-index-head.") as t:
+        overlap = set(existing) & upstream_touched
+    with tempfile.TemporaryDirectory(prefix="decl-index-head.", dir=d) as t:
         hp = pathlib.Path(t) / "head.jsonl"
+        existing_names = merge_base_names(top, merge, sorted(overlap), pathlib.Path(t)) if overlap else set()
         print(dump(hp, existing))
         ok, rep = compare(rows, load(hp, allow_empty=True), existing,
                           os.environ.get("GATE_STATEMENT_PRESERVING") == "1", waivers(merge),
-                          exact_base=base == merge)
+                          exact_base=base == merge, existing_names=existing_names)
     print("\n".join(rep))
     return 0 if ok else 1
 

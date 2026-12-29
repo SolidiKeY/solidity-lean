@@ -228,7 +228,7 @@ class LakeImports(unittest.TestCase):
     the lane is indexed even when .lake/build still holds an older olean (b2 pre-gate,
     MemoryStructDefaultPlan). Lake and Lean are faked: lean sees what the linked olean holds."""
 
-    def dump_stale(self, build=True):
+    def dump_stale(self, build=True, replace_artifact=False):
         with tempfile.TemporaryDirectory() as t:
             top = pathlib.Path(t); lib = top / ".lake/build/lib/lean/Solidity"; lib.mkdir(parents=True)
             (lib / "M.olean").write_text("Old\n"); (lib / "M.trace").write_text('{"outputs": {"o": "abc123"}}')
@@ -243,6 +243,10 @@ class LakeImports(unittest.TestCase):
                         json.dumps({"importArts": {"Solidity.M": [str(lib / "M.olean")]}}), "")
                 elif cmd[:2] == ["lake", "env"]:
                     names = (lib / "M.olean").read_text().split()
+                    if replace_artifact:
+                        replacement = lib / "new.olean"
+                        replacement.write_bytes((lib / "M.olean").read_bytes())
+                        replacement.replace(lib / "M.olean")
                     pathlib.Path(env["DECLINDEX_OUT"]).write_text(
                         "".join(json.dumps(row(n, i, "Solidity.M")) + "\n" for i, n in enumerate(names)))
                     return subprocess.CompletedProcess(cmd, 0, f"decls={len(names)}\n", "")
@@ -252,7 +256,13 @@ class LakeImports(unittest.TestCase):
             d.root, d.artifacts, d.subprocess.run = (lambda: top), (lambda: None), run
             if not build: d.lake_build = lambda top, modules: None
             try:
-                out = top / "i.jsonl"; d.dump(out, ["Solidity.M"])
+                out = top / "i.jsonl"
+                if replace_artifact:
+                    with self.assertRaisesRegex(d.SetupError, "Solidity.M: build artifact changed"):
+                        d.dump(out, ["Solidity.M"])
+                    self.assertFalse(out.exists())
+                    return
+                d.dump(out, ["Solidity.M"])
                 return calls, [r["name"] for r in d.load(out)]
             finally:
                 d.root, d.artifacts, d.subprocess.run, d.lake_build = saved
@@ -265,6 +275,9 @@ class LakeImports(unittest.TestCase):
     def test_old_invocation_misses_the_declaration(self):
         _, names = self.dump_stale(build=False)
         self.assertNotIn("MemoryStructDefaultPlan", names)
+
+    def test_artifact_replaced_during_extraction_cannot_publish(self):
+        self.dump_stale(replace_artifact=True)
 
 
 class HostCache(unittest.TestCase):
@@ -624,6 +637,42 @@ class TouchedFallback(unittest.TestCase):
         self.assertEqual((status, calls), (0, 0))
         self.assertIn("SKIP", output)
 
+    def test_invalid_cached_statement_key_falls_back_to_first_parent(self):
+        self.write_rows(self.cache / f"{self.base}.jsonl", [row("invalid", 2, typeHash=None)])
+        self.write_rows(self.cache / f"{self.prev}.jsonl", [row("existing", 2, "Solidity.B")])
+        with contextlib.redirect_stderr(io.StringIO()) as stderr:
+            status, output, _ = self.gate([row("copy", 2)])
+        self.assertIn("invalid statement key", stderr.getvalue())
+        self.assertEqual(status, 1)
+        self.assertIn(self.prev, output)
+
+    def test_upstream_and_lane_edit_the_same_module(self):
+        self.git("switch", "-q", "base")
+        pathlib.Path("Solidity").mkdir(exist_ok=True)
+        pathlib.Path("Solidity/A.lean").write_text("-- changed upstream")
+        self.git("add", "Solidity")
+        self.git("commit", "-qm", "upstream")
+        ancestor = self.git("rev-parse", "base^")
+        self.git("switch", "-q", "-c", "both", "base")
+        pathlib.Path("Solidity/A.lean").write_text("-- changed on lane")
+        self.git("commit", "-qam", "lane")
+        self.write_rows(self.cache / f"{ancestor}.jsonl", [row("existing", 2, "Solidity.B")])
+        def dump(path, modules, *, top=None):
+            self.assertEqual(modules, ["Solidity.A"])
+            if top is not None:
+                self.assertEqual((top / "Solidity/A.lean").read_text(), "-- changed upstream")
+                rows = [row("upstream", 2)]
+            else:
+                rows = [row("upstream", 2), row("copy", 2)]
+            self.write_rows(path, rows)
+            return "indexed"
+        with mock.patch.object(d, "dump", side_effect=dump), mock.patch.dict(os.environ, {
+            "DECL_INDEX_CACHE": str(self.cache), "GATE_BASE": "base"
+        }), contextlib.redirect_stdout(io.StringIO()) as stdout:
+            self.assertEqual(d.gate("touched"), 1)
+        self.assertIn("copy (Solidity.A) = existing", stdout.getvalue())
+        self.assertNotIn("upstream (Solidity.A) =", stdout.getvalue())
+
     def test_unstable_upstream_module_cannot_supply_a_stale_witness(self):
         self.write_rows(self.cache / f"{self.prev}.jsonl", [row("stale", 2, "Solidity.B")])
         self.git("switch", "-q", "base")
@@ -694,6 +743,21 @@ class QueryIntegration(unittest.TestCase):
         self.assertIn("hidden (Solidity.Other, not imported)", first)
         self.assertIn("Demo.draft", second)
         self.assertIn("visible (Solidity.Visible, not imported)", second)
+
+    def test_explicit_theorem_names_that_resemble_generated_names(self):
+        self.write("Solidity/Other.lean", "theorem below : True := True.intro\n")
+        self.write("Draft.lean", "theorem inj : True := by sorry\n")
+        res = self.query("Draft.lean")
+        self.assertEqual(res.returncode, 1, res.stderr)
+        self.assertIn("inj:", res.stdout)
+        self.assertIn("below (Solidity.Other, not imported)", res.stdout)
+
+    def test_same_constant_name_from_another_module_is_not_a_match(self):
+        self.write("Solidity/Other.lean", "def marker := 0\ntheorem hidden : marker = 0 := rfl\n")
+        self.write("Draft.lean", "def marker := 1\ntheorem draft : marker = 0 := by sorry\n")
+        res = self.query("Draft.lean")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertIn("draft: no matching theorems", res.stdout)
 
     def test_incremental_commit_reindexes_unchanged_importers(self):
         cache = self.top / "indexes"

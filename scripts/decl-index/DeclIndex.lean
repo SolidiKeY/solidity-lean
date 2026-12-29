@@ -71,13 +71,13 @@ def generatedSuffixes : List String :=
    "ctorIdx", "toCtorIdx", "noConfusionType", "induct_unfolding", "recOn", "casesOn", "below",
    "brecOn", "binductionOn", "ibelow"]
 
-def skip (env : Environment) (n : Name) (ci : ConstantInfo) : Bool :=
+def skip (env : Environment) (n : Name) (ci : ConstantInfo) (skipSuffixes : Bool := true) : Bool :=
   let u := privateToUserName n
   n.hasMacroScopes || u.isInternalDetail ||
   u.components.any (·.isInternalDetail) ||  -- e.g. `f.match_3.splitter`
   isAuxRecursor env n || isNoConfusion env n ||
   isMatcherCore env n || ci matches .ctorInfo _ || ci matches .recInfo _ || ci matches .quotInfo _ ||
-  (match u with | .str _ s => generatedSuffixes.contains s | _ => false)
+  (skipSuffixes && (match u with | .str _ s => generatedSuffixes.contains s | _ => false))
 
 /-- The expression whose hash stands for a definition's body, if any. -/
 def valueExpr? (env : Environment) (n : Name) (ci : ConstantInfo) : Option Expr :=
@@ -222,8 +222,13 @@ def run : CoreM Unit := do
   let t3 ← IO.monoMsNow
   IO.println s!"decls={rows.size} modules={mods.size} scan={t1-t0}ms classes={t2-t1}ms write={t3-t2}ms -> {outPath}"
 
+def declarationModule (env : Environment) (name : Name) : Name :=
+  match env.getModuleIdxFor? name with
+  | some idx => env.header.moduleNames[idx.toNat]!
+  | none => env.mainModule
+
 /-- Search independently elaborated source files against the entire imported library.
-    A hash selects candidates; normalized expression equality confirms each match. -/
+    A hash selects candidates; normalized expressions and their constant origins confirm matches. -/
 def query : CoreM Unit := do
   verifyOleans
   let files : Array (String × (String × ModuleSetup)) ← readInput "DECLINDEX_QUERY"
@@ -234,7 +239,7 @@ def query : CoreM Unit := do
     unless (`Solidity).isPrefixOf moduleName do continue
     for n in library.header.moduleData[i]!.constNames do
       let some (ci@(.thmInfo _)) := library.find? n | continue
-      if skip library n ci then continue
+      if skip library n ci (skipSuffixes := false) then continue
       let statement := normType ci
       byType := byType.alter statement.hash (fun bucket =>
         some ((bucket.getD #[]).push (moduleName, privateToUserName n, statement)))
@@ -248,12 +253,13 @@ def query : CoreM Unit := do
     let mut matched := #[]
     for (n, ci) in thms do
       let .thmInfo _ := ci | continue
-      if skip env n ci then continue
+      if skip env n ci (skipSuffixes := false) then continue
       let n := privateToUserName n
       let statement := normType ci
       let candidates := byType.getD statement.hash #[]
       let hits := candidates.filterMap fun (m, other, ty) =>
         if (m == moduleName && other == n) || statement != ty then none
+        else if statement.getUsedConstants.any (fun c => declarationModule env c != declarationModule library c) then none
         else some (other.toString, m.toString, env.header.moduleNames.contains m)
       matched := matched.push (n.toString, hits)
     results := results.push matched
