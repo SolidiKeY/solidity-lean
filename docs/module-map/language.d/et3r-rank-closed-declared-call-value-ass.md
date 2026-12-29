@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/DeclaredCallValueAssembly.lean` | `callValueBounds` assembles the seven declared call-value comparisons at the nested rank from `ParentBounds`. `declaredCallValue` gives the guarded cut agreement for arbitrary fresh names. |
