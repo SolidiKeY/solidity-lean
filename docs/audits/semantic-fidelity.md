@@ -1,36 +1,17 @@
 # Progress and semantic fidelity
 
-Measured on 2026-12-06 at master `473755aca`. Re-measure with the commands below
-rather than trusting these numbers.
+The fidelity section below was measured on 2026-12-06 at master `473755aca`; re-measure
+with the commands here rather than trusting its numbers.
 
 ## Is the project progressing?
 
-Yes, even when the plan looks stuck. Measure progress in proofs, not in plan steps.
-
-- **Finish line: 6 of 7.** `Solidity/Goals/Finish.lean` is the conjunction of seven
-  theorems. Proved: `taclets_partitioned` (Sep 14), `compiler_correct_v2` (Nov 7),
-  `compiler_endpoint_correct` (Nov 10), `compiler_total` (Nov 12),
-  `compiler_correct_collisionFree` (Nov 14), `run_panic_codes`. Open: `lowerLoopsCorrect`,
-  which is still `Unstated`.
-- **Volume, Nov 15 → Dec 6 (`Solidity/`):** theorems 60.5k → 67.8k, `example` controls
-  4.0k → 7.0k, Lean files 6.9k → 8.0k, about +186k/−20k lines. Most of it is the loop
-  prerequisites: lowering totality and decoders (`Correctness/Lowering/Total/`),
-  the elaborator and its proofs, lowering simulation, and the machine model.
-- **Why it looks flat:** 11 of the 12 `Unstated` goals are later-wave goals
-  (benchmarks, fast mode, certificates, editor, docs), not proof goals. The twelfth
-  is loops. The plan keeps growing (about 50 steps launched a day against about 33
-  done) because a lane that runs out of time leaves a `-rest` re-cut step. This
-  shows how the work is split; merged work still lands at 120–250 merges a day.
-- **Wave 5 (VU2 fast mode, VU3 certificates)** is blocked by ordering, not broken:
-  the leaf-spine kernel step of VU3 depends on the project-finished step, which waits on the
-  loops theorem. A VU2 step waits on the U01 production step, which is held.
-- **The bottleneck** is the loops-statement step, which should state
-  `lowerLoopsCorrect`. Review blocked it repeatedly with the same reason
-  ("statement binding absent").
+Measure progress in proofs, not in plan steps. The status is checked by Lean, so read it
+there: `#roadmap` in `Solidity/Examples/Goals.lean` prints every goal, and the files in
+`Solidity/Examples/Goals/` pin them. The finish line (`Solidity/Goals/Finish.lean`,
+seven components) has been pinned `proved` since 2026-12-27.
 
 Commands to re-measure:
 
-- Factory pace and lanes: `fctl`, `fctl speed`, `fctl plan --critical`, `fctl why STEP`.
 - Theorem counts per date: `git grep -c` on `^\s*(theorem|lemma) ` at
   `git rev-list -1 --first-parent --before=DATE master`.
 - Unstated goals: `rg -B1 'Unstated$' Solidity/Goals.lean Solidity/Goals/`.
