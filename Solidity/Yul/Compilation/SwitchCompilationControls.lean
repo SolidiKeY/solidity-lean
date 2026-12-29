@@ -55,6 +55,8 @@ def beyondSource : Solidity.Yul.Stmt [] [] root 17 := .switch (.local 16) (.cons
 #guard (lower 1 beyondSource).isNone
 def beyondEmpty : Solidity.Yul.Stmt [] [] root 17 := .switch (.local 16) .nil .skip
 #guard (MultiSwitchCompilation.lower 2 beyondEmpty).isNone
+#guard (MultiSwitchCompilation.lower 2 (Solidity.Yul.Stmt.switch (F := []) (X := []) (c := root) (n := 16) (.local 15) .nil .skip)).isSome
+#guard (lower 1 (Solidity.Yul.Stmt.switch (F := []) (X := []) (c := root) (n := 16) (.local 15) (.cons 0 .skip .nil) .skip)).isSome
 example : evalStmt 2 .nil True.intro beyondEmpty (by repeat constructor) (sourceLocals (Vector.replicate 17 0)) =
  some ⟨sourceLocals (Vector.replicate 17 0),.normal⟩ := by rfl
 example : evalStmt 3 .nil True.intro beyondSource ⟨True.intro,⟨True.intro,True.intro⟩,True.intro⟩

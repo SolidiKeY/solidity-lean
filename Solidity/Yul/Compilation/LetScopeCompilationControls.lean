@@ -74,6 +74,7 @@ example (a b : Scalar.Word) (m : Evm.Machine) (caller : List Evm.Word) :
  .ok {m with stack := ([10,a,b,7] : List Scalar.Word).map coreWord++caller} 0 :=
  WordExecution.loweredExpr_machine summed.lowered 2 _ _ rfl rfl #v[7] #v[a,b] m caller
 #guard (incremented.lowered.code 16).isNone && (summed.lowered.code 16).isNone
+#guard (ProducerStatements.compile 0 increment).isNone && (ProducerExpressions.compile 0 sum).isNone
 #guard Scalar.run (popPrefix 1) [] = none
 #guard Scalar.stackBound [Backend.Instr.op (.DUP 0)] (1024 : Int) = false
 

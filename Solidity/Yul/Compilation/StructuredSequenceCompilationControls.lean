@@ -66,6 +66,7 @@ theorem budget_refusal : lower 2 source = none := by rfl
 def beyondSource : Solidity.Yul.Stmt [] [] root 17 := .if_ (.local 16) .skip
 #guard (lower 0 beyondSource).isNone
 #guard (lower 3 beyondSource).isNone
+#guard (lower 3 (Solidity.Yul.Stmt.if_ (F := []) (X := []) (c := root) (n := 16) (.local 15) .skip)).isSome
 example : evalStmt 2 .nil True.intro beyondSource ⟨True.intro,True.intro⟩ (sourceLocals (Vector.replicate 17 0)) =
  some ⟨sourceLocals (Vector.replicate 17 0),.normal⟩ := by rfl
 theorem old_scoped_refusal : ScopedControlCompilation.lower 20 source = none := by rfl
