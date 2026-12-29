@@ -1,0 +1,20 @@
+{
+ "Solidity/Examples/MutationKills/GoalTables.lean:Solidity.Examples.MutationKills.GoalTables.agrees_accepts_two_rows_for_one_function": [],
+ "Solidity/Examples/MutationKills/GoalTables.lean:Solidity.Examples.MutationKills.GoalTables.agrees_refuses_fresh_disagreement": [],
+ "Solidity/Examples/MutationKills/GoalTables.lean:Solidity.Examples.MutationKills.GoalTables.agrees_refuses_last_disagreement": [],
+ "Solidity/Examples/MutationKills/GoalTables.lean:Solidity.Examples.MutationKills.GoalTables.checked_refuses_changed_verdict": [],
+ "Solidity/Examples/MutationKills/GoalTables.lean:Solidity.Examples.MutationKills.GoalTables.checked_refuses_duplicate_or_reordered": [],
+ "Solidity/Examples/MutationKills/GoalTables.lean:Solidity.Examples.MutationKills.GoalTables.checked_refuses_no_strong": [],
+ "Solidity/Examples/MutationKills/GoalTables.lean:Solidity.Examples.MutationKills.GoalTables.checked_refuses_no_vacuous": [],
+ "Solidity/Examples/MutationKills/GoalTables.lean:Solidity.Examples.MutationKills.GoalTables.checked_verdicts": [],
+ "Solidity/Examples/MutationKills/GoalTables.lean:Solidity.Examples.MutationKills.GoalTables.conditions_hold_without_vault": [],
+ "Solidity/Examples/MutationKills/GoalTables.lean:Solidity.Examples.MutationKills.GoalTables.readable_class_iff": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/GoalTables.lean:Solidity.Examples.MutationKills.GoalTables.readable_refuses_line_before_function": [],
+ "Solidity/Examples/MutationKills/GoalTables.lean:Solidity.Examples.MutationKills.GoalTables.readable_refuses_missing_report": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/GoalTables.lean:Solidity.Examples.MutationKills.GoalTables.readable_refuses_name_not_given": [],
+ "Solidity/Examples/MutationKills/GoalTables.lean:Solidity.Examples.MutationKills.GoalTables.replayed_refuses_unnamed_test": []
+}
