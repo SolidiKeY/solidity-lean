@@ -4,11 +4,10 @@ import Solidity.Semantics.Surface.LowerCorrect
 /-! The loop component of the finish line, checked in the verifier library, without the
 compiler. -/
 
-open Solidity Solidity.Goals
-
 /-- info: proved Solidity.Goals.lowerLoopsCorrect ← Solidity.XProg.lowerLoops_correct plan ss4e-surface-lower-assembly -/
-#guard_msgs in #roadmap_goal lowerLoopsCorrect
+#guard_msgs in #roadmap_goal Solidity.Goals.lowerLoopsCorrect
 
 /-- The goal, spelled out. -/
-example : lowerLoopsCorrect = ∀ (C : Contract) (Γ Δ : Ctx) (X : XProg C Γ Δ)
-    (s : Stmt C Γ Γ) (σ : State C Γ), X.lowerLoops = .ok s → s.run σ = X.runTop σ := rfl
+example : Solidity.Goals.lowerLoopsCorrect = ∀ (C : Solidity.Contract) (Γ Δ : Solidity.Ctx)
+    (X : Solidity.XProg C Γ Δ) (s : Solidity.Stmt C Γ Γ) (σ : Solidity.State C Γ),
+    X.lowerLoops = .ok s → s.run σ = X.runTop σ := rfl

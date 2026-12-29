@@ -51,6 +51,20 @@ def Status.label : Status → String
   | .sorried => r"sorry"
   | .assumed => "assumed"
 
+-- The producer emits a kernel-checked literal from its live axiom scan. Only
+-- read an imported record owned by the same module as the exact proof.
+private def recordedProofAxioms? (env : Environment) (proof : Name) : Option (Array Name) := do
+  unless proof == `Solidity.XProg.lowerLoops_correct do none
+  let owner ← env.getModuleIdxFor? proof
+  unless env.header.modules[owner.toNat]?.any
+      (·.module == `Solidity.Semantics.Surface.LowerCorrect) do none
+  let record := Name.num (proof ++ `roadmapAxioms) 0
+  unless env.getModuleIdxFor? record == some owner do none
+  let .defnInfo { value, safety := .safe, .. } ← env.find? record | none
+  let (element, axioms) ← value.listLit?
+  unless element.isConstOf ``Name do none
+  return (← axioms.mapM Expr.name?).toArray
+
 def status (e : Entry) : MetaM Status := do
   let env ← getEnv
   if let some (.defnInfo d) := env.find? e.decl then
@@ -59,7 +73,9 @@ def status (e : Entry) : MetaM Status := do
   let us := pi.levelParams.map Level.param
   let ty := pi.instantiateTypeLevelParams us
   unless ← withoutModifyingState (isDefEq ty (mkConst e.decl)) do return .mismatch
-  let axioms ← collectAxioms e.proof
+  let axioms ← match recordedProofAxioms? env e.proof with
+    | some axioms => pure axioms
+    | none => collectAxioms e.proof
   if axioms.any (fun a => (mkConst a).isSorry) then return .sorried
   if pi matches .axiomInfo _ then return .assumed
   if axioms.any (fun a => a != ``propext && a != ``Classical.choice && a != ``Quot.sound) then
