@@ -1,0 +1,26 @@
+{
+ "Solidity/Syntax/Elab/Surface/Accepted.lean:Solidity.SurfaceAccepted.elabLowered_error_iff": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/Surface/Accepted.lean:Solidity.SurfaceAccepted.elabLowered_ok_iff": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/Surface/Accepted.lean:Solidity.SurfaceAccepted.elabXProgS_lowers": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/Surface/Accepted.lean:Solidity.SurfaceAccepted.elabXProgS_noStray": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/Surface/Accepted.lean:Solidity.SurfaceAccepted.elabXStmts_lowers": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/Surface/Accepted.lean:Solidity.SurfaceAccepted.elabXStmts_noStray": [
+  "Quot.sound",
+  "propext"
+ ]
+}
