@@ -71,6 +71,8 @@ theorem final_height (locals : Vector Scalar.Word 1) (m final : Evm.Machine) (ca
 theorem lowered : lower (n := 1) 2 15 (.local 0) ZeroSequenceCompilation.Controls.body = some borrowed := by rfl
 theorem initializer_fuel_refusal : lower (n := 1) 0 15 (.local 0) ZeroSequenceCompilation.Controls.body = none := by rfl
 theorem body_fuel_refusal : lower (n := 1) 2 1 (.local 0) ZeroSequenceCompilation.Controls.body = none := by rfl
+#guard (lower (n := 1) 0 6 (.literal dirty.toFin) copiedBody).isNone
+#guard (lower (n := 1) 2 0 (.literal dirty.toFin) copiedBody).isNone
 
 /-- Exact actual initializer code and its capacity/operand controls. These are
 entry-only checks, not whole-body/native/charged capacity certificates. -/

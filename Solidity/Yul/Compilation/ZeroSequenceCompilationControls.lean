@@ -65,6 +65,7 @@ theorem final_height (locals : Vector Scalar.Word 1) (m final : Evm.Machine) (ca
 
 theorem lowered : lower (n := 1) 1 15 body = some one := by rfl
 theorem body_fuel_refusal : lower (n := 1) 1 1 body = none := by rfl
+#guard (lower (n := 1) 1 0 body).isNone
 theorem old_scope_refusal : ScopedControlCompilation.lower 15 (.zero (n := 1) 1 body) = none := by rfl
 
 /-- Actual entry traces permit exactly two spare words here. This is only the

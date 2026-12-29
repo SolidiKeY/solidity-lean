@@ -766,7 +766,6 @@ import Solidity.Yul.Checks.DirtyReadbackControls
 import Solidity.Yul.Compilation.ArgumentLoweringControls
 import Solidity.Yul.Compilation.ArithmeticMachineControls
 import Solidity.Yul.Compilation.ArithmeticVisitorShapesControls
-import Solidity.Yul.Compilation.ArtifactRefusalControls
 import Solidity.Yul.Compilation.BitMachineExecutionControls
 import Solidity.Yul.Compilation.ByteLoweringControls
 import Solidity.Yul.Compilation.ClzLoweringControls

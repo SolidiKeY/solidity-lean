@@ -124,44 +124,20 @@ def wholeSource : Solidity.Yul.Stmt [] [] root 2 := .for_ .skip (.local 0) .skip
 #guard Scalar.run [Backend.Instr.op (.DUP 0)] [] = none
 #guard dirty ≠ 0
 
-/-- info: 'Solidity.Yul.Compilation.ScopedLoopExecution.Controls.inner_source' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in
-#print axioms inner_source
-/-- info: 'Solidity.Yul.Compilation.ScopedLoopExecution.Controls.body_source' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in
-#print axioms body_source
-/-- info: 'Solidity.Yul.Compilation.ScopedLoopExecution.Controls.loop_source' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in
-#print axioms loop_source
-/-- info: 'Solidity.Yul.Compilation.ScopedLoopExecution.Controls.target_done' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in
-#print axioms target_done
-/-- info: 'Solidity.Yul.Compilation.ScopedLoopExecution.Controls.emitted_selected' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in
-#print axioms emitted_selected
-/-- info: 'Solidity.Yul.Compilation.ScopedLoopExecution.Controls.zero_source' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in
-#print axioms zero_source
-/-- info: 'Solidity.Yul.Compilation.ScopedLoopExecution.Controls.zero_target' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in
-#print axioms zero_target
-/-- info: 'Solidity.Yul.Compilation.ScopedLoopExecution.Controls.target_all' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in
-#print axioms target_all
+/-- info: 'Solidity.Yul.Compilation.ScopedLoopExecution.Controls.inner_source' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms inner_source
+/-- info: 'Solidity.Yul.Compilation.ScopedLoopExecution.Controls.body_source' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms body_source
+/-- info: 'Solidity.Yul.Compilation.ScopedLoopExecution.Controls.loop_source' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms loop_source
+/-- info: 'Solidity.Yul.Compilation.ScopedLoopExecution.Controls.target_done' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms target_done
+/-- info: 'Solidity.Yul.Compilation.ScopedLoopExecution.Controls.emitted_selected' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms emitted_selected
+/-- info: 'Solidity.Yul.Compilation.ScopedLoopExecution.Controls.zero_source' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms zero_source
+/-- info: 'Solidity.Yul.Compilation.ScopedLoopExecution.Controls.zero_target' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms zero_target
+/-- info: 'Solidity.Yul.Compilation.ScopedLoopExecution.Controls.target_all' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms target_all
 end Solidity.Yul.Compilation.ScopedLoopExecution.Controls

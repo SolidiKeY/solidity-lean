@@ -49,6 +49,13 @@ def comparisonProgram := ((CaseCompilation.comparison dirty.toFin).code 0).get (
 #guard (lower 10 multipleSource).isNone
 #guard (lower 10 emptySource).isNone
 #guard (lower 0 switchSource).isNone
+/-- A selector at local 16 is beyond DUP range: refused, although the source completes. -/
+def beyondSource : Solidity.Yul.Stmt [] [] root 17 := .switch (.local 16) (.cons 0 .skip .nil) .skip
+#guard (lower 0 beyondSource).isNone
+#guard (lower 1 beyondSource).isNone
+#guard (MultiSwitchCompilation.lower 2 (Solidity.Yul.Stmt.switch (F := []) (X := []) (c := root) (n := 17) (.local 16) .nil .skip)).isNone
+example : evalStmt 3 .nil True.intro beyondSource ⟨True.intro,⟨True.intro,True.intro⟩,True.intro⟩
+ (sourceLocals (Vector.replicate 17 0)) = some ⟨sourceLocals (Vector.replicate 17 0),.normal⟩ := by rfl
 #guard (ScopedControlCompilation.lower 10 switchSource).isNone
 #guard (evalStmt 0 .nil True.intro switchSource artifact.profile (sourceLocals #v[dirty,dirty])).isNone
 -- Default completes at source3 even though this untaken arm cannot at source1.

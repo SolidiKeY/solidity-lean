@@ -46,6 +46,8 @@ theorem target_done (b : Scalar.Word) (m : Evm.Machine) (caller : List Evm.Word)
 #guard initializer.value #v[0] ≠ BitVec.ofNat 256 257
 #guard (~~~(~~~dirty+3)+3)+3 ≠ 0
 #guard (lower 0 source).isNone
+#guard (ProducerExpressions.compile 0 rhs).isNone
+#guard (ProducerStatements.compile 0 copy).isNone
 #guard (evalStmt 0 .nil True.intro source artifact.profile (sourceLocals #v[dirty])).isNone
 #guard (lower 10 (Solidity.Yul.Stmt.zero (c := root) (n := 1) 1 body)).isNone
 -- Actual DUP accessibility: last accepted local15, local16 refuses even

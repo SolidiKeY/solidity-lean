@@ -1,6 +1,0 @@
-{
- "Solidity/Yul/Compilation/ArtifactRefusalControls.lean:Solidity.Yul.Compilation.ArtifactRefusalControls.refused_sources_complete": [
-  "Quot.sound",
-  "propext"
- ]
-}

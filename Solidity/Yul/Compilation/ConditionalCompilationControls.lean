@@ -74,60 +74,27 @@ theorem skipped_empty (m : Evm.Machine) :
  rw [code,MachineControl.branchCode,Evm.run_append_ok guarded]
  exact Evm.exec_length arm.code _
 
-/-- info: 'Solidity.Yul.Compilation.ConditionalCompilation.Controls.taken_underflow' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in
-#print axioms taken_underflow
-/-- info: 'Solidity.Yul.Compilation.ConditionalCompilation.Controls.skipped_empty' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in
-#print axioms skipped_empty
+/-- info: 'Solidity.Yul.Compilation.ConditionalCompilation.Controls.taken_underflow' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms taken_underflow
+/-- info: 'Solidity.Yul.Compilation.ConditionalCompilation.Controls.skipped_empty' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms skipped_empty
 
-/-- info: 'Solidity.Yul.Compilation.ConditionalCompilation.Controls.taken_source' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in
-#print axioms taken_source
-/-- info: 'Solidity.Yul.Compilation.ConditionalCompilation.Controls.taken_target' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in
-#print axioms taken_target
-/-- info: 'Solidity.Yul.Compilation.ConditionalCompilation.Controls.skipped_source' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in
-#print axioms skipped_source
-/-- info: 'Solidity.Yul.Compilation.ConditionalCompilation.Controls.skipped_target' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in
-#print axioms skipped_target
-/-- info: 'Solidity.Yul.Compilation.ConditionalCompilation.Controls.untaken_incomplete' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in
-#print axioms untaken_incomplete
-/-- info: 'Solidity.Yul.Compilation.ConditionalCompilation.Controls.source_recovered' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in
-#print axioms source_recovered
-/-- info: 'Solidity.Yul.Compilation.ConditionalCompilation.Controls.final_height' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in
-#print axioms final_height
-/-- info: 'Solidity.Yul.Compilation.ConditionalCompilation.Controls.lowered' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in
-#print axioms lowered
-/-- info: 'Solidity.Yul.Compilation.ConditionalCompilation.Controls.body_fuel_refusal' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in
-#print axioms body_fuel_refusal
+/-- info: 'Solidity.Yul.Compilation.ConditionalCompilation.Controls.taken_source' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms taken_source
+/-- info: 'Solidity.Yul.Compilation.ConditionalCompilation.Controls.taken_target' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms taken_target
+/-- info: 'Solidity.Yul.Compilation.ConditionalCompilation.Controls.skipped_source' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms skipped_source
+/-- info: 'Solidity.Yul.Compilation.ConditionalCompilation.Controls.skipped_target' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms skipped_target
+/-- info: 'Solidity.Yul.Compilation.ConditionalCompilation.Controls.untaken_incomplete' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms untaken_incomplete
+/-- info: 'Solidity.Yul.Compilation.ConditionalCompilation.Controls.source_recovered' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms source_recovered
+/-- info: 'Solidity.Yul.Compilation.ConditionalCompilation.Controls.final_height' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms final_height
+/-- info: 'Solidity.Yul.Compilation.ConditionalCompilation.Controls.lowered' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms lowered
+/-- info: 'Solidity.Yul.Compilation.ConditionalCompilation.Controls.body_fuel_refusal' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms body_fuel_refusal
 end Solidity.Yul.Compilation.ConditionalCompilation.Controls

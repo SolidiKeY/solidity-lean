@@ -76,6 +76,9 @@ theorem middle_zero_early :
 #guard update highOnly ≠ scopeUpdate highOnly
 #guard (evalStmt 1 .nil True.intro bodySource bodyArtifact.profile (sourceLocals #v[0])).isNone
 #guard (lower 0 source).isNone
+#guard (lower 1 (Solidity.Yul.Stmt.skip (F := []) (X := []) (c := root) (n := 0))).isNone
+#guard (lower 3 LetBranchCompilation.Controls.beyondSource).isNone
+#guard (LetSequenceCompilation.lower 2 LetScopeCompilation.Controls.beyondSource).isNone
 #guard (LetSequenceCompilation.lower 15 source).isNone
 #guard (LetBranchCompilation.lower 15 source).isNone
 #guard (evalStmt 0 .nil True.intro source artifact.profile (sourceLocals #v[dirty])).isNone

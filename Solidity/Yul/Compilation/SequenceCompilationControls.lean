@@ -48,6 +48,7 @@ theorem mixed_target (m : Evm.Machine) (caller : List Evm.Word) :
 theorem lowered : lower 14 source = some artifact := by rfl
 theorem mixed_lowered : lower 15 mixed = some mixedArtifact := by rfl
 theorem budget_refusal : lower 1 source = none := by rfl
+#guard (lower 0 source).isNone
 /-- Existing root-only and scoped visitors cannot compile this nested switch
 sequence; success above therefore uses the new original sequence recursion. -/
 theorem old_root_refusal : MultiSwitchCompilation.lower 14 source = none := by rfl

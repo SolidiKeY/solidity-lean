@@ -493,18 +493,19 @@ import Solidity.Yul.Adapters.SourceSliceFrameControls
 import Solidity.Yul.Checks.DirtyReadbackControls
 import Solidity.Yul.Compilation.ArgumentLoweringControls
 import Solidity.Yul.Compilation.ArithmeticMachineControls
-import Solidity.Yul.Compilation.ArtifactRefusalControls
 import Solidity.Yul.Compilation.BitMachineExecutionControls
 import Solidity.Yul.Compilation.ByteLoweringControls
 import Solidity.Yul.Compilation.ClzLoweringControls
 import Solidity.Yul.Compilation.ClzShapesControls
 import Solidity.Yul.Compilation.ComparisonMachineControls
 import Solidity.Yul.Compilation.CompilationControls
+import Solidity.Yul.Compilation.ConditionalCompilationControls
 import Solidity.Yul.Compilation.ControlLoweringControls
 import Solidity.Yul.Compilation.ExponentMachineControls
 import Solidity.Yul.Compilation.ExpressionShapesControls
 import Solidity.Yul.Compilation.FramedConditionalControls
 import Solidity.Yul.Compilation.FramedControlControls
+import Solidity.Yul.Compilation.InitializedSequenceCompilationControls
 import Solidity.Yul.Compilation.LetBranchCompletionControls
 import Solidity.Yul.Compilation.LetControlCompletionControls
 import Solidity.Yul.Compilation.LetScopeCompletionControls
@@ -533,6 +534,7 @@ import Solidity.Yul.Compilation.SignedComparisonMachineControls
 import Solidity.Yul.Compilation.SignedQuotientMachineControls
 import Solidity.Yul.Compilation.SlotSemanticsControls
 import Solidity.Yul.Compilation.StatementVisitorShapesControls
+import Solidity.Yul.Compilation.StructuredSequenceCompilationControls
 import Solidity.Yul.Compilation.TraceFrameCapacityControls
 import Solidity.Yul.Compilation.UnaryBranchControls
 import Solidity.Yul.Compilation.UnaryMachineControls
@@ -540,6 +542,7 @@ import Solidity.Yul.Compilation.WordBlockFramedControls
 import Solidity.Yul.Compilation.WordClosedExecutionControls
 import Solidity.Yul.Compilation.WordVisitorShapesControls
 import Solidity.Yul.Compilation.ZeroControlCompletionControls
+import Solidity.Yul.Compilation.ZeroScopeCompilationControls
 import Solidity.Yul.Composition.Controls
 import Solidity.Yul.Composition.CorrectnessPublicControls
 import Solidity.Yul.Views.AbiUintArrayBoundaryControls
