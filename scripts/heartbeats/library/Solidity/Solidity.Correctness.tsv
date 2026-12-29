@@ -86,7 +86,7 @@ Elab.KnotStable.RankClosed.DecodeCodings	124023	c06a57018b78f631
 Elab.KnotStable.RankClosed.DecodeLexLift	31163	c06a57018b78f631
 Elab.KnotStable.RankClosed.DecodeScopedRoute	7398	c06a57018b78f631
 Elab.KnotStable.RankClosed.Dispatch	93008	c06a57018b78f631
-Elab.KnotStable.RankClosed.DispatchReserve	36242	c06a57018b78f631
+Elab.KnotStable.RankClosed.DispatchReserve	75870	c06a57018b78f631
 Elab.KnotStable.RankClosed.Early	31366	c06a57018b78f631
 Elab.KnotStable.RankClosed.EncoderCodings	133766	c06a57018b78f631
 Elab.KnotStable.RankClosed.EncoderCosts	142255	c06a57018b78f631
@@ -141,6 +141,7 @@ Elab.KnotStable.RankClosed.Tail	16173	c06a57018b78f631
 Elab.KnotStable.RankClosed.TailAlignedRoute	20337	c06a57018b78f631
 Elab.KnotStable.RankClosed.TailClauses	22865	c06a57018b78f631
 Elab.KnotStable.RankClosed.TailCodings	229932	c06a57018b78f631
+Elab.KnotStable.RankClosed.TailDeclaredNested	1049	c06a57018b78f631
 Elab.KnotStable.RankClosed.TailDeclaredReached	5513	c06a57018b78f631
 Elab.KnotStable.RankClosed.TailDeclaredReachedPayment	1479	c06a57018b78f631
 Elab.KnotStable.RankClosed.TailDeclaredReachedPaymentCharges	11883	c06a57018b78f631

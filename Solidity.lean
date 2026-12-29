@@ -2370,6 +2370,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.Tail
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailAlignedRoute
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailClauses
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailCodings
+import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDeclaredNested
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDeclaredReached
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDeclaredReachedPayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDeclaredReachedPaymentCharges
@@ -3003,6 +3004,8 @@ import Solidity.Docs.ProseRatio.Allowance
 import Solidity.Docs.ProseRatio.Classification
 import Solidity.Docs.ProseRatio.Policy
 import Solidity.ERC7201
+import Solidity.EndCleanup.ConeCheck
+import Solidity.EndCleanup.PreservesCheck
 import Solidity.Eqns
 import Solidity.Evm.Compile
 import Solidity.Evm.Compiler
