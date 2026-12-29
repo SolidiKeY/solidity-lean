@@ -600,6 +600,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/SumInvariants/Fund.lean` | [si21-fund-withdraw-solvency.md](examples.d/si21-fund-withdraw-solvency.md) |  |
 | `Examples/SumInvariants/SimpleAuction.lean` | [si22-simple-auction-solvency.md](examples.d/si22-simple-auction-solvency.md) |  |
 | `Examples/SumInvariants/EtherStore.lean` | [si32-ether-store-solvency.md](examples.d/si32-ether-store-solvency.md) |  |
+| `Examples/SumInvariants/TwoPools.lean` | [si34-two-pool-conservation.md](examples.d/si34-two-pool-conservation.md) |  |
 | `Examples/SumInvariants/FeeOnTransfer.lean` | [si5-fee-token-sum-invariant.md](examples.d/si5-fee-token-sum-invariant.md) |  |
 | `Examples/NonVacuity/SessionOrigin.lean` | [sl5-session-origin-witness.md](examples.d/sl5-session-origin-witness.md) |  |
 | `Examples/FrontendValidation/SolcJson.lean` | [solc-json-controls.md](examples.d/solc-json-controls.md) |  |

@@ -515,6 +515,7 @@ import Solidity.Examples.SumInvariants.KingOfEther
 import Solidity.Examples.SumInvariants.SimpleAuction
 import Solidity.Examples.SumInvariants.StakingPool
 import Solidity.Examples.SumInvariants.SwcWallet
+import Solidity.Examples.SumInvariants.TwoPools
 import Solidity.Examples.Summaries.ArgumentHalts
 import Solidity.Examples.Summaries.BodyHalts
 import Solidity.Examples.Summaries.CallChain
