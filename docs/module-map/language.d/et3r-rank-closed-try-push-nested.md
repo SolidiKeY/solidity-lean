@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/TryPushNested.lean` | `tryBounds` and `receiverPushBounds` lift the guarded coding and charge comparisons through scoped transfers. `tryCall` and `receiverPush` give the statement families at the nested rank. |

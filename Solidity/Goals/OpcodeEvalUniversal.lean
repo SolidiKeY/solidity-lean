@@ -1,8 +1,6 @@
 import Solidity.Tools.Goal
 import Solidity.Yul.OpcodeSpec
 
-/-! The plan goal `opcodeEvalUniversal` (`v1-yul-checks-universal`), one module per goal. -/
-
 namespace Solidity.Goals
 
 open Solidity.Goal
