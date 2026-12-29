@@ -597,6 +597,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/RedTeam/Typing/NarrowRootWrite.lean` | [rt-typing.md](examples.d/rt-typing.md) |  |
 | `Examples/TotalSpecs/Saturating.lean` | [saturating-total.md](examples.d/saturating-total.md) |  |
 | `Examples/TotalSpecs/SendContract.lean` | [send-contract-total.md](examples.d/send-contract-total.md) |  |
+| `Examples/SumInvariants/Fund.lean` | [si21-fund-withdraw-solvency.md](examples.d/si21-fund-withdraw-solvency.md) |  |
 | `Examples/SumInvariants/SimpleAuction.lean` | [si22-simple-auction-solvency.md](examples.d/si22-simple-auction-solvency.md) |  |
 | `Examples/SumInvariants/EtherStore.lean` | [si32-ether-store-solvency.md](examples.d/si32-ether-store-solvency.md) |  |
 | `Examples/SumInvariants/FeeOnTransfer.lean` | [si5-fee-token-sum-invariant.md](examples.d/si5-fee-token-sum-invariant.md) |  |
