@@ -425,6 +425,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/MinMax.lean` | [min-max-clamp-total.md](examples.d/min-max-clamp-total.md) |  |
 | `Examples/MachineSpec/PiggyBankProofs.lean` | [ms1b-piggybank-machine-obligations.md](examples.d/ms1b-piggybank-machine-obligations.md) |  |
 | `Examples/MachineSpec/Order.lean` | [ms6d-order-machine-facts.md](examples.d/ms6d-order-machine-facts.md) |  |
+| `Examples/MachineSpec/FundingRound.lean` | [ms6g-funding-round-machine.md](examples.d/ms6g-funding-round-machine.md) |  |
 | `Examples/MutationKills/AgentServer.lean` | [mu-agent-server.md](examples.d/mu-agent-server.md) |  |
 | `Examples/MutationKills/BackendAggregates.lean` | [mu-backend-aggregates.md](examples.d/mu-backend-aggregates.md) |  |
 | `Examples/MutationKills/BackendCreation.lean` | [mu-backend-creation.md](examples.d/mu-backend-creation.md) |  |
