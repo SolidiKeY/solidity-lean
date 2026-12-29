@@ -21,7 +21,7 @@ unescaped non-ASCII characters and `_` in numbers.
 Object names and operation labels are compared by their raw text (escapes are
 not decoded); whether a label exists is checked when it is evaluated.
 This tree is evaluated by compiled code, not by the kernel on a hot path:
-Gate G0's conditions (recursor forms, names out of the index) are not applied;
+the kernel-evaluation conditions (recursor forms, names out of the index) are not applied;
 the kernel controls run on inputs of a few dozen tokens.
 -/
 namespace Solidity.SolcValidation.IrSyntax
