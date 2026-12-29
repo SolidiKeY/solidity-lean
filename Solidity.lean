@@ -5,6 +5,9 @@
 -- `Solidity/Scratch/` to none; unreachable `*Controls` modules go to `SolidityControls.lean`.
 import Solidity.AST
 import Solidity.AuditData.RegenerationSound
+import Solidity.Automation.Benchmark.Chain
+import Solidity.Automation.Benchmark.Context
+import Solidity.Automation.Benchmark.Prove
 import Solidity.Automation.Certificate.Basic
 import Solidity.Automation.Certificate.Sound
 import Solidity.Automation.Certificate.Tracked
@@ -2116,8 +2119,10 @@ import Solidity.Calculus.SoundSummary
 import Solidity.Calculus.Spec
 import Solidity.Calculus.SpecCollections.Definedness
 import Solidity.Calculus.SpecCollections.Eval
+import Solidity.Calculus.SpecCollections.Maps
 import Solidity.Calculus.SpecCollections.Notation
 import Solidity.Calculus.SpecCollections.Print
+import Solidity.Calculus.SpecCollections.Sequence
 import Solidity.Calculus.SpecCollections.Symbols
 import Solidity.Calculus.SpecCollections.Term
 import Solidity.Calculus.SpecCollections.Values
@@ -2310,6 +2315,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValueAssembly
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValueCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValuePayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValuePaymentCharges
+import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValueRemainingPayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValueRemainingPaymentCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DecodeCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DecodeLexLift
@@ -2357,6 +2363,8 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceNested
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceOpenBounds
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceOpenBoundsV2
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SlicePayment
+import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceRawOpenTransfer
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementAssignGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCases
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCasesV2
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCodings
@@ -5158,6 +5166,7 @@ import Solidity.Typing.TypedRunInv
 import Solidity.Typing.Values
 import Solidity.Update
 import Solidity.WordLevel.Cert
+import Solidity.WordLevel.Extension.FixedArrayEvm
 import Solidity.WordLevel.Extension.IntrinsicRun
 import Solidity.WordLevel.Extension.LocalArithmetic
 import Solidity.WordLevel.Extension.LocalNot
