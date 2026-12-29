@@ -17,7 +17,7 @@ equations the originals are written as:
   struct is its own direct member (`not_mem_structDef_self`);
 - `hasReturn_eq`: `hasReturn` on the total `anyDeep` has the equation `HasReturnEq` states.
 
-`anyDeepEq_iff` and `hasReturnEq_iff` record that `AnyDeepEq`, the hypothesis of
+Two `example`s check that `AnyDeepEq`, the hypothesis of
 `Commutes.lean` and `ReturnPath.lean`, and `HasReturnEq`, which follows from it, are
 these same equations at the originals: `AnyDeepEq` stays a hypothesis until the
 definitions are swapped. -/
@@ -72,7 +72,7 @@ def AnyDeepEqOf (d : (RawStmt → Bool) → RawStmt → Bool) : Prop :=
 
 /-- `AnyDeepEq`, the hypothesis of `Commutes.lean` and `ReturnPath.lean`, is
 that equation at the original. Neither side is proved here. -/
-theorem anyDeepEq_iff : AnyDeepEq ↔ AnyDeepEqOf RawStmt.anyDeep := Iff.rfl
+example : AnyDeepEq ↔ AnyDeepEqOf RawStmt.anyDeep := Iff.rfl
 
 /-- The total `anyDeep` has it. -/
 theorem anyDeepEqOf_anyDeep : AnyDeepEqOf anyDeep := anyDeep_eq
@@ -88,7 +88,7 @@ def HasReturnEqOf (r : RawStmt → Bool) : Prop :=
 
 /-- `HasReturnEq`, which `Commutes.lean` derives from `AnyDeepEq`
 (`hasReturnEq_of_anyDeepEq`), is that equation at the original. -/
-theorem hasReturnEq_iff : HasReturnEq ↔ HasReturnEqOf RawStmt.hasReturn := Iff.rfl
+example : HasReturnEq ↔ HasReturnEqOf RawStmt.hasReturn := Iff.rfl
 
 /-- The total `hasReturn` has it, by the step of `hasReturnEq_of_anyDeepEq`. -/
 theorem hasReturn_eq : HasReturnEqOf hasReturn := fun s => anyDeepEqOf_anyDeep _ s
@@ -191,6 +191,19 @@ example (p : NPTerm C) :
       [rangeFml (.find .storage (.field p "balance")) .uint,
         rangeFml (.find .storage (.field (.field p "token") "value")) .uint] := by
   simp [layoutAt_struct, layoutAt_prim, structDef]
+
+/-- A mapping is followed under a quantified key. -/
+example (p : NPTerm C) :
+    layoutAt (.ref (.mapping .uint (.prim .uint))) p [] 1 =
+      [.all (.ofName "k1") .uint
+        (rangeFml (.find .storage (.at p (.pv (.ofName "k1")))) .uint)] := by
+  rw [layoutAt_mapping, layoutAt_prim]; rfl
+
+/-- Arrays give no premise, also as the values of a mapping. -/
+example (E : Ty) (n : Nat) (p : NPTerm C) :
+    layoutAt (.ref (.mapping .uint (.ref (.array E)))) p [] 1 = [] ∧
+      layoutAt (.ref (.mapping .uint (.ref (.fixed E n)))) p [] 1 = [] := by
+  rw [layoutAt_mapping, layoutAt_mapping, layoutAt_array, layoutAt_fixed]; exact ⟨rfl, rfl⟩
 
 /-! ## Axioms -/
 
