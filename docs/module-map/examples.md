@@ -606,6 +606,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/NestedMapping.lean` | [ts2y-nested-mapping-total.md](examples.d/ts2y-nested-mapping-total.md) |  |
 | `Examples/TotalSpecs/EnumerableSet.lean` | [ts3a-enumerable-set-total.md](examples.d/ts3a-enumerable-set-total.md) |  |
 | `Examples/TotalSpecs/IterableMapping.lean` | [ts3b-iterable-mapping-total.md](examples.d/ts3b-iterable-mapping-total.md) |  |
+| `Examples/TotalSpecs/StateMachine.lean` | [ts3d-state-machine-total.md](examples.d/ts3d-state-machine-total.md) |  |
 | `Examples/TotalSpecs/Saturating.lean` | [ts3h-saturating-total.md](examples.d/ts3h-saturating-total.md) |  |
 | `Examples/TotalSpecs/Average.lean` | [ts3i-average-total.md](examples.d/ts3i-average-total.md) |  |
 | `Examples/TotalSpecs/SolmateERC20.lean` | [ts3l-solmate-erc20-total.md](examples.d/ts3l-solmate-erc20-total.md) |  |
