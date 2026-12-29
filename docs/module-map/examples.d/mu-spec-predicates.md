@@ -1,0 +1,1 @@
+| `Examples/MutationKills/SpecPredicates.lean` | Laws of `Calculus/SpecPredicates/` definitions (`Pred.callAt`, `At.old`, `ArgList.append`, `Form.expand`, `FCtxt.fill`, the tables under `updReturnsB`) that fail under the mutants the existing modules accepted. |

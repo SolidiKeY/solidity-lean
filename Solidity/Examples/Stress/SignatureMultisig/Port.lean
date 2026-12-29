@@ -11,7 +11,7 @@ pinned in `Refusals.lean`: `block.chainid` is a private state
 variable set by the constructor, the call sends no data and returns none, and `v[i]`, `r[i]`, `s[i]`
 are read into locals before `ecrecover`.
 -/
-solc_import "SignatureMultisig.ast.json" hash 0x66c0fb86a69f13cc
+solc_import "SignatureMultisig.ast.json" hash 0xca90624dbc7c170e
   as Solidity.SignatureMultisig.SignatureMultisig testing
-solc_import "SignatureMultisigPort.ast.json" hash 0xd4a440d16a4d5a10
+solc_import "SignatureMultisigPort.ast.json" hash 0x47a7e0a59475e743
   as Solidity.SignatureMultisig.SignatureMultisigPort testing

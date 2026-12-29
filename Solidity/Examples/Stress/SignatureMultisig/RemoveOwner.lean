@@ -3,8 +3,8 @@ import Solidity.Examples.Stress.SignatureMultisig.Port
 /-!
 # `removeOwner` of the signature multisig
 
-`⊨ᶠ spec!{ removeOwner }` runs out of heartbeats, so its clauses are proved one by one;
-the ones on `ownerCount` are in `RemoveOwnerCount.lean`.
+The clauses are proved one by one: `sol_spec` on the whole `⊨ᶠ spec!{ removeOwner }` ran out of
+heartbeats when tried, which no check here records.  The ones on `ownerCount` are in `RemoveOwnerCount.lean`.
 -/
 
 namespace Solidity.SignatureMultisig.RemoveOwner
@@ -16,7 +16,7 @@ theorem owner : ⊨ᶠ dl!{ { old := storage } [ removeOwner(owner); ]
     (msg.sender = this ∧ find(old, isOwner[owner]) = true ∧ ¬ isOwner[owner] = true ∧
       (∀ uint k; ¬ k = owner → find(storage, isOwner[k]) = find(old, isOwner[k]))) } := by sol_spec
 
-/-- `removeOwner(owner)` keeps the other state variables. -/
+/-- `removeOwner(owner)` keeps `threshold`, `nonce` and `locked`. -/
 theorem frame : ⊨ᶠ dl!{ { old := storage } [ removeOwner(owner); ]
     (threshold = find(old, threshold) ∧ nonce = find(old, nonce) ∧ locked = find(old, locked)) } := by sol_spec
 

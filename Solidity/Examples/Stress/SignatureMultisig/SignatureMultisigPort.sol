@@ -68,6 +68,7 @@ contract SignatureMultisigPort {
     }
 
     /// @custom:key ensures nonce == \old(nonce) && threshold == \old(threshold) && ownerCount == \old(ownerCount)
+    /// @custom:key assignable \nothing
     receive() external payable {
         emit Deposit(msg.sender, msg.value);
     }
@@ -90,7 +91,7 @@ contract SignatureMultisigPort {
         bytes32 digest = transactionDigest(to, value, data, current, deadline);
         _checkSignatures(digest, v, r, s);
         unchecked { nonce = current + 1; }
-        (bool ok, ) = to.call{value: value}("");
+        (bool ok, ) = to.call{value: value}(""); // CHANGED (2): sends no data, returns none
         if (!ok) revert CallFailed();
         emit Executed(digest, current, to, value);
     }
@@ -175,7 +176,7 @@ contract SignatureMultisigPort {
         }
         address previous = address(0);
         for (uint256 i = 0; i < count; ) {
-            uint8 vi = v[i];
+            uint8 vi = v[i]; // CHANGED (3): elements are read into locals first
             bytes32 ri = r[i];
             bytes32 si = s[i];
             if (uint256(si) > HALF_ORDER) revert InvalidSignature(i);

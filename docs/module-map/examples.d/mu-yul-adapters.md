@@ -1,0 +1,1 @@
+| `Examples/MutationKills/YulAdapters.lean` | `ComputedFrameHeap.prepare` reports a placement failure with its own reason: the law that the one survivor of 76 tried mutants of `Yul/Adapters/` definitions breaks. |

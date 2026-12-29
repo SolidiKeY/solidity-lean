@@ -7,7 +7,7 @@ description: Write or extend a worked chain in Examples/Chains/ (one chain term 
 
 Generate, then paste. Never search for a chain line by line.
 
-1. **First line.** The paper's program, with a concrete starting state in
+1. **First line.** The write-up's program, with a concrete starting state in
    front of it as an update: each free parameter a small distinct int, the
    storage the program reads written with `save`, e.g.
    `dl![m]{ { ageVal := 42 ‖ storage := save(storage, alice.age, 10) } ⟨[ … ]⟩ φ }`.
@@ -26,9 +26,9 @@ Generate, then paste. Never search for a chain line by line.
    chain term; on a chain term, it says how it goes on.
 3. **Paste** the declarations, give each a docstring with its Solidity, and
    add `#last_line chain` after the chain (or after the composed theorem).
-4. **Match the paper.** Steps are grouped as the paper prints them: `⇝` a
+4. **Match the write-up.** Steps are grouped as the write-up prints them: `⇝` a
    `~[rule]~>` (one `~*>` where Lean takes several rules for it), `⇝*` a
-   `~*>`. Where the paper folds more steps into one `⇝*` than `#chain` did,
+   `~*>`. Where the write-up folds more steps into one `⇝*` than `#chain` did,
    join those links into one `~*>`; where it prints a step on its own that
    `#chain` folded into a run (a dropped declaration before its binding),
    split it out. Never delete a rewrite link, never add

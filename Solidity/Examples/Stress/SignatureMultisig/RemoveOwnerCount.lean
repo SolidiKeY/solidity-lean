@@ -10,13 +10,14 @@ namespace Solidity.SignatureMultisig.RemoveOwnerCount
 open scoped Solidity.Scoped
 local instance : InContract := ⟨SignatureMultisig⟩
 
-/-- `removeOwner(owner)` leaves at least `threshold` owners. -/
+/-- `removeOwner(owner)` leaves `threshold <= ownerCount`, given the `uint` ranges of both. -/
 theorem threshold : ⊨ᶠ dl!{
     0 <= threshold ∧ 0 <= ownerCount ∧
     ownerCount <= 115792089237316195423570985008687907853269984665640564039457584007913129639935 →
     [ removeOwner(owner); ] threshold <= ownerCount } := by sol_spec
 
-/-- `removeOwner(owner)` lowers `ownerCount`: what holds of the clause `ownerCount == \old(ownerCount) - 1`. -/
+/-- `removeOwner(owner)` lowers `ownerCount`, given the `uint` ranges: the part proved of the clause
+`ownerCount == \old(ownerCount) - 1`. -/
 theorem count : ⊨ᶠ dl!{
     0 <= threshold ∧ 0 <= ownerCount ∧
     ownerCount <= 115792089237316195423570985008687907853269984665640564039457584007913129639935 →

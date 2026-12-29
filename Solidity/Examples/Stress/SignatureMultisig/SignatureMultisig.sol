@@ -65,6 +65,7 @@ contract SignatureMultisig {
     }
 
     /// @custom:key ensures nonce == \old(nonce) && threshold == \old(threshold) && ownerCount == \old(ownerCount)
+    /// @custom:key assignable \nothing
     receive() external payable {
         emit Deposit(msg.sender, msg.value);
     }

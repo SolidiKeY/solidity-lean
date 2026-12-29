@@ -6,31 +6,33 @@ import Solidity.Examples.Stress.SignatureMultisig.Port
 One minimal contract of `Refusals.sol` for each refused construct, unstatable specification and
 unclosed proof met in `SignatureMultisig.sol`, beside the nearest form that is accepted.
 -/
-solc_import "Refusals.ast.json" hash 0x590037a2c7bbb3d3
+solc_import "Refusals.ast.json" hash 0xe11fdae89f9124d5
   as Solidity.SignatureMultisig.ChainId testing
-solc_import "Refusals.ast.json" hash 0x590037a2c7bbb3d3
+solc_import "Refusals.ast.json" hash 0xe11fdae89f9124d5
   as Solidity.SignatureMultisig.CallWithData testing
-solc_import "Refusals.ast.json" hash 0x590037a2c7bbb3d3
+solc_import "Refusals.ast.json" hash 0xe11fdae89f9124d5
   as Solidity.SignatureMultisig.CallResult testing
-solc_import "Refusals.ast.json" hash 0x590037a2c7bbb3d3
+solc_import "Refusals.ast.json" hash 0xe11fdae89f9124d5
   as Solidity.SignatureMultisig.EncodeElement testing
-solc_import "Refusals.ast.json" hash 0x590037a2c7bbb3d3
+solc_import "Refusals.ast.json" hash 0xe11fdae89f9124d5
   as Solidity.SignatureMultisig.EncodeLocal testing
-solc_import "Refusals.ast.json" hash 0x590037a2c7bbb3d3
+solc_import "Refusals.ast.json" hash 0xe11fdae89f9124d5
   as Solidity.SignatureMultisig.OwnersConstructor testing
-solc_import "Refusals.ast.json" hash 0x590037a2c7bbb3d3
+solc_import "Refusals.ast.json" hash 0xe11fdae89f9124d5
   as Solidity.SignatureMultisig.OwnersConstructorWide testing
-solc_import "Refusals.ast.json" hash 0x590037a2c7bbb3d3
+solc_import "Refusals.ast.json" hash 0xe11fdae89f9124d5
   as Solidity.SignatureMultisig.OwnersFunction testing
-solc_import "Refusals.ast.json" hash 0x590037a2c7bbb3d3
+solc_import "Refusals.ast.json" hash 0xe11fdae89f9124d5
   as Solidity.SignatureMultisig.SignerSpec testing
-solc_import "Refusals.ast.json" hash 0x590037a2c7bbb3d3
+solc_import "Refusals.ast.json" hash 0xe11fdae89f9124d5
+  as Solidity.SignatureMultisig.HashSpec testing
+solc_import "Refusals.ast.json" hash 0xe11fdae89f9124d5
   as Solidity.SignatureMultisig.LengthSpec testing
-solc_import "Refusals.ast.json" hash 0x590037a2c7bbb3d3
+solc_import "Refusals.ast.json" hash 0xe11fdae89f9124d5
   as Solidity.SignatureMultisig.LengthSpecWide testing
-solc_import "Refusals.ast.json" hash 0x590037a2c7bbb3d3
+solc_import "Refusals.ast.json" hash 0xe11fdae89f9124d5
   as Solidity.SignatureMultisig.Decrement testing
-solc_import "Refusals.ast.json" hash 0x590037a2c7bbb3d3
+solc_import "Refusals.ast.json" hash 0xe11fdae89f9124d5
   as Solidity.SignatureMultisig.Encode testing
 
 namespace Solidity.SignatureMultisig.Refusals
@@ -49,15 +51,15 @@ def admitted (rs : List Frontend.ImportRow) : List String × List (String × Str
   (["receive", "cancelNonce", "addOwner", "removeOwner", "changeThreshold"], [("constructor", "SignatureMultisig.sol:51: owners has a narrow element, key or value: it is used through \
       an index, `.length`, `.push`, `.pop` or `delete`, or whole where the same narrow \
       positions are expected, not whole"),
-    ("execute", "SignatureMultisig.sol:91: solidity.lowLevelCall: Arbitrary selector dispatch and \
+    ("execute", "SignatureMultisig.sol:92: solidity.lowLevelCall: Arbitrary selector dispatch and \
       byte-oriented external world effects exceed the recognized empty-data payment form."),
-    ("domainSeparator", "SignatureMultisig.sol:142: solidity.blockField.chainid: This profile supplies only \
+    ("domainSeparator", "SignatureMultisig.sol:143: solidity.blockField.chainid: This profile supplies only \
       block.timestamp; chainid requires an additional chain input and premises (feasible in \
       another profile), not an invented constant. Fork gating remains solc's responsibility."),
-    ("transactionDigest", "SignatureMultisig.sol:142: solidity.blockField.chainid: This profile supplies only \
+    ("transactionDigest", "SignatureMultisig.sol:143: solidity.blockField.chainid: This profile supplies only \
       block.timestamp; chainid requires an additional chain input and premises (feasible in \
       another profile), not an invented constant. Fork gating remains solc's responsibility."),
-    ("_checkSignatures", "SignatureMultisig.sol:175: s[i]: a value of this type is not ABI-encoded here")])
+    ("_checkSignatures", "SignatureMultisig.sol:176: s[i]: a value of this type is not ABI-encoded here")])
 
 #guard admitted SignatureMultisigPort.report ==
   (["receive", "execute", "cancelNonce", "addOwner", "removeOwner", "changeThreshold", "domainSeparator", "transactionDigest", "_checkSignatures"], [("constructor", "SignatureMultisigPort.sol:53: owners has a narrow element, key or value: it is used \
@@ -108,6 +110,11 @@ def admitted (rs : List Frontend.ImportRow) : List String × List (String × Str
 
 #guard admitted SignerSpec.report ==
   ([], [("f", "Refusals.sol:53: solidity.specificationSyntax: <input>:1:28: expected ';'")])
+
+/-! `@custom:key ensures \result == keccak256(abi.encode(a))` -/
+
+#guard admitted HashSpec.report ==
+  ([], [("f", "Refusals.sol:89: solidity.specificationSyntax: <input>:1:28: expected ';'")])
 
 /-! ## Specifications that cannot be stated, and proofs that do not close -/
 

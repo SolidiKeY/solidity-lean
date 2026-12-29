@@ -83,3 +83,8 @@ contract Decrement {
 contract Encode {
     function f(uint256 a) external pure returns (bytes32) { return keccak256(abi.encode(a)); }
 }
+
+contract HashSpec {
+    /// @custom:key ensures \result == keccak256(abi.encode(a))
+    function f(uint256 a) external pure returns (bytes32) { return keccak256(abi.encode(a)); }
+}

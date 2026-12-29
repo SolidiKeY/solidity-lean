@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/StatementAssignGeneralOrder.lean` | `declInit` and `assign` prove the selected decrease at every reader, state and memo for initialized declarations and assignments in a well-founded order, given `WithinV2` and the guarded site comparisons |
