@@ -10,18 +10,6 @@ import Solidity.Yul.Views.EnumeratedMemory
 import Solidity.Yul.Views.JointMemory
 
 /-!
-# The two shrink goals
-
-Open targets; neither replaces the historical `genericYulViewsPreserve` (`Goals/Plan.lean`).
-`loweringBySimulation` is in `Goals/LoweringSim.lean`.
-
-* `yulLayoutView` (`Solidity.Yul.Layout.view_correct`): ONE view by structural recursion
-  over an inductive layout (`Shrink.Layout`), its read-after-write, frame, failure and
-  allocation laws proved once, and an instance relation pinning it to every per-shape view
-  of `Solidity/Yul/Views`. The Scalar pilot `yulLayoutPilot`
-  (`Solidity.Yul.Layout.pilot_correct`) asks for the same laws and only the scalar
-  correspondence (`ScalarPilot`).
-
 Each `Instances` field below pins the view it names; `finiteView` is pinned by
 `scalarPath` and `apart`, and `patchScalarSlot` also by `scalarPath`. `Geometric` pins
 placement: `scalarPathView`/`patchScalarSlot` (`.scalar`), `physicalSlot` over
