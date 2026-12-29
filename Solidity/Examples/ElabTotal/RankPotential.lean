@@ -178,4 +178,17 @@ local elab "#rank_potential_axioms" canonical:("compare_canonical")? "{" pins:ra
   Solidity.ElabKnotLaws.RankPotential.field_pass : [propext, Classical.choice, Quot.sound]
 }
 
+
+/-- A fixed-bytes type, its prefix operation, and its ABI marker have distinct charges. -/
+example (h : bytesTy? "bytes24" = some 24) : hashName "bytes24" = true ∧ castName "bytes24" = false ∧
+    hashName ("#bytesPrefix" ++ toString 24) = true ∧ castName (abiBytesMark 24) = true :=
+  ⟨bytes24, bytes_plain h, prefix_hash 24, mark_cast 24⟩
+
+example {f : String} (h : encodeBuiltin f = true) : codecRank f = 1 ∧ bytesTy? f = none ∧ castTy? f = none :=
+  ⟨encoder_rank h, (codec_untyped (by rw [encoder_rank h]; decide)).1,
+    (codec_untyped (by rw [encoder_rank h]; decide)).2.1⟩
+
+example : (castName "keccak256" = false ∧ hashName "keccak256" = true) ∧
+    (castName bytesIndexName = false ∧ hashName bytesIndexName = false) := ⟨keccak_hash, index_plain⟩
+
 end Solidity.Examples.ElabTotal.RankPotential
