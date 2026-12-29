@@ -9,8 +9,9 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.OrdinaryOutsideRefined
 The rank is `pair (pair (value A) (value B)) (FreshCallValue.refined C)`, with `DispatchReserve.value`
 at two scope-dependent schemes `A` and `B`. Every theorem is for all contracts and all `FreshNames`.
 
-* `kept`: if `#callValue` pays at both schemes (`DispatchReserve.Pays`), neither component rises at
-  a call that the parent `#callValue(e, as…)` reaches. This includes the memory chain, the captured
+* `reached`: where `#callValue` pays at a scheme (`DispatchReserve.Pays`), its component does not rise
+  at a call that the parent `#callValue(e, as…)` reaches. `kept` has the conditions of
+  `NestedCallValueOutside` from this at both schemes. This includes the memory chain, the captured
   call and the clash, so no comparison is left as a hypothesis. `callValue_outside` is the
   agreement at the undeclared callee `#callValue`.
 * `outsideAgree_of_shapes`: `OutsideAgree` from that and `OrdinaryShapes`, the bounds of
@@ -26,7 +27,8 @@ at two scope-dependent schemes `A` and `B`. Every theorem is for all contracts a
   (`held_candidate_fails`). `held_outsideAgree_iff` is the exact residual: `OutsideAgree` holds there if
   and only if the cut agreement holds at the ordinary callees where `Shapes` fails. The `#guard` runs
   one such parent, at a computable copy of the reserve (`copy_eq`): the measured knot returns a program
-  and its cut an error. So `OutsideAgree` is false there by evaluation; no theorem here states that.
+  and its cut an error. So by evaluation `OutsideAgree` is false for that contract, with the default
+  fresh names; no theorem here states that.
 
 The other hypotheses of `ScopedEntryRoute.stable_of_outsideAgree` are not treated, and nothing here
 proves `Solidity.Goals.elabKernelTotal`.
@@ -43,25 +45,20 @@ variable [FreshNames] {C : Contract} {sc : ElabScope} {A B S : ElabScope → Sch
 
 /-! ## The undeclared `#callValue` -/
 
-/-- Only a parent without a result reaches the memory dispatch. -/
-private theorem dispatch_result {e : RawExpr} {as : List RawExpr} {res : Option (Var × PrimTy)}
-    {d : MemoryDispatchInput} (run : Dispatches C sc e as res d) : res = none := by
-  obtain ⟨_, _, _, _, _, mem, _, _⟩ := run
-  cases res with
-  | none => rfl
-  | some _ => simp [memoryCall] at mem
-
-/-- One component does not rise at the reached calls. -/
-private theorem reached {e : RawExpr} {as : List RawExpr} {res : Option (Var × PrimTy)} {w : Nat}
+/-- **One component does not rise at the reached calls**, at a scheme where `#callValue` pays. -/
+theorem reached {e : RawExpr} {as : List RawExpr} {res : Option (Var × PrimTy)} {w : Nat}
     {rn sf : Bool} (pays : Pays (S sc) sc callValueName) :
     ReachedClauses C sc e as res w rn
       (value S · sc ≤ value S (parent e as res w rn sf) sc) :=
   have low := DispatchReserve.callValue_stays (C := C) (h := e) (rest := as) (res := res) (w := w)
     (rn := rn) (sf := sf) pays
-  { capture := fun _ run s _ hs => Nat.le_of_lt_succ (low.capture (dispatch_result run) s hs)
-    destination := fun d run => Nat.le_of_lt_succ (low.destination (dispatch_result run) d.dstTy d.dst)
+  have plain {d} (run : Dispatches C sc e as res d) : res = none := by
+    obtain ⟨_, _, _, _, _, mem, -⟩ := run
+    cases res <;> simp_all [memoryCall]
+  { capture := fun _ run s _ hs => Nat.le_of_lt_succ (low.capture (plain run) s hs)
+    destination := fun d run => Nat.le_of_lt_succ (low.destination (plain run) d.dstTy d.dst)
     memoryChain := fun d run ht hn hl hc => Nat.le_of_lt_succ <|
-      low.memoryChain (dispatch_result run) d.tag d.dst d.actuals d.cands _ ht hn hl hc.1 hc.2 <| by
+      low.memoryChain (plain run) d.tag d.dst d.actuals d.cands _ ht hn hl hc.1 hc.2 <| by
         unfold memoryFail; split <;> simp
     named := fun g _ he => Nat.le_of_lt_succ (low.named g he)
     callee := fun _ _ ty _ _ n => Nat.le_of_lt_succ (low.callee ty (seName n))
@@ -84,7 +81,7 @@ theorem callValue_outside (a : ∀ sc, Pays (A sc) sc callValueName)
 
 /-! ## The other undeclared callees -/
 
-/-- **The bounds on `Shapes` at every undeclared callee other than `#callValue`.** -/
+/-- **`Shapes` holds with `NestedLow` at every undeclared callee other than `#callValue`.** -/
 def OrdinaryShapes (C : Contract) (c m : Call → ElabScope → Nat) : Prop :=
   ∀ f args res w t rn sf sc, f ≠ callValueName → sc.funs.all (·.1 != f) = true →
     Shapes C sc f args res (NestedLow c m sc (c (.callRet f args res w t false rn sf) sc)
@@ -129,7 +126,8 @@ theorem callValue_held (C : Contract) : AgreesUndeclared C
     fun sc => (DispatchReserve.final_pays (K := fun _ => False) sc "").1.2
 
 /-- **There `Shapes` fails at a call `f()` of an ordinary callee** with a result, below the top, if the
-payment charges a function `g` in scope: the parent costs nothing at either component. -/
+payment charges a function `g` in scope: the parent costs nothing at either component.
+`DispatchReserve.held_dispatch_rises` is about one component; here a drop of the count is excluded too. -/
 theorem held_candidate_fails {f g : String} (hf : f ≠ callValueName) (top : sc.top = false)
     (scope : sc.funs.any (·.1 == g) = true) (charged : 0 < (DispatchReserve.payment sc).w.call g)
     (x : Var × PrimTy) (w : Nat) (t rn sf : Bool) :
@@ -146,8 +144,8 @@ theorem held_candidate_fails {f g : String} (hf : f ≠ callValueName) (top : sc
     simp only [held, scheme_call, if_neg hf] at this charged
     omega
 
-/-- **`OrdinaryShapes` is false there, in every contract**: a function in scope is named
-`#sliceCopy`. -/
+/-- **`OrdinaryShapes` is false there, in every contract**: the scope, which need not come from `C`,
+has a function named `#sliceCopy`. -/
 theorem held_shapes_fail (C : Contract) :
     ¬ OrdinaryShapes C (value DispatchReserve.leading) (value DispatchReserve.payment) := fun low =>
   held_candidate_fails (g := "#sliceCopy") (by decide) rfl rfl (by
