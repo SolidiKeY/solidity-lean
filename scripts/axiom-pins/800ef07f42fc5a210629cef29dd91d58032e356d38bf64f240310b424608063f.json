@@ -4,11 +4,29 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Examples/ElabTotal/StmtDecreases.lean:Solidity.Examples.ElabTotal.StmtDecreases.extra_opAssign": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/ElabTotal/StmtDecreases.lean:Solidity.Examples.ElabTotal.StmtDecreases.extra_push": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Examples/ElabTotal/StmtDecreases.lean:Solidity.Examples.ElabTotal.StmtDecreases.no_bounds_for_all": [
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Examples/ElabTotal/StmtDecreases.lean:Solidity.Examples.ElabTotal.StmtDecreases.no_memory_for_all": [
+  "propext"
+ ],
  "Solidity/Examples/ElabTotal/StmtDecreases.lean:Solidity.Examples.ElabTotal.StmtDecreases.pair_selected": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/ElabTotal/StmtDecreases.lean:Solidity.Examples.ElabTotal.StmtDecreases.still_ref": [
   "Classical.choice",
   "Quot.sound",
   "propext"

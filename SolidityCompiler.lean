@@ -330,7 +330,8 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.TryPushPayment
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.NarrowPass
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.CustomError
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.PushWrap
-import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Tuple
+import Solidity.Correctness.Elab.KnotStable.StmtDecreases.RefDecl
+import Solidity.Correctness.Elab.KnotStable.StmtDecreases.TupleCall
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.ValueCall
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.WrapAssign
 import Solidity.Correctness.Elab.KnotV2Assembled

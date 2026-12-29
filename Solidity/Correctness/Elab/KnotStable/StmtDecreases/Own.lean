@@ -107,15 +107,28 @@ theorem hoist_own (w : RawExpr → RawStmt) (c : RawExpr)
     Below C k B (fun K => (callBodyRec C K).hoistStmt (w c) >>= G K) sc st memo :=
   own_hoist w c shape (quiet_hoists ⟨hq, h⟩) G st memo tail
 
-scoped macro "own_shape" : tactic => `(tactic|
+omit [FreshNames] in
+/-- The hoisting traversal of a statement of one expression is that expression's hoist. -/
+theorem mapped_hoist (hoist : RawExpr → ElabM (SProg C × RawExpr)) (w : RawExpr → RawStmt) (r : RawExpr)
+    (one : ∀ f : RawExpr → StateT (SProg C) ElabM RawExpr, (w r).mapExprsM f = w <$> f r) :
+    ((w r).mapExprsM fun e => do
+      let (Q, e) ← hoist e
+      modify (· ++ Q)
+      pure e : StateT (SProg C) ElabM RawStmt).run [] = hoist r >>= fun v => pure (w v.2, [] ++ v.1) := by
+  rw [one]
+  funext sc st memo
+  simp only [StateT.run, StateT.bind, StateT.lift, modify, modifyGet, MonadStateOf.modifyGet, StateT.modifyGet,
+    StateT.pure, StateT.map, Functor.map, bind, pure, liftM, monadLift, MonadLift.monadLift]
+  cases h : hoist r sc st memo <;>
+    simp only [ReaderT.bind, ReaderT.pure, bind, StateT.bind, Except.bind, pure, StateT.pure, Except.pure, h]
+
+scoped macro "own_shape " w:term:max : tactic => `(tactic|
   (intro K c
    rw [StmtConditional.statementPrepare_eq]
    unfold hoistStmtWith
-   funext sc st memo
-   simp only [RawStmt.mapExprsM, StateT.run, StateT.bind, StateT.lift, modify, modifyGet,
-     MonadStateOf.modifyGet, StateT.modifyGet, StateT.pure, bind, pure, liftM, monadLift, MonadLift.monadLift]
-   cases h : (callBodyRec _ K).hoist c sc st memo <;>
-     simp only [ReaderT.bind, ReaderT.pure, bind, StateT.bind, Except.bind, pure, StateT.pure, Except.pure, h]))
+   dsimp only
+   simp only [mapped_hoist (callBodyRec _ K).hoist $w c (by intro f; simp [RawStmt.mapExprsM]),
+     bind_assoc, pure_bind]))
 
 /-- What follows the own hoists: the statement's final arm, then no callback. -/
 scoped macro "own_finish" : tactic => `(tactic|
@@ -130,7 +143,7 @@ scoped macro "own_recorded" : term => `(⟨_, _, _, by assumption, by assumption
 
 /-- The own hoists at the recorded outcome, up to the statement's final arm. -/
 scoped macro "own_hoists " w:term:max " by " own:ident : tactic => `(tactic|
-  (refine own_hoist $w _ (by own_shape) ($own _ own_recorded) _ _ _ ?_
+  (refine own_hoist $w _ (by own_shape $w) ($own _ own_recorded) _ _ _ ?_
    own_finish))
 
 /-- The final arm of a conditional: its two scopes. -/

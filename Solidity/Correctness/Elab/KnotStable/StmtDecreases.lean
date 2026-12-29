@@ -17,6 +17,9 @@ decreases from its potential inequalities and `Within` premise, using
 `anyOpAssign`, unchecked push arithmetic with `anyWrappedPush`, and
 gas-forwarding value sends with `anyValueSend`, under their stated premises.
 `revertErr_route` reduces the custom-revert callback bound to a final-arm certificate.
+`anyMemoryDecl` and `anyStorageDecl` reduce reference-declaration decreases to
+hoist and call inequalities, with the reserved `#sliceBase` memory type excluded.
+`tuple_call` and `tuple_ternary` give final-arm certificates under their premises.
 The kernel totality goal remains open. -/
 namespace Solidity.ElabAgree.StmtDecreases
 open Semantics ElabV2 StmtTraceExistence StmtArmConditional
