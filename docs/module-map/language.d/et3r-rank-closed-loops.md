@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/Loops.lean` | The loop fields of `StmtBounds` at `potential`: `body` holds (`potential_body`), `clause` and `loop` fail (`clause_fails`, `loop_fails`), and the exact inequalities that a surcharge on statements must meet (`ClausePays`, `LoopPays`, `loopBounds_iff`). |

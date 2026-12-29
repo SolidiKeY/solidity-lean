@@ -1,0 +1,7 @@
+{
+ "Solidity/Semantics/Surface/LowerCorrect.lean:Solidity.XProg.lowerLoops_correct": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

@@ -1,0 +1,40 @@
+{
+ "schemaVersion": 2,
+ "family": "FixedPoint",
+ "workloads": [
+  {
+   "input": "Solidity/Examples/Benchmark/FixedPoint/RayMath.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "bf549bee80a232537a34ee9154ec78fbdebab5ad0e1c4003ffeb9f605a6b4656",
+    "fixture": "fixtures/FixedPoint/RayMath.sol",
+    "fixtureSha256": "9e316396a010deb070e387953cdfa6ef638ac56e45115b86ee51878eb982e137"
+   },
+   "workload": {
+    "path": "FixedPoint/RayMathState.sol",
+    "sha256": "a201dc2340532453a6e50f6a0077c4836326ff90b5a7ba2306e4ab25665631d9"
+   },
+   "contract": "RayMathState",
+   "operations": [
+    {
+     "contract": "RayMath",
+     "signature": "rayMul(uint256,uint256)"
+    }
+   ],
+   "state": {
+    "storage": {
+     "left": "3",
+     "right": "4"
+    },
+    "transaction": {
+     "msgSender": "4097",
+     "selfAddress": "4098",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "0",
+    "ledger": []
+   }
+  }
+ ]
+}

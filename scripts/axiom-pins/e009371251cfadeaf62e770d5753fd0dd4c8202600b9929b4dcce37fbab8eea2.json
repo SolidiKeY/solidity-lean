@@ -1,0 +1,57 @@
+{
+ "Solidity/Examples/SumInvariants/Multisig.lean:Solidity.Examples.SumInvariants.Multisig.confirm_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/Multisig.lean:Solidity.Examples.SumInvariants.Multisig.constructor_inv": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/Multisig.lean:Solidity.Examples.SumInvariants.Multisig.execute_callback": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/Multisig.lean:Solidity.Examples.SumInvariants.Multisig.execute_confirmed": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/Multisig.lean:Solidity.Examples.SumInvariants.Multisig.execute_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/Multisig.lean:Solidity.Examples.SumInvariants.Multisig.forged_executes": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/Multisig.lean:Solidity.Examples.SumInvariants.Multisig.Inv.confirm_add": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/Multisig.lean:Solidity.Examples.SumInvariants.Multisig.Inv.revoke_sub": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/Multisig.lean:Solidity.Examples.SumInvariants.Multisig.revoke_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/Multisig.lean:Solidity.Examples.SumInvariants.Multisig.stray_submit": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/Multisig.lean:Solidity.Examples.SumInvariants.Multisig.submit_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

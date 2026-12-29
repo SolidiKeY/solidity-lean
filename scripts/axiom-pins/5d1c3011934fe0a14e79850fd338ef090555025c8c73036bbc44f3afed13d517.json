@@ -1,0 +1,20 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceNested.lean:Solidity.ElabKnotLaws.RankClosed.SliceNested.bounds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceNested.lean:Solidity.ElabKnotLaws.RankClosed.SliceNested.local_payment": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceNested.lean:Solidity.ElabKnotLaws.RankClosed.SliceNested.reserved_count_rises": [
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceNested.lean:Solidity.ElabKnotLaws.RankClosed.SliceNested.reserved_payment_rises": [
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceNested.lean:Solidity.ElabKnotLaws.RankClosed.SliceNested.residuals_of_bounds": [
+  "propext"
+ ]
+}

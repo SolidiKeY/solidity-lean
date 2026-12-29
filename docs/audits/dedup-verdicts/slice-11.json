@@ -1,0 +1,4753 @@
+[
+ {
+  "index": 11,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "DeclgraphCompactRoots.collectTree",
+   "DeclgraphSnapshots.collectTree"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "textual diff of the two definitions (docs scripts, not library modules)",
+  "users": {
+   "DeclgraphCompactRoots.collectTree": {
+    "own_file": 4,
+    "other_files": []
+   },
+   "DeclgraphSnapshots.collectTree": {
+    "own_file": 4,
+    "other_files": []
+   }
+  },
+  "lines": 76,
+  "removable": 0,
+  "why": "Two versions of a docs script: 40 and 36 lines, and the bodies treat snapshots differently."
+ },
+ {
+  "index": 35,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "SolidityBridge.RoadmapV15.P10.ByteObservationControls.penultimate_byte",
+   "GenericP10.ByteControls.penultimate_byte"
+  ],
+  "verdict": "same",
+  "keep": "SolidityBridge.RoadmapV15.P10.ByteObservationControls.penultimate_byte",
+  "replace": {},
+  "check": "example : type_of% @GenericP10.ByteControls.penultimate_byte := @SolidityBridge.RoadmapV15.P10.ByteObservationControls.penultimate_byte (passed)",
+  "users": {
+   "SolidityBridge.RoadmapV15.P10.ByteObservationControls.penultimate_byte": {
+    "own_file": 1,
+    "other_files": [
+     "tests/h62/item4/generic-p10/GenericP10/Correspondence.lean"
+    ]
+   },
+   "GenericP10.ByteControls.penultimate_byte": {
+    "own_file": 1,
+    "other_files": []
+   }
+  },
+  "lines": 6,
+  "removable": 0,
+  "import": {
+   "tests/h62/item4/generic-p10/GenericP10/ByteControls.lean": "needs an import of Bridge/SolidityBridge/RoadmapV15/P10/ByteObservationControls.lean or a shared module"
+  },
+  "imports_added": 0,
+  "why": "The test re-proves the original statement from the generic fixture on purpose; deleting it would remove that check. Leave it.",
+  "leave": true,
+  "equal_to": {
+   "GenericP10.ByteControls.penultimate_byte": "SolidityBridge.RoadmapV15.P10.ByteObservationControls.penultimate_byte"
+  }
+ },
+ {
+  "index": 59,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "H28.AliasBaseline.second_step",
+   "H28.AliasTwiceKill.second_step"
+  ],
+  "verdict": "same",
+  "keep": "H28.AliasBaseline.second_step",
+  "replace": {},
+  "check": "example : type_of% @H28.AliasBaseline.second_step := @H28.AliasTwiceKill.second_step (passed in one scratch file holding the oracle bodies)",
+  "users": {
+   "H28.AliasBaseline.second_step": {
+    "own_file": 3,
+    "other_files": []
+   },
+   "H28.AliasTwiceKill.second_step": {
+    "own_file": 3,
+    "other_files": []
+   }
+  },
+  "lines": 10,
+  "removable": 0,
+  "import": {
+   "tests/h28-sol/mutation-testing/oracles/AliasTwiceKill.lean": "needs an import of tests/h28-sol/mutation-testing/oracles/AliasBaseline.lean or a shared module"
+  },
+  "imports_added": 0,
+  "why": "Mutation oracle: each file is compiled alone against a mutated rule table, so the copy is deliberate. Leave it.",
+  "leave": true,
+  "equal_to": {
+   "H28.AliasTwiceKill.second_step": "H28.AliasBaseline.second_step"
+  }
+ },
+ {
+  "index": 83,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "H28.CallbackBaseline.refused_run",
+   "H28.CallbackFailureKill.refused_run",
+   "H28.CallbackTacletBaseline.refused_run",
+   "H28.CallbackTacletFailureKill.refused_run"
+  ],
+  "verdict": "same",
+  "keep": "H28.CallbackBaseline.refused_run",
+  "replace": {},
+  "check": "example : type_of% @H28.CallbackBaseline.refused_run := @H28.CallbackFailureKill.refused_run; example : type_of% @H28.CallbackBaseline.refused_run := @H28.CallbackTacletBaseline.refused_run; example : type_of% @H28.CallbackBaseline.refused_run := @H28.CallbackTacletFailureKill.refused_run (passed in one scratch file holding the oracle bodies)",
+  "users": {
+   "H28.CallbackBaseline.refused_run": {
+    "own_file": 2,
+    "other_files": []
+   },
+   "H28.CallbackFailureKill.refused_run": {
+    "own_file": 2,
+    "other_files": []
+   },
+   "H28.CallbackTacletBaseline.refused_run": {
+    "own_file": 2,
+    "other_files": []
+   },
+   "H28.CallbackTacletFailureKill.refused_run": {
+    "own_file": 2,
+    "other_files": []
+   }
+  },
+  "lines": 8,
+  "removable": 0,
+  "import": {
+   "tests/h28-sol/mutation-testing/oracles/CallbackFailureKill.lean": "needs an import of tests/h28-sol/mutation-testing/oracles/CallbackBaseline.lean or a shared module",
+   "tests/h28-sol/mutation-testing/oracles/CallbackTacletBaseline.lean": "needs an import of tests/h28-sol/mutation-testing/oracles/CallbackBaseline.lean or a shared module",
+   "tests/h28-sol/mutation-testing/oracles/CallbackTacletFailureKill.lean": "needs an import of tests/h28-sol/mutation-testing/oracles/CallbackBaseline.lean or a shared module"
+  },
+  "imports_added": 0,
+  "why": "Mutation oracles compiled alone against mutated tables; the copies are deliberate. Leave them.",
+  "leave": true,
+  "equal_to": {
+   "H28.CallbackFailureKill.refused_run": "H28.CallbackBaseline.refused_run",
+   "H28.CallbackTacletBaseline.refused_run": "H28.CallbackBaseline.refused_run",
+   "H28.CallbackTacletFailureKill.refused_run": "H28.CallbackBaseline.refused_run"
+  }
+ },
+ {
+  "index": 107,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "H28.DivisionOperandsKill.checked_kill",
+   "H28.DivisionOperandsOnProduction.checked_kill"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "example : type_of% @H28.DivisionOperandsKill.checked_kill = type_of% @H28.DivisionOperandsOnProduction.checked_kill := rfl failed in one scratch file holding both oracles",
+  "users": {
+   "H28.DivisionOperandsKill.checked_kill": {
+    "own_file": 2,
+    "other_files": []
+   },
+   "H28.DivisionOperandsOnProduction.checked_kill": {
+    "own_file": 3,
+    "other_files": []
+   }
+  },
+  "lines": 6,
+  "removable": 0,
+  "why": "Kill and OnProduction oracles: `mutated` is the swapped premise in one and the production premise in the other; the second file must fail to compile."
+ },
+ {
+  "index": 131,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "H28.PushLastSlotKill.checked_kill",
+   "H28.PushLastSlotOnProduction.checked_kill"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "example : type_of% @H28.PushLastSlotKill.checked_kill = type_of% @H28.PushLastSlotOnProduction.checked_kill := rfl failed in one scratch file holding both oracles",
+  "users": {
+   "H28.PushLastSlotKill.checked_kill": {
+    "own_file": 2,
+    "other_files": []
+   },
+   "H28.PushLastSlotOnProduction.checked_kill": {
+    "own_file": 3,
+    "other_files": []
+   }
+  },
+  "lines": 6,
+  "removable": 0,
+  "why": "Kill and OnProduction oracles: `pastPath` is the slot past the end in one and the production slot in the other; the second file must fail to compile."
+ },
+ {
+  "index": 155,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Yul.ScopedExternalD.function_noWrites",
+   "H62.AuditYul.Refutations.function_noWrites"
+  ],
+  "verdict": "same",
+  "keep": "Solidity.Yul.ScopedExternalD.function_noWrites",
+  "replace": {},
+  "check": "example : type_of% @H62.AuditYul.Refutations.function_noWrites := @Solidity.Yul.ScopedExternalD.function_noWrites (passed)",
+  "users": {
+   "Solidity.Yul.ScopedExternalD.function_noWrites": {
+    "own_file": 1,
+    "other_files": [
+     "tests/h62/item2/audit-yul/RefutationFidelity.lean",
+     "tests/h62/item2/audit-yul/Refutations.lean"
+    ],
+    "unresolved_name_matches": 2
+   },
+   "H62.AuditYul.Refutations.function_noWrites": {
+    "own_file": 2,
+    "other_files": [
+     "tests/h62/item2/audit-yul/RefutationFidelity.lean"
+    ]
+   }
+  },
+  "lines": 18,
+  "removable": 0,
+  "import": {
+   "tests/h62/item2/audit-yul/Refutations.lean": "already imports Solidity/Yul/ExternalScope.lean"
+  },
+  "imports_added": 0,
+  "why": "Audit-file copy of the core theorem, kept on purpose: tests/h62/item2/audit-yul/RefutationFidelity.lean pairs the two names and looks both up, and witnesses.json in the same directory names the test one. Leave it.",
+  "leave": true,
+  "equal_to": {
+   "H62.AuditYul.Refutations.function_noWrites": "Solidity.Yul.ScopedExternalD.function_noWrites"
+  }
+ },
+ {
+  "index": 179,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "H62.PrimitivePackets.SignedMulCorrespondence.Runtime.source",
+   "H62.PrimitivePackets.SignedSubCorrespondence.Runtime.source"
+  ],
+  "verdict": "same",
+  "keep": "H62.PrimitivePackets.SignedMulCorrespondence.Runtime.source",
+  "replace": {
+   "H62.PrimitivePackets.SignedSubCorrespondence.Runtime.source": "H62.PrimitivePackets.SignedMulCorrespondence.Runtime.source"
+  },
+  "check": "example : @H62.PrimitivePackets.SignedSubCorrespondence.Runtime.source = @H62.PrimitivePackets.SignedMulCorrespondence.Runtime.source := rfl (passed)",
+  "users": {
+   "H62.PrimitivePackets.SignedMulCorrespondence.Runtime.source": {
+    "own_file": 14,
+    "other_files": []
+   },
+   "H62.PrimitivePackets.SignedSubCorrespondence.Runtime.source": {
+    "own_file": 14,
+    "other_files": []
+   }
+  },
+  "lines": 4,
+  "removable": 2,
+  "import": {
+   "tests/h62/item4/generic-primitive-packets/SignedSubCorrespondence.lean": "needs an import of tests/h62/item4/generic-primitive-packets/SignedMulCorrespondence.lean or a shared module"
+  },
+  "imports_added": 1,
+  "why": "Test runtime fixture. A shared home must import SignedDiv.Controls and take integerValue and the local U and lower along; SignedCheckedFixtures.lean alone does not have them."
+ },
+ {
+  "index": 179,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "H62.PrimitivePackets.SignedMulCorrespondence.Runtime.target",
+   "H62.PrimitivePackets.SignedSubCorrespondence.Runtime.target"
+  ],
+  "verdict": "same",
+  "keep": "H62.PrimitivePackets.SignedMulCorrespondence.Runtime.target",
+  "replace": {
+   "H62.PrimitivePackets.SignedSubCorrespondence.Runtime.target": "H62.PrimitivePackets.SignedMulCorrespondence.Runtime.target"
+  },
+  "check": "example : @H62.PrimitivePackets.SignedSubCorrespondence.Runtime.target = @H62.PrimitivePackets.SignedMulCorrespondence.Runtime.target := rfl (passed)",
+  "users": {
+   "H62.PrimitivePackets.SignedMulCorrespondence.Runtime.target": {
+    "own_file": 6,
+    "other_files": []
+   },
+   "H62.PrimitivePackets.SignedSubCorrespondence.Runtime.target": {
+    "own_file": 6,
+    "other_files": []
+   }
+  },
+  "lines": 4,
+  "removable": 2,
+  "import": {
+   "tests/h62/item4/generic-primitive-packets/SignedSubCorrespondence.lean": "needs an import of tests/h62/item4/generic-primitive-packets/SignedMulCorrespondence.lean or a shared module"
+  },
+  "imports_added": 1,
+  "why": "As above."
+ },
+ {
+  "index": 179,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "H62.PrimitivePackets.SignedMulCorrespondence.Runtime.machine",
+   "H62.PrimitivePackets.SignedSubCorrespondence.Runtime.machine"
+  ],
+  "verdict": "same",
+  "keep": "H62.PrimitivePackets.SignedMulCorrespondence.Runtime.machine",
+  "replace": {
+   "H62.PrimitivePackets.SignedSubCorrespondence.Runtime.machine": "H62.PrimitivePackets.SignedMulCorrespondence.Runtime.machine"
+  },
+  "check": "example : @H62.PrimitivePackets.SignedSubCorrespondence.Runtime.machine = @H62.PrimitivePackets.SignedMulCorrespondence.Runtime.machine := rfl (passed)",
+  "users": {
+   "H62.PrimitivePackets.SignedMulCorrespondence.Runtime.machine": {
+    "own_file": 15,
+    "other_files": []
+   },
+   "H62.PrimitivePackets.SignedSubCorrespondence.Runtime.machine": {
+    "own_file": 15,
+    "other_files": []
+   }
+  },
+  "lines": 4,
+  "removable": 2,
+  "import": {
+   "tests/h62/item4/generic-primitive-packets/SignedSubCorrespondence.lean": "needs an import of tests/h62/item4/generic-primitive-packets/SignedMulCorrespondence.lean or a shared module"
+  },
+  "imports_added": 1,
+  "why": "As above."
+ },
+ {
+  "index": 179,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "H62.PrimitivePackets.SignedMulCorrespondence.Runtime.represented",
+   "H62.PrimitivePackets.SignedSubCorrespondence.Runtime.represented"
+  ],
+  "verdict": "same",
+  "keep": "H62.PrimitivePackets.SignedMulCorrespondence.Runtime.represented",
+  "replace": {
+   "H62.PrimitivePackets.SignedSubCorrespondence.Runtime.represented": "H62.PrimitivePackets.SignedMulCorrespondence.Runtime.represented"
+  },
+  "check": "example : @H62.PrimitivePackets.SignedSubCorrespondence.Runtime.represented = @H62.PrimitivePackets.SignedMulCorrespondence.Runtime.represented := rfl (passed)",
+  "users": {
+   "H62.PrimitivePackets.SignedMulCorrespondence.Runtime.represented": {
+    "own_file": 3,
+    "other_files": []
+   },
+   "H62.PrimitivePackets.SignedSubCorrespondence.Runtime.represented": {
+    "own_file": 3,
+    "other_files": []
+   }
+  },
+  "lines": 4,
+  "removable": 2,
+  "import": {
+   "tests/h62/item4/generic-primitive-packets/SignedSubCorrespondence.lean": "needs an import of tests/h62/item4/generic-primitive-packets/SignedMulCorrespondence.lean or a shared module"
+  },
+  "imports_added": 1,
+  "why": "As above."
+ },
+ {
+  "index": 203,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Assurance.NonVacuityH28.aliasSource",
+   "Solidity.Assurance.NonVacuityH28.unsetAliasSource"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "read in the source: the two definitions push `some aliasRef` and `none`",
+  "users": {
+   "Solidity.Assurance.NonVacuityH28.aliasSource": {
+    "own_file": 3,
+    "other_files": []
+   },
+   "Solidity.Assurance.NonVacuityH28.unsetAliasSource": {
+    "own_file": 3,
+    "other_files": []
+   }
+  },
+  "lines": 4,
+  "removable": 0,
+  "why": "The alias local is `some aliasRef` in one state and `none` in the other."
+ },
+ {
+  "index": 227,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Backend.AbiEntry.Interface.signedBindingOutcome",
+   "Solidity.Backend.AbiEntry.Interface.uintBindingOutcome"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "example : @A = @B := rfl (for theorems, `example : type_of% @A := @B`) failed for all 1 pairs compared",
+  "users": {
+   "Solidity.Backend.AbiEntry.Interface.signedBindingOutcome": {
+    "own_file": 1,
+    "other_files": [
+     "Solidity/Backend/AbiEntry/SignedBinding.lean",
+     "Solidity/Backend/AbiEntry/SignedBindingControls.lean",
+     "Solidity/Backend/AbiEntry/SignedEntryBody.lean"
+    ]
+   },
+   "Solidity.Backend.AbiEntry.Interface.uintBindingOutcome": {
+    "own_file": 1,
+    "other_files": [
+     "Solidity/Backend/AbiEntry/UIntBinding.lean",
+     "Solidity/Backend/AbiEntry/UIntBindingBody.lean",
+     "Solidity/Backend/AbiEntry/UIntBindingControls.lean"
+    ]
+   }
+  },
+  "lines": 10,
+  "removable": 0,
+  "why": "Signed and unsigned: Kind.int with signedBoundMachine, Kind.uint with uintBoundMachine."
+ },
+ {
+  "index": 251,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Backend.AbiWorld.MutatingByteLoad.literal_mload_refused",
+   "Solidity.Backend.AbiWorld.MutatingByteLoadControls.no_literal_producer"
+  ],
+  "verdict": "same",
+  "keep": "Solidity.Backend.AbiWorld.MutatingByteLoad.literal_mload_refused",
+  "replace": {
+   "Solidity.Backend.AbiWorld.MutatingByteLoadControls.no_literal_producer": "Solidity.Backend.AbiWorld.MutatingByteLoad.literal_mload_refused"
+  },
+  "check": "example : type_of% @Solidity.Backend.AbiWorld.MutatingByteLoadControls.no_literal_producer := @Solidity.Backend.AbiWorld.MutatingByteLoad.literal_mload_refused (passed)",
+  "users": {
+   "Solidity.Backend.AbiWorld.MutatingByteLoad.literal_mload_refused": {
+    "own_file": 0,
+    "other_files": [
+     "Solidity/Backend/AbiWorld/MutatingByteLoadControls.lean"
+    ]
+   },
+   "Solidity.Backend.AbiWorld.MutatingByteLoadControls.no_literal_producer": {
+    "own_file": 1,
+    "other_files": []
+   }
+  },
+  "lines": 11,
+  "removable": 3,
+  "import": {
+   "Solidity/Backend/AbiWorld/MutatingByteLoadControls.lean": "already imports Solidity/Backend/AbiWorld/MutatingByteLoad.lean"
+  },
+  "imports_added": 0,
+  "why": "The control is a one-line alias; its only other mention is its own #print axioms.",
+  "also_change": [
+   "Solidity/Backend/AbiWorld/MutatingByteLoadControls.lean (#print axioms no_literal_producer)",
+   "scripts/g07-axiom-pins.d/Solidity/Backend/AbiWorld/MutatingByteLoadControls.json",
+   "scripts/g07-axiom-pins.json"
+  ]
+ },
+ {
+  "index": 275,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Backend.CalldataPackets.RawBool.payload_length",
+   "Solidity.Backend.CalldataPackets.RawUint.payload_length"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "example : @A = @B := rfl (for theorems, `example : type_of% @A := @B`) failed for all 1 pairs compared",
+  "users": {
+   "Solidity.Backend.CalldataPackets.RawBool.payload_length": {
+    "own_file": 3,
+    "other_files": [
+     "Solidity/Backend/CalldataPackets/RawBool/Controls.lean",
+     "tests/calldata-packets-1105/RawBool/Signatures.lean"
+    ]
+   },
+   "Solidity.Backend.CalldataPackets.RawUint.payload_length": {
+    "own_file": 4,
+    "other_files": [
+     "Solidity/Backend/AbiEntry/Consumers.lean",
+     "Solidity/Backend/MemoryOps/SourceUintSliceBinding.lean",
+     "Solidity/Backend/MemoryOps/SourceUintSliceCompound.lean",
+     "Solidity/Backend/MemoryOps/SourceUintSliceCompoundBounds.lean",
+     "Solidity/Backend/MemoryOps/SourceUintSliceCompoundRead.lean"
+    ]
+   }
+  },
+  "lines": 6,
+  "removable": 0,
+  "why": "payload is a list of Bool in one module and of uint denotations in the other."
+ },
+ {
+  "index": 299,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Backend.InternalFlow.RuntimeFrame.AllocatingEmission.Checks.observations",
+   "Solidity.Backend.InternalFlow.RuntimeFrame.RecursiveIngress.Checks.observations"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "example : @A = @B := rfl (for theorems, `example : type_of% @A := @B`) failed for all 1 pairs compared",
+  "users": {
+   "Solidity.Backend.InternalFlow.RuntimeFrame.AllocatingEmission.Checks.observations": {
+    "own_file": 1,
+    "other_files": [
+     "Solidity/Backend/InternalFlow/RuntimeFrameV3EmissionPrefixes.lean",
+     "Solidity/Backend/InternalFlow/RuntimeFrameV3EmissionUnwind.lean",
+     "Solidity/Backend/InternalFlow/RuntimeFrameV3MutatingActivation.lean",
+     "Solidity/Backend/InternalFlow/RuntimeFrameV3MutatingCompletion.lean",
+     "Solidity/Backend/InternalFlow/RuntimeFrameV3MutatingContinuationClient.lean",
+     "Solidity/Backend/InternalFlow/RuntimeFrameV3MutatingPrefixes.lean",
+     "Solidity/Backend/InternalFlow/RuntimeFrameV3MutatingResume.lean",
+     "Solidity/Backend/InternalFlow/RuntimeFrameV3MutatingReturn.lean",
+     "Solidity/Backend/InternalFlow/RuntimeFrameV3NativeUnwind.lean",
+     "Solidity/Roadmap/V16/NativeParentConsumer.lean"
+    ],
+    "unresolved_name_matches": 2
+   },
+   "Solidity.Backend.InternalFlow.RuntimeFrame.RecursiveIngress.Checks.observations": {
+    "own_file": 1,
+    "other_files": [
+     "Solidity/Backend/InternalFlow/RuntimeFrameV3AllocatingEmission.lean",
+     "Solidity/Backend/InternalFlow/RuntimeFrameV3EmissionPrefixes.lean",
+     "Solidity/Backend/InternalFlow/RuntimeFrameV3EmissionUnwind.lean",
+     "Solidity/Backend/InternalFlow/RuntimeFrameV3MutatingActivation.lean",
+     "Solidity/Backend/InternalFlow/RuntimeFrameV3MutatingCompletion.lean",
+     "Solidity/Backend/InternalFlow/RuntimeFrameV3MutatingContinuationClient.lean",
+     "Solidity/Backend/InternalFlow/RuntimeFrameV3MutatingPrefixes.lean",
+     "Solidity/Backend/InternalFlow/RuntimeFrameV3MutatingResume.lean",
+     "Solidity/Backend/InternalFlow/RuntimeFrameV3MutatingReturn.lean",
+     "Solidity/Backend/InternalFlow/RuntimeFrameV3NativeUnwind.lean",
+     "Solidity/Roadmap/V16/NativeParentConsumer.lean"
+    ],
+    "unresolved_name_matches": 2
+   }
+  },
+  "lines": 14,
+  "removable": 0,
+  "why": "Observations of two compiled targets; the two targets are propositionally equal but chosen separately."
+ },
+ {
+  "index": 323,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Backend.InternalFlow.RuntimeFrame.ArgumentCall.growth",
+   "Solidity.Backend.InternalFlow.RuntimeFrame.MemoryArgument.growth"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "rfl did not finish in 60 s; read in the source",
+  "users": {
+   "Solidity.Backend.InternalFlow.RuntimeFrame.ArgumentCall.growth": {
+    "own_file": 5,
+    "other_files": [],
+    "unresolved_name_matches": 26
+   },
+   "Solidity.Backend.InternalFlow.RuntimeFrame.MemoryArgument.growth": {
+    "own_file": 2,
+    "other_files": [],
+    "unresolved_name_matches": 29
+   }
+  },
+  "lines": 14,
+  "removable": 0,
+  "why": "Two calls: the caller, addresses and final machine differ."
+ },
+ {
+  "index": 347,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Backend.InternalFlow.RuntimeFrame.SameCallDual.root"
+  ],
+  "verdict": "instance-of",
+  "keep": "Solidity.Backend.InternalFlow.RuntimeFrame.RecursiveScopeCompiler.Client.root",
+  "replace": {
+   "Solidity.Backend.InternalFlow.RuntimeFrame.SameCallDual.root": "Solidity.Backend.InternalFlow.RuntimeFrame.RecursiveScopeCompiler.Client.root"
+  },
+  "check": "example : type_of% @Solidity.Backend.InternalFlow.RuntimeFrame.SameCallDual.root := @Solidity.Backend.InternalFlow.RuntimeFrame.RecursiveScopeCompiler.Client.root (passed)",
+  "users": {
+   "Solidity.Backend.InternalFlow.RuntimeFrame.SameCallDual.root": {
+    "own_file": 1,
+    "other_files": [],
+    "unresolved_name_matches": 8
+   }
+  },
+  "lines": 3,
+  "removable": 3,
+  "import": {
+   "Solidity/Backend/InternalFlow/RuntimeFrameV3SameCallDual.lean": "already imports Solidity/Backend/InternalFlow/RuntimeFrameV3RecursiveScopeClient.lean"
+  },
+  "imports_added": 0,
+  "why": "Proved as `RecursiveScopeCompiler.Client.root .uint (.user \"sameCall\") depth`."
+ },
+ {
+  "index": 347,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Backend.InternalFlow.RuntimeFrame.FrozenScopeClient.root"
+  ],
+  "verdict": "instance-of",
+  "keep": "Solidity.Backend.InternalFlow.RuntimeFrame.FrozenScopeCompiler.selected_root",
+  "replace": {
+   "Solidity.Backend.InternalFlow.RuntimeFrame.FrozenScopeClient.root": "Solidity.Backend.InternalFlow.RuntimeFrame.FrozenScopeCompiler.selected_root"
+  },
+  "check": "example : type_of% @Solidity.Backend.InternalFlow.RuntimeFrame.FrozenScopeClient.root := @Solidity.Backend.InternalFlow.RuntimeFrame.FrozenScopeCompiler.selected_root (passed)",
+  "users": {
+   "Solidity.Backend.InternalFlow.RuntimeFrame.FrozenScopeClient.root": {
+    "own_file": 1,
+    "other_files": [],
+    "unresolved_name_matches": 4
+   }
+  },
+  "lines": 4,
+  "removable": 4,
+  "import": {
+   "Solidity/Backend/InternalFlow/RuntimeFrameV3FrozenScopeClient.lean": "already imports Solidity/Backend/InternalFlow/RuntimeFrameV3FrozenScopeCompiler.lean"
+  },
+  "imports_added": 0,
+  "why": "Proved as `FrozenScopeCompiler.selected_root ... depth`. The two members state different things (frozen scope, recursive scope)."
+ },
+ {
+  "index": 371,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Backend.InternalFlow.RuntimeFrame.P1V2ReadAtBridge.local_holds",
+   "Solidity.Backend.InternalFlow.RuntimeFrame.P1V2ReadAtBridgeControls.full_local"
+  ],
+  "verdict": "same",
+  "keep": "Solidity.Backend.InternalFlow.RuntimeFrame.P1V2ReadAtBridge.local_holds",
+  "replace": {
+   "Solidity.Backend.InternalFlow.RuntimeFrame.P1V2ReadAtBridgeControls.full_local": "Solidity.Backend.InternalFlow.RuntimeFrame.P1V2ReadAtBridge.local_holds"
+  },
+  "check": "example : type_of% @Solidity.Backend.InternalFlow.RuntimeFrame.P1V2ReadAtBridgeControls.full_local := @Solidity.Backend.InternalFlow.RuntimeFrame.P1V2ReadAtBridge.local_holds (passed)",
+  "users": {
+   "Solidity.Backend.InternalFlow.RuntimeFrame.P1V2ReadAtBridge.local_holds": {
+    "own_file": 1,
+    "other_files": []
+   },
+   "Solidity.Backend.InternalFlow.RuntimeFrame.P1V2ReadAtBridgeControls.full_local": {
+    "own_file": 1,
+    "other_files": []
+   }
+  },
+  "lines": 14,
+  "removable": 6,
+  "import": {
+   "Solidity/Backend/InternalFlow/RuntimeFrameP1V2ReadAtBridgeControls.lean": "already imports Solidity/Backend/InternalFlow/RuntimeFrameP1V2ReadAtBridge.lean"
+  },
+  "imports_added": 0,
+  "why": "Same statement by another route: full_local projects p1_frame_bridge. Replacing it drops the check that the bridge yields the local form; one use of p1_frame_bridge can stay as an example."
+ },
+ {
+  "index": 395,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Backend.InternalFlow.RuntimeFrame.RecursiveScopeCompiler.Client.returned",
+   "Solidity.Backend.InternalFlow.RuntimeFrame.ScopedScalarCompiler.Client.returned"
+  ],
+  "verdict": "same",
+  "keep": "Solidity.Backend.InternalFlow.RuntimeFrame.RecursiveScopeCompiler.Client.returned",
+  "replace": {
+   "Solidity.Backend.InternalFlow.RuntimeFrame.ScopedScalarCompiler.Client.returned": "Solidity.Backend.InternalFlow.RuntimeFrame.RecursiveScopeCompiler.Client.returned"
+  },
+  "check": "example : type_of% @Solidity.Backend.InternalFlow.RuntimeFrame.ScopedScalarCompiler.Client.returned := @Solidity.Backend.InternalFlow.RuntimeFrame.RecursiveScopeCompiler.Client.returned (passed)",
+  "users": {
+   "Solidity.Backend.InternalFlow.RuntimeFrame.RecursiveScopeCompiler.Client.returned": {
+    "own_file": 1,
+    "other_files": [
+     "Solidity/Backend/InternalFlow/RuntimeFrameV3EffectfulRuntimeControls.lean",
+     "Solidity/Backend/InternalFlow/RuntimeFrameV3OrderedCalleeFailure.lean",
+     "Solidity/Backend/InternalFlow/RuntimeFrameV3SameCallControls.lean",
+     "Solidity/Backend/InternalFlow/RuntimeFrameV3SameCallDual.lean",
+     "Solidity/Backend/InternalFlow/RuntimeFrameV3SameCallInputs.lean"
+    ],
+    "unresolved_name_matches": 2
+   },
+   "Solidity.Backend.InternalFlow.RuntimeFrame.ScopedScalarCompiler.Client.returned": {
+    "own_file": 0,
+    "other_files": []
+   }
+  },
+  "lines": 16,
+  "removable": 8,
+  "import": {
+   "Solidity/Backend/InternalFlow/RuntimeFrameV3ScopedScalarClient.lean": "needs an import of Solidity/Backend/InternalFlow/RuntimeFrameV3RecursiveScopeClient.lean or a shared module"
+  },
+  "imports_added": 1,
+  "why": "Two compilers, one plan: the file itself proves (selected p name depth).plan equal to ScalarSourceCompiler.Client's by rfl. Nothing uses the loser."
+ },
+ {
+  "index": 419,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Backend.InternalFlow.RuntimeFrame.V3CallProducerRef.ArrayControls.reverting",
+   "Solidity.Backend.InternalFlow.RuntimeFrame.V3CallProducerRef.StructDefault.Controls.reverting",
+   "Solidity.Backend.InternalFlow.RuntimeFrame.V3CallProducerRef.StructDefault.RebindControls.reverting",
+   "Solidity.Backend.InternalFlow.RuntimeFrame.V3CallProducerRef.Tuple.Controls.reverting"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "example : @A = @B := rfl (for theorems, `example : type_of% @A := @B`) failed for all 6 pairs compared",
+  "users": {
+   "Solidity.Backend.InternalFlow.RuntimeFrame.V3CallProducerRef.ArrayControls.reverting": {
+    "own_file": 1,
+    "other_files": [],
+    "unresolved_name_matches": 5
+   },
+   "Solidity.Backend.InternalFlow.RuntimeFrame.V3CallProducerRef.StructDefault.Controls.reverting": {
+    "own_file": 1,
+    "other_files": [
+     "Solidity/Backend/InternalFlow/RuntimeFrameP1V2ReferenceBridgeControls.lean"
+    ],
+    "unresolved_name_matches": 1
+   },
+   "Solidity.Backend.InternalFlow.RuntimeFrame.V3CallProducerRef.StructDefault.RebindControls.reverting": {
+    "own_file": 1,
+    "other_files": [
+     "Solidity/Backend/InternalFlow/RuntimeFrameP1V2ReferenceBridgeControls.lean"
+    ]
+   },
+   "Solidity.Backend.InternalFlow.RuntimeFrame.V3CallProducerRef.Tuple.Controls.reverting": {
+    "own_file": 1,
+    "other_files": [
+     "Solidity/Backend/InternalFlow/RuntimeFrameP1V2ReferenceBridgeControls.lean"
+    ]
+   }
+  },
+  "lines": 19,
+  "removable": 0,
+  "why": "Reverting entries of four fixtures (array, struct default, rebind, tuple) with their own selected plans."
+ },
+ {
+  "index": 443,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Backend.MemoryCopies.FixedReferenceDeclareControls.state",
+   "Solidity.Backend.MemoryCopies.FixedReferencePathControls.state",
+   "Solidity.Backend.MemoryCopies.FixedReferencePathCopyControls.state"
+  ],
+  "verdict": "same",
+  "keep": "Solidity.Backend.MemoryCopies.FixedReferenceDeclareControls.state",
+  "replace": {
+   "Solidity.Backend.MemoryCopies.FixedReferencePathControls.state": "Solidity.Backend.MemoryCopies.FixedReferenceDeclareControls.state",
+   "Solidity.Backend.MemoryCopies.FixedReferencePathCopyControls.state": "Solidity.Backend.MemoryCopies.FixedReferenceDeclareControls.state"
+  },
+  "check": "example : @Solidity.Backend.MemoryCopies.FixedReferencePathControls.state = @Solidity.Backend.MemoryCopies.FixedReferenceDeclareControls.state := rfl; example : @Solidity.Backend.MemoryCopies.FixedReferencePathCopyControls.state = @Solidity.Backend.MemoryCopies.FixedReferenceDeclareControls.state := rfl (passed)",
+  "users": {
+   "Solidity.Backend.MemoryCopies.FixedReferenceDeclareControls.state": {
+    "own_file": 10,
+    "other_files": []
+   },
+   "Solidity.Backend.MemoryCopies.FixedReferencePathControls.state": {
+    "own_file": 3,
+    "other_files": []
+   },
+   "Solidity.Backend.MemoryCopies.FixedReferencePathCopyControls.state": {
+    "own_file": 8,
+    "other_files": []
+   }
+  },
+  "lines": 6,
+  "removable": 4,
+  "make_public": "Solidity.Backend.MemoryCopies.FixedReferenceDeclareControls.state",
+  "import": {
+   "Solidity/Backend/MemoryCopies/FixedReferencePathControls.lean": "needs an import of Solidity/Backend/MemoryCopies/FixedReferenceDeclareControls.lean or a shared module; the keeper is private and must be made public",
+   "Solidity/Backend/MemoryCopies/FixedReferencePathCopyControls.lean": "needs an import of Solidity/Backend/MemoryCopies/FixedReferenceDeclareControls.lean or a shared module; the keeper is private and must be made public"
+  },
+  "imports_added": 2,
+  "why": "Private fixture copied together with its contract C; move one copy to a shared fixture module."
+ },
+ {
+  "index": 467,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Backend.MemoryCopies.FixedReferenceRebindControls.allocator",
+   "Solidity.Backend.MemoryCopies.NestedStoragePathControls.allocator"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "example : @A = @B := rfl (for theorems, `example : type_of% @A := @B`) failed for all 1 pairs compared",
+  "users": {
+   "Solidity.Backend.MemoryCopies.FixedReferenceRebindControls.allocator": {
+    "own_file": 2,
+    "other_files": []
+   },
+   "Solidity.Backend.MemoryCopies.NestedStoragePathControls.allocator": {
+    "own_file": 4,
+    "other_files": []
+   }
+  },
+  "lines": 28,
+  "removable": 0,
+  "why": "heap, bases and machine differ (cell 17 is live in one of them)."
+ },
+ {
+  "index": 491,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Backend.MemoryCopies.NestedLivePipelineControls.right_repr",
+   "Solidity.Backend.MemoryCopies.NestedStorageLiveControls.right_repr"
+  ],
+  "verdict": "same",
+  "keep": "Solidity.Backend.MemoryCopies.NestedLivePipelineControls.right_repr",
+  "replace": {
+   "Solidity.Backend.MemoryCopies.NestedStorageLiveControls.right_repr": "Solidity.Backend.MemoryCopies.NestedLivePipelineControls.right_repr"
+  },
+  "check": "example : type_of% @Solidity.Backend.MemoryCopies.NestedStorageLiveControls.right_repr := @Solidity.Backend.MemoryCopies.NestedLivePipelineControls.right_repr (passed)",
+  "users": {
+   "Solidity.Backend.MemoryCopies.NestedLivePipelineControls.right_repr": {
+    "own_file": 1,
+    "other_files": []
+   },
+   "Solidity.Backend.MemoryCopies.NestedStorageLiveControls.right_repr": {
+    "own_file": 1,
+    "other_files": []
+   }
+  },
+  "lines": 10,
+  "removable": 5,
+  "make_public": "Solidity.Backend.MemoryCopies.NestedLivePipelineControls.right_repr",
+  "import": {
+   "Solidity/Backend/MemoryCopies/NestedStorageLiveControls.lean": "needs an import of Solidity/Backend/MemoryCopies/NestedLivePipelineControls.lean or a shared module; the keeper is private and must be made public"
+  },
+  "imports_added": 1,
+  "why": "Fixture blocks of the two control files are textually equal up to the file header; move one copy to a shared fixture module."
+ },
+ {
+  "index": 515,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Backend.MemoryOps.RecaptureControls.hs",
+   "Solidity.Backend.MemoryOps.ScheduleControls.hs"
+  ],
+  "verdict": "same",
+  "keep": "Solidity.Backend.MemoryOps.RecaptureControls.hs",
+  "replace": {
+   "Solidity.Backend.MemoryOps.ScheduleControls.hs": "Solidity.Backend.MemoryOps.RecaptureControls.hs"
+  },
+  "check": "example : type_of% @Solidity.Backend.MemoryOps.ScheduleControls.hs := @Solidity.Backend.MemoryOps.RecaptureControls.hs (passed)",
+  "users": {
+   "Solidity.Backend.MemoryOps.RecaptureControls.hs": {
+    "own_file": 20,
+    "other_files": []
+   },
+   "Solidity.Backend.MemoryOps.ScheduleControls.hs": {
+    "own_file": 10,
+    "other_files": []
+   }
+  },
+  "lines": 4,
+  "removable": 2,
+  "make_public": "Solidity.Backend.MemoryOps.RecaptureControls.hs",
+  "import": {
+   "Solidity/Backend/MemoryOps/SnapshotScheduleControls.lean": "already imports Solidity/Backend/MemoryOps/RecaptureRestoration.lean; the keeper is private and must be made public"
+  },
+  "imports_added": 0,
+  "why": "The loser already lies downstream of the keeper."
+ },
+ {
+  "index": 539,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Backend.MemoryOps.sourceUintFixedDecrement",
+   "Solidity.Backend.MemoryOps.sourceUintFixedIncrement"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "example : @A = @B := rfl (for theorems, `example : type_of% @A := @B`) failed for all 1 pairs compared",
+  "users": {
+   "Solidity.Backend.MemoryOps.sourceUintFixedDecrement": {
+    "own_file": 8,
+    "other_files": [
+     "Solidity/Backend/MemoryOps/SourceUintFixedBumpSequence.lean",
+     "Solidity/Backend/MemoryOps/SourceUintFixedDecrementBounds.lean",
+     "Solidity/Backend/MemoryOps/SourceUintFixedDecrementBoundsControls.lean",
+     "Solidity/Backend/MemoryOps/SourceUintFixedDecrementLate.lean",
+     "Solidity/Backend/MemoryOps/SourceUintFixedDecrementLateControls.lean",
+     "Solidity/Backend/MemoryOps/SourceUintFixedDecrementLateTiming.lean"
+    ]
+   },
+   "Solidity.Backend.MemoryOps.sourceUintFixedIncrement": {
+    "own_file": 8,
+    "other_files": [
+     "Solidity/Backend/MemoryOps/SourceUintFixedBumpSequence.lean"
+    ]
+   }
+  },
+  "lines": 10,
+  "removable": 0,
+  "why": "Increment and decrement: the flag of `.incDec` differs."
+ },
+ {
+  "index": 563,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Backend.Passes.AssignmentAdditionPass.Controls.family",
+   "Solidity.Backend.Passes.AssignmentMultiplicationPass.Controls.family"
+  ],
+  "verdict": "same",
+  "keep": "Solidity.Backend.Passes.AssignmentAdditionPass.Controls.family",
+  "replace": {
+   "Solidity.Backend.Passes.AssignmentMultiplicationPass.Controls.family": "Solidity.Backend.Passes.AssignmentAdditionPass.Controls.family"
+  },
+  "check": "example : type_of% @Solidity.Backend.Passes.AssignmentMultiplicationPass.Controls.family := @Solidity.Backend.Passes.AssignmentAdditionPass.Controls.family (passed)",
+  "users": {
+   "Solidity.Backend.Passes.AssignmentAdditionPass.Controls.family": {
+    "own_file": 1,
+    "other_files": [
+     "tests/h62/item4/generic-passes/Correspondence.lean"
+    ]
+   },
+   "Solidity.Backend.Passes.AssignmentMultiplicationPass.Controls.family": {
+    "own_file": 1,
+    "other_files": [
+     "tests/h62/item4/generic-passes/Correspondence.lean"
+    ]
+   }
+  },
+  "lines": 10,
+  "removable": 5,
+  "import": {
+   "Solidity/Backend/Passes/AssignmentMultiplicationControls.lean": "needs an import of Solidity/Backend/Passes/AssignmentAdditionControls.lean or a shared module"
+  },
+  "imports_added": 1,
+  "why": "tests/h62/item4/generic-passes/Correspondence.lean names both and must change with it. After the replacement, multiplication_family in Correspondence.lean repeats addition_family; drop that row."
+ },
+ {
+  "index": 587,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Backend.Passes.CompilerV2.compile_of_v1",
+   "Solidity.Backend.Passes.CompilerV3.compile_of_v1"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "example : @A = @B := rfl (for theorems, `example : type_of% @A := @B`) failed for all 1 pairs compared",
+  "users": {
+   "Solidity.Backend.Passes.CompilerV2.compile_of_v1": {
+    "own_file": 3,
+    "other_files": [
+     "Solidity/Backend/CompilerEndpointV2.lean",
+     "Solidity/Backend/Passes/CompilerV3.lean"
+    ]
+   },
+   "Solidity.Backend.Passes.CompilerV3.compile_of_v1": {
+    "own_file": 2,
+    "other_files": [],
+    "unresolved_name_matches": 1
+   }
+  },
+  "lines": 13,
+  "removable": 0,
+  "why": "`compile` is CompilerV2's in one and CompilerV3's in the other; the V3 proof goes through the V2 one."
+ },
+ {
+  "index": 611,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Backend.Passes.EffectfulReferencePair.Controls.source_heap_live",
+   "Solidity.Backend.Passes.RelatedMemoryCapture.Controls.source_heap_live"
+  ],
+  "verdict": "same",
+  "keep": "Solidity.Backend.Passes.EffectfulReferencePair.Controls.source_heap_live",
+  "replace": {
+   "Solidity.Backend.Passes.RelatedMemoryCapture.Controls.source_heap_live": "Solidity.Backend.Passes.EffectfulReferencePair.Controls.source_heap_live"
+  },
+  "check": "example : type_of% @Solidity.Backend.Passes.RelatedMemoryCapture.Controls.source_heap_live := @Solidity.Backend.Passes.EffectfulReferencePair.Controls.source_heap_live (passed)",
+  "users": {
+   "Solidity.Backend.Passes.EffectfulReferencePair.Controls.source_heap_live": {
+    "own_file": 0,
+    "other_files": [
+     "Solidity/Backend/Passes/EffectfulReferencePairPins.lean",
+     "Solidity/Backend/Passes/RelatedMemoryCaptureControls.lean",
+     "Solidity/Backend/Passes/RelatedMemoryCapturePins.lean"
+    ]
+   },
+   "Solidity.Backend.Passes.RelatedMemoryCapture.Controls.source_heap_live": {
+    "own_file": 0,
+    "other_files": [
+     "Solidity/Backend/Passes/RelatedMemoryCapturePins.lean"
+    ]
+   }
+  },
+  "lines": 6,
+  "removable": 3,
+  "import": {
+   "Solidity/Backend/Passes/RelatedMemoryCaptureControls.lean": "already imports Solidity/Backend/Passes/EffectfulReferencePairControls.lean"
+  },
+  "imports_added": 0,
+  "why": "RelatedMemoryCapture.Controls.source.2 is EffectfulReferencePair.Controls.source.2 by projection. The two *Pins files print axioms of both.",
+  "also_change": [
+   "Solidity/Backend/Passes/RelatedMemoryCapturePins.lean (#print axioms Solidity.Backend.Passes.RelatedMemoryCapture.Controls.source_heap_live)",
+   "scripts/g07-axiom-pins.d/Solidity/Backend/Passes/RelatedMemoryCapturePins.json",
+   "scripts/g07-axiom-pins.json"
+  ]
+ },
+ {
+  "index": 635,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Backend.Passes.RuntimeReturnCapture.Controls.Fixture.valueCode",
+   "Solidity.Backend.Passes.RuntimeReturnFailure.Controls.valueCode",
+   "Solidity.Backend.Passes.RuntimeVoidCapture.Controls.valueCode"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "example : @A = @B := rfl (for theorems, `example : type_of% @A := @B`) failed for all 3 pairs compared",
+  "users": {
+   "Solidity.Backend.Passes.RuntimeReturnCapture.Controls.Fixture.valueCode": {
+    "own_file": 3,
+    "other_files": [],
+    "unresolved_name_matches": 1
+   },
+   "Solidity.Backend.Passes.RuntimeReturnFailure.Controls.valueCode": {
+    "own_file": 6,
+    "other_files": []
+   },
+   "Solidity.Backend.Passes.RuntimeVoidCapture.Controls.valueCode": {
+    "own_file": 7,
+    "other_files": []
+   }
+  },
+  "lines": 7,
+  "removable": 0,
+  "why": "The `operand` and `selected` of three fixtures differ."
+ },
+ {
+  "index": 659,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Backend.PrimitivePackets.CheckedAdd.Controls.Fixture.wrong_value_refused",
+   "Solidity.Backend.PrimitivePackets.CheckedMul.Controls.Fixture.wrong_value_refused"
+  ],
+  "verdict": "same",
+  "keep": "Solidity.Backend.PrimitivePackets.CheckedAdd.Controls.Fixture.wrong_value_refused",
+  "replace": {
+   "Solidity.Backend.PrimitivePackets.CheckedMul.Controls.Fixture.wrong_value_refused": "Solidity.Backend.PrimitivePackets.CheckedAdd.Controls.Fixture.wrong_value_refused"
+  },
+  "check": "example : type_of% @Solidity.Backend.PrimitivePackets.CheckedMul.Controls.Fixture.wrong_value_refused := @Solidity.Backend.PrimitivePackets.CheckedAdd.Controls.Fixture.wrong_value_refused (passed)",
+  "users": {
+   "Solidity.Backend.PrimitivePackets.CheckedAdd.Controls.Fixture.wrong_value_refused": {
+    "own_file": 0,
+    "other_files": []
+   },
+   "Solidity.Backend.PrimitivePackets.CheckedMul.Controls.Fixture.wrong_value_refused": {
+    "own_file": 1,
+    "other_files": []
+   }
+  },
+  "lines": 16,
+  "removable": 8,
+  "import": {
+   "Solidity/Backend/PrimitivePackets/CheckedMul/Controls.lean": "needs an import of Solidity/Backend/PrimitivePackets/CheckedAdd/Controls.lean or a shared module"
+  },
+  "imports_added": 1,
+  "why": "Fixture namespaces are copies; only the refused value is stated.",
+  "also_change": [
+   "Solidity/Backend/PrimitivePackets/CheckedMul/Controls.lean (#print axioms Fixture.wrong_value_refused)"
+  ]
+ },
+ {
+  "index": 683,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Backend.PrimitivePackets.SignedCheckedMul.Observations.pairs",
+   "Solidity.Backend.PrimitivePackets.SignedCheckedSub.Observations.pairs"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "example : @SignedCheckedMul.Observations.pairs = @SignedCheckedSub.Observations.pairs := rfl failed",
+  "users": {
+   "Solidity.Backend.PrimitivePackets.SignedCheckedMul.Observations.pairs": {
+    "own_file": 1,
+    "other_files": []
+   },
+   "Solidity.Backend.PrimitivePackets.SignedCheckedSub.Observations.pairs": {
+    "own_file": 1,
+    "other_files": []
+   }
+  },
+  "lines": 7,
+  "removable": 0,
+  "why": "The operand lists differ: 16 multiplication pairs, 10 subtraction pairs."
+ },
+ {
+  "index": 707,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Backend.StorageOps.AggregatePopFrameControls.contextCovered",
+   "Solidity.Backend.StorageOps.AggregatePopPathControls.contextCovered",
+   "Solidity.Backend.StorageOps.AggregatePopRootFrameControls.contextCovered"
+  ],
+  "verdict": "same",
+  "keep": "Solidity.Backend.StorageOps.AggregatePopFrameControls.contextCovered",
+  "replace": {
+   "Solidity.Backend.StorageOps.AggregatePopPathControls.contextCovered": "Solidity.Backend.StorageOps.AggregatePopFrameControls.contextCovered",
+   "Solidity.Backend.StorageOps.AggregatePopRootFrameControls.contextCovered": "Solidity.Backend.StorageOps.AggregatePopFrameControls.contextCovered"
+  },
+  "check": "example : type_of% @Solidity.Backend.StorageOps.AggregatePopPathControls.contextCovered := @Solidity.Backend.StorageOps.AggregatePopFrameControls.contextCovered; example : type_of% @Solidity.Backend.StorageOps.AggregatePopRootFrameControls.contextCovered := @Solidity.Backend.StorageOps.AggregatePopFrameControls.contextCovered (passed)",
+  "users": {
+   "Solidity.Backend.StorageOps.AggregatePopFrameControls.contextCovered": {
+    "own_file": 2,
+    "other_files": []
+   },
+   "Solidity.Backend.StorageOps.AggregatePopPathControls.contextCovered": {
+    "own_file": 1,
+    "other_files": []
+   },
+   "Solidity.Backend.StorageOps.AggregatePopRootFrameControls.contextCovered": {
+    "own_file": 1,
+    "other_files": []
+   }
+  },
+  "lines": 15,
+  "removable": 10,
+  "make_public": "Solidity.Backend.StorageOps.AggregatePopFrameControls.contextCovered",
+  "import": {
+   "Solidity/Backend/StorageOps/AggregatePopPathControls.lean": "already imports Solidity/Backend/StorageOps/AggregatePopFrameControls.lean; the keeper is private and must be made public",
+   "Solidity/Backend/StorageOps/AggregatePopRootFrameControls.lean": "already imports Solidity/Backend/StorageOps/AggregatePopFrameControls.lean; the keeper is private and must be made public"
+  },
+  "imports_added": 0,
+  "why": "Both losers already lie downstream of the keeper."
+ },
+ {
+  "index": 731,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Backend.StorageOps.CopyOutputControls.rootHeader",
+   "Solidity.Backend.StorageOps.RecursivePathRepresentationControls.rootHeader"
+  ],
+  "verdict": "same",
+  "keep": "Solidity.Backend.StorageOps.CopyOutputControls.rootHeader",
+  "replace": {
+   "Solidity.Backend.StorageOps.RecursivePathRepresentationControls.rootHeader": "Solidity.Backend.StorageOps.CopyOutputControls.rootHeader"
+  },
+  "check": "example : @Solidity.Backend.StorageOps.RecursivePathRepresentationControls.rootHeader = @Solidity.Backend.StorageOps.CopyOutputControls.rootHeader := rfl (passed)",
+  "users": {
+   "Solidity.Backend.StorageOps.CopyOutputControls.rootHeader": {
+    "own_file": 6,
+    "other_files": []
+   },
+   "Solidity.Backend.StorageOps.RecursivePathRepresentationControls.rootHeader": {
+    "own_file": 13,
+    "other_files": []
+   }
+  },
+  "lines": 2,
+  "removable": 1,
+  "make_public": "Solidity.Backend.StorageOps.CopyOutputControls.rootHeader",
+  "import": {
+   "Solidity/Backend/StorageOps/RecursivePathRepresentationControls.lean": "already imports Solidity/Backend/StorageOps/CopyOutputControls.lean; the keeper is private and must be made public"
+  },
+  "imports_added": 0,
+  "why": "The loser module already imports the keeper module."
+ },
+ {
+  "index": 731,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Backend.StorageOps.CopyCompatibilityControls.newHeader"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "example : @A = @B := rfl against the kept member failed",
+  "users": {
+   "Solidity.Backend.StorageOps.CopyCompatibilityControls.newHeader": {
+    "own_file": 4,
+    "other_files": []
+   }
+  },
+  "lines": 4,
+  "removable": 0,
+  "why": "newHeader queries `.length` under an index path; rootHeader queries the root.",
+  "compared_with": "Solidity.Backend.StorageOps.CopyOutputControls.rootHeader"
+ },
+ {
+  "index": 755,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Backend.StorageOps.FreshDefaultPush.Controls.pair",
+   "Solidity.Backend.StorageOps.FreshDefaultRoot.Controls.pair",
+   "Solidity.Backend.StorageOps.TargetDefaultInit.Controls.pair"
+  ],
+  "verdict": "same",
+  "keep": "Solidity.Backend.StorageOps.FreshDefaultPush.Controls.pair",
+  "replace": {
+   "Solidity.Backend.StorageOps.FreshDefaultRoot.Controls.pair": "Solidity.Backend.StorageOps.FreshDefaultPush.Controls.pair",
+   "Solidity.Backend.StorageOps.TargetDefaultInit.Controls.pair": "Solidity.Backend.StorageOps.FreshDefaultPush.Controls.pair"
+  },
+  "check": "example : @Solidity.Backend.StorageOps.FreshDefaultRoot.Controls.pair = @Solidity.Backend.StorageOps.FreshDefaultPush.Controls.pair := rfl; example : @Solidity.Backend.StorageOps.TargetDefaultInit.Controls.pair = @Solidity.Backend.StorageOps.FreshDefaultPush.Controls.pair := rfl (passed)",
+  "users": {
+   "Solidity.Backend.StorageOps.FreshDefaultPush.Controls.pair": {
+    "own_file": 17,
+    "other_files": []
+   },
+   "Solidity.Backend.StorageOps.FreshDefaultRoot.Controls.pair": {
+    "own_file": 10,
+    "other_files": []
+   },
+   "Solidity.Backend.StorageOps.TargetDefaultInit.Controls.pair": {
+    "own_file": 9,
+    "other_files": []
+   }
+  },
+  "lines": 6,
+  "removable": 4,
+  "make_public": "Solidity.Backend.StorageOps.FreshDefaultPush.Controls.pair",
+  "import": {
+   "Solidity/Backend/StorageOps/FreshDefaultRootControls.lean": "needs an import of Solidity/Backend/StorageOps/FreshDefaultPushControls.lean or a shared module; the keeper is private and must be made public",
+   "Solidity/Backend/StorageOps/TargetDefaultInitControls.lean": "needs an import of Solidity/Backend/StorageOps/FreshDefaultPushControls.lean or a shared module; the keeper is private and must be made public"
+  },
+  "imports_added": 2,
+  "why": "Private fixture with its graph and T copied; move one copy to a shared fixture module."
+ },
+ {
+  "index": 779,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Backend.StorageOps.NestedPopCommutation.log_touched",
+   "Solidity.Backend.StorageOps.NumericClearCommutation.log_touched"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "example : @A = @B := rfl (for theorems, `example : type_of% @A := @B`) failed for all 1 pairs compared",
+  "users": {
+   "Solidity.Backend.StorageOps.NestedPopCommutation.log_touched": {
+    "own_file": 6,
+    "other_files": []
+   },
+   "Solidity.Backend.StorageOps.NumericClearCommutation.log_touched": {
+    "own_file": 3,
+    "other_files": [
+     "Solidity/Backend/StorageOps/NestedPopCommutation.lean"
+    ]
+   }
+  },
+  "lines": 23,
+  "removable": 0,
+  "why": "writeLog and touches are two different functions (nested pop, numeric clear)."
+ },
+ {
+  "index": 803,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Backend.StorageOps.NestedPopTransport.child_ne_root",
+   "Solidity.Backend.StorageOps.TargetPrimitivePop.child_ne_header"
+  ],
+  "verdict": "same",
+  "keep": "Solidity.Storage.Loc.data_ne_self",
+  "replace": {
+   "Solidity.Backend.StorageOps.NestedPopTransport.child_ne_root": "Solidity.Storage.Loc.data_ne_self",
+   "Solidity.Backend.StorageOps.TargetPrimitivePop.child_ne_header": "Solidity.Storage.Loc.data_ne_self"
+  },
+  "check": "example : type_of% @Solidity.Backend.StorageOps.NestedPopTransport.child_ne_root := @Solidity.Storage.Loc.data_ne_self; example : type_of% @Solidity.Backend.StorageOps.TargetPrimitivePop.child_ne_header := @Solidity.Storage.Loc.data_ne_self (passed)",
+  "users": {
+   "Solidity.Backend.StorageOps.NestedPopTransport.child_ne_root": {
+    "own_file": 2,
+    "other_files": []
+   },
+   "Solidity.Backend.StorageOps.TargetPrimitivePop.child_ne_header": {
+    "own_file": 1,
+    "other_files": []
+   }
+  },
+  "lines": 8,
+  "removable": 8,
+  "import": {
+   "Solidity/Backend/StorageOps/NestedPopTransport.lean": "already imports Solidity/Storage/HashedSeparation.lean",
+   "Solidity/Backend/StorageOps/TargetPrimitivePop.lean": "already imports Solidity/Storage/HashedSeparation.lean"
+  },
+  "imports_added": 0,
+  "why": "Both private lemmas are literally `:= Solidity.Storage.Loc.data_ne_self base i`; call it directly."
+ },
+ {
+  "index": 827,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Backend.StorageOps.PrimitiveSnapshotDependent.Controls.before",
+   "Solidity.Backend.StorageOps.PrimitiveSnapshotRepeatControls.before",
+   "Solidity.Backend.StorageOps.PrimitiveSnapshotSelf.Controls.before",
+   "Solidity.Backend.StorageOps.PrimitiveSnapshotSequence.Controls.before"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "example : @A = @B := rfl (for theorems, `example : type_of% @A := @B`) failed for all 6 pairs compared",
+  "users": {
+   "Solidity.Backend.StorageOps.PrimitiveSnapshotDependent.Controls.before": {
+    "own_file": 3,
+    "other_files": []
+   },
+   "Solidity.Backend.StorageOps.PrimitiveSnapshotRepeatControls.before": {
+    "own_file": 5,
+    "other_files": []
+   },
+   "Solidity.Backend.StorageOps.PrimitiveSnapshotSelf.Controls.before": {
+    "own_file": 3,
+    "other_files": []
+   },
+   "Solidity.Backend.StorageOps.PrimitiveSnapshotSequence.Controls.before": {
+    "own_file": 2,
+    "other_files": []
+   }
+  },
+  "lines": 16,
+  "removable": 0,
+  "why": "Four fixtures with different location lists and captured stores."
+ },
+ {
+  "index": 851,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Backend.StorageOps.SourceScalarDeleteLog.Controls.value",
+   "Solidity.Backend.StorageOps.SourceArrayDeleteNumeric.Controls.value",
+   "Solidity.Backend.StorageOps.SourceArrayDeleteTarget.Controls.value"
+  ],
+  "verdict": "same",
+  "keep": "Solidity.Backend.StorageOps.SourceScalarDeleteLog.Controls.value",
+  "replace": {
+   "Solidity.Backend.StorageOps.SourceArrayDeleteNumeric.Controls.value": "Solidity.Backend.StorageOps.SourceScalarDeleteLog.Controls.value",
+   "Solidity.Backend.StorageOps.SourceArrayDeleteTarget.Controls.value": "Solidity.Backend.StorageOps.SourceScalarDeleteLog.Controls.value"
+  },
+  "check": "example : @Solidity.Backend.StorageOps.SourceArrayDeleteNumeric.Controls.value = @Solidity.Backend.StorageOps.SourceScalarDeleteLog.Controls.value := rfl; example : @Solidity.Backend.StorageOps.SourceArrayDeleteTarget.Controls.value = @Solidity.Backend.StorageOps.SourceScalarDeleteLog.Controls.value := rfl (passed)",
+  "users": {
+   "Solidity.Backend.StorageOps.SourceScalarDeleteLog.Controls.value": {
+    "own_file": 101,
+    "other_files": []
+   },
+   "Solidity.Backend.StorageOps.SourceArrayDeleteNumeric.Controls.value": {
+    "own_file": 3,
+    "other_files": []
+   },
+   "Solidity.Backend.StorageOps.SourceArrayDeleteTarget.Controls.value": {
+    "own_file": 7,
+    "other_files": []
+   }
+  },
+  "lines": 3,
+  "removable": 2,
+  "make_public": "Solidity.Backend.StorageOps.SourceScalarDeleteLog.Controls.value",
+  "import": {
+   "Solidity/Lowering/StorageOps/SourceArrayDeleteNumeric.lean": "already imports Solidity/Lowering/StorageOps/SourceScalarDeleteLog.lean; the keeper is private and must be made public",
+   "Solidity/Lowering/StorageOps/SourceArrayDeleteTarget.lean": "already imports Solidity/Lowering/StorageOps/SourceScalarDeleteLog.lean; the keeper is private and must be made public"
+  },
+  "imports_added": 0,
+  "why": "Both loser modules already import the keeper module; it is only `Source.Val.int i h` at the fixture layout."
+ },
+ {
+  "index": 851,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Backend.StorageOps.SourceMappingDelete.Controls.value"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "rfl passes, but only by computing two contracts' layouts",
+  "users": {
+   "Solidity.Backend.StorageOps.SourceMappingDelete.Controls.value": {
+    "own_file": 63,
+    "other_files": []
+   }
+  },
+  "lines": 1,
+  "removable": 0,
+  "why": "The delete-from-mapping fixture has another contract, hence another env; the kernel identifies the values only after computing both layouts.",
+  "compared_with": "Solidity.Backend.StorageOps.SourceScalarDeleteLog.Controls.value"
+ },
+ {
+  "index": 875,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Backend.StorageOps.SourceBoolFixedStorageCopyTarget.Controls.other_word",
+   "Solidity.Backend.StorageOps.SourceFixedStorageCopyTarget.Controls.other_word"
+  ],
+  "verdict": "instance-of",
+  "keep": "Solidity.Backend.StorageOps.TargetFixedSnapshot.after_outside",
+  "replace": {
+   "Solidity.Backend.StorageOps.SourceBoolFixedStorageCopyTarget.Controls.other_word": "Solidity.Backend.StorageOps.TargetFixedSnapshot.after_outside",
+   "Solidity.Backend.StorageOps.SourceFixedStorageCopyTarget.Controls.other_word": "Solidity.Backend.StorageOps.TargetFixedSnapshot.after_outside"
+  },
+  "check": "example : type_of% @Solidity.Backend.StorageOps.SourceBoolFixedStorageCopyTarget.Controls.other_word := @Solidity.Backend.StorageOps.TargetFixedSnapshot.after_outside; example : type_of% @Solidity.Backend.StorageOps.SourceFixedStorageCopyTarget.Controls.other_word := @Solidity.Backend.StorageOps.TargetFixedSnapshot.after_outside (passed)",
+  "users": {
+   "Solidity.Backend.StorageOps.SourceBoolFixedStorageCopyTarget.Controls.other_word": {
+    "own_file": 2,
+    "other_files": []
+   },
+   "Solidity.Backend.StorageOps.SourceFixedStorageCopyTarget.Controls.other_word": {
+    "own_file": 2,
+    "other_files": []
+   }
+  },
+  "lines": 4,
+  "removable": 4,
+  "import": {
+   "Solidity/Lowering/StorageOps/SourceBoolFixedStorageCopyTargetControls.lean": "already imports Solidity/Backend/StorageOps/TargetFixedSnapshot.lean",
+   "Solidity/Lowering/StorageOps/SourceFixedStorageCopyTargetControls.lean": "already imports Solidity/Backend/StorageOps/TargetFixedSnapshot.lean"
+  },
+  "imports_added": 0,
+  "why": "Private one-line instances at `.bool` and at `.uint`; the members state different things, but both can be replaced by the general lemma at the use."
+ },
+ {
+  "index": 899,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Backend.StorageOps.SourceTwoArrayDeleteNumeric.Controls.leftFrame",
+   "Solidity.Backend.StorageOps.TwoClearRepresentation.Controls.leftFrame"
+  ],
+  "verdict": "same",
+  "keep": "Solidity.Backend.StorageOps.SourceTwoArrayDeleteNumeric.Controls.leftFrame",
+  "replace": {
+   "Solidity.Backend.StorageOps.TwoClearRepresentation.Controls.leftFrame": "Solidity.Backend.StorageOps.SourceTwoArrayDeleteNumeric.Controls.leftFrame"
+  },
+  "check": "example : type_of% @Solidity.Backend.StorageOps.TwoClearRepresentation.Controls.leftFrame := @Solidity.Backend.StorageOps.SourceTwoArrayDeleteNumeric.Controls.leftFrame (passed)",
+  "users": {
+   "Solidity.Backend.StorageOps.SourceTwoArrayDeleteNumeric.Controls.leftFrame": {
+    "own_file": 1,
+    "other_files": []
+   },
+   "Solidity.Backend.StorageOps.TwoClearRepresentation.Controls.leftFrame": {
+    "own_file": 1,
+    "other_files": []
+   }
+  },
+  "lines": 14,
+  "removable": 7,
+  "make_public": "Solidity.Backend.StorageOps.SourceTwoArrayDeleteNumeric.Controls.leftFrame",
+  "import": {
+   "Solidity/Lowering/StorageOps/TwoClearRepresentationControls.lean": "needs an import of Solidity/Lowering/StorageOps/SourceTwoArrayDeleteNumericControls.lean or a shared module; the keeper is private and must be made public"
+  },
+  "imports_added": 1,
+  "why": "Private fixture copied; move one copy to a shared fixture module."
+ },
+ {
+  "index": 923,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Backend.StructuredFlow.ForBreakCompiler.Controls.nonzero_frame",
+   "Solidity.Backend.StructuredFlow.ForReturnCompiler.Controls.nonzero_frame",
+   "Solidity.Backend.StructuredFlow.WhileBreakCompiler.Controls.nonzero_frame"
+  ],
+  "verdict": "same",
+  "keep": "Solidity.Backend.StructuredFlow.MappedCondition.Controls.nonzero_frame",
+  "replace": {
+   "Solidity.Backend.StructuredFlow.ForBreakCompiler.Controls.nonzero_frame": "Solidity.Backend.StructuredFlow.MappedCondition.Controls.nonzero_frame",
+   "Solidity.Backend.StructuredFlow.ForReturnCompiler.Controls.nonzero_frame": "Solidity.Backend.StructuredFlow.MappedCondition.Controls.nonzero_frame",
+   "Solidity.Backend.StructuredFlow.WhileBreakCompiler.Controls.nonzero_frame": "Solidity.Backend.StructuredFlow.MappedCondition.Controls.nonzero_frame"
+  },
+  "check": "example : type_of% @Solidity.Backend.StructuredFlow.ForBreakCompiler.Controls.nonzero_frame := @Solidity.Backend.StructuredFlow.MappedCondition.Controls.nonzero_frame; example : type_of% @Solidity.Backend.StructuredFlow.ForReturnCompiler.Controls.nonzero_frame := @Solidity.Backend.StructuredFlow.MappedCondition.Controls.nonzero_frame; example : type_of% @Solidity.Backend.StructuredFlow.WhileBreakCompiler.Controls.nonzero_frame := @Solidity.Backend.StructuredFlow.MappedCondition.Controls.nonzero_frame (passed)",
+  "users": {
+   "Solidity.Backend.StructuredFlow.ForBreakCompiler.Controls.nonzero_frame": {
+    "own_file": 1,
+    "other_files": [
+     "Solidity/Backend/StructuredFlow/WhileBreakCompilerControls.lean",
+     "tests/roadmap-g36/ForBreakCompilerAxioms.lean",
+     "tests/roadmap-g36/WhileBreakCompilerAxioms.lean"
+    ]
+   },
+   "Solidity.Backend.StructuredFlow.ForReturnCompiler.Controls.nonzero_frame": {
+    "own_file": 1,
+    "other_files": [
+     "tests/roadmap-g36/ForReturnCompilerAxioms.lean"
+    ]
+   },
+   "Solidity.Backend.StructuredFlow.WhileBreakCompiler.Controls.nonzero_frame": {
+    "own_file": 1,
+    "other_files": [
+     "tests/roadmap-g36/WhileBreakCompilerAxioms.lean"
+    ]
+   }
+  },
+  "lines": 16,
+  "removable": 16,
+  "import": {
+   "Solidity/Backend/StructuredFlow/ForBreakCompilerControls.lean": "already imports Solidity/Backend/StructuredFlow/MappedConditionControls.lean",
+   "Solidity/Backend/StructuredFlow/ForReturnCompilerControls.lean": "already imports Solidity/Backend/StructuredFlow/MappedConditionControls.lean",
+   "Solidity/Backend/StructuredFlow/WhileBreakCompilerControls.lean": "already imports Solidity/Backend/StructuredFlow/MappedConditionControls.lean"
+  },
+  "imports_added": 0,
+  "why": "Each member is proved `exact MappedCondition.Controls.nonzero_frame flag`; the three emit functions equal MappedCondition.emit by the modules' own code_exact (rfl). The tests/roadmap-g36 *Axioms.lean files print axioms of the members. Outside the cluster, WhileReturnCompiler.Controls.nonzero_frame (Solidity/Backend/StructuredFlow/WhileReturnCompilerControls.lean) is a fourth alias of the keeper with the same proof, pinned in tests/roadmap-g36/WhileReturnCompilerAxioms.lean.",
+  "also_change": [
+   "scripts/g07-axiom-pins.d/tests/roadmap-g36/ForBreakCompilerAxioms.json",
+   "scripts/g07-axiom-pins.d/tests/roadmap-g36/ForReturnCompilerAxioms.json",
+   "scripts/g07-axiom-pins.d/tests/roadmap-g36/WhileBreakCompilerAxioms.json",
+   "scripts/g07-axiom-pins.json",
+   "tests/roadmap-g36/ForBreakCompilerAxioms.lean (#print axioms Solidity.Backend.StructuredFlow.ForBreakCompiler.Controls.nonzero_frame)",
+   "tests/roadmap-g36/ForReturnCompilerAxioms.lean (#print axioms Solidity.Backend.StructuredFlow.ForReturnCompiler.Controls.nonzero_frame)",
+   "tests/roadmap-g36/WhileBreakCompilerAxioms.lean (#print axioms Solidity.Backend.StructuredFlow.WhileBreakCompiler.Controls.nonzero_frame)"
+  ]
+ },
+ {
+  "index": 947,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Bridge.Arith.narrowCheck_guard",
+   "Solidity.Bridge.Arith.LoweringObstructions.actual_guard"
+  ],
+  "verdict": "same",
+  "keep": "Solidity.Bridge.Arith.narrowCheck_guard",
+  "replace": {
+   "Solidity.Bridge.Arith.LoweringObstructions.actual_guard": "Solidity.Bridge.Arith.narrowCheck_guard"
+  },
+  "check": "example : type_of% @Solidity.Bridge.Arith.LoweringObstructions.actual_guard := @Solidity.Bridge.Arith.narrowCheck_guard (passed)",
+  "users": {
+   "Solidity.Bridge.Arith.narrowCheck_guard": {
+    "own_file": 1,
+    "other_files": [
+     "Bridge/SolidityBridge/Arith/GuardRetentionExamples.lean"
+    ]
+   },
+   "Solidity.Bridge.Arith.LoweringObstructions.actual_guard": {
+    "own_file": 2,
+    "other_files": []
+   }
+  },
+  "lines": 33,
+  "removable": 18,
+  "import": {
+   "Bridge/SolidityBridge/Arith/LoweringObstructions.lean": "needs an import of Bridge/SolidityBridge/Arith/Lowering.lean or a shared module"
+  },
+  "imports_added": 1,
+  "why": "Same statement; the texts differ by one line break and by the proof. The rewrite with actual_guard in LoweringObstructions.lean must use the keeper too.",
+  "also_change": [
+   "Bridge/SolidityBridge/Arith/LoweringObstructions.lean (#print axioms actual_guard)",
+   "scripts/g07-axiom-pins.d/Bridge/SolidityBridge/Arith/LoweringObstructions.json",
+   "scripts/g07-axiom-pins.json"
+  ]
+ },
+ {
+  "index": 971,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.CloseJ.tmNF",
+   "Solidity.kernelNF"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "example : @A = @B := rfl (for theorems, `example : type_of% @A := @B`) failed for all 1 pairs compared",
+  "users": {
+   "Solidity.CloseJ.tmNF": {
+    "own_file": 4,
+    "other_files": []
+   },
+   "Solidity.kernelNF": {
+    "own_file": 5,
+    "other_files": []
+   }
+  },
+  "lines": 42,
+  "removable": 0,
+  "why": "kernelNF first instantiates metavariables and refuses open terms; CloseJ.tmNF does not."
+ },
+ {
+  "index": 995,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Correctness.Lowering.Sim.DiagramV4.Assoc.storageTyped",
+   "Solidity.Correctness.Lowering.Sim.DiagramV5.Assoc.storageTyped"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "example : @A = @B := rfl (for theorems, `example : type_of% @A := @B`) failed for all 1 pairs compared",
+  "users": {
+   "Solidity.Correctness.Lowering.Sim.DiagramV4.Assoc.storageTyped": {
+    "own_file": 13,
+    "other_files": [
+     "Solidity/Correctness/Lowering/Sim/Match/DiagramV5.lean"
+    ]
+   },
+   "Solidity.Correctness.Lowering.Sim.DiagramV5.Assoc.storageTyped": {
+    "own_file": 3,
+    "other_files": []
+   }
+  },
+  "lines": 12,
+  "removable": 0,
+  "why": "Assoc is DiagramV4's in one and DiagramV5's in the other."
+ },
+ {
+  "index": 1019,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Correctness.Lowering.Total.Decode.stmt",
+   "Solidity.Correctness.Lowering.Total.Decode.FullDomain.Recursive.stmt",
+   "Solidity.Correctness.Lowering.Total.Decode.Tables.WithExpr.stmt"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "example : @A = @B := rfl (for theorems, `example : type_of% @A := @B`) failed for all 3 pairs compared",
+  "users": {
+   "Solidity.Correctness.Lowering.Total.Decode.stmt": {
+    "own_file": 4,
+    "other_files": [
+     "Solidity/Correctness/Lowering/Sim/Match/CheckedOverflowV4.lean",
+     "Solidity/Correctness/Lowering/Total/Boundary.lean",
+     "Solidity/Correctness/Lowering/Total/Decode/CaptureFixedArray.lean",
+     "Solidity/Correctness/Lowering/Total/Decode/FullDomain.lean",
+     "Solidity/Correctness/Lowering/Total/Decode/FullDomain/BodyPaths.lean",
+     "Solidity/Correctness/Lowering/Total/Decode/FullDomain/Checkedness.lean",
+     "Solidity/Correctness/Lowering/Total/Decode/FullDomain/RecordedThunk.lean",
+     "Solidity/Correctness/Lowering/Total/Decode/FullDomain/Recursive.lean",
+     "Solidity/Correctness/Lowering/Total/Decode/LexicalScope.lean",
+     "Solidity/Correctness/Lowering/Total/Decode/SuccessfulExpr.lean",
+     "Solidity/Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/FixedDeclaration.lean",
+     "Solidity/Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/FixedSource.lean",
+     "Solidity/Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/IndexedDeclaration.lean",
+     "Solidity/Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/MemoryDeclaration.lean",
+     "Solidity/Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/Reference.lean",
+     "Solidity/Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/ScalarIndexDeclaration.lean",
+     "Solidity/Correctness/Lowering/Total/Decode/SuccessfulExpr/RegisteredCalls.lean",
+     "Solidity/Correctness/Lowering/Total/Decode/SuccessfulExpr/ScalarInitializerChildInference/Assignment.lean",
+     "Solidity/Correctness/Lowering/Total/Decode/Tables.lean",
+     "Solidity/Correctness/Lowering/Total/Spells.lean",
+     "Solidity/Examples/Lowering/Total/FullDomain/RecordedThunk.lean",
+     "Solidity/Examples/Lowering/Total/FullDomainCheckedness.lean",
+     "Solidity/Examples/Lowering/Total/LexicalScope.lean",
+     "Solidity/Examples/Lowering/Total/SuccessfulExpr/Capture.lean",
+     "Solidity/Examples/Lowering/Total/SuccessfulExpr/RegisteredCalls.lean"
+    ],
+    "unresolved_name_matches": 51
+   },
+   "Solidity.Correctness.Lowering.Total.Decode.FullDomain.Recursive.stmt": {
+    "own_file": 28,
+    "other_files": [
+     "Solidity/Correctness/Lowering/Total/Decode/FullDomain.lean",
+     "Solidity/Correctness/Lowering/Total/Decode/FullDomain/RecordedThunk.lean"
+    ],
+    "unresolved_name_matches": 2
+   },
+   "Solidity.Correctness.Lowering.Total.Decode.Tables.WithExpr.stmt": {
+    "own_file": 30,
+    "other_files": [
+     "Solidity/Correctness/Lowering/Total/Decode/FullDomain/Checkedness.lean",
+     "Solidity/Correctness/Lowering/Total/Decode/FullDomain/Recursive.lean",
+     "Solidity/Correctness/Lowering/Total/Decode/SuccessfulExpr/RegisteredCalls.lean",
+     "Solidity/Correctness/Lowering/Total/Spells.lean",
+     "Solidity/Examples/Lowering/Total/FullDomain.lean",
+     "Solidity/Examples/Lowering/Total/SuccessfulExpr/RegisteredCalls.lean"
+    ],
+    "unresolved_name_matches": 67
+   }
+  },
+  "lines": 73,
+  "removable": 0,
+  "why": "Three decoders: expr, spell, and a table-driven spelling."
+ },
+ {
+  "index": 1043,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Correctness.Lowering.Total.OperationOverflowReference.Candidate.readAt_original_run",
+   "Solidity.Correctness.Lowering.Total.OperationOverflowReference.Candidate.loadStorageScalar_original"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "example : @A = @B := rfl (for theorems, `example : type_of% @A := @B`) failed for all 1 pairs compared",
+  "users": {
+   "Solidity.Correctness.Lowering.Total.OperationOverflowReference.Candidate.readAt_original_run": {
+    "own_file": 1,
+    "other_files": [
+     "Solidity/Correctness/Lowering/Total/OperationOverflowByteStringCopy.lean",
+     "Solidity/Correctness/Lowering/Total/OperationOverflowCopyElementEntry.lean",
+     "Solidity/Correctness/Lowering/Total/OperationOverflowStorageCopyDispatch.lean",
+     "Solidity/Examples/Lowering/Total/OperationOverflowByteCopy.lean"
+    ]
+   },
+   "Solidity.Correctness.Lowering.Total.OperationOverflowReference.Candidate.loadStorageScalar_original": {
+    "own_file": 1,
+    "other_files": []
+   }
+  },
+  "lines": 52,
+  "removable": 0,
+  "why": "readAt and loadStorageScalar are different operations with different result types."
+ },
+ {
+  "index": 1067,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Decide.LTm.identMem?",
+   "Solidity.Decide.LTm.freshOver?"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "example : @A = @B := rfl (for theorems, `example : type_of% @A := @B`) failed for all 1 pairs compared",
+  "users": {
+   "Solidity.Decide.LTm.identMem?": {
+    "own_file": 5,
+    "other_files": []
+   },
+   "Solidity.Decide.LTm.freshOver?": {
+    "own_file": 2,
+    "other_files": [],
+    "unresolved_name_matches": 1
+   }
+  },
+  "lines": 13,
+  "removable": 0,
+  "why": "identMem? also accepts reads; freshOver? accepts only fresh allocations and copies."
+ },
+ {
+  "index": 1091,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.ElabAgree.HoistArrayStmtReached",
+   "Solidity.ElabAgree.DecodeStmtReached"
+  ],
+  "verdict": "same",
+  "keep": "Solidity.ElabAgree.HoistArrayStmtReached",
+  "replace": {
+   "Solidity.ElabAgree.DecodeStmtReached": "Solidity.ElabAgree.HoistArrayStmtReached"
+  },
+  "check": "theorem reached_iff : HoistArrayStmtReached C k sc ss st memo t st' memo' ↔ DecodeStmtReached C k sc ss st memo t st' memo' (induction on ss) passed; also example : @Solidity.ElabAgree.DecodeStmtReached = @Solidity.ElabAgree.HoistArrayStmtReached := rfl (passed)",
+  "users": {
+   "Solidity.ElabAgree.HoistArrayStmtReached": {
+    "own_file": 5,
+    "other_files": [
+     "Solidity/Correctness/Elab/KnotStable/HoistBuiltinDecreases.lean",
+     "Solidity/Correctness/Elab/KnotStable/HoistCallAssembly.lean",
+     "Solidity/Examples/ElabTotal/HoistConditional.lean"
+    ]
+   },
+   "Solidity.ElabAgree.DecodeStmtReached": {
+    "own_file": 3,
+    "other_files": [
+     "Solidity/Correctness/Elab/KnotStable/HoistConditional.lean",
+     "Solidity/Correctness/Elab/KnotStable/HoistSliceConditional.lean"
+    ]
+   }
+  },
+  "lines": 23,
+  "removable": 12,
+  "import": {
+   "Solidity/Correctness/Elab/KnotStable/HoistDecodeConditional.lean": "needs an import of Solidity/Correctness/Elab/KnotStable/HoistArrayConditional.lean or a shared module"
+  },
+  "imports_added": 1,
+  "why": "HoistBuiltinDecreases, HoistCallAssembly, HoistConditional and HoistSliceConditional use the two names; one of the two modules must import the other."
+ },
+ {
+  "index": 1115,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.ElabKnotLaws.Hoist.sliceCopyTupleRefusal_dispatch",
+   "Solidity.ElabKnotLaws.Hoist.sliceLengthTupleRefusal_dispatch"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "example : @A = @B := rfl (for theorems, `example : type_of% @A := @B`) failed for all 1 pairs compared",
+  "users": {
+   "Solidity.ElabKnotLaws.Hoist.sliceCopyTupleRefusal_dispatch": {
+    "own_file": 0,
+    "other_files": [
+     "Solidity/Correctness/Elab/ModifiedCallbackClosureV2.lean",
+     "Solidity/Examples/ElabTotal/KnotStableHoist.lean"
+    ],
+    "unresolved_name_matches": 1
+   },
+   "Solidity.ElabKnotLaws.Hoist.sliceLengthTupleRefusal_dispatch": {
+    "own_file": 0,
+    "other_files": [
+     "Solidity/Correctness/Elab/ModifiedCallbackClosureV2.lean",
+     "Solidity/Examples/ElabTotal/KnotStableHoist.lean"
+    ],
+    "unresolved_name_matches": 1
+   }
+  },
+  "lines": 59,
+  "removable": 0,
+  "why": "The refused builtin differs: #sliceCopy, #sliceLength."
+ },
+ {
+  "index": 1139,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Evm.External.Assembly.assembleChecked",
+   "Solidity.Evm.External.Assembly.assembleAtoms"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "example : @assembleAtoms = @assembleChecked := rfl failed",
+  "users": {
+   "Solidity.Evm.External.Assembly.assembleChecked": {
+    "own_file": 1,
+    "other_files": [
+     "Bridge/SolidityBridge/ExternalEvm/Assembly/AutoChecks.lean"
+    ]
+   },
+   "Solidity.Evm.External.Assembly.assembleAtoms": {
+    "own_file": 0,
+    "other_files": [
+     "Bridge/SolidityBridge/ExternalEvm/Assembly/AutoChecks.lean"
+    ]
+   }
+  },
+  "lines": 18,
+  "removable": 0,
+  "why": "assembleChecked certifies with certifyCode, assembleAtoms with certifyAtoms."
+ },
+ {
+  "index": 1163,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Evm.Memory.Construction.FiniteLoopRoom.after_completion",
+   "Solidity.Evm.Memory.FiniteLoopRoom.after_completion"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "example : @A = @B := rfl (for theorems, `example : type_of% @A := @B`) failed for all 1 pairs compared",
+  "users": {
+   "Solidity.Evm.Memory.Construction.FiniteLoopRoom.after_completion": {
+    "own_file": 1,
+    "other_files": [],
+    "unresolved_name_matches": 1
+   },
+   "Solidity.Evm.Memory.FiniteLoopRoom.after_completion": {
+    "own_file": 1,
+    "other_files": []
+   }
+  },
+  "lines": 28,
+  "removable": 0,
+  "why": "FiniteLoopRoom asks for AllocationInput in one namespace and Objects.AllocationInput in the other, over two CountedLoopPrefix relations."
+ },
+ {
+  "index": 1187,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Evm.Memory.DynamicFixedDefaultExamples.sourceReverted_eq",
+   "Solidity.Evm.Memory.FixedDefaultExamples.sourceReverted_eq",
+   "Solidity.Evm.Memory.FixedDynamicDefaultExamples.sourceReverted_eq",
+   "Solidity.Evm.Memory.NestedFixedDefaultExamples.sourceReverted_eq",
+   "Solidity.Evm.Memory.ConstructionExamples.sourceReverted_eq",
+   "Solidity.Evm.Memory.PrimitiveStructArrayDefaultExamples.sourceReverted_eq",
+   "Solidity.Evm.Memory.ReferenceArrayRebindExamples.sourceReverted_eq"
+  ],
+  "verdict": "instance-of",
+  "keep": "Solidity.Evm.Memory.CompileExamples.sourceReverted_sound",
+  "replace": {
+   "Solidity.Evm.Memory.DynamicFixedDefaultExamples.sourceReverted_eq": "Solidity.Evm.Memory.CompileExamples.sourceReverted_sound",
+   "Solidity.Evm.Memory.FixedDefaultExamples.sourceReverted_eq": "Solidity.Evm.Memory.CompileExamples.sourceReverted_sound",
+   "Solidity.Evm.Memory.FixedDynamicDefaultExamples.sourceReverted_eq": "Solidity.Evm.Memory.CompileExamples.sourceReverted_sound",
+   "Solidity.Evm.Memory.NestedFixedDefaultExamples.sourceReverted_eq": "Solidity.Evm.Memory.CompileExamples.sourceReverted_sound",
+   "Solidity.Evm.Memory.ConstructionExamples.sourceReverted_eq": "Solidity.Evm.Memory.CompileExamples.sourceReverted_sound",
+   "Solidity.Evm.Memory.PrimitiveStructArrayDefaultExamples.sourceReverted_eq": "Solidity.Evm.Memory.CompileExamples.sourceReverted_sound",
+   "Solidity.Evm.Memory.ReferenceArrayRebindExamples.sourceReverted_eq": "Solidity.Evm.Memory.CompileExamples.sourceReverted_sound"
+  },
+  "check": "example : type_of% @Solidity.Evm.Memory.DynamicFixedDefaultExamples.sourceReverted_eq := fun h => Solidity.Evm.Memory.CompileExamples.sourceReverted_sound h; example : type_of% @Solidity.Evm.Memory.FixedDefaultExamples.sourceReverted_eq := fun h => Solidity.Evm.Memory.CompileExamples.sourceReverted_sound h; example : type_of% @Solidity.Evm.Memory.FixedDynamicDefaultExamples.sourceReverted_eq := fun h => Solidity.Evm.Memory.CompileExamples.sourceReverted_sound h; example : type_of% @Solidity.Evm.Memory.NestedFixedDefaultExamples.sourceReverted_eq := fun h => Solidity.Evm.Memory.CompileExamples.sourceReverted_sound h; example : type_of% @Solidity.Evm.Memory.ConstructionExamples.sourceReverted_eq := fun h => Solidity.Evm.Memory.CompileExamples.sourceReverted_sound h; example : type_of% @Solidity.Evm.Memory.PrimitiveStructArrayDefaultExamples.sourceReverted_eq := fun h => Solidity.Evm.Memory.CompileExamples.sourceReverted_sound h; example : type_of% @Solidity.Evm.Memory.ReferenceArrayRebindExamples.sourceReverted_eq := fun h => Solidity.Evm.Memory.CompileExamples.sourceReverted_sound h (passed)",
+  "users": {
+   "Solidity.Evm.Memory.DynamicFixedDefaultExamples.sourceReverted_eq": {
+    "own_file": 1,
+    "other_files": []
+   },
+   "Solidity.Evm.Memory.FixedDefaultExamples.sourceReverted_eq": {
+    "own_file": 1,
+    "other_files": []
+   },
+   "Solidity.Evm.Memory.FixedDynamicDefaultExamples.sourceReverted_eq": {
+    "own_file": 1,
+    "other_files": []
+   },
+   "Solidity.Evm.Memory.NestedFixedDefaultExamples.sourceReverted_eq": {
+    "own_file": 1,
+    "other_files": []
+   },
+   "Solidity.Evm.Memory.ConstructionExamples.sourceReverted_eq": {
+    "own_file": 2,
+    "other_files": []
+   },
+   "Solidity.Evm.Memory.PrimitiveStructArrayDefaultExamples.sourceReverted_eq": {
+    "own_file": 1,
+    "other_files": []
+   },
+   "Solidity.Evm.Memory.ReferenceArrayRebindExamples.sourceReverted_eq": {
+    "own_file": 1,
+    "other_files": []
+   }
+  },
+  "lines": 42,
+  "removable": 42,
+  "import": {
+   "Solidity/Evm/MemoryDynamicFixedDefaultExamples.lean": "needs an import of Solidity/Evm/MemoryCompileExamples.lean or a shared module",
+   "Solidity/Evm/MemoryFixedDefaultExamples.lean": "needs an import of Solidity/Evm/MemoryCompileExamples.lean or a shared module",
+   "Solidity/Evm/MemoryFixedDynamicDefaultExamples.lean": "needs an import of Solidity/Evm/MemoryCompileExamples.lean or a shared module",
+   "Solidity/Evm/MemoryNestedFixedDefaultExamples.lean": "needs an import of Solidity/Evm/MemoryCompileExamples.lean or a shared module",
+   "Solidity/Evm/MemoryObjectConstructionExamples.lean": "needs an import of Solidity/Evm/MemoryCompileExamples.lean or a shared module",
+   "Solidity/Evm/MemoryPrimitiveStructArrayDefaultExamples.lean": "needs an import of Solidity/Evm/MemoryCompileExamples.lean or a shared module",
+   "Solidity/Evm/MemoryReferenceArrayRebindExamples.lean": "needs an import of Solidity/Evm/MemoryCompileExamples.lean or a shared module"
+  },
+  "imports_added": 7,
+  "why": "The general lemma holds for every `out : TRes α`; it and its `sourceReverted` are private and must be made public (or moved), and each fixture then also drops its own 3-line `sourceReverted`, not counted here."
+ },
+ {
+  "index": 1211,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Evm.Memory.FixedChildArrayExamples.observeSource",
+   "Solidity.Evm.Memory.ObjectArrayExamples.observeSource",
+   "Solidity.Evm.Memory.RefArrayExamples.observeSource",
+   "Solidity.Roadmap.V16.PublishedControls.dispatch.observeSource"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "example : @A = @B := rfl (for theorems, `example : type_of% @A := @B`) failed for all 3 pairs compared",
+  "users": {
+   "Solidity.Evm.Memory.FixedChildArrayExamples.observeSource": {
+    "own_file": 1,
+    "other_files": []
+   },
+   "Solidity.Evm.Memory.ObjectArrayExamples.observeSource": {
+    "own_file": 1,
+    "other_files": []
+   },
+   "Solidity.Evm.Memory.RefArrayExamples.observeSource": {
+    "own_file": 1,
+    "other_files": []
+   },
+   "Solidity.Roadmap.V16.PublishedControls.dispatch.observeSource": {
+    "own_file": 4,
+    "other_files": []
+   }
+  },
+  "lines": 47,
+  "removable": 0,
+  "why": "The observed locals, array kinds (.dyn, .fixed) and cells differ."
+ },
+ {
+  "index": 1235,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Evm.Memory.Objects.KeepsAllocator",
+   "Solidity.Evm.Memory.KeepsAllocator"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "example : @A = @B := rfl (for theorems, `example : type_of% @A := @B`) failed for all 1 pairs compared",
+  "users": {
+   "Solidity.Evm.Memory.Objects.KeepsAllocator": {
+    "own_file": 0,
+    "other_files": [
+     "Solidity/Backend/MemoryCopies/AliasBindingInterface.lean",
+     "Solidity/Backend/MemoryOps/SourceUintAlias.lean",
+     "Solidity/Backend/MemoryOps/SourceUintAliasDelete.lean",
+     "Solidity/Backend/MemoryOps/SourceUintAliasWrite.lean",
+     "Solidity/Backend/MemoryOps/SourceUintAliasWriteDelete.lean",
+     "Solidity/Backend/MemoryOps/SourceUintAliasWriteRead.lean",
+     "Solidity/Backend/MemoryOps/SourceUintFixedAlias.lean",
+     "Solidity/Backend/MemoryOps/SourceUintFixedAssignment.lean",
+     "Solidity/Backend/MemoryOps/SourceUintFixedCompound.lean",
+     "Solidity/Backend/MemoryOps/SourceUintFixedDecrement.lean",
+     "Solidity/Backend/MemoryOps/SourceUintFixedDecrementLateTiming.lean",
+     "Solidity/Backend/MemoryOps/SourceUintFixedDelete.lean",
+     "Solidity/Backend/MemoryOps/SourceUintFixedIncrement.lean",
+     "Solidity/Backend/MemoryOps/SourceUintFixedRefsDeleteTarget.lean",
+     "Solidity/Backend/MemoryOps/SourceUintFixedRefsLate.lean",
+     "Solidity/Backend/MemoryOps/SourceUintFixedRefsTarget.lean",
+     "Solidity/Backend/MemoryOps/SourceUintReadAssignment.lean",
+     "Solidity/Backend/MemoryOps/SourceUintReadAssignmentControls.lean",
+     "Solidity/Backend/MemoryOps/SourceUintReadSequence.lean",
+     "Solidity/Backend/Passes/MappedSequence.lean",
+     "Solidity/Evm/Compiler.lean",
+     "Solidity/Evm/MemoryFixedChildArrayExamples.lean",
+     "Solidity/Evm/MemoryObjectArrayExamples.lean",
+     "Solidity/Evm/MemoryObjectStatements.lean"
+    ]
+   },
+   "Solidity.Evm.Memory.KeepsAllocator": {
+    "own_file": 1,
+    "other_files": [
+     "Solidity/Backend/MemoryCopies/AliasBindingInterface.lean",
+     "Solidity/Backend/MemoryOps/PhysicalLocalDeleteGoal.lean",
+     "Solidity/Backend/MemoryOps/PhysicalResolvedDeleteControls.lean",
+     "Solidity/Backend/MemoryOps/PhysicalStructAlias.lean",
+     "Solidity/Backend/MemoryOps/PhysicalStructChild.lean",
+     "Solidity/Backend/MemoryOps/PhysicalStructDelete.lean",
+     "Solidity/Backend/MemoryOps/PhysicalStructReference.lean",
+     "Solidity/Backend/MemoryOps/PhysicalStructSequence.lean",
+     "Solidity/Backend/MemoryOps/PhysicalUintSequence.lean",
+     "Solidity/Backend/MemoryOps/SourceAlias.lean",
+     "Solidity/Backend/MemoryOps/SourceAssignment.lean",
+     "Solidity/Backend/MemoryOps/SourceDeleteTarget.lean",
+     "Solidity/Backend/MemoryOps/SourceIndexedDelete.lean",
+     "Solidity/Backend/MemoryOps/SourceNestedAssignment.lean",
+     "Solidity/Backend/MemoryOps/SourceNestedDelete.lean",
+     "Solidity/Backend/MemoryOps/SourceNestedMemory.lean",
+     "Solidity/Backend/MemoryOps/SourceNestedSelect.lean",
+     "Solidity/Backend/MemoryOps/SourceRhsAssignment.lean",
+     "Solidity/Backend/MemoryOps/SourceRhsValue.lean",
+     "Solidity/Backend/MemoryOps/SourceSequence.lean",
+     "Solidity/Backend/MemoryOps/SourceStructAlias.lean",
+     "Solidity/Backend/MemoryOps/SourceStructAssignment.lean",
+     "Solidity/Backend/MemoryOps/SourceStructChild.lean",
+     "Solidity/Backend/MemoryOps/SourceStructDelete.lean",
+     "Solidity/Backend/MemoryOps/SourceUintAssignment.lean",
+     "Solidity/Backend/MemoryOps/SourceUintCompound.lean",
+     "Solidity/Backend/MemoryOps/SourceUintDelete.lean",
+     "Solidity/Backend/MemoryOps/SourceUintReadAssignmentControls.lean",
+     "Solidity/Backend/MemoryOps/SourceUintSequence.lean",
+     "Solidity/Evm/MemoryFixedChildArrayExamples.lean",
+     "Solidity/Evm/MemoryObjectAllocator.lean",
+     "Solidity/Evm/MemoryObjectArrayExamples.lean",
+     "Solidity/Evm/MemoryObjectStatements.lean"
+    ],
+    "unresolved_name_matches": 19
+   }
+  },
+  "lines": 12,
+  "removable": 0,
+  "why": "AllocatorRepr (objects) and StructAllocatorRepr are different relations."
+ },
+ {
+  "index": 1259,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Evm.Memory.Loops.StmtCert.pushes_zero",
+   "Solidity.Evm.Memory.LoopScopes.StmtCert.pushes_zero"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "example : @A = @B := rfl (for theorems, `example : type_of% @A := @B`) failed for all 1 pairs compared",
+  "users": {
+   "Solidity.Evm.Memory.Loops.StmtCert.pushes_zero": {
+    "own_file": 3,
+    "other_files": [
+     "Solidity/Evm/MemoryLoopScopeRoom.lean",
+     "Solidity/Evm/MemoryRecursiveDispatch.lean"
+    ],
+    "unresolved_name_matches": 45
+   },
+   "Solidity.Evm.Memory.LoopScopes.StmtCert.pushes_zero": {
+    "own_file": 3,
+    "other_files": [
+     "Solidity/Evm/MemoryRecursiveDispatch.lean"
+    ],
+    "unresolved_name_matches": 45
+   }
+  },
+  "lines": 20,
+  "removable": 0,
+  "why": "StmtCert is Loops' in one and LoopScopes' in the other."
+ },
+ {
+  "index": 1283,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Evm.Memory.MixedLoops.Room.finite",
+   "Solidity.Evm.Memory.RecursiveLift.Room.finite"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "example : @A = @B := rfl (for theorems, `example : type_of% @A := @B`) failed for all 1 pairs compared",
+  "users": {
+   "Solidity.Evm.Memory.MixedLoops.Room.finite": {
+    "own_file": 1,
+    "other_files": [],
+    "unresolved_name_matches": 2
+   },
+   "Solidity.Evm.Memory.RecursiveLift.Room.finite": {
+    "own_file": 1,
+    "other_files": [],
+    "unresolved_name_matches": 2
+   }
+  },
+  "lines": 12,
+  "removable": 0,
+  "why": "Certificate and Room are MixedLoops' and RecursiveLift's."
+ },
+ {
+  "index": 1307,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Evm.Memory.ProgFrag.cost",
+   "Solidity.Evm.Memory.StorageCopy.ProgFrag.cost"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "example : @A = @B := rfl (for theorems, `example : type_of% @A := @B`) failed for all 1 pairs compared",
+  "users": {
+   "Solidity.Evm.Memory.ProgFrag.cost": {
+    "own_file": 31,
+    "other_files": [
+     "Solidity/Backend/Passes/CaptureTransport.lean",
+     "Solidity/Evm/MemoryStorageCopyCompile.lean"
+    ],
+    "unresolved_name_matches": 234
+   },
+   "Solidity.Evm.Memory.StorageCopy.ProgFrag.cost": {
+    "own_file": 16,
+    "other_files": [
+     "Solidity/Backend/Passes/CaptureTransport.lean"
+    ],
+    "unresolved_name_matches": 161
+   }
+  },
+  "lines": 8,
+  "removable": 0,
+  "why": "ProgFrag is a different inductive in each namespace."
+ },
+ {
+  "index": 1331,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Evm.Memory.fixedCopyStore",
+   "Solidity.Evm.Memory.arrayCopyStore"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "example : @A = @B := rfl (for theorems, `example : type_of% @A := @B`) failed for all 1 pairs compared",
+  "users": {
+   "Solidity.Evm.Memory.fixedCopyStore": {
+    "own_file": 5,
+    "other_files": [
+     "Solidity/Evm/MemoryFixedShapeCode.lean"
+    ]
+   },
+   "Solidity.Evm.Memory.arrayCopyStore": {
+    "own_file": 1,
+    "other_files": [
+     "Solidity/Backend/MemoryCopies/SnapshotRestore.lean",
+     "Solidity/Backend/MemoryCopies/SnapshotRestoreControls.lean",
+     "Solidity/Backend/MemoryCopies/SnapshotRestoreInterface.lean",
+     "Solidity/Backend/MemoryCopies/StorageRoundTrip.lean",
+     "Solidity/Backend/MemoryCopies/StorageRoundTripControls.lean",
+     "Solidity/Backend/MemoryCopies/StorageRoundTripInterface.lean",
+     "Solidity/Evm/MemoryFixedMixedCopy.lean",
+     "Solidity/Evm/MemoryFixedShapeCode.lean",
+     "Solidity/Evm/MemoryFixedShapeLaws.lean",
+     "Solidity/Evm/MemoryFixedShapeSource.lean",
+     "Solidity/Evm/MemoryStorageCopyExamples.lean",
+     "Solidity/Evm/MemoryStorageCopyLaws.lean",
+     "Solidity/Evm/MemoryStorageCopySource.lean"
+    ]
+   }
+  },
+  "lines": 8,
+  "removable": 0,
+  "why": "arrayCopyStore also clears the old tail and writes the length."
+ },
+ {
+  "index": 1355,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Examples.DecisionBoundedInstance.actual_source_validity",
+   "Solidity.Examples.DecisionBoundedInstanceSearch.actual_source_certificates"
+  ],
+  "verdict": "same",
+  "keep": "Solidity.Examples.DecisionBoundedInstance.actual_source_validity",
+  "replace": {
+   "Solidity.Examples.DecisionBoundedInstanceSearch.actual_source_certificates": "Solidity.Examples.DecisionBoundedInstance.actual_source_validity"
+  },
+  "check": "example : type_of% @Solidity.Examples.DecisionBoundedInstanceSearch.actual_source_certificates := @Solidity.Examples.DecisionBoundedInstance.actual_source_validity (passed)",
+  "users": {
+   "Solidity.Examples.DecisionBoundedInstance.actual_source_validity": {
+    "own_file": 0,
+    "other_files": []
+   },
+   "Solidity.Examples.DecisionBoundedInstanceSearch.actual_source_certificates": {
+    "own_file": 0,
+    "other_files": []
+   }
+  },
+  "lines": 7,
+  "removable": 3,
+  "import": {
+   "Solidity/Examples/DecisionBoundedInstanceSearch.lean": "already imports Solidity/Examples/DecisionBoundedInstance.lean"
+  },
+  "imports_added": 0,
+  "why": "Same formula, two proof routes (named instance, bounded search); the loser module exists to show the search route, so keep one `example` there."
+ },
+ {
+  "index": 1379,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Examples.DecisionSourceDiscovery.false_fixed_refused",
+   "Solidity.Examples.DecisionSourceBoundary.false_fixed_no_discovery"
+  ],
+  "verdict": "same",
+  "keep": "Solidity.Examples.DecisionSourceDiscovery.false_fixed_refused",
+  "replace": {
+   "Solidity.Examples.DecisionSourceBoundary.false_fixed_no_discovery": "Solidity.Examples.DecisionSourceDiscovery.false_fixed_refused"
+  },
+  "check": "example : type_of% @Solidity.Examples.DecisionSourceBoundary.false_fixed_no_discovery := @Solidity.Examples.DecisionSourceDiscovery.false_fixed_refused (passed)",
+  "users": {
+   "Solidity.Examples.DecisionSourceDiscovery.false_fixed_refused": {
+    "own_file": 0,
+    "other_files": [
+     "Solidity/Examples/DecisionSourceBoundary.lean"
+    ]
+   },
+   "Solidity.Examples.DecisionSourceBoundary.false_fixed_no_discovery": {
+    "own_file": 0,
+    "other_files": []
+   }
+  },
+  "lines": 8,
+  "removable": 3,
+  "import": {
+   "Solidity/Examples/DecisionSourceBoundary.lean": "already imports Solidity/Examples/DecisionSourceDiscovery.lean"
+  },
+  "imports_added": 0,
+  "why": "Pure alias."
+ },
+ {
+  "index": 1403,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Examples.ElabTotalMeasure.ArmsStableFor",
+   "Solidity.Examples.ElabTotalGuard.ArmsStableAt"
+  ],
+  "verdict": "same",
+  "keep": "Solidity.Examples.ElabTotalMeasure.ArmsStableFor",
+  "replace": {
+   "Solidity.Examples.ElabTotalGuard.ArmsStableAt": "Solidity.Examples.ElabTotalMeasure.ArmsStableFor"
+  },
+  "check": "example : @Solidity.Examples.ElabTotalGuard.ArmsStableAt = @Solidity.Examples.ElabTotalMeasure.ArmsStableFor := rfl (passed)",
+  "users": {
+   "Solidity.Examples.ElabTotalMeasure.ArmsStableFor": {
+    "own_file": 1,
+    "other_files": []
+   },
+   "Solidity.Examples.ElabTotalGuard.ArmsStableAt": {
+    "own_file": 1,
+    "other_files": []
+   }
+  },
+  "lines": 16,
+  "removable": 7,
+  "import": {
+   "Solidity/Examples/ElabTotal/Guard.lean": "already imports Solidity/Examples/ElabTotal/Measure.lean"
+  },
+  "imports_added": 0,
+  "why": "`Guard` already imports `Measure`; StableAt/StableFor unfold to the same proposition."
+ },
+ {
+  "index": 1403,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Examples.ElabTotalMeasure.GuardKeptFor"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "example : @A = @B := rfl against the kept member failed",
+  "users": {
+   "Solidity.Examples.ElabTotalMeasure.GuardKeptFor": {
+    "own_file": 1,
+    "other_files": []
+   }
+  },
+  "lines": 10,
+  "removable": 0,
+  "why": "GuardKeptFor is about preservation of the guard, not stability of the arms.",
+  "compared_with": "Solidity.Examples.ElabTotalMeasure.ArmsStableFor"
+ },
+ {
+  "index": 1427,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Examples.Lowering.Total.ObservationRefinement.intrinsicSelf",
+   "Solidity.Examples.Lowering.Total.SemanticAdapter.Stage1.intrinsicSelf"
+  ],
+  "verdict": "same",
+  "keep": "Solidity.Examples.Lowering.Total.ObservationRefinement.intrinsicSelf",
+  "replace": {
+   "Solidity.Examples.Lowering.Total.SemanticAdapter.Stage1.intrinsicSelf": "Solidity.Examples.Lowering.Total.ObservationRefinement.intrinsicSelf"
+  },
+  "check": "example : @Solidity.Examples.Lowering.Total.SemanticAdapter.Stage1.intrinsicSelf = @Solidity.Examples.Lowering.Total.ObservationRefinement.intrinsicSelf := rfl (passed)",
+  "users": {
+   "Solidity.Examples.Lowering.Total.ObservationRefinement.intrinsicSelf": {
+    "own_file": 2,
+    "other_files": []
+   },
+   "Solidity.Examples.Lowering.Total.SemanticAdapter.Stage1.intrinsicSelf": {
+    "own_file": 1,
+    "other_files": []
+   }
+  },
+  "lines": 18,
+  "removable": 10,
+  "make_public": "Solidity.Examples.Lowering.Total.ObservationRefinement.intrinsicSelf",
+  "import": {
+   "Solidity/Examples/Lowering/Total/SemanticAdapter/Stage1.lean": "needs an import of Solidity/Examples/Lowering/Total/ObservationRefinement.lean or a shared module; the keeper is private and must be made public"
+  },
+  "imports_added": 1,
+  "why": "Private copies; the keeper must be made public and Stage1 must import it (or both a shared module)."
+ },
+ {
+  "index": 1451,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarConversionNonName.Conditional.decl",
+   "Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInference.Arithmetic.decl",
+   "Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInference.Wrapping.decl"
+  ],
+  "verdict": "same",
+  "keep": "Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarConversionNonName.Conditional.decl",
+  "replace": {
+   "Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInference.Arithmetic.decl": "Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarConversionNonName.Conditional.decl",
+   "Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInference.Wrapping.decl": "Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarConversionNonName.Conditional.decl"
+  },
+  "check": "example : @Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInference.Arithmetic.decl = @Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarConversionNonName.Conditional.decl := rfl; example : @Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInference.Wrapping.decl = @Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarConversionNonName.Conditional.decl := rfl (passed)",
+  "users": {
+   "Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarConversionNonName.Conditional.decl": {
+    "own_file": 6,
+    "other_files": []
+   },
+   "Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInference.Arithmetic.decl": {
+    "own_file": 4,
+    "other_files": []
+   },
+   "Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInference.Wrapping.decl": {
+    "own_file": 3,
+    "other_files": []
+   }
+  },
+  "lines": 8,
+  "removable": 4,
+  "make_public": "Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarConversionNonName.Conditional.decl",
+  "import": {
+   "Solidity/Examples/Lowering/Total/SuccessfulExpr/ScalarInitializerChildInference/Arithmetic.lean": "needs an import of Solidity/Examples/Lowering/Total/SuccessfulExpr/ScalarConversionNonName/Conditional.lean or a shared module; the keeper is private and must be made public",
+   "Solidity/Examples/Lowering/Total/SuccessfulExpr/ScalarInitializerChildInference/Wrapping.lean": "needs an import of Solidity/Examples/Lowering/Total/SuccessfulExpr/ScalarConversionNonName/Conditional.lean or a shared module; the keeper is private and must be made public"
+  },
+  "imports_added": 2,
+  "why": "Private one-line fixture; move to a shared fixture module."
+ },
+ {
+  "index": 1475,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Examples.Tactics.CallFunctionShare.affineSeven",
+   "Solidity.Examples.Tactics.CallSharingDefault.defaultSeven",
+   "Solidity.Examples.Tactics.CallSummary.doublingSeven",
+   "Solidity.Examples.Tactics.CallSummary.CheckedResult.triplingSeven"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "example : @A = @B := rfl (for theorems, `example : type_of% @A := @B`) failed for all 6 pairs compared",
+  "users": {
+   "Solidity.Examples.Tactics.CallFunctionShare.affineSeven": {
+    "own_file": 0,
+    "other_files": []
+   },
+   "Solidity.Examples.Tactics.CallSharingDefault.defaultSeven": {
+    "own_file": 0,
+    "other_files": []
+   },
+   "Solidity.Examples.Tactics.CallSummary.doublingSeven": {
+    "own_file": 0,
+    "other_files": []
+   },
+   "Solidity.Examples.Tactics.CallSummary.CheckedResult.triplingSeven": {
+    "own_file": 0,
+    "other_files": []
+   }
+  },
+  "lines": 24,
+  "removable": 0,
+  "why": "The four theorems run f7 of four different contracts."
+ },
+ {
+  "index": 1499,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Examples.Tactics.Recursion.payDownEnds",
+   "Solidity.Examples.Tactics.Recursion.payDownDirectEnds"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "example : @A = @B := rfl (for theorems, `example : type_of% @A := @B`) failed for all 1 pairs compared",
+  "users": {
+   "Solidity.Examples.Tactics.Recursion.payDownEnds": {
+    "own_file": 0,
+    "other_files": []
+   },
+   "Solidity.Examples.Tactics.Recursion.payDownDirectEnds": {
+    "own_file": 0,
+    "other_files": []
+   }
+  },
+  "lines": 2,
+  "removable": 0,
+  "why": "payDown runs in two different contracts, PayDown and PayDownDirect."
+ },
+ {
+  "index": 1523,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Frontend.CreationTry.one",
+   "Solidity.Frontend.LibraryTry.one"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "example : @A = @B := rfl (for theorems, `example : type_of% @A := @B`) failed for all 1 pairs compared",
+  "users": {
+   "Solidity.Frontend.CreationTry.one": {
+    "own_file": 23,
+    "other_files": []
+   },
+   "Solidity.Frontend.LibraryTry.one": {
+    "own_file": 32,
+    "other_files": []
+   }
+  },
+  "lines": 4,
+  "removable": 0,
+  "why": "The error prefix differs: solidity.creationTry., solidity.libraryTry.",
+  "generic": {
+   "statement": "def one (pre : String) (xs : List Json) (why : String) : Except String Json := match xs with | [x] => .ok x | _ => .error (pre ++ why)",
+   "check": "isDefEq CreationTry.one (one \"solidity.creationTry.\") and LibraryTry.one (one \"solidity.libraryTry.\") = true"
+  }
+ },
+ {
+  "index": 1547,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Frontend.StatementGrammarH28.statementFixture1_checked",
+   "Solidity.Frontend.GenericSourceControls.certificate1",
+   "Solidity.Frontend.GenericSourceControls.instance1"
+  ],
+  "verdict": "generated",
+  "generator": "scripts/h62/item4/generic-source-frontend/generate.py",
+  "keep": "Solidity.Frontend.StatementGrammarH28.statementFixture1_checked",
+  "replace": {},
+  "check": "example : type_of% @Solidity.Frontend.GenericSourceControls.certificate1 := @Solidity.Frontend.StatementGrammarH28.statementFixture1_checked; example : type_of% @Solidity.Frontend.GenericSourceControls.instance1 := @Solidity.Frontend.StatementGrammarH28.statementFixture1_checked (passed)",
+  "users": {
+   "Solidity.Frontend.StatementGrammarH28.statementFixture1_checked": {
+    "own_file": 1,
+    "other_files": [
+     "Solidity/Frontend/StatementGrammarH28/ConstructorControls.lean"
+    ]
+   },
+   "Solidity.Frontend.GenericSourceControls.certificate1": {
+    "own_file": 1,
+    "other_files": []
+   },
+   "Solidity.Frontend.GenericSourceControls.instance1": {
+    "own_file": 0,
+    "other_files": []
+   }
+  },
+  "lines": 5,
+  "removable": 0,
+  "why": "FixtureTable.lean is written by that generator; the Case files are frozen output of scripts/h55/vectors-tables/fixture_controls.py. All three statements are equal. Leave them."
+ },
+ {
+  "index": 1571,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Frontend.StatementGrammarH28.statementFixture31_checked",
+   "Solidity.Frontend.GenericSourceControls.certificate31",
+   "Solidity.Frontend.GenericSourceControls.instance31"
+  ],
+  "verdict": "generated",
+  "generator": "scripts/h62/item4/generic-source-frontend/generate.py",
+  "keep": "Solidity.Frontend.StatementGrammarH28.statementFixture31_checked",
+  "replace": {},
+  "check": "example : type_of% @Solidity.Frontend.GenericSourceControls.certificate31 := @Solidity.Frontend.StatementGrammarH28.statementFixture31_checked; example : type_of% @Solidity.Frontend.GenericSourceControls.instance31 := @Solidity.Frontend.StatementGrammarH28.statementFixture31_checked (passed)",
+  "users": {
+   "Solidity.Frontend.StatementGrammarH28.statementFixture31_checked": {
+    "own_file": 1,
+    "other_files": [
+     "Solidity/Frontend/StatementGrammarH28/ConstructorControls.lean"
+    ]
+   },
+   "Solidity.Frontend.GenericSourceControls.certificate31": {
+    "own_file": 1,
+    "other_files": []
+   },
+   "Solidity.Frontend.GenericSourceControls.instance31": {
+    "own_file": 0,
+    "other_files": []
+   }
+  },
+  "lines": 5,
+  "removable": 0,
+  "why": "FixtureTable.lean is written by that generator; the Case files are frozen output of scripts/h55/vectors-tables/fixture_controls.py. All three statements are equal. Leave them."
+ },
+ {
+  "index": 1595,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Frontend.QualifiedUnits.SignatureResolution.Admits.coherent",
+   "Solidity.Frontend.QualifiedUnits.Admits.coherent"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "example : @A = @B := rfl (for theorems, `example : type_of% @A := @B`) failed for all 1 pairs compared",
+  "users": {
+   "Solidity.Frontend.QualifiedUnits.SignatureResolution.Admits.coherent": {
+    "own_file": 1,
+    "other_files": [],
+    "unresolved_name_matches": 1
+   },
+   "Solidity.Frontend.QualifiedUnits.Admits.coherent": {
+    "own_file": 0,
+    "other_files": [
+     "Solidity/Frontend/QualifiedUnits/SignatureResolution.lean"
+    ],
+    "unresolved_name_matches": 2
+   }
+  },
+  "lines": 34,
+  "removable": 0,
+  "why": "Admits is a different inductive in each namespace."
+ },
+ {
+  "index": 1619,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Frontend.StatementGrammarH28.ExprAtomRparen",
+   "Solidity.Frontend.StatementGrammarH28.ExprAtomSemi",
+   "Solidity.Frontend.StatementGrammarH28.ExprAtomBrace",
+   "Solidity.Frontend.StatementGrammarH28.ExprAtomReturns"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "example : @A = @B := rfl (for theorems, `example : type_of% @A := @B`) failed for all 6 pairs compared",
+  "users": {
+   "Solidity.Frontend.StatementGrammarH28.ExprAtomRparen": {
+    "own_file": 10,
+    "other_files": [
+     "Solidity/Frontend/StatementGrammarH28/AtomNested.lean"
+    ]
+   },
+   "Solidity.Frontend.StatementGrammarH28.ExprAtomSemi": {
+    "own_file": 5,
+    "other_files": []
+   },
+   "Solidity.Frontend.StatementGrammarH28.ExprAtomBrace": {
+    "own_file": 2,
+    "other_files": [
+     "Solidity/Frontend/StatementGrammarH28/AtomNested.lean"
+    ]
+   },
+   "Solidity.Frontend.StatementGrammarH28.ExprAtomReturns": {
+    "own_file": 2,
+    "other_files": [
+     "Solidity/Frontend/StatementGrammarH28/AtomNested.lean"
+    ]
+   }
+  },
+  "lines": 21,
+  "removable": 0,
+  "why": "The closing token differs: ), ;, {, returns."
+ },
+ {
+  "index": 1643,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Frontend.hasCallRec",
+   "Solidity.Tools.FastMode.containsRecursive"
+  ],
+  "verdict": "same",
+  "keep": "Solidity.Frontend.hasCallRec",
+  "replace": {
+   "Solidity.Tools.FastMode.containsRecursive": "Solidity.Frontend.hasCallRec"
+  },
+  "check": "structure hash of type and of the implemented body equal up to the definition's own name; rfl fails because partial definitions are opaque",
+  "users": {
+   "Solidity.Frontend.hasCallRec": {
+    "own_file": 6,
+    "other_files": []
+   },
+   "Solidity.Tools.FastMode.containsRecursive": {
+    "own_file": 2,
+    "other_files": []
+   }
+  },
+  "lines": 20,
+  "removable": 9,
+  "make_public": "Solidity.Frontend.hasCallRec",
+  "import": {
+   "Solidity/Tools/FastMode/Meta.lean": "already imports Solidity/Frontend/Testing.lean; the keeper is private and must be made public"
+  },
+  "imports_added": 0,
+  "why": "Private partial functions (compiled opaquely, so not equal by rfl): the elaborated bodies are equal up to the recursive name. `Tools/FastMode/Meta` already imports `Frontend/Testing`; make hasCallRec public."
+ },
+ {
+  "index": 1667,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Idx.unwk?",
+   "Solidity.Optimizer.ConstFold.Idx.str?"
+  ],
+  "verdict": "same",
+  "keep": "Solidity.Idx.unwk?",
+  "replace": {
+   "Solidity.Optimizer.ConstFold.Idx.str?": "Solidity.Idx.unwk?"
+  },
+  "check": "theorem str_eq (h : Thin Γ Δ) (i : Idx Δ t) : Optimizer.ConstFold.Idx.str? h i = Idx.unwk? h i (recursion) passed; also example : @Solidity.Optimizer.ConstFold.Idx.str? = @Solidity.Idx.unwk? := rfl (passed)",
+  "users": {
+   "Solidity.Idx.unwk?": {
+    "own_file": 11,
+    "other_files": [
+     "Solidity/Calculus/RewritePast/Apply.lean"
+    ]
+   },
+   "Solidity.Optimizer.ConstFold.Idx.str?": {
+    "own_file": 85,
+    "other_files": [],
+    "unresolved_name_matches": 2
+   }
+  },
+  "lines": 14,
+  "removable": 7,
+  "import": {
+   "Solidity/Optimizer/UnusedVar.lean": "needs an import of Solidity/Calculus/RewritePast/Scope.lean or a shared module"
+  },
+  "imports_added": 1,
+  "why": "UnusedVar uses str? about 85 times; `Optimizer.ConstFold.Idx.str?` can become an `abbrev`, or its uses be renamed. Importing the keeper makes UnusedVar's import closure larger; moving unwk? to a lower module avoids that."
+ },
+ {
+  "index": 1691,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.LoopLex.lower_error",
+   "Solidity.Val.lower_eval_error"
+  ],
+  "verdict": "same",
+  "keep": "Solidity.LoopLex.lower_error",
+  "replace": {
+   "Solidity.Val.lower_eval_error": "Solidity.LoopLex.lower_error"
+  },
+  "check": "example : type_of% @Solidity.Val.lower_eval_error := @Solidity.LoopLex.lower_error (passed)",
+  "users": {
+   "Solidity.LoopLex.lower_error": {
+    "own_file": 1,
+    "other_files": [
+     "Solidity/Calculus/SoundLoops.lean"
+    ]
+   },
+   "Solidity.Val.lower_eval_error": {
+    "own_file": 4,
+    "other_files": [
+     "Solidity/Calculus/CallbackSound/Rules.lean",
+     "Solidity/Calculus/ProgramReduction.lean"
+    ]
+   }
+  },
+  "lines": 13,
+  "removable": 5,
+  "import": {
+   "Solidity/Calculus/SoundLoops.lean": "already imports Solidity/Calculus/Sound/LoopLexDiamond.lean"
+  },
+  "imports_added": 0,
+  "why": "SoundLoops already imports LoopLexDiamond. Val.lower_eval_error is the better name and the more used; moving that name upstream also works."
+ },
+ {
+  "index": 1715,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Lowering.P9.AdmissionControls.truth_accepted",
+   "Solidity.Lowering.P9.GraphControls.actual_elaboration",
+   "Solidity.Lowering.P9.OverrideControls.actual_elaboration",
+   "Solidity.Lowering.P9.AbstractOverrideControls.actual_elaboration",
+   "Solidity.Lowering.P9.RecursiveControls.actual_elaboration",
+   "Solidity.Lowering.P9.ReturnControls.actual_elaboration",
+   "Solidity.Source.Preservation.MemoryProgramControls.actual_elaboration",
+   "Solidity.Source.Progress.AggregateReturnControls.actual_elaboration",
+   "Solidity.Source.Progress.AllocationBodyCallControls.actual_elaboration",
+   "Solidity.Source.Progress.BoundCatalogueParentControls.actual_elaboration",
+   "Solidity.Source.Progress.BoundParentControls.actual_elaboration",
+   "Solidity.Source.Progress.BoundParentPanicControls.actual_elaboration",
+   "Solidity.Source.Progress.EffectCatalogueControls.actual_elaboration",
+   "Solidity.Source.Progress.ForwardingControls.actual_elaboration",
+   "Solidity.Source.Progress.InitializedControls.actual_elaboration",
+   "Solidity.Source.Progress.ParentArgumentControls.actual_elaboration",
+   "Solidity.Source.Progress.ReadyBodyControls.actual_elaboration",
+   "Solidity.Source.Progress.ReadyProgramControls.actual_elaboration",
+   "Solidity.Source.Progress.ReadyFreshReturnControls.actual_elaboration",
+   "Solidity.Source.Progress.StructParentControls.elaborated"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "Lean metaprogram: the 20 statements have 20 different structure hashes (hash of the statement with definitions unfolded and names ignored)",
+  "users": {
+   "Solidity.Lowering.P9.AdmissionControls.truth_accepted": {
+    "own_file": 1,
+    "other_files": [
+     "Solidity/Lowering/P9/ProgramControls.lean",
+     "Solidity/Source/Progress/BuiltinControls.lean",
+     "Solidity/Source/Progress/Controls.lean"
+    ]
+   },
+   "Solidity.Lowering.P9.GraphControls.actual_elaboration": {
+    "own_file": 2,
+    "other_files": [
+     "Solidity/Lowering/P9/CatalogControls.lean"
+    ]
+   },
+   "Solidity.Lowering.P9.OverrideControls.actual_elaboration": {
+    "own_file": 5,
+    "other_files": [
+     "Solidity/Source/Progress/ReadyDispatchControls.lean"
+    ]
+   },
+   "Solidity.Lowering.P9.AbstractOverrideControls.actual_elaboration": {
+    "own_file": 5,
+    "other_files": [],
+    "unresolved_name_matches": 1
+   },
+   "Solidity.Lowering.P9.RecursiveControls.actual_elaboration": {
+    "own_file": 2,
+    "other_files": [],
+    "unresolved_name_matches": 1
+   },
+   "Solidity.Lowering.P9.ReturnControls.actual_elaboration": {
+    "own_file": 1,
+    "other_files": []
+   },
+   "Solidity.Source.Preservation.MemoryProgramControls.actual_elaboration": {
+    "own_file": 3,
+    "other_files": [
+     "Solidity/Source/Progress/CallCompositionControls.lean",
+     "Solidity/Source/Progress/InlineArrayParentControls.lean",
+     "Solidity/Source/Progress/NewArrayControls.lean",
+     "Solidity/Source/Progress/ReadyCatalogueControls.lean",
+     "Solidity/Source/Progress/ReadyExpressionControls.lean",
+     "Solidity/Source/Progress/ReadyProgramControls.lean",
+     "Solidity/Source/Progress/ReadyReturnControls.lean"
+    ],
+    "unresolved_name_matches": 4
+   },
+   "Solidity.Source.Progress.AggregateReturnControls.actual_elaboration": {
+    "own_file": 3,
+    "other_files": []
+   },
+   "Solidity.Source.Progress.AllocationBodyCallControls.actual_elaboration": {
+    "own_file": 3,
+    "other_files": []
+   },
+   "Solidity.Source.Progress.BoundCatalogueParentControls.actual_elaboration": {
+    "own_file": 2,
+    "other_files": [
+     "Solidity/Lowering/P9/BoundRecognizerControls.lean",
+     "Solidity/Lowering/P9/CatalogueCompletenessControls.lean"
+    ]
+   },
+   "Solidity.Source.Progress.BoundParentControls.actual_elaboration": {
+    "own_file": 3,
+    "other_files": [
+     "Solidity/Lowering/P9/BoundRecognizerControls.lean",
+     "Solidity/Source/Progress/BoundCatalogueControls.lean"
+    ],
+    "unresolved_name_matches": 1
+   },
+   "Solidity.Source.Progress.BoundParentPanicControls.actual_elaboration": {
+    "own_file": 3,
+    "other_files": [
+     "Solidity/Source/Progress/BoundCataloguePanicControls.lean"
+    ]
+   },
+   "Solidity.Source.Progress.EffectCatalogueControls.actual_elaboration": {
+    "own_file": 2,
+    "other_files": []
+   },
+   "Solidity.Source.Progress.ForwardingControls.actual_elaboration": {
+    "own_file": 6,
+    "other_files": [
+     "Solidity/Source/Progress/ForwardingChainControls.lean"
+    ]
+   },
+   "Solidity.Source.Progress.InitializedControls.actual_elaboration": {
+    "own_file": 6,
+    "other_files": [
+     "Solidity/Source/Progress/InitializedChainControls.lean"
+    ]
+   },
+   "Solidity.Source.Progress.ParentArgumentControls.actual_elaboration": {
+    "own_file": 2,
+    "other_files": [
+     "Solidity/Source/Progress/ParentArgumentFlowControls.lean"
+    ]
+   },
+   "Solidity.Source.Progress.ReadyBodyControls.actual_elaboration": {
+    "own_file": 3,
+    "other_files": [
+     "Solidity/Source/Progress/ReadyCatalogueControls.lean",
+     "Solidity/Source/Progress/ReadyScopeControls.lean"
+    ],
+    "unresolved_name_matches": 1
+   },
+   "Solidity.Source.Progress.ReadyProgramControls.actual_elaboration": {
+    "own_file": 4,
+    "other_files": [
+     "Solidity/Source/Progress/ReadyCatalogueControls.lean"
+    ],
+    "unresolved_name_matches": 1
+   },
+   "Solidity.Source.Progress.ReadyFreshReturnControls.actual_elaboration": {
+    "own_file": 4,
+    "other_files": [
+     "Solidity/Source/Progress/ForwardingControls.lean",
+     "Solidity/Source/Progress/InitializedControls.lean"
+    ],
+    "unresolved_name_matches": 5
+   },
+   "Solidity.Source.Progress.StructParentControls.elaborated": {
+    "own_file": 4,
+    "other_files": [],
+    "unresolved_name_matches": 1
+   }
+  },
+  "lines": 56,
+  "removable": 0,
+  "why": "Twenty different source units; no two `resolution`s have the same elaborated body."
+ },
+ {
+  "index": 1739,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Lowering.P9.signature",
+   "Solidity.Lowering.P9.RecursiveControls.signature"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "rfl passes for 1 of 1 pairs, but only by evaluating different fixtures; the structure hashes differ",
+  "users": {
+   "Solidity.Lowering.P9.signature": {
+    "own_file": 2,
+    "other_files": [
+     "Solidity/Lowering/P8/DispatchCoverageControls.lean",
+     "Solidity/Lowering/P9/CallControls.lean",
+     "Solidity/Lowering/P9/ProgramControls.lean",
+     "Solidity/Lowering/P9/RecursiveControls.lean",
+     "Solidity/Lowering/P9/ReturnControls.lean",
+     "Solidity/Source/Preservation/FragmentControls.lean"
+    ]
+   },
+   "Solidity.Lowering.P9.RecursiveControls.signature": {
+    "own_file": 4,
+    "other_files": [
+     "Solidity/Source/Preservation/FragmentControls.lean"
+    ],
+    "unresolved_name_matches": 1
+   }
+  },
+  "lines": 5,
+  "removable": 0,
+  "why": "Two different `declaration`s in two different source units; the kernel identifies the statements only by computing both signatures."
+ },
+ {
+  "index": 1763,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Lowering.StorageOps.SourceByteCaptureSuccessControls.initial",
+   "Solidity.Lowering.StorageOps.SourceByteStorageBarrierControls.initial"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "example : @A = @B := rfl (for theorems, `example : type_of% @A := @B`) failed for all 1 pairs compared",
+  "users": {
+   "Solidity.Lowering.StorageOps.SourceByteCaptureSuccessControls.initial": {
+    "own_file": 7,
+    "other_files": [
+     "Solidity/Lowering/StorageOps/SourceCapturedByteTimeoutControls.lean"
+    ]
+   },
+   "Solidity.Lowering.StorageOps.SourceByteStorageBarrierControls.initial": {
+    "own_file": 30,
+    "other_files": []
+   }
+  },
+  "lines": 2,
+  "removable": 0,
+  "why": "The environments, contexts and seeds differ."
+ },
+ {
+  "index": 1787,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Lowering.V07.EnumSignedCasts.source_assignment",
+   "Solidity.Lowering.V07.EnumUnsignedCasts.source_assignment"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "example : @A = @B := rfl (for theorems, `example : type_of% @A := @B`) failed for all 1 pairs compared",
+  "users": {
+   "Solidity.Lowering.V07.EnumSignedCasts.source_assignment": {
+    "own_file": 2,
+    "other_files": [
+     "Solidity/Lowering/V07/EnumSignedCastControls.lean"
+    ]
+   },
+   "Solidity.Lowering.V07.EnumUnsignedCasts.source_assignment": {
+    "own_file": 2,
+    "other_files": [
+     "Solidity/Lowering/V07/EnumUnsignedCastControls.lean"
+    ]
+   }
+  },
+  "lines": 18,
+  "removable": 0,
+  "why": "The integer type is signed in one and unsigned in the other.",
+  "generic": {
+   "statement": "theorem enum_source_assignment (t : Source.IntTy): evalE of `.convExplicit (τ := .int t) (.assign (.local i) (.local r))` returns `intWrap t a.val` and stores `.enum a`",
+   "check": "proved; `example : @EnumSignedCasts.source_assignment = fun G F fuel source d bits width => enum_source_assignment G F fuel source d (SignedWidthCasts.ty bits width) := rfl` and the unsigned one passed"
+  }
+ },
+ {
+  "index": 1811,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Lowering.V07.PrimitiveGraph.fields_related",
+   "Solidity.Lowering.V07.RecursiveGraph.fields_related"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "example : @A = @B := rfl (for theorems, `example : type_of% @A := @B`) failed for all 1 pairs compared",
+  "users": {
+   "Solidity.Lowering.V07.PrimitiveGraph.fields_related": {
+    "own_file": 1,
+    "other_files": [
+     "Solidity/Lowering/V07/RecursiveGraph.lean"
+    ],
+    "unresolved_name_matches": 1
+   },
+   "Solidity.Lowering.V07.RecursiveGraph.fields_related": {
+    "own_file": 2,
+    "other_files": [],
+    "unresolved_name_matches": 1
+   }
+  },
+  "lines": 18,
+  "removable": 0,
+  "why": "FieldsOK and targetFields are PrimitiveGraph's and RecursiveGraph's."
+ },
+ {
+  "index": 1835,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Lowering.V07.SignedEnumTransport.source_value",
+   "Solidity.Lowering.V07.UnsignedEnumGuard.source_value"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "example : @A = @B := rfl (for theorems, `example : type_of% @A := @B`) failed for all 1 pairs compared",
+  "users": {
+   "Solidity.Lowering.V07.SignedEnumTransport.source_value": {
+    "own_file": 2,
+    "other_files": [
+     "Solidity/Lowering/V07/SignedEnumControls.lean"
+    ]
+   },
+   "Solidity.Lowering.V07.UnsignedEnumGuard.source_value": {
+    "own_file": 2,
+    "other_files": [
+     "Solidity/Lowering/V07/UnsignedEnumGuardControls.lean"
+    ]
+   }
+  },
+  "lines": 19,
+  "removable": 0,
+  "why": "The integer type is signed in one and unsigned in the other.",
+  "generic": {
+   "statement": "theorem enum_of_int_value (d) (t : Source.IntTy) (x) (hx) (valid) : Source.convExplicitVal (.enum d) (.int x hx : Source.Val D (.int t)) = .ok (.enum ⟨x.toNat,valid.2⟩)",
+   "check": "proved; both members are its instances by rfl"
+  }
+ },
+ {
+  "index": 1859,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Lowering.V07.UnsignedNarrowingControls.source",
+   "Solidity.Lowering.V07.UnsignedNarrowingControls.sourcePost",
+   "Solidity.Lowering.V07.WrappedMultiplicationControls.source",
+   "Solidity.Lowering.V07.WrappedPairControls.sourceFinal"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "example : @A = @B := rfl (for theorems, `example : type_of% @A := @B`) failed for all 6 pairs compared",
+  "users": {
+   "Solidity.Lowering.V07.UnsignedNarrowingControls.source": {
+    "own_file": 14,
+    "other_files": [
+     "Solidity/Lowering/V07/WrappedMultiplicationControls.lean",
+     "Solidity/Lowering/V07/WrappedPairControls.lean"
+    ]
+   },
+   "Solidity.Lowering.V07.UnsignedNarrowingControls.sourcePost": {
+    "own_file": 5,
+    "other_files": [
+     "Solidity/Lowering/V07/WrappedMultiplicationControls.lean",
+     "Solidity/Lowering/V07/WrappedPairControls.lean"
+    ]
+   },
+   "Solidity.Lowering.V07.WrappedMultiplicationControls.source": {
+    "own_file": 12,
+    "other_files": []
+   },
+   "Solidity.Lowering.V07.WrappedPairControls.sourceFinal": {
+    "own_file": 8,
+    "other_files": []
+   }
+  },
+  "lines": 10,
+  "removable": 0,
+  "why": "Different start and end states."
+ },
+ {
+  "index": 1883,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Lowering.V08.CreationSuccessControls.atomic_application",
+   "Solidity.Lowering.V08.LibraryHandlerControls.atomic_application"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "rfl passes for 1 of 1 pairs, but only by evaluating different fixtures; the structure hashes differ",
+  "users": {
+   "Solidity.Lowering.V08.CreationSuccessControls.atomic_application": {
+    "own_file": 3,
+    "other_files": [
+     "Solidity/Lowering/V08/PrefixControls.lean"
+    ]
+   },
+   "Solidity.Lowering.V08.LibraryHandlerControls.atomic_application": {
+    "own_file": 3,
+    "other_files": [
+     "Solidity/Lowering/V08/CreationSuccessControls.lean",
+     "Solidity/Lowering/V08/PrefixControls.lean"
+    ]
+   }
+  },
+  "lines": 8,
+  "removable": 0,
+  "why": "`attempt` is a contract creation in one and a library call in the other; the kernel identifies the statements only by running both to the same error."
+ },
+ {
+  "index": 1907,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Lowering.V08.LiteralFailureBoolPrefixControls.parts",
+   "Solidity.Lowering.V08.LiteralFailureStringInterleavingControls.parts"
+  ],
+  "verdict": "same",
+  "keep": "Solidity.Lowering.V08.LiteralFailureBoolPrefixControls.parts",
+  "replace": {
+   "Solidity.Lowering.V08.LiteralFailureStringInterleavingControls.parts": "Solidity.Lowering.V08.LiteralFailureBoolPrefixControls.parts"
+  },
+  "check": "example : @Solidity.Lowering.V08.LiteralFailureStringInterleavingControls.parts = @Solidity.Lowering.V08.LiteralFailureBoolPrefixControls.parts := rfl (passed)",
+  "users": {
+   "Solidity.Lowering.V08.LiteralFailureBoolPrefixControls.parts": {
+    "own_file": 2,
+    "other_files": []
+   },
+   "Solidity.Lowering.V08.LiteralFailureStringInterleavingControls.parts": {
+    "own_file": 2,
+    "other_files": []
+   }
+  },
+  "lines": 4,
+  "removable": 2,
+  "import": {
+   "Solidity/Lowering/V08/LiteralFailureStringInterleavingControls.lean": "needs an import of Solidity/Lowering/V08/LiteralFailureBoolPrefixControls.lean or a shared module"
+  },
+  "imports_added": 1,
+  "why": "Fixture list; move to a shared module or import one control file."
+ },
+ {
+  "index": 1931,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Lowering.V08.LiteralFailureCopyEncodingControls.actual_expression",
+   "Solidity.Lowering.V08.LiteralFailurePackedFieldsControls.actual_expression"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "rfl did not finish in 60 s; the structure hashes differ, and the difference was read in the source",
+  "users": {
+   "Solidity.Lowering.V08.LiteralFailureCopyEncodingControls.actual_expression": {
+    "own_file": 2,
+    "other_files": [],
+    "unresolved_name_matches": 1
+   },
+   "Solidity.Lowering.V08.LiteralFailurePackedFieldsControls.actual_expression": {
+    "own_file": 1,
+    "other_files": []
+   }
+  },
+  "lines": 17,
+  "removable": 0,
+  "why": "The encoded expression and the result differ."
+ },
+ {
+  "index": 1955,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Lowering.V08.LiteralFailureNestedSlice.arguments",
+   "Solidity.Lowering.V08.LiteralFailureSliceEncoding.arguments"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "example : @A = @B := rfl (for theorems, `example : type_of% @A := @B`) failed for all 1 pairs compared",
+  "users": {
+   "Solidity.Lowering.V08.LiteralFailureNestedSlice.arguments": {
+    "own_file": 7,
+    "other_files": [
+     "Solidity/Lowering/V08/LiteralFailureNestedSliceControls.lean"
+    ]
+   },
+   "Solidity.Lowering.V08.LiteralFailureSliceEncoding.arguments": {
+    "own_file": 7,
+    "other_files": [
+     "Solidity/Lowering/V08/LiteralFailureSliceEncodingControls.lean"
+    ],
+    "unresolved_name_matches": 2
+   }
+  },
+  "lines": 7,
+  "removable": 0,
+  "why": "The context Γ and the captured slice expression differ."
+ },
+ {
+  "index": 1979,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Lowering.V08.SourcePrefixedRethrowControls.selector",
+   "Solidity.Lowering.V08.SourcePrefixedRethrowControls.signature",
+   "Solidity.Lowering.V08.SourceStandardRethrowControls.reversed"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "example : @A = @B := rfl (for theorems, `example : type_of% @A := @B`) failed for all 3 pairs compared",
+  "users": {
+   "Solidity.Lowering.V08.SourcePrefixedRethrowControls.selector": {
+    "own_file": 3,
+    "other_files": []
+   },
+   "Solidity.Lowering.V08.SourcePrefixedRethrowControls.signature": {
+    "own_file": 6,
+    "other_files": [],
+    "unresolved_name_matches": 1
+   },
+   "Solidity.Lowering.V08.SourceStandardRethrowControls.reversed": {
+    "own_file": 3,
+    "other_files": []
+   }
+  },
+  "lines": 14,
+  "removable": 0,
+  "why": "Three different encodings: selector, signature, reversed standard error."
+ },
+ {
+  "index": 2003,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Optimizer.ConstFold.dseCons",
+   "Solidity.Optimizer.ConstFold.dstoreCons"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "example : @A = @B := rfl (for theorems, `example : type_of% @A := @B`) failed for all 1 pairs compared",
+  "users": {
+   "Solidity.Optimizer.ConstFold.dseCons": {
+    "own_file": 3,
+    "other_files": [
+     "Solidity/Backend/CompilerOptimizerDomain/DeadCode.lean"
+    ]
+   },
+   "Solidity.Optimizer.ConstFold.dstoreCons": {
+    "own_file": 4,
+    "other_files": [
+     "Solidity/Backend/CompilerOptimizerDomain/DeadStore.lean"
+    ]
+   }
+  },
+  "lines": 81,
+  "removable": 0,
+  "why": "dseCons drops a dead assignment to a local; dstoreCons drops a dead storage write."
+ },
+ {
+  "index": 2027,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Roadmap.V16.CalculusControls.boundaries.rejected_payment_diamond (tests/roadmap-v16/CalculusControls.lean)",
+   "Solidity.Roadmap.V16.CalculusControls.boundaries.rejected_payment_diamond (tests/h55/g49-final-theorem/staging/CalculusControls.lean)"
+  ],
+  "verdict": "same",
+  "keep": "Solidity.Roadmap.V16.CalculusControls.boundaries.rejected_payment_diamond (tests/roadmap-v16/CalculusControls.lean)",
+  "replace": {},
+  "check": "not elaborated: `diff` of the two files shows only the import and two name-prefix lines.",
+  "users": {
+   "Solidity.Roadmap.V16.CalculusControls.boundaries.rejected_payment_diamond (tests/roadmap-v16/CalculusControls.lean)": {
+    "own_file": 0,
+    "other_files": []
+   },
+   "Solidity.Roadmap.V16.CalculusControls.boundaries.rejected_payment_diamond (tests/h55/g49-final-theorem/staging/CalculusControls.lean)": {
+    "own_file": 0,
+    "other_files": []
+   }
+  },
+  "lines": 12,
+  "removable": 0,
+  "why": "The staging file is a frozen payload: tests/h55/g49-final-theorem/staging-manifest.json pins its sha256, and it is compiled beside its own staged Solidity/Roadmap/V16/CalculusConsumer.lean. It differs from the live file only in an import path and two name-prefix tests. Leave it, or retire the whole staging directory with its manifest and scripts.",
+  "leave": true,
+  "equal_to": {
+   "Solidity.Roadmap.V16.CalculusControls.boundaries.rejected_payment_diamond (tests/h55/g49-final-theorem/staging/CalculusControls.lean)": "Solidity.Roadmap.V16.CalculusControls.boundaries.rejected_payment_diamond (tests/roadmap-v16/CalculusControls.lean)"
+  },
+  "imports_added": 0
+ },
+ {
+  "index": 2051,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Roadmap.V16.ConstructionControls.populated.prefix_successful",
+   "Solidity.Roadmap.V16.MemoryCallControls.prefix_successful"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "not elaborated; read in the source: each file defines its own callerPrefix and initial",
+  "users": {
+   "Solidity.Roadmap.V16.ConstructionControls.populated.prefix_successful": {
+    "own_file": 2,
+    "other_files": []
+   },
+   "Solidity.Roadmap.V16.MemoryCallControls.prefix_successful": {
+    "own_file": 3,
+    "other_files": []
+   }
+  },
+  "lines": 2,
+  "removable": 0,
+  "why": "callerPrefix and initial are different programs and states."
+ },
+ {
+  "index": 2075,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Semantics.IntrinsicStorage.Observe.Run.assign",
+   "Solidity.Semantics.Panic.Run.assign"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "example : @A = @B := rfl (for theorems, `example : type_of% @A := @B`) failed for all 1 pairs compared",
+  "users": {
+   "Solidity.Semantics.IntrinsicStorage.Observe.Run.assign": {
+    "own_file": 4,
+    "other_files": [
+     "Solidity/Semantics/IntrinsicStorage/Preimages/Calls.lean",
+     "Solidity/Semantics/IntrinsicStorage/Preimages/Run/Checks.lean"
+    ],
+    "unresolved_name_matches": 27
+   },
+   "Solidity.Semantics.Panic.Run.assign": {
+    "own_file": 0,
+    "other_files": [
+     "Solidity/Correctness/Panic/Provenance.lean",
+     "Solidity/Correctness/Panic/Provenance/Updates.lean",
+     "Solidity/Examples/Panic/ProvenanceUpdates.lean",
+     "Solidity/Semantics/Panic/Run.lean",
+     "Solidity/Semantics/Panic/Run/UpdateProofs.lean",
+     "Solidity/Semantics/Panic/Run/UpdateTests.lean"
+    ],
+    "unresolved_name_matches": 2
+   }
+  },
+  "lines": 12,
+  "removable": 0,
+  "why": "Audit.write in one, σ.storage.write in the other, over two Step types."
+ },
+ {
+  "index": 2099,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Sequent.seqUpd",
+   "Solidity.expandUpd"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "example : @A = @B := rfl (for theorems, `example : type_of% @A := @B`) failed for all 1 pairs compared",
+  "users": {
+   "Solidity.Sequent.seqUpd": {
+    "own_file": 4,
+    "other_files": []
+   },
+   "Solidity.expandUpd": {
+    "own_file": 1,
+    "other_files": []
+   }
+  },
+  "lines": 63,
+  "removable": 0,
+  "why": "expandUpd expands every update syntax; seqUpd accepts only a schema variable or an escaped term."
+ },
+ {
+  "index": 2123,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Source.FailureExecution.RuntimeControls.run",
+   "Solidity.Source.FailureExecution.TransactionControls.run"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "example : @A = @B := rfl (for theorems, `example : type_of% @A := @B`) failed for all 1 pairs compared",
+  "users": {
+   "Solidity.Source.FailureExecution.RuntimeControls.run": {
+    "own_file": 12,
+    "other_files": [
+     "Solidity/Source/FailureApproxControls.lean",
+     "Solidity/Source/FailureEvaluatorGrowControls.lean",
+     "Solidity/Source/FailureStabilityControls.lean",
+     "Solidity/Source/FailureTransactionControls.lean",
+     "Solidity/Source/MonetaryStorageControls.lean"
+    ],
+    "unresolved_name_matches": 1
+   },
+   "Solidity.Source.FailureExecution.TransactionControls.run": {
+    "own_file": 13,
+    "other_files": [
+     "Solidity/Source/FailureApproxControls.lean",
+     "Solidity/Source/FailureStabilityControls.lean"
+    ],
+    "unresolved_name_matches": 1
+   }
+  },
+  "lines": 7,
+  "removable": 0,
+  "why": "enterInstance under EM.sub in one, runTxWithPlan in the other."
+ },
+ {
+  "index": 2147,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Source.Progress.AggregateReturnControls.default_run",
+   "Solidity.Source.Progress.BoundParentControls.default_run",
+   "Solidity.Source.Progress.BoundParentPanicControls.default_run"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "example : @A = @B := rfl (for theorems, `example : type_of% @A := @B`) failed for all 3 pairs compared",
+  "users": {
+   "Solidity.Source.Progress.AggregateReturnControls.default_run": {
+    "own_file": 3,
+    "other_files": []
+   },
+   "Solidity.Source.Progress.BoundParentControls.default_run": {
+    "own_file": 3,
+    "other_files": []
+   },
+   "Solidity.Source.Progress.BoundParentPanicControls.default_run": {
+    "own_file": 3,
+    "other_files": []
+   }
+  },
+  "lines": 24,
+  "removable": 0,
+  "why": "The three source units, hence the environments E, differ."
+ },
+ {
+  "index": 2171,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Source.Progress.ForwardingControls.caller_restored",
+   "Solidity.Source.Progress.ForwardingChainControls.caller_success"
+  ],
+  "verdict": "same",
+  "keep": "Solidity.Source.Progress.ForwardingControls.caller_restored",
+  "replace": {
+   "Solidity.Source.Progress.ForwardingChainControls.caller_success": "Solidity.Source.Progress.ForwardingControls.caller_restored"
+  },
+  "check": "example : type_of% @Solidity.Source.Progress.ForwardingChainControls.caller_success := @Solidity.Source.Progress.ForwardingControls.caller_restored (passed)",
+  "users": {
+   "Solidity.Source.Progress.ForwardingControls.caller_restored": {
+    "own_file": 1,
+    "other_files": []
+   },
+   "Solidity.Source.Progress.ForwardingChainControls.caller_success": {
+    "own_file": 1,
+    "other_files": []
+   }
+  },
+  "lines": 19,
+  "removable": 8,
+  "import": {
+   "Solidity/Source/Progress/ForwardingChainControls.lean": "already imports Solidity/Source/Progress/ForwardingControls.lean"
+  },
+  "imports_added": 0,
+  "why": "The loser opens ForwardingControls and restates its theorem over the same constants, proved through complete_composition; keep a use of that route as an example.",
+  "also_change": [
+   "Solidity/Source/Progress/ForwardingChainControls.lean (#print axioms caller_success)"
+  ]
+ },
+ {
+  "index": 2171,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Source.Progress.InitializedControls.caller_restored",
+   "Solidity.Source.Progress.InitializedChainControls.caller_success"
+  ],
+  "verdict": "same",
+  "keep": "Solidity.Source.Progress.InitializedControls.caller_restored",
+  "replace": {
+   "Solidity.Source.Progress.InitializedChainControls.caller_success": "Solidity.Source.Progress.InitializedControls.caller_restored"
+  },
+  "check": "example : type_of% @Solidity.Source.Progress.InitializedChainControls.caller_success := @Solidity.Source.Progress.InitializedControls.caller_restored (passed)",
+  "users": {
+   "Solidity.Source.Progress.InitializedControls.caller_restored": {
+    "own_file": 1,
+    "other_files": []
+   },
+   "Solidity.Source.Progress.InitializedChainControls.caller_success": {
+    "own_file": 1,
+    "other_files": []
+   }
+  },
+  "lines": 19,
+  "removable": 8,
+  "import": {
+   "Solidity/Source/Progress/InitializedChainControls.lean": "already imports Solidity/Source/Progress/InitializedControls.lean"
+  },
+  "imports_added": 0,
+  "why": "As above, with InitializedControls.",
+  "also_change": [
+   "Solidity/Source/Progress/InitializedChainControls.lean (#print axioms caller_success)"
+  ]
+ },
+ {
+  "index": 2195,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Source.Progress.ForwardingControls.relay_dispatch",
+   "Solidity.Source.Progress.InitializedControls.relay_dispatch"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "example : @A = @B := rfl (for theorems, `example : type_of% @A := @B`) failed for all 1 pairs compared",
+  "users": {
+   "Solidity.Source.Progress.ForwardingControls.relay_dispatch": {
+    "own_file": 2,
+    "other_files": [
+     "Solidity/Source/Progress/ForwardingChainControls.lean"
+    ]
+   },
+   "Solidity.Source.Progress.InitializedControls.relay_dispatch": {
+    "own_file": 2,
+    "other_files": [
+     "Solidity/Source/Progress/InitializedChainControls.lean"
+    ]
+   }
+  },
+  "lines": 12,
+  "removable": 0,
+  "why": "relayDecl differs: a direct return, a temporary and then a return."
+ },
+ {
+  "index": 2219,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Stmt.within",
+   "Solidity.Stmt.withinM",
+   "Solidity.Stmt.withinW"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "example : @A = @B := rfl (for theorems, `example : type_of% @A := @B`) failed for all 3 pairs compared",
+  "users": {
+   "Solidity.Stmt.within": {
+    "own_file": 18,
+    "other_files": [
+     "Solidity/Calculus/CallFrames/Check.lean",
+     "Solidity/Calculus/FunContract.lean",
+     "Solidity/Calculus/Recursion.lean",
+     "Solidity/Calculus/RecursionCallback.lean",
+     "Solidity/Calculus/Rules.lean",
+     "Solidity/Calculus/RunFrameMem.lean",
+     "Solidity/Examples/Tactics/Loops.lean",
+     "Solidity/Examples/Tactics/Recursion.lean",
+     "Solidity/Examples/TotalRecursion/Mutual.lean",
+     "Solidity/Examples/TotalRecursion/Refused.lean",
+     "Solidity/Examples/TotalRecursion/Sum.lean",
+     "Solidity/Examples/TotalRecursion/Walk.lean",
+     "Solidity/Semantics/CallbackFrame.lean",
+     "Solidity/Semantics/RunFrame.lean",
+     "Solidity/Taclets/Remaining/LoopsModifiers.lean",
+     "Solidity/Theory/Mutability/Pure.lean"
+    ],
+    "unresolved_name_matches": 132
+   },
+   "Solidity.Stmt.withinM": {
+    "own_file": 31,
+    "other_files": [
+     "Solidity/Calculus/CallbackFrameMem.lean",
+     "Solidity/Calculus/RecursionCallback.lean",
+     "Solidity/Calculus/RunFrameOwn.lean"
+    ],
+    "unresolved_name_matches": 1
+   },
+   "Solidity.Stmt.withinW": {
+    "own_file": 24,
+    "other_files": [
+     "Solidity/Calculus/MemContract.lean",
+     "Solidity/Calculus/Recursion.lean",
+     "Solidity/Examples/Tactics/Recursion.lean",
+     "Solidity/Examples/Tactics/Recursion/CallbackMemoryAndNonlinear.lean"
+    ]
+   }
+  },
+  "lines": 111,
+  "removable": 0,
+  "why": "withinM adds the memory statements to within; withinW also allows transfer and send."
+ },
+ {
+  "index": 2243,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.UncheckedNegationComputationV2.assignRaw",
+   "Solidity.UncheckedNegationProducerV2.assignRaw"
+  ],
+  "verdict": "same",
+  "keep": "Solidity.UncheckedNegationComputationV2.assignRaw",
+  "replace": {
+   "Solidity.UncheckedNegationProducerV2.assignRaw": "Solidity.UncheckedNegationComputationV2.assignRaw"
+  },
+  "check": "example : @Solidity.UncheckedNegationProducerV2.assignRaw = @Solidity.UncheckedNegationComputationV2.assignRaw := rfl (passed)",
+  "users": {
+   "Solidity.UncheckedNegationComputationV2.assignRaw": {
+    "own_file": 1,
+    "other_files": [
+     "Solidity/Correctness/Elab/UncheckedNegationEntryV2.lean",
+     "Solidity/Examples/ElabTotal/UncheckedPublicEntryV2.lean",
+     "Solidity/Syntax/Elab/UncheckedNegationEntryV2/Closure.lean",
+     "Solidity/Syntax/Elab/UncheckedNegationProducerV2.lean",
+     "Solidity/Syntax/Elab/UncheckedPublicEntryV2.lean"
+    ]
+   },
+   "Solidity.UncheckedNegationProducerV2.assignRaw": {
+    "own_file": 7,
+    "other_files": [
+     "Solidity/Correctness/Elab/UncheckedNegationEntryV2.lean",
+     "Solidity/Examples/ElabTotal/UncheckedPublicEntryV2.lean",
+     "Solidity/Syntax/Elab/UncheckedNegationEntryV2/Closure.lean",
+     "Solidity/Syntax/Elab/UncheckedPublicEntryV2.lean"
+    ]
+   }
+  },
+  "lines": 14,
+  "removable": 5,
+  "import": {
+   "Solidity/Syntax/Elab/UncheckedNegationProducerV2.lean": "already imports Solidity/Syntax/Elab/UncheckedNegationComputationV2.lean"
+  },
+  "imports_added": 0,
+  "why": "The loser is an eta wrapper; four modules use one of the two names qualified."
+ },
+ {
+  "index": 2267,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Yul.Adapters.CheckedResidualStore.Controls.cursor",
+   "Solidity.Yul.Views.NominalInventory.SnapshotControls.mixedCursor",
+   "Solidity.Yul.Views.NominalInventory.SnapshotControls.repeatedCursor"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "example : @A = @B := rfl (for theorems, `example : type_of% @A := @B`) failed for all 3 pairs compared",
+  "users": {
+   "Solidity.Yul.Adapters.CheckedResidualStore.Controls.cursor": {
+    "own_file": 1,
+    "other_files": [
+     "Solidity/Yul/Adapters/P6HistoryHashControls.lean",
+     "Solidity/Yul/Adapters/P6SnapshotCopyControls.lean"
+    ]
+   },
+   "Solidity.Yul.Views.NominalInventory.SnapshotControls.mixedCursor": {
+    "own_file": 1,
+    "other_files": [
+     "Solidity/Yul/Adapters/P6ChangedPayloadHashControls.lean",
+     "Solidity/Yul/Adapters/P6CopyHistoryControls.lean",
+     "Solidity/Yul/Adapters/P6CopyPreparationControls.lean",
+     "Solidity/Yul/Adapters/P6CopySourceControls.lean",
+     "Solidity/Yul/Adapters/P6HistoryHashRefControls.lean",
+     "Solidity/Yul/Adapters/P6SnapshotCopyControls.lean",
+     "Solidity/Yul/Adapters/PhysicalSnapshotSliceControls.lean",
+     "Solidity/Yul/Adapters/SelectedPhysicalStoreControls.lean"
+    ]
+   },
+   "Solidity.Yul.Views.NominalInventory.SnapshotControls.repeatedCursor": {
+    "own_file": 1,
+    "other_files": []
+   }
+  },
+  "lines": 6,
+  "removable": 0,
+  "why": "The entry lists differ: padding plan, plain, repeated."
+ },
+ {
+  "index": 2291,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Yul.Views.ArrayWordRetained.Controls.actual_reads",
+   "Solidity.Yul.Adapters.P6RetainedHeapWordStore.Controls.source_readback"
+  ],
+  "verdict": "same",
+  "keep": "Solidity.Yul.Views.ArrayWordRetained.Controls.actual_reads",
+  "replace": {
+   "Solidity.Yul.Adapters.P6RetainedHeapWordStore.Controls.source_readback": "Solidity.Yul.Views.ArrayWordRetained.Controls.actual_reads"
+  },
+  "check": "example : type_of% @Solidity.Yul.Adapters.P6RetainedHeapWordStore.Controls.source_readback := @Solidity.Yul.Views.ArrayWordRetained.Controls.actual_reads (passed)",
+  "users": {
+   "Solidity.Yul.Views.ArrayWordRetained.Controls.actual_reads": {
+    "own_file": 0,
+    "other_files": [
+     "Solidity/Yul/Adapters/P6RetainedHeapWordStoreControls.lean"
+    ]
+   },
+   "Solidity.Yul.Adapters.P6RetainedHeapWordStore.Controls.source_readback": {
+    "own_file": 0,
+    "other_files": []
+   }
+  },
+  "lines": 10,
+  "removable": 5,
+  "import": {
+   "Solidity/Yul/Adapters/P6RetainedHeapWordStoreControls.lean": "already imports Solidity/Yul/Views/ArrayWordRetainedControls.lean"
+  },
+  "imports_added": 0,
+  "why": "The loser already lies downstream of the keeper."
+ },
+ {
+  "index": 2315,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Yul.Checks.LocalBlockDivergence.code",
+   "Solidity.Yul.Checks.LocalBoolExpr.readBack"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "example : @A = @B := rfl (for theorems, `example : type_of% @A := @B`) failed for all 1 pairs compared",
+  "users": {
+   "Solidity.Yul.Checks.LocalBlockDivergence.code": {
+    "own_file": 10,
+    "other_files": []
+   },
+   "Solidity.Yul.Checks.LocalBoolExpr.readBack": {
+    "own_file": 3,
+    "other_files": []
+   }
+  },
+  "lines": 8,
+  "removable": 0,
+  "why": "The code differs: a diverging function call, a boolean read."
+ },
+ {
+  "index": 2339,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Yul.Checks.LocalBoolForPostRepresentation.afterBodyWrite",
+   "Solidity.Yul.Checks.LocalBoolForRepresentation.afterBody",
+   "Solidity.Yul.Checks.LocalItemHorizon.doubleFinal"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "example : @A = @B := rfl (for theorems, `example : type_of% @A := @B`) failed for all 3 pairs compared",
+  "users": {
+   "Solidity.Yul.Checks.LocalBoolForPostRepresentation.afterBodyWrite": {
+    "own_file": 1,
+    "other_files": []
+   },
+   "Solidity.Yul.Checks.LocalBoolForRepresentation.afterBody": {
+    "own_file": 2,
+    "other_files": [],
+    "unresolved_name_matches": 3
+   },
+   "Solidity.Yul.Checks.LocalItemHorizon.doubleFinal": {
+    "own_file": 2,
+    "other_files": []
+   }
+  },
+  "lines": 8,
+  "removable": 0,
+  "why": "The three final local tuples differ."
+ },
+ {
+  "index": 2363,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Yul.Checks.LocalDefaultWhile.readTest",
+   "Solidity.Yul.Checks.LocalDefaultIfElse.readTest"
+  ],
+  "verdict": "same",
+  "keep": "Solidity.Yul.Checks.LocalDefaultWhile.readTest",
+  "replace": {
+   "Solidity.Yul.Checks.LocalDefaultIfElse.readTest": "Solidity.Yul.Checks.LocalDefaultWhile.readTest"
+  },
+  "check": "example : @Solidity.Yul.Checks.LocalDefaultIfElse.readTest = @Solidity.Yul.Checks.LocalDefaultWhile.readTest := rfl (passed)",
+  "users": {
+   "Solidity.Yul.Checks.LocalDefaultWhile.readTest": {
+    "own_file": 7,
+    "other_files": [],
+    "unresolved_name_matches": 4
+   },
+   "Solidity.Yul.Checks.LocalDefaultIfElse.readTest": {
+    "own_file": 2,
+    "other_files": []
+   }
+  },
+  "lines": 2,
+  "removable": 1,
+  "import": {
+   "Solidity/Yul/Checks/LocalDefaultIfElse.lean": "needs an import of Solidity/Yul/Checks/LocalDefaultWhile.lean or a shared module"
+  },
+  "imports_added": 1,
+  "why": "One-line fixture; needs an import."
+ },
+ {
+  "index": 2387,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Yul.Checks.RawCheckedAdapterIfElse.outer",
+   "Solidity.Yul.Checks.RawCheckedAdapterSequence.head"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "example : @A = @B := rfl (for theorems, `example : type_of% @A := @B`) failed for all 1 pairs compared",
+  "users": {
+   "Solidity.Yul.Checks.RawCheckedAdapterIfElse.outer": {
+    "own_file": 9,
+    "other_files": [],
+    "unresolved_name_matches": 1
+   },
+   "Solidity.Yul.Checks.RawCheckedAdapterSequence.head": {
+    "own_file": 1,
+    "other_files": [
+     "Solidity/Yul/Checks/RawCheckedAdapterIfElse.lean"
+    ]
+   }
+  },
+  "lines": 4,
+  "removable": 0,
+  "why": "The statement and its adapter differ: an if-else, a branch."
+ },
+ {
+  "index": 2411,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Yul.Checks.RawDefaultDeclaration.witness",
+   "Solidity.Yul.Checks.RawIntegerInitialization.witness"
+  ],
+  "verdict": "same",
+  "keep": "Solidity.Yul.Checks.RawDefaultDeclaration.witness",
+  "replace": {
+   "Solidity.Yul.Checks.RawIntegerInitialization.witness": "Solidity.Yul.Checks.RawDefaultDeclaration.witness"
+  },
+  "check": "example : @Solidity.Yul.Checks.RawIntegerInitialization.witness = @Solidity.Yul.Checks.RawDefaultDeclaration.witness := rfl (passed)",
+  "users": {
+   "Solidity.Yul.Checks.RawDefaultDeclaration.witness": {
+    "own_file": 0,
+    "other_files": [],
+    "unresolved_name_matches": 3
+   },
+   "Solidity.Yul.Checks.RawIntegerInitialization.witness": {
+    "own_file": 0,
+    "other_files": [],
+    "unresolved_name_matches": 1
+   }
+  },
+  "lines": 4,
+  "removable": 2,
+  "import": {
+   "Solidity/Yul/Checks/RawIntegerInitialization.lean": "needs an import of Solidity/Yul/Checks/RawDefaultDeclaration.lean or a shared module"
+  },
+  "imports_added": 1,
+  "why": "Both are `def : Nonempty _`, equal by proof irrelevance although they wrap different terms (declaration, unsignedDecl); RawIntegerInitialization can cite the keeper only if it need not show its own term."
+ },
+ {
+  "index": 2435,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Yul.ClosedSyntax.parse_iff",
+   "Solidity.Yul.WordSyntax.parse_iff"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "example : @A = @B := rfl (for theorems, `example : type_of% @A := @B`) failed for all 1 pairs compared",
+  "users": {
+   "Solidity.Yul.ClosedSyntax.parse_iff": {
+    "own_file": 0,
+    "other_files": [
+     "Solidity/Frontend/Yul/Checks/ClosedSyntax.lean"
+    ],
+    "unresolved_name_matches": 4
+   },
+   "Solidity.Yul.WordSyntax.parse_iff": {
+    "own_file": 0,
+    "other_files": [],
+    "unresolved_name_matches": 3
+   }
+  },
+  "lines": 20,
+  "removable": 0,
+  "why": "ClosedSyntax and WordSyntax are two parsers with their own Parsed and Error types."
+ },
+ {
+  "index": 2459,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Yul.Compilation.MachineAdapter.stackCode",
+   "Solidity.Yul.Compilation.NumericMachine.selectCode",
+   "Solidity.Yul.Compilation.SignedMachine.selectCode",
+   "Solidity.Yul.Compilation.WordMachine.selectCode"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "example : @A = @B := rfl (for theorems, `example : type_of% @A := @B`) failed for all 6 pairs compared",
+  "users": {
+   "Solidity.Yul.Compilation.MachineAdapter.stackCode": {
+    "own_file": 9,
+    "other_files": [
+     "Solidity/Yul/Compilation/MachineAdapterControls.lean",
+     "Solidity/Yul/Compilation/NormalStackTransport.lean",
+     "Solidity/Yul/Compilation/NumericMachine.lean"
+    ]
+   },
+   "Solidity.Yul.Compilation.NumericMachine.selectCode": {
+    "own_file": 1,
+    "other_files": [
+     "Bridge/SolidityBridge/Yul/ControlRealization.lean",
+     "Bridge/SolidityBridge/Yul/ControlRealizationControls.lean",
+     "Bridge/SolidityBridge/Yul/SignedSelectionControls.lean",
+     "Solidity/Yul/Compilation/ArithmeticMachine.lean",
+     "Solidity/Yul/Compilation/ArithmeticMachineControls.lean",
+     "Solidity/Yul/Compilation/BitMachineExecution.lean",
+     "Solidity/Yul/Compilation/BitMachineExecutionControls.lean",
+     "Solidity/Yul/Compilation/MachineControl.lean",
+     "Solidity/Yul/Compilation/NormalNumericTransport.lean",
+     "Solidity/Yul/Compilation/NumericExecution.lean",
+     "Solidity/Yul/Compilation/NumericExecutionControls.lean",
+     "Solidity/Yul/Compilation/QuotientMachine.lean",
+     "Solidity/Yul/Compilation/QuotientMachineControls.lean",
+     "Solidity/Yul/Compilation/ShiftSubMachine.lean",
+     "Solidity/Yul/Compilation/ShiftSubMachineControls.lean",
+     "Solidity/Yul/Compilation/WordExecutionControls.lean"
+    ],
+    "unresolved_name_matches": 83
+   },
+   "Solidity.Yul.Compilation.SignedMachine.selectCode": {
+    "own_file": 1,
+    "other_files": [
+     "Bridge/SolidityBridge/Yul/ByteSelection.lean",
+     "Bridge/SolidityBridge/Yul/ComparisonSelection.lean",
+     "Bridge/SolidityBridge/Yul/ExpSelection.lean",
+     "Bridge/SolidityBridge/Yul/SignedSelection.lean",
+     "Bridge/SolidityBridge/Yul/UnarySelection.lean",
+     "Solidity/Yul/Compilation/FramedConditionalControls.lean",
+     "Solidity/Yul/Compilation/FramedWordLowering.lean",
+     "Solidity/Yul/Compilation/FramedWordLoweringControls.lean",
+     "Solidity/Yul/Compilation/NormalFramedTransport.lean",
+     "Solidity/Yul/Compilation/NormalFramedTransportControls.lean",
+     "Solidity/Yul/Compilation/SignedClosedExecution.lean",
+     "Solidity/Yul/Compilation/SignedClosedExecutionControls.lean",
+     "Solidity/Yul/Compilation/SignedComparisonMachine.lean",
+     "Solidity/Yul/Compilation/SignedComparisonMachineControls.lean",
+     "Solidity/Yul/Compilation/SignedExecution.lean",
+     "Solidity/Yul/Compilation/SignedExecutionControls.lean",
+     "Solidity/Yul/Compilation/SignedInstructionCertificates.lean",
+     "Solidity/Yul/Compilation/SignedQuotientMachine.lean",
+     "Solidity/Yul/Compilation/SignedQuotientMachineControls.lean"
+    ],
+    "unresolved_name_matches": 42
+   },
+   "Solidity.Yul.Compilation.WordMachine.selectCode": {
+    "own_file": 1,
+    "other_files": [
+     "Bridge/SolidityBridge/Yul/WordForExecution.lean",
+     "Solidity/Examples/Goals/YulAcceptedCompilesWithArtifact/AcceptedEmission.lean",
+     "Solidity/Goals/YulAcceptedCompilesWithArtifact.lean",
+     "Solidity/Yul/Compilation/ArtifactPreparation.lean",
+     "Solidity/Yul/Compilation/CaseCompilation.lean",
+     "Solidity/Yul/Compilation/CaseCompletion.lean",
+     "Solidity/Yul/Compilation/ComparisonMachine.lean",
+     "Solidity/Yul/Compilation/ComparisonMachineControls.lean",
+     "Solidity/Yul/Compilation/ConditionalCompilation.lean",
+     "Solidity/Yul/Compilation/ExponentMachine.lean",
+     "Solidity/Yul/Compilation/ExponentMachineControls.lean",
+     "Solidity/Yul/Compilation/FramedLoop.lean",
+     "Solidity/Yul/Compilation/GuardedFor.lean",
+     "Solidity/Yul/Compilation/GuardedForControls.lean",
+     "Solidity/Yul/Compilation/InitializedSequenceCompilation.lean",
+     "Solidity/Yul/Compilation/LetBranchCompilation.lean",
+     "Solidity/Yul/Compilation/LetControlCompilation.lean",
+     "Solidity/Yul/Compilation/LetControlCompletion.lean",
+     "Solidity/Yul/Compilation/LetScopeCompilation.lean",
+     "Solidity/Yul/Compilation/LoopControlCompilation.lean",
+     "Solidity/Yul/Compilation/LoopControlCompletion.lean",
+     "Solidity/Yul/Compilation/MultiSwitchCompilation.lean",
+     "Solidity/Yul/Compilation/MultiSwitchCompletion.lean",
+     "Solidity/Yul/Compilation/NormalFramedTransport.lean",
+     "Solidity/Yul/Compilation/NormalFramedTransportControls.lean",
+     "Solidity/Yul/Compilation/NormalWordTransport.lean",
+     "Solidity/Yul/Compilation/ProducerArtifact.lean",
+     "Solidity/Yul/Compilation/ScopedControlCompilation.lean",
+     "Solidity/Yul/Compilation/ScopedControlCompletion.lean",
+     "Solidity/Yul/Compilation/ScopedForCompilation.lean",
+     "Solidity/Yul/Compilation/ScopedForCompletion.lean",
+     "Solidity/Yul/Compilation/ScopedLoopCompletion.lean",
+     "Solidity/Yul/Compilation/ScopedLoopExecution.lean",
+     "Solidity/Yul/Compilation/ScopedLoopExecutionControls.lean",
+     "Solidity/Yul/Compilation/SignedExecutionControls.lean",
+     "Solidity/Yul/Compilation/SourceLoop.lean",
+     "Solidity/Yul/Compilation/SourceLoopModelCompletion.lean",
+     "Solidity/Yul/Compilation/StructuredSequenceCompilation.lean",
+     "Solidity/Yul/Compilation/StructuredSequenceCompletion.lean",
+     "Solidity/Yul/Compilation/SwitchCompilation.lean",
+     "Solidity/Yul/Compilation/SwitchCompletion.lean",
+     "Solidity/Yul/Compilation/UnaryMachine.lean",
+     "Solidity/Yul/Compilation/UnaryMachineControls.lean",
+     "Solidity/Yul/Compilation/WhileWordExecution.lean",
+     "Solidity/Yul/Compilation/WhileWordExecutionControls.lean",
+     "Solidity/Yul/Compilation/WordBlockExecution.lean",
+     "Solidity/Yul/Compilation/WordBlockFramedControls.lean",
+     "Solidity/Yul/Compilation/WordClosedExecution.lean",
+     "Solidity/Yul/Compilation/WordClosedExecutionControls.lean",
+     "Solidity/Yul/Compilation/WordControl.lean",
+     "Solidity/Yul/Compilation/WordExecution.lean",
+     "Solidity/Yul/Compilation/WordExecutionControls.lean",
+     "Solidity/Yul/Compilation/WordInstructionCertificates.lean",
+     "Solidity/Yul/Compilation/ZeroControlCompilation.lean",
+     "Solidity/Yul/Compilation/ZeroLoopScope.lean",
+     "Solidity/Yul/Compilation/ZeroSequenceCompilation.lean",
+     "tests/h55/yul-artifact/ControlFamilyAdapters.lean"
+    ],
+    "unresolved_name_matches": 30
+   }
+  },
+  "lines": 18,
+  "removable": 0,
+  "why": "Each selector recurses with its own selectInstr; the four accept different instructions.",
+  "generic": {
+   "statement": "def selectCodeWith (sel : Backend.Instr → Option Evm.Instr) : Backend.Program → Option (List Evm.Instr) | [] => some [] | i :: p => (sel i).bind (fun j => (selectCodeWith sel p).map (fun q => j :: q))",
+   "check": "proved by recursion for all four: selectCode p = selectCodeWith selectInstr p"
+  }
+ },
+ {
+  "index": 2483,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Yul.Compilation.ScopedControlCompilation.Compiled.profile",
+   "Solidity.Yul.Compilation.SequenceCompilation.Compiled.profile",
+   "Solidity.Yul.Compilation.StructuredSequenceCompilation.Compiled.profile"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "example : @A = @B := rfl (for theorems, `example : type_of% @A := @B`) failed for all 3 pairs compared",
+  "users": {
+   "Solidity.Yul.Compilation.ScopedControlCompilation.Compiled.profile": {
+    "own_file": 22,
+    "other_files": [
+     "Solidity/Yul/Compilation/CaseCompilation.lean",
+     "Solidity/Yul/Compilation/MultiSwitchCompilation.lean",
+     "Solidity/Yul/Compilation/ScopedForCompilation.lean",
+     "Solidity/Yul/Compilation/SequenceCompilation.lean",
+     "Solidity/Yul/Compilation/StructuredSequenceCompilation.lean",
+     "Solidity/Yul/Compilation/SwitchCompilation.lean"
+    ],
+    "unresolved_name_matches": 28
+   },
+   "Solidity.Yul.Compilation.SequenceCompilation.Compiled.profile": {
+    "own_file": 8,
+    "other_files": [
+     "Solidity/Yul/Compilation/StructuredSequenceCompilation.lean"
+    ],
+    "unresolved_name_matches": 11
+   },
+   "Solidity.Yul.Compilation.StructuredSequenceCompilation.Compiled.profile": {
+    "own_file": 16,
+    "other_files": [],
+    "unresolved_name_matches": 3
+   }
+  },
+  "lines": 27,
+  "removable": 0,
+  "why": "Compiled is a different inductive in each namespace."
+ },
+ {
+  "index": 2507,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Yul.Composition.AttemptPhysical.words_nonempty",
+   "Solidity.Yul.Composition.HeapCatchPhysical.continued_words",
+   "Solidity.Yul.Composition.ScopeCatchPhysical.words"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "rfl passes for 3 of 3 pairs, but only by evaluating different fixtures; the structure hashes differ",
+  "users": {
+   "Solidity.Yul.Composition.AttemptPhysical.words_nonempty": {
+    "own_file": 1,
+    "other_files": []
+   },
+   "Solidity.Yul.Composition.HeapCatchPhysical.continued_words": {
+    "own_file": 0,
+    "other_files": []
+   },
+   "Solidity.Yul.Composition.ScopeCatchPhysical.words": {
+    "own_file": 0,
+    "other_files": []
+   }
+  },
+  "lines": 9,
+  "removable": 0,
+  "why": "`completed` is a different run in each file; the kernel identifies the statements only by evaluating the three runs to the same seven words."
+ },
+ {
+  "index": 2531,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Yul.Layout.Instances.member_offset (Solidity/Yul/Layout/Instances/Allocation.lean)",
+   "Solidity.Yul.Layout.Instances.member_offset (Solidity/Yul/Layout/Instances/Memory.lean)"
+  ],
+  "verdict": "same",
+  "keep": "Solidity.Yul.Layout.Instances.memory_member_offset_shared",
+  "replace": {
+   "Solidity.Yul.Layout.Instances.member_offset (Solidity/Yul/Layout/Instances/Allocation.lean)": "Solidity.Yul.Layout.Instances.memory_member_offset_shared"
+  },
+  "check": "example : type_of% @Solidity.Yul.Layout.Instances.member_offset := @Solidity.Yul.Layout.Instances.memory_member_offset_shared (passed)",
+  "users": {
+   "Solidity.Yul.Layout.Instances.member_offset (Solidity/Yul/Layout/Instances/Allocation.lean)": {
+    "own_file": 1,
+    "other_files": []
+   }
+  },
+  "lines": 5,
+  "removable": 5,
+  "import": {
+   "Solidity/Yul/Layout/Instances/Allocation.lean": "already imports Solidity/Yul/Layout/Instances/Memory.lean"
+  },
+  "imports_added": 0,
+  "why": "Allocation.member_offset is private and literally `:= memory_member_offset_shared n i le`; use that name (it is type_of% of the keeper member_offset)."
+ },
+ {
+  "index": 2555,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Yul.RawCoherent.coherent",
+   "Solidity.Yul.RawSource.rawEmpty"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "example : @A = @B := rfl (for theorems, `example : type_of% @A := @B`) failed for all 1 pairs compared",
+  "users": {
+   "Solidity.Yul.RawCoherent.coherent": {
+    "own_file": 13,
+    "other_files": [
+     "Solidity/Yul/Adapters/RawPhysicalInventory.lean",
+     "Solidity/Yul/Adapters/RawPhysicalInventoryControls.lean",
+     "Solidity/Yul/Adapters/RawPhysicalProducer.lean",
+     "Solidity/Yul/Adapters/RawPhysicalWritebackControls.lean",
+     "Solidity/Yul/Checks/DirtyReadbackControls.lean",
+     "Solidity/Yul/Checks/LocalBlock.lean",
+     "Solidity/Yul/Checks/RawAdapterLoopHorizon.lean",
+     "Solidity/Yul/Checks/RawAdapterSequenceLoopHorizon.lean",
+     "Solidity/Yul/Checks/RawCheckedAdapter.lean",
+     "Solidity/Yul/Checks/RawCheckedAdapterAbsent.lean",
+     "Solidity/Yul/Checks/RawCheckedAdapterDoWhile.lean",
+     "Solidity/Yul/Checks/RawCheckedAdapterFor.lean",
+     "Solidity/Yul/Checks/RawCheckedAdapterIfElse.lean",
+     "Solidity/Yul/Checks/RawCheckedAdapterLoop.lean",
+     "Solidity/Yul/Checks/RawCheckedAdapterSequence.lean",
+     "Solidity/Yul/Checks/RawCheckedControlDoWhile.lean",
+     "Solidity/Yul/Checks/RawCheckedControlDoWhileHorizon.lean",
+     "Solidity/Yul/Checks/RawCheckedControlIfElse.lean",
+     "Solidity/Yul/Checks/RawCheckedControlSequence.lean",
+     "Solidity/Yul/Checks/RawCheckedControlSequenceHorizon.lean",
+     "Solidity/Yul/Checks/RawCheckedControlWhile.lean",
+     "Solidity/Yul/Checks/RawCheckedControlWhileHorizon.lean",
+     "Solidity/Yul/Checks/RawCheckedDoWhile.lean",
+     "Solidity/Yul/Checks/RawCheckedDoWhileHorizon.lean",
+     "Solidity/Yul/Checks/RawCheckedForPost.lean",
+     "Solidity/Yul/Checks/RawCheckedGrowingAbsent.lean",
+     "Solidity/Yul/Checks/RawCheckedIf.lean",
+     "Solidity/Yul/Checks/RawCheckedIfElse.lean",
+     "Solidity/Yul/Checks/RawCheckedIfElseHorizon.lean",
+     "Solidity/Yul/Checks/RawCheckedIfHorizon.lean",
+     "Solidity/Yul/Checks/RawCheckedInitializedForPost.lean",
+     "Solidity/Yul/Checks/RawCheckedSequence.lean",
+     "Solidity/Yul/Checks/RawCheckedSequenceHorizon.lean",
+     "Solidity/Yul/Checks/RawCheckedWhile.lean",
+     "Solidity/Yul/Checks/RawCheckedWhileHorizon.lean",
+     "Solidity/Yul/Checks/RawContinueLoop.lean",
+     "Solidity/Yul/Checks/RawControlDeclaration.lean",
+     "Solidity/Yul/Checks/RawControlForPost.lean",
+     "Solidity/Yul/Checks/RawControlGrowingBlock.lean",
+     "Solidity/Yul/Checks/RawControlGrowingSequence.lean",
+     "Solidity/Yul/Checks/RawControlSequenceHorizon.lean",
+     "Solidity/Yul/Checks/RawControlledWhileHorizon.lean",
+     "Solidity/Yul/Checks/RawDeclarationFrame.lean",
+     "Solidity/Yul/Checks/RawDefaultScope.lean",
+     "Solidity/Yul/Checks/RawDoWhileHorizon.lean",
+     "Solidity/Yul/Checks/RawForPostHorizon.lean",
+     "Solidity/Yul/Checks/RawGrowingBlock.lean",
+     "Solidity/Yul/Checks/RawGrowingForPost.lean",
+     "Solidity/Yul/Checks/RawInitializedForHorizon.lean",
+     "Solidity/Yul/Checks/RawInitializedForPostHorizon.lean",
+     "Solidity/Yul/Checks/RawIntegerBlock.lean",
+     "Solidity/Yul/Checks/RawIntegerScope.lean",
+     "Solidity/Yul/Checks/RawIntegerSequence.lean",
+     "Solidity/Yul/Checks/RawLiteralScope.lean",
+     "Solidity/Yul/Checks/RawLocalScope.lean",
+     "Solidity/Yul/Checks/RawLoopBodyHorizon.lean",
+     "Solidity/Yul/Checks/RawNoGuardFailure.lean",
+     "Solidity/Yul/Checks/RawNoGuardSource.lean",
+     "Solidity/Yul/Checks/RawNoPostFailure.lean",
+     "Solidity/Yul/Checks/RawPreparedDeclaration.lean",
+     "Solidity/Yul/Checks/RawPreparedInteger.lean",
+     "Solidity/Yul/Checks/RawPureInitTimeout.lean",
+     "Solidity/Yul/Checks/RawSequenceDoWhileHorizon.lean",
+     "Solidity/Yul/Checks/RawSequenceHorizon.lean",
+     "Solidity/Yul/Checks/RawSequenceWhileHorizon.lean",
+     "Solidity/Yul/Checks/RawSourceLoopTimeout.lean",
+     "Solidity/Yul/Checks/RawSourceVoidReturn.lean",
+     "Solidity/Yul/Checks/RawStatementHorizon.lean",
+     "Solidity/Yul/Checks/RawTypedScope.lean",
+     "Solidity/Yul/Checks/RawU8Declaration.lean",
+     "Solidity/Yul/Checks/RawU8For.lean",
+     "Solidity/Yul/Checks/RawU8ForAbsent.lean",
+     "Solidity/Yul/Checks/RawU8ForPost.lean",
+     "Solidity/Yul/Checks/RawU8GrowingBlock.lean",
+     "Solidity/Yul/Checks/RawU8GrowingSequence.lean",
+     "Solidity/Yul/Checks/RawU8Horizon.lean",
+     "Solidity/Yul/Checks/RawU8Statement.lean",
+     "Solidity/Yul/RawCheckedAdapter.lean",
+     "Solidity/Yul/RawCheckedAdapterDoWhile.lean",
+     "Solidity/Yul/RawCheckedAdapterFor.lean",
+     "Solidity/Yul/RawCheckedAdapterIfElse.lean",
+     "Solidity/Yul/RawCheckedAdapterLoop.lean",
+     "Solidity/Yul/RawCheckedAdapterSequence.lean",
+     "Solidity/Yul/RawCheckedControlDoWhile.lean",
+     "Solidity/Yul/RawCheckedControlDoWhileHorizon.lean",
+     "Solidity/Yul/RawCheckedControlIfElse.lean",
+     "Solidity/Yul/RawCheckedControlSequence.lean",
+     "Solidity/Yul/RawCheckedControlSequenceHorizon.lean",
+     "Solidity/Yul/RawCheckedControlWhile.lean",
+     "Solidity/Yul/RawCheckedControlWhileHorizon.lean",
+     "Solidity/Yul/RawCheckedDoWhile.lean",
+     "Solidity/Yul/RawCheckedDoWhileHorizon.lean",
+     "Solidity/Yul/RawCheckedForPost.lean",
+     "Solidity/Yul/RawCheckedGrowingAbsent.lean",
+     "Solidity/Yul/RawCheckedIf.lean",
+     "Solidity/Yul/RawCheckedIfElse.lean",
+     "Solidity/Yul/RawCheckedIfElseHorizon.lean",
+     "Solidity/Yul/RawCheckedIfHorizon.lean",
+     "Solidity/Yul/RawCheckedInitializedForPost.lean",
+     "Solidity/Yul/RawCheckedSequence.lean",
+     "Solidity/Yul/RawCheckedSequenceHorizon.lean",
+     "Solidity/Yul/RawCheckedWhile.lean",
+     "Solidity/Yul/RawCheckedWhileHorizon.lean",
+     "Solidity/Yul/RawCondition.lean",
+     "Solidity/Yul/RawContinueLoop.lean",
+     "Solidity/Yul/RawControlDeclaration.lean",
+     "Solidity/Yul/RawControlForPost.lean",
+     "Solidity/Yul/RawControlGrowingBlock.lean",
+     "Solidity/Yul/RawControlGrowingSequence.lean",
+     "Solidity/Yul/RawControlSequence.lean",
+     "Solidity/Yul/RawControlledWhile.lean",
+     "Solidity/Yul/RawDeclarationFrame.lean",
+     "Solidity/Yul/RawGrowingBlock.lean",
+     "Solidity/Yul/RawGrowingForPost.lean",
+     "Solidity/Yul/RawGrowingSequence.lean",
+     "Solidity/Yul/RawIfElse.lean",
+     "Solidity/Yul/RawIfThen.lean",
+     "Solidity/Yul/RawIntegerBlock.lean",
+     "Solidity/Yul/RawIntegerSequence.lean",
+     "Solidity/Yul/RawLoopBody.lean",
+     "Solidity/Yul/RawNoGuardSource.lean",
+     "Solidity/Yul/RawNoPostFailure.lean",
+     "Solidity/Yul/RawPreparedDeclaration.lean",
+     "Solidity/Yul/RawPreparedInteger.lean",
+     "Solidity/Yul/RawPureInitTimeout.lean",
+     "Solidity/Yul/RawSequence.lean",
+     "Solidity/Yul/RawSequenceWhile.lean",
+     "Solidity/Yul/RawSourceAdapter.lean",
+     "Solidity/Yul/RawSourceAdapterDoWhile.lean",
+     "Solidity/Yul/RawSourceAdapterFor.lean",
+     "Solidity/Yul/RawSourceAdapterIfElse.lean",
+     "Solidity/Yul/RawSourceAdapterLoop.lean",
+     "Solidity/Yul/RawSourceForIter.lean",
+     "Solidity/Yul/RawSourceForPost.lean",
+     "Solidity/Yul/RawSourceLoopTimeout.lean",
+     "Solidity/Yul/RawTypedScope.lean",
+     "Solidity/Yul/RawU8Declaration.lean",
+     "Solidity/Yul/RawU8For.lean",
+     "Solidity/Yul/RawU8ForAbsent.lean",
+     "Solidity/Yul/RawU8ForPost.lean",
+     "Solidity/Yul/RawU8GrowingBlock.lean",
+     "Solidity/Yul/RawU8GrowingSequence.lean",
+     "Solidity/Yul/RawU8Horizon.lean",
+     "Solidity/Yul/RawU8Statement.lean",
+     "Solidity/Yul/RawWhile.lean"
+    ],
+    "unresolved_name_matches": 1
+   },
+   "Solidity.Yul.RawSource.rawEmpty": {
+    "own_file": 4,
+    "other_files": []
+   }
+  },
+  "lines": 7,
+  "removable": 0,
+  "why": "coherent compares the raw view with the clean values; rawEmpty tests that nothing is stored."
+ },
+ {
+  "index": 2579,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Yul.Views.Controls.byte_component_decode",
+   "Solidity.Yul.Views.H62.original_byte_component_decode"
+  ],
+  "verdict": "same",
+  "keep": "Solidity.Yul.Views.Controls.byte_component_decode",
+  "replace": {},
+  "check": "example : type_of% @Solidity.Yul.Views.H62.original_byte_component_decode := @Solidity.Yul.Views.Controls.byte_component_decode (passed)",
+  "users": {
+   "Solidity.Yul.Views.Controls.byte_component_decode": {
+    "own_file": 1,
+    "other_files": [
+     "tests/h62/item4/generic-yul-views/Fixtures.lean"
+    ]
+   },
+   "Solidity.Yul.Views.H62.original_byte_component_decode": {
+    "own_file": 1,
+    "other_files": []
+   }
+  },
+  "lines": 9,
+  "removable": 0,
+  "import": {
+   "tests/h62/item4/generic-yul-views/Fixtures.lean": "already imports Solidity/Yul/Views/ReadControls.lean"
+  },
+  "imports_added": 0,
+  "why": "The test re-proves the original statement from the generic fixture on purpose; deleting it would remove that check. Leave it.",
+  "leave": true,
+  "equal_to": {
+   "Solidity.Yul.Views.H62.original_byte_component_decode": "Solidity.Yul.Views.Controls.byte_component_decode"
+  }
+ },
+ {
+  "index": 2603,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Yul.Views.Controls.om_struct_full_map",
+   "Solidity.Yul.Views.Controls.sc_physical_map"
+  ],
+  "verdict": "same",
+  "keep": "Solidity.Yul.Views.Controls.om_struct_full_map",
+  "replace": {
+   "Solidity.Yul.Views.Controls.sc_physical_map": "Solidity.Yul.Views.Controls.om_struct_full_map"
+  },
+  "check": "example : type_of% @Solidity.Yul.Views.Controls.sc_physical_map := @Solidity.Yul.Views.Controls.om_struct_full_map (passed)",
+  "users": {
+   "Solidity.Yul.Views.Controls.om_struct_full_map": {
+    "own_file": 0,
+    "other_files": [
+     "Solidity/Yul/Views/StructConstructorControls.lean"
+    ]
+   },
+   "Solidity.Yul.Views.Controls.sc_physical_map": {
+    "own_file": 0,
+    "other_files": []
+   }
+  },
+  "lines": 8,
+  "removable": 3,
+  "import": {
+   "Solidity/Yul/Views/StructConstructorControls.lean": "already imports Solidity/Yul/Views/ObjectAllocationControls.lean"
+  },
+  "imports_added": 0,
+  "why": "Pure alias."
+ },
+ {
+  "index": 2627,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Yul.Views.Controls.sfAliases",
+   "Solidity.Yul.Views.Controls.sfWrittenAliases"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "example : @A = @B := rfl (for theorems, `example : type_of% @A := @B`) failed for all 1 pairs compared",
+  "users": {
+   "Solidity.Yul.Views.Controls.sfAliases": {
+    "own_file": 24,
+    "other_files": []
+   },
+   "Solidity.Yul.Views.Controls.sfWrittenAliases": {
+    "own_file": 20,
+    "other_files": []
+   }
+  },
+  "lines": 6,
+  "removable": 0,
+  "why": "The state after the fill in one, after the address write in the other."
+ },
+ {
+  "index": 2651,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Yul.Views.FixedInventory.runSnapshots_preserves",
+   "Solidity.Yul.Views.FixedNominalInventory.runSnapshots_preserves",
+   "Solidity.Yul.Views.NominalInventory.runSnapshots_preserves",
+   "Solidity.Yul.Views.MixedNominalInventory.runSnapshots_preserves"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "example : @A = @B := rfl (for theorems, `example : type_of% @A := @B`) failed for all 6 pairs compared",
+  "users": {
+   "Solidity.Yul.Views.FixedInventory.runSnapshots_preserves": {
+    "own_file": 0,
+    "other_files": [
+     "Solidity/Yul/Views/FixedHistoryReplay.lean"
+    ]
+   },
+   "Solidity.Yul.Views.FixedNominalInventory.runSnapshots_preserves": {
+    "own_file": 0,
+    "other_files": [
+     "Solidity/Yul/Views/FixedNominalHistoryReplay.lean"
+    ]
+   },
+   "Solidity.Yul.Views.NominalInventory.runSnapshots_preserves": {
+    "own_file": 0,
+    "other_files": [
+     "Solidity/Yul/Views/FixedHistoryReplay.lean",
+     "Solidity/Yul/Views/FixedInventoryHistory.lean",
+     "Solidity/Yul/Views/FixedNominalHistoryReplay.lean",
+     "Solidity/Yul/Views/FixedNominalInventoryHistory.lean",
+     "Solidity/Yul/Views/InventorySnapshotHistoryControls.lean",
+     "Solidity/Yul/Views/MixedNominalHistoryReplay.lean",
+     "Solidity/Yul/Views/MixedNominalInventoryHistory.lean"
+    ]
+   },
+   "Solidity.Yul.Views.MixedNominalInventory.runSnapshots_preserves": {
+    "own_file": 0,
+    "other_files": [
+     "Solidity/Yul/Views/MixedNominalHistoryReplay.lean"
+    ]
+   }
+  },
+  "lines": 112,
+  "removable": 0,
+  "why": "snapshotStep differs: it decodes with each namespace's own `updates`."
+ },
+ {
+  "index": 2675,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Yul.Views.FixedInventory.updates_unchanged",
+   "Solidity.Yul.Views.FixedNominalInventory.updates_unchanged",
+   "Solidity.Yul.Views.MixedNominalInventory.updates_unchanged",
+   "Solidity.Yul.Views.NominalInventory.updates_unchanged"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "example : @A = @B := rfl (for theorems, `example : type_of% @A := @B`) failed for all 6 pairs compared",
+  "users": {
+   "Solidity.Yul.Views.FixedInventory.updates_unchanged": {
+    "own_file": 1,
+    "other_files": [],
+    "unresolved_name_matches": 2
+   },
+   "Solidity.Yul.Views.FixedNominalInventory.updates_unchanged": {
+    "own_file": 1,
+    "other_files": [],
+    "unresolved_name_matches": 1
+   },
+   "Solidity.Yul.Views.MixedNominalInventory.updates_unchanged": {
+    "own_file": 1,
+    "other_files": []
+   },
+   "Solidity.Yul.Views.NominalInventory.updates_unchanged": {
+    "own_file": 1,
+    "other_files": [],
+    "unresolved_name_matches": 3
+   }
+  },
+  "lines": 92,
+  "removable": 0,
+  "why": "TypeSupported and updates are extended namespace by namespace."
+ },
+ {
+  "index": 2699,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Yul.Views.FixedNominalMemory.decode",
+   "Solidity.Yul.Views.NominalMemory.decode"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "example : @A = @B := rfl (for theorems, `example : type_of% @A := @B`) failed for all 1 pairs compared",
+  "users": {
+   "Solidity.Yul.Views.FixedNominalMemory.decode": {
+    "own_file": 9,
+    "other_files": [],
+    "unresolved_name_matches": 17
+   },
+   "Solidity.Yul.Views.NominalMemory.decode": {
+    "own_file": 8,
+    "other_files": [
+     "Solidity/Yul/Views/NominalInventoryReplayControls.lean"
+    ],
+    "unresolved_name_matches": 41
+   }
+  },
+  "lines": 10,
+  "removable": 0,
+  "why": "FixedNominalMemory decodes with `scalar`, which accepts fixed-size values too; NominalMemory with decodeCanonicalScalar."
+ },
+ {
+  "index": 2723,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "Solidity.Yul.Views.canonicalRetainedHeap",
+   "Solidity.Yul.Views.retainedMemberArrayHeap"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "example : @A = @B := rfl (for theorems, `example : type_of% @A := @B`) failed for all 1 pairs compared",
+  "users": {
+   "Solidity.Yul.Views.canonicalRetainedHeap": {
+    "own_file": 4,
+    "other_files": [
+     "Solidity/Yul/Views/CanonicalCompatibility.lean"
+    ]
+   },
+   "Solidity.Yul.Views.retainedMemberArrayHeap": {
+    "own_file": 8,
+    "other_files": [
+     "Solidity/Yul/Views/CanonicalCompatibility.lean",
+     "Solidity/Yul/Views/RetainedMemberControls.lean"
+    ]
+   }
+  },
+  "lines": 17,
+  "removable": 0,
+  "why": "canonicalRetainedHeap decodes with the canonical decoder, retainedMemberArrayHeap with the member decoder."
+ },
+ {
+  "index": 2747,
+  "kind": "near_file",
+  "cluster": [
+   "Solidity/Backend/CompilerTotalWideStructuralMemoryAliasRebind.lean",
+   "Solidity/Backend/CompilerTotalWideStructuralMemoryCopyAliasRebind.lean"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "read in the source: `diff` of the two files",
+  "users": {},
+  "lines": 78,
+  "removable": 0,
+  "why": "FiniteMemoryStmtSyntax in one, MemoryCopyStmtSyntax in the other, with two compileStmt."
+ },
+ {
+  "index": 2771,
+  "kind": "near_file",
+  "cluster": [
+   "Solidity/Taclets/Expressions/Derived1.lean",
+   "Solidity/Taclets/Expressions/Derived3.lean",
+   "Solidity/Taclets/Storage/Derived3.lean",
+   "Solidity/Taclets/StorageArrays/Derived2.lean",
+   "Solidity/Taclets/StorageArrays/Derived5.lean",
+   "Solidity/TestSuite/Derived1.lean",
+   "Solidity/TestSuite/Derived10.lean",
+   "Solidity/TestSuite/Derived2.lean",
+   "Solidity/TestSuite/Derived3.lean",
+   "Solidity/TestSuite/Derived4.lean",
+   "Solidity/TestSuite/Derived5.lean",
+   "Solidity/TestSuite/Derived6.lean",
+   "Solidity/TestSuite/Derived7.lean",
+   "Solidity/TestSuite/Derived9.lean"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "Lean metaprogram over the environment: 536 problems gave 536 structure hashes, and isDefEq failed for each of the 113 pairs with the same last name",
+  "users": {},
+  "lines": 1341,
+  "removable": 0,
+  "why": "537 `problem.proved` theorems, each closed by a tactic. 536 are named *.problem and their formulas are pairwise different (one structure class each); the 113 names occurring twice belong to different contracts and are not equal by rfl."
+ },
+ {
+  "index": 2795,
+  "kind": "near_file",
+  "cluster": [
+   "Solidity/Yul/Views/IntDynamicValues.lean",
+   "Solidity/Yul/Views/PathIntValues.lean"
+  ],
+  "verdict": "instance-of",
+  "keep": "Solidity/Yul/Views/PathIntValues.lean",
+  "replace": {
+   "Solidity.Yul.Views.IntDynamicHeader.elementValue": "Solidity.Yul.Views.PathIntHeader.elementValue at h.toPath",
+   "Solidity.Yul.Views.IntDynamicHeader.element_encode": "Solidity.Yul.Views.PathIntHeader.element_encode at h.toPath",
+   "Solidity.Yul.Views.IntDynamicHeader.view_element_cell": "Solidity.Yul.Views.PathIntHeader.view_element_cell at h.toPath",
+   "Solidity.Yul.Views.IntDynamicHeader.read_element": "Solidity.Yul.Views.PathIntHeader.read_element at h.toPath"
+  },
+  "check": "def IntDynamicHeader.toPath (h : IntDynamicHeader E root t cursor) : PathIntHeader E ⟨root,[]⟩ t cursor := ⟨h.declared, h.bounded⟩; example : h.elementValue fixed a i m = h.toPath.elementValue fixed a i m := rfl; example : type_of% @IntDynamicHeader.read_element := fun h => h.toPath.read_element (and element_encode, view_element_cell, header_packed the same way) (passed)",
+  "users": {
+   "IntDynamicHeader.{elementValue, element_encode, view_element_cell, read_element}": {
+    "own_file": 6,
+    "other_files": [
+     "Solidity/Yul/Views/PrimitiveDynamicReadControls.lean",
+     "Solidity/Yul/Views/PrimitiveDynamicWriteControls.lean",
+     "Solidity/Yul/Views/SignedDynamicBoundaryControls.lean",
+     "Solidity/Yul/Views/SignedDynamicCrossControls.lean",
+     "Solidity/Yul/Views/SignedDynamicMaskControls.lean",
+     "Solidity/Yul/Views/SignedDynamicMixedControls.lean"
+    ]
+   },
+   "import of IntDynamicValues": {
+    "other_files": [
+     "Solidity/Yul/Views/PrimitiveDynamicControls.lean",
+     "Solidity/Yul/Views/SignedDynamicMaskControls.lean"
+    ]
+   }
+  },
+  "lines": 135,
+  "removable": 65,
+  "import": {
+   "Solidity/Yul/Views/IntDynamicValues.lean": "define toPath in a module that imports both header modules, and import PathIntValues where IntDynamicValues was imported"
+  },
+  "why": "The dynamic header is the path header at the empty path, so the four declarations of IntDynamicValues.lean are instances; the whole file can go once users write h.toPath. IntDynamicValues.lean also imports IntOwnershipBatch, which PathIntValues does not reach; its importers may need that import. Solidity.lean is regenerated."
+ },
+ {
+  "index": 2819,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "SolidityBridge.RoadmapV15.P10.BalanceEnvironmentControls.seed",
+   "SolidityBridge.RoadmapV15.P10.ExternalCodeExtentControls.seed",
+   "SolidityBridge.RoadmapV15.P10.StorageReadControls.seed"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "example : @A = @B := rfl failed for all 3 pairs",
+  "users": {
+   "SolidityBridge.RoadmapV15.P10.BalanceEnvironmentControls.seed": {
+    "own_file": 14,
+    "other_files": []
+   },
+   "SolidityBridge.RoadmapV15.P10.ExternalCodeExtentControls.seed": {
+    "own_file": 4,
+    "other_files": []
+   },
+   "SolidityBridge.RoadmapV15.P10.StorageReadControls.seed": {
+    "own_file": 17,
+    "other_files": []
+   }
+  },
+  "lines": 53,
+  "removable": 0,
+  "why": "Account 13 carries code in one seed and none in the other; the storage-read seed has other accounts and a warm storage key."
+ },
+ {
+  "index": 2843,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "SolidityBridge.RoadmapV15.P10.PublishedCheckedAddControls.source",
+   "SolidityBridge.RoadmapV15.P10.PublishedMultiplyControls.source",
+   "SolidityBridge.RoadmapV15.P10.PublishedUnsignedOrderControls.source"
+  ],
+  "verdict": "same",
+  "keep": "SolidityBridge.RoadmapV15.P10.PublishedCheckedAddControls.source",
+  "replace": {
+   "SolidityBridge.RoadmapV15.P10.PublishedMultiplyControls.source": "SolidityBridge.RoadmapV15.P10.PublishedCheckedAddControls.source",
+   "SolidityBridge.RoadmapV15.P10.PublishedUnsignedOrderControls.source": "SolidityBridge.RoadmapV15.P10.PublishedCheckedAddControls.source"
+  },
+  "check": "example : @SolidityBridge.RoadmapV15.P10.PublishedMultiplyControls.source = @SolidityBridge.RoadmapV15.P10.PublishedCheckedAddControls.source := rfl; example : @SolidityBridge.RoadmapV15.P10.PublishedUnsignedOrderControls.source = @SolidityBridge.RoadmapV15.P10.PublishedCheckedAddControls.source := rfl (passed)",
+  "users": {
+   "SolidityBridge.RoadmapV15.P10.PublishedCheckedAddControls.source": {
+    "own_file": 10,
+    "other_files": []
+   },
+   "SolidityBridge.RoadmapV15.P10.PublishedMultiplyControls.source": {
+    "own_file": 3,
+    "other_files": []
+   },
+   "SolidityBridge.RoadmapV15.P10.PublishedUnsignedOrderControls.source": {
+    "own_file": 11,
+    "other_files": []
+   }
+  },
+  "lines": 6,
+  "removable": 4,
+  "import": {
+   "Bridge/SolidityBridge/RoadmapV15/P10/PublishedMultiplyControls.lean": "needs an import of Bridge/SolidityBridge/RoadmapV15/P10/PublishedCheckedAddControls.lean or a shared module",
+   "Bridge/SolidityBridge/RoadmapV15/P10/PublishedUnsignedOrderControls.lean": "needs an import of Bridge/SolidityBridge/RoadmapV15/P10/PublishedCheckedAddControls.lean or a shared module"
+  },
+  "imports_added": 2,
+  "why": "Identical text under identical opens."
+ },
+ {
+  "index": 2867,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "SolidityBridge.Yul.ChargedArithmeticShift.final",
+   "SolidityBridge.Yul.ChargedShifts.final"
+  ],
+  "verdict": "same",
+  "keep": "SolidityBridge.Yul.ChargedArithmeticShift.final",
+  "replace": {
+   "SolidityBridge.Yul.ChargedShifts.final": "SolidityBridge.Yul.ChargedArithmeticShift.final"
+  },
+  "check": "example : @SolidityBridge.Yul.ChargedShifts.final = @SolidityBridge.Yul.ChargedArithmeticShift.final := rfl (passed)",
+  "users": {
+   "SolidityBridge.Yul.ChargedArithmeticShift.final": {
+    "own_file": 5,
+    "other_files": []
+   },
+   "SolidityBridge.Yul.ChargedShifts.final": {
+    "own_file": 10,
+    "other_files": []
+   }
+  },
+  "lines": 12,
+  "removable": 6,
+  "import": {
+   "Bridge/SolidityBridge/Yul/ChargedShifts.lean": "needs an import of Bridge/SolidityBridge/Yul/ChargedArithmeticShift.lean or a shared module"
+  },
+  "imports_added": 1,
+  "why": "Identical text over the same section variables and imports of QuotientPlacement."
+ },
+ {
+  "index": 2891,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "SolidityBridge.Yul.QuotientPlacement.Controls.observe",
+   "SolidityBridge.Yul.QuotientSuffix.Controls.observe",
+   "SolidityBridge.Yul.SignedPlacement.Controls.observe"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "example : @A = @B := rfl did not finish in 200 s for the 3 pairs; read in the source",
+  "users": {
+   "SolidityBridge.Yul.QuotientPlacement.Controls.observe": {
+    "own_file": 6,
+    "other_files": []
+   },
+   "SolidityBridge.Yul.QuotientSuffix.Controls.observe": {
+    "own_file": 6,
+    "other_files": []
+   },
+   "SolidityBridge.Yul.SignedPlacement.Controls.observe": {
+    "own_file": 12,
+    "other_files": [
+     "Bridge/SolidityBridge/Yul/SignextendPlacementControls.lean"
+    ]
+   }
+  },
+  "lines": 6,
+  "removable": 0,
+  "why": "The preludes differ, and the suffix entry has none."
+ },
+ {
+  "index": 2915,
+  "kind": "same_normalized_statement",
+  "cluster": [
+   "itemsAction (tests/yul-composition/ForDriver.lean)",
+   "itemsAction (tests/yul-composition/DoWhileDriver.lean)"
+  ],
+  "verdict": "same",
+  "keep": "itemsAction (tests/yul-composition/ForDriver.lean)",
+  "replace": {
+   "itemsAction (tests/yul-composition/DoWhileDriver.lean)": "itemsAction (tests/yul-composition/ForDriver.lean)"
+  },
+  "check": "example : @TDoWhile.itemsAction = @TFor.itemsAction := rfl (passed; both bodies copied under their own opens, because neither driver compiles by itself)",
+  "users": {
+   "itemsAction (tests/yul-composition/ForDriver.lean)": {
+    "own_file": 2,
+    "other_files": []
+   },
+   "itemsAction (tests/yul-composition/DoWhileDriver.lean)": {
+    "own_file": 2,
+    "other_files": []
+   }
+  },
+  "lines": 14,
+  "removable": 7,
+  "import": {
+   "tests/yul-composition/DoWhileDriver.lean": "needs an import of tests/yul-composition/ForDriver.lean or a shared module"
+  },
+  "imports_added": 1,
+  "why": "Same definition in two driver programs; ForPhysical, which both reach, could hold it."
+ },
+ {
+  "index": 2939,
+  "kind": "near_file",
+  "cluster": [
+   "tests/h62/item4/generic-primitive-packets/SignedMulCorrespondence.lean",
+   "tests/h62/item4/generic-primitive-packets/SignedSubCorrespondence.lean"
+  ],
+  "verdict": "different",
+  "keep": null,
+  "replace": {},
+  "check": "read in the source: `diff` of the two files",
+  "users": {},
+  "lines": 330,
+  "removable": 0,
+  "why": "Multiplication in one file, subtraction in the other."
+ }
+]

@@ -1,0 +1,7 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/CallDecreasesV2.lean:Solidity.ElabKnotLaws.RankCompose.reached_of_reservesV2": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

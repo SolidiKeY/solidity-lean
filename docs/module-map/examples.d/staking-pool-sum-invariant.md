@@ -1,0 +1,1 @@
+| `Examples/SumInvariants/StakingPool.lean` | StakingRewards (imported from solc): the stakes sum to `totalSupply` after the constructor and across every admitted function, with the callee's premise named for callback runs; each stake is at most the total; a store without the invariant where a withdrawal fails. |

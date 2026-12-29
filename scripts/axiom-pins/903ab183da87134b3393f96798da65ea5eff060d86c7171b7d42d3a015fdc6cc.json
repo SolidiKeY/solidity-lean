@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/SumInvariants/Withdrawal.lean:Solidity.Examples.SumInvariants.Withdrawal.pinned": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

@@ -1,0 +1,127 @@
+{
+ "schemaVersion": 2,
+ "family": "DataStructures",
+ "workloads": [
+  {
+   "input": "Solidity/Examples/Benchmark/DataStructures/Stack.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "377a09ba452a58fda80978537f78a81ca420112eeaa0d06c5b929e4611648e14",
+    "fixture": "fixtures/DataStructures/Stack.sol",
+    "fixtureSha256": "5f50404fb226ab23672c0fac003db523ea080d2cb3ae3ef817d64b36085ccfd9"
+   },
+   "workload": {
+    "path": "DataStructures/StackState.sol",
+    "sha256": "e76b3785cecfca36eb661dc048e3fefde8c5c9c7d645fc1fe76b14fa2bda42a5"
+   },
+   "contract": "StackState",
+   "operations": [
+    {
+     "contract": "Stack",
+     "signature": "top()"
+    }
+   ],
+   "state": {
+    "storage": {
+     "arr": [
+      "5",
+      "7"
+     ]
+    },
+    "transaction": {
+     "msgSender": "4097",
+     "selfAddress": "4098",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "0",
+    "ledger": []
+   }
+  },
+  {
+   "input": "Solidity/Examples/Benchmark/DataStructures/EnumerableSet.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "893cd963ced2327332a7174c1f7680f9f21d25d744e37ad66165cadbd87e3a2a",
+    "fixture": "fixtures/DataStructures/EnumerableSet.sol",
+    "fixtureSha256": "5419ac7a29132db91a9c0cc14ede9a7303481c3590ee358eb4943a9a8697932d"
+   },
+   "workload": {
+    "path": "DataStructures/EnumerableSetState.sol",
+    "sha256": "d67b77af3e7b13065225117eb03a43a31182a81b1f138d5850a4a5e87673edc8"
+   },
+   "contract": "EnumerableSetState",
+   "operations": [
+    {
+     "contract": "EnumerableSet",
+     "signature": "contains(uint256)"
+    }
+   ],
+   "state": {
+    "storage": {
+     "_values": [
+      "5"
+     ],
+     "_indexes": {
+      "entries": [
+       [
+        "5",
+        "1"
+       ]
+      ],
+      "default": "0"
+     }
+    },
+    "transaction": {
+     "msgSender": "4097",
+     "selfAddress": "4098",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "0",
+    "ledger": []
+   }
+  },
+  {
+   "input": "Solidity/Examples/Benchmark/DataStructures/BitMap.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "d3feab9e6f1e006d93b250e9f89e8405d2a0e031e530c8e1f27af59062e3d405",
+    "fixture": "fixtures/DataStructures/BitMap.sol",
+    "fixtureSha256": "d755caf923d95773d525b8380155cbea2895ee0fa1f5e4c07c4ebfaa3fc795a1"
+   },
+   "workload": {
+    "path": "DataStructures/BitMapState.sol",
+    "sha256": "837745aa5e06e4cc8434ad7c213e8b545a100edaee6ccdc5d4477c257ef33d5d"
+   },
+   "contract": "BitMapState",
+   "operations": [
+    {
+     "contract": "BitMap",
+     "signature": "set(uint256)"
+    }
+   ],
+   "state": {
+    "storage": {
+     "_data": {
+      "entries": [
+       [
+        "0",
+        "1"
+       ]
+      ],
+      "default": "0"
+     }
+    },
+    "transaction": {
+     "msgSender": "4097",
+     "selfAddress": "4098",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "0",
+    "ledger": []
+   }
+  }
+ ]
+}

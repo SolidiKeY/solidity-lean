@@ -1,0 +1,1 @@
+| `Examples/MutationKills/BackendMemory.lean` | Laws of `Backend/MemoryOps/` and `Backend/MemoryCopies/` definitions (`calldataBoolPayload`, `calldataUintPayload`, `calldataUints`, `fixedUintIncrementOp`, `fixedUintDecrementOp`, `nestedStorageHeaderValue`) that surviving mutants of those definitions break. |

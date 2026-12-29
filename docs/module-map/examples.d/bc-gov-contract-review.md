@@ -2,7 +2,7 @@
 ### Complete-original governance theorem contract — review proposal
 
 This packet is **unfrozen and unapproved**. It proposes a theorem contract for
-H7310 review through existing cards 2036/2045; it neither registers a new review
+review through existing cards 2036/2045; it neither registers a new review
 nor binds a theorem. `Solidity.Goals.benchmarkCorpus` remains `Unstated`, with its
 example guard unchanged. Complete pinned originals and their full import
 closures, every retained original specification and faithful executable
@@ -25,7 +25,7 @@ cannot replace the entire `benchmarkCorpus` goal.
 
 ```text
 GovernanceOriginalCorrect :=
-  ExactRetainedInventory(R, H1735) ∧
+  ExactRetainedInventory(R, ProducerInventory) ∧
   ∀ c ∈ R,
     ∃ a : ProducedArtifacts(c),
       ProducedFromExactClosure(c, a) ∧
@@ -109,13 +109,13 @@ This display is explicit about the required logical shape but is not an
 elaborated Lean signature. Filling these roles, choosing semantics or binding
 an exact Lean theorem requires the existing 2036/2045 review and parent
 reconciliation. It must not be done by assigning convenient predicates to the
-names above. H4692 standard fresh proof limits and all existing trust/resource
+names above. The standard fresh proof limits and all existing trust/resource
 limits remain unchanged; no `sorry`, new axiom, `native_decide` or increased
 `maxHeartbeats` is proposed.
 
 #### Retained originals and declaration-to-obligation mapping
 
-H1735 producer inventory SHA256
+`ProducerInventory` above is the retained producer inventory; its SHA256
 `51519b19fd43a19e6b193624056596e8865320e0fac8df098e99e244fbf8f877`
 points to private evidence commit
 `d919fb9ba95a59e0cf14384fda1d472b2e26d148`, directory
@@ -124,8 +124,8 @@ Its `full-source-obligations.json` retains seven source records, 59 explicit
 function/declaration records and a 13-file OpenZeppelin import closure. These
 identities define coverage obligations, not current leases or proof credit.
 The historical pending registration action and model proof counts are not
-current instructions or verdicts. Detailed source/hash evidence stays private
-under H145. Missing historical material is UNVERIFIABLE and nonblocking for
+current instructions or verdicts. Detailed source/hash evidence stays private.
+Missing historical material is UNVERIFIABLE and nonblocking for
 this review, while the corresponding correctness obligation remains UNKNOWN.
 
 All rows below require every conjunction component above. Original declaration
@@ -193,7 +193,7 @@ that historical seven-root/13-file ledger:
 | OpenZeppelin v4.9.6 Ownable2Step | `pendingOwner`, `transferOwnership`, `_transferOwnership`, `acceptOwnership`, OwnershipTransferStarted, and the complete inherited Ownable/Context closure (including constructor, owner, checks and renunciation). `Ownable2Step.spec__transferOwnership`, `spec_constructor`, `spec_owner`, `spec_pendingOwner`, `spec_transferOwnership`, `spec_acceptOwnership`, `spec_renounceOwnership` prove only the flattened model. Need original override, pending-clear/order, authorization and both ownership-event observations. |
 | OpenZeppelin v4.9.6 GovernorCountingSimple | `COUNTING_MODE`, `hasVoted`, `proposalVotes`, `_quorumReached`, `_voteSucceeded`, `_countVote`, VoteType/ProposalVote storage, and the full Governor/import closure: proposal lifecycle and snapshots, quorum/weight sources, all inherited public/internal/overloaded APIs, signature voting, execution/cancellation, receiver support and vote/proposal events. `GovernorCounting.spec_hasVoted`, `spec_quorumReached`, `spec_voteSucceeded`, `spec_castVote` prove only the simplified storage/tally model. Need full retained dependency identity, concrete extension composition, complete source producer and original natural specifications; model quorumVotes and votingPower cannot replace snapshot quorum and the original supplied weight/params. |
 
-The H1735 ledger does not enumerate original bytes or full import closures for
+The `ProducerInventory` ledger does not enumerate original bytes or full import closures for
 these last two families. Their historical complete inventory is UNVERIFIABLE
 from that ledger; source citations in the existing model modules do not supply
 it. The parent must retain/reconcile every additional original declaration and
@@ -221,8 +221,8 @@ Required deliveries remain: exact source/closure and clause identities;
 complete successful admission and produced artifacts; reviewed full-observation
 interfaces with original external-call associations; proofs for all retained
 specifications and each forward/backward pass; assembly/byte identity and a
-separate external execution trust argument. Source single-writer H16, frozen
-Core ExtCall H22, explicit semantic/exclusion approval H117, current model-leaf
+separate external execution trust argument. Source single-writer ownership, frozen
+Core ExtCall, explicit approval of semantic changes and exclusions, current model-leaf
 ownership, and the other review fragments are unchanged. Typed ExtCall already
 exists; the gaps are faithful payload/interface production and linkage, not
 blanket absence of external calls. Name recognition in `Source/Resolve.lean`
@@ -230,7 +230,7 @@ is distinct from admitted/type/context checks in `Source/Infer.lean` and from
 observation-local status in `Frontend/Admission/RootObservations.lean`.
 
 The audits `docs/audits/proof-coverage.md`,
-`docs/audits/semantic-fidelity-tools/sf2-theorem-premises.md`,
+the theorem-premises audit in `docs/audits/semantic-fidelity-tools/`,
 `docs/audits/frontend-interfaces.md`, and `docs/audits/direction.md`
 motivate keeping source,
 intrinsic model, compiler endpoint, assembled bytes and external EVM claims

@@ -1,0 +1,273 @@
+{
+ "schemaVersion": 2,
+ "family": "Root",
+ "workloads": [
+  {
+   "input": "Solidity/Examples/Benchmark/Coin.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "48bc816c31d78106f666456e2c5d2d2fa2411852169bb5aeab0ce09707627daf",
+    "fixture": "fixtures/Coin.sol",
+    "fixtureSha256": "372050e21ca490640f81f7ee9cbbc67747f7fbd40a76594571d70f1334ab1cba"
+   },
+   "workload": {
+    "path": "Root/CoinState.sol",
+    "sha256": "9da849321777308847a5ca2aab74a2936c1983b9e4d5c0bb28c7eba726c9ae2d"
+   },
+   "contract": "CoinState",
+   "operations": [
+    {
+     "contract": "Coin",
+     "signature": "mint(address,uint256)"
+    }
+   ],
+   "state": {
+    "storage": {
+     "minter": "4097",
+     "balances": {
+      "entries": [],
+      "default": "0"
+     }
+    },
+    "transaction": {
+     "msgSender": "4097",
+     "selfAddress": "4098",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "0",
+    "ledger": []
+   }
+  },
+  {
+   "input": "Solidity/Examples/Benchmark/Counter.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "e9d53bb1533dcec3468b23f417b66cf0e0cae8100d72accfaecd30301b98684b",
+    "fixture": "fixtures/Counter.sol",
+    "fixtureSha256": "80b8b71dbe0881bf62f298dc19d6e8e77473e0b56d55c55b0b9208a537349147"
+   },
+   "workload": {
+    "path": "Root/CounterState.sol",
+    "sha256": "4987bfa0b2dd98c9dd3bc455ce423bf883077654ab96cda5f7a7fc79bd58034d"
+   },
+   "contract": "CounterState",
+   "operations": [
+    {
+     "contract": "Counter",
+     "signature": "inc()"
+    }
+   ],
+   "state": {
+    "storage": {
+     "count": "4"
+    },
+    "transaction": {
+     "msgSender": "4097",
+     "selfAddress": "4098",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "0",
+    "ledger": []
+   }
+  },
+  {
+   "input": "Solidity/Examples/Benchmark/ERC20.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "d5c27797cee4fd327475e45e7890af94a566a9b849c6f237f3900ed62741c808",
+    "fixture": "fixtures/ERC20.sol",
+    "fixtureSha256": "6d4f4e73e9a1b7bddf76fa017176955277516945eb0b763c0b3ecec0ac933318"
+   },
+   "workload": {
+    "path": "Root/ERC20State.sol",
+    "sha256": "143d3018b3ccb03496498c431c4943e945593cd5f91095f581193ac337d8f891"
+   },
+   "contract": "ERC20State",
+   "operations": [
+    {
+     "contract": "ERC20",
+     "signature": "_mint(address,uint256)"
+    }
+   ],
+   "state": {
+    "storage": {
+     "totalSupply": "7",
+     "balanceOf": {
+      "entries": [
+       [
+        "4099",
+        "7"
+       ]
+      ],
+      "default": "0"
+     },
+     "allowance": {
+      "entries": [],
+      "default": {
+       "entries": [],
+       "default": "0"
+      }
+     },
+     "name": [],
+     "symbol": [],
+     "decimals": "18"
+    },
+    "transaction": {
+     "msgSender": "4097",
+     "selfAddress": "4098",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "0",
+    "ledger": []
+   }
+  },
+  {
+   "input": "Solidity/Examples/Benchmark/EtherWallet.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "21e73b5a3c7f10301c69ae62eb43e97f15a640f944efc62a7aa0771afd28a803",
+    "fixture": "fixtures/EtherWallet.sol",
+    "fixtureSha256": "9c7ec49fed9f6f2ecb4aab221200dff797d87c78b78982075f9d21ad6171b6bd"
+   },
+   "workload": {
+    "path": "Root/EtherWalletState.sol",
+    "sha256": "cc59395dad74c85f891019a8672b6b7cfc0c6a3a1a7858780690ee3af4ee2bfe"
+   },
+   "contract": "EtherWalletState",
+   "operations": [
+    {
+     "contract": "EtherWallet",
+     "signature": "withdraw(uint256)"
+    }
+   ],
+   "state": {
+    "storage": {
+     "owner": "4098"
+    },
+    "transaction": {
+     "msgSender": "4098",
+     "selfAddress": "4098",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "5",
+    "ledger": []
+   }
+  },
+  {
+   "input": "Solidity/Examples/Benchmark/Mapping.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "412d45a9e2d9eb724c1a253dbe48e38d049944bdd66fb00f6056845855d036cc",
+    "fixture": "fixtures/Mapping.sol",
+    "fixtureSha256": "50e44af9167e83a199b1911f5bd44e786367e7815d4b9f0b815243304fb008c8"
+   },
+   "workload": {
+    "path": "Root/MappingState.sol",
+    "sha256": "7d91b11b2d4d3a56779e008dd1967a0fc048e935b13d9aaf70520010861a1b67"
+   },
+   "contract": "MappingState",
+   "operations": [
+    {
+     "contract": "Mapping",
+     "signature": "get(address)"
+    }
+   ],
+   "state": {
+    "storage": {
+     "myMap": {
+      "entries": [
+       [
+        "4099",
+        "2"
+       ]
+      ],
+      "default": "0"
+     }
+    },
+    "transaction": {
+     "msgSender": "4097",
+     "selfAddress": "4098",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "0",
+    "ledger": []
+   }
+  },
+  {
+   "input": "Solidity/Examples/Benchmark/Purchase.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "f26224ef9c98cc11f3766c28d4985c7acb2e2c9123a4eb79c97985e53604ef3b",
+    "fixture": "fixtures/Purchase.sol",
+    "fixtureSha256": "962e67a0c3fe245a35b494e7c8c36cfa9e7c2d37256e3ce0cf6ea322ed4765ae"
+   },
+   "workload": {
+    "path": "Root/PurchaseState.sol",
+    "sha256": "852f61ecc2633075328edbe03726778a8ed44606fe202bd4cc2284bbf7000934"
+   },
+   "contract": "PurchaseState",
+   "operations": [
+    {
+     "contract": "Purchase",
+     "signature": "abort()"
+    }
+   ],
+   "state": {
+    "storage": {
+     "value": "5",
+     "seller": "4098",
+     "buyer": "0",
+     "state": "0"
+    },
+    "transaction": {
+     "msgSender": "4098",
+     "selfAddress": "4098",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "10",
+    "ledger": []
+   }
+  },
+  {
+   "input": "Solidity/Examples/Benchmark/Syntax.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "82a536b03567dedd51759eee43c8d31031dc6fee23de3882f7c303a3beb9b80c",
+    "fixture": "fixtures/Syntax.sol",
+    "fixtureSha256": "a5251e040d00fd0b1f7a414c480ff6085c4e157705d427cc2043ec847c61c26b"
+   },
+   "workload": {
+    "path": "Root/SyntaxState.sol",
+    "sha256": "a6829fd42c6fc629247bb9a6e02f75910e9045e90351a9c502b8022a190f86fd"
+   },
+   "contract": "SyntaxState",
+   "operations": [
+    {
+     "contract": "Elaborates",
+     "signature": "get()"
+    }
+   ],
+   "state": {
+    "storage": {
+     "total": "3",
+     "owner": "4099",
+     "phase": "0"
+    },
+    "transaction": {
+     "msgSender": "4097",
+     "selfAddress": "4098",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "0",
+    "ledger": []
+   }
+  }
+ ]
+}
