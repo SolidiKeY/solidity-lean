@@ -289,6 +289,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/StatementAssignGeneralOrder.lean` | [et3r-rank-closed-assign-general-order.md](language.d/et3r-rank-closed-assign-general-order.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/BuiltinCodings.lean` | [et3r-rank-closed-builtin-codings.md](language.d/et3r-rank-closed-builtin-codings.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/BuiltinLoopPayment.lean` | [et3r-rank-closed-builtin-loop-payment.md](language.d/et3r-rank-closed-builtin-loop-payment.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/BuiltinTailClosed.lean` | [et3r-rank-closed-builtin-tail-closed.md](language.d/et3r-rank-closed-builtin-tail-closed.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/CallCodings.lean` | [et3r-rank-closed-call-codings.md](language.d/et3r-rank-closed-call-codings.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/CallLexLift.lean` | [et3r-rank-closed-call-lex-lift.md](language.d/et3r-rank-closed-call-lex-lift.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/DeclaredCallValueAssembly.lean` | [et3r-rank-closed-declared-call-value-ass.md](language.d/et3r-rank-closed-declared-call-value-ass.md) |  |
