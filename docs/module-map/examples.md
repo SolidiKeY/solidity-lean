@@ -666,3 +666,4 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/CallPatternClients/ValuePayout.lean` | [xc3-value-call-client.md](examples.d/xc3-value-call-client.md) |  |
 | `Examples/CallPatternClients/Approve.lean` | [xc5-approve-client.md](examples.d/xc5-approve-client.md) |  |
 | `Examples/CallPatternClients/TokenWithdraw.lean` | [xc6-token-withdraw-client.md](examples.d/xc6-token-withdraw-client.md) |  |
+| `Examples/CallPatternClients/Sweep.lean` | [xc8-token-sweep-client.md](examples.d/xc8-token-sweep-client.md) |  |
