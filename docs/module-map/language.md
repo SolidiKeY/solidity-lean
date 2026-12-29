@@ -327,6 +327,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/ScopedEntryRoute.lean` | [et3r-rank-closed-scoped-entry-route.md](language.d/et3r-rank-closed-scoped-entry-route.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/SliceCodings.lean` | [et3r-rank-closed-slice-codings-rest.md](language.d/et3r-rank-closed-slice-codings-rest.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/SliceDecodeCosts.lean` | [et3r-rank-closed-slice-decode-costs.md](language.d/et3r-rank-closed-slice-decode-costs.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/SliceGeneratedReserve.lean` | [et3r-rank-closed-slice-generated-reserve.md](language.d/et3r-rank-closed-slice-generated-reserve.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/SliceNested.lean` | [et3r-rank-closed-slice-nested.md](language.d/et3r-rank-closed-slice-nested.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/StatementCasesV2.lean` | [et3r-rank-closed-stmt-cases-general-order.md](language.d/et3r-rank-closed-stmt-cases-general-order.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/StatementCases.lean` | [et3r-rank-closed-stmt-cases.md](language.d/et3r-rank-closed-stmt-cases.md) |  |
