@@ -1,9 +1,9 @@
-import Solidity.Syntax.Elab.SliceOpenTotal
+import Solidity.Syntax.Elab.InlineSliceOpen
 
 /-!
 # Slice opening from no view: the depth does not matter
 
-`inlineSliceOpen` (`Syntax/Elab/Context.lean`) runs the partial `sliceOpen` and `sliceNode`
+`inlineSliceOpen` (`Syntax/Elab/InlineSliceOpen.lean`) runs the partial `sliceOpen` and `sliceNode`
 from an empty list of views; `Syntax/Elab/SliceOpenTotal.lean` cuts that family at a depth.
 * `family_no_view`: the landed family keeps an empty list of views empty, at any depth.
 * `nest 1` measures how deep conditional operators and slices nest. From no view, output, flags
