@@ -15,19 +15,23 @@ Its hypotheses are
 * `ScopedEntryRoute.MemberScoped` and `OutputsWithin` for the output relation `R`, and `Within C`
   for each output;
 * `SliceNested.RawBounds` at the three components;
-* `Requested C R`: the request bound, and the last component of the held index and of a local
-  prelude statement when the first two components tie;
-* `Reserved R`: the first two components at the held index and in the copy loop;
+* `Requested C R`: the request bound;
+* `Reserved R`: the first two components at the held index and in the copy loop, the payment only
+  where the leading components tie;
 * `RewrittenPrelude C`: the prelude statements that make a call through an expression.
 
 Proved here: `copy_trailing`, the last component in the copy loop under `ElementCopy`, and
-`local_le`, the first two components at every `LocalStmt` that is not `Rewritten`.
+`local_le`, the first two components at every `LocalStmt` that is not `Rewritten`. The last
+component at the held index and at a local prelude statement needs no hypothesis:
+`RefinedPotential.transfer_hoist` lifts the landed comparisons, in `bounds`.
 
-**The residual.** A reserved scheme charges a call statement with any other callee as a call of
-`#callValue`. `SliceCodings.LocalStmt` admits such a statement, and `rewritten_rises` gives one
-that is not below its opening call. That statement is not shown to be in a prelude, nor excluded
-from one: `inlineSliceOpen` is opaque to the kernel. So the comparison stays a hypothesis at its
-original site, where the bounds require it (`rewrittenPrelude_of_bounds`).
+**The residual.** A reserved scheme charges some call statements whose callee is not a plain name
+as a call of `#callValue` (`DispatchReserve.roots`). `SliceCodings.LocalStmt` admits such a
+statement, and `rewritten_rises` gives one that is not below an opening call with no further
+argument. That statement is not shown to be in a prelude, nor excluded from one:
+`inlineSliceOpen` runs through `partial` definitions, which the kernel cannot unfold. So the
+comparison stays a hypothesis at its original site, where the bounds require it
+(`rewrittenPrelude_of_bounds`).
 `rewrittenPrelude_of_agrees` discharges it from `SliceRawOpenTransfer.RawOpenAgrees`, which is not
 proved.
 -/
@@ -51,12 +55,13 @@ noncomputable abbrev paid : Call → ElabScope → Nat := value DispatchReserve.
 noncomputable abbrev rank (C : Contract) : Call → ElabScope → (Nat × Nat) × Nat :=
   pair (pair lead paid) (refined C)
 
-private theorem below {i j : Call} (first : lead i sc ≤ lead j sc) (second : paid i sc ≤ paid j sc)
+private theorem below {i j : Call} (first : lead i sc ≤ lead j sc)
+    (second : lead i sc = lead j sc → paid i sc ≤ paid j sc)
     (last : lead i sc = lead j sc → paid i sc = paid j sc → refined C i sc < refined C j sc) :
     WellFoundedRelation.rel (rank C i sc) (rank C j sc) := by
   rcases Nat.lt_or_eq_of_le first with drop | tie
   · exact rel_iff.mpr (.first (rel_iff.mpr (.first drop)))
-  rcases Nat.lt_or_eq_of_le second with drop | tie'
+  rcases Nat.lt_or_eq_of_le (second tie) with drop | tie'
   · exact rel_iff.mpr (.first (rel_iff.mpr (.inr ⟨tie, drop⟩)))
   · exact rel_iff.mpr (.inr ⟨Prod.ext tie tie', last tie tie'⟩)
 
@@ -177,8 +182,8 @@ theorem local_le {s : RawStmt} (h : LocalStmt b i j s) (plain : ¬ Rewritten s) 
     rw [none]; exact Nat.zero_le _
 
 /-- **`LocalStmt` alone does not bound a rewritten call.** The statement `0()` is local to
-`#sliceRaw(0, 0, 0)` and is not below any dedicated call on that slice. This does not say that an
-opening produces the statement. -/
+`#sliceRaw(0, 0, 0)` and is not below a dedicated name applied to that slice alone. This
+does not say that an opening produces the statement. -/
 theorem rewritten_rises (sc : ElabScope) : let s := RawStmt.call (.num 0) []
     LocalStmt (.num 0) (.num 0) (.num 0) s ∧ Rewritten s ∧ ∀ f, opensView f = true →
       ¬ WellFoundedRelation.rel (rank C (.stmt s) sc)
@@ -229,36 +234,26 @@ end Local
 
 /-! ## The bounds -/
 
-/-- The request bound, and the two comparisons of the last component after a double tie. Each tie
-field may use the landed comparison of potentials, as in `SliceNested.TieTransfers`. -/
-structure Requested (C : Contract) (R : RawExpr → RawExpr → Prop) : Prop where
-  request : ∀ sc e a, SliceRequest R e a →
+/-- The request bound at the reserved rank. -/
+def Requested (C : Contract) (R : RawExpr → RawExpr → Prop) : Prop :=
+  ∀ sc e a, SliceRequest R e a →
     WellFoundedRelation.rel (rank C (.hoist a) sc) (rank C (.hoist e) sc)
-  held : ∀ sc off len ix past x ix', R ix ix' →
-    let e := RawExpr.call "#sliceIndex" [off, len, ix, past]
-    let s := RawStmt.decl (.named "uint") x (some ix')
-    stmtCost C sc s < hoistCost C e → lead (.stmt s) sc = lead (.hoist e) sc →
-    paid (.stmt s) sc = paid (.hoist e) sc → refined C (.stmt s) sc < refined C (.hoist e) sc
-  localPrelude : ∀ sc f rest t b i j v pre s, opensView f = true →
-    inlineSliceOpen t (.call "#sliceRaw" [b, i, j]) = .ok (v, pre) → s ∈ pre →
-    LocalStmt b i j s →
-    let e := RawExpr.call f (.call "#sliceRaw" [b, i, j] :: rest)
-    stmtCost C sc s < hoistCost C e → lead (.stmt s) sc = lead (.hoist e) sc →
-    paid (.stmt s) sc = paid (.hoist e) sc → refined C (.stmt s) sc < refined C (.hoist e) sc
 
-/-- The first two components at the held index declaration and at the statements of the copy loop. -/
+/-- The first two components at the held index declaration and at each copy-loop statement. The
+payment is compared only where the leading components tie. -/
 structure Reserved (R : RawExpr → RawExpr → Prop) : Prop where
   held : ∀ sc off len ix past x ix', R ix ix' →
     let e := Call.hoist (.call "#sliceIndex" [off, len, ix, past])
     let s := Call.stmt (.decl (.named "uint") x (some ix'))
-    lead s sc ≤ lead e sc ∧ paid s sc ≤ paid e sc
+    lead s sc ≤ lead e sc ∧ (lead s sc = lead e sc → paid s sc ≤ paid e sc)
   copy : ∀ sc t view v pre copy (T : RawTy) L j r s,
     inlineSliceOpen t view = .ok (v, pre) →
     ElementCopy (.index (.name v.base) (sliceAdd v.off (.name j)))
       (.index (.name r) (.name j)) copy →
     s ∈ sliceCopyBody v T L j r copy →
     let e := Call.hoist (.call "#sliceCopy" [view])
-    lead (.stmt s) sc ≤ lead e sc ∧ paid (.stmt s) sc ≤ paid e sc
+    lead (.stmt s) sc ≤ lead e sc ∧
+      (lead (.stmt s) sc = lead e sc → paid (.stmt s) sc ≤ paid e sc)
 
 /-- **The residual**: the bound at each rewritten call that is local to a successful raw opening. -/
 def RewrittenPrelude (C : Contract) : Prop :=
@@ -273,7 +268,8 @@ theorem rewrittenPrelude_of_bounds
     (B : BuiltinBoundsV2 (SliceRequest R) (SliceGenerated R) (rank C)) : RewrittenPrelude C :=
   fun sc _ rest _ _ _ _ _ _ s hf run mem _ _ => B.statement sc _ s (.prelude rest hf run mem)
 
-/-- If a raw opening agrees with `inlineSliceOpenV2`, its prelude has no call statement. -/
+/-- The residual holds, vacuously, if every successful raw opening agrees with
+`inlineSliceOpenV2`. -/
 theorem rewrittenPrelude_of_agrees (agrees : SliceRawOpenTransfer.RawOpenAgrees) :
     RewrittenPrelude C := by
   rintro sc f rest t b i j v pre s - run mem - ⟨e, as, rfl, -⟩
@@ -287,13 +283,13 @@ theorem bounds (within : ∀ e a, R e a → Within C e a) (requested : Requested
     (reserved : Reserved R) (raw : RawBounds lead paid (refined C))
     (rewritten : RewrittenPrelude C) :
     BuiltinBoundsV2 (SliceRequest R) (SliceGenerated R) (rank C) where
-  request := requested.request
+  request := requested
   statement sc e s h := by
     cases h with
     | held off len past x hr =>
       have low := reserved.held sc off len _ past x _ hr
-      exact below low.1 low.2 (requested.held sc off len _ past x _ hr
-        (SliceDecodeCosts.sliceIndex_held x (within _ _ hr)))
+      exact below low.1 low.2 fun _ _ =>
+        RefinedPotential.transfer_hoist (SliceDecodeCosts.sliceIndex_held x (within _ _ hr))
     | copy T L j r run hc mem =>
       have low := reserved.copy sc _ _ _ _ _ T L j r _ run hc mem
       exact below low.1 low.2 fun _ _ => copy_trailing T L j r run hc _ mem
@@ -303,9 +299,9 @@ theorem bounds (within : ∀ e a, R e a → Within C e a) (requested : Requested
       by_cases localCase : LocalStmt b i j s
       · by_cases call : Rewritten s
         · exact rewritten sc _ rest _ b i j _ _ s hf run mem localCase call
-        · exact below (local_le localCase call _ rest) (local_le localCase call _ rest)
-            (requested.localPrelude sc _ rest _ b i j _ _ s hf run mem localCase
-              (SliceCodings.local_bounds C sc (fun _ => 0) _ rest localCase).2)
+        · exact below (local_le localCase call _ rest) (fun _ => local_le localCase call _ rest)
+            fun _ _ => RefinedPotential.transfer_hoist
+              (SliceCodings.local_bounds C sc (fun _ => 0) _ rest localCase).2
       · rcases raw sc _ rest _ b i j _ _ s hf run mem localCase with h | ⟨h, h'⟩ | ⟨h, h', h''⟩
         · exact rel_iff.mpr (.first (rel_iff.mpr (.first h)))
         · exact rel_iff.mpr (.first (rel_iff.mpr (.inr ⟨h, h'⟩)))
