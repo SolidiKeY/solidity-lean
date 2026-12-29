@@ -5,7 +5,8 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.TryPushNested
 # Try and receiver push at the reserved rank
 
 `TryPushNested.Transfers` is discharged at the two components `value DispatchReserve.leading` and
-`value DispatchReserve.payment`, except for its field `last_lt`. The comparisons are proved from the
+`value DispatchReserve.payment`, except for its field `last_lt` and,
+for `try`, for the residual below. The comparisons are proved from the
 constructor of the request (`try_le`, `push_le`); the unreserved bounds that `Transfers` offers are
 not used, because they do not see the reserve of a `#callValue` nested in an operand.
 
@@ -26,8 +27,9 @@ and that `fnExternalEntry C` admits it. The second holds also where `C` has no f
 raw scopes reach the residual at such ordinary contracts too. In a scope that declares the name,
 `attempt_rises` and `attempt_payment_rises` are the counterexamples, under the premises of
 `Transfers`, to `leading_le` at `try this.#callValue() {}` and to `payment_le` at one scope;
-`tryBounds_fails` refutes the bounds of `tryCallV2` at the former for every last component. `attempt_scope_fails` shows that `leading_le` cannot
-hold at every scope of a contract where `fnExternalEntry C callValueName`.
+`tryBounds_fails` refutes the bounds of `tryCallV2` at the former for every last component.
+`attempt_scope_fails` shows that `leading_le` cannot hold at every scope of a contract where
+`fnExternalEntry C callValueName`.
 
 So `tryCallAt` is the result at each entry outside the residual (`Outside`), for instance in every
 scope that does not declare `#callValue` (`outside_undeclared`). `tryCall`, the statement family at
