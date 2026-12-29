@@ -294,7 +294,8 @@ modifiers read off its attributes. -/
 def expandFun (enums : TyEnv)
     (mods : List (String × Array Term × Term × Array Term × Array Term)) (f : Ident)
     (ps : Array (TSyntax `sol_param)) (attrs : Array (TSyntax `sol_fattr))
-    (b : TSyntax `sol_block) (spec : Term) (memberNames : List String := []) : MacroM Term := do
+    (b : TSyntax `sol_block) (spec : Term) (memberNames : List String := [])
+    (checkReturnCollisions : Bool := true) : MacroM Term := do
   -- Keep source locations before expandParamsW replaces parameters by
   -- their typed declarations: only these names establish calldata origin.
   let calldataRoots : List String := ps.toList.filterMap fun p =>
@@ -333,7 +334,7 @@ def expandFun (enums : TyEnv)
         let p := ps[i]!
         let name := returnName p
         let n := name.getD (if ps.size == 1 then "_ret" else s!"_ret{i}")
-        if name.isNone then
+        if checkReturnCollisions && name.isNone then
           if declaredNames.contains n then
             Macro.throwErrorAt p s!"unnamed return would synthesize '{n}', which is already declared"
           declaredNames := n :: declaredNames
@@ -384,8 +385,8 @@ def expandFun (enums : TyEnv)
 
 end
 
-macro_rules
-  | `(contract!{ $ms:sol_member* }) => do
+private def expandContract (ms : Array (Lean.TSyntax `sol_member))
+    (checkReturnCollisions : Bool) : Lean.MacroM Lean.Term := do
       -- the enums and the modifiers first: a function may apply a modifier
       -- declared after it
       let mut enums : List String := []
@@ -486,7 +487,7 @@ macro_rules
             | none => `(none)
           let spec ← `(({ requires := [$reqs,*], ensures := [$enss,*], assignable := $asgT,
                           skip := $(Lean.quote skip) } : FunSpec))
-          funs := funs.push (← expandFun env mods f ps.getElems as b spec memberNames)
+          funs := funs.push (← expandFun env mods f ps.getElems as b spec memberNames checkReturnCollisions)
           reqs := #[]; enss := #[]; skip := false; asg := none
         | `(sol_member| error $e:ident ( $ps:sol_eparam,* ) ;) =>
           -- its parameters, typed as a function's (`Contract.errors`)
@@ -514,6 +515,16 @@ macro_rules
       `(({ vars := [$rows,*], transientRoots := [$transientRows,*], funs := [$funs,*], enums := [$enumRows,*], inv := [$invs,*],
            widths := [$widthRows,*], ctor := $ctorT, inits := [$initRows,*],
            structs := [$structRows,*], errors := [$errRows,*] } : Contract))
+macro_rules
+  | `(contract!{ $ms:sol_member* }) => expandContract ms true
+
+/-- Expand a contract rendered by the solc importer with its existing admission
+rules. The surface macro separately checks synthesized return names. -/
+def expandImportedContract (s : Lean.Syntax) : Lean.MacroM Lean.Term :=
+  match s with
+  | `(contract!{ $ms:sol_member* }) => expandContract ms false
+  | _ => Lean.Macro.throwUnsupported
+
 /-! ### The contracts
 
 One per store of `Semantics.lean`, under the store's renames, with
