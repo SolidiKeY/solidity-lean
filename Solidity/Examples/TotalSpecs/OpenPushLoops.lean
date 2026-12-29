@@ -9,7 +9,7 @@ import Solidity.Theory.Bridge.Denote
 `pushLoop_run` is about loops where the whole storage effect of a turn is one empty `push()` onto
 the array at a fixed storage path.  Its premises are an invariant that counts the turns left,
 decides the guard and is kept by each turn, and that a turn leaves exactly the storage
-`Storage.push` gives, or exhausts where that array is full.  A turn that also writes another
+`Storage.push` gives, or exhausts where that array is full.  A turn that also changes another
 storage word is not covered.  From `n` elements and `t` turns left such a loop returns with exactly
 `n + t`, every location outside the array kept, if `n + t < 2^256`; otherwise it exhausts.  The
 proof is by induction on `t`.
@@ -17,15 +17,15 @@ proof is by induction on `t`.
 `pointerPushes_run` applies it to the opening of `pushNoArgs2dLoop`
 (`Examples/SolkeyOpen/SolcLoops.lean`) on an empty `array2d`: `n` pushes through a storage pointer
 to `array2d[0]`, for any `n < 2^256` and any guard that says `i < n` (the function makes `43`; that
-instance is not taken here).
+instance is not taken here).  It exhausts where `k + n`, with `k` as below, reaches `2^256`.
 
 An empty `push()` of a reference type exposes the slot past the live end as it is (as solc does),
 so the lemma carries the length `k` which that slot already has.
 
 This file decides neither `pushNoArgs2dLoop_obligation` nor `multiArrayFillByPushLoops_obligation`.
-Its lemmas are semantic statements about the typed run; the strategy derives neither box.
-`LenIs.index_none`, `LenIs.save`, `evalT_empty` and the statement lemmas other than
-`runSt_declPush` are for running those bodies past their loops: neither theorem above uses them.
+Its lemmas are semantic statements about the typed run; the strategy has derived neither box.
+`LenIs.index_none`, `evalT_len`, `evalT_empty` and the lemmas of "Statements around the loops" other
+than `runSt_declPush` are for running the rest of those bodies: neither theorem above uses them.
 -/
 
 namespace Solidity.Examples.TotalSpecs.OpenPushLoops
@@ -40,9 +40,9 @@ variable {C : Contract} {Γ Γ₁ : Ctx} {E : Ty}
 def LenIs (s : Storage C) (r : SRef C (.ref (.array E))) (n : Nat) : Prop :=
   s.obs.has (.ref r) = true ∧ s.obs.len (.ref r) = n
 
-/-- `s'` differs from `s` only at the array `r`: every location not below `r` (its own
+/-- `s'` differs from `s` only at the array `r`: every location neither `r` nor below it (its own
 ancestors among them) has the same word, the same length and is there or not as before.
-Where the elements are references, every length below an element, along no mapping key, is
+Where the elements are references, every length at or below an element, along no mapping key, is
 kept too: a push exposes the slot past the live end as it is. -/
 structure OnlyArray (r : SRef C (.ref (.array E))) (s s' : Storage C) : Prop where
   word : ∀ {P : PrimTy} (q : SLoc C (.prim P)), ObsLoc.strip? (.ref r) q = none →
@@ -92,7 +92,7 @@ theorem LenIs.len {s : Storage C} {r : SRef C (.ref (.array E))} {n : Nat} (h : 
   obtain ⟨e, sh, _, hv⟩ := lenIs_iff.1 h
   simp only [Storage.len, hv, Option.bind_eq_bind, Option.bind_some, SVal.view_array]
 
-/-- `r[i]` is in bounds, and there. -/
+/-- `r[i]` is in bounds, and there, for `i < n`. -/
 theorem LenIs.index {s : Storage C} {r : SRef C (.ref (.array E))} {n : Nat} (h : LenIs s r n)
     {i : PrimTy.uint.Denote} (hi : i.1.toNat < n) :
     s.checkIndex r (.arr .dyn) i = some () ∧
@@ -120,7 +120,8 @@ theorem LenIs.index_none {s : Storage C} {r : SRef C (.ref (.array E))} {n : Nat
 theorem extendA_len (a : TVal (.ref (.array E))) : (TVal.extendA a).len .nil = a.len .nil + 1 := by
   unfold TVal.extendA; split <;> rfl
 
-/-- An empty push of an element of reference type changes no length below an element. -/
+/-- An empty push of an element of reference type changes no length at or below an element, along no
+mapping key, if the lengths of an absent element read `0`. -/
 theorem extendA_slot (hE : E.isPrimitive = false) {F : Ty} (a : TVal (.ref (.array E)))
     (i : PrimTy.uint.Denote) (p : Path E (.ref (.array F))) (hp : p.KeyFree)
     (ha : a.has (.at i .nil) = false → a.len (.at i p) = 0) :
@@ -260,9 +261,10 @@ theorem set_get {H : HTy} {t : LTy} : {Γ : Ctx} → (i : Idx Γ t) → (e : TEn
   | _, .here, _ => rfl
   | _, .there i, e => congrArg (e.1, ·) (set_get i e.2)
 
-/-- **A guard on a counter**: `for (; c; ++i) { b.push(); }` where `c` says `i < n`, from `k` live
-elements and `i = 0`, returns with `k + n` live elements and `i = n`; where a `uint` counts no
-`k + n` elements it exhausts. -/
+/-- **A guard on a counter**: `for (; c; ++i) { b.push(); }`, where `c` says `i < n` in every
+storage and at every `i`, `n < 2^256`, and `b` names the array `r` in every storage that differs
+from the first only at `r`.  From `k` live elements and `i = 0` it returns with `k + n` live
+elements and `i = n` if `k + n < 2^256`; otherwise it exhausts. -/
 theorem forCounter_run {a : LoopAnn C Γ} {c : Val C Γ .bool} {b : SPath C Γ (.array E)}
     {i : Idx Γ (.val .uint)} {hd hi} {n : Nat} {hn : n < 2 ^ 256}
     {r : SRef C (.ref (.array E))} {σ : State C Γ} {k : Nat} (hk : LenIs σ.storage r k)
@@ -434,8 +436,10 @@ abbrev entered (h : Array2d C) (σ : State C Γ) (s : Storage C) (v : PrimTy.uin
   ((σ.withStorage s).push (t := .alias _) (some (slotR h))).push (t := .val .uint) v
 
 /-- `uint[] storage pointer = array2d.push(); for (uint i = 0; i < n; ++i) { pointer.push(); }`
-on an empty `array2d`: `n` pushes through the pointer.  `k` is the length the slot `array2d[0]`
-already has: a push of a reference type exposes the slot as it is. -/
+on an empty `array2d`, for `n < 2^256` and a guard that says `i < n` in every storage and at every
+`i`.  `k` is the length the slot `array2d[0]` already has: a push of a reference type exposes the
+slot as it is.  If `k + n < 2^256` the rest runs with `array2d` of length `1` and `array2d[0]` of
+length `k + n`; otherwise the run exhausts. -/
 theorem pointerPushes_run {h : Array2d C} {σ : State C Γ} {x y : Var} {hd hd' hi} {a}
     {c : Val C (.val .uint :: .alias (.array (.prim .uint)) :: Γ) .bool} {n : Nat}
     (hn : n < 2 ^ 256) (h0 : LenIs σ.storage (arrR h) 0)
