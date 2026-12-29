@@ -2116,8 +2116,10 @@ import Solidity.Calculus.SoundSummary
 import Solidity.Calculus.Spec
 import Solidity.Calculus.SpecCollections.Definedness
 import Solidity.Calculus.SpecCollections.Eval
+import Solidity.Calculus.SpecCollections.Maps
 import Solidity.Calculus.SpecCollections.Notation
 import Solidity.Calculus.SpecCollections.Print
+import Solidity.Calculus.SpecCollections.Sequence
 import Solidity.Calculus.SpecCollections.Symbols
 import Solidity.Calculus.SpecCollections.Term
 import Solidity.Calculus.SpecCollections.Values
@@ -2359,6 +2361,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceNested
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceOpenBounds
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceOpenBoundsV2
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SlicePayment
+import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceRawOpenTransfer
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementAssignGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCases
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCasesV2
@@ -5161,6 +5164,7 @@ import Solidity.Typing.TypedRunInv
 import Solidity.Typing.Values
 import Solidity.Update
 import Solidity.WordLevel.Cert
+import Solidity.WordLevel.Extension.FixedArrayEvm
 import Solidity.WordLevel.Extension.IntrinsicRun
 import Solidity.WordLevel.Extension.LocalArithmetic
 import Solidity.WordLevel.Extension.LocalNot

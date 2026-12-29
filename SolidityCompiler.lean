@@ -313,6 +313,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.PassPayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedEntryAssembly
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceNested
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceOpenBounds
+import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceRawOpenTransfer
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementAssignGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCases
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementLoopNested
@@ -740,10 +741,10 @@ import Solidity.Tools.RefuteFirst.SyntaxTest
 import Solidity.TrustSurface.Closed
 import Solidity.TrustSurface.CompiledTwinMigrationV2
 import Solidity.Typing.CleanTailFlow.Leaves
+import Solidity.WordLevel.Extension.FixedArrayEvm
 import Solidity.WordLevel.Extension.LocalNot
 import Solidity.WordLevel.Extension.LocalSequence
 import Solidity.WordLevel.Extension.LocalStorage
-import Solidity.WordLevel.Extension.StoragePaths
 import Solidity.Yul
 import Solidity.Yul.Adapters.AllocatedComputedFrame
 import Solidity.Yul.Adapters.CheckedResidualStore

@@ -113,7 +113,7 @@ def staleMembers (fresh : Snapshot) : List String × List String :=
 
 open Lean Elab Command in
 /--
-info: verifier 2916
+info: verifier 2928
 (top): LeanTeX SolidityCorpus SolidityVerifierControls SolkeyTestSuite
 LeanTeX: Basic Builtins Defs LatexChar LatexCmd MkAppN RuleSyntax
 Solidity: AST ERC7201 Eqns FreshNames Hashes Keccak KeySort RevertBytes Scope Secp256k1 Semantics Signature SpecSyntax Syntax TypeGraph Update
@@ -142,7 +142,7 @@ Solidity.Calculus.RuleSyntax: Grammar Print Schemas
 Solidity.Calculus.SolkeyAgreementH28: Freshness
 Solidity.Calculus.Sound: ExternalTryWitness JoinSequence LoopAnnUnwind LoopLexDiamond LoopLexErase TryConditions
 Solidity.Calculus.Sound.LoopAnnUnwind: Premise Turns
-Solidity.Calculus.SpecCollections: Definedness Eval Notation Print Symbols Term Values
+Solidity.Calculus.SpecCollections: Definedness Eval Maps Notation Print Sequence Symbols Term Values
 Solidity.Calculus.SpecPredicates: Capture GlobalUpdates Goal Lemmas Print Reading Rewrites Syntax TotalUpdates
 Solidity.Calculus.Sum: Formula Rules Spec Syntax Update
 Solidity.Calculus.TacletShapes: Checkpoint Derive Key Lean Shape
@@ -200,7 +200,7 @@ Solidity.Examples.BenchmarkCorpus.MachineSpec: OzTransitions PurchaseTransitions
 Solidity.Examples.BenchmarkCorpus.Refutations: HashForEther IntegerOverflowMinimal MultiOwnedVulnerable TimeLock WalletRefundNoSub WrappedEther
 Solidity.Examples.Calculus: PortedMemory PortedStorage
 Solidity.Examples.CallFrames: Bodies Callees Carried Frames Known Locations SameRuns Steps Views
-Solidity.Examples.CallPatternClients: Approve Exchange TokenDeposit TokenWithdraw ValuePayout
+Solidity.Examples.CallPatternClients: Approve Exchange SplitPayout Sweep TokenDeposit TokenWithdraw ValuePayout
 Solidity.Examples.CallPatterns: ERC20 ProtocolPolicy
 Solidity.Examples.Chains: Arithmetic CheckedArithmetic EvaluationOrder FixedLength Memory MemoryArrays MemoryCoverage MemoryDelete MemoryToStorage Payment Storage StorageArrays StorageCoverage StorageDelete StorageToMemory
 Solidity.Examples.Correctness: ExternalReturnDataV2
@@ -222,7 +222,7 @@ Solidity.Examples.IntrinsicSession.Laws: Boundary Common Frames Structure
 Solidity.Examples.IntrinsicStorage: Accounting
 Solidity.Examples.IntrinsicStorage.Preimages: Frames Ops
 Solidity.Examples.InvariantCandidates: Collapse InitFlag
-Solidity.Examples.LabelledOld: Entries Entry Ledger Lookup Loop Meaning Phases Programs Refusals Rules Run
+Solidity.Examples.LabelledOld: Entries Entry Exchange Ledger Lookup Loop Meaning Phases Programs Refusals Rules Run
 Solidity.Examples.LeanInventory: Sound
 Solidity.Examples.LifetimeMachine: Job
 Solidity.Examples.LoopFrames: Footprints Keeps Locations Places Runs
@@ -232,7 +232,7 @@ Solidity.Examples.MachineSpec: EnglishAuction Enum Order PiggyBank PiggyBankProo
 Solidity.Examples.MutationKills: AgentServer C3Linearization CalcMemRead CalcRuleSyntax CallFrames CallPatterns CallSummaries CallerModel CertificateCheck CheckedFrontend CleanTailFlow ConstantDepth ContractLifetime CoreSyntax DifferentialObservation DirectRuntime ElabAbiGenerators ElabHoisting ElabModifiersReturns ElabNumericTyping ElabSurface ExecutableAst FailureReports FastMode FixedPoint FrontendAdmission FrontendConstants FrontendDeclarations FrontendExprStmt FrontendStatic GhostState GoalPinChecker GoalTables HashKeccak LabelledOld LiteralGrammar LoopFrames MachineSpec MappingSums MutabilityReachable OverrideValidation QualifiedUnits SemRecursiveStorage SmtRefute SourceTyping SpecCollections SpecPredicates SpecStrength StatementGrammar StipendRule StorageLayout StorageRepresentation TacletShapes TokenSpec TypeGrammar TypingRuns
 Solidity.Examples.NonVacuity: SurfaceLowering
 Solidity.Examples.Panic: Capture Eval GuardsArith GuardsState Origins ProvenanceControl ProvenanceEval ProvenanceUpdates Result SessionFrame SessionLaw Source
-Solidity.Examples.PartialVerification: AssemblyLocal Branches ExternalCall
+Solidity.Examples.PartialVerification: AssemblyLocal Branches ExternalCall Sequence
 Solidity.Examples.PredicateSpec: Declarations
 Solidity.Examples.RedTeam.Backend: ShortErrorData
 Solidity.Examples.RedTeam.Calculus: DiamondRecursion NotationAndPrecedence NotationHiddenBinder NotationInternalMsgValue NotationNarrowSpec NotationUndefinedEq NotationUpdateBox PreconditionsNested SpecInvariantNoCtor SpecOldBalance SpecOverload SpecReturnShadow StmtAssignableDangling TermsHaltingIndex TermsWtSymbol
@@ -253,12 +253,12 @@ Solidity.Examples.Site.Playground: Compose CoveredRetry LoopReturn LoopReturnClo
 Solidity.Examples.SolkeyOpen: ArrayRemoveByShifting SolcArithmetic SolcArrayMembers SolcConstructors SolcControlFlow SolcFunctionCalls SolcHigherLevel SolcLoops SolcPayments SolcSmtControlFlow SolcStructsMappings SolcTypes
 Solidity.Examples.Source: AggregateTraversal AssumptionV2EventApproximation AssumptionV2EventCallbacks AssumptionV2EventControl AssumptionV2EventExpressions AssumptionV2EventFamily AssumptionV2EventHorizon AssumptionV2EventRuntime AssumptionV2EventSuccessor AssumptionV2EventSuccessorCorollary DispatchTraversal ExpressionTraversal InferUdvtV2 LoopTraversal ModelWidthV2 ModifierTraversal StatementTraversal TraceClosure
 Solidity.Examples.Source.DispatchTraversal: CalldataSpecial EmptySpecial Getter NamedAdmission NamedSelectedChild
-Solidity.Examples.SpecCollections: Definedness Eval Notation Print Symbols Term Values
+Solidity.Examples.SpecCollections: Definedness Eval Laws Notation Print Symbols Term Values
 Solidity.Examples.SpecPredicates: Calls Closed GlobalUpdates Layered Limited Meaning Permits Printed Rewriting Solvent TotalUpdates UseLemma
 Solidity.Examples.Stress: PaymentChannel RebasingToken
 Solidity.Examples.Stress.PaymentChannel: Close Contract Paths
 Solidity.Examples.Stress.RebasingToken: Allowance Contract Shares Transfer TransferFrom
-Solidity.Examples.SumInvariants: Accounting Burnable Capped CappedSupply Coin ERC721Ownership EnglishAuction Escrow EtherStore FeeOnTransfer FixedRateVault Fund GovernorCounting HardhatToken KingOfEther Multisig Operations PaymentSplitter RefundEscrow RoleMint SimpleAuction StakingPool SwcWallet Tokens TwoPools Vault Voting Withdrawal WrappedEther
+Solidity.Examples.SumInvariants: Accounting Burnable Capped CappedSupply Coin ERC1155Supply ERC721Ownership EnglishAuction Escrow EtherStore FeeOnTransfer FixedRateVault Fund GovernorCounting HardhatToken KingOfEther Multisig Operations Pausable PaymentSplitter RefundEscrow RoleMint SimpleAuction StakingPool StakingRewards SwcWallet Tokens TwoPools Vault Voting Withdrawal WrappedEther
 Solidity.Examples.Summaries: ArgumentHalts BodyHalts CallChain Library Pricing StorageChain Support Token Vault
 Solidity.Examples.Syntax: QuoteMemoV2
 Solidity.Examples.Syntax.Elab: ValuesV2
@@ -270,7 +270,7 @@ Solidity.Examples.Tactics.Recursion: CallbackMemoryAndNonlinear
 Solidity.Examples.Tactics.SmtRefute: Leaf Replay
 Solidity.Examples.TokenSpec: Coin
 Solidity.Examples.TotalRecursion: Accumulator BinarySearch Functions Gcd Mutual Power Refused StorageEffect Sum TwoCalls Walk
-Solidity.Examples.TotalSpecs: AccessControl AccessRestriction AllowanceDelta ArrayRemoveByShifting ArrayReplaceFromEnd Average Benchmarks BinarySearch BitMap BondingCurve BubbleSort Burnable ByteAt CappedSupply CeilDiv CircuitBreaker CommitReveal ConstantProduct ConstructorOrder Division DocsBallot DutchAuction ERC1155Approvals ERC20 ERC20Burnable ERC20Capped ERC20Pausable ERC4626 ERC721 ERC721Burnable EnumStatus EnumerableSet Escrow EtherGame EtherWallet FeeOnTransfer FeeSplit Fibonacci FixedRateVault FunctionModifier Fund HardhatToken HashForEther HexDigit InsertionSort IntegerOverflow IsSorted IterableMapping KingOfEther LinearInterest LinearSearch LinkedList Log2 Maximum MinMax ModifierOverride ModifierStacking MultiOwned Mutex NarrowCounters NestedMapping OZMath OZNonces OZPausable OZReentrancyGuard OpenCountdown OpenTryResults OpenTryStorage OpenWordOperations Ownable2Step PairedCounters PaymentSplitter PrefixSums Queue RateLimiter RefundEscrow Reverse RingBuffer Rotate Saturating SendContract SimpleAuction SliceCopy SolmateERC20 Sqrt StakingPool StateMachine StaticDispatch StorageMapping StructAssertCases Support SwcWallet Timelock TokenERC20 TwoStepOwnership UniswapV2Library VestingSchedule VestingWalletRelease Voting WadMath Withdrawal WithdrawalContract WrappedEther
+Solidity.Examples.TotalSpecs: AccessControl AccessRestriction AllowanceDelta ArrayRemoveByShifting ArrayReplaceFromEnd Average Benchmarks BinarySearch BitMap BondingCurve BubbleSort Burnable ByteAt CappedSupply CeilDiv CircuitBreaker CommitReveal ConstantProduct ConstructorOrder Division DocsBallot DutchAuction ERC1155Approvals ERC20 ERC20Burnable ERC20Capped ERC20Pausable ERC4626 ERC721 ERC721Burnable EnglishAuction EnumStatus EnumerableSet Escrow EtherGame EtherWallet FeeOnTransfer FeeSplit Fibonacci FixedRateVault FunctionModifier Fund HardhatToken HashForEther HexDigit InsertionSort IntegerOverflow IsSorted IterableMapping KingOfEther LinearInterest LinearSearch LinkedList Log2 Maximum MinMax ModifierOverride ModifierStacking MultiOwned Mutex NarrowCounters NestedMapping OZMath OZNonces OZPausable OZReentrancyGuard OpenCountdown OpenTryResults OpenTryStorage OpenWordOperations Ownable Ownable2Step PairedCounters PaymentSplitter PrefixSums Queue RateLimiter RefundEscrow Reverse RingBuffer Rotate Saturating SendContract SimpleAuction SliceCopy SolmateERC20 Sqrt StakingPool StateMachine StaticDispatch StorageMapping StructAssertCases Support SwcWallet Timelock TokenERC20 TwoStepOwnership UniswapV2Library VestingSchedule VestingWalletRelease Voting WadMath Withdrawal WithdrawalContract WrappedEther
 Solidity.Finish: Calculus Taclets Verifier VerifierAssembly
 Solidity.Frontend: AdditionalConstructorInitializationV1 CreationTryImport Import LibraryTryImport PaymentImport PaymentPlan Problems SolcJson Source SourceUnits Testing WorldImport
 Solidity.Frontend.Admission: Controls DeclarationOccurrences ElementaryFeatures ExclusionFeatures LocationFeatures ModifierRootControls ModifierRoots NameResolutionControls NameResolutionRoots Profile ProgramObservationControls ProgramObservations ProgramRootControls ProgramRoots RootObservations StructuralFeatures SyntaxOccurrenceControls SyntaxOccurrenceLaws SyntaxOccurrences
