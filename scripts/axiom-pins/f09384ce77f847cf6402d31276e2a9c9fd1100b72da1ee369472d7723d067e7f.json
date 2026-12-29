@@ -1,0 +1,20 @@
+{
+ "Solidity/Correctness/Elab/KnotV2SliceDecode.lean:Solidity.Correctness.Elab.KnotV2SliceDecode.elabKernelTotalV2_of_measured": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotV2SliceDecode.lean:Solidity.Correctness.Elab.KnotV2SliceDecode.inlineSliceOpenV2_noTuple": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotV2SliceDecode.lean:Solidity.Correctness.Elab.KnotV2SliceDecode.measured_of_step": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotV2SliceDecode.lean:Solidity.Correctness.Elab.KnotV2SliceDecode.slices_of_step": [
+  "Quot.sound",
+  "propext"
+ ]
+}
