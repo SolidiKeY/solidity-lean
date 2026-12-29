@@ -269,6 +269,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `DecreasesSpec/Data.lean` | [function-decreases-core.md](calculus.d/function-decreases-core.md) |  |
 | `DecreasesSpec/Translate.lean` | [function-decreases-core.md](calculus.d/function-decreases-core.md) |  |
 | `DecreasesSpec/Group.lean` | [function-decreases-core.md](calculus.d/function-decreases-core.md) |  |
+| `Calculus/HypsEntries.lean` | [kb3-rowsnine-small-certificates-rest.md](calculus.d/kb3-rowsnine-small-certificates-rest.md) |  |
 | `Calculus/LeafExport/Reads.lean` | [leaf-export.md](calculus.d/leaf-export.md) |  |
 | `Calculus/LeafExport/State.lean` | [leaf-export.md](calculus.d/leaf-export.md) |  |
 | `Calculus/LeafExport/Tactic.lean` | [leaf-export.md](calculus.d/leaf-export.md) |  |

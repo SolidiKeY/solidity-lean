@@ -1933,6 +1933,7 @@ import Solidity.Calculus.HashWritten
 import Solidity.Calculus.HashWrittenInput
 import Solidity.Calculus.HashWrittenRealize
 import Solidity.Calculus.Hyp
+import Solidity.Calculus.HypsEntries
 import Solidity.Calculus.InputLayout
 import Solidity.Calculus.InputReduction
 import Solidity.Calculus.JoinSequence

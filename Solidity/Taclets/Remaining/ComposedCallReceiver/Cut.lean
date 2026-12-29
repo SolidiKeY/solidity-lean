@@ -1,4 +1,5 @@
 import Solidity.Calculus.ProvesDerive
+import Solidity.Calculus.HypsEntries
 
 /-!
 # A walk whose leaves are cut at one state
@@ -46,25 +47,22 @@ theorem valid_of_cut {H : Hyps C [] []} {I φ : Fml C []} (hI : Fml.Valid (H.wra
     (hφ : Fml.Valid (.imp I φ)) : Fml.Valid (H.wrap φ) :=
   fun σ => H.wrap_mono (fun τ h => hφ τ h) σ (hI σ)
 
-/-- How many entries a context has. -/
-def entries {Γ₀ : Ctx} : {Γ : Ctx} → Hyps C Γ₀ Γ → Nat
-  | _, .nil => 0
-  | _, .pre H _ | _, .upd H _ _ | _, .havoc H | _, .all H _ _ | _, .bind H _ _ _ | _, .anon H _
-  | _, .allocAll H _ _ | _, .grow H => entries H + 1
+/-- Compatibility name for the shared context-entry count. -/
+abbrev entries {Γ₀ : Ctx} {Γ : Ctx} (H : Hyps C Γ₀ Γ) : Nat := H.entries
 
 /-- The sequent with its innermost entries moved into the goal until `n` are left. -/
 def cutAt (n : Nat) : {Γ : Ctx} → Hyps C [] Γ → Fml C Γ → Seq.SLeaf C
   | _, .nil, φ => ⟨_, .nil, φ⟩
-  | _, .pre H a, φ => if entries H < n then ⟨_, .pre H a, φ⟩ else cutAt n H (.imp a φ)
-  | _, .upd H m U, φ => if entries H < n then ⟨_, .upd H m U, φ⟩ else cutAt n H (.upd m U φ)
-  | _, .havoc H, φ => if entries H < n then ⟨_, .havoc H, φ⟩ else cutAt n H (.havoc φ)
-  | _, .all H x p, φ => if entries H < n then ⟨_, .all H x p, φ⟩ else cutAt n H (.all x p φ)
+  | _, .pre H a, φ => if H.entries < n then ⟨_, .pre H a, φ⟩ else cutAt n H (.imp a φ)
+  | _, .upd H m U, φ => if H.entries < n then ⟨_, .upd H m U, φ⟩ else cutAt n H (.upd m U φ)
+  | _, .havoc H, φ => if H.entries < n then ⟨_, .havoc H, φ⟩ else cutAt n H (.havoc φ)
+  | _, .all H x p, φ => if H.entries < n then ⟨_, .all H x p, φ⟩ else cutAt n H (.all x p φ)
   | _, .bind H m x t, φ =>
-    if entries H < n then ⟨_, .bind H m x t, φ⟩ else cutAt n H (.bind m x t φ)
-  | _, .anon H xs, φ => if entries H < n then ⟨_, .anon H xs, φ⟩ else cutAt n H (.anon xs φ)
+    if H.entries < n then ⟨_, .bind H m x t, φ⟩ else cutAt n H (.bind m x t φ)
+  | _, .anon H xs, φ => if H.entries < n then ⟨_, .anon H xs, φ⟩ else cutAt n H (.anon xs φ)
   | _, .allocAll H x A, φ =>
-    if entries H < n then ⟨_, .allocAll H x A, φ⟩ else cutAt n H (.allocAll x A φ)
-  | _, .grow H, φ => if entries H < n then ⟨_, .grow H, φ⟩ else cutAt n H (.grow φ)
+    if H.entries < n then ⟨_, .allocAll H x A, φ⟩ else cutAt n H (.allocAll x A φ)
+  | _, .grow H, φ => if H.entries < n then ⟨_, .grow H, φ⟩ else cutAt n H (.grow φ)
 
 /-- The `i`th leaf of the walk, cut after `n` entries. -/
 def cutLeaf (steps n : Nat) (φ : Fml C []) (i : Nat) : Seq.SLeaf C :=

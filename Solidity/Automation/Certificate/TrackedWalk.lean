@@ -1,5 +1,6 @@
 import Solidity.Automation.Certificate.TrackedSound
 import Solidity.Calculus.ProveChunked
+import Solidity.Calculus.HypsEntries
 
 /-!
 # Certifying a long walk, segment by segment
@@ -127,12 +128,6 @@ def qTrack (Γ : Ctx) (ρ : Track C Γ) : QM Expr := do
 
 end TSeq
 
-/-- How many entries a context has. -/
-def len {Γ₀ : Ctx} : {Γ : Ctx} → Hyps C Γ₀ Γ → Nat
-  | _, .nil => 0
-  | _, .pre H _ | _, .upd H _ _ | _, .havoc H | _, .all H _ _ | _, .bind H _ _ _ | _, .anon H _
-  | _, .allocAll H _ _ | _, .grow H => len H + 1
-
 /-- The quoted context `H` with all but its last `n` entries replaced by
 `base`. -/
 partial def onto (base : Expr) (n : Nat) (H : Expr) : Expr :=
@@ -179,7 +174,7 @@ partial def segments (R : RuleSet) (c : Expr) (name : Nat → Lean.Name) (steps 
     let some ls := segment R s cs | throw s!"the proposed certificate of sequent {i} is refused"
     let node (l : TSeq C) : Node := QM.go (c := c) do
       let Γ ← Quote.qCtx l.Γ
-      let H := onto (Lean.mkConst (name i)) (len l.H - len s.H) (l.H.quote c)
+      let H := onto (Lean.mkConst (name i)) (l.H.entries - s.H.entries) (l.H.quote c)
       let ρ ← TSeq.qTrack l.Γ l.ρ
       let φ ← Quote.qFml l.Γ l.φ
       let share (e : Expr) : Expr := ShareCommon.shareCommon e
