@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/Stress/StringsLib.lean:Solidity.StringsLib.pinned": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

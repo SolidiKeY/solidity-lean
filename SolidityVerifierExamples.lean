@@ -517,6 +517,7 @@ import Solidity.Examples.StaticCallOrder
 import Solidity.Examples.StaticLinear
 import Solidity.Examples.Stress.PaymentChannel
 import Solidity.Examples.Stress.RebasingToken
+import Solidity.Examples.Stress.StringsLib
 import Solidity.Examples.StringLaws
 import Solidity.Examples.SumInvariants.Coin
 import Solidity.Examples.SumInvariants.ERC1155Supply

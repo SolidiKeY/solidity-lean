@@ -623,6 +623,12 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Stress/PaymentChannel/Paths.lean` | [st-payment-channel.md](examples.d/st-payment-channel.md) |  |
 | `Examples/Stress/PaymentChannel/Close.lean` | [st-payment-channel.md](examples.d/st-payment-channel.md) |  |
 | `Examples/Stress/RebasingToken*` | [st-rebasing-token.md](examples.d/st-rebasing-token.md) |  |
+| `Examples/Stress/StringsLib.lean` | [st-strings-lib.md](examples.d/st-strings-lib.md) |  |
+| `Examples/Stress/StringsLib/Contract.lean` | [st-strings-lib.md](examples.d/st-strings-lib.md) |  |
+| `Examples/Stress/StringsLib/Numbers.lean` | [st-strings-lib.md](examples.d/st-strings-lib.md) |  |
+| `Examples/Stress/StringsLib/Refusals.lean` | [st-strings-lib.md](examples.d/st-strings-lib.md) |  |
+| `Examples/Stress/StringsLib/Digits.lean` | [st-strings-lib.md](examples.d/st-strings-lib.md) |  |
+| `Examples/Stress/StringsLib/Words.lean` | [st-strings-lib.md](examples.d/st-strings-lib.md) |  |
 | `Examples/SumInvariants/StakingPool.lean` | [staking-pool-sum-invariant.md](examples.d/staking-pool-sum-invariant.md) |  |
 | `Examples/TotalSpecs/StaticDispatch.lean` | [static-dispatch-total.md](examples.d/static-dispatch-total.md) |  |
 | `Examples/TotalSpecs/StorageMapping.lean` | [storage-mapping-total.md](examples.d/storage-mapping-total.md) |  |

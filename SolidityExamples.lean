@@ -1289,6 +1289,12 @@ import Solidity.Examples.Stress.RebasingToken.Contract
 import Solidity.Examples.Stress.RebasingToken.Shares
 import Solidity.Examples.Stress.RebasingToken.Transfer
 import Solidity.Examples.Stress.RebasingToken.TransferFrom
+import Solidity.Examples.Stress.StringsLib
+import Solidity.Examples.Stress.StringsLib.Contract
+import Solidity.Examples.Stress.StringsLib.Digits
+import Solidity.Examples.Stress.StringsLib.Numbers
+import Solidity.Examples.Stress.StringsLib.Refusals
+import Solidity.Examples.Stress.StringsLib.Words
 import Solidity.Examples.StringLaws
 import Solidity.Examples.SumInvariants.Accounting
 import Solidity.Examples.SumInvariants.Burnable
