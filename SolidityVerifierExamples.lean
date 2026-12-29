@@ -692,7 +692,6 @@ import Solidity.Examples.TotalRecursion.StorageEffect
 import Solidity.Examples.TotalRecursion.TwoCalls
 import Solidity.Examples.TotalSpecs.AccessControl
 import Solidity.Examples.TotalSpecs.AccessRestriction
-import Solidity.Examples.TotalSpecs.AllowanceDelta
 import Solidity.Examples.TotalSpecs.ArrayRemoveByShifting
 import Solidity.Examples.TotalSpecs.ArrayReplaceFromEnd
 import Solidity.Examples.TotalSpecs.Average
@@ -710,9 +709,7 @@ import Solidity.Examples.TotalSpecs.ConstantProduct
 import Solidity.Examples.TotalSpecs.ConstructorOrder
 import Solidity.Examples.TotalSpecs.DocsBallot
 import Solidity.Examples.TotalSpecs.ERC1155Approvals
-import Solidity.Examples.TotalSpecs.ERC20
 import Solidity.Examples.TotalSpecs.ERC20Burnable
-import Solidity.Examples.TotalSpecs.ERC20Capped
 import Solidity.Examples.TotalSpecs.ERC20Pausable
 import Solidity.Examples.TotalSpecs.ERC4626
 import Solidity.Examples.TotalSpecs.ERC721
@@ -748,7 +745,6 @@ import Solidity.Examples.TotalSpecs.Mutex
 import Solidity.Examples.TotalSpecs.NestedMapping
 import Solidity.Examples.TotalSpecs.OZMath
 import Solidity.Examples.TotalSpecs.OZPausable
-import Solidity.Examples.TotalSpecs.OZReentrancyGuard
 import Solidity.Examples.TotalSpecs.OpenCountdown
 import Solidity.Examples.TotalSpecs.OpenTryResults
 import Solidity.Examples.TotalSpecs.OpenTryStorage
