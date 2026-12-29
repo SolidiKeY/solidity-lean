@@ -645,6 +645,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/ConstructorOrder.lean` | [ts6u-push-order-total.md](examples.d/ts6u-push-order-total.md) |  |
 | `Examples/TotalSpecs/HashForEther.lean` | [ts6w-hash-for-ether-total.md](examples.d/ts6w-hash-for-ether-total.md) |  |
 | `Examples/TotalSpecs/IntegerOverflow.lean` | [ts6x-integer-overflow-total.md](examples.d/ts6x-integer-overflow-total.md) |  |
+| `Examples/TotalSpecs/NarrowCounters.lean` | [ts6z-narrow-counters-total.md](examples.d/ts6z-narrow-counters-total.md) |  |
 | `Examples/TotalSpecs/OpenArrayCopy.lean` | [ts7e-open-array-copy.md](examples.d/ts7e-open-array-copy.md) |  |
 | `Examples/SumInvariants/Vault.lean` | [vault-share-solvency.md](examples.d/vault-share-solvency.md) |  |
 | `Examples/TotalSpecs/VestingSchedule.lean` | [vesting-schedule-total.md](examples.d/vesting-schedule-total.md) |  |
