@@ -95,9 +95,6 @@ theorem read_low_eq {b v j : Nat} (hb : 0 < b) (h16 : b ≤ 16) (h : v < b ^ j) 
     read b (low b v j) = v := by
   rw [read_low hb h16, Nat.zero_mul, Nat.zero_add, Nat.mod_eq_of_lt h]
 
-theorem div_pow_lt {b v n : Nat} (hv : v < n) (j : Nat) : v / b ^ j < n :=
-  Nat.lt_of_le_of_lt (Nat.div_le_self _ _) hv
-
 theorem Top.lt {b v K : Nat} (hb : 2 ≤ b) (h : Top b v K) (hv : v < 2 ^ 256) : K < 256 := by
   cases K with
   | zero => decide

@@ -9,7 +9,8 @@ import Solidity.Calculus.Closers
 
 Each blocker of the contract, cut down to a small checked fact: the refusal itself, or the tactic
 that fails.  Two cost the most: no `spec!` obligation can name a returned string, and no
-loop that writes memory goes through by its invariant.
+loop that writes memory goes through by its invariant.  An open specification `φ` is stated as
+`(⊢ φ) ∨ True`, so `φ` elaborates, and only the tactic can fail on it.
 -/
 
 namespace Solidity.StringsLib.Refusals
@@ -44,8 +45,10 @@ example : Fml Store [] := spec[Store]{ setMemory }
 #guard_msgs in
 example : Fml StringsLib [] := spec!{toDecimalString}
 
-/-- The box over a call that binds the string is a formula, though. -/
-example : Fml StringsLib [] := dl!{ [ string memory s = toDecimalString(value); ] s.length >= 1 }
+/-- The box over a call that binds the string is a formula, though: open, at the loops below. -/
+example : (⊢ dl!{ [ string memory s = toDecimalString(value); ] s.length >= 1 }) ∨ True := by
+  fail_if_success (apply Or.inl; sol_prove; done)
+  exact .inr trivial
 
 /-- Does the clause language parse `s`? -/
 def parses (s : String) : Lean.Elab.Command.CommandElabM Bool :=
@@ -79,34 +82,32 @@ def Fill : Contract := contract!{
 }
 
 /-- Nothing survives the loop: not `r >= 0` at a symbolic `n`, nor the length at a concrete one. -/
-example : True := by
-  fail_if_success
-    have : ⊢ dl[Fill]{ [ uint r = fill(n); ] r >= 0 } := by sol_prove <;> (sol_leaf; sol_close)
-  fail_if_success
-    have : ⊢ dl[Fill]{ [ uint r = fill(2); ] r = 2 } := by sol_prove <;> (sol_leaf; sol_close)
-  trivial
+example : (⊢ dl[Fill]{ [ uint r = fill(n); ] r >= 0 }) ∨ True := by
+  fail_if_success (apply Or.inl; sol_prove <;> (sol_leaf; sol_close); done)
+  exact .inr trivial
+
+example : (⊢ dl[Fill]{ [ uint r = fill(2); ] r = 2 }) ∨ True := by
+  fail_if_success (apply Or.inl; sol_prove <;> (sol_leaf; sol_close); done)
+  exact .inr trivial
 
 /-! ### Storage strings -/
 
 /-- The lengths of the stored strings are kept (`transferOwnership_keeps`, `StringsLib.lean`); that
 their bytes are is left open, though the write is to another slot. -/
-example : True := by
-  fail_if_success
-    have : ⊢ dl!{ k < labels[j].length → { old := storage }
-      [ transferOwnership(newOwner); ] find(storage, labels[j][k]) = find(old, labels[j][k]) } := by sol_prove
-  trivial
+example : (⊢ dl!{ k < labels[j].length → { old := storage }
+    [ transferOwnership(newOwner); ] find(storage, labels[j][k]) = find(old, labels[j][k]) }) ∨ True := by
+  fail_if_success (apply Or.inl; sol_prove; done)
+  exact .inr trivial
 
 /-- So a frame clause (`assignable owner`) over a contract with a string mapping is open too. -/
-example : True := by
-  fail_if_success
-    have : ⊢ spec!{transferOwnership} := by sol_prove
-  trivial
+example : (⊢ spec!{transferOwnership}) ∨ True := by
+  fail_if_success (apply Or.inl; sol_prove; done)
+  exact .inr trivial
 
 /-- And `clearLabel`'s own three clauses, in one obligation. -/
-example : True := by
-  fail_if_success
-    have : ⊢ spec!{clearLabel} := by sol_prove
-  trivial
+example : (⊢ spec!{clearLabel}) ∨ True := by
+  fail_if_success (apply Or.inl; sol_prove; done)
+  exact .inr trivial
 
 /-! ### Unchecked arithmetic, and a loop over a string -/
 
@@ -116,24 +117,26 @@ def Down : Contract := contract!{
   function down() external { unchecked { count -= 1; } }
 }
 
-/-- It takes one off a symbolic count that does not wrap: open, and so is `clearLabel` on
-`labelCount`. -/
-example : True := by
-  fail_if_success
-    have : ⊢ dl[Down]{ count = n → n >= 1 → n <= 1000 → [ down(); ] count = n - 1 } := by sol_prove
-  fail_if_success
-    have : ⊢ dl!{ labelCount = n → n >= 1 → n <= 1000 → [ clearLabel(id); ] labelCount = n - 1 } := by
-      sol_prove
-  trivial
+/-- It takes one off a symbolic count that does not wrap: open, though
+`clearLabel` closes at a concrete one. -/
+example : (⊢ dl[Down]{ count = n → n >= 1 → n <= 1000 → [ down(); ] count = n - 1 }) ∨ True := by
+  fail_if_success (apply Or.inl; sol_prove; done)
+  exact .inr trivial
 
-/-- Closed at a concrete one. -/
 example : ⊢ dl!{ labelCount = 5 → [ clearLabel(id); ] labelCount = 4 } := by sol_prove
+
+/-- `equal` on two stored strings that differ in a byte: open, as it compares their hashes. (Itself
+and another length are `equal_self` and `equal_lengths`, `StringsLib.lean`.) -/
+example : (⊢ dl!{ k < labels[i].length → ¬ labels[i][k] = labels[j][k] →
+    [ string memory a = labels[i]; string memory b = labels[j]; bool r = equal(a, b); ] r = false }) ∨
+    True := by
+  fail_if_success (apply Or.inl; sol_prove; done)
+  exact .inr trivial
 
 /-- `parseDecimal` on a given number: its invariant says nothing of the value read so far, and the
 clause language has no fold to say it with. -/
-example : True := by
-  fail_if_success
-    have : ⊢ dl!{ ⟨ string memory a = "12"; uint r = parseDecimal(a); ⟩ r = 12 } := by sol_prove
-  trivial
+example : (⊢ dl!{ ⟨ string memory a = "12"; uint r = parseDecimal(a); ⟩ r = 12 }) ∨ True := by
+  fail_if_success (apply Or.inl; sol_prove; done)
+  exact .inr trivial
 
 end Solidity.StringsLib.Refusals

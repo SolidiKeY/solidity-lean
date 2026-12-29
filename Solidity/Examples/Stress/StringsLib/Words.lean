@@ -1,3 +1,4 @@
+import Solidity.Calculus.LoopFrames.Programs
 import Solidity.Semantics.AllocBytes
 import Solidity.Semantics.RunAccel
 
@@ -9,6 +10,7 @@ below `2^256` gives the word of the natural number its result is (`ev_op`, `ev_c
 -/
 
 namespace Solidity.StringsLib
+export LoopFrames (num loc)
 variable {C : Contract} {Γ : Ctx}
 
 /-- `n` as a word. -/
@@ -50,18 +52,11 @@ theorem ev_op {σ : State C Γ} {op : BinOp} {h : op.accepts .uint = true} {hq :
        simp only [bind, Except.bind, BinOp.evalT, BinOp.evalNum, uintOfNat_val hx, uintOfNat_val hy,
          hz, Option.bind_some, ofInt_U hn e, TRes.ofOpt])
 
-/-- A `uint` local, a numeral and an operator, their checks decided. -/
-abbrev loc (i : Idx Γ (.val .uint)) : Val C Γ .uint := .simple (.local i)
-abbrev num (n : Int) (h : PrimTy.uint.inRange n = true := by rfl) : Val C Γ .uint := .simple (.lit n h)
+/-- An operator on `uint`, its checks decided. -/
 abbrev bin (o : BinOp) (a b : Val C Γ .uint) (h : o.accepts .uint = true := by rfl)
     (hq : o.ret .uint = .uint := by rfl) : Val C Γ .uint := .binop o h hq a b
 abbrev cmp (o : BinOp) (a b : Val C Γ .uint) (h : o.accepts .uint = true := by rfl)
     (hq : o.ret .uint = .bool := by rfl) : Val C Γ .bool := .binop o h hq a b
-
-theorem wrap_eq {z : Int} {n : Nat} (hn : n < 2 ^ 256) (e : z = n) : z % Semantics.uintBound = n := by
-  subst e
-  have hb : Semantics.uintBound = ((2 ^ 256 : Nat) : Int) := rfl
-  exact Int.emod_eq_of_lt (by omega) (by rw [hb]; exact Int.ofNat_lt.2 hn)
 
 theorem ev_cmp {σ : State C Γ} {a b : Val C Γ .uint} {x y : Nat}
     (ha : a.evalT σ = .ok (U x)) (hb : b.evalT σ = .ok (U y)) (hx : x < 2 ^ 256) (hy : y < 2 ^ 256) :

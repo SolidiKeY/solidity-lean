@@ -10,8 +10,9 @@ A production-style contract (`StringsLib/StringsLib.sol`, imported in `StringsLi
 through the standard automation.  Here are the specifications a user would write for the functions
 that change the state and for the comparison; `Numbers.lean` has the functions that return a number
 and `Refusals.lean` what the verifier refused or left open.  No specification here is about the
-characters of a returned string: no obligation can state one.  `Digits.lean` and `Words.lean` are
-the arithmetic for proving them directly on the imported functions' runs.
+characters of a returned string: `spec!` refuses a function that returns one, and the `dl!`
+formula that binds the result of `toDecimalString` is open (`Refusals.lean`).  `Digits.lean` and
+`Words.lean` are the arithmetic for proving them directly on the imported functions' runs.
 -/
 
 namespace Solidity.StringsLib
@@ -68,7 +69,11 @@ theorem clearLabel_reverts_sender :
 theorem clearLabel_reverts_unlabelled :
     ⊢ dl!{ labelled[id] = false → [ clearLabel(id); ] false } := by sol_prove
 
-/-! ### `equal` and `parseDecimal`, on given strings -/
+/-! ### `labelOf`, `equal` and `parseDecimal` -/
+
+/-- If it returns, the label of a labelled number has the length stored. -/
+theorem labelOf_labelled : ⊢ dl!{ labelled[id] = true →
+    [ string memory s = labelOf(id); ] s.length = labels[id].length } := by sol_prove
 
 /-- One pair of equal strings. -/
 theorem equal_same :
@@ -80,19 +85,32 @@ theorem equal_differ :
     ⊢ dl!{ ⟨ string memory a = "ab"; string memory b = "ac"; bool r = equal(a, b); ⟩ r = false } := by
   sol_prove
 
+/-- If it returns, a stored string equals itself. -/
+theorem equal_self :
+    ⊢ dl!{ [ string memory a = labels[i]; bool r = equal(a, a); ] r = true } := by sol_prove
+
+/-- If it returns, stored strings of two lengths are not equal. -/
+theorem equal_lengths :
+    ⊢ dl!{ ¬ labels[i].length = labels[j].length → [ string memory a = labels[i];
+      string memory b = labels[j]; bool r = equal(a, b); ] r = false } := by sol_prove
+
 /-- The empty string is no number. -/
 theorem parseDecimal_empty :
     ⊢ dl!{ [ string memory a = ""; uint r = parseDecimal(a); ] false } := by sol_prove
 
-/-- Uses every theorem of the stress test, so that one pin covers their axioms. -/
+/-- Names every theorem of the stress test, so that one pin covers their axioms. -/
 theorem pinned : True := by
-  have := decimalLength_spec; have := decimalLength_returns; have := hexLength_spec; have := magnitude_spec
-  have := constructor_spec; have := transferOwnership_keeps; have := transferOwnership_commits
-  have := transferOwnership_reverts; have := clearLabel_clears; have := clearLabel_keeps
-  have := clearLabel_commits; have := clearLabel_reverts_sender
-  have := clearLabel_reverts_unlabelled; have := equal_same; have := equal_differ
-  have := parseDecimal_empty; have := @read_toDigits; have := @read_low_eq; have := @Top.lt
-  have := @ev_op; have := @ev_cmp; have := @word_U; trivial
+  have := @decimalLength_spec; have := @decimalLength_returns; have := @hexLength_spec
+  have := @magnitude_spec; have := @low_length; have := @top_exists; have := @toDigits_low
+  have := @digitVal_digitChar; have := @read_low; have := @Top.lt_pow; have := @read_toDigits
+  have := @read_low_eq; have := @Top.lt; have := @U_toNat; have := @word_U
+  have := @ofInt_U; have := @ev_lit; have := @ev_op; have := @ev_cmp
+  have := @constructor_spec; have := @transferOwnership_keeps; have := @transferOwnership_commits
+  have := @transferOwnership_reverts; have := @clearLabel_clears; have := @clearLabel_keeps
+  have := @clearLabel_commits; have := @clearLabel_reverts_sender
+  have := @clearLabel_reverts_unlabelled; have := @labelOf_labelled; have := @equal_self
+  have := @equal_lengths; have := @equal_same; have := @equal_differ
+  have := @parseDecimal_empty; trivial
 /-- info: 'Solidity.StringsLib.pinned' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms pinned
 
