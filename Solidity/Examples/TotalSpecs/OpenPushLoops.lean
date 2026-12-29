@@ -4,15 +4,20 @@ import Solidity.Examples.TotalSpecs.Support
 import Solidity.Theory.Bridge.Denote
 
 /-!
-# Loops that push once per turn, by one lemma
+# Loops whose turns are one storage push, by one lemma
 
-`pushLoop_run`: a loop that pushes once per turn onto the array at a fixed storage path returns
-with exactly one element more per turn, where a `uint` counts them, and keeps every location outside
-that array, by induction on the number of turns.
+`pushLoop_run` is about loops where the whole storage effect of a turn is one empty `push()` onto
+the array at a fixed storage path.  Its premises are an invariant that counts the turns left,
+decides the guard and is kept by each turn, and that a turn leaves exactly the storage
+`Storage.push` gives, or exhausts where that array is full.  A turn that also writes another
+storage word is not covered.  From `n` elements and `t` turns left such a loop returns with exactly
+`n + t`, every location outside the array kept, if `n + t < 2^256`; otherwise it exhausts.  The
+proof is by induction on `t`.
 
 `pointerPushes_run` applies it to the opening of `pushNoArgs2dLoop`
-(`Examples/SolkeyOpen/SolcLoops.lean`): the pushes through a storage pointer to `array2d[0]`, any
-number `n` of them (the function makes `43`), without unrolling the loop.
+(`Examples/SolkeyOpen/SolcLoops.lean`) on an empty `array2d`: `n` pushes through a storage pointer
+to `array2d[0]`, for any `n < 2^256` and any guard that says `i < n` (the function makes `43`; that
+instance is not taken here).
 
 An empty `push()` of a reference type exposes the slot past the live end as it is (as solc does),
 so the lemma carries the length `k` which that slot already has.
@@ -20,7 +25,7 @@ so the lemma carries the length `k` which that slot already has.
 This file decides neither `pushNoArgs2dLoop_obligation` nor `multiArrayFillByPushLoops_obligation`.
 Its lemmas are semantic statements about the typed run; the strategy derives neither box.
 `LenIs.index_none`, `LenIs.save`, `evalT_empty` and the statement lemmas other than
-`runSt_declPush` are for running those bodies past their loops; nothing here uses them yet.
+`runSt_declPush` are for running those bodies past their loops: neither theorem above uses them.
 -/
 
 namespace Solidity.Examples.TotalSpecs.OpenPushLoops
@@ -179,7 +184,7 @@ theorem LenIs.push {s : Storage C} {r : SRef C (.ref (.array E))} {n : Nat} (h :
   · intro hle
     simp only [Storage.full, hv, SVal.view_array, Nat.not_lt.2 hle, decide_false, Bool.not_false]
 
-/-! ## One lemma for every push loop -/
+/-! ## Loops whose turns are one push -/
 
 theorem runSt_push {b : SPath C Γ (.array E)} {r : SRef C (.ref (.array E))} {hd} {σ : State C Γ}
     (hb : b.resolveT σ = .ok r) :
@@ -196,11 +201,12 @@ theorem runSt_push {b : SPath C Γ (.array E)} {r : SRef C (.ref (.array E))} {h
       Option.getD_none, show (fun slot : SVal E => some slot) = some from rfl, hs, TRes.ofOpt]
     rfl
 
-/-- **A loop that pushes once per turn**, by induction on the number `t` of turns left.
-`J t τ` is what holds with `t` turns to go: it decides the guard, and a turn from `J (t + 1)`
-pushes onto the array at `r` (or exhausts where that array is full) and leaves `J t`.  From `n`
-live elements the loop returns with exactly `n + t`, every location outside the array kept,
-where a `uint` counts them; it exhausts where none does. -/
+/-- **A loop whose turns are one push**, by induction on the number `t` of turns left.
+`J t τ` is what holds with `t` turns to go.  It decides the guard (`guard`), and a turn from
+`J (t + 1)` leaves exactly the storage of one empty push onto the array at `r`, and `J t`, or
+exhausts where that array is full (`turn`): a turn with any other storage effect is not covered.
+From `n` live elements the loop returns with exactly `n + t`, every location outside the array
+kept, where a `uint` counts them; it exhausts where none does. -/
 theorem pushLoop_run (a : LoopAnn C Γ) (c : Val C Γ .bool) (body : Prog C Γ Γ₁)
     (r : SRef C (.ref (.array E))) (J : Nat → State C Γ → Prop)
     (guard : ∀ t τ, J t τ → c.evalT τ = .ok (decide (0 < t)))

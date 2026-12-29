@@ -1,1 +1,1 @@
-| `Examples/TotalSpecs/OpenPushLoops.lean` | One lemma for every loop that pushes once per turn, by induction on the turns, and its use for the pushes of `pushNoArgs2dLoop` through a storage pointer; it decides no obligation. |
+| `Examples/TotalSpecs/OpenPushLoops.lean` | One lemma for loops where the whole storage effect of each turn is one empty push onto a fixed array, by induction on the turns, and its use for `n` pushes through a storage pointer as `pushNoArgs2dLoop` makes them; it decides no obligation. |
