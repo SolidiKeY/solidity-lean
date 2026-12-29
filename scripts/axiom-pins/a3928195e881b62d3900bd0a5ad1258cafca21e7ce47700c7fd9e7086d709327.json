@@ -1,0 +1,31 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceOpenBounds.lean:Solidity.ElabKnotLaws.RankClosed.SliceOpenBounds.landed_malformed": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceOpenBounds.lean:Solidity.ElabKnotLaws.RankClosed.SliceOpenBounds.landed_payment": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceOpenBounds.lean:Solidity.ElabKnotLaws.RankClosed.SliceOpenBounds.landed_settled": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceOpenBounds.lean:Solidity.ElabKnotLaws.RankClosed.SliceOpenBounds.map_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceOpenBounds.lean:Solidity.ElabKnotLaws.RankClosed.SliceOpenBounds.map_node_le": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceOpenBounds.lean:Solidity.ElabKnotLaws.RankClosed.SliceOpenBounds.open_recorded": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
