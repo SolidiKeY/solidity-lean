@@ -204,7 +204,24 @@ open Solidity.EndCleanup {tool.SPACE}
     def test_quote(self):
         self.assertEqual(tool.quote('a"\\\n\t\x01⟨é'), r'"a\"\\\n\t\x01⟨é"')
 
-    def test_proof_about_the_copy_does_not_block_a_new_one(self):
+    def test_proofs_with_unusual_declarations(self):
+        # Names a word boundary does not end, and a name only a macro declares.
+        goals = "".join(f"@[goal Solidity.Odd.{p}]\ndef odd{i} : Prop := True\n\n" for i, p in enumerate(["a'", "b?", "c!", "made"]))
+        root = self.changed("Solidity/Goals/Balance.lean", FILES["Solidity/Goals/Balance.lean"].replace(
+            "end Solidity.Goals\n", goals + "end Solidity.Goals\n"))
+        (root / "Solidity/Odd.lean").write_text(
+            "import Solidity.Goals.Balance\n\nnamespace Solidity.Odd\n\n"
+            "theorem a' : Goals.odd0 := trivial\ntheorem b? : Goals.odd1 := trivial\ntheorem c! : Goals.odd2 := trivial\n\n"
+            "end Solidity.Odd\n")
+        (root / "Solidity/Made.lean").write_text(
+            "import Solidity.Goals.Balance\n\nmacro \"make \" n:ident : command => `(theorem $n : Solidity.Goals.odd3 := trivial)\n\n"
+            "namespace Solidity.Odd\nmake made\nend Solidity.Odd\n")
+        done = self.run_tool(root=root)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn('def openGoals : List String := [\n  "Solidity.Goals.assumed",\n  "Solidity.Goals.unproved"]', done.stdout)
+        self.assertIn("1 goals have no declared proof: Solidity.Goals.unproved\n", done.stderr)
+
+    def test_goal_about_the_copy_is_observed_with_it(self):
         root = self.changed("Solidity/Goals/Copy.lean", (
             "import Solidity.Snapshot\nimport Solidity.Tools.Goal\n\nnamespace Solidity.Goals\n\n"
             "@[goal Solidity.Copy.small]\ndef small : Prop :=\n"
@@ -215,13 +232,25 @@ open Solidity.EndCleanup {tool.SPACE}
             index.write("import Solidity.Goals.Copy\n")
         copy, bad = root / "Solidity/Snapshot.lean", root / "Solidity/Bad.lean"
         copy.write_text(self.copy.read_text())
+        pins = self.with_pins(statements=[{"decl": "Solidity.Copy.small", "module": "Solidity.Copy"}])
+        # With Bad the proof fails: the goal is open, and a pin on the proof cannot be observed.
         bad.write_text("")
-        for _ in range(2):  # with Bad the proof fails, and the copy without it can still be made
-            done = self.run_tool("--out", copy, root=root)
-            self.assertEqual(done.returncode, 0, done.stderr)
-            self.assertIn('"Solidity.Goals.small"', copy.read_text().split("def openGoals")[1].split("]")[0])
-            bad.unlink(missing_ok=True)
+        done = self.run_tool("--out", copy, root=root)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        open_goals = lambda: copy.read_text().split("def openGoals")[1].split("]")[0]
+        self.assertIn('"Solidity.Goals.small"', open_goals())
         self.assertEqual(self.run_tool("--check", copy, root=root).returncode, 0)
+        with_bad = copy.read_text()
+        self.assertEqual(self.run_tool("--out", copy, root=root, pins=pins).returncode, 2)
+        self.assertEqual(copy.read_text(), with_bad)
+        # Without it the proof holds of the new copy, though it fails on the old one.
+        bad.unlink()
+        self.assertEqual(self.run_tool("--check", copy, root=root).returncode, 1)
+        done = self.run_tool("--out", copy, root=root, pins=pins)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertNotIn('"Solidity.Goals.small"', open_goals(), done.stderr)
+        self.assertIn('⟨"Solidity.Copy.small", "Solidity.Copy", "Solidity.Goals.small", ', copy.read_text())
+        self.assertEqual(self.run_tool("--check", copy, root=root, pins=pins).returncode, 0)
 
     def test_copy_inside_the_tree_lists_itself(self):
         root = self.changed("Solidity/Dead.lean", FILES["Solidity/Dead.lean"])
@@ -251,7 +280,7 @@ open Solidity.EndCleanup {tool.SPACE}
     def test_ambiguous_home(self):
         texts = {f"Solidity/{m}.lean": "theorem Solidity.twice : True := trivial\n" for m in "AB"}
         with self.assertRaisesRegex(tool.Failure, "Solidity.A and Solidity.B"):
-            tool.proof_homes(texts, [{"proof": "Solidity.twice"}])
+            tool.proof_sources(texts, [{"proof": "Solidity.twice"}])
 
 
 if __name__ == "__main__":
