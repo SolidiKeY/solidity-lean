@@ -21,7 +21,7 @@ saved = xs[0];        // variant A        saved = y;   // variant B
 * In both, the hole keeps storage, balances and scalar locals
   (`variantA_hole_keeps`, `variantB_hole_keeps`).
 * C: A with a hole that may not write memory: the claim holds
-  (`variantC_saved`; it returns, `variantC_returns`), so the footprint is what
+  (`variantC_saved`; it can return, `variantC_returns`), so the footprint is what
   decides.
 
 **A memory reference held in a local** is carried along the heap's growth: a
@@ -174,19 +174,6 @@ theorem savedIs_store {Γ : Ctx} (σ : State Hole Γ) (w : PrimTy.uint.Denote) :
 
 /-! ## The hole -/
 
-/-- A returning run of a sequence is a returning run of each part. -/
-theorem seq_ok_inv {C : Contract} {I : Interp C} {Γ Γ₁ Γ₂ : Ctx} {p : HProg C Γ Γ₁}
-    {q : HProg C Γ₁ Γ₂} {σ : State C Γ} {o : Out C σ.H Γ₂} (h : (HProg.seq p q).Runs I σ (.ok o)) :
-    ∃ (o₁ : Out C σ.H Γ₁) (o₂ : Out C o₁.st.H Γ₂),
-      p.Runs I σ (.ok o₁) ∧ q.Runs I o₁.st (.ok o₂) ∧ o.st = o₂.st := by
-  generalize hr : (Except.ok o : TRes _) = r at h
-  cases h with
-  | seqErr _ => cases hr
-  | @seqOk _ _ _ _ _ _ o₁ r hp hq =>
-    cases r with
-    | error _ => cases hr
-    | ok o₂ => cases hr; exact ⟨o₁, o₂, hp, hq, rfl⟩
-
 /-- What a step that keeps storage, balances and the scalar locals leaves. -/
 def Keeps {C : Contract} {Γ : Ctx} (σ τ : State C Γ) : Prop :=
   τ.storage = σ.storage ∧ τ.net = σ.net ∧ τ.selfBalance = σ.selfBalance ∧
@@ -218,11 +205,20 @@ theorem body_ok_inv {fp : Footprint Locals} {v : Val Hole Locals .uint} {σ : St
     ∃ (o₁ : Out Hole (atHole σ (word 7)).H Locals) (o₂ : Out Hole o₁.st.H Locals),
       (HProg.hole .assembly fp).Runs havoc (atHole σ (word 7)) (.ok o₁) ∧
       (store v).runR o₁.st = .ok o₂ ∧ o.st = o₂.st := by
-  obtain ⟨a, b, ha, hb, e⟩ := seq_ok_inv h
-  rw [runs_prog_iff, setup_run] at ha
-  cases ha
-  obtain ⟨o₁, o₂, h₁, h₂, e'⟩ := seq_ok_inv hb
-  exact ⟨o₁, o₂, h₁, ((runs_prog_iff ..).1 h₂).symm, e.trans e'⟩
+  unfold body at h
+  generalize hr : (Except.ok o : TRes _) = r at h
+  cases h with
+  | seqErr => cases hr
+  | seqOk hp hq =>
+    rw [runs_prog_iff, setup_run] at hp
+    cases hp
+    obtain ⟨b, rfl, rfl⟩ := tmap_ok_inv hr.symm
+    generalize hs : (Except.ok b : TRes _) = s at hq
+    cases hq with
+    | seqErr => cases hs
+    | seqOk h₁ h₂ =>
+      obtain ⟨o₂, rfl, rfl⟩ := tmap_ok_inv hs.symm
+      exact ⟨_, o₂, h₁, ((runs_prog_iff ..).1 h₂).symm, rfl⟩
 
 /-- In a returning run, `saved` is what the stored value reads after the hole. -/
 theorem body_saved {fp : Footprint Locals} {v : Val Hole Locals .uint} {σ : State Hole []}
@@ -397,18 +393,17 @@ theorem variantC_returns (σ : State Hole []) :
     (store_run (element_atHole σ (word 7))).symm
   exact ⟨_, .seqOk h₁ (.seqOk h₂ h₃), savedIs_store _ _⟩
 
-/-- Every fact above, for one axiom check. -/
+/-- Every fact above, for one axiom pin. -/
 def facts :=
   And.intro variantA_outcome <| And.intro variantA_fails <| And.intro variantB_saved <|
   And.intro variantB_transfers <| And.intro variantB_returns <| And.intro variantA_hole_keeps <|
   And.intro variantB_hole_keeps <| And.intro @hole_carries_ref <| And.intro hole_grows <|
   And.intro noMemory_saved <| And.intro variantC_saved variantC_returns
 
-open Lean Elab Command in
-run_elab do
-  let dependencies ← collectAxioms ``facts
-  unless dependencies.all (fun name =>
-      [``propext, ``Classical.choice, ``Quot.sound].contains name) do
-    throwError "unexpected logical dependencies: {dependencies}"
+/--
+info: 'Solidity.Examples.PartialVerification.MemoryHole.facts' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms facts
 
 end Solidity.Examples.PartialVerification.MemoryHole
