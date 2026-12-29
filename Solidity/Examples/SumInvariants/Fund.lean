@@ -14,6 +14,10 @@ import Solidity.Examples.TotalSpecs.Fund
 none raises a share, so the invariant is a statement about the states `withdraw` starts from: no
 theorem here says how a positive share comes about.
 
+`Examples/TotalSpecs/Fund.lean` has the effect of a call on the shares and the ledger
+(`withdraw_shares`, `withdraw_debit`) and when it returns (`withdraw_returns_iff`). New here are the
+sum, the balance, the invariant and callbacks.
+
 * `withdraw_paid`: what every successful `withdraw` did (`Paid`); `withdraw_keeps`: it keeps
   `Solvent`.
 * `balance_covers`, `withdraw_succeeds_iff`: under `Solvent` the balance covers every share, and
