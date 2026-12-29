@@ -175,6 +175,7 @@ import Solidity.Examples.FrontendValidation.SolcJson.CallMetadata
 import Solidity.Examples.GhostState.CallOrder
 import Solidity.Examples.GhostState.HighWater
 import Solidity.Examples.GhostState.InOut
+import Solidity.Examples.GhostState.MappingTotal
 import Solidity.Examples.GhostState.Rules
 import Solidity.Examples.GhostState.Run
 import Solidity.Examples.GhostState.Source
