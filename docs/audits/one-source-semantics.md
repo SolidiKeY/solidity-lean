@@ -73,16 +73,17 @@ Related families add more:
 All of these exist because the Source run has a `stuck` outcome and fuel
 horizons that the intrinsic run does not.
 
-**The theorems that link the two runs are all open goals:**
+**The statements meant to link the two runs are not proved:**
 
-- `loweringBySimulation` (`Goals/LoweringSim.lean:52`) and its V2/V3 variants;
-- `SessionLift` (`Goals/LoweringSession.lean:249`), through
-  `G49Final.PassCorrect`;
-- `CoupledRefinement` (`Correctness/Lowering/Total/SemanticAdapter.lean:70`).
+- `loweringBySimulation` (`Goals/LoweringSim.lean:52`) and its V2 to V6 variants are open
+  goals;
+- `SessionLift` (`Goals/LoweringSession.lean`), stated through
+  `G49Final.PassCorrect`, is a proposition that `loweringBySimulation` requires;
+- the draft `CoupledRefinement` (`Correctness/Lowering/Total/SemanticAdapter.lean:70`).
 
-They are blocked by `intrinsicSessionSemantics` and
-`intrinsicStorageAccounting`. The goal this step targets, `lowerLoopsCorrect`
-(`Goals/Loops.lean:15`), is still `Unstated`. Its label
+The two goals `loweringBySimulation` depends on, `intrinsicSessionSemantics` and
+`intrinsicStorageAccounting`, are proved. The goal this step targets,
+`lowerLoopsCorrect` (`Goals/Loops.lean:15`), is still `Unstated`. Its label
 `Solidity.Correctness.Lowering.lowerLoops_correct` names no declaration.
 
 **The three type checkers:**
@@ -508,11 +509,11 @@ prototype of the surface layer stays on this lane's branch at commit `9b8865a8`.
 ### Q-SS1-GOALS: the open goals stated over Source
 
 The goals in question:
-- `loweringBySimulation` (`Goals/LoweringSim.lean:54`, with its draft
-  composition in `Goals/LoweringUncheckedEntryV2.lean:138`);
-- `loweringBySimulationV2` (`Goals/LoweringDiagramV2.lean:110`);
-- `loweringBySimulationV3` (`Goals/LoweringDiagramV3.lean:43`);
-- `SessionLift` (`Goals/LoweringSession.lean:249`);
+- `loweringBySimulation` (`Goals/LoweringSim.lean:54`);
+- `loweringBySimulationV2` (`Goals/LoweringDiagramV2.lean`);
+- `loweringBySimulationV3` (`Goals/LoweringDiagramV3.lean:43`, with a draft
+  composition in `Goals/LoweringUncheckedEntryV2.lean`);
+- `SessionLift` (`Goals/LoweringSession.lean`);
 - the draft `CoupledRefinement` (`Correctness/Lowering/Total/SemanticAdapter.lean`).
 
 `loweringBySimulation` and `loweringBySimulationV3` are parked by a user decision.
