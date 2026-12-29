@@ -365,6 +365,7 @@ import Solidity.Correctness.Lowering.Sim.Session.Backward.NoDiagram
 import Solidity.Correctness.Lowering.Sim.Session.Forward
 import Solidity.Correctness.Lowering.Sim.SessionLiftV4.FromElabTotal
 import Solidity.Correctness.Lowering.Sim.SessionLiftV4.SilentV2
+import Solidity.Correctness.Lowering.Sim.SessionLiftV4.WideBinding
 import Solidity.Correctness.Lowering.Sim.State.Calls
 import Solidity.Correctness.Lowering.Sim.Stmt.Main
 import Solidity.Correctness.Lowering.Sim.UncheckedConditional

@@ -2618,6 +2618,7 @@ import Solidity.Correctness.Lowering.Sim.SessionLiftV4.AddressRefusal
 import Solidity.Correctness.Lowering.Sim.SessionLiftV4.FromElabTotal
 import Solidity.Correctness.Lowering.Sim.SessionLiftV4.HashFree
 import Solidity.Correctness.Lowering.Sim.SessionLiftV4.SilentV2
+import Solidity.Correctness.Lowering.Sim.SessionLiftV4.WideBinding
 import Solidity.Correctness.Lowering.Sim.Smoke
 import Solidity.Correctness.Lowering.Sim.State.Calls
 import Solidity.Correctness.Lowering.Sim.State.Storage
