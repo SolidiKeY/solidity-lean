@@ -163,14 +163,17 @@ private theorem named_final (out : WithinV2 C R p) {f args sc Γ actuals}
     dsimp only
     simp only []
 
+private abbrev NamedContinuation {k : DecodeKnot C} (B : DecodeSite → Prop)
+    (f : String) (sc : ElabScope) (G : DecodeKnot C → SProg C × RawStmt → ElabM (SProg C)) : Prop :=
+  ∀ (v : SProg C × List RawExpr) st memo,
+    Below C k B (fun K => (callBodyRec C K).elabStmt1 (named f v.2)) sc st memo →
+    Below C k B (fun K => G K (v.1, named f v.2)) sc st memo
+
 private theorem ordinary_hoists (out : WithinV2 C R p) {f args sc Γ actuals}
     (bounds : Comparisons C R p f args sc Γ) (prep : NamedPrepared C sc Γ f args actuals)
     (route : PreparesArgs sc f) (st memo)
     (G : DecodeKnot C → SProg C × RawStmt → ElabM (SProg C))
-    (finish : ∀ (v : SProg C × List RawExpr) st' memo', Below C measured (UnderV2 C p (named f args) sc)
-        (fun K => (callBodyRec C K).elabStmt1 (named f v.2)) sc st' memo' →
-      Below C measured (UnderV2 C p (named f args) sc)
-        (fun K => G K (v.1, named f v.2)) sc st' memo') :
+    (finish : NamedContinuation (k := measured) (UnderV2 C p (named f args) sc) f sc G) :
     Below C measured (UnderV2 C p (named f args) sc)
       (fun K => (callBodyRec C K).hoistCallArgs f actuals >>= fun v => G K (v.1, named f v.2))
       sc st memo :=
@@ -194,10 +197,7 @@ private theorem named_hoists (out : WithinV2 C R p) {f args sc Γ actuals}
     (st memo) (G : DecodeKnot C → SProg C × RawStmt → ElabM (SProg C))
     (discarded : ∀ P st' memo', Below C measured (UnderV2 C p (named f args) sc)
       (fun K => G K (P, .eval [])) sc st' memo')
-    (called : ∀ (v : SProg C × List RawExpr) st' memo', Below C measured (UnderV2 C p (named f args) sc)
-        (fun K => (callBodyRec C K).elabStmt1 (named f v.2)) sc st' memo' →
-      Below C measured (UnderV2 C p (named f args) sc)
-        (fun K => G K (v.1, named f v.2)) sc st' memo') :
+    (called : NamedContinuation (k := measured) (UnderV2 C p (named f args) sc) f sc G) :
     Below C measured (UnderV2 C p (named f args) sc)
       (fun K => (callBodyRec C K).hoistStmt (named f actuals) >>= G K) sc st memo := by
   simp only [StmtConditional.statementPrepare_eq]
