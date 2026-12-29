@@ -1344,11 +1344,19 @@ exec /usr/bin/git "$@"
         config = self.root / ".git/config"
         original = config.read_bytes()
 
+        actual_run = subprocess.run
+        tools.observer_path = tools.plugin
+        tools.paths["A.Top"].touch()
+        tools.oleans = lambda _modules: {"A.Top": tools.digest(tools.paths["A.Top"])}
         for change in ("identical", "persistent", "restored by rename", "restored in place",
                        "restored through a watched alias"):
             directory = self.root.parent / change
 
-            def replay(_tools, module, dest, inputs):
+            def replay(argv, *args, **kwargs):
+                if argv[0] != tools.lean or "--setup" not in argv:
+                    return actual_run(argv, *args, **kwargs)
+                setup_path = Path(argv[argv.index("--setup") + 1])
+                self.assertEqual(setup_path.name, "A.Top.setup.json")
                 initial = config.stat()
                 if change == "identical":
                     git("config", "--local", "core.bare", "false", cwd=linked)
@@ -1379,11 +1387,11 @@ exec /usr/bin/git "$@"
                 elif change == "restored through a watched alias":
                     alias.write_bytes(original)
                     alias.unlink()
-                (dest / f"{module}.tsv").write_text("1\t1\t17\teoi\n")
-                return True
+                (setup_path.parent / "A.Top.tsv").write_text("1\t1\t17\teoi\n")
+                return subprocess.CompletedProcess(argv, 0)
 
             with self.subTest(change=change), mock.patch.object(ratchet, "Tools", return_value=tools), \
-                 mock.patch.object(ratchet, "measure", side_effect=replay):
+                 mock.patch.object(subprocess, "run", side_effect=replay):
                 if change == "identical":
                     self.assertIn("A.Top", ratchet.collect(directory, ["A.Top"]))
                 else:
