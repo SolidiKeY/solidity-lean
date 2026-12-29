@@ -21,4 +21,20 @@ if hits=$(git grep -naP "$pattern" -- . "${excludes[@]}"); then
   echo "private-paths: $(printf '%s\n' "$hits" | wc -l) line(s) with a home directory; use ~, \$XDG_STATE_HOME or a relative path" >&2
   exit 1
 fi
+
+# Agent guidance is loaded by every agent, so it is held to more: no path under a home
+# directory at all (`~/…` names private folders too) and no email address.
+guidance=(AGENTS.md CLAUDE.md .agents .claude .codex)
+if hits=$(git grep -nP '(~|\$HOME|\$\{HOME\})/|[\w.+-]+@[\w-]+(\.[\w-]+)*\.[A-Za-z]{2,}' -- "${guidance[@]}"); then
+  printf '%s\n' "$hits" | cut -c1-200
+  echo "private-paths: home path or email address in public agent guidance" >&2
+  exit 1
+fi
+# Local notes and hooks never enter the public tree.
+if hits=$(git ls-files -- AGENTS.local.md AGENTS.override.md CLAUDE.local.md .codex/hooks.json \
+    .claude/settings.local.json | grep .); then
+  printf '%s\n' "$hits"
+  echo "private-paths: local agent file is tracked; git rm --cached it" >&2
+  exit 1
+fi
 echo "private-paths: OK"
