@@ -240,6 +240,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Solidity/Correctness/Elab/KnotStable/CallDispatchConditional.lean` | [call-dispatch-cut-proof-adopt.md](language.d/call-dispatch-cut-proof-adopt.md) |  |
 | `Solidity/Correctness/Elab/KnotStable/CallDispatchConditional/Checks.lean` | [call-dispatch-cut-proof-adopt.md](language.d/call-dispatch-cut-proof-adopt.md) |  |
 | `Examples/ElabTotal/Context.lean` | [context.md](language.d/context.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/DeclaredCallValueRemainingPayment.lean` | [declared-call-value-remaining-payment.md](language.d/declared-call-value-remaining-payment.md) |  |
 | `Syntax/Elab/Guard.lean` | [elab-guard.md](language.d/elab-guard.md) |  |
 | `Examples/ElabTotal/Guard.lean` | [elab-guard.md](language.d/elab-guard.md) |  |
 | `Syntax/Elab/MeasureV2.lean` | [elab-knot-measure.md](language.d/elab-knot-measure.md) |  |
