@@ -1,0 +1,31 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailDispatchAssembly.lean:Solidity.ElabKnotLaws.RankClosed.TailDispatchAssembly.dispatchCapture": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailDispatchAssembly.lean:Solidity.ElabKnotLaws.RankClosed.TailDispatchAssembly.dispatchTree": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailDispatchAssembly.lean:Solidity.ElabKnotLaws.RankClosed.TailDispatchAssembly.push": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailDispatchAssembly.lean:Solidity.ElabKnotLaws.RankClosed.TailDispatchAssembly.redirect": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailDispatchAssembly.lean:Solidity.ElabKnotLaws.RankClosed.TailDispatchAssembly.structCapture": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailDispatchAssembly.lean:Solidity.ElabKnotLaws.RankClosed.TailDispatchAssembly.structWrite": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
