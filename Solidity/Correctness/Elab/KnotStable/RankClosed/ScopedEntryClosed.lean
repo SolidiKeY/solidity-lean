@@ -176,9 +176,17 @@ theorem earlyScoped_rank (requests : EarlyRequests (rank C))
     (statements : EarlyStatements C leadCharge payCharge (rank C)) :
     EarlyScoped (Reserved C) (rank C) := earlyScoped requests statements
 
-#print axioms reserved_value_le
-#print axioms outputsWithin_rank
-#print axioms memberScoped_rank
-#print axioms earlyScoped_rank
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.ScopedEntryClosed.reserved_value_le' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms reserved_value_le
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.ScopedEntryClosed.outputsWithin_rank' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms outputsWithin_rank
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.ScopedEntryClosed.memberScoped_rank' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms memberScoped_rank
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.ScopedEntryClosed.earlyScoped_rank' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms earlyScoped_rank
 
 end Solidity.ElabKnotLaws.RankClosed.ScopedEntryClosed
