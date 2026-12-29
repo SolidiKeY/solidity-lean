@@ -19,9 +19,10 @@ specifications are proved from the runs.
 
 `roundTrip` proves the port's `roundTrip_obligation`, which `sol_prove` leaves open (the port's
 status still says unknown). It composes `buy_total` and `sell_total` (`TotalSpec.call`). Of the
-bodies it uses only that they keep their parameter and send no value: the two `getPoolBalance`
-chains are never compared, both are `pool`. Being a box, it says nothing where `buy` reverts. `sell_after_buy`, composed likewise, adds that the sale cannot
-fail after a `buy` that returned.
+bodies it uses only that they do not assign their parameter and allocate no memory, and that the
+inlined `sell` runs as `sellBody`. The `getPoolBalance` chains of `buy` and `sell` are never
+compared: both are `pool`. Being a box, it says nothing where `buy` reverts. `sell_after_buy`,
+composed likewise, adds that the sale cannot fail after a `buy` that returned.
 -/
 namespace Solidity.Examples.TotalSpecs.BondingCurve
 open Solidity.Examples.Benchmark.FixedPoint.BondingCurve
@@ -587,10 +588,10 @@ abbrev arg : Tm BondingCurve Frame (.val .uint) := .pvV (.there (.there (.there 
 abbrev poolNow (s : Tm BondingCurve [.val .uint] (.val .uint)) := poolTm (now "slope") (now "initialPrice") s
 abbrev poolOld (s : Tm BondingCurve Frame (.val .uint)) := poolTm (old "slope") (old "initialPrice") s
 
-/-- `slope` and `initialPrice` are not assigned. -/
+/-- `slope` and `initialPrice` keep their values. -/
 def pricesKept : Fml BondingCurve Frame :=
   now "slope" =ₜ old "slope" ∧ₜ now "initialPrice" =ₜ old "initialPrice"
-/-- `getPoolBalance(s)`: `Fits`, the pool balance, and no state variable assigned. -/
+/-- `getPoolBalance(s)`: `Fits`, the pool balance, and every state variable keeps its value. -/
 def poolReq : Fml BondingCurve [.val .uint] := fitsF (now "slope") (now "initialPrice") (.pvV .here)
 def poolEns : Fml BondingCurve Frame := res =ₜ poolOld arg
 def allKept : Fml BondingCurve Frame := pricesKept ∧ₜ
@@ -750,8 +751,9 @@ theorem holds_end {φ : Fml C Γ} (h : holds σ φ) : holds σ (.modal m .nil .n
   (holds_modal_iff ..).2 (by cases m <;> exact ⟨h, nofun⟩)
 
 /-- `i = f(e);` by a total specification of `f`: where `requires` holds, the rest from every storage
-and result that `ensures` and the frame allow. Where it fails `f` reverts, which only the box
-accepts. `body'` is `body` up to the names of its locals, which depend on where `f` is inlined. -/
+and result that `ensures` and the frame allow, and any ledger and own balance. Where it fails `f`
+reverts, which only the box accepts. `body` allocates no memory (`hμ`) and does not assign its
+parameter (`hw`). `body'` is `body` up to the names of its locals, which depend on where `f` is inlined. -/
 theorem _root_.Solidity.TotalSpec.call {f : Name} {x y : Var} {e : Val C Γ .uint}
     {i : Idx Γ (.val .uint)} {body body' : Prog C [.val .uint, .val .uint] Γf}
     {req : Fml C [.val .uint]} {ens frame : Fml C [.val .uint, .oldNet, .old, .val .uint]}
