@@ -138,18 +138,6 @@ private theorem memory_prepare_eq (K : DecodeKnot C) (T : RawTy) (x : String) (r
     simp only [hoistStmtWith, retainsCall, map_memory, pure_bind]
   all_goals simp only [hoistStmtWith, map_memory, pure_bind]
 
-private theorem whole_below (out : WithinV2 C R p) {s r} {sc : ElabScope}
-    (T : RawTy) (x : String) (small : ∀ i, Requests C R r i → WellFoundedRelation.rel (p i sc) (p (.stmt s) sc))
-    (G : DecodeKnot C → SProg C × RawStmt → ElabM (SProg C)) (st memo)
-    (tail : ∀ P v st memo, Left R r v → Below C (knotWith (ElabV3.weightedRank C p) C) (Under C p s sc)
-      (fun K => G K (P, .declMemory T x (some v))) sc st memo) :
-    Below C (knotWith (ElabV3.weightedRank C p) C) (Under C p s sc) (fun K => (callBodyRec C K).hoist r >>= fun v =>
-      G K (v.1, .declMemory T x (some v.2))) sc st memo := by
-  refine .bind (low_hoistsV2 out small st memo) fun v _ _ run => tail _ _ _ _ ?_
-  cases form : settled r with
-  | false => exact .inl ⟨form, out r sc v ⟨_, _, _, _, run⟩⟩
-  | true => exact .inr (.inl (hoist_settled (knotWith (ElabV3.weightedRank C p) C) r form _ _ _ _ _ _ run))
-
 private theorem prepare_below (out : WithinV2 C R p) {s r} {sc : ElabScope}
     (T : RawTy) (x : String) (bounds : InitializerBounds C R sc r fun i => WellFoundedRelation.rel (p i sc) (p (.stmt s) sc))
     (G : DecodeKnot C → SProg C × RawStmt → ElabM (SProg C)) (st memo)
@@ -157,6 +145,14 @@ private theorem prepare_below (out : WithinV2 C R p) {s r} {sc : ElabScope}
       (fun K => G K (P, .declMemory T x (some v))) sc st memo) :
     Below C (knotWith (ElabV3.weightedRank C p) C) (Under C p s sc)
       (fun K => (callBodyRec C K).hoistStmt (.declMemory T x (some r)) >>= G K) sc st memo := by
+  have whole (small : ∀ i, Requests C R r i → WellFoundedRelation.rel (p i sc) (p (.stmt s) sc))
+      (st memo) : Below C (knotWith (ElabV3.weightedRank C p) C) (Under C p s sc)
+        (fun K => (callBodyRec C K).hoist r >>= fun v =>
+          G K (v.1, .declMemory T x (some v.2))) sc st memo := by
+    refine .bind (low_hoistsV2 out small st memo) fun v _ _ run => tail _ _ _ _ ?_
+    cases form : settled r with
+    | false => exact .inl ⟨form, out r sc v ⟨_, _, _, _, run⟩⟩
+    | true => exact .inr (.inl (hoist_settled (knotWith (ElabV3.weightedRank C p) C) r form _ _ _ _ _ _ run))
   simp only [memory_prepare_eq]
   cases r
   case newArr T' n =>
@@ -176,10 +172,10 @@ private theorem prepare_below (out : WithinV2 C R p) {s r} {sc : ElabScope}
         (fun a sc st memo v st' memo' run => out a sc v ⟨st, memo, st', memo', run⟩) _ f args _ _ _ _ _ _ run,
         HoistCallTailDecreases.prepared_length _ _ f args _ _ _ _ _ _ run⟩))
     · simp only [bind_assoc, pure_bind]
-      exact whole_below out T x (bounds.whole (Bool.eq_false_iff.mpr notRetained)) G _ _ tail
+      exact whole (bounds.whole (Bool.eq_false_iff.mpr notRetained)) _ _
   all_goals
     simp only [bind_assoc, pure_bind]
-    exact whole_below out T x (bounds.whole trivial) G _ _ tail
+    exact whole (bounds.whole trivial) _ _
 
 omit [FreshNames] in
 private theorem lifted_pass {k : DecodeKnot C} {B : DecodeSite → Prop} {β γ : Type}
