@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/Automation/Certificate/TrackedWalks.lean:Solidity.Examples.Automation.Certificate.TrackedWalks.memoryArray": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
