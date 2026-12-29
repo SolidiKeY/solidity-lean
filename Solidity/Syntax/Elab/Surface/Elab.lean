@@ -1,5 +1,6 @@
 import Solidity.Syntax.Elab
 import Solidity.Semantics.Surface.Lower
+import Solidity.Syntax.Elab.ProgramSeed
 
 /-!
 # Elaborating raw statements to surface loops
@@ -225,7 +226,7 @@ end
 /-- **A block outside a function as a surface body**: `elabProgS`'s, its loops
 typed. -/
 def elabXProgS (ss : List RawStmt) : Except String (XBlk C []) := do
-  let k := RawStmt.maxIdxs ss + 1
+  let k := callBinderSeed C (RawStmt.maxIdxs ss + 1)
   let ss ← freshenBlocks (C.vars.map (·.1)) [] ss
   (elabXStmts C none false false [] [] ss).runFrom' { funs := C.funs } ([], k)
 

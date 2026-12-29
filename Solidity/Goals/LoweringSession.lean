@@ -1,6 +1,7 @@
 import Solidity.Goals.LoweringDiagram
 import Solidity.Correctness.IntrinsicSession.Spec
 import Solidity.Correctness.Lowering.Sim.Session.Source
+import Solidity.Syntax.Elab.ProgramSeed
 
 /-!
 # The session-level lift of the lowering diagram
@@ -47,7 +48,7 @@ variable [FreshNames]
 /-- The production top-level elaboration of a block from no locals: the body of
 `elabProgS` (Syntax/Splice.lean), which this core module does not import. -/
 def topBlock (C : Contract) (ss : List RawStmt) : Except String (Blk C []) := do
-  let k := RawStmt.maxIdxs ss + 1
+  let k := callBinderSeed C (RawStmt.maxIdxs ss + 1)
   let ss ← freshenBlocks (C.vars.map (·.1)) [] ss
   let P ← (elabStmtsP C ss).runFrom' { funs := C.funs } ([], k)
   SProg.chain [] [] P
