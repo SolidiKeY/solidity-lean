@@ -608,6 +608,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/SumInvariants/ERC1155Supply.lean` | [si27-erc1155-supply-hook.md](examples.d/si27-erc1155-supply-hook.md) |  |
 | `Examples/SumInvariants/StakingRewards.lean` | [si29-staking-rewards-stake-sum.md](examples.d/si29-staking-rewards-stake-sum.md) |  |
 | `Examples/SumInvariants/Pausable.lean` | [si30-pausable-token-sum.md](examples.d/si30-pausable-token-sum.md) |  |
+| `Examples/SumInvariants/DocsBallot.lean` | [si31-docs-ballot-vote-sum.md](examples.d/si31-docs-ballot-vote-sum.md) |  |
 | `Examples/SumInvariants/EtherStore.lean` | [si32-ether-store-solvency.md](examples.d/si32-ether-store-solvency.md) |  |
 | `Examples/SumInvariants/TwoPools.lean` | [si34-two-pool-conservation.md](examples.d/si34-two-pool-conservation.md) |  |
 | `Examples/SumInvariants/FeeOnTransfer.lean` | [si5-fee-token-sum-invariant.md](examples.d/si5-fee-token-sum-invariant.md) |  |
