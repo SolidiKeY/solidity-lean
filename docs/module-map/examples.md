@@ -629,6 +629,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/ArrayRemoveByShifting.lean` | [ts-array-remove-shift.md](examples.d/ts-array-remove-shift.md) |  |
 | `Examples/TotalSpecs/NestedMapping.lean` | [ts2y-nested-mapping-total.md](examples.d/ts2y-nested-mapping-total.md) |  |
 | `Examples/TotalSpecs/EnumerableSet.lean` | [ts3a-enumerable-set-total.md](examples.d/ts3a-enumerable-set-total.md) |  |
+| `Examples/TotalSpecs/RateLimiter.lean` | [ts3c-rate-limiter-total.md](examples.d/ts3c-rate-limiter-total.md) |  |
 | `Examples/TotalSpecs/StateMachine.lean` | [ts3d-state-machine-total.md](examples.d/ts3d-state-machine-total.md) |  |
 | `Examples/TotalSpecs/Average.lean` | [ts3i-average-total.md](examples.d/ts3i-average-total.md) |  |
 | `Examples/TotalSpecs/MultiOwned.lean` | [ts3n-multi-owned-total.md](examples.d/ts3n-multi-owned-total.md) |  |

@@ -759,6 +759,7 @@ import Solidity.Examples.TotalSpecs.OpenTryStorage
 import Solidity.Examples.TotalSpecs.OpenWordOperations
 import Solidity.Examples.TotalSpecs.PaymentSplitter
 import Solidity.Examples.TotalSpecs.PrefixSums
+import Solidity.Examples.TotalSpecs.RateLimiter
 import Solidity.Examples.TotalSpecs.RefundEscrow
 import Solidity.Examples.TotalSpecs.Reverse
 import Solidity.Examples.TotalSpecs.RingBuffer
