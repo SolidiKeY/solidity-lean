@@ -130,6 +130,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/DecisionHash*` | [00-base.md](examples.d/00-base.md) |  |
 | `Examples/Tactics/StaticStorageCompatibility.lean` | [00-base.md](examples.d/00-base.md) |  |
 | `Examples/TotalSpecs/AccessControl.lean` | [access-control-total.md](examples.d/access-control-total.md) |  |
+| `Examples/InvariantCandidates/CountingLoop.lean` | [ag4c-invariant-filter-counting-loop.md](examples.d/ag4c-invariant-filter-counting-loop.md) |  |
 | `Examples/InvariantCandidates/InitFlag.lean` | [ag4d-invariant-filter-implications.md](examples.d/ag4d-invariant-filter-implications.md) |  |
 | `Examples/InvariantCandidates/Collapse.lean` | [ag4e-invariant-filter-collapse.md](examples.d/ag4e-invariant-filter-collapse.md) |  |
 | `Examples/PartialVerification/AssemblyLocal.lean` | [assembly-hole-client.md](examples.d/assembly-hole-client.md) |  |
