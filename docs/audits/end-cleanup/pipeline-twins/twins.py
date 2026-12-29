@@ -13,7 +13,7 @@ candidate pair has, once the axis words are stripped from its identifiers, eithe
 token stream, the same qualified name, or (same module) the same shape with at most five
 other token changes. Each declaration is in at most one pair per axis.
 """
-import argparse, bisect, collections as C, csv, difflib, functools, importlib.util, io, itertools, json, re, tarfile, subprocess
+import argparse, bisect, collections as C, csv, difflib, functools, importlib.util, io, itertools, json, re, subprocess, tarfile, zlib
 from multiprocessing import Pool
 from pathlib import Path
 
@@ -31,33 +31,46 @@ def tool(path, name):
 reach = tool('direction-tools/reachability/reach.py', 'reach')
 near = tool('architecture-tools/near_files.py', 'near')
 TOK = re.compile(r"\"(?:\\.|[^\"\\])*\"|[^\W\d][\w'!?]*(?:\.[^\W\d][\w'!?]*)*|\d+|\S", re.U | re.S)
-BREAK = re.compile(r'^\s*(?:namespace|section|end|open|variable|attribute|set_option|import)\b', re.M)
+BREAK = (r'^\s*(?:namespace|section|end|open|variable|attribute|set_option|import)\b|^(?:@\[|#|(?:mutual|omit|include|universe|export|local|scoped|private|protected'
+         r'|noncomputable|partial|deriving instance|initialize|elab_rules|macro_rules|unseal|run_\w+%s)(?!\w))')
+# A project command (`solc_import …`): the first literal of a `syntax … : command` declaration.
+OWN = re.compile(r'^[ \t]*(?:(?:scoped|local)\s+)?(?:syntax|macro|elab)\b[^"\n]*"([a-z]\w*)[^"]*"(?:(?!\n\S)[^`])*?:\s*command\b', re.M)
 PIPE = r"[lL]egacy|LEGACY|VIAIR|[vV]ia_?I[rR]|(?<![A-Za-z])(?:ir|via)(?=[A-Z_\d.']|$)|(?:IR|Via)(?![a-z])"
 DIRT = r"(?<![A-Za-z])(?:raw|dirty|clean|cleaned|masked|unmasked)(?![a-z])|(?:Raw|Dirty|Clean|Cleaned|Masked|Unmasked)(?![a-z])"
 AXES = {'pipeline': re.compile(PIPE), 'dirty': re.compile(DIRT)}
 WINDOW = 80  # lines between two unnamed commands that are compared pairwise
 NEST, LEX = re.compile(r'/-|-/'), re.compile(r'/-|--[^\n]*|"(?:\\.|[^"\\])*"', re.S)
+NEARMOD = 0.6  # shingle similarity above which two modules are near copies
 NEAR = 0.8   # token similarity below which a pair is only a shared name
 
-# Reviewed by hand: (axis, pattern on `module:name`, value); the first match wins.
+# Reviewed by hand: (axis, pattern on `module:name`, value[, pattern on the tokens]); the first match wins.
 # RECORDS names the merging record of README.md, REJECT says why a similar pair is no twin.
-OPERANDS = r'Yul\.LocalU8(Source|Compare|Expr):(source_pair|compare|add)_|AssumptionV2\.Provenance:@'
+OPERANDS = r'Yul\.LocalU8(Source|Compare|Expr):(source_pair|compare|add)_'
 RECORDS = [
     ('pipeline', r'TryPanicProducer|CallMetadata', 'Artifact'),
     ('pipeline', OPERANDS, 'Operands'),
     ('pipeline', r'RecursiveRefusal\.Statement(Primitive)?:', 'Placeholder'),
+    ('pipeline', r'WellFormed:Settings', 'Observed'),
     ('pipeline', r'Tactics\.(SelfPowerData|SliceReferenceCopies|TransientWorldSource|OperatorAliasesImport|SignedNumericImport|SourceUnitsImport|QuantifiedDiamond|LibraryTrySource|CreationTrySource)', 'Imported'),
     ('pipeline', r'Evm\.Memory|EntryReturn|FunctionTypes|KnotStableHoist|EvaluationOrder', 'Ordered'),
     ('pipeline', r'', 'Pipeline'),
-    ('dirty', r'CalldataPackets\.Raw\w+\.Controls', 'Payload'),
+    ('dirty', r'CalldataPackets\.RawBytesN\.Controls', 'Payload'),
 ]
+FIXTURE = 'different programs, fixtures or refuted values, not only the pipeline'
 REJECT = [
-    ('pipeline', r'SuccessfulExpr\.Assign:@96$|P6Residual|P6InputControls:@|ReferenceRegisteredControls:@|ModelWidthV2:@(238|248|254|268|771|782)$'
-                 r'|[^d]FrameHeapControls:@(213|215)$|WidthCastControls:@|UnsignedCastControls:@|:wrong_alias|WrappedPairControls',
-     'different programs, fixtures or refuted values, not only the pipeline'),
-    ('pipeline', r'WellFormed:Settings\.coder_', 'the two equations of one match on the pipeline'),
+    ('pipeline', r'SuccessfulExpr\.Assign:@', FIXTURE, 'wrapPower'),
+    ('pipeline', r'ModelWidthV2:@', FIXTURE, r'nativeOverflow|nativePower|nativeOne|\. logical'),
+    ('pipeline', r'[^d]FrameHeapControls:@', FIXTURE, '# eval decide'),
+    ('pipeline', r'Tactics\.EvaluationOrder:@', FIXTURE, r'\( x \+ 1 \) \+ a'),
+    ('pipeline', r'Hunt\.EvaluationOrder:memory_read|:aliasIRRequire', FIXTURE),
+    ('pipeline', r'PhysicalObjectControls:@', FIXTURE, r'legacy false|viaIR true|false \. legacy|true \. viaIR'),
+    ('pipeline', r'Yul\.Checks\.LocalU8Expr:@', FIXTURE, 'checkedOverflow'),
+    ('pipeline', r'AssumptionV2\.Provenance:@', FIXTURE, 'legacyLeft|viaIRRight'),
+    ('pipeline', r'P6Residual|P6InputControls:@|ReferenceRegisteredControls:@|WidthCastControls:@|UnsignedCastControls:@|:wrong_alias|WrappedPairControls', FIXTURE),
     ('dirty', r'CalldataPackets\.\w+\.Execution', 'the accepting and the reverting half of one case split'),
-    ('dirty', r'CalldataPackets\.Raw\w+\.Controls', None),
+    ('dirty', r'CalldataPackets\.RawBytesN\.Controls', None),
+    ('dirty', r'CalldataPackets\.Raw\w+\.Controls', 'the dirty payload holds other values or words, not the same value with unclean bits'),
+    ('dirty', r'SliceOpen', 'raw or clean has another meaning here'),
     ('dirty', r'SourceCapturedByteCommitControls', 'dirty = leftover storage tail, not unclean high bits'),
     ('dirty', r'SourceStorageCopyPrefixControls', 'raw = optional storage cell against its defaulted read'),
     ('dirty', r'UncheckedNegation|UncheckedQuotRem|Elab\.Total', 'raw = raw expression resolved by the producer'),
@@ -90,17 +103,17 @@ def restrung(text, ct):
 
 
 def parse(item):
-    path, text = item
+    path, text, stop = item
     ct = reach.clean(text); table = reach.scopes(ct); full = restrung(text, ct)
     heads = list(reach.DECL.finditer(ct)); cmds = list(reach.COMMAND.finditer(ct))
-    cuts = sorted({len(ct)} | {x.start() for x in heads + cmds} | {x.start() for x in BREAK.finditer(ct)})
+    cuts = sorted({len(ct)} | {x.start() for x in heads + cmds} | {x.start() for x in re.finditer(stop, ct, re.M)})
     module, out = path[:-5].replace('/', '.'), []
     for x in heads + cmds:
         line = ct.count('\n', 0, x.start(1) if x.re is reach.DECL else x.end()) + 1
         name = x.group(2) if x.re is reach.DECL else None
         kind = x.group(1) if x.re is reach.DECL else 'command'
         if not name or name in (':', ':='): name = '@%d' % line
-        raw = full[x.start():cuts[bisect.bisect_right(cuts, x.start())]].strip()
+        raw = full[x.start():cuts[bisect.bisect_right(cuts, x.end())]].strip()
         if raw.startswith('#print'): continue  # an axiom pin only follows its theorem
         toks = TOK.findall(raw)
         if name in toks: toks[toks.index(name)] = '□'
@@ -177,14 +190,17 @@ def pairs(axis, decls):
 
 def measure(rev):
     text = sources(rev)
-    with Pool() as pool: parsed = pool.map(parse, sorted(text.items()), chunksize=40)
+    own = {w for t in text.values() if 'command' in t for w in OWN.findall(t)}
+    stop = BREAK % ''.join('|' + w for w in sorted(own))
+    with Pool() as pool: parsed = pool.map(parse, [(p, t, stop) for p, t in sorted(text.items())], chunksize=40)
     size = {m: n for m, n, _, _ in parsed}
     decls = [d for *_, ds in parsed for d in ds]
-    home = C.defaultdict(set)
-    for d in decls: home[d['q']].add(d['module'])
+    homes, bymod = C.defaultdict(list), C.defaultdict(list)
+    for i, d in enumerate(decls): homes[d['q']].append((d['module'], i)); bymod[d['module']].append(i)
+    sol = {m: dict(imports=imps, nl=n) for m, n, imps, _ in parsed}
     goals = reach.goals(text, {p: p[:-5].replace('/', '.') for p in text})
-    roots = {m for m in size if reach.is_goal_module(m)} | {m for g in goals for m in home.get(g['proof'], ())}
-    cone = reach.closure({m: [i for i in imps if i in size] for m, _, imps, _ in parsed}, roots)
+    outside = reach.cone_variant('B', sol, decls, C.defaultdict(tuple), bymod, goals, homes, frozenset(), ())[1]
+    cone = set(sol) - set(outside)
     return text, size, decls, cone
 
 
@@ -196,19 +212,34 @@ def cutlist():
 
 
 def family(table, axis, a, b):
-    for ax, pattern, value in table:
-        if ax == axis and (re.search(pattern, a['module'] + ':' + a['name']) or re.search(pattern, b['module'] + ':' + b['name'])): return value
+    for ax, pattern, value, *text in table:
+        if ax == axis and any(re.search(pattern, n['module'] + ':' + n['name']) and all(re.search(t, ' '.join(n['toks'])) for t in text) for n in (a, b)): return value
     return None
 
 
+def shingle(item):
+    """A module's axis words and its alpha-renamed 10-token shingles, hashed the same way in every run."""
+    path, text = item
+    toks = near.canon(text)
+    words = {axis: sorted(rx.findall(reach.clean(text))) for axis, rx in AXES.items()}
+    return path[:-5].replace('/', '.'), words, {zlib.crc32(' '.join(toks[i:i + 10]).encode()) for i in range(len(toks) - 9)} if len(toks) >= 300 else set()
+
+
 def modulepairs(text):
-    """Module pairs whose names agree up to an axis word, with their near-file similarity."""
-    groups, out = C.defaultdict(list), []
-    for p in text: groups[re.sub(PIPE + '|Raw|Local|Dirty|Clean|Masked', '', p[:-5])].append(p)
-    for ps in groups.values():
-        for a, b in itertools.combinations(sorted(ps), 2):
-            x, y = (near.shingles(near.canon(text[p])) for p in (a, b))
-            out.append((round(len(x & y) / len(x | y), 2), a[:-5].replace('/', '.'), b[:-5].replace('/', '.')))
+    """Near copies among all modules, whatever their names, and how many differ in their axis words."""
+    with Pool() as pool: rows = pool.map(shingle, sorted(text.items()), chunksize=40)
+    index, shared, sets = C.defaultdict(list), C.Counter(), {m: sh for m, _, sh in rows if sh}
+    words = {m: w for m, w, _ in rows}
+    for m, sh in sets.items():
+        for h in sh:
+            if h % 16 == 0: index[h].append(m)
+    for ms in index.values():
+        if 1 < len(ms) <= 60: shared.update(itertools.combinations(ms, 2))
+    out = []
+    for (a, b), n in shared.items():
+        if n < 3 or min(len(sets[a]), len(sets[b])) / max(len(sets[a]), len(sets[b])) < NEARMOD: continue
+        score = len(sets[a] & sets[b]) / len(sets[a] | sets[b])
+        if score >= NEARMOD: out.append((round(score, 2), a, b, [axis for axis in AXES if words[a][axis] != words[b][axis]]))
     return sorted(out, key=lambda r: (-r[0], r[1:]))
 
 
@@ -228,8 +259,7 @@ def render(rev, before):
             what = 'exact' if not rest else 'near'
             record = family(RECORDS, axis, a, b) or 'UNASSIGNED'
             if record == 'Pipeline' and rest: record = 'Observed'
-            hole = '; '.join(rest)
-            twins.append(row + [what, record, hole if len(hole) < 160 else '%d changes' % len(rest)])
+            twins.append(row + [what, record, '; '.join(rest)])
             t = total[axis + '/' + state + '/' + what]
             t['pairs'] += 1; t['lines'] += a['lines'] + b['lines']; t['smaller_side_lines'] += min(a['lines'], b['lines'])
     head = 'axis state module_a decl_a line_a lines_a module_b decl_b line_b lines_b similarity'.split()
@@ -251,7 +281,7 @@ def render(rev, before):
                    cut_listed_lines=sum(old_size[m] for m in cut), cut_listed_still_present=sum(map(listed, size)), pairs=len(skipped)), modules=len(size), lines=sum(size.values()), cone_modules=len(cone), declarations=len(decls),
                    totals={k: dict(v) for k, v in sorted(total.items())}, records={k: dict(v) for k, v in sorted(records.items())},
                    rejected=dict(sorted(C.Counter(r[0] + ': ' + r[11] for r in rejected).items())),
-                   module_name_pairs=len(mods), closest_module_pairs=mods[:5])
+                   near_module_pairs=len(mods), near_module_pairs_with_other_axis_words=[m for m in mods if m[3]])
     return {'twins.tsv': tsv(['kind', 'record', 'other_changes'], twins), 'rejected.tsv': tsv(['reason'], rejected), 'skipped.tsv': tsv([], skipped),
             'summary.json': json.dumps(summary, indent=1, ensure_ascii=False) + '\n'}
 
