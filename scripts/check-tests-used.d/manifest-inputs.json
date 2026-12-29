@@ -147,8 +147,7 @@
           "tests/h55/source-relations/HelperCompatibility.lean",
           "tests/h55/source-relations/InferAcceptance.lean",
           "tests/h55/source-relations/RelationRoundtrip.lean",
-          "tests/h55/v08-agreements/Agreements.lean",
-          "tests/h55/yul-artifact/ControlFamilyAdapters.lean"
+          "tests/h55/v08-agreements/Agreements.lean"
         ],
         "kind": "runnable-entrypoint",
         "other_reads": "unresolved",
@@ -3668,30 +3667,6 @@
         ],
         "target": "tests/h55/v08-agreements/Agreements.lean",
         "target_blob": "50839fc67a6ae412de4ca3be6edcca73a67d39f3",
-        "operation": "validated Python read of measured bytes"
-      },
-      {
-        "runner": "validated:scripts/h55/module-times/census.py",
-        "input_revision": "25bd0fef63201b18d9aec4010fb9a85d666956f0",
-        "frames": [
-          {
-            "path": "scripts/h55/module-times/census.py",
-            "blob": "63e1c9bcc965a51797957ee088c8f567281fe33b",
-            "line": 56
-          },
-          {
-            "path": "scripts/h55/module-times/census.py",
-            "blob": "63e1c9bcc965a51797957ee088c8f567281fe33b",
-            "line": 48
-          },
-          {
-            "path": "scripts/h55/module-times/census.py",
-            "blob": "63e1c9bcc965a51797957ee088c8f567281fe33b",
-            "line": 39
-          }
-        ],
-        "target": "tests/h55/yul-artifact/ControlFamilyAdapters.lean",
-        "target_blob": "30b1a02b279e3902842757b8a63b7d9c656724af",
         "operation": "validated Python read of measured bytes"
       },
       {
