@@ -466,6 +466,7 @@ InputReduction	146472
 IntrinsicStorage.Preimages.Frames	1554
 IntrinsicStorage.Preimages.Ops	1765
 InvariantCandidates.Collapse	250972	c06a57018b78f631
+InvariantCandidates.CountingLoop	396942	c06a57018b78f631
 InvariantCandidates.InitFlag	357796	c06a57018b78f631
 LabelledOld.Entries	731484	c06a57018b78f631
 LabelledOld.Entry	2351	c06a57018b78f631
