@@ -95,8 +95,8 @@ theorem landedOpen_eq (law : PackLaw) (n : Nat) (t : String) (e : RawExpr) :
 
 /-! ## The node -/
 
-/-- The charges at which the map raises no `Formed` expression, given `PackLaw` (`map_iff`). `SliceOpenBoundsV2.NodeCharges` is the case
-of a free member read. -/
+/-- The charges at which the map raises no `Formed` expression, given `PackLaw` (`map_iff`).
+`SliceOpenBoundsV2.NodeCharges` is the case of a free member read. -/
 structure NodeCharges (w : ExprWeights) : Prop where
   atom : w.atom = 0
   refused : w.call sliceRefusedName = 0
