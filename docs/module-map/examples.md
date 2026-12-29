@@ -599,6 +599,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/RedTeam/Typing/EnumConversions.lean` | [rt-typing.md](examples.d/rt-typing.md) |  |
 | `Examples/RedTeam/Typing/Mutability.lean` | [rt-typing.md](examples.d/rt-typing.md) |  |
 | `Examples/RedTeam/Typing/NarrowRootWrite.lean` | [rt-typing.md](examples.d/rt-typing.md) |  |
+| `Examples/Reentrancy/MintLimit.lean` | [rx5-mint-limit-callback.md](examples.d/rx5-mint-limit-callback.md) |  |
 | `Examples/TotalSpecs/Saturating.lean` | [saturating-total.md](examples.d/saturating-total.md) |  |
 | `Examples/TotalSpecs/SendContract.lean` | [send-contract-total.md](examples.d/send-contract-total.md) |  |
 | `Examples/SumInvariants/Fund.lean` | [si21-fund-withdraw-solvency.md](examples.d/si21-fund-withdraw-solvency.md) |  |
