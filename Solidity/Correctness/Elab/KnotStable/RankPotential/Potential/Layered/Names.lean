@@ -65,11 +65,6 @@ private theorem startsWith_append (p s : String) : (p ++ s).startsWith p = true 
   rw [this, startsWith_lit]
   exact decide_eq_true (List.take_left' rfl)
 
-theorem prefix_hash (n : Nat) : hashName ("#bytesPrefix" ++ toString n) = true := by
-  have free : codecRank ("#bytesPrefix" ++ toString n) = 0 :=
-    codec_free "#bytesPrefix".data (List.take_left' rfl) (by decide)
-  rw [hashName, free, startsWith_append]; simp
-
 theorem prefix_hash_of {f : String} (h : f.startsWith "#bytesPrefix" = true) : hashName f = true := by
   have free : codecRank f = 0 := by
     refine codec_free "#bytesPrefix".data ?_ (by decide)
@@ -77,6 +72,9 @@ theorem prefix_hash_of {f : String} (h : f.startsWith "#bytesPrefix" = true) : h
     rw [show String.mk f.data = f from rfl, h] at this
     exact of_decide_eq_true this.symm
   rw [hashName, free, h]; simp
+
+theorem prefix_hash (n : Nat) : hashName ("#bytesPrefix" ++ toString n) = true :=
+  prefix_hash_of (startsWith_append _ _)
 
 theorem mark_cast (n : Nat) : castName (abiBytesMark n) = true := by
   have : abiBytesMark n = "#abiBytes" ++ toString n := rfl
@@ -88,7 +86,7 @@ private theorem width_bytes : (List.range 257).all (fun n =>
     (tyName .uint n).data.take 5 != "bytes".data && (tyName .int n).data.take 5 != "bytes".data) = true := by
   decide +kernel
 
-/-- No `bytesN` conversion is a cast. -/
+/-- A `bytesN` conversion name is excluded by `castName`. -/
 theorem bytes_plain {f : String} {n : Nat} (ty : bytesTy? f = some n) : castName f = false := by
   have start : f.data.take 5 = "bytes".data := by
     have eq := bytesTy?_mk f.data

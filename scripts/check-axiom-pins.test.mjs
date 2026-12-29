@@ -197,6 +197,8 @@ test("the RankPotential batch contributes the same exact inventory entries", () 
   }
   assert.throws(() => pins("#rank_potential_axioms { A.x : [propext, propext] }" + endRankPotential, file), /duplicate/u);
   assert.throws(() => pins(source + "#check Nat", file), /malformed/u);
+  assert.throws(() => pins("#exit\n" + source, file), /#exit precedes/u);
+  assert.deepEqual(pins("#exit\n" + source, "Other.lean"), []);
   const injected = pins("#rank_potential_axioms { A.x : [sorryAx] }" + endRankPotential, file)[0];
   const found = new Map([[`${file}:A.x`, { ...injected, file }]]);
   assert.match(compare(found, {}).errors[0], /non-standard axioms sorryAx/u);

@@ -69,6 +69,8 @@ export function pins(text, file, { locations = false } = {}) {
     const ident = "[A-Za-z_][A-Za-z0-9_']*(?:\\.[A-Za-z_][A-Za-z0-9_']*)*";
     const row = new RegExp(`^\\s*(${ident})\\s*:\\s*\\[\\s*((?:${ident}(?:\\s*,\\s*${ident})*)?)\\s*\\]`, "u");
     for (const command of commands) {
+      if (/^[ \t]*#exit\b/mu.test(clean.slice(0, command.index)))
+        throw new Error(`${file}: #exit precedes RankPotential axiom pins`);
       const body = clean.slice(command.index).match(/^#rank_potential_axioms(?:\s+compare_canonical)?\s*\{([^}]*)\}\s+end Solidity\.Examples\.ElabTotal\.RankPotential\s*$/u);
       if (!body || !body[1].trim()) throw new Error(`${file}: malformed RankPotential pin block`);
       let start = command.index + body[0].indexOf("{") + 1;

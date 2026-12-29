@@ -64,8 +64,8 @@ AXPIN_SECTION = 'axiom_pin_walker_reads'
 AXPIN_FORM = 'node-axiom-pins-walk'
 AXPIN_OPERATION = 'Node readFileSync of each .lean file the CI axiom-pin walker collect() yields, compared with the recorded pin inventory'
 AXPIN_WALKER = 'scripts/check-axiom-pins.mjs'
-AXPIN_WALKER_BLOB = '5ecaa7e433d7a8b07ef9193191286228f7a1adc6'
-AXPIN_WALKER_LINE = 283
+AXPIN_WALKER_BLOB = 'eead9f97943a2189e20055f84b3ae7d7a73a747d'
+AXPIN_WALKER_LINE = 285
 AXPIN_COLLECT_BODY = (
     'const files = [];',
     '(function walk(dir) {',
