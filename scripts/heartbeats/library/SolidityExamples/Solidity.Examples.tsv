@@ -195,7 +195,9 @@ CallFrames.Locations	3961	c06a57018b78f631
 CallFrames.SameRuns	4005	c06a57018b78f631
 CallFrames.Steps	4373	c06a57018b78f631
 CallFrames.Views	2212	c06a57018b78f631
+CallPatternClients.Exchange	43265	c06a57018b78f631
 CallPatternClients.TokenDeposit	91308	c06a57018b78f631
+CallPatternClients.TokenWithdraw	53419	c06a57018b78f631
 CallPatternClients.ValuePayout	39769	c06a57018b78f631
 CallPatterns.ERC20	8491	c06a57018b78f631
 CallPatterns.ProtocolPolicy	5332	c06a57018b78f631
@@ -395,6 +397,7 @@ GhostState.Rules	1074	c06a57018b78f631
 GhostState.Run	4239	c06a57018b78f631
 GhostState.Source	1723	c06a57018b78f631
 GhostState.Syntax	2554	c06a57018b78f631
+GhostState.Wrapping	31924	c06a57018b78f631
 GoalPins.Check	3229	c06a57018b78f631
 GoalPins.EncodeTerms	1396	c06a57018b78f631
 GoalPins.Probe	82035	c06a57018b78f631
@@ -461,6 +464,7 @@ IntrinsicStorage.Preimages.Frames	1554
 IntrinsicStorage.Preimages.Ops	1765
 InvariantCandidates.Collapse	250972	c06a57018b78f631
 InvariantCandidates.InitFlag	357796	c06a57018b78f631
+LabelledOld.Entries	731484	c06a57018b78f631
 LabelledOld.Entry	2351	c06a57018b78f631
 LabelledOld.Ledger	24796	c06a57018b78f631
 LabelledOld.Lookup	4582	c06a57018b78f631
@@ -930,6 +934,7 @@ SpecCollections.Values	3654	c06a57018b78f631
 SpecPredicates.Calls	4373	c06a57018b78f631
 SpecPredicates.Closed	2638	c06a57018b78f631
 SpecPredicates.GlobalUpdates	3854	c06a57018b78f631
+SpecPredicates.Layered	244521	c06a57018b78f631
 SpecPredicates.Limited	297106	c06a57018b78f631
 SpecPredicates.Meaning	1290	c06a57018b78f631
 SpecPredicates.Permits	914130	c06a57018b78f631

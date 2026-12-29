@@ -371,6 +371,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalRecursion/TwoCalls.lean` | [dv3g-two-call-recursion-total.md](examples.d/dv3g-two-call-recursion-total.md) |  |
 | `Examples/TotalRecursion/Accumulator.lean` | [dv3h-accumulator-recursion-total.md](examples.d/dv3h-accumulator-recursion-total.md) |  |
 | `Examples/SpecPredicates/Permits.lean` | [dv4g-two-argument-predicate.md](examples.d/dv4g-two-argument-predicate.md) |  |
+| `Examples/GhostState/Wrapping.lean` | [dv5e-ghost-wrapping-counter.md](examples.d/dv5e-ghost-wrapping-counter.md) |  |
 | `Examples/SpecCollections/Definedness.lean` | [dv7-spec-collections.md](examples.d/dv7-spec-collections.md) |  |
 | `Examples/SpecCollections/Eval.lean` | [dv7-spec-collections.md](examples.d/dv7-spec-collections.md) |  |
 | `Examples/SpecCollections/Notation.lean` | [dv7-spec-collections.md](examples.d/dv7-spec-collections.md) |  |
@@ -661,3 +662,4 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/WrappedEther.lean` | [wrapped-ether-total.md](examples.d/wrapped-ether-total.md) |  |
 | `Examples/CallPatternClients/ValuePayout.lean` | [xc3-value-call-client.md](examples.d/xc3-value-call-client.md) |  |
 | `Examples/CallPatternClients/Approve.lean` | [xc5-approve-client.md](examples.d/xc5-approve-client.md) |  |
+| `Examples/CallPatternClients/TokenWithdraw.lean` | [xc6-token-withdraw-client.md](examples.d/xc6-token-withdraw-client.md) |  |
