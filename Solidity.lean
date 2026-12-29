@@ -15,9 +15,6 @@ import Solidity.Automation.Certificate.TrackedLand
 import Solidity.Automation.Certificate.TrackedRead
 import Solidity.Automation.Certificate.TrackedSound
 import Solidity.Automation.Certificate.TrackedWalk
-import Solidity.Automation.H28.Chain
-import Solidity.Automation.H28.Context
-import Solidity.Automation.H28.Prove
 import Solidity.Automation.LeafReflection
 import Solidity.Automation.LeafSpine
 import Solidity.Automation.Summary.Run
