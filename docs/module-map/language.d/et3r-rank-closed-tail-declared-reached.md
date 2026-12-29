@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/TailDeclaredReached.lean` | Additive and lexicographic bounds for the reached argument, late-copy and declared-result sites of the call tail, with positional alignment from the actual preparation run. |

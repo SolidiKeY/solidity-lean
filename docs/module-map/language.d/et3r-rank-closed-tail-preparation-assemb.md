@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/TailPreparationAssembly.lean` | Nested lexicographic descent for conversion, argument, late copy, function-value result and array-base requests, with explicit transfers from the landed coding, sliced payment and trailing bounds. |

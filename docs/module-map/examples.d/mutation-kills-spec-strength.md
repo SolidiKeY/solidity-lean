@@ -1,0 +1,1 @@
+| `Examples/MutationKills/SpecStrength.lean` | Laws of the spec-strength table checker (`Verdict.isStrong`, `isWeak`, `isVacuous`, `checked`) and a pin of the text of `specStrengthChecked`, failing under mutants the existing checks accept. |
