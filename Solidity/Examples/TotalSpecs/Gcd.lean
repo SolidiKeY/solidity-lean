@@ -1,5 +1,5 @@
 import Solidity.Examples.Benchmark.Algorithms.Gcd
-import Solidity.Examples.TotalSpecs.UniswapV2Library
+import Solidity.Examples.TotalSpecs.Support
 
 /-!
 # A total specification of Euclid's algorithm
@@ -26,7 +26,6 @@ the normal one from the run, the exceptional one void, as `requires` is `true`.
 namespace Solidity.Examples.TotalSpecs.Gcd
 
 open Solidity.Examples.Benchmark.Algorithms.Gcd
-open Solidity.Examples.TotalSpecs.UniswapV2Library (range)
 open scoped Scoped
 local instance : InContract := ⟨Gcd⟩
 
@@ -47,7 +46,10 @@ theorem nat_cast (a : PrimTy.uint.Denote) : (nat a : Int) = a.val := Decide.uint
 
 /-- A natural number at most a `uint`, as a `uint`. -/
 def natU (n : Nat) (a : PrimTy.uint.Denote) (h : n ≤ nat a) : PrimTy.uint.Denote :=
-  ⟨n, by have := range a; have := nat_cast a; exact CloseS.inRange_uint_of (by omega) (by omega)⟩
+  ⟨n, by
+    have := CloseS.uintRange a
+    have := nat_cast a
+    exact CloseS.inRange_uint_of (by omega) (by omega)⟩
 
 /-- `Nat.gcd a b`, as a `uint`. -/
 def gcdU (a b : PrimTy.uint.Denote) : PrimTy.uint.Denote :=
@@ -94,7 +96,10 @@ theorem step_go {H : HTy} (σ : State Gcd Ls) (e : H <+: σ.H) (h : σ.env.1.val
       .inl ⟨σ.withEnv (Γ := Ls) (modU σ.env.2.1 σ.env.1, σ.env.1, σ.env.2.2), e⟩ := by
   obtain ⟨st, H, hp, ⟨y, x, r, b, a, ⟨⟩⟩, nt, sb, tx⟩ := σ
   simp only at h
-  eval_run [TLoop.step, turn, loopCond, loopBody, h, ofInt?_mod]
+  simp [TLoop.step, turn, loopCond, loopBody, h, ofInt?_mod, Prog.run, Prog.runR, TRun.seq,
+    TRun.nil, TRun.assignLocal, TRun.declLocal, Val.evalT, Simple.evalT, BinOp.shortT,
+    BinOp.evalT, BinOp.evalNum, BinOp.arithInt, TEnv.get, TEnv.set, bind, Except.bind, pure,
+    Except.pure, Except.map, TRes.ofOpt, PrimTy.ofLit, State.push, State.setLocal]
   rfl
 
 /-- At `y == 0` the loop ends where it is. -/
@@ -102,7 +107,8 @@ theorem step_stop {H : HTy} (σ : State Gcd Ls) (e : H <+: σ.H) (h : σ.env.1.v
     TLoop.step turn (fun o => loopCond.evalT o.st) ⟨σ, e⟩ = .inr (.ok ⟨σ, e⟩) := by
   obtain ⟨st, H, hp, ⟨y, x, r, b, a, ⟨⟩⟩, nt, sb, tx⟩ := σ
   simp only at h
-  eval_run [TLoop.step, loopCond, h]
+  simp [TLoop.step, loopCond, h, Val.evalT, Simple.evalT, BinOp.shortT, BinOp.evalT,
+    BinOp.evalNum, TEnv.get, bind, Except.bind, TRes.ofOpt, PrimTy.ofLit]
 
 /-- **The loop**, by strong induction on `y`: from `(x, y)` it ends with `x` at their gcd. -/
 theorem loop_run {H : HTy} (n : Nat) : ∀ (σ : State Gcd Ls) (e : H <+: σ.H), nat σ.env.1 = n →
@@ -176,8 +182,8 @@ theorem gcd_comm_run (σ : State Gcd Ps) :
 
 /-! ## The clauses
 
-The clause syntax prints `%` and does not parse it, so the `ensures` are written as terms;
-`port_ensures` checks them against the port's. -/
+The clause grammar accepts `%`, but its expansion (`SurfaceNotation.expandTerm`) has no case for
+it, so the `ensures` are terms; `port_ensures` checks them against the port's. -/
 
 section Clauses
 
@@ -210,14 +216,21 @@ theorem port_ensures : ∃ R, ∃ P : Prog Gcd Ps (.val .uint :: .val .uint :: P
       (.modal .box P .nil (ensAt (.there .here) (.there (.there (.there .here))) (.there (.there .here)))))) :=
   ⟨_, _, rfl⟩
 
-/-- The port's `ensures` in the frame of a contract. -/
-abbrev gcdEns : Fml Gcd Es :=
+/-- The port's `ensures` in the frame of a contract, for `gcd` and the control. -/
+abbrev gcdEns {C : Contract} : Fml C Es :=
   ensAt .here (.there (.there (.there (.there .here)))) (.there (.there (.there .here)))
-/-- The ledger is kept: the frame a clause can state of a contract without state variables. -/
-abbrev gcdFrame : Fml Gcd Es :=
-  cdlIn![uint se1, uint se2, old, oldNet, uint res]{ ∀ uint k; net(k) = net(oldNet, k) }
 
-/-- `x % d = 0`, as `eval_fml` leaves it, is divisibility. -/
+/-- `∀ uint k; net(k) = net(oldNet, k)`, the ledger is kept: the frame a clause can state of a
+contract without state variables, for `gcd` and the control. `cdlIn[C | …]` reads a named
+contract only, so it is a term, checked by `ledgerKept_eq`. -/
+abbrev ledgerKept {C : Contract} : Fml C Es :=
+  .all (.user "k") .uint (.eq (.app2 (.zcmp .eqB rfl) (.app1 .net (.pvV .here))
+    (.netOf (.there (.there .here)) (.pvV .here))) (.app0 (.lit true)))
+
+theorem ledgerKept_eq : ledgerKept =
+    cdlIn[Gcd | uint a, uint b, old, oldNet, uint r]{ ∀ uint k; net(k) = net(oldNet, k) } := rfl
+
+/-- `x % d = 0`, as `ens_holds` evaluates it, is divisibility. -/
 theorem mod_eq_zero (x d : PrimTy.uint.Denote) {h} :
     PrimTy.uint.ofInt? (x.val.tmod d.val) = some ⟨0, h⟩ ↔ nat d ∣ nat x := by
   rw [ofInt?_mod, Option.some.injEq, Subtype.ext_iff, modU_val, ← nat_cast x, ← nat_cast d,
@@ -225,7 +238,7 @@ theorem mod_eq_zero (x d : PrimTy.uint.Denote) {h} :
 
 /-- `Nat.gcd a b` satisfies the port's two `ensures`. -/
 theorem ens_holds (st H hp nt sb tx n o) (b a : PrimTy.uint.Denote) :
-    holds (Γ := Es) ⟨st, H, hp, (gcdU a b, n, o, b, a, ()), nt, sb, tx⟩ gcdEns := by
+    holds (Γ := Es) ⟨st, H, hp, (gcdU a b, n, o, b, a, ()), nt, sb, tx⟩ (gcdEns (C := Gcd)) := by
   have hr := gcdU_val a b
   have ha := nat_cast a
   have hb := nat_cast b
@@ -234,7 +247,10 @@ theorem ens_holds (st H hp nt sb tx n o) (b a : PrimTy.uint.Denote) :
     simp only [Int.natCast_eq_zero, Nat.gcd_eq_zero_iff]
   have hd (d : PrimTy.uint.Denote) : nat d ∣ nat (gcdU a b) ↔ nat d ∣ nat a ∧ nat d ∣ nat b := by
     rw [show nat (gcdU a b) = Nat.gcd (nat a) (nat b) by rw [nat, hr]; rfl, Nat.dvd_gcd_iff]
-  eval_fml []
+  simp only [close_rw_s]
+  simp [State.locV, State.getV, TEnv.get, LTy.VDen.ofT,
+    show ∀ d : Int, @Eq (BinOp.gt.ret .uint).Denote (decide (0 < d)) true ↔ 0 < d from
+      fun _ => decide_eq_true_iff]
   refine ⟨hz.1, fun h h' => hz.2 ⟨h, h'⟩, fun d h₀ h₁ h => ?_⟩
   have m (x : PrimTy.uint.Denote) {h} := mod_eq_zero x ⟨d, CloseS.inRange_uint_of h₀ h₁⟩ (h := h)
   simp only [Int.ne_of_gt h, if_false, Option.bind_some, m, hd]
@@ -254,7 +270,7 @@ theorem gcd_total_of {frame : Fml Gcd Es}
 (exhaustion aside; `gcd_run` excludes it). No clause of `Gcd` reads the storage: that it is kept
 is `gcd_run`. -/
 theorem gcd_total :
-    TotalSpec (call_part% 1 gcdCall) (call_part% 2 gcdCall) .tt gcdEns gcdFrame :=
+    TotalSpec (call_part% 1 gcdCall) (call_part% 2 gcdCall) .tt gcdEns ledgerKept :=
   gcd_total_of fun σ r k => (holds_eq ..).2 (by
     simp [Tm.denote, Op2.denote, Op1.denote, Op0.denote, State.push, State.withEnv, State.glob,
       TEnv.get, BinOp.cmpZ])
@@ -290,14 +306,8 @@ local instance : InContract := ⟨RevGcd⟩
 
 def revCall : Fml RevGcd [] := dl!{ [ uint z = gcd(a, b); ] true }
 
-/-- The ledger is kept, as `gcdFrame`. -/
-abbrev revFrame : Fml RevGcd Es :=
-  cdlIn![uint se1, uint se2, old, oldNet, uint res]{ ∀ uint k; net(k) = net(oldNet, k) }
-
 /-- `gcd`'s `ensures` and frame. -/
-abbrev revPost : Fml RevGcd Es :=
-  .and (ensAt .here (.there (.there (.there (.there .here)))) (.there (.there (.there .here))))
-    revFrame
+abbrev revPost : Fml RevGcd Es := .and gcdEns ledgerKept
 
 /-- `revert();` meets the box contract with `gcd`'s `ensures` and frame. -/
 theorem box_spec :
@@ -328,8 +338,8 @@ end Reverting
 
 -- The results rest on the standard axioms only.
 open Lean Elab Command in run_elab do
-  for decl in [``gcd_run, ``gcd_returns, ``gcd_comm_run, ``port_ensures, ``gcd_total_of,
-      ``gcd_total, ``gcd_zero_right, ``Reverting.not_total, ``Reverting.box_not_enough] do
+  for decl in [``gcd_run, ``gcd_returns, ``gcd_comm_run, ``port_ensures, ``ledgerKept_eq,
+      ``gcd_total_of, ``gcd_total, ``gcd_zero_right, ``Reverting.not_total, ``Reverting.box_not_enough] do
     let deps ← collectAxioms decl
     unless deps.all ([``propext, ``Classical.choice, ``Quot.sound].contains ·) do
       throwError "unexpected logical dependencies of {decl}: {deps}"
