@@ -977,6 +977,7 @@ SumInvariants.HardhatToken	32561	c06a57018b78f631
 SumInvariants.KingOfEther	30074	c06a57018b78f631
 SumInvariants.Multisig	82307	c06a57018b78f631
 SumInvariants.Operations	3448
+SumInvariants.Pausable	173464	c06a57018b78f631
 SumInvariants.PaymentSplitter	78867	c06a57018b78f631
 SumInvariants.RefundEscrow	38869	c06a57018b78f631
 SumInvariants.RoleMint	77307	c06a57018b78f631
