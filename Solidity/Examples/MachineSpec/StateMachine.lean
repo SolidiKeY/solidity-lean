@@ -165,7 +165,7 @@ theorem lt_of_untilTest {C : Contract} {Γ : Ctx} {σ : State C Γ} {b : Tm C Γ
       cases h
     · exact congrArg some (decide_eq_true (Int.not_le.1 hv))
 
-/-- An obligation with a stronger `ensures`. -/
+/-- An obligation stays valid with a weaker `ensures`: `ψ` for `φ`, where `φ` implies `ψ`. -/
 theorem of_post {C : Contract} {Γ Δ Γ' Γ₀ : Ctx} {pre : Fml C Γ} {U : Upd C Γ Δ}
     {P : Prog C Δ Γ'} {κ : Frames C Γ' Γ₀} {φ ψ : Fml C Γ₀} (hφ : ∀ σ, holds σ φ → holds σ ψ)
     (hv : ∀ σ, holds σ (.imp pre (.upd .box U (.modal .box P κ φ)))) :
