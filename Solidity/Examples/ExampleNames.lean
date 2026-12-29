@@ -75,10 +75,13 @@ open scoped Scoped
 -- `acc` reads as `sp1`, and `se1` prints as `pv`
 #guard Var.ofName "acc" == .fresh "sp" 1 && toString (Var.fresh "se" 1) == "pv"
 
--- the same term as the default spelling's, which still reads
+-- The table spellings recover the generated variables in the original term.
 example : dl!{ { pv := 10 } { acc := alice.account } { storage := save(storage, acc.balance, pv) }
     alice.account.balance == 10 } = headlineLast := rfl
-example : dl!{ { se1 := 10 } true } = dl!{ { pv := 10 } true } := rfl
+-- The table displaced the default spelling, which now reads as an ordinary name.
+example : dl!{ { se1 := 10 } true } ≠ dl!{ { pv := 10 } true } := by
+  intro same
+  cases same
 
 -- a capture is numbered past `pv`
 example : dl!{ ⟨ values[total + 1] += 2; ⟩ pv == 0 } = capturedDl := rfl

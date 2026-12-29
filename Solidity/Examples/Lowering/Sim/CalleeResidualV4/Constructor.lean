@@ -239,36 +239,35 @@ theorem receipt :
     ProductionV2 (callerBody locals) (callerEmitted locals) ∧ Accepted (callerEmitted locals) :=
   ⟨caller_production locals, caller_accepted locals⟩
 
-/-- Both actual target slots remain present despite their parsed-name collision. -/
+/-- The actual target context retains the ordinary and generated names in separate slots. -/
 theorem placement :
     (callerEmitted locals).Γ = [.val .uint, .val .bool] ∧
-    (callerEmitted locals).output.names = [.fresh "se" 1, .fresh "se" 1] := ⟨rfl, rfl⟩
+    (callerEmitted locals).output.names = [.user "se01", .fresh "se" 1] := ⟨rfl, rfl⟩
 
-/-- Intrinsic lookup selects the first parsed name; raw metadata lookup differs. -/
+/-- Intrinsic and raw lookup select the Boolean declared with canonical spelling. -/
 theorem first_match :
-    Var.ofName "se01" = Var.ofName "se1" ∧
-    NCtx.lookupTy (Var.ofName "se1") locals.toNCtx = some (.val .uint) ∧
-    (NCtx.idx locals.toNCtx (Var.ofName "se1") (.val .uint)).map Idx.toNat = .ok 0 ∧
-    Semantics.lookupBy "se1" locals = some (.val .bool 256 []) := ⟨rfl, rfl, rfl, rfl⟩
+    Var.ofName "se01" = .user "se01" ∧ Var.ofName "se1" = .fresh "se" 1 ∧
+    NCtx.lookupTy (Var.ofName "se1") locals.toNCtx = some (.val .bool) ∧
+    (NCtx.idx locals.toNCtx (Var.ofName "se1") (.val .bool)).map Idx.toNat = .ok 1 ∧
+    Semantics.lookupBy "se1" locals = some (.val .bool 256 []) := ⟨rfl, rfl, rfl, rfl, rfl⟩
 
-/-- Synthesis succeeds as uint at the first slot; it does not skip to bool. -/
+/-- Synthesis selects the Boolean in the second slot. -/
 theorem synthesized :
     synth (callerEmitted locals).C locals.toNCtx (.name "se1") =
-      .ok (.val .uint (.simple (.local .here))) := by
+      .ok (.val .bool (.simple (.local (.there .here)))) := by
   rw [synth]
   rfl
 
-/-- Requesting a Boolean index fails at that first match, with the actual error.
-This lookup refusal is not a full elaboration refusal or a coverage theorem. -/
-theorem bool_index_refused :
-    NCtx.idx locals.toNCtx (Var.ofName "se1") (.val .bool) =
-      .error "se1 is declared as uint, used as bool" := rfl
+/-- A uint request for the canonical Boolean reports the actual index type error. -/
+theorem uint_index_refused :
+    NCtx.idx locals.toNCtx (Var.ofName "se1") (.val .uint) =
+      .error "se1 is declared as bool, used as uint" := rfl
 
 #print axioms receipt
 #print axioms placement
 #print axioms first_match
 #print axioms synthesized
-#print axioms bool_index_refused
+#print axioms uint_index_refused
 end ParsedNames
 
 namespace Suppressed

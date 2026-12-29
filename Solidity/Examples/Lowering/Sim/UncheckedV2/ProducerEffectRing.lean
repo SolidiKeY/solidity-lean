@@ -149,11 +149,10 @@ theorem alias_source_block :
       (.ok (.normal ((source.1.set (.there .here) (.int 7 (by decide))).set
         .here (.int 5 (by decide)))), (.nil, source.2)) := source_block
 
-/-- The primitive intrinsic lookup still aliases distinct Source spellings.
-This kernel check reports existing lookup behavior; it implements no repair. -/
+/-- Primitive lookup selects the separate canonical slot after the ordinary padded name. -/
 theorem alias_selected :
     synth contract (ECtx.toNCtx [("se01", .val .uint), ("se1", .val .uint), ("a", .val .uint)])
-      (.name "se1") = .ok (.val .uint (.simple (.local .here))) := by
+      (.name "se1") = .ok (.val .uint (.simple (.local (.there .here)))) := by
   rw [synth]
   rfl
 

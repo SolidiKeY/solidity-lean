@@ -61,8 +61,7 @@ example {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (st : Source.St E)
   rw [ProducerPower.unsigned_power_fit C [("a", .val .uint width)] "a" "a" width width [] rfl]
   split <;> simp only [Nat.lt_irrefl, ↓reduceIte] <;> rfl
 
-/-- A parsed destination alias updates the selected head, preserving the
-separate exact-name binding and every other runtime field. -/
+/-- The canonical destination updates its own slot and preserves the padded operand. -/
 example (scope : ElabScope) (counter : Nat) (memo : CallMemo)
     (state : State C []) :
     let names : ECtx := [("se01", .val .uint 8), ("se1", .val .uint 8), ("b", .val .uint 8)]
@@ -71,13 +70,13 @@ example (scope : ElabScope) (counter : Nat) (memo : CallMemo)
         ⟨5, by decide⟩).push (t := .val .uint) ⟨3, by decide⟩) =
       .ok (.ok (.ok (⟨names.toNCtx.ctx,
         ⟨((state.push (t := .val .uint) ⟨2, by decide⟩).push (t := .val .uint)
-          ⟨5, by decide⟩).push (t := .val .uint) ⟨9, by decide⟩,
+          ⟨9, by decide⟩).push (t := .val .uint) ⟨3, by decide⟩,
           List.prefix_refl _⟩⟩ : Sigma (Out C state.H))), (names, counter), memo) := by
   dsimp only [executeEntry]
   rw [ProducerPower.unsigned_entry_execute_v2 C
     [("se01", .val .uint 8), ("se1", .val .uint 8), ("b", .val .uint 8)]
     "se1" "se01" "b" 8 8 8 counter (by decide) [] [] [] rfl rfl rfl
-    .here .here (.there (.there .here)) rfl rfl rfl rfl rfl rfl {scope with unchecked := true} memo rfl _]
+    (.there .here) .here (.there (.there .here)) rfl rfl rfl rfl rfl rfl {scope with unchecked := true} memo rfl _]
   rfl
 
 /-- Fit refusal remains in the elaboration layer, before any runtime update. -/
@@ -111,8 +110,7 @@ example (scope : ElabScope) (counter : Nat) (memo : CallMemo)
     .here (.there .here) (.there (.there .here)) rfl rfl rfl rfl rfl rfl {scope with unchecked := true} memo rfl _]
   rfl
 
-/-- A signed parsed destination collision does not mask the earlier unsigned
-fit refusal. No successful parsed destination lookup is assumed. -/
+/-- A distinct padded signed local leaves the destination's width-fit refusal intact. -/
 example (scope : ElabScope) (counter : Nat) (memo : CallMemo)
     (state : State C [.val .int, .val .uint, .val .uint, .val .uint]) :
     executeEntry [("se01", .val .int 256), ("se1", .val .uint 8),
@@ -136,8 +134,7 @@ example (scope : ElabScope) (counter : Nat) (memo : CallMemo)
 #print axioms ProducerPower.unsigned_entry_result_v2
 
 
-/-- A signed parsed base collision cannot mask the earlier uint16-to-uint8
-fit error. The raw base is unsigned although its parsed slot is signed. -/
+/-- A distinct padded signed local beside the base leaves the width-fit refusal intact. -/
 example (scope : ElabScope) (counter : Nat) (memo : CallMemo)
     (state : State C [.val .int, .val .uint, .val .uint, .val .uint]) :
     executeEntry [("se01", .val .int 256), ("se1", .val .uint 16),
@@ -150,8 +147,7 @@ example (scope : ElabScope) (counter : Nat) (memo : CallMemo)
     {scope with unchecked := true} memo rfl]
   rfl
 
-/-- A signed parsed exponent collision also loses to the earlier unsigned
-fit refusal; no successful parsed exponent check or execution is assumed. -/
+/-- A distinct padded signed local beside the canonical exponent leaves the width-fit refusal intact. -/
 example (scope : ElabScope) (counter : Nat) (memo : CallMemo)
     (state : State C [.val .int, .val .uint, .val .uint, .val .uint]) :
     executeEntry [("sp01", .val .int 256), ("sp1", .val .uint 8),
@@ -167,25 +163,13 @@ example (scope : ElabScope) (counter : Nat) (memo : CallMemo)
 #print axioms ProducerPower.unsigned_entry_fit_error_v2
 
 
-/-- At every width, a fitting raw unsigned destination that resolves to a
-signed local receives the exact parsed-type refusal. Metadata, exponent width,
-compiler state and runtime state are arbitrary; no assignment is executed. -/
-example (width exponentWidth : Nat) (rd ra rb : List (String × Nat))
-    (scope : ElabScope) (counter : Nat) (memo : CallMemo)
-    (state : State C [.val .int, .val .uint, .val .uint, .val .uint]) :
-    executeEntry [("se01", .val .int 256), ("se1", .val .uint width rd),
-      ("a", .val .uint width ra), ("b", .val .uint exponentWidth rb)]
-      "se1" "a" "b" scope counter memo state =
-      .error "a uint where a int is expected" := by
-  dsimp only [executeEntry]
-  rw [ProducerPower.unsigned_entry_signed_destination_error_v2 C
-    [("se01", .val .int 256), ("se1", .val .uint width rd),
-      ("a", .val .uint width ra), ("b", .val .uint exponentWidth rb)]
-    "se1" "a" "b" width width exponentWidth counter ra rd rb rfl rfl rfl
-    .here (.there (.there .here)) (.there (.there (.there .here)))
-    rfl rfl rfl rfl rfl rfl {scope with unchecked := true} memo rfl]
-  rw [ProducerPower.unsigned_power_fit C _ "a" "b" width width ra rfl]
-  split <;> (try simp only [Nat.lt_irrefl, ↓reduceIte]) <;> rfl
+/-- The signed checker refuses the canonical unsigned value. -/
+example (width : Nat) (rows : List (String × Nat)) :
+    let names := ECtx.toNCtx [("se01", .val .int 256), ("se1", .val .uint width rows)]
+    check C names .int (.name "se1") = .error "a uint where a int is expected" := by
+  dsimp only
+  exact UncheckedQuotRemProducerV2.name_check_other C _ "se1" .int .uint
+    (.there .here) rfl rfl (by decide)
 
 #print axioms ProducerPower.unsigned_entry_signed_destination_error_v2
 
@@ -212,76 +196,61 @@ private theorem checked_power_failure (names : NCtx) (base exponent : String)
     simp [RawExpr.constRat?, RawExpr.isLit, failed, bind, Except.bind, pure, Except.pure]
     all_goals first | rfl | (intro h; cases h)
 
-/-- Raw unsigned base metadata does not make a signed parsed base admissible.
-After a fitting width check, the actual checker refuses the wrapping operator. -/
-example (width : Nat) (scope : ElabScope) (counter : Nat) (memo : CallMemo)
-    (state : State C [.val .int, .val .uint, .val .uint, .val .uint]) :
-    executeEntry [("se01", .val .int 256), ("se1", .val .uint width),
-      ("z", .val .uint width), ("b", .val .uint 8)] "z" "se1" "b" scope counter memo state =
-      .error "operator **% does not take int" := by
-  dsimp only [executeEntry]
-  rw [ProducerPower.unsigned_entry_checked_execute_v2 C
-    [("se01", .val .int 256), ("se1", .val .uint width),
+/-- The checker refuses a genuinely signed base at every narrowing width. -/
+example (width : Nat) :
+    let locals : ECtx := [("se01", .val .int 256), ("se1", .val .uint width),
       ("z", .val .uint width), ("b", .val .uint 8)]
-    "z" "se1" "b" width width 8 counter [] [] [] rfl rfl rfl
-    .uint (.there (.there .here)) rfl rfl {scope with unchecked := true} memo rfl state]
-  rw [ProducerPower.unsigned_power_fit C _ "se1" "b" width width [] rfl]
+    check C locals.toNCtx .uint (lowBits width (.binop .powW (.name "se01") (.name "b"))) =
+      .error "operator **% does not take int" := by
+  dsimp only
   have sa := UncheckedQuotRemProducerV2.name_synth C
     (ECtx.toNCtx [("se01", .val .int 256), ("se1", .val .uint width),
       ("z", .val .uint width), ("b", .val .uint 8)])
-    "se1" .int .here rfl rfl
+    "se01" .int .here rfl rfl
   have failed : synth C
       (ECtx.toNCtx [("se01", .val .int 256), ("se1", .val .uint width),
         ("z", .val .uint width), ("b", .val .uint 8)])
-      (.binop .powW (.name "se1") (.name "b")) =
+      (.binop .powW (.name "se01") (.name "b")) =
       .error "operator **% does not take int" := by
     rw [synth]
     simp [RawExpr.constRat?, RawExpr.isLit, sa, bind, Except.bind,
       pure, Except.pure, TExpr.toVal?, BinOp.accepts]
     all_goals first | rfl | (intro h; cases h)
-  rw [checked_power_failure _ "se1" "b" width _ failed]
-  split <;> (try simp only [Nat.lt_irrefl, ↓reduceIte]) <;> rfl
+  exact checked_power_failure _ "se01" "b" width _ failed
 
-/-- A signed parsed exponent is refused by the actual operand checker after
-width checking, independently of the raw unsigned exponent declaration. -/
-example (width : Nat) (scope : ElabScope) (counter : Nat) (memo : CallMemo)
-    (state : State C [.val .int, .val .uint, .val .uint, .val .uint]) :
-    executeEntry [("sp01", .val .int 256), ("sp1", .val .uint 8),
-      ("z", .val .uint width), ("a", .val .uint width)] "z" "a" "sp1" scope counter memo state =
-      .error "a int where a uint is expected" := by
-  dsimp only [executeEntry]
-  rw [ProducerPower.unsigned_entry_checked_execute_v2 C
-    [("sp01", .val .int 256), ("sp1", .val .uint 8),
-      ("z", .val .uint width), ("a", .val .uint width)]
-    "z" "a" "sp1" width width 8 counter [] [] [] rfl rfl rfl
-    .uint (.there (.there .here)) rfl rfl {scope with unchecked := true} memo rfl state]
-  rw [ProducerPower.unsigned_power_fit C _ "a" "sp1" width width [] rfl]
-  let names : ECtx := [("sp01", .val .int 256), ("sp1", .val .uint 8),
+private def signedExponentLocals (width : Nat) : ECtx :=
+  [("sp01", .val .int 256), ("sp1", .val .uint 8),
     ("z", .val .uint width), ("a", .val .uint width)]
+
+/-- The checker refuses a genuinely signed exponent at every narrowing width. -/
+example (width : Nat) :
+    let locals := signedExponentLocals width
+    check C locals.toNCtx .uint (lowBits width (.binop .powW (.name "a") (.name "sp01"))) =
+      .error "a int where a uint is expected" := by
+  dsimp only
+  let names := signedExponentLocals width
   have sa := UncheckedQuotRemProducerV2.name_synth C names.toNCtx "a" .uint
     (.there (.there (.there .here))) rfl rfl
   have ca := UncheckedQuotRemProducerV2.name_check C names.toNCtx "a" .uint
     (.there (.there (.there .here))) rfl rfl
-  have cb := UncheckedQuotRemProducerV2.name_check_other C names.toNCtx "sp1" .uint .int
+  have cb := UncheckedQuotRemProducerV2.name_check_other C names.toNCtx "sp01" .uint .int
     .here rfl rfl (by decide)
-  have failed : synth C names.toNCtx (.binop .powW (.name "a") (.name "sp1")) =
+  have failed : synth C names.toNCtx (.binop .powW (.name "a") (.name "sp01")) =
       .error "a int where a uint is expected" := by
     rw [synth]
     simp [RawExpr.constRat?, RawExpr.isLit, sa, ca, cb, bind, Except.bind,
       pure, Except.pure, TExpr.toVal?, BinOp.accepts, BinOp.ret]
     all_goals first | rfl | (intro h; cases h)
-  rw [checked_power_failure names.toNCtx "a" "sp1" width _ failed]
-  split <;> (try simp only [Nat.lt_irrefl, ↓reduceIte]) <;> rfl
+  exact checked_power_failure names.toNCtx "a" "sp01" width _ failed
 
-/-- A parsed exponent alias reads the earlier slot's three, leaving the
-separate raw binding's five unchanged. The entire output state is retained. -/
+/-- The canonical exponent uses five and leaves the separate padded binding unchanged. -/
 example (scope : ElabScope) (counter : Nat) (memo : CallMemo) (state : State C []) :
     let names : ECtx := [("sp01", .val .uint 8), ("sp1", .val .uint 8),
       ("z", .val .uint 8), ("a", .val .uint 8)]
     executeEntry names "z" "a" "sp1" scope counter memo
       ((((state.push (t := .val .uint) ⟨2, by decide⟩).push (t := .val .uint) ⟨0, by decide⟩).push (t := .val .uint) ⟨5, by decide⟩).push (t := .val .uint) ⟨3, by decide⟩) =
       .ok (.ok (.ok (⟨names.toNCtx.ctx,
-        ⟨(((state.push (t := .val .uint) ⟨2, by decide⟩).push (t := .val .uint) ⟨8, by decide⟩).push (t := .val .uint) ⟨5, by decide⟩).push (t := .val .uint) ⟨3, by decide⟩,
+        ⟨(((state.push (t := .val .uint) ⟨2, by decide⟩).push (t := .val .uint) ⟨32, by decide⟩).push (t := .val .uint) ⟨5, by decide⟩).push (t := .val .uint) ⟨3, by decide⟩,
           List.prefix_refl _⟩⟩ : Sigma (Out C state.H))), (names, counter), memo) := by
   dsimp only [executeEntry]
   rw [ProducerPower.unsigned_entry_checked_execute_v2 C
@@ -291,13 +260,34 @@ example (scope : ElabScope) (counter : Nat) (memo : CallMemo) (state : State C [
   simp only [lowBits]
   rw [ProducerPower.unsigned_power_check C
     (ECtx.toNCtx [("sp01", .val .uint 8), ("sp1", .val .uint 8), ("z", .val .uint 8), ("a", .val .uint 8)])
-    8 (by decide) "a" "sp1" (.there (.there (.there .here))) .here rfl rfl rfl rfl]
+    8 (by decide) "a" "sp1" (.there (.there (.there .here))) (.there .here) rfl rfl rfl rfl]
   rfl
 
 #print axioms ProducerPower.unsigned_entry_checked_execute_v2
 
-/-- A parsed destination/base collision cannot return an incremented compiler
-counter, even when the caller supplies an arbitrary final runtime state. -/
+/-- The actual entry reads the canonical unsigned operands and preserves both signed padded slots. -/
+example (scope : ElabScope) (counter : Nat) (memo : CallMemo) (state : State C []) :
+    let names : ECtx := [("se01", .val .int 256), ("se1", .val .uint 8),
+      ("sp01", .val .int 256), ("sp1", .val .uint 8)]
+    let suffix := ((state.push (t := .val .uint) ⟨2, by decide⟩).push
+      (t := .val .int) ⟨-4, by decide⟩)
+    let before := (suffix.push (t := .val .uint) ⟨3, by decide⟩).push
+      (t := .val .int) ⟨-5, by decide⟩
+    let after := (suffix.push (t := .val .uint) ⟨9, by decide⟩).push
+      (t := .val .int) ⟨-5, by decide⟩
+    executeEntry names "se1" "se1" "sp1" scope counter memo before =
+      .ok (.ok (.ok (⟨names.toNCtx.ctx, ⟨after, List.prefix_refl _⟩⟩ :
+        Sigma (Out C state.H))), (names, counter), memo) := by
+  dsimp only [executeEntry]
+  rw [ProducerPower.unsigned_entry_execute_v2 C
+    [("se01", .val .int 256), ("se1", .val .uint 8),
+      ("sp01", .val .int 256), ("sp1", .val .uint 8)]
+    "se1" "se1" "sp1" 8 8 8 counter (by decide) [] [] [] rfl rfl rfl
+    (.there .here) (.there .here) (.there (.there (.there .here)))
+    rfl rfl rfl rfl rfl rfl {scope with unchecked := true} memo rfl _]
+  rfl
+
+/-- Distinct destination and base spellings preserve the counter for any completed entry. -/
 example (scope : ElabScope) (counter : Nat) (memo cache : CallMemo)
     (state : State C [.val .uint, .val .uint, .val .uint])
     (final : Sigma (Out C state.H)) :
@@ -309,7 +299,7 @@ example (scope : ElabScope) (counter : Nat) (memo cache : CallMemo)
   have facts := ProducerPower.unsigned_entry_completed_v2 C
     [("se01", .val .uint 8), ("se1", .val .uint 8), ("b", .val .uint 8)]
     "se1" "se01" "b" 8 8 8 counter [] [] [] rfl rfl rfl
-    .uint .here rfl rfl {scope with unchecked := true} memo rfl state final
+    .uint (.there .here) rfl rfl {scope with unchecked := true} memo rfl state final
     ([("se01", .val .uint 8), ("se1", .val .uint 8), ("b", .val .uint 8)], counter + 1)
     cache completed
   rcases facts with ⟨_, value, _, result, _, _, snapshot, _, _⟩

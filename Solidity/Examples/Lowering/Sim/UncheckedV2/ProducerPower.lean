@@ -121,14 +121,13 @@ private def collisionSL : List (String × Source.STy) :=
 private def collisionTyped : ProducerPower.Locals source collisionSL u8 8 (by decide)
     "z" "se1" "b" := ⟨0, 2, 3, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
-/-- Source selects the third local, while intrinsic name parsing aliases it
-with the second local. Both have the same supported uint8 type. -/
+/-- Source and intrinsic lookup select the canonical name in the third local. -/
 theorem collision_selection :
     (source.at collisionSL).resolve "se1" = some (.loc 2) ∧
-    Var.ofName "se01" = Var.ofName "se1" := ⟨rfl, rfl⟩
+    Var.ofName "se01" ≠ Var.ofName "se1" := ⟨rfl, by decide⟩
 
 theorem collision_synth : synth C collisionEC.toNCtx (.name "se1") =
-    .ok (.val .uint (.simple (.local (.there .here)))) := by
+    .ok (.val .uint (.simple (.local (.there (.there .here))))) := by
   rw [synth]
   rfl
 
@@ -171,7 +170,7 @@ private def collisionProbe : Except String (String × List Int × Nat × Nat) :=
        (TEnv.get (.there (.there (.there .here))) result.st.env).val], st.2, st'.2)
 
 -- Executable public-producer evidence, distinct from the kernel Source and lookup controls.
-/-- info: Except.ok ("z = (earlier **% exponent) % 256;", [4, 2, 3, 2], 7, 7) -/
+/-- info: Except.ok ("z = (base **% exponent) % 256;", [9, 2, 3, 2], 7, 7) -/
 #guard_msgs in
 #eval collisionProbe
 #print axioms ProducerPower.local_power_type
@@ -181,14 +180,14 @@ private def collisionProbe : Except String (String × List Int × Nat × Nat) :=
 #print axioms collision_synth
 #print axioms collision_source
 
-/-- The actual transparent narrowing and checking stages select the earlier
+/-- The actual transparent narrowing and checking stages select the third
 slot for `unchecked { z = se1 ** b; }`. No emitted-program equality is assumed. -/
 theorem collision_checked :
     (do
       let rhs ← narrowPure C true collisionEC (.binop .powW (.name "se1") (.name "b"))
       check C collisionEC.toNCtx .uint rhs) =
     .ok (.binop .mod rfl rfl
-      (.binop .powW rfl rfl (.simple (.local (.there .here)))
+      (.binop .powW rfl rfl (.simple (.local (.there (.there .here))))
         (.simple (.local (.there (.there (.there .here))))))
       (.simple (.lit 256 (by decide)))) := by
   rw [ProducerPower.narrow_unsigned_local_power C collisionEC "se1" "b" 8 rfl]
@@ -202,13 +201,12 @@ private def collisionTarget : State C collisionEC.toNCtx.ctx :=
     (t := .val .uint) ⟨3, by decide⟩).push (t := .val .uint) ⟨2, by decide⟩).push
       (t := .val .uint) ⟨0, by decide⟩
 
-/-- The actual narrowed-and-checked RHS computes 4 in the kernel. This
-isolates the wrong operand read without claiming a public elaboration receipt. -/
+/-- The actual narrowed-and-checked RHS computes 9 from the canonical base and its separate exponent. -/
 theorem collision_checked_value :
     ((do
       let rhs ← narrowPure C true collisionEC (.binop .powW (.name "se1") (.name "b"))
       check C collisionEC.toNCtx .uint rhs).map (fun (v : Val C collisionEC.toNCtx.ctx .uint) => v.evalT collisionTarget)) =
-    .ok (.ok ⟨4, by decide⟩) := by
+    .ok (.ok ⟨9, by decide⟩) := by
   rw [collision_checked]
   rfl
 
@@ -245,7 +243,7 @@ example (bits : Nat) (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256)
 #print axioms ProducerPower.Locals.resolved_run
 #print axioms ProducerPower.Locals.spells_request
 #print axioms ProducerPower.Locals.request_source
-/-- The collision counterexample needs no hoisting restriction: the actual
+/-- The distinct-spelling fixture needs no hoisting restriction: the actual
 public hoister preserves even this context and an arbitrary memo. -/
 example (scope : ElabScope) (memo : CallMemo) :
     hoist C (.binop .powW (.name "se1") (.name "b")) scope (collisionEC, 7) memo =
@@ -266,7 +264,7 @@ example (width : Nat) (scope : ElabScope) (counter : Nat) (memo : CallMemo) :
 
 #print axioms ProducerPower.hoist_unsigned_local_power
 
-/-- The actual public assignment hoister retains the known collision context;
+/-- The actual public assignment hoister retains the context with distinct spellings;
 this does not repair the later intrinsic selection of the wrong operand. -/
 example (scope : ElabScope) (memo : CallMemo) :
     hoistStmt C (.assign (.name "z")
@@ -314,15 +312,14 @@ example (width : Nat) (valid : width % 8 = 0 ∧ 8 ≤ width ∧ width ≤ 256)
 #print axioms ProducerPower.word_power_checks
 #print axioms ProducerPower.signed_power_check
 #print axioms ProducerPower.capture_signed_readback
-/-- A noncanonical exponent spelling can select the newly captured base.
-The checked readback retains that actual collision instead of shifting its slot. -/
+/-- An ordinary padded exponent remains distinct from the captured base. -/
 example (width : Nat) (valid : width % 8 = 0 ∧ 8 ≤ width ∧ width ≤ 256)
     (scope : ElabScope) (memo : CallMemo) :
     castCapture C (tyName .int width) (.binop .powW (.name "se7") (.name "se07"))
         scope ([("se7", .val .uint 256), ("se07", .val .uint 8)], 8) memo =
       .ok ((([SStmt.of (ECtx.toNCtx [("se7", .val .uint 256), ("se07", .val .uint 8)])
         (.declLocal .int (.fresh "se" 8) (some (PowerCaptureTransport.signedReadback width
-          (.binop .powW rfl rfl (.simple (.local .here)) (.simple (.local .here))))))],
+          (.binop .powW rfl rfl (.simple (.local .here)) (.simple (.local (.there .here)))))))],
         .name "se8"), ([("se8", .val .int width), ("se7", .val .uint 256),
           ("se07", .val .uint 8)], 9)), memo) := by
   have h := ProducerPower.capture_signed_after_word C [("se07", .val .uint 8)] "se07"
@@ -384,27 +381,30 @@ example (rc : ElabRec C) (scope : ElabScope) (memo : CallMemo) :
     "z" "se7" "se8" 8 8 9 [] rfl rfl rfl .here rfl rfl rc scope memo]
   rfl
 
-/-- A raw-distinct destination can select the latest signed capture. -/
+/-- An ordinary padded destination selects the original signed slot. -/
 example (rc : ElabRec C) (scope : ElabScope) (memo : CallMemo) :
     let after : ECtx := [("se8", .val .int 8), ("se7", .val .uint 256), ("se08", .val .int 8)]
     elabStmt1With C rc (.assign (.name "se08") (.name "se8")) scope (after, 9) memo =
-      .ok (([SStmt.of after.toNCtx (.assignLocal .here (.simple (.local .here)))],
+      .ok (([SStmt.of after.toNCtx (.assignLocal (.there (.there .here)) (.simple (.local .here)))],
         (after, 9)), memo) := by
   dsimp only
   rw [ProducerPower.writeback_after_signed_captures C [("se08", .val .int 8)]
     "se08" "se7" "se8" 8 8 9 [] rfl rfl rfl .here rfl rfl rc scope memo]
   rfl
 
-/-- A parsed collision with the first capture retains the exact type refusal. -/
+/-- The padded spelling of the first capture also selects the original signed slot. -/
 example (rc : ElabRec C) (scope : ElabScope) (memo : CallMemo) :
-    elabStmt1With C rc (.assign (.name "se07") (.name "se8")) scope
-      ([("se8", .val .int 8), ("se7", .val .uint 256), ("se07", .val .int 8)], 9) memo =
-      .error "a int where a uint is expected" := by
+    let after : ECtx := [("se8", .val .int 8), ("se7", .val .uint 256), ("se07", .val .int 8)]
+    let writeback := SStmt.of after.toNCtx
+      (.assignLocal (.there (.there .here)) (.simple (.local .here)))
+    elabStmt1With C rc (.assign (.name "se07") (.name "se8")) scope (after, 9) memo =
+      .ok (([writeback], (after, 9)), memo) := by
+  dsimp only
   rw [ProducerPower.writeback_after_signed_captures C [("se07", .val .int 8)]
     "se07" "se7" "se8" 8 8 9 [] rfl rfl rfl .here rfl rfl rc scope memo]
   rfl
 
-/-- Width refusal precedes the parsed unsigned-destination collision. -/
+/-- The ordinary destination retains its signed width-fit refusal. -/
 example (rc : ElabRec C) (scope : ElabScope) (memo : CallMemo) :
     elabStmt1With C rc (.assign (.name "se07") (.name "se8")) scope
       ([("se8", .val .int 16), ("se7", .val .uint 256), ("se07", .val .int 8)], 9) memo =
@@ -463,24 +463,28 @@ example (rc : ElabRec C) (scope : ElabScope) (memo : CallMemo) :
     (.there .here) .here rfl rfl rfl rfl (.there (.there .here)) rfl rfl rc scope memo]
   rfl
 
-/-- The composed action retains parsed destination collision refusal. -/
+/-- The composed action emits three statements for the ordinary destination and retains allocation state. -/
 example (rc : ElabRec C) (scope : ElabScope) (memo : CallMemo) :
-    (do
+    let after : ECtx := [("se8", .val .int 8), ("se7", .val .uint 256),
+      ("se07", .val .int 8), ("a", .val .int 8), ("b", .val .uint 8)]
+    ((do
       let (captures, result) ← (do
         let (P, word) ← castCapture C "uint" (.name "a")
         let (Q, result) ← castCapture C (tyName .int 8)
           (.binop .powW word (.name "b"))
         pure (P ++ Q, result) : ElabM (SProg C × RawExpr))
       let writeback ← elabStmt1With C rc (.assign (.name "se07") result)
-      pure (captures ++ writeback) : ElabM (SProg C)) scope ([("se07", .val .int 8), ("a", .val .int 8), ("b", .val .uint 8)], 7) memo =
-      .error "a int where a uint is expected" := by
+      pure (captures ++ writeback) : ElabM (SProg C)) scope ([("se07", .val .int 8), ("a", .val .int 8), ("b", .val .uint 8)], 7) memo).map
+      (fun ((code, st), m) => ((code.length, st), m)) =
+      .ok ((3, (after, 9)), memo) := by
+  dsimp only
   rw [ProducerPower.capture_writeback_run C [("se07", .val .int 8), ("a", .val .int 8), ("b", .val .uint 8)]
     "se07" "a" "b" 8 8 7 [] [] (by decide) rfl rfl
     (.there .here) .here rfl rfl rfl rfl (.there (.there .here)) rfl rfl rc scope memo]
   rfl
 
 #print axioms ProducerPower.capture_writeback_run
-/-- A raw-distinct destination selecting the latest capture retains three statements and complete elaboration state. -/
+/-- The padded spelling of the latest capture is a separate destination, with complete elaboration state retained. -/
 example (rc : ElabRec C) (scope : ElabScope) (memo : CallMemo) :
     ((do
       let (captures, result) ← (do
@@ -666,14 +670,13 @@ example :
     .here (.there .here) rfl rfl rfl rfl]
   rfl
 
-/-- Checked signed readback retains parsed-name collision behavior; this is
-an intrinsic evaluation control, not a Source correspondence assertion. -/
+/-- Checked signed readback uses the canonical base after the ordinary padded slot. -/
 example :
     (check C collisionEC.toNCtx .int
       (signedAt 8 (.binop .powW (.name "se1") (.name "b")))).map
-      (fun value => value.evalT collisionTarget) = .ok (.ok ⟨4, by decide⟩) := by
+      (fun value => value.evalT collisionTarget) = .ok (.ok ⟨9, by decide⟩) := by
   rw [ProducerPower.signed_power_check_eval C collisionEC.toNCtx "se1" "b" 8 (by decide)
-    (.there .here) (.there (.there (.there .here))) rfl rfl rfl rfl]
+    (.there (.there .here)) (.there (.there (.there .here))) rfl rfl rfl rfl]
   rfl
 
 #print axioms ProducerPower.signed_power_check_eval
@@ -703,13 +706,12 @@ example (width : Nat) (valid : width % 8 = 0 ∧ 8 ≤ width ∧ width ≤ 256)
     [("a", .val .uint width rows)] width valid rows "a" "a"
     rfl .here .here rfl rfl rfl rfl
 
-/-- Parsed-name collision still selects the earlier intrinsic slot. This does
-not assert correspondence with exact Source spelling. -/
+/-- The unsigned power checker uses the canonical base in the third slot. -/
 example :
     (narrowPure C true collisionEC (.binop .powW (.name "se1") (.name "b")) >>=
       check C collisionEC.toNCtx .uint) =
       .ok (TypedPower.value (UnsignedNarrowing.ty 8 (by decide))
-        (.simple (.local (.there .here)))
+        (.simple (.local (.there (.there .here))))
         (.simple (.local (.there (.there (.there .here)))))) := by
   exact ProducerPower.unsigned_power_preprocess_check C collisionEC 8 (by decide) []
     "se1" "b" rfl _ _ rfl rfl rfl rfl
@@ -771,30 +773,30 @@ example {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (st : Source.St E) 
     3 2 (by decide) (by decide) rfl rfl]
   rfl
 
-/-- A parsed-equal exponent reads the new capture: 3^3 replaces the original 3^2. No public capture receipt is assumed. -/
+/-- The padded exponent remains in its original slot, so the checked result is 3^2. -/
 example {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (st : Source.St E) :
     let names := ECtx.toNCtx [("se7", .val .uint 256), ("se07", .val .uint 8)]
     let state := ((State.init C).push (t := .val .uint) ⟨2, by decide⟩).push
       (t := .val .uint) ⟨3, by decide⟩
     (check C names .int (signedAt 8 (.binop .powW (.name "se7") (.name "se07")))).map
-      (fun value => value.evalT state) = .ok (.ok ⟨27, by decide⟩) := by
+      (fun value => value.evalT state) = .ok (.ok ⟨9, by decide⟩) := by
   dsimp only
   erw [ProducerPower.signed_power_check_result G F st C
     (ECtx.toNCtx [("se7", .val .uint 256), ("se07", .val .uint 8)]) "se7" "se07"
-    8 (by decide) 256 (by decide) .here .here rfl rfl rfl rfl _
-    3 3 (by decide) (by decide) rfl rfl]
+    8 (by decide) 8 (by decide) .here (.there .here) rfl rfl rfl rfl _
+    3 2 (by decide) (by decide) rfl rfl]
   rfl
 
-/-- The redirected exponent may exceed its original uint8 range; the captured word remains uint256. No public capture receipt is assumed. -/
+/-- The canonical word can supply both operands at width 256 beside the separate padded name. -/
 example {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (st : Source.St E) :
     let names := ECtx.toNCtx [("se7", .val .uint 256), ("se07", .val .uint 8)]
     let state := ((State.init C).push (t := .val .uint) ⟨1, by decide⟩).push
       (t := .val .uint) ⟨256, by decide⟩
-    (check C names .int (signedAt 8 (.binop .powW (.name "se7") (.name "se07")))).map
+    (check C names .int (signedAt 8 (.binop .powW (.name "se7") (.name "se7")))).map
       (fun value => value.evalT state) = .ok (.ok ⟨0, by decide⟩) := by
   dsimp only
   erw [ProducerPower.signed_power_check_result G F st C
-    (ECtx.toNCtx [("se7", .val .uint 256), ("se07", .val .uint 8)]) "se7" "se07"
+    (ECtx.toNCtx [("se7", .val .uint 256), ("se07", .val .uint 8)]) "se7" "se7"
     8 (by decide) 256 (by decide) .here .here rfl rfl rfl rfl _
     256 256 (by decide) (by decide) rfl rfl]
   have residue : (256 : Int)^256 % 256 = 0 := by
@@ -865,8 +867,7 @@ example {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (st : Source.St E)
     (by decide) (by decide) rfl rfl]
   rfl
 
-/-- For signed `a = 3`, a parsed-equal exponent name redirects checked readback
-from the caller's 2 to the converted 3, giving 27. No public capture is assumed. -/
+/-- After converting signed 3, checked readback uses the caller's padded exponent 2. -/
 example {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (st : Source.St E)
     (outer : ECtx) (prior : State C outer.toNCtx.ctx) :
     let names : ECtx := ("a", .val .int 8) :: ("se07", .val .uint 8) :: outer
@@ -877,7 +878,7 @@ example {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (st : Source.St E)
         (check C (ECtx.toNCtx (("se7", .val .uint 256) :: names)) .int
           (signedAt 8 (.binop .powW (.name "se7") (.name "se07")))).map
           (fun value => value.evalT (state.push (t := .val .uint) word))) =
-      .ok (.ok (.ok ⟨27, by decide⟩)) := by
+      .ok (.ok (.ok ⟨9, by decide⟩)) := by
   dsimp only
   erw [ProducerPower.signed_conversion_readback G F st C
     (("a", .val .int 8) :: ("se07", .val .uint 8) :: outer) "se07" 7 8 8
@@ -926,32 +927,29 @@ example (rc : ElabRec C) (scope : ElabScope) (memo : CallMemo) (state : State C 
     (.there .here) .here rfl rfl rfl rfl (.there (.there .here)) rfl rfl rc scope memo]
   rfl
 
-/-- Parsed exponent and newest-destination aliases execute with the complete original state retained. -/
+private def expectedExecution (destination exponent : String)
+    (memo : CallMemo) (state : State C []) :
+    Except String (Except String (TRes (Sigma (Out C state.H))) × (ECtx × Nat) × CallMemo) :=
+  let names : ECtx := [(destination, .val .int 8), ("a", .val .int 8), (exponent, .val .uint 8)]
+  let after := (((state.push (t := .val .uint) ⟨2, by decide⟩).push
+    (t := .val .int) ⟨3, by decide⟩).push (t := .val .int) ⟨9, by decide⟩).push
+    (t := .val .uint) ⟨3, by decide⟩
+  .ok (.ok (.ok ⟨.val .int :: .val .uint :: names.toNCtx.ctx,
+    ⟨after.push (t := .val .int) ⟨9, by decide⟩, List.prefix_refl _⟩⟩),
+    ([("se8", .val .int 8), ("se7", .val .uint 256)] ++ names, 9), memo)
+
+/-- The padded exponent and destination use their original slots during execution. -/
 example (rc : ElabRec C) (scope : ElabScope) (memo : CallMemo) (state : State C []) :
-    let names : ECtx := [("se08", .val .int 8), ("a", .val .int 8), ("se07", .val .uint 8)]
-    let before : State C names.toNCtx.ctx :=
-      ((state.push (t := .val .uint) ⟨2, by decide⟩).push (t := .val .int) ⟨3, by decide⟩).push
-        (t := .val .int) ⟨0, by decide⟩
-    executeCaptures "se08" "se07" rc scope memo state =
-      .ok (.ok (.ok ⟨.val .int :: .val .uint :: names.toNCtx.ctx,
-        ⟨(before.push (t := .val .uint) ⟨3, by decide⟩).push
-          (t := .val .int) ⟨27, by decide⟩, List.prefix_refl _⟩⟩),
-        ([("se8", .val .int 8), ("se7", .val .uint 256)] ++ names, 9), memo) := by
+    executeCaptures "se08" "se07" rc scope memo state = expectedExecution "se08" "se07" memo state := by
   dsimp only [executeCaptures]
   rw [ProducerPower.capture_writeback_execute C [("se08", .val .int 8), ("a", .val .int 8), ("se07", .val .uint 8)]
     "se08" "a" "se07" 8 8 7 [] [] (by decide) rfl rfl
     (.there .here) .here rfl rfl rfl rfl (.there (.there .here)) rfl rfl rc scope memo]
   rfl
 
-/-- The earlier capture collision remains an elaboration error before execution. -/
+/-- The padded destination beside the earlier capture receives the result. -/
 example (rc : ElabRec C) (scope : ElabScope) (memo : CallMemo) (state : State C []) :
-    let names : ECtx := [("se07", .val .int 8), ("a", .val .int 8), ("b", .val .uint 8)]
-    let before : State C names.toNCtx.ctx :=
-      ((state.push (t := .val .uint) ⟨2, by decide⟩).push (t := .val .int) ⟨3, by decide⟩).push
-        (t := .val .int) ⟨0, by decide⟩
-    executeCaptures "se07" "b" rc scope memo state =
-      (.error "a int where a uint is expected" : Except String
-      (Except String (TRes (Sigma (Out C before.H))) × (ECtx × Nat) × CallMemo)) := by
+    executeCaptures "se07" "b" rc scope memo state = expectedExecution "se07" "b" memo state := by
   dsimp only [executeCaptures]
   rw [ProducerPower.capture_writeback_execute C [("se07", .val .int 8), ("a", .val .int 8), ("b", .val .uint 8)]
     "se07" "a" "b" 8 8 7 [] [] (by decide) rfl rfl
@@ -1004,7 +1002,7 @@ example {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (st : Source.St E)
     let names : ECtx := [("z", .val .int 256), ("a", .val .int 256), ("b", .val .uint 8)]
     let before : State C names.toNCtx.ctx :=
       ((state.push (t := .val .uint) ⟨3, by decide⟩).push (t := .val .int) ⟨-3, by decide⟩).push
-        (t := .val .int) ⟨0, by decide⟩
+        (t := .val .int) ⟨1, by decide⟩
     let word := integerValue .u256 (Source.IntTy.u256.wrap (-3))
       (Source.IntTy.u256.wrap_mem (-3))
     powerResultFixture "z" "b" 256 256 ⟨-3, by decide⟩ ⟨3, by decide⟩ rc scope memo state =
@@ -1019,25 +1017,25 @@ example {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (st : Source.St E)
     8 (by decide) (-3) 3 (by decide) (by decide) rfl rfl]
   rfl
 
-/-- The arithmetic receipt retains the full state for both parsed aliases with signed wrap to zero . -/
+/-- Distinct padded operands retain the signed wrap to zero and update the original destination. -/
 example {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (st : Source.St E)
     (rc : ElabRec C) (scope : ElabScope) (memo : CallMemo) (state : State C []) :
     let names : ECtx := [("se08", .val .int 8), ("a", .val .int 8), ("se07", .val .uint 8)]
     let before : State C names.toNCtx.ctx :=
-      ((state.push (t := .val .uint) ⟨2, by decide⟩).push (t := .val .int) ⟨4, by decide⟩).push
-        (t := .val .int) ⟨0, by decide⟩
-    let word := integerValue .u256 (Source.IntTy.u256.wrap 4)
-      (Source.IntTy.u256.wrap_mem 4)
-    powerResultFixture "se08" "se07" 8 8 ⟨4, by decide⟩ ⟨2, by decide⟩ rc scope memo state =
+      ((state.push (t := .val .uint) ⟨2, by decide⟩).push (t := .val .int) ⟨16, by decide⟩).push
+        (t := .val .int) ⟨1, by decide⟩
+    let word := integerValue .u256 (Source.IntTy.u256.wrap 16)
+      (Source.IntTy.u256.wrap_mem 16)
+    powerResultFixture "se08" "se07" 8 8 ⟨16, by decide⟩ ⟨2, by decide⟩ rc scope memo state =
       .ok (.ok (.ok ⟨.val .int :: .val .uint :: names.toNCtx.ctx,
-        ⟨(before.push (t := .val .uint) word).push
+        ⟨((before.setLocal .here ⟨0, by decide⟩).push (t := .val .uint) word).push
           (t := .val .int) ⟨0, by decide⟩, List.prefix_refl _⟩⟩),
         ([("se8", .val .int 8), ("se7", .val .uint 256)] ++ names, 9), memo) := by
   dsimp only [powerResultFixture]
   rw [ProducerPower.capture_writeback_result G F st C [("se08", .val .int 8), ("a", .val .int 8), ("se07", .val .uint 8)]
     "se08" "a" "se07" 8 8 7 [] [] (by decide) rfl rfl
     (.there .here) .here rfl rfl rfl rfl (.there (.there .here)) rfl rfl rc scope memo _
-    8 (by decide) (4) 2 (by decide) (by decide) rfl rfl]
+    8 (by decide) 16 2 (by decide) (by decide) rfl rfl]
   rfl
 
 /-- Actual operand bounds do not bypass the destination fit-check refusal. -/
@@ -1063,9 +1061,7 @@ private def captureAliasTyped : ProducerPower.Locals source captureAliasLocals
     (SignedWidthCasts.ty 8 (by decide)) 8 (by decide) "se08" "a" "se07" :=
   ⟨0, 1, 2, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
-/-- Source exact-name execution writes 16 for the alias fixture above, where
-explicit primitive composition instead leaves the original destination at 0.
-This diagnoses Source/primitive disagreement, not public producer selection. -/
+/-- Source execution reads the padded exponent and writes 16 to the ordinary destination. -/
 example (G : Source.Glob source.env) (F : Source.Fr) (st : Source.St source.env) :
     (Source.execS G F 20 0 none (.block captureAliasTyped.derivation.toR)
       (.cons (.int 0 (by decide)) (.cons (.int 4 (by decide))
@@ -1197,8 +1193,7 @@ example (rc : ElabRec C) (scope : ElabScope) (counter : Nat) (memo : CallMemo)
     .here .here .here rfl rfl rfl rfl rfl rfl rc scope memo _]
   rfl
 
-/-- Distinct raw spellings se1/se01 select the same parsed slot. This actual
-receipt writes 27 from 3^3, without equating parsed slots with Source names. -/
+/-- Canonical se1 and ordinary se01 select separate operands. The checked execution writes 2^3. -/
 example (rc : ElabRec C) (scope : ElabScope) (counter : Nat) (memo : CallMemo)
     (state : State C []) :
     let names : ECtx := [("z", .val .uint 8), ("se01", .val .uint 8), ("se1", .val .uint 8)]
@@ -1207,13 +1202,13 @@ example (rc : ElabRec C) (scope : ElabScope) (counter : Nat) (memo : CallMemo)
         ⟨3, by decide⟩).push (t := .val .uint) ⟨0, by decide⟩) =
       .ok (.ok (.ok (⟨names.toNCtx.ctx,
         ⟨((state.push (t := .val .uint) ⟨2, by decide⟩).push (t := .val .uint)
-          ⟨3, by decide⟩).push (t := .val .uint) ⟨27, by decide⟩,
+          ⟨3, by decide⟩).push (t := .val .uint) ⟨8, by decide⟩,
           List.prefix_refl _⟩⟩ : Sigma (Out C state.H))), (names, counter), memo) := by
   dsimp only [executeUnsigned]
   rw [ProducerPower.unsigned_assignment_execute C
     [("z", .val .uint 8), ("se01", .val .uint 8), ("se1", .val .uint 8)]
     "z" "se1" "se01" 8 8 counter (by decide) [] [] rfl rfl
-    .here (.there .here) (.there .here) rfl rfl rfl rfl rfl rfl rc scope memo _]
+    .here (.there (.there .here)) (.there .here) rfl rfl rfl rfl rfl rfl rc scope memo _]
   rfl
 
 /-- Fit refusal remains in the elaboration layer, before any runtime update. -/
@@ -1229,8 +1224,7 @@ example (rc : ElabRec C) (scope : ElabScope) (counter : Nat) (memo : CallMemo)
     .here (.there .here) (.there (.there .here)) rfl rfl rfl rfl rfl rfl rc scope memo state]
   rfl
 
-/-- A parsed destination alias updates the selected head, preserving the
-separate exact-name binding and every other runtime field. -/
+/-- The canonical destination updates its own slot and preserves the padded operand. -/
 example (rc : ElabRec C) (scope : ElabScope) (counter : Nat) (memo : CallMemo)
     (state : State C []) :
     let names : ECtx := [("se01", .val .uint 8), ("se1", .val .uint 8), ("b", .val .uint 8)]
@@ -1239,13 +1233,13 @@ example (rc : ElabRec C) (scope : ElabScope) (counter : Nat) (memo : CallMemo)
         ⟨5, by decide⟩).push (t := .val .uint) ⟨3, by decide⟩) =
       .ok (.ok (.ok (⟨names.toNCtx.ctx,
         ⟨((state.push (t := .val .uint) ⟨2, by decide⟩).push (t := .val .uint)
-          ⟨5, by decide⟩).push (t := .val .uint) ⟨9, by decide⟩,
+          ⟨9, by decide⟩).push (t := .val .uint) ⟨3, by decide⟩,
           List.prefix_refl _⟩⟩ : Sigma (Out C state.H))), (names, counter), memo) := by
   dsimp only [executeUnsigned]
   rw [ProducerPower.unsigned_assignment_execute C
     [("se01", .val .uint 8), ("se1", .val .uint 8), ("b", .val .uint 8)]
     "se1" "se01" "b" 8 8 counter (by decide) [] [] rfl rfl
-    .here .here (.there (.there .here)) rfl rfl rfl rfl rfl rfl rc scope memo _]
+    (.there .here) .here (.there (.there .here)) rfl rfl rfl rfl rfl rfl rc scope memo _]
   rfl
 
 /-- The native-width branch executes exponent zero through the actual receipt. -/
@@ -1326,8 +1320,7 @@ example (rc : ElabRec C) (scope : ElabScope) (counter : Nat) (memo : CallMemo)
     16 8 counter [] [] rfl rfl (by decide) (by decide) rc scope memo]
   rfl
 
-/-- A parsed destination collision with a signed slot is still preceded by
-the raw-width fit check, even when the exponent is also signed. -/
+/-- The fit refusal for the unsigned destination survives a distinct padded signed local and a signed operand. -/
 example (rc : ElabRec C) (scope : ElabScope) (counter : Nat) (memo : CallMemo)
     (state : State C [.val .int, .val .uint, .val .uint]) :
     executeUnsigned [("se01", .val .int 8), ("se1", .val .uint 8), ("a", .val .uint 16)]
@@ -1339,8 +1332,7 @@ example (rc : ElabRec C) (scope : ElabScope) (counter : Nat) (memo : CallMemo)
     "se1" "a" "se01" 16 8 counter [] [] rfl rfl (by decide) (by decide) rc scope memo]
   rfl
 
-/-- The native-width base branch refuses uint248 before a parsed base collision
-can expose the earlier signed slot. The diagnostic remains exactly uint. -/
+/-- Native-width fit checking refuses uint248 beside a distinct padded signed local. -/
 example (rc : ElabRec C) (scope : ElabScope) (counter : Nat) (memo : CallMemo)
     (state : State C [.val .int, .val .uint, .val .uint, .val .uint]) :
     executeUnsigned [("se01", .val .int 256), ("se1", .val .uint 256),

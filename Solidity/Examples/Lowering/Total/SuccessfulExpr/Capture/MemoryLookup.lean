@@ -74,39 +74,56 @@ theorem calldata_capture (sc : ElabScope) (next : Nat) (memo : CallMemo)
   exact ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1⟩
 
 private def maps : ECtx := pre ++ ("mv01", .mem (.mapping .uint .uint) rows) :: []
-/-- The unrelated scalar prefix does not hide the mapping-bearing fresh name. -/
-private theorem miss_map : ∀ entry ∈ pre, Var.ofName entry.1 ≠ Var.ofName "mv01" := by
+private theorem miss_map (x : String) (different : Var.ofName "pad" ≠ Var.ofName x) :
+    ∀ entry ∈ pre, Var.ofName entry.1 ≠ Var.ofName x := by
   intro entry member
   have eq : entry = ("pad", LocalTy.val .bool 256 []) := List.mem_singleton.mp member
   subst entry
-  decide
+  exact different
 
-/-- Mutable `mv01` reaches synthesis and returns the exact existing mapping error. -/
+/-- Ordinary `mv01` in the mutable-name scope reaches the mapping refusal. -/
 theorem reached_synthesis_refusal (next : Nat) (memo : CallMemo) :
     captureExpr C (.name "mv01") { funs := [], mutableFreshNames := ["mv01"] }
       (maps, next) memo = .error "mv01 is a memory local of a type that holds a mapping" := by
   simp only [maps]
   rw [capture_memory_prefix_mapping C pre [] "mv01" (.mapping .uint .uint) rows
-    miss_map rfl]
+    (miss_map _ (by decide)) rfl]
   rfl
 
-/-- The same mapping-bearing binding passes through when its parsed-fresh guard is clear. -/
+private def canonicalMaps : ECtx := pre ++ ("mv1", .mem (.mapping .uint .uint) rows) :: []
+
+/-- A mapping-bearing canonical name passes through when its guard is clear. -/
 theorem fresh_passthrough (next : Nat) (memo : CallMemo) :
+    captureExpr C (.name "mv1") { funs := [] } (canonicalMaps, next) memo =
+      .ok ((([], .name "mv1"), (canonicalMaps, next)), memo) := by
+  simp only [canonicalMaps]
+  rw [capture_memory_prefix_mapping C pre [] "mv1" (.mapping .uint .uint) rows
+    (miss_map _ (by decide)) rfl]
+  rfl
+
+/-- The padded name reaches mapping refusal without any guard. -/
+example (next : Nat) (memo : CallMemo) :
     captureExpr C (.name "mv01") { funs := [] } (maps, next) memo =
-      .ok ((([], .name "mv01"), (maps, next)), memo) := by
+      .error "mv01 is a memory local of a type that holds a mapping" := by
   simp only [maps]
   rw [capture_memory_prefix_mapping C pre [] "mv01" (.mapping .uint .uint) rows
-    miss_map rfl]
+    (miss_map _ (by decide)) rfl]
   rfl
 
-/-- Passthrough itself supplies no missing type witness: full retained correspondence
-is still required to derive the Source child, even for this successful mapping route. -/
+/-- The retained context derives the Source identifier for the distinct ordinary spelling. -/
 theorem passthrough_correspondence (L : List (String × STy))
-    (retained : RetainedContext maps L) (next : Nat) (memo : CallMemo) :
+    (retained : RetainedContext maps L) (_next : Nat) (_memo : CallMemo) :
     RetainedContext maps L ∧ ∃ τ, RetainedBinding (.mem (.mapping .uint .uint) rows) τ ∧
       Semantics.lookupBy "mv01" L = some τ ∧
-      ∃ d, Typed.infer (S.at L) (.ident "mv01") = some ⟨τ, d⟩ := by
-  have h := capture_memory_prefix_success C S L pre [] "mv01" (.mapping .uint .uint)
-    rows miss_map retained (fresh_passthrough next memo)
-  exact h.2.2.2.2
+      ∃ d, Typed.infer (S.at L) (.ident "mv01") = some ⟨τ, d⟩ :=
+  ⟨retained, retained.infer_lookup S "mv01" rfl⟩
+
+/-- The actual canonical passthrough preserves its context and derives the Source child. -/
+example (L : List (String × STy)) (retained : RetainedContext canonicalMaps L)
+    (next : Nat) (memo : CallMemo) :
+    RetainedContext canonicalMaps L ∧ ∃ τ, RetainedBinding (.mem (.mapping .uint .uint) rows) τ ∧
+      Semantics.lookupBy "mv1" L = some τ ∧
+      ∃ d, Typed.infer (S.at L) (.ident "mv1") = some ⟨τ, d⟩ :=
+  (capture_memory_prefix_success C S L pre [] "mv1" (.mapping .uint .uint)
+    rows (miss_map _ (by decide)) retained (fresh_passthrough next memo)).2.2.2.2
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.MemoryLookup

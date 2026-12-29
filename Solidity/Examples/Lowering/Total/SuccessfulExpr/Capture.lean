@@ -1262,12 +1262,16 @@ example : Typed.infer
       ("b", .array .storage (.udvt ⟨none, "V"⟩) none)])
     (.assign .assign (.ident "a") (.ident "b")) = none := rfl
 
--- Distinct raw spellings can select the same intrinsic slot. No injectivity is assumed.
+-- Ordinary sp01 and canonical sp1 select different slots. Matching arrays rebind across them.
+#guard match referenceAssignment "sp1" "sp01" (.alias (.array .uint) assignmentRows)
+    (.alias (.array .uint) assignmentRows) with
+  | .ok ([stmt], _, next) =>
+    referenceRebind stmt.s == some (false, 0, 1) && next == 1
+  | _ => false
+-- Different array element types refuse rebinding between the two distinct names.
 #guard match referenceAssignment "sp1" "sp01" (.alias (.array .uint) assignmentRows)
     (.alias (.array .bool) assignmentRows) with
-  | .ok ([stmt], _, next) =>
-    referenceRebind stmt.s == some (false, 0, 0) && next == 1
-  | _ => false
+  | .error _ => true | .ok _ => false
 example : Typed.infer
     (S.at [("sp1", .array .storage (.int IntTy.u256) none), ("sp01", .array .storage .bool none)])
     (.assign .assign (.ident "sp1") (.ident "sp01")) = none := rfl

@@ -42,11 +42,14 @@ theorem produced_signed_writeback (sc : ElabScope) (memo : CallMemo) :
     exact chain_assignment after.toNCtx _ _
   · decide +kernel
 
-/-- A collision with a captured result is not silently treated as separation. -/
-theorem result_name_is_not_separate :
-    ¬ (∀ name ∈ ["se3", "se4", "se5"], Var.ofName name ≠ Var.ofName "se05") := by
-  intro h
-  exact h "se5" (by simp) rfl
+/-- The ordinary padded spelling is separate from all three captured generated names. -/
+theorem result_name_separate :
+    Var.ofName "se05" = .user "se05" ∧
+    ∀ name ∈ ["se3", "se4", "se5"], Var.ofName name ≠ Var.ofName "se05" := by
+  refine ⟨rfl, ?_⟩
+  intro name member
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at member
+  rcases member with rfl | rfl | rfl <;> decide
 
 /-- Both actual operand captures read the same original signed local; the
 second capture reads through the first generated slot, preserving aliasing. -/
@@ -81,7 +84,7 @@ theorem signed_pair_second_refusal (sc : ElabScope) (memo : CallMemo) :
 #print axioms elabStmt1_signed_writeback
 #print axioms signed_writeback_shape
 #print axioms produced_signed_writeback
-#print axioms result_name_is_not_separate
+#print axioms result_name_separate
 private def aliasComponent (op : RingOp) (ltr : Bool)
     (sc : ElabScope) (memo : CallMemo) :=
   signedComponentRun C [("x", .val .int 8)] "x" "x" "x" 8 3 op ltr sc memo
