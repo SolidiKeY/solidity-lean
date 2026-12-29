@@ -1,0 +1,1 @@
+| `Examples/TotalSpecs/DocsBallot.lean` | Total specifications of the documentation ballot's `giveRightToVote` and `vote`: a voter just given the right can vote, a second vote has no successful run, and the array bound of `vote` is needed. |
