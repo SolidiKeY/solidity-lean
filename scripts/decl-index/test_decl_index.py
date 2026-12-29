@@ -1,6 +1,11 @@
 #!/usr/bin/env python3
-"""Tests of decl_index.py's index logic (no Lean): duplicates, ratchet, compare, touched modules."""
-import json, os, pathlib, subprocess, sys, tempfile, unittest
+"""Declaration-index tests. The Lean-free CI job runs the Python cases.
+
+With the pinned Lean and Lake on PATH, this also elaborates a tiny Lake project
+to check query, stale artifacts, and incremental publication end to end.
+"""
+import contextlib, io, json, os, pathlib, shutil, subprocess, sys, tempfile, unittest
+from unittest import mock
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -226,15 +231,18 @@ class LakeImports(unittest.TestCase):
     def dump_stale(self, build=True):
         with tempfile.TemporaryDirectory() as t:
             top = pathlib.Path(t); lib = top / ".lake/build/lib/lean/Solidity"; lib.mkdir(parents=True)
-            (lib / "M.olean").write_text("Old\n"); (lib / "M.trace").write_text("{}")
+            (lib / "M.olean").write_text("Old\n"); (lib / "M.trace").write_text('{"outputs": {"o": "abc123"}}')
             calls = []
 
             def run(cmd, cwd=None, env=None, **kw):
                 calls.append(cmd[:2])
                 if cmd[:2] == ["lake", "build"]:
                     (lib / "M.olean").write_text("Old\nMemoryStructDefaultPlan\n")
+                elif cmd[:2] == ["lake", "setup-file"]:
+                    return subprocess.CompletedProcess(cmd, 0,
+                        json.dumps({"importArts": {"Solidity.M": [str(lib / "M.olean")]}}), "")
                 elif cmd[:2] == ["lake", "env"]:
-                    names = (pathlib.Path(env["DECLINDEX_LIB"]) / "Solidity/M.olean").read_text().split()
+                    names = (lib / "M.olean").read_text().split()
                     pathlib.Path(env["DECLINDEX_OUT"]).write_text(
                         "".join(json.dumps(row(n, i, "Solidity.M")) + "\n" for i, n in enumerate(names)))
                     return subprocess.CompletedProcess(cmd, 0, f"decls={len(names)}\n", "")
@@ -251,7 +259,7 @@ class LakeImports(unittest.TestCase):
 
     def test_lake_build_runs_first(self):
         calls, names = self.dump_stale()
-        self.assertEqual(calls, [["lake", "build"], ["lake", "env"]])
+        self.assertEqual(calls, [["lake", "build"], ["lake", "setup-file"], ["lake", "env"]])
         self.assertIn("MemoryStructDefaultPlan", names)
 
     def test_old_invocation_misses_the_declaration(self):
@@ -292,7 +300,7 @@ class HostCache(unittest.TestCase):
                          "MemoryStructDefaultPlan")
 
     def test_unresolved_needed_module_is_a_setup_error(self):
-        (self.build / "Other.olean").write_text("x"); (self.build / "Other.trace").write_text("{}")
+        (self.build / "Other.olean").write_text("x"); (self.build / "Other.trace").write_text('{"outputs": {"o": "abc123"}}')
         os.symlink(self.top / "gone.olean", self.build / "MemoryStructDefaultPlan.olean")
         with self.assertRaises(d.SetupError) as e: d.link_build(self.top, self.lib, [self.M])
         self.assertIn(self.M, str(e.exception))
@@ -304,7 +312,7 @@ class HostCache(unittest.TestCase):
         src = self.top / "Solidity/Evm"; src.mkdir(parents=True)
         (src / "User.lean").write_text("import Solidity.Evm.MemoryStructDefaultPlan\n\ndef u := 1\n")
         (src / "MemoryStructDefaultPlan.lean").write_text("def m := 0\n")
-        (self.build / "User.olean").write_text("User"); (self.build / "User.trace").write_text("{}")
+        (self.build / "User.olean").write_text("User"); (self.build / "User.trace").write_text('{"outputs": {"o": "bcd234"}}')
         return "Solidity.Evm.User"
 
     def test_transitive_import_olean_from_cache_is_linked(self):
@@ -442,9 +450,321 @@ class HostCache(unittest.TestCase):
         self.touched_importer()
         (self.top / "Solidity.lean").write_text("import Solidity.Evm.User\n")
         (self.build.parent.parent / "Solidity.olean").write_text("root")
-        (self.build.parent.parent / "Solidity.trace").write_text("{}")
+        (self.build.parent.parent / "Solidity.trace").write_text('{"outputs": {"o": "abc123"}}')
         with self.assertRaises(d.SetupError) as e: d.link_build(self.top, self.lib, ["Solidity"])
         self.assertIn(self.M, str(e.exception))
+
+
+    def test_real_lake_decimal_files_and_split_outputs(self):
+        stem = self.build / "MemoryStructDefaultPlan"
+        parts = ("1000000000000011", "2000000000000011", "3000000000000011")
+        stem.with_suffix(".trace").write_text(json.dumps({"outputs": {"o": parts, "r": "11"}}))
+        arts = self.xdg / "lake/artifacts"
+        for digest, ext in zip((*parts, "11"), (*d.OLEAN_PARTS, "ir")):
+            (arts / f"{digest}.{ext}").write_text(ext)
+        manifest = d.link_build(self.top, self.lib, [self.M])
+        self.assertEqual([digest for _, (_, digest) in manifest], [*parts, "11"])
+        (arts / f"{parts[2]}.olean.private").unlink()
+        with self.assertRaisesRegex(d.SetupError, self.M):
+            d.link_build(self.top, self.lib / "broken", [self.M])
+
+
+class LakeResolution(unittest.TestCase):
+    def test_selected_cache_artifact_can_differ_from_replayed_local_trace(self):
+        with tempfile.TemporaryDirectory() as t:
+            top = pathlib.Path(t)
+            cache = top / "artifacts"
+            cache.mkdir()
+            built = top / ".lake/build/lib/lean/Solidity"
+            built.mkdir(parents=True)
+            selected = cache / "12345.olean"
+            selected.touch()
+            (built / "Shard.olean").touch()
+            (built / "Shard.trace").write_text(json.dumps({"outputs": {"o": ["67890"]}}))
+            setup = {"importArts": {"Solidity.Shard": [str(selected)]}}
+            self.assertEqual(d.resolved_artifacts(top, ["Solidity.Shard"], setup, tracked=False),
+                             [("Solidity.Shard", (str(selected), "12345"))])
+            selected.unlink()
+            with self.assertRaisesRegex(d.SetupError, "Solidity.Shard.*missing artifact"):
+                d.resolved_artifacts(top, ["Solidity.Shard"], setup, tracked=False)
+
+
+class SetupFailures(unittest.TestCase):
+    def test_build_failure_and_interruption_never_publish(self):
+        for result in ("build failed", "interrupted", "partial output"):
+            with self.subTest(result=result), tempfile.TemporaryDirectory() as t:
+                top = pathlib.Path(t)
+                out = top / "out.jsonl"
+
+                def run(cmd, **kwargs):
+                    if cmd[:2] == ["lake", "build"]:
+                        if result == "interrupted":
+                            raise KeyboardInterrupt
+                        if result == "build failed":
+                            return subprocess.CompletedProcess(cmd, 1, "✖ Solidity.Broken\n", "")
+                        return subprocess.CompletedProcess(cmd, 0, "", "")
+                    part = pathlib.Path(kwargs["env"]["DECLINDEX_OUT"])
+                    part.write_text(json.dumps(row("partial", 1)) + "\n")
+                    return subprocess.CompletedProcess(cmd, 0, "decls=2", "")
+
+                msg = io.StringIO()
+                with mock.patch.object(d, "root", return_value=top), \
+                     mock.patch.object(d, "lake_setup", return_value={}), \
+                     mock.patch.object(d, "resolved_artifacts", return_value=[]), \
+                     mock.patch.object(d.subprocess, "run", side_effect=run), contextlib.redirect_stderr(msg):
+                    self.assertEqual(d.main(["dump", "--out", str(out), "Solidity.Broken"]), 2)
+                self.assertIn("Solidity.Broken", msg.getvalue())
+                self.assertIn("setup error", msg.getvalue())
+                self.assertEqual(list(top.iterdir()), [])
+
+    def test_checkpoint_setup_skip_is_opt_in_and_policy_failure_still_fails(self):
+        with mock.patch.dict(os.environ, {"GATE_DECL_INDEX": "1"}), \
+             mock.patch.object(d, "gate", side_effect=d.SetupError("Solidity.Broken: inconsistent olean")), \
+             contextlib.redirect_stderr(io.StringIO()) as msg:
+            self.assertEqual(d.main(["gate", "checkpoint"]), 0)
+            self.assertIn("SKIP decl-index checkpoint", msg.getvalue())
+            self.assertIn("Solidity.Broken", msg.getvalue())
+            self.assertEqual(d.main(["gate", "full"]), 2)
+            self.assertEqual(d.main(["gate", "touched"]), 2)
+            os.environ["GATE_DECL_INDEX"] = "0"
+            self.assertEqual(d.main(["gate", "checkpoint"]), 2)
+
+        with tempfile.TemporaryDirectory() as t:
+            idx = pathlib.Path(t) / "index.jsonl"
+            baseline = pathlib.Path(t) / "baseline.json"
+            idx.write_text("".join(json.dumps(row(n, 1)) + "\n" for n in ("a", "b")))
+            baseline.write_text('{"duplicate_theorems": 0}')
+            with mock.patch.dict(os.environ, {"GATE_DECL_INDEX": "1"}), \
+                 mock.patch.object(d, "BASELINE", baseline), mock.patch.object(d, "git", return_value="abc"), \
+                 mock.patch.object(d, "cache_dir", return_value=idx.parent), \
+                 mock.patch.object(d, "index_commit", return_value=idx), contextlib.redirect_stdout(io.StringIO()) as msg:
+                self.assertEqual(d.main(["gate", "checkpoint"]), 1)
+                self.assertIn("FAIL duplicate_theorems: 1", msg.getvalue())
+
+    def test_trace_without_output_hash_does_not_certify_local_olean(self):
+        with tempfile.TemporaryDirectory() as t:
+            top = pathlib.Path(t)
+            build = top / ".lake/build/lib/lean/Solidity"
+            build.mkdir(parents=True)
+            (build / "Missing.olean").write_text("stale")
+            (build / "Missing.ir").write_text("also stale")
+            for trace in ({}, {"outputs": {"r": "11"}}):
+                (build / "Missing.trace").write_text(json.dumps(trace))
+                with mock.patch.object(d, "artifacts", return_value=[]), \
+                     mock.patch.object(d, "lake_cache_dirs", return_value=[]):
+                    with self.assertRaisesRegex(d.SetupError, "Solidity.Missing.*no recorded olean hash"):
+                        d.link_build(top, top / "lib", ["Solidity.Missing"])
+
+    def test_missing_build_names_the_module(self):
+        with tempfile.TemporaryDirectory() as t:
+            top = pathlib.Path(t)
+            with self.assertRaisesRegex(d.SetupError, "Solidity.Missing"):
+                d.link_build(top, top / "lib", ["Solidity.Missing"])
+
+
+class TouchedFallback(unittest.TestCase):
+    def setUp(self):
+        work = tempfile.TemporaryDirectory()
+        self.addCleanup(work.cleanup)
+        self.top = pathlib.Path(work.name)
+        self.addCleanup(os.chdir, os.getcwd())
+        os.chdir(self.top)
+        self.git("init", "-q", "-b", "main")
+        self.git("commit", "--allow-empty", "-qm", "too old")
+        self.old = self.git("rev-parse", "HEAD")
+        self.git("commit", "--allow-empty", "-qm", "first parent")
+        self.prev = self.git("rev-parse", "HEAD")
+        self.git("switch", "-q", "-c", "side", self.old)
+        self.git("commit", "--allow-empty", "-qm", "second parent")
+        self.side = self.git("rev-parse", "HEAD")
+        self.git("switch", "-q", "main")
+        self.git("merge", "--no-ff", "-qm", "merge base", "side")
+        self.git("branch", "base")
+        self.base = self.git("rev-parse", "HEAD")
+        pathlib.Path("Solidity").mkdir()
+        pathlib.Path("Solidity/A.lean").write_text("-- changed")
+        self.git("add", "Solidity")
+        self.git("commit", "-qm", "lane")
+        self.cache = self.top / "cache"
+        self.cache.mkdir()
+        self.write_rows(self.cache / f"{self.side}.jsonl", [row("second.parent", 2)])
+        self.write_rows(self.cache / f"{self.old}.jsonl", [row("too.old", 2)])
+
+    def git(self, *args):
+        return subprocess.run(["git", *args], cwd=self.top, env=ENV, check=True,
+                              capture_output=True, text=True).stdout.strip()
+
+    def write_rows(self, path, rows):
+        path.write_text("".join(json.dumps(r) + "\n" for r in rows))
+
+    def gate(self, head_rows):
+        def dump(path, _):
+            self.write_rows(path, head_rows)
+            return "indexed head"
+        with mock.patch.object(d, "dump", side_effect=dump) as dumped, \
+             mock.patch.object(d, "INCREMENTAL_DEPTH", 1), mock.patch.dict(os.environ, {
+                 "DECL_INDEX_CACHE": str(self.cache), "GATE_BASE": "base", "GATE_STATEMENT_PRESERVING": "1"
+             }), contextlib.redirect_stdout(io.StringIO()) as stdout:
+            status = d.gate("touched")
+        return status, stdout.getvalue(), dumped.call_count
+
+    def test_only_first_parent_within_depth_and_no_statement_changes(self):
+        self.write_rows(self.cache / f"{self.prev}.jsonl",
+                        [row("original", 1), row("existing", 2, "Solidity.B")])
+        status, output, _ = self.gate([row("original", 3), row("copy", 2)])
+        self.assertEqual(status, 1)
+        self.assertIn(self.prev, output)
+        self.assertIn("SKIP decl-index statements", output)
+        self.assertIn("copy (Solidity.A) = existing", output)
+        self.assertNotIn("statement changed", output)
+        self.assertNotIn("removed", output)
+
+    def test_no_usable_ancestor_skips_before_build(self):
+        status, output, calls = self.gate([row("copy", 2)])
+        self.assertEqual((status, calls), (0, 0))
+        self.assertIn("SKIP", output)
+
+    def test_unstable_upstream_module_cannot_supply_a_stale_witness(self):
+        self.write_rows(self.cache / f"{self.prev}.jsonl", [row("stale", 2, "Solidity.B")])
+        self.git("switch", "-q", "base")
+        pathlib.Path("Solidity").mkdir(exist_ok=True)
+        pathlib.Path("Solidity/B.lean").write_text("-- changed upstream")
+        self.git("add", "Solidity/B.lean")
+        self.git("commit", "-qm", "upstream")
+        self.git("switch", "-q", "main")
+        self.git("merge", "--no-ff", "-qm", "merge upstream", "base")
+        ancestor = self.git("rev-parse", "base^")
+        self.write_rows(self.cache / f"{ancestor}.jsonl", [row("stale", 2, "Solidity.B")])
+        status, output, _ = self.gate([row("copy", 2)])
+        self.assertEqual(status, 0)
+        self.assertIn(ancestor, output)
+        self.assertNotIn("= stale", output)
+
+    def test_untracked_lakefile_cannot_override_tracked_build(self):
+        pathlib.Path("lakefile.lean").touch()
+        with self.assertRaisesRegex(d.SetupError, "untracked build configuration: lakefile.lean"):
+            d.check_index_inputs(self.git("rev-parse", "HEAD"))
+
+    def test_exact_cache_alone_controls_statement_preservation(self):
+        self.write_rows(self.cache / f"{self.prev}.jsonl", [row("original", 3)])
+        self.write_rows(self.cache / f"{self.base}.jsonl", [row("original", 1)])
+        status, output, _ = self.gate([row("original", 3)])
+        self.assertEqual(status, 1)
+        self.assertIn("statement changed: original", output)
+        self.assertNotIn("cached ancestor", output)
+
+
+@unittest.skipUnless(shutil.which("lake") and shutil.which("lean"), "Lean and Lake required")
+class QueryIntegration(unittest.TestCase):
+    def setUp(self):
+        fixture = tempfile.TemporaryDirectory()
+        self.addCleanup(fixture.cleanup)
+        self.top = pathlib.Path(fixture.name)
+        toolchain = d.HERE.parents[1] / "lean-toolchain"
+        if toolchain.is_file():
+            shutil.copyfile(toolchain, self.top / "lean-toolchain")
+        (self.top / "lakefile.toml").write_text('name = "fixture"\n[[lean_lib]]\nname = "Solidity"\n')
+        (self.top / "Solidity").mkdir()
+        self.write("Solidity.lean", "import Solidity.Bridge\nimport Solidity.Other\n")
+        self.write("Solidity/Bridge.lean", "import Solidity.Visible\n")
+        self.write("Solidity/Visible.lean", "theorem visible (n : Nat) : n + 0 = n := rfl\n")
+        self.write("Solidity/Other.lean", "theorem hidden (n : Nat) : n + 0 = n := rfl\n")
+        self.run_cmd("git", "init", "-q")
+
+    def write(self, name, source):
+        (self.top / name).write_text(source)
+
+    def run_cmd(self, *cmd):
+        return subprocess.run(cmd, cwd=self.top, capture_output=True, text=True,
+                              env=dict(ENV, LEAN_NUM_THREADS="1", LAKE_ARTIFACT_CACHE="false"))
+
+    def query(self, *files):
+        return self.run_cmd(sys.executable, "-B", str(d.HERE / "decl_index.py"), "query", *files)
+
+    def test_multiple_files_match_imported_and_unimported_library_modules(self):
+        self.write("Draft.lean", "import Solidity.Bridge\nnamespace Demo\n"
+                   "theorem draft (m : Nat) : m + 0 = m := by sorry\nend Demo\n")
+        self.write("OtherDraft.lean", "namespace Demo\n"
+                   "theorem draft (m : Nat) : m + 0 = m := by sorry\nend Demo\n")
+        res = self.query("Draft.lean", "OtherDraft.lean")
+        self.assertEqual(res.returncode, 1, res.stderr)
+        first, second = res.stdout.split("OtherDraft.lean:")
+        self.assertIn("Demo.draft", first)
+        self.assertIn("visible (Solidity.Visible, imported)", first)
+        self.assertIn("hidden (Solidity.Other, not imported)", first)
+        self.assertIn("Demo.draft", second)
+        self.assertIn("visible (Solidity.Visible, not imported)", second)
+
+    def test_incremental_commit_reindexes_unchanged_importers(self):
+        cache = self.top / "indexes"
+        cache.mkdir()
+        self.write("Solidity/Visible.lean", "def witness : Nat := 0\ntheorem visible : True := True.intro\n")
+        self.write("Solidity/Bridge.lean", "import Solidity.Visible\n"
+                   "theorem dependent : @Eq _ witness witness := rfl\n")
+        ready = self.run_cmd("lake", "update")
+        self.assertEqual(ready.returncode, 0, ready.stderr)
+        self.assertEqual(self.run_cmd("git", "add", ".").returncode, 0)
+        self.assertEqual(self.run_cmd("git", "commit", "-qm", "base").returncode, 0)
+        base = self.run_cmd("git", "rev-parse", "HEAD").stdout.strip()
+        with contextlib.chdir(self.top), mock.patch.dict(os.environ, {"LAKE_ARTIFACT_CACHE": "false"}):
+            first = d.index_commit(cache, base)
+            old_rows = {r["name"]: r for r in d.load(first)}
+            self.assertIn("visible", old_rows)
+            self.assertIn("hidden", old_rows)
+            self.write("Solidity/Visible.lean", "def witness : Int := 0\n"
+                       "theorem replaced : True := True.intro\n")
+            self.assertEqual(self.run_cmd("git", "commit", "-qam", "delta").returncode, 0)
+            head = self.run_cmd("git", "rev-parse", "HEAD").stdout.strip()
+            with contextlib.redirect_stdout(io.StringIO()) as msg:
+                updated = d.index_commit(cache, head)
+            self.assertIn(f"incremental index from {base}: 2 module(s) re-indexed", msg.getvalue())
+            self.assertEqual(updated.name, f"{head}.jsonl")
+            rows = {r["name"]: r for r in d.load(updated)}
+            self.assertEqual(rows.keys() & {"hidden", "visible", "replaced"}, {"hidden", "replaced"})
+            self.assertNotEqual(d.key(rows["dependent"]), d.key(old_rows["dependent"]))
+
+    def test_valid_but_wrong_olean_cannot_publish(self):
+        build = self.run_cmd("lake", "build", "Solidity")
+        self.assertEqual(build.returncode, 0, build.stderr)
+        path = self.top / ".lake/build/lib/lean/Solidity/Other.olean"
+        stale = path.read_bytes()
+        self.write("Solidity/Other.lean", "theorem updated : True := True.intro\n")
+        build = self.run_cmd("lake", "build", "Solidity")
+        self.assertEqual(build.returncode, 0, build.stderr)
+        self.assertNotEqual(path.read_bytes(), stale)
+        path.write_bytes(stale)
+        out = self.top / "index.jsonl"
+        with mock.patch.object(d, "root", return_value=self.top), \
+             mock.patch.object(d, "lake_build"), mock.patch.object(d, "artifacts", return_value=[]), \
+             mock.patch.object(d, "lake_cache_dirs", return_value=[]):
+            with self.assertRaisesRegex(d.SetupError, "Solidity.Other: .* disagrees with Lake"):
+                d.dump(out, ["Solidity"])
+        self.assertFalse(out.exists())
+
+    def test_module_mode_query_with_a_private_transitive_import(self):
+        self.write("lakefile.toml", 'name = "fixture"\nleanOptions = {experimental.module = true}\n'
+                   '[[lean_lib]]\nname = "Solidity"\n')
+        self.write("Solidity.lean", "import Solidity.Bridge\nimport Solidity.Other\n")
+        self.write("Solidity/Visible.lean", "module\npublic theorem privateDependency : True := True.intro\n")
+        self.write("Solidity/Bridge.lean", "module\nimport Solidity.Visible\n"
+                   "public theorem visible (n : Nat) : n + 0 = n := rfl\n")
+        self.write("Draft.lean", "module\nimport Solidity.Bridge\n"
+                   "public theorem draft (n : Nat) : n + 0 = n := by sorry\n")
+        res = self.query("Draft.lean")
+        self.assertEqual(res.returncode, 1, res.stderr)
+        self.assertIn("visible (Solidity.Bridge, imported)", res.stdout)
+        self.assertIn("hidden (Solidity.Other, not imported)", res.stdout)
+
+    def test_none_and_elaboration_failure_have_distinct_status(self):
+        self.write("Draft.lean", "theorem different : True := by sorry\n")
+        res = self.query("Draft.lean")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertIn("different: no matching theorems", res.stdout)
+        self.write("Draft.lean", "theorem broken : missing := by sorry\n")
+        res = self.query("Draft.lean")
+        self.assertEqual(res.returncode, 2, res.stderr)
+        self.assertIn("Draft.lean", res.stderr)
+        self.assertIn("missing", res.stderr)
 
 
 if __name__ == "__main__":

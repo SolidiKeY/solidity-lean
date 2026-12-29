@@ -1,8 +1,8 @@
 /-
 DeclIndex: one JSON line per user-facing declaration of the imported `Solidity.*` modules.
-Run through scripts/decl-index/decl_index.py, which replaces `import Solidity` with the
-modules to index and sets DECLINDEX_OUT (and optionally DECLINDEX_PREFIX, default Solidity).
-Needs the imported oleans in .lake/build (`lake env` does not build or fetch them).
+Run through scripts/decl-index/decl_index.py, which adds the modules to index and sets
+DECLINDEX_OUT (and optionally DECLINDEX_PREFIX, default Solidity).
+The Python runner builds the imports and stages their Lake artifacts.
 
 Fields: name (private prefix removed), private, module, kind, proj, deprecated, aliasOf
 (value is another constant, eta-reduced), typeHash, litHash, typeClass, shapeHash, typeConsts,
@@ -14,6 +14,7 @@ become `_self.*`. Shape: constants of `Solidity*` modules become `_S<i>`.
 Whole `Solidity`: about 4 min and 5 GB on one thread.
 -/
 import Lean
+import Lake.Build.Trace
 import Solidity
 
 open Lean Meta
@@ -149,7 +150,28 @@ def litKey (e : Expr) : CoreM UInt64 := do
     last := some x
   return h
 
+def readInput [FromJson α] (envVar : String) : IO α := do
+  let some path ← IO.getEnv envVar
+    | throw <| IO.userError s!"missing {envVar}"
+  let text ← IO.FS.readFile path
+  IO.ofExcept (Json.parse text >>= fromJson?)
+
+def verifyOleans : IO Unit := do
+  let files : Array (String × (String × String)) ← readInput "DECLINDEX_OLEANS"
+  for (moduleName, path, expected) in files do
+    let actual ← try Lake.computeBinFileHash path
+      catch e => throw <| IO.userError s!"{moduleName}: cannot read {path}: {e}"
+    unless toString actual == expected do
+      throw <| IO.userError s!"{moduleName}: {path} disagrees with Lake (expected {expected}, got {actual})"
+
+def verifyBuild : IO Unit := do
+  verifyOleans
+  let outPath := (← IO.getEnv "DECLINDEX_OUT").getD "decls.jsonl"
+  IO.FS.writeFile outPath ""
+  IO.println "decls=0 (build verified)"
+
 def run : CoreM Unit := do
+  verifyOleans
   let env ← getEnv
   let outPath := (← IO.getEnv "DECLINDEX_OUT").getD "decls.jsonl"
   let pre := ((← IO.getEnv "DECLINDEX_PREFIX").getD "Solidity").toName
@@ -200,6 +222,42 @@ def run : CoreM Unit := do
   let t3 ← IO.monoMsNow
   IO.println s!"decls={rows.size} modules={mods.size} scan={t1-t0}ms classes={t2-t1}ms write={t3-t2}ms -> {outPath}"
 
-end DeclIndex
+/-- Search independently elaborated source files against the entire imported library.
+    A hash selects candidates; normalized expression equality confirms each match. -/
+def query : CoreM Unit := do
+  verifyOleans
+  let files : Array (String × (String × ModuleSetup)) ← readInput "DECLINDEX_QUERY"
+  let library ← getEnv
+  let mut byType : Std.HashMap UInt64 (Array (Name × Name × Expr)) := {}
+  for i in [:library.header.moduleNames.size] do
+    let moduleName := library.header.moduleNames[i]!
+    unless (`Solidity).isPrefixOf moduleName do continue
+    for n in library.header.moduleData[i]!.constNames do
+      let some (ci@(.thmInfo _)) := library.find? n | continue
+      if skip library n ci then continue
+      let statement := normType ci
+      byType := byType.alter statement.hash (fun bucket =>
+        some ((bucket.getD #[]).push (moduleName, privateToUserName n, statement)))
+  let mut results := #[]
+  for (file, moduleName, setup) in files do
+    let moduleName := moduleName.toName
+    let some env ← Elab.runFrontend (← IO.FS.readFile file) {} file moduleName
+        (setup? := some { setup with name := moduleName })
+      | throwError "{file}: elaboration failed"
+    let thms := env.constants.map₂.toList.toArray.qsort (fun a b => a.1.lt b.1)
+    let mut matched := #[]
+    for (n, ci) in thms do
+      let .thmInfo _ := ci | continue
+      if skip env n ci then continue
+      let n := privateToUserName n
+      let statement := normType ci
+      let candidates := byType.getD statement.hash #[]
+      let hits := candidates.filterMap fun (m, other, ty) =>
+        if (m == moduleName && other == n) || statement != ty then none
+        else some (other.toString, m.toString, env.header.moduleNames.contains m)
+      matched := matched.push (n.toString, hits)
+    results := results.push matched
+  let outPath := (← IO.getEnv "DECLINDEX_OUT").getD "matches.json"
+  IO.FS.writeFile outPath (toJson results).compress
 
-#eval DeclIndex.run
+end DeclIndex
