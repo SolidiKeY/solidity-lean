@@ -207,7 +207,9 @@ import Solidity.Examples.CallFrames.SameRuns
 import Solidity.Examples.CallFrames.Steps
 import Solidity.Examples.CallFrames.Views
 import Solidity.Examples.CallPatternClients.Approve
+import Solidity.Examples.CallPatternClients.Exchange
 import Solidity.Examples.CallPatternClients.TokenDeposit
+import Solidity.Examples.CallPatternClients.TokenWithdraw
 import Solidity.Examples.CallPatternClients.ValuePayout
 import Solidity.Examples.CallPatterns.ERC20
 import Solidity.Examples.CallPatterns.ProtocolPolicy
@@ -481,6 +483,7 @@ import Solidity.Examples.GhostState.Rules
 import Solidity.Examples.GhostState.Run
 import Solidity.Examples.GhostState.Source
 import Solidity.Examples.GhostState.Syntax
+import Solidity.Examples.GhostState.Wrapping
 import Solidity.Examples.GoalPins.Check
 import Solidity.Examples.GoalPins.Decode
 import Solidity.Examples.GoalPins.EncodeDerive
@@ -586,6 +589,7 @@ import Solidity.Examples.IntrinsicStorage.Preimages.Frames
 import Solidity.Examples.IntrinsicStorage.Preimages.Ops
 import Solidity.Examples.InvariantCandidates.Collapse
 import Solidity.Examples.InvariantCandidates.InitFlag
+import Solidity.Examples.LabelledOld.Entries
 import Solidity.Examples.LabelledOld.Entry
 import Solidity.Examples.LabelledOld.Ledger
 import Solidity.Examples.LabelledOld.Lookup
@@ -1254,6 +1258,7 @@ import Solidity.Examples.SpecCollections.Values
 import Solidity.Examples.SpecPredicates.Calls
 import Solidity.Examples.SpecPredicates.Closed
 import Solidity.Examples.SpecPredicates.GlobalUpdates
+import Solidity.Examples.SpecPredicates.Layered
 import Solidity.Examples.SpecPredicates.Limited
 import Solidity.Examples.SpecPredicates.Meaning
 import Solidity.Examples.SpecPredicates.Permits
@@ -1556,6 +1561,7 @@ import Solidity.Examples.TotalSpecs.ERC20Pausable
 import Solidity.Examples.TotalSpecs.ERC4626
 import Solidity.Examples.TotalSpecs.ERC721
 import Solidity.Examples.TotalSpecs.ERC721Burnable
+import Solidity.Examples.TotalSpecs.EnglishAuction
 import Solidity.Examples.TotalSpecs.EnumStatus
 import Solidity.Examples.TotalSpecs.EnumerableSet
 import Solidity.Examples.TotalSpecs.Escrow
@@ -1597,6 +1603,7 @@ import Solidity.Examples.TotalSpecs.OpenTryResults
 import Solidity.Examples.TotalSpecs.OpenTryStorage
 import Solidity.Examples.TotalSpecs.OpenWordOperations
 import Solidity.Examples.TotalSpecs.Ownable2Step
+import Solidity.Examples.TotalSpecs.PairedCounters
 import Solidity.Examples.TotalSpecs.PaymentSplitter
 import Solidity.Examples.TotalSpecs.PrefixSums
 import Solidity.Examples.TotalSpecs.Queue
@@ -1615,6 +1622,7 @@ import Solidity.Examples.TotalSpecs.StakingPool
 import Solidity.Examples.TotalSpecs.StateMachine
 import Solidity.Examples.TotalSpecs.StaticDispatch
 import Solidity.Examples.TotalSpecs.StorageMapping
+import Solidity.Examples.TotalSpecs.StructAssertCases
 import Solidity.Examples.TotalSpecs.Support
 import Solidity.Examples.TotalSpecs.SwcWallet
 import Solidity.Examples.TotalSpecs.Timelock
@@ -1631,6 +1639,7 @@ import Solidity.Examples.TotalSpecs.WrappedEther
 import Solidity.Examples.TypedLinear
 import Solidity.Examples.ValidatorsExercised.RationalArith
 import Solidity.Examples.Verify
+import Solidity.Examples.WordLevel.Extension.FixedArrayEvm
 import Solidity.Examples.WordLevel.Extension.IntrinsicRun
 import Solidity.Examples.WordLevel.Extension.LocalArithmetic
 import Solidity.Examples.WordLevel.Extension.LocalNot
