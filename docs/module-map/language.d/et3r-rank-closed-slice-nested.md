@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/SliceNested.lean` | Lifts dedicated slice and byte-index requests and generated statements to the nested rank at scoped charges. Characterizes the guarded raw-prelude and double-tie obligations and exhibits failures of transfer from landed to reserved charges. |
