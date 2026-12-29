@@ -1197,6 +1197,7 @@ TotalRecursion.StorageEffect	320437	c06a57018b78f631
 TotalRecursion.Sum	274683	c06a57018b78f631
 TotalRecursion.Walk	194857	c06a57018b78f631
 TotalSpecs.AccessControl	726417	c06a57018b78f631
+TotalSpecs.AccessRestriction	441952	c06a57018b78f631
 TotalSpecs.AllowanceDelta	869497	c06a57018b78f631
 TotalSpecs.ArrayRemoveByShifting	126786	c06a57018b78f631
 TotalSpecs.ArrayReplaceFromEnd	102941	c06a57018b78f631
@@ -1249,6 +1250,7 @@ TotalSpecs.Log2	35716	c06a57018b78f631
 TotalSpecs.MinMax	612180	c06a57018b78f631
 TotalSpecs.ModifierOverride	61481	c06a57018b78f631
 TotalSpecs.ModifierStacking	816171	c06a57018b78f631
+TotalSpecs.MultiOwned	265373	c06a57018b78f631
 TotalSpecs.Mutex	357788	c06a57018b78f631
 TotalSpecs.NestedMapping	511707	c06a57018b78f631
 TotalSpecs.OZMath	359859	c06a57018b78f631

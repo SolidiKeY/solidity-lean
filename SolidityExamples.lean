@@ -1524,6 +1524,7 @@ import Solidity.Examples.TotalRecursion.Sum
 import Solidity.Examples.TotalRecursion.TwoCalls
 import Solidity.Examples.TotalRecursion.Walk
 import Solidity.Examples.TotalSpecs.AccessControl
+import Solidity.Examples.TotalSpecs.AccessRestriction
 import Solidity.Examples.TotalSpecs.AllowanceDelta
 import Solidity.Examples.TotalSpecs.ArrayRemoveByShifting
 import Solidity.Examples.TotalSpecs.ArrayReplaceFromEnd
@@ -1576,6 +1577,7 @@ import Solidity.Examples.TotalSpecs.Log2
 import Solidity.Examples.TotalSpecs.MinMax
 import Solidity.Examples.TotalSpecs.ModifierOverride
 import Solidity.Examples.TotalSpecs.ModifierStacking
+import Solidity.Examples.TotalSpecs.MultiOwned
 import Solidity.Examples.TotalSpecs.Mutex
 import Solidity.Examples.TotalSpecs.NestedMapping
 import Solidity.Examples.TotalSpecs.OZMath

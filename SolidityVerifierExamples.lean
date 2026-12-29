@@ -691,6 +691,7 @@ import Solidity.Examples.TotalRecursion.Power
 import Solidity.Examples.TotalRecursion.StorageEffect
 import Solidity.Examples.TotalRecursion.TwoCalls
 import Solidity.Examples.TotalSpecs.AccessControl
+import Solidity.Examples.TotalSpecs.AccessRestriction
 import Solidity.Examples.TotalSpecs.AllowanceDelta
 import Solidity.Examples.TotalSpecs.ArrayRemoveByShifting
 import Solidity.Examples.TotalSpecs.ArrayReplaceFromEnd
@@ -742,6 +743,7 @@ import Solidity.Examples.TotalSpecs.Log2
 import Solidity.Examples.TotalSpecs.MinMax
 import Solidity.Examples.TotalSpecs.ModifierOverride
 import Solidity.Examples.TotalSpecs.ModifierStacking
+import Solidity.Examples.TotalSpecs.MultiOwned
 import Solidity.Examples.TotalSpecs.Mutex
 import Solidity.Examples.TotalSpecs.NestedMapping
 import Solidity.Examples.TotalSpecs.OZMath
@@ -774,7 +776,6 @@ import Solidity.Examples.TotalSpecs.TwoStepOwnership
 import Solidity.Examples.TotalSpecs.VestingWalletRelease
 import Solidity.Examples.TotalSpecs.Voting
 import Solidity.Examples.TotalSpecs.WadMath
-import Solidity.Examples.TotalSpecs.Withdrawal
 import Solidity.Examples.TotalSpecs.WrappedEther
 import Solidity.Examples.TypedLinear
 import Solidity.Examples.Verify
