@@ -16,8 +16,7 @@ the component are equal:
 `leading_prepared` and `payment_prepared` discharge the premise at the leading count with a reserve of
 one and at the payment with a reserve of three, for a reserve at any names outside
 `TryPushCodings.Written` and for any charge of heads. `held_prepared` is the case of
-`DispatchReserve.leading` and `DispatchReserve.payment`, and `raised_prepared` that of the raised form,
-with `callable_prepared` at `Callable`.
+`DispatchReserve.leading` and `DispatchReserve.payment`, and `raised_prepared` that of the raised form.
 
 This is a bound (`≤`) from the source loop to the prepared one only. The step from the prepared
 loop to the statements that it is lowered to is not treated here, and
@@ -37,7 +36,7 @@ variable [FreshNames] {C : Contract} {Γ : ECtx} {sc : ElabScope} {s s' : RawStm
 /-! ## What the passes keep -/
 
 /-- The passes keep the nested statements. -/
-theorem blocks_prepared (prep : LoopPrepared C sc Γ s s') : s'.blocks = s.blocks := by
+private theorem blocks_prepared (prep : LoopPrepared C sc Γ s s') : s'.blocks = s.blocks := by
   obtain ⟨_, _, named, fns, bytes⟩ := prep
   exact (RawStmt.bytesStmt_blocks C Γ _ _ bytes).trans
     ((RawStmt.mapExprsM_blocks _ _ _ fns).trans (RawStmt.mapExprsM_blocks _ _ _ named))
@@ -92,7 +91,8 @@ theorem held_prepared (source : sourceLoop s = true) (prep : LoopPrepared C sc �
     fun eq => callable_written f h (.inl eq)
   ⟨leading_prepared out _ source prep, payment_prepared out _ source prep⟩
 
-/-- **At the raised form**, for a reserve at names outside `Written`. -/
+/-- **At the raised form**, for a reserve at names outside `Written`. At `Callable` the premise is
+`DispatchReserve.callable_written`. -/
 theorem raised_prepared (out : ∀ f, TryPushCodings.Written f → ¬ K f)
     (source : sourceLoop s = true) (prep : LoopPrepared C sc Γ s s') :
     value (raised K 1 LeadingCount.lead .leading) (.stmt s') sc ≤
@@ -100,14 +100,6 @@ theorem raised_prepared (out : ∀ f, TryPushCodings.Written f → ¬ K f)
       value (raised K 3 (fun _ => sliced hoistWeights.call) .payment) (.stmt s') sc ≤
         value (raised K 3 (fun _ => sliced hoistWeights.call) .payment) (.stmt s) sc :=
   ⟨leading_prepared out _ source prep, payment_prepared out _ source prep⟩
-
-/-- `raised_prepared` at `Callable`. -/
-theorem callable_prepared (source : sourceLoop s = true) (prep : LoopPrepared C sc Γ s s') :
-    value (raised Callable 1 LeadingCount.lead .leading) (.stmt s') sc ≤
-        value (raised Callable 1 LeadingCount.lead .leading) (.stmt s) sc ∧
-      value (raised Callable 3 (fun _ => sliced hoistWeights.call) .payment) (.stmt s') sc ≤
-        value (raised Callable 3 (fun _ => sliced hoistWeights.call) .payment) (.stmt s) sc :=
-  raised_prepared callable_written source prep
 
 -- A `while`, a `for` and a `do`-`while` loop, each with `b == c` for a `bytes4` `b` and a `bytes8` `c`
 -- as its condition and a call statement of `#callValue` in its body, go through the passes, which
