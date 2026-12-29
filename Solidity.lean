@@ -2372,6 +2372,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementOwnCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementOwnNested
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStructural
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStructuralCharges
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStructuralReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.Tail
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailAlignedRoute
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailClauses
