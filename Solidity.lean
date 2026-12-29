@@ -2321,6 +2321,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.EncodingRoute
 import Solidity.Correctness.Elab.KnotStable.RankClosed.FreshCallValue
 import Solidity.Correctness.Elab.KnotStable.RankClosed.FreshCallValuePayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.FreshCallValuePaymentCharges
+import Solidity.Correctness.Elab.KnotStable.RankClosed.FreshOutsideOperands
 import Solidity.Correctness.Elab.KnotStable.RankClosed.LeadingCount
 import Solidity.Correctness.Elab.KnotStable.RankClosed.LexLift
 import Solidity.Correctness.Elab.KnotStable.RankClosed.LoopCodings
@@ -2348,13 +2349,16 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.RefinedPotential
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedEntryRoute
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceDecodeCosts
+import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceOpenBounds
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceOpenBoundsV2
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SlicePayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCases
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCasesV2
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementLexLift
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementLoopNested
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementOwnCharges
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementOwnNested
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStructural
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStructuralCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.Tail
@@ -2364,9 +2368,12 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.TailCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDeclaredReached
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDeclaredReachedPayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDeclaredReachedPaymentCharges
+import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDispatchAssembly
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDispatchPayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDispatchPaymentCharges
+import Solidity.Correctness.Elab.KnotStable.RankClosed.TailLanded
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailLexLift
+import Solidity.Correctness.Elab.KnotStable.RankClosed.TailPreparationAssembly
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailPreparationPayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailPreparationPaymentCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.Try
@@ -2411,6 +2418,7 @@ import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Callee
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Certificate
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Compound
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Condition
+import Solidity.Correctness.Elab.KnotStable.StmtDecreases.CustomError
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Data
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Discard
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Inert
@@ -2418,6 +2426,7 @@ import Solidity.Correctness.Elab.KnotStable.StmtDecreases.LoopWeight
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.LoweredLoop
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Own
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Place
+import Solidity.Correctness.Elab.KnotStable.StmtDecreases.PushWrap
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Reason
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Settled
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.SourceLoop
@@ -2425,6 +2434,8 @@ import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Target
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Transfer
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Tuple
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Value
+import Solidity.Correctness.Elab.KnotStable.StmtDecreases.ValueCall
+import Solidity.Correctness.Elab.KnotStable.StmtDecreases.WrapAssign
 import Solidity.Correctness.Elab.KnotStable.StmtLoopConditional
 import Solidity.Correctness.Elab.KnotStable.StmtReceiverPushConditional
 import Solidity.Correctness.Elab.KnotStable.StmtTraceExistence
@@ -5144,6 +5155,7 @@ import Solidity.WordLevel.Extension.IntrinsicRun
 import Solidity.WordLevel.Extension.LocalArithmetic
 import Solidity.WordLevel.Extension.LocalNot
 import Solidity.WordLevel.Extension.LocalSequence
+import Solidity.WordLevel.Extension.LocalStorage
 import Solidity.WordLevel.Extension.StoragePaths
 import Solidity.WordLevel.Langs
 import Solidity.WordLevel.Layout
