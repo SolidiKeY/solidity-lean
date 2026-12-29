@@ -179,6 +179,7 @@ private theorem preparedArgs (out : WithinV2 C R p) (f : String) (args : List Ra
 section Call
 attribute [local irreducible] fnTyOfExpr fnTyOf? castTy?
 
+-- The anonymous suffix of the production call arm, matched by definitional equality below.
 private def ordinaryCall (K : DecodeKnot C) (ts : List (Option RawExpr)) (f : String)
     (args : List RawExpr) (reverseWrites : Bool) : ElabM (SProg C) := do
   unless (castTy? f).isNone do
@@ -309,6 +310,12 @@ def BypassesAbiDecode (C : Contract) (sc : ElabScope) (Γ : ECtx) (r : RawExpr) 
   sc.funs.all (·.1 != "abi.decode") = true → ∀ r₁ r₂, r.orderNamed sc.funs = .ok r₁ → fnPure C Γ r₁ = .ok r₂ →
     ∀ d ts, r₂ ≠ .call "abi.decode" [d, .tuple ts]
 
+-- Both tuple statements meet the same ABI gate between function and byte preprocessing.
+local macro "bypass_abi_decode " form:ident decode:ident : tactic => `(tactic|
+  (cases ‹$form _ _ = $form _ _›
+   refine .known rfl ?_
+   refine .ite (fun free => absurd rfl ($decode free _ _)) fun _ => ?_))
+
 /-- The production stage of `(l, m) = r;`, below any statement `s` that pays for it. -/
 private theorem tupleAssign_stage (out : WithinV2 C R p) (s : RawStmt) (ts : List (Option RawExpr)) (r : RawExpr) (st memo)
     (slice : slicedDecode? (.tupleAssign ts r) = none)
@@ -335,10 +342,7 @@ private theorem tupleAssign_stage (out : WithinV2 C R p) (s : RawStmt) (ts : Lis
   split
   · cases ‹RawStmt.tupleAssign _ _ = RawStmt.tupleDecl _ _›
   case' h_2 =>
-    cases ‹RawStmt.tupleAssign _ _ = RawStmt.tupleAssign _ _›
-    refine .bind (.const _ _ _ _) fun _ _ _ here => ?_
-    cases here
-    refine .ite (fun free => absurd rfl (decode free _ _)) fun _ => ?_
+    bypass_abi_decode RawStmt.tupleAssign decode
   all_goals
     repeat refine Below.known rfl ?_
     refine Below.bind (Below.const _ _ _ _) fun s₃ _ _ run => ?_
@@ -412,10 +416,7 @@ private theorem tupleDecl_stage (out : WithinV2 C R p) (s : RawStmt) (vs : List 
   split
   case h_2 => cases ‹RawStmt.tupleDecl _ _ = RawStmt.tupleAssign _ _›
   case' h_1 =>
-    cases ‹RawStmt.tupleDecl _ _ = RawStmt.tupleDecl _ _›
-    refine .bind (.const _ _ _ _) fun _ _ _ here => ?_
-    cases here
-    refine .ite (fun free => absurd rfl (decode free _ _)) fun _ => ?_
+    bypass_abi_decode RawStmt.tupleDecl decode
   all_goals
     repeat refine Below.known rfl ?_
     recorded_pass third
