@@ -47,6 +47,13 @@ def Undecoded (C : Contract) (sc : ElabScope) (Γ : ECtx) (r : RawExpr) : Prop :
   sc.funs.all (·.1 != "abi.decode") = true → ∀ r₁ r₂, r.orderNamed sc.funs = .ok r₁ → fnPure C Γ r₁ = .ok r₂ →
     ∀ d ts, r₂ ≠ .call "abi.decode" [d, .tuple ts]
 
+-- At the ABI pattern, a successful scope read leaves the same state and
+-- the bypass hypothesis rules out entering the decoding continuation.
+local macro "bypass_tuple_decode " bypass:ident : tactic => `(tactic|
+  (refine .bind (.const _ _ _ _) fun _ _ _ here => ?_
+   cases here
+   refine .ite (fun free => absurd rfl ($bypass free _ _)) fun _ => ?_))
+
 variable {α : Type} [WellFoundedRelation α] [DecidableRel (WellFoundedRelation.rel (α := α))]
   {p : Call → ElabScope → α}
 
@@ -84,9 +91,7 @@ theorem tupleAssign (ts : List (Option RawExpr)) (r : RawExpr) (sc st memo)
   · cases ‹RawStmt.tupleAssign _ _ = RawStmt.tupleDecl _ _›
   case' h_2 =>
     cases ‹RawStmt.tupleAssign _ _ = RawStmt.tupleAssign _ _›
-    refine .bind (.const _ _ _ _) fun _ _ _ here => ?_
-    cases here
-    refine .ite (fun free => absurd rfl (decode free _ _)) fun _ => ?_
+    bypass_tuple_decode decode
   all_goals
     repeat refine Below.known rfl ?_
     refine Below.bind (Below.const _ _ _ _) fun s₃ _ _ run => ?_
@@ -169,9 +174,7 @@ theorem tupleDecl (vs : List (Option (RawTy × String))) (r : RawExpr) (sc st me
   case h_2 => cases ‹RawStmt.tupleDecl _ _ = RawStmt.tupleAssign _ _›
   case' h_1 =>
     cases ‹RawStmt.tupleDecl _ _ = RawStmt.tupleDecl _ _›
-    refine .bind (.const _ _ _ _) fun _ _ _ here => ?_
-    cases here
-    refine .ite (fun free => absurd rfl (decode free _ _)) fun _ => ?_
+    bypass_tuple_decode decode
   all_goals
     repeat refine Below.known rfl ?_
     recorded_pass third
