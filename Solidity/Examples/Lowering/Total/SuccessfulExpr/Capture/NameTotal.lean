@@ -1,8 +1,8 @@
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.NameTotal
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.ScalarRetained
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.ScalarRecapture
-/-! The selection-free name theorem on an actual deep scalar run, and an actual successful
-run that falls in its residual class: a distinct spelling with the same parsed name. -/
+/-! The selection-free name theorem on a deep scalar run, and canonical capture
+beside a distinct ordinary name. -/
 namespace Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.NameTotal
 open Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 open Source
@@ -44,16 +44,14 @@ theorem deep_scalar :
     rcases kind with h | h | h <;> cases h
 private def mismatch : ECtx := [("pad", .val .bool 256 []),
   ("se01", .val .uint 16 []), ("se1", .val .bool 256 [])]
-/-- Residual class, inhabited by a successful run: guarded `se1` captures the `uint16` slot
-spelled `se01`, while the raw lookup and Source read the `bool` spelled `se1`. The total
-theorem claims only the producer outcome here. -/
+/-- The guarded canonical Boolean captures its own slot beside the ordinary padded name. -/
 theorem residual_alias :
     (captureExpr C (.name "se1") { funs := [], mutableFreshNames := ["se1"] } (mismatch, 2) {}
-      ).toOption.map (fun z => z.1.2.1.head?) = some (some ("se2", .val .uint 256 [])) ∧
-    (∃ z, z ≠ "se1" ∧ Var.ofName z = Var.ofName "se1" ∧ z ∈ mismatch.map Prod.fst) ∧
+      ).toOption.map (fun z => z.1.2.1.head?) = some (some ("se2", .val .bool 256 [])) ∧
+    Var.ofName "se01" = .user "se01" ∧ Var.ofName "se1" = .fresh "se" 1 ∧
     Semantics.lookupBy "se1" mismatch = some (.val .bool 256 []) :=
   ⟨congrArg (fun r => r.toOption.map (fun z => z.1.2.1.head?)) ScalarRecapture.mismatch_capture,
-    ⟨"se01", by decide, rfl, by simp [mismatch]⟩, rfl⟩
+    rfl, rfl, rfl⟩
 /-- The residual class of a name with no local is nonempty for every name. -/
 theorem residual_no_local (x : String) :
     ∀ entry ∈ ([] : ECtx), Var.ofName entry.1 ≠ Var.ofName x := by simp
