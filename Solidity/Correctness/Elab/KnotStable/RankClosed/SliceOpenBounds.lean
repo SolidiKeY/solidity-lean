@@ -122,6 +122,11 @@ private theorem refuse_step (c : NodeCharges w) (e : RawExpr) (why : String) :
   exact ⟨by simp only [sliceRefuse, exprPotential, exprPotentials]; omega,
     .inr (by simp [Formed, sliceRefuse, sliceRefusedName, RawExpr.any, ill])⟩
 
+private theorem runs_pair {α β : Type} {x : SliceM α} {y : SliceM β} {P : α → Prop} {Q : β → Prop}
+    (hx : Runs I x P) (hy : Runs I y Q) :
+    Runs I (do pure (← x, ← y)) fun p => P p.1 ∧ Q p.2 :=
+  .bind hx fun _ ha => .bind hy fun _ hb => .pure ⟨ha, hb⟩
+
 /-- **One node, at every depth**, given `PackAs` and `NodeCharges`: it does not raise the charge of
 a `Fit` expression. It keeps every property `I` of the state that says that no view is open. -/
 theorem node_runs (law : PackAs pack) (c : NodeCharges w) (hI : ∀ s, I s → s.1 = []) :
@@ -146,15 +151,14 @@ theorem node_runs (law : PackAs pack) (c : NodeCharges w) (hI : ∀ s, I s → s
       refine .bind .get fun s hs => ?_
       split <;> (try split) <;> first | exact .pure (refuse_step c _ _) | exact .pure (step_rfl _)
     case h_5 x a b =>
-      refine .bind (map x) fun x' hx => .bind (P := fun p => Step w a p.1 ∧ Step w b p.2)
-        (.cond (.bind (map a) fun a' ha => .bind (map b) fun b' hb => .pure ⟨ha, hb⟩))
-        fun p hp => .pure fun h => ?_
+      refine .bind (map x) fun x' hx => .bind (.cond (runs_pair (map a) (map b))) fun p hp =>
+        .pure fun h => ?_
       parts at *; grind
     case h_6 op a b =>
       cases op <;> first
         | exact .pure (step_rfl _)
-        | (refine .bind (.pure trivial (Q := fun _ => True)) fun _ _ => .bind (map a) fun a' ha =>
-            .bind (.cond (map b)) fun b' hb => .pure fun h => ?_
+        | (simp only [Bool.not_true, Bool.false_eq_true, if_false, pure_bind]
+           refine .bind (map a) fun a' ha => .bind (.cond (map b)) fun b' hb => .pure fun h => ?_
            parts at *; grind)
     case h_9 as _ =>
       refine .pure fun h => ?_
@@ -312,97 +316,94 @@ theorem writes_leaf {r : RawStmt} (h : Writes w m r) :
       ∀ e ∈ r.exprs, exprPotential w e ≤ m := by
   cases h <;> simpa [RawStmt.blocks, ElabLoopMeasure.stmtCount, statementCallExprs, RawStmt.exprs]
 
-private theorem push {P : RawStmt → Prop} {ss : Array RawStmt} {r : RawStmt} (hs : ∀ r ∈ ss, P r)
-    (h : P r) : ∀ r' ∈ ss.push r, P r' :=
-  fun _ hr => (Array.mem_push.mp hr).elim (hs _) (· ▸ h)
+/-- An expression charged at most `m`, beside statements that all meet `P`. -/
+private abbrev Kept (w : ExprWeights) (m : Nat) (P : RawStmt → Prop)
+    (p : RawExpr × Array RawStmt) : Prop := exprPotential w p.1 ≤ m ∧ ∀ r ∈ p.2, P r
 
-private theorem bound_writes (flat : Flat w) (t base sfx : String) {x : RawExpr}
-    (hx : exprPotential w x ≤ m) {ss : Array RawStmt} (hs : ∀ r ∈ ss, Writes w m r) :
-    exprPotential w (bindBound t base sfx x ss).1 ≤ m ∧
-      ∀ r ∈ (bindBound t base sfx x ss).2, Writes w m r := by
+private theorem Kept.push {P : RawStmt → Prop} {p : RawExpr × Array RawStmt} {r : RawStmt}
+    (h : Kept w m P p) (hr : P r) : ∀ r' ∈ p.2.push r, P r' := by
+  simp only [Array.mem_push]; exact fun _ hr' => hr'.elim (h.2 _) (· ▸ hr)
+
+private theorem Kept.bound {P : RawStmt → Prop} (hP : ∀ r, Writes w m r → P r) (flat : Flat w)
+    (t base sfx : String) {p : RawExpr × Array RawStmt} (h : Kept w m P p) :
+    Kept w m P (bindBound t base sfx p.1 p.2) := by
   unfold bindBound
-  split
-  · exact ⟨hx, hs⟩
-  · exact ⟨by simp only [exprPotential, flat.atom, Nat.zero_le], push hs (.bound _ _ hx)⟩
+  split <;> first | exact h | exact ⟨by simp [exprPotential, flat.atom], h.push (hP _ (.bound _ _ h.1))⟩
 
-/-- No view is open, and every statement was in `old` or is charged at most `m`. -/
-private def Opened (w : ExprWeights) (m : Nat) (old : Array RawStmt) (s : SliceSt) : Prop :=
-  s.1 = [] ∧ ∀ r ∈ s.2.2.2, r ∈ old ∨ Writes w m r
-
-/-- The bounds of an opened view are charged at most `m`. -/
-private def Bounded (w : ExprWeights) (m : Nat) (o : Option SliceView) : Prop :=
-  ∀ v, o = some v → exprPotential w v.off ≤ m ∧ exprPotential w v.fin ≤ m
-
-/-- `SliceOpenBoundsV2.open_writes` bounds the opening at the depth `nest 1`; here the depth and
-the statements that were there before are arbitrary. -/
-private theorem open_runs (law : PackAs pack) (flat : Flat w)
-    (c : SliceOpenBoundsV2.NodeCharges w.call) {old : Array RawStmt} : ∀ n t b i j,
+/-- **Opening**, at every depth, from a state with no view whose statements all meet `P`: it ends
+in such a state, where `P` holds of what opening writes. (`SliceOpenBoundsV2.open_writes` is for
+the depth `nest 1` and starts with no statement.) -/
+private theorem open_runs {P : RawStmt → Prop} (hP : ∀ r, Writes w m r → P r) (law : PackAs pack)
+    (flat : Flat w) (c : SliceOpenBoundsV2.NodeCharges w.call) (n : Nat) : ∀ t b i j,
     Fit w.call (.call "#sliceRaw" [b, i, j]) → exprPotential w (.call "#sliceRaw" [b, i, j]) ≤ m →
-    Runs (Opened w m old) (openF pack n t b i j) (Bounded w m)
-  | 0, t, b, i, j, _, _ => by rw [openF]; exact .pure nofun
-  | n + 1, t, b, i, j, fit, le => by
-    have low : (Fit w.call b ∧ exprPotential w b ≤ m) ∧ (Fit w.call i ∧ exprPotential w i ≤ m) ∧
-        Fit w.call j ∧ exprPotential w j ≤ m := by parts at *; grind
-    have mapped {e} (he : Fit w.call e ∧ exprPotential w e ≤ m) :
-        Runs (Opened w m old) (e.mapM (nodeF pack n)) (exprPotential w · ≤ m) :=
-      fun f s h => (Runs.mapM flat.atom (node_runs law (.of_flat flat c) (fun _ h => h.1) n) _ e
-        f s h).imp_right fun h => Nat.le_trans (h he.1).1 he.2
-    have both {x y} (hx : exprPotential w x ≤ m) (hy : exprPotential w y ≤ m) :
-        exprPotential w (sliceAdd x y) ≤ m ∧ exprPotential w (sliceSub x y) ≤ m ∧
-          exprPotential w (.binop .le x y) ≤ m := by
-      rw [sliceAdd_potential_max w flat.atom flat.add, sliceSub_potential_max w flat.atom flat.sub]
-      simp only [exprPotential, flat.le]; omega
+    Runs (fun s => s.1 = [] ∧ ∀ r ∈ s.2.2.2, P r) (openF pack n t b i j) fun o =>
+      ∀ v ∈ o, exprPotential w v.off ≤ m ∧ exprPotential w v.fin ≤ m := by
+  induction n with
+  | zero => intro t b i j _ _; rw [openF]; exact .pure nofun
+  | succ n ih =>
+    intro t b i j fit le
+    have ⟨⟨fb, lb⟩, ⟨fi, li⟩, fj, lj⟩ : (Fit w.call b ∧ exprPotential w b ≤ m) ∧
+        (Fit w.call i ∧ exprPotential w i ≤ m) ∧ Fit w.call j ∧ exprPotential w j ≤ m := by
+      parts at *; grind
+    have mapped {e} (fe : Fit w.call e) (le : exprPotential w e ≤ m) :
+        Runs (fun s => s.1 = [] ∧ ∀ r ∈ s.2.2.2, P r) (e.mapM (nodeF pack n))
+          (exprPotential w · ≤ m) := fun f s h =>
+      have run := Runs.mapM (I := fun s => s.1 = [] ∧ ∀ r ∈ s.2.2.2, P r) flat.atom
+        (node_runs law (.of_flat flat c) (fun _ h => h.1) n) (RawExpr.mapMSlack + e.fuel) e f s h
+      ⟨run.1, Nat.le_trans (run.2 fe).1 le⟩
+    have zero : exprPotential w (.num 0) ≤ m := flat.atom ▸ Nat.zero_le m
+    have add {x y} (hx : exprPotential w x ≤ m) (hy : exprPotential w y ≤ m) :=
+      sliceAdd_potential_max w flat.atom flat.add x y ▸ Nat.max_le.mpr ⟨hx, hy⟩
+    have sub {x y} (hx : exprPotential w x ≤ m) (hy : exprPotential w y ≤ m) :=
+      sliceSub_potential_max w flat.atom flat.sub x y ▸ Nat.max_le.mpr ⟨hx, hy⟩
+    have check {x y} (hx : exprPotential w x ≤ m) (hy : exprPotential w y ≤ m) :
+        P (.require (.binop .le x y)) :=
+      hP _ (.check (by simp only [exprPotential, flat.le]; omega))
+    have never : P (.require (.bool false)) := hP _ (.check (by simp [exprPotential, flat.atom]))
     rw [openF]; unfold openWith
     extract_lets t toEnd body
-    have hbody (outer : SliceView) (off : exprPotential w outer.off ≤ m)
-        (fin : exprPotential w outer.fin ≤ m) :
-        Runs (Opened w m old) (body outer) (Bounded w m) := by
-      have len := (both fin off).2.1
+    have run (o : SliceView) (off : exprPotential w o.off ≤ m) (fin : exprPotential w o.fin ≤ m) :
+        Runs (fun s => s.1 = [] ∧ ∀ r ∈ s.2.2.2, P r) (body o) fun o =>
+          ∀ v ∈ o, exprPotential w v.off ≤ m ∧ exprPotential w v.fin ≤ m := by
+      have len := sub fin off
       dsimp -zeta -zetaHave only [body]
-      refine .bind (mapped low.2.1) fun i' hi => .bind (P := (exprPotential w · ≤ m)) ?_
-        fun j' hj => ?_
-      · split
-        · exact .pure len
-        · exact mapped low.2.2
-      have hs := bound_writes flat t outer.base "s" hi (ss := #[]) (by simp)
-      have he := bound_writes flat t outer.base "e" hj hs.2
+      refine .bind (mapped fi li) fun i' hi => .bind (P := (exprPotential w · ≤ m))
+        (by split <;> first | exact .pure len | exact mapped fj lj) fun j' hj => ?_
+      have start := Kept.bound hP flat t o.base "s" (p := (i', #[])) ⟨hi, by simp⟩
+      have stop := Kept.bound hP flat t o.base "e" (p := (j', _)) ⟨hj, start.2⟩
       extract_lets bind ss₂ ss₃
-      have h₂ : ∀ r ∈ ss₂, Writes w m r := by
-        unfold ss₂
-        repeat' split
-        all_goals first
-          | exact he.2
-          | exact push he.2 (.check (both hs.1 he.1).2.2)
-          | exact push he.2 (.check (by simp only [exprPotential, flat.atom, Nat.zero_le]))
-      have h₃ : ∀ r ∈ ss₃, Writes w m r := by
-        unfold ss₃
-        split <;> first | exact h₂ | exact push h₂ (.check (both he.1 len).2.2)
-      have ho := bound_writes flat t outer.base "o" (both off hs.1).1 h₃
-      have hf := bound_writes flat t outer.base "f" (both off he.1).1 ho.2
-      exact .bind (.modify fun s h => ⟨h.1, fun r hr =>
-        (Array.mem_append.mp hr).elim (h.2 r) (.inr <| hf.2 r ·)⟩) fun _ _ => .pure fun v hv => by
-          cases hv; exact ⟨ho.1, hf.1⟩
+      have ordered : ∀ r ∈ ss₂, P r := by
+        unfold ss₂; repeat' split
+        all_goals first | exact stop.2 | exact stop.push never | exact stop.push (check start.1 stop.1)
+      have inside : ∀ r ∈ ss₃, P r := by
+        unfold ss₃; split
+        · exact ordered
+        · exact Kept.push (p := (.num 0, ss₂)) ⟨zero, ordered⟩ (check stop.1 len)
+      have low := Kept.bound hP flat t o.base "o" (p := (_, ss₃)) ⟨add off start.1, inside⟩
+      have high := Kept.bound hP flat t o.base "f" (p := (_, _)) ⟨add off stop.1, low.2⟩
+      refine .bind (.modify fun s h => ⟨h.1, ?_⟩) fun _ _ => .pure fun v hv => ?_
+      · simp only [Array.mem_append]; exact fun r hr => hr.elim (h.2 r) (high.2 r)
+      · cases hv; exact ⟨low.1, high.1⟩
     clear_value body
-    have fresh (name : String) : exprPotential w (.num 0) ≤ m ∧
-        exprPotential w (.field (.name name) "length") ≤ m := by
-      simp only [exprPotential, flat.atom, flat.unary]; omega
-    have capture (name : String) := Runs.bind (.modify (I := Opened w m old)
-      (f := fun (vs, origins, k, pre) =>
-        (vs, origins, k, pre.push (.declMemory (.named "#sliceBase") name (some b))))
-      fun s h => ⟨h.1, push h.2 (.inr (.base _ _ low.1.2))⟩) fun _ _ =>
-        hbody { base := name, off := .num 0, fin := .field (.name name) "length" }
-          (fresh name).1 (fresh name).2
+    have capture (x : String) := Runs.bind (.modify
+      (I := fun s : SliceSt => s.1 = [] ∧ ∀ r ∈ s.2.2.2, P r) (f := fun (vs, origins, k, pre) =>
+        (vs, origins, k, pre.push (.declMemory (.named "#sliceBase") x (some b))))
+      fun s h => ⟨h.1, Kept.push (p := (.num 0, s.2.2.2)) ⟨zero, h.2⟩ (hP _ (.base _ _ lb))⟩)
+      fun _ _ => run { base := x, off := .num 0, fin := .field (.name x) "length" } zero
+        (by simp only [exprPotential, flat.atom, flat.unary]; omega)
+    have nested {t b i j} (fit : Fit w.call (.call "#sliceRaw" [b, i, j]))
+        (le : exprPotential w (.call "#sliceRaw" [b, i, j]) ≤ m) := Runs.bind (ih t b i j fit le)
+      (f := fun o => match o with | some v => body v | _ => pure none) fun
+        | none, _ => .pure nofun
+        | some v, h => run v (h v rfl).1 (h v rfl).2
     split
-    case h_1 => exact .bind .get fun s hs => by simp only [hs.1, lookupBy]; exact capture _
-    case h_2 =>
-      have := low.1.2; simp only [exprPotential, exprPotentials] at this
-      exact hbody _ (by dsimp only; omega) (by dsimp only; omega)
-    case h_5 => exact capture _
-    all_goals
-      refine .bind (open_runs law flat c n _ _ _ _ ?_ ?_) fun o ho => ?_
-      · have := low.1.1; parts at *; grind
-      · have := low.1.2; have := c.copy; simp only [exprPotential, exprPotentials] at *; omega
-      · cases o <;> first | exact .pure nofun | exact hbody _ (ho _ rfl).1 (ho _ rfl).2
+    · exact .bind .get fun s hs => by simp only [hs.1, lookupBy]; exact capture _
+    · simp only [exprPotential, exprPotentials] at lb
+      exact run _ (by dsimp only; omega) (by dsimp only; omega)
+    · have := c.copy
+      exact nested (by parts at *; grind) (by simp only [exprPotential, exprPotentials] at *; omega)
+    · exact nested fb lb
+    · exact capture _
 
 /-- **What `openWith` records** over the landed total family, at every depth and from every state
 with no view, given `PackLaw`, `Flat` weights that meet the charges, and a `Fit` call: each statement was there before, or is written by the opening and
@@ -412,7 +413,8 @@ theorem open_recorded (law : PackLaw) (flat : Flat w) (c : SliceOpenBoundsV2.Nod
     (f : Bool × Bool) (s : SliceSt) (h : s.1 = []) :
     ∀ r ∈ (openWith (sliceOpenF n) (sliceNodeF n) t b i j f s).2.2.2.2, r ∈ s.2.2.2 ∨
       Writes w (exprPotential w (.call "#sliceRaw" [b, i, j])) r := by
-  have run := open_runs law flat c (n + 1) t b i j fit (Nat.le_refl _) f s ⟨h, fun _ => .inl⟩
+  have run := open_runs (P := fun r => r ∈ s.2.2.2 ∨ Writes w _ r) (fun _ => .inr) law flat c (n + 1)
+    t b i j fit (Nat.le_refl _) f s ⟨h, fun _ => .inl⟩
   rw [openF, (family_slicePack n).1, (family_slicePack n).2.2] at run
   exact run.1.2
 
