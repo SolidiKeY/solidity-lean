@@ -240,6 +240,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Solidity/Correctness/Elab/KnotStable/CallDispatchConditional.lean` | [call-dispatch-cut-proof-adopt.md](language.d/call-dispatch-cut-proof-adopt.md) |  |
 | `Solidity/Correctness/Elab/KnotStable/CallDispatchConditional/Checks.lean` | [call-dispatch-cut-proof-adopt.md](language.d/call-dispatch-cut-proof-adopt.md) |  |
 | `Examples/ElabTotal/Context.lean` | [context.md](language.d/context.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/DeclaredCallValueRemainingPayment.lean` | [declared-call-value-remaining-payment.md](language.d/declared-call-value-remaining-payment.md) |  |
 | `Syntax/Elab/Guard.lean` | [elab-guard.md](language.d/elab-guard.md) |  |
 | `Examples/ElabTotal/Guard.lean` | [elab-guard.md](language.d/elab-guard.md) |  |
 | `Syntax/Elab/MeasureV2.lean` | [elab-knot-measure.md](language.d/elab-knot-measure.md) |  |
@@ -285,6 +286,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/OutsidePaymentCharges.lean` | [et3r-outside-payment-any-charge.md](language.d/et3r-outside-payment-any-charge.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/PassPaymentCharges.lean` | [et3r-pass-payment-any-charge.md](language.d/et3r-pass-payment-any-charge.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/AnyHoistV2.lean` | [et3r-rank-closed-any-hoist-general-order.md](language.d/et3r-rank-closed-any-hoist-general-order.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/StatementAssignGeneralOrder.lean` | [et3r-rank-closed-assign-general-order.md](language.d/et3r-rank-closed-assign-general-order.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/BuiltinCodings.lean` | [et3r-rank-closed-builtin-codings.md](language.d/et3r-rank-closed-builtin-codings.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/BuiltinLoopPayment.lean` | [et3r-rank-closed-builtin-loop-payment.md](language.d/et3r-rank-closed-builtin-loop-payment.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/CallCodings.lean` | [et3r-rank-closed-call-codings.md](language.d/et3r-rank-closed-call-codings.md) |  |
@@ -358,6 +360,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/ElabTotal/ReceiverPushDecreasesV2.lean` | [et3r-receiver-push-general-order.md](language.d/et3r-receiver-push-general-order.md) |  |
 | `Examples/ElabTotal/SliceOpenSwitchBefore.lean` | [et3r-slice-open-switch-before.md](language.d/et3r-slice-open-switch-before.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/SliceOpenBounds.lean` | [et3r-slice-open-total-bounds.md](language.d/et3r-slice-open-total-bounds.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/SliceRawOpenTransfer.lean` | [et3r-slice-raw-open-transfer.md](language.d/et3r-slice-raw-open-transfer.md) |  |
 | `Correctness/Elab/KnotStable/StmtDecreases/Data.lean` | [et3r-stmt-decrease-bounds-rest.md](language.d/et3r-stmt-decrease-bounds-rest.md) |  |
 | `Correctness/Elab/KnotStable/StmtDecreases/AnyHoist.lean` | [et3r-stmt-decrease-bounds-rest.md](language.d/et3r-stmt-decrease-bounds-rest.md) |  |
 | `Correctness/Elab/KnotStable/StmtDecreases/Settled.lean` | [et3r-stmt-decrease-bounds-rest.md](language.d/et3r-stmt-decrease-bounds-rest.md) |  |

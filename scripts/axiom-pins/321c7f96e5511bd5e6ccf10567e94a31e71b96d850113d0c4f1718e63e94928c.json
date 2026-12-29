@@ -1,0 +1,65 @@
+{
+ "Solidity/Examples/SumInvariants/TwoPools.lean:Solidity.Examples.SumInvariants.TwoPools.account_le_total": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/TwoPools.lean:Solidity.Examples.SumInvariants.TwoPools.activate_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/TwoPools.lean:Solidity.Examples.SumInvariants.TwoPools.activate_others": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/TwoPools.lean:Solidity.Examples.SumInvariants.TwoPools.calls_commit": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/TwoPools.lean:Solidity.Examples.SumInvariants.TwoPools.deactivate_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/TwoPools.lean:Solidity.Examples.SumInvariants.TwoPools.deactivate_others": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/TwoPools.lean:Solidity.Examples.SumInvariants.TwoPools.deposit_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/TwoPools.lean:Solidity.Examples.SumInvariants.TwoPools.entry_le_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/TwoPools.lean:Solidity.Examples.SumInvariants.TwoPools.initial": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/TwoPools.lean:Solidity.Examples.SumInvariants.TwoPools.leaky_breaks": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/TwoPools.lean:Solidity.Examples.SumInvariants.TwoPools.leaky_counterexample": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/TwoPools.lean:Solidity.Examples.SumInvariants.TwoPools.leaky_not_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/TwoPools.lean:Solidity.Examples.SumInvariants.TwoPools.withdraw_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
