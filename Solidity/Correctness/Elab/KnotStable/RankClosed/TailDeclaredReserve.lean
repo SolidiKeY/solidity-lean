@@ -32,8 +32,9 @@ theorem count_lead (sc : ElabScope) : TailCount (Declared sc) (count (LeadingCou
   (count_tail_iff _).mpr ⟨LeadingCount.lead_silent sc _ (.inr (.inl rfl)),
     fun _ => LeadingCount.lead_declared⟩
 
-/-- **A reserved component does not rise at the result request**, whatever the reserve `r`, the
-charges `u` and the part `p`, if outputs do not raise it (`keep`). -/
+/-- **A component `held r u p` does not rise at the result request** of a call other than
+`#callValue`, on prepared arguments, whatever the reserve `r`, the charges `u` and the part `p`, if
+outputs do not raise it (`keep`). -/
 theorem held_request {r : Nat} {u : ElabScope → String → Nat} {p : Part}
     (keep : ∀ e a, R e a → exprPotential (held r u p sc).w a ≤ exprPotential (held r u p sc).w e)
     (ordinary : f ≠ callValueName) (prepared : Prepared R args args')
