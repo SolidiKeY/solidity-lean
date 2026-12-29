@@ -28,9 +28,11 @@ a proof whose name its module does not spell out is missed.
 If the copy lies under Solidity/ it is a module of its own snapshot, listed with the text being
 written. The proof of a goal may import it, so its status holds for one copy only: --out writes
 and observes again until the copy no longer changes (and restores the old one if that fails),
-and --check observes with the committed copy. Such a proof that does not build leaves its goal
-open. --types names the module that defines `Tree` (default Solidity.Goals.EndCleanup); the copy
-imports it, so `committedTree` can use the copy only from another module.
+and --check observes with the committed copy. A module that does not build with a copy may
+build with the next one; with a stable copy it is an error, never an open goal. The first copy
+must be made before a module imports it. --types names the module that defines `Tree` (default
+Solidity.Goals.EndCleanup); the copy imports it, so `committedTree` can use the copy only from
+another module.
 Exit 0 done, 1 stale copy, 2 usage or setup error.
 """
 import argparse
@@ -39,9 +41,11 @@ import importlib.util
 import json
 from pathlib import Path
 import re
+import signal
 import subprocess
 import sys
 import tempfile
+import traceback
 
 REPO = Path(__file__).resolve().parents[2]
 ROUNDS = 5  # copies --out writes before it gives up on a stable one
@@ -120,9 +124,10 @@ def proof_sources(texts, registry):
             raise Failure(f"{proof} is declared in {' and '.join(sorted(where))}; its home is ambiguous")
     parts = {p: set(p.split(".")) - {"Solidity"} for p in wanted - set(homes)}
     for module, v in modules.items():
-        # The goal modules are imported anyway, and name each proof in its goal's attribute.
+        # The goal modules are imported anyway, and name each proof in its goal's attribute. The
+        # raw text: `clean` takes the character '"' for the start of a string.
         if parts and not module.startswith("Solidity.Goals."):
-            words = {w for t in reach.TOKEN.findall(reach.clean(texts[v["path"]])) for w in t.split(".")}
+            words = {w for t in reach.TOKEN.findall(texts[v["path"]]) for w in t.split(".")}
             for proof, needed in parts.items():
                 if needed <= words:
                     homes.setdefault(proof, set()).add(module)
@@ -183,16 +188,16 @@ def query(root, imports, source):
         return json.loads(out.read_text())
 
 
-def build_error(root, modules):
-    """Why the modules do not build, or None. A query that fails on built modules is an error."""
-    run = subprocess.run(["lake", "build", *(f"+{m}" for m in modules)], cwd=root,
+def build_error(root, module):
+    """Why the module does not build, or None."""
+    run = subprocess.run(["lake", "build", f"+{module}"], cwd=root,
                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-    return f"{' '.join(modules)} does not build with this copy:\n{run.stdout[-4000:]}" if run.returncode else None
+    return f"{module} does not build:\n{run.stdout[-4000:]}" if run.returncode else None
 
 
 def read_goals(root, registry, sources, declared, uses_copy):
-    """The open goals and the proof names, both sorted. A goal whose proof may use the copy is
-    read by a query of its own, and is open if its proof does not build."""
+    """The open goals and the proof names, both sorted, and the build errors of modules that use
+    the copy. A goal whose proof may be in such a module is read by a query of its own."""
     apart = [g for g in registry if any(map(uses_copy, sources.get(g["proof"], ())))]
     shared = {m for ms in sources.values() for m in ms if not uses_copy(m)} - {"Solidity.Goals"}
     rows = query(root, ["Solidity.Goals", *sorted(shared)], GOALS_QUERY)
@@ -200,31 +205,32 @@ def read_goals(root, registry, sources, declared, uses_copy):
     if listed != seen:
         raise Failure(f"reach.py's goals are not the registered ones; they differ in {sorted(listed ^ seen, key=str)}")
     rows = {r["goal"]: r for r in rows}
+    unread = []
     for g in apart:
-        homes = sorted(sources[g["proof"]] - {"Solidity.Goals"})
+        if rows[g["goal"]]["declared"]:
+            continue
+        errors = {m: build_error(root, m) for m in sorted(sources[g["proof"]])}
+        unread += filter(None, errors.values())
+        built = [m for m, error in errors.items() if not error and m != "Solidity.Goals"]
         only = GOALS_QUERY.replace("getState env)", f"getState env |>.filter fun e => toString e.decl == {quote(g['goal'])})")
-        if error := build_error(root, homes):
-            print(f"cleanup-tree: {g['goal']} is open: {error}", file=sys.stderr)
-            rows[g["goal"]] = {**rows[g["goal"]], "status": "unbuilt", "declared": True}
-        else:
-            rows[g["goal"]], = query(root, ["Solidity.Goals", *homes], only)
+        rows[g["goal"]], = query(root, ["Solidity.Goals", *built], only)
     for row in rows.values():
-        if row["proof"] in declared and not row["declared"]:
+        if row["proof"] in declared and not row["declared"] and not unread:
             raise Failure(f"{min(sources[row['proof']])} does not declare {row['proof']}, though its source seems to")
     missing = sorted(goal for goal, r in rows.items() if not r["declared"])
     print(f"cleanup-tree: {len(missing)} goals have no declared proof: {' '.join(missing)}", file=sys.stderr)
-    return sorted(goal for goal, r in rows.items() if r["status"] != "proved"), sorted({p for _, p in seen})
+    return sorted(goal for goal, r in rows.items() if r["status"] != "proved"), sorted({p for _, p in seen}), unread
 
 
 def read_statements(root, pinned, uses_copy):
-    """The observed statements, and why those of homes that use the copy could not be read."""
+    """The observed statements, and the build errors of homes that use the copy."""
     by_home = collections.defaultdict(list)
     for s in sorted(pinned, key=lambda s: s["decl"]):
         by_home[s["module"]].append(s["decl"])
     out, unread = [], []
     for home, decls in sorted(by_home.items()):
         call = f"#observe_statements {quote(home)} @OUT@ {' '.join(map(quote, decls))}\n"
-        if uses_copy(home) and (error := build_error(root, [home])):
+        if uses_copy(home) and (error := build_error(root, home)):
             unread.append(error)
             continue
         for decl, row in zip(decls, query(root, [home], STATEMENTS_QUERY + call), strict=True):
@@ -264,7 +270,7 @@ def render(types, modules, open_goals, proofs, statements):
 
 def snapshot(root, pins_path, types, target):
     """The generated source, observed with the copy now at `target` (where it is or will be),
-    and the pinned homes that did not build with that copy."""
+    and the errors of modules that did not build with that copy."""
     texts, modules = read_tree(root)
     own = None
     if target and target.resolve().is_relative_to(root / "Solidity"):
@@ -279,18 +285,18 @@ def snapshot(root, pins_path, types, target):
     def uses_copy(module):
         return own in reach.closure(graph, [module])
 
-    goals = read_goals(root, registry, *proof_sources(texts, registry), uses_copy)
+    *goals, unbuilt = read_goals(root, registry, *proof_sources(texts, registry), uses_copy)
     statements, unread = read_statements(root, pins["statements"], uses_copy)
     data = types, modules, *goals, statements
     if own:  # the count is a digit string on one line, so filling it in moves no line
         modules[own]["lines"] = render(*data).count("\n")
-    return render(*data), unread
+    return render(*data), unbuilt + unread
 
 
 def settled(text, unread, copy):
     """Is `copy` the snapshot observed with `copy` in place?"""
     if text == copy and unread:
-        raise Failure("\n".join(unread))
+        raise Failure("\n".join(dict.fromkeys(unread)))
     return text == copy
 
 
@@ -383,12 +389,15 @@ def main(argv=None):
         if args.check and not args.check.is_file():
             raise Failure(f"no committed copy at {args.check}")
         if args.out:
+            signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))  # so that `write` restores
             write(root, args.pins, args.types, args.out)
             return 0
         text, unread = snapshot(root, args.pins, args.types, args.check)
         old = args.check.read_bytes().decode() if args.check else None
         current = settled(text, unread, old)
-    except (Failure, OSError, ValueError, subprocess.CalledProcessError) as error:
+    except Exception as error:  # Python's own status for these is 1, which means stale here
+        if not isinstance(error, Failure):
+            traceback.print_exc()
         print(f"cleanup-tree: {error}", file=sys.stderr)
         return 2
     if args.check:

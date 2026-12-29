@@ -174,6 +174,7 @@ open Solidity.EndCleanup {tool.SPACE}
             done = self.run_tool("--cone", pins=self.with_pins(**change))
             self.assertEqual(done.returncode, 2)
             self.assertIn(why, done.stderr)
+        self.assertEqual(self.run_tool("--check", self.copy, pins=self.with_pins(keptExamples=None)).returncode, 2)
 
     def test_broken_build_is_an_error(self):
         done = self.run_tool(root=self.changed("Solidity/Leaf.lean", "def Solidity.leaf : Nat := \"three\"\n"))
@@ -206,12 +207,13 @@ open Solidity.EndCleanup {tool.SPACE}
 
     def test_proofs_with_unusual_declarations(self):
         # Names a word boundary does not end, and a name only a macro declares.
-        goals = "".join(f"@[goal Solidity.Odd.{p}]\ndef odd{i} : Prop := True\n\n" for i, p in enumerate(["a'", "b?", "c!", "made"]))
+        goals = "".join(f"@[goal Solidity.Odd.{p}]\ndef odd{i} : Prop := True\n\n" for i, p in enumerate(["a'", "b?", "c!", "made", "char"]))
         root = self.changed("Solidity/Goals/Balance.lean", FILES["Solidity/Goals/Balance.lean"].replace(
             "end Solidity.Goals\n", goals + "end Solidity.Goals\n"))
         (root / "Solidity/Odd.lean").write_text(
             "import Solidity.Goals.Balance\n\nnamespace Solidity.Odd\n\n"
             "theorem a' : Goals.odd0 := trivial\ntheorem b? : Goals.odd1 := trivial\ntheorem c! : Goals.odd2 := trivial\n\n"
+            "def quote : Char := '\"'\ntheorem char : Goals.odd4 := trivial\n\n"
             "end Solidity.Odd\n")
         (root / "Solidity/Made.lean").write_text(
             "import Solidity.Goals.Balance\n\nmacro \"make \" n:ident : command => `(theorem $n : Solidity.Goals.odd3 := trivial)\n\n"
@@ -233,16 +235,19 @@ open Solidity.EndCleanup {tool.SPACE}
         copy, bad = root / "Solidity/Snapshot.lean", root / "Solidity/Bad.lean"
         copy.write_text(self.copy.read_text())
         pins = self.with_pins(statements=[{"decl": "Solidity.Copy.small", "module": "Solidity.Copy"}])
-        # With Bad the proof fails: the goal is open, and a pin on the proof cannot be observed.
+        # With Bad the proof fails. No copy is written that calls the goal open.
         bad.write_text("")
-        done = self.run_tool("--out", copy, root=root)
-        self.assertEqual(done.returncode, 0, done.stderr)
+        for extra in [], ["--pins", pins]:
+            done = self.run_tool("--out", copy, *extra, root=root)
+            self.assertEqual(done.returncode, 2, done.stderr)
+            self.assertIn("Solidity.Copy does not build", done.stderr)
+            self.assertEqual(copy.read_text(), self.copy.read_text())
+        # A copy that holds with Bad, as a tree without the proof gives it.
+        (root / "Solidity/Copy.lean").rename(root / "Copy.away")
+        self.assertEqual(self.run_tool("--out", copy, root=root).returncode, 0)
         open_goals = lambda: copy.read_text().split("def openGoals")[1].split("]")[0]
         self.assertIn('"Solidity.Goals.small"', open_goals())
-        self.assertEqual(self.run_tool("--check", copy, root=root).returncode, 0)
-        with_bad = copy.read_text()
-        self.assertEqual(self.run_tool("--out", copy, root=root, pins=pins).returncode, 2)
-        self.assertEqual(copy.read_text(), with_bad)
+        (root / "Copy.away").rename(root / "Solidity/Copy.lean")
         # Without it the proof holds of the new copy, though it fails on the old one.
         bad.unlink()
         self.assertEqual(self.run_tool("--check", copy, root=root).returncode, 1)
