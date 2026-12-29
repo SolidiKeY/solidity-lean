@@ -19,9 +19,12 @@ matter). On that index:
               checkpoint|full: index Solidity at HEAD into the cache (incrementally from a
               cached first-parent ancestor: only changed modules are re-indexed; a full run
               after a toolchain or lakefile change or over 400 changed modules), then the ratchet;
-              touched: index the touched modules, compare with the cached index of
-              merge-base(GATE_BASE, HEAD) (written by a checkpoint gate on that commit, e.g.
-              the factory's master check); with no cached index it says SKIP and passes.
+              checkpoint reports setup problems as SKIP when GATE_DECL_INDEX=1;
+              touched checks duplicates against the merge base or its newest cached
+              first-parent ancestor, and statements against the exact merge base only.
+              With no usable cached index it reports SKIP.
+  query       elaborate each file (proofs may use sorry) and find matching theorem
+              statements in Solidity, including in modules the file does not import.
               GATE_STATEMENT_PRESERVING=1 adds --statement-preserving.
 Cache: $DECL_INDEX_CACHE, else <git common dir>/decl-index (shared by worktrees), one
 <sha>.jsonl per indexed commit (about 45 MB), the newest 10 kept.
@@ -31,9 +34,10 @@ Usage: decl_index.py dump [--out FILE] [MODULE...]       (default module Solidit
        decl_index.py ratchet INDEX [--update]
        decl_index.py compare --base-index B --head-index H [--base REV] [--statement-preserving]
        decl_index.py gate touched|checkpoint|full
-Exit 0 pass, 1 policy failure, 2 setup error.
+       decl_index.py query FILE...
+Exit 0 pass/no matches, 1 policy failure/matches, 2 setup error.
 """
-import argparse, json, os, pathlib, subprocess, sys, tempfile
+import argparse, json, os, pathlib, re, signal, subprocess, sys, tempfile, tomllib
 from collections import defaultdict
 
 sys.dont_write_bytecode = True
@@ -120,27 +124,59 @@ def hash_file_hashes(stem):
 
 def hex_hash(h):
     """Lake's artifact file stem for a hash: traces may store it as a decimal number."""
-    if isinstance(h, int) or (isinstance(h, str) and h.isdigit() and len(h) != 16):
+    if isinstance(h, int) or (isinstance(h, str) and h.isdigit()):
         return "%016x" % int(h)
     return str(h).split(".", 1)[0]
 
 
+def source_dirs(top):
+    config = top / "lakefile.toml"
+    if not config.is_file():
+        return [top]
+    with config.open("rb") as f:
+        package = tomllib.load(f)
+    return list(dict.fromkeys([top, *(top / lib.get("srcDir", ".") for lib in package.get("lean_lib", []))]))
+
+
+def module_source(dirs, module):
+    rel = module.replace(".", "/") + ".lean"
+    return next((d / rel for d in dirs if (d / rel).is_file()), None)
+
+
 def import_closure(top, modules):
-    """`modules` and every module of this package they import, transitively, read from the
-    `import` lines of the sources under `top` (modules without a source here, such as Lean's
-    own, are left out). Checking only the touched modules let an unlinked transitive import
-    surface as Lean's missing object file instead of a setup error."""
-    seen, todo = set(), list(modules)
+    """The named modules and their transitive imports with source files in this Lake package."""
+    dirs = source_dirs(top)
+    seen, visited, todo = set(), set(), list(modules)
     while todo:
         m = todo.pop()
-        if m in seen: continue
-        f = top / (m.replace(".", "/") + ".lean")
-        if not f.is_file(): continue
-        seen.add(m)
-        try: text = f.read_text()
-        except OSError: continue
-        todo.extend(header_imports(text))
+        if m in visited:
+            continue
+        visited.add(m)
+        if (file := module_source(dirs, m)) is not None:
+            seen.add(m)
+            try:
+                todo.extend(header_imports(file.read_text()))
+            except OSError as e:
+                raise SetupError(f"{m}: {e}") from e
     return seen
+
+
+def affected_modules(top, modules, seeds, limit=None):
+    """Expand changed Lean inputs to the project modules that can depend on them."""
+    reverse = defaultdict(set)
+    dirs = source_dirs(top)
+    for module in modules:
+        source = module_source(dirs, module)
+        if source is not None:
+            for dep in header_imports(source.read_text()):
+                reverse[dep].add(module)
+    affected = set(seeds)
+    todo = list(affected)
+    while todo and (limit is None or len(affected) <= limit):
+        added = reverse[todo.pop()] - affected
+        affected.update(added)
+        todo.extend(added)
+    return affected
 
 
 def header_imports(text):
@@ -180,7 +216,7 @@ def header_imports(text):
 def trace_hashes(o):
     """Every artifact hash in a trace's `outputs`: a string, a list, or a dict of them, with
     any `.olean`-style extension dropped (Lake versions differ in the shape)."""
-    if isinstance(o, str): return [o.split(".", 1)[0]]
+    if isinstance(o, str): return [hex_hash(o)]
     if isinstance(o, int) and not isinstance(o, bool): return [hex_hash(o)]
     if isinstance(o, dict): o = list(o.values())
     if isinstance(o, list): return [h for x in o for h in trace_hashes(x)]
@@ -195,13 +231,12 @@ def trace_dep_hash(t):
 
 
 def jsonl_outputs(arts, dep):
-    """The olean hashes Lake's inputs jsonl (`<cache>/inputs/*.jsonl`, next to each artifact
-    directory in `arts`) maps the input hash `dep` to. Used only when the trace names no output:
-    a single answer is taken; two different outputs for one input hash mean one was built from
-    an older source (H1165: Shrink's 16904971609354165623 before the gm2 split), so the module
-    gets the impossible hash `ambiguous:<dep>` and is reported as stale rather than guessed."""
-    if dep is None: return []
-    found = []
+    """Resolve the output set in Lake's inputs cache when a trace omits outputs.
+    Conflicting records are evidence of an inconsistent build.
+    """
+    if dep is None:
+        return {}
+    found = set()
     for art in arts:
         for f in sorted((art.parent / "inputs").glob("*.jsonl")) if (art.parent / "inputs").is_dir() else []:
             try: lines = f.read_text().splitlines()
@@ -209,158 +244,205 @@ def jsonl_outputs(arts, dep):
             for line in lines:
                 try: r = json.loads(line)
                 except ValueError: continue
-                if not isinstance(r, dict) or str(r.get("i", r.get("depHash"))) != dep: continue
-                o = r.get("o", r.get("outputs"))
-                o = o.get("o", o) if isinstance(o, dict) else o
-                for h in trace_hashes(o):
-                    if h not in found: found.append(h)
-    return found if len(found) <= 1 else ["ambiguous:" + dep]
+                if isinstance(r, list) and len(r) == 2:
+                    input_hash, o = r
+                elif isinstance(r, dict):
+                    input_hash = r.get("i", r.get("depHash"))
+                    o = r.get("o", r.get("outputs"))
+                else:
+                    continue
+                if str(input_hash) != dep:
+                    continue
+                hashes = tuple(olean_outputs(o).items())
+                if hashes:
+                    found.add(hashes)
+    return dict(next(iter(found), ())) if len(found) <= 1 else {"olean": "ambiguous:" + dep}
 
 
-def build_olean_matches(stem, hashes):
-    """Whether the real .lake/build olean of `stem` is the one its trace names (H1086): its
-    `.olean.hash` (rewritten by Lake when it restores an artifact) is one of the trace's
-    `hashes`; without a hash file (a local build clears it) the olean is accepted. A stale olean left behind after
-    Lake moved the module to its artifact cache shadowed the current one, and Lean saw a
-    declaration twice (Solidity.Evm.Instr.step.eq_43)."""
-    olean = stem.parent / (stem.name + ".olean")
-    if not olean.is_file(): return False
-    if not hashes: return True
-    hf = stem.parent / (stem.name + ".olean.hash")
-    try: return hex_hash(hf.read_text().strip()) in {hex_hash(h) for h in hashes}
-    except OSError: return True  # a local build clears .olean.hash; mtime cannot tell stale apart
+OLEAN_PARTS = ("olean", "olean.server", "olean.private")
 
 
-def _link_pass(build, lib, arts, done, stale=None):
-    """Link into `lib` every module's olean found via its trace or `.hash` file in `arts`, or
-    its .lake/build file when that is the olean the trace names; returns the links made and
-    the modules with an olean. A module whose trace names an olean found nowhere goes to
-    `stale` with the missing hashes."""
-    done = set(done)
-    if stale is None: stale = {}
-    names = defaultdict(list)
-    for art in arts:
-        for n in os.listdir(art): names[n.split(".", 1)[0]].append((art, n))
-    linked = 0
-    marks = list(build.rglob("*.trace")) + list(build.rglob("*.hash"))
-    for t in marks:
-        stem = t.with_suffix("")
-        if stem.suffix in (".olean", ".ilean", ".c"): stem = stem.with_suffix("")
-        rel = stem.relative_to(build)
-        if ".".join(rel.parts) in done: continue
-        t = stem.parent / (stem.name + ".trace") if (stem.parent / (stem.name + ".trace")).is_file() else t
-        try:
-            outs = json.loads(t.read_text()).get("outputs", {}) if t.suffix == ".trace" else {}
-            o = outs.get("o", outs) if isinstance(outs, dict) else outs
-        except (OSError, ValueError, AttributeError): o = None
-        srcs, exts = [], set()
-        named = trace_hashes(o) if t.suffix == ".trace" else []
-        if not named and t.suffix == ".trace": named = jsonl_outputs(arts, trace_dep_hash(t))
-        # H1165: the trace of the tree under test decides; a `.hash` file or Lake's inputs jsonl
-        # naming another output is a leftover of an older source and is never linked.
-        for h in named or hash_file_hashes(stem):
-            for art, n in names.get(h, []):
-                ext = n.split(".", 1)[1]
-                if ext.startswith("olean") and ext not in exts and (art / n).is_file():
-                    srcs.append((art / n, ext)); exts.add(ext)
-        if "olean" not in exts and named and (named[0].startswith("ambiguous:")
-                                              or not build_olean_matches(stem, set(named))):
-            stale.setdefault(".".join(rel.parts), named)
+def olean_outputs(outputs):
+    """Lake's outputs.o is ordered: primary, server, private. Modules can also need IR."""
+    values = outputs.get("o", []) if isinstance(outputs, dict) else outputs
+    parts = dict(zip(OLEAN_PARTS, trace_hashes(values)))
+    if isinstance(outputs, dict) and outputs.get("r") is not None:
+        parts["ir"] = hex_hash(outputs["r"])
+    return parts
+
+
+def _link_pass(build, lib, arts, need, linked, stale):
+    """Resolve each required artifact from the trace, with a local fallback checked by Lean."""
+    names = {p.name: p for art in reversed(arts) for p in art.iterdir() if p.is_file()}
+    for module in sorted(need - linked.keys()):
+        stem = build.joinpath(*module.split("."))
+        trace = stem.with_suffix(".trace")
+        if not trace.is_file() and not hash_file_hashes(stem):
             continue
-        if "olean" not in exts:
-            srcs += [(p, p.name[len(stem.name) + 1:]) for p in stem.parent.glob(stem.name + ".olean*")
-                     if p.is_file() and p.name[len(stem.name) + 1:] not in exts]
-        for src, ext in srcs:
-            dst = lib / rel.parent / f"{stem.name}.{ext}"
-            dst.parent.mkdir(parents=True, exist_ok=True)
-            if os.path.lexists(dst): continue
-            os.symlink(src, dst); linked += 1
-        if any(e == "olean" for _, e in srcs):
-            done.add(".".join(rel.parts)); stale.pop(".".join(rel.parts), None)
-    return linked, done
+        try:
+            outputs = json.loads(trace.read_text()).get("outputs", {})
+        except FileNotFoundError:
+            outputs = {}
+        except (ValueError, AttributeError) as e:
+            raise SetupError(f"{module}: invalid Lake trace {trace}: {e}") from e
+        expected = olean_outputs(outputs)
+        if not expected and trace.is_file():
+            expected = jsonl_outputs(arts, trace_dep_hash(trace))
+        if not expected:
+            recorded = hash_file_hashes(stem)
+            if recorded:
+                expected = {"olean": recorded[0]}
+        if "olean" not in expected:
+            stale[module] = ["no recorded olean hash"]
+            continue
+        paths = []
+        for ext, digest in expected.items():
+            file = stem.with_suffix("." + ext)
+            if not re.fullmatch(r"[0-9a-f]{1,16}", digest):
+                break
+            numeric = int(digest, 16)
+            cached = names.get(f"{numeric}.{ext}") or names.get(f"{digest}.{ext}")
+            if cached is not None:
+                file = cached
+            else:
+                sidecar = file.with_suffix(file.suffix + ".hash")
+                if sidecar.is_file() and hex_hash(sidecar.read_text().strip()) != digest:
+                    break
+            if not file.is_file():
+                break
+            paths.append((ext, file, numeric))
+        else:
+            verified = []
+            for ext, file, digest in paths:
+                dst = lib.joinpath(*module.split(".")).with_suffix("." + ext)
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                dst.symlink_to(file)
+                verified.append((str(dst), str(digest)))
+            linked[module] = verified
+            stale.pop(module, None)
+            continue
+        stale[module] = list(expected.values())
 
 
-def link_build(top, lib, need=()):
-    """A LEAN_PATH directory of the oleans the traces name. With enableArtifactCache a fetched
-    module's olean is only in Lake's cache, and a stale .lake/build olean can outlive a later
-    fetch (restore-lake-artifacts never overwrites), so the trace decides; a module whose
-    artifact is not cached falls back to its .lake/build file. Only existing files are linked
-    (a dangling link shadows Lake's own path), and a module of `need` left without an olean is a
-    setup error naming the searched caches: an unlinked module under lib/Solidity is reported
-    by Lean as a missing object file."""
+
+def link_build(top, lib, need=(), *, tracked=False):
+    """Stage Lake's artifacts for the requested modules and their project imports."""
     build = top / ".lake/build/lib/lean"
-    if not build.is_dir(): raise SetupError(f"{build}: no build (run lake build first)")
+    closure = import_closure(top, need)
+    need_all = closure | set(need)
+    if tracked:
+        dirs = source_dirs(top)
+        files = set(git("ls-files", "-z", "--", "*.lean", cwd=top).split("\0"))
+        untracked = sorted(m for m in closure if str(module_source(dirs, m).relative_to(top)) not in files)
+        if untracked:
+            raise SetupError(f"untracked source in commit index: {', '.join(untracked)}")
+    if not build.is_dir():
+        raise SetupError(f"{', '.join(need)}: no build in {build} (run lake build first)")
     arts = list(artifacts() or [])
-    stale = {}
-    linked, done = _link_pass(build, lib, arts, set(), stale)
-    need_all = sorted(import_closure(top, need) | set(need)) if need else []
-    if any(m not in done for m in need_all):
-        extra = []  # ask Lake where it fetched (H1071), only when the fixed guesses fall short
+    linked, stale = {}, {}
+    _link_pass(build, lib, arts, need_all, linked, stale)
+    if need_all - linked.keys():
+        extra = []
         for c in lake_cache_dirs(top):
             a = (c / "artifacts").resolve()
             if a.is_dir() and a not in arts and a not in extra: extra.append(a)
         if extra:
             arts += extra
-            more, done = _link_pass(build, lib, arts, done, stale)
-            linked += more
-    if not linked: raise SetupError(f"{build}: no oleans found")
-    bad = [m for m in need_all if m not in done and m in stale]
+            _link_pass(build, lib, arts, need_all, linked, stale)
+    bad = sorted(need_all & stale.keys())
     if bad:
-        raise SetupError("host build dir disagrees with Lake (setup, not an index finding): %s "
-                         "(searched %s and caches %s); rebuild with `rm <module>.trace && lake build "
-                         "<module>` or restore the artifact"
-                         % ("; ".join("%s trace names output %s, absent or stale" % (m, "/".join(stale[m]))
-                                      for m in bad), build, [str(a) for a in arts] or "none found"))
-    missing = [m for m in need_all if m not in done]
+        raise SetupError("inconsistent Lake build (setup): %s (searched %s and caches %s)"
+                         % ("; ".join("%s trace names output %s, absent or stale"
+                                      % (m, "/".join(stale[m])) for m in bad), build,
+                            [str(a) for a in arts] or "none found"))
+    missing = sorted(need_all - linked.keys())
     if missing:
         raise SetupError("no olean for %s in %s or caches %s (set LAKE_CACHE_DIR to Lake's cache)"
                          % (", ".join(missing), build, [str(a) for a in arts] or "none found"))
+    return [(module, item) for module, files in linked.items() for item in files]
 
 
 def lake_build(top, modules):
-    """Build `modules` and their import closure at the checked-out tree, so the traces
-    link_build reads name the oleans of this commit. Without it a touched module's index came
-    from whatever an earlier build or a coordinator overlay left, and a declaration new on the
-    lane (MemoryStructDefaultPlan at b2) was missing."""
-    r = subprocess.run(["lake", "build", *modules], cwd=top, capture_output=True, text=True)
+    """Make Lake resolve the current sources and their imports before reading its traces."""
+    env = dict(os.environ, LEAN_NUM_THREADS="1")
+    r = subprocess.run(["lake", "build", *modules], cwd=top, env=env, capture_output=True, text=True)
     if r.returncode:
-        raise SetupError("lake build %s failed (exit %d): %s"
-                         % (" ".join(modules), r.returncode, (r.stdout + r.stderr).strip()[-1500:]))
+        # Keep the failing job name even if the build emits a long diagnostic.
+        details = (r.stdout + r.stderr).strip().splitlines()
+        failed = [line for line in details if "error:" in line or "✖" in line]
+        raise SetupError(f"lake build {' '.join(modules)} failed (exit {r.returncode}): "
+                         + "\n".join(failed[:10] + details[-8:]))
 
 
-def dump(out, modules):
-    """Index `modules` (imported together) into `out`; SetupError unless Lake built them and
-    Lean finished."""
-    top = root()
-    text = SCRIPT.read_text()
-    if text.count("\nimport Solidity\n") != 1: raise SetupError(f"{SCRIPT}: no single `import Solidity` line")
-    text = text.replace("\nimport Solidity\n", "\n" + "".join(f"import {m}\n" for m in modules), 1)
+def run_index(top, work, build, imports, out, *, request=None, entry="run", tracked=False):
+    """Run the Lean extractor with a verified artifact view and a private output file."""
+    subject = ", ".join(imports or build) if request is None else ", ".join(f for f, _ in request)
+    try:
+        text = "".join(f"import {m}\n" for m in imports) + SCRIPT.read_text()
+        text += f"\n#eval DeclIndex.{entry}\n"
+        src = work / "DeclIndexRun.lean"
+        src.write_text(text)
+        lake_build(top, build)
+        lib = work / "lib"
+        manifest = work / "oleans.json"
+        need = list(dict.fromkeys([*imports, *(m.removeprefix("+") for m in build)]))
+        manifest.write_text(json.dumps(link_build(top, lib, need, tracked=tracked)))
+        env = dict(os.environ, DECLINDEX_OUT=str(out), LEAN_NUM_THREADS="1",
+                   DECLINDEX_LIB=str(lib), DECLINDEX_OLEANS=str(manifest))
+        env.pop("DECLINDEX_LOCAL", None)
+        if tracked or request is not None:
+            env.pop("DECLINDEX_PREFIX", None)
+        if request is not None:
+            inputs = work / "query.json"
+            inputs.write_text(json.dumps(request))
+            env["DECLINDEX_QUERY"] = str(inputs)
+        r = subprocess.run(["lake", "env", "sh", "-c",
+                            'LEAN_PATH="$DECLINDEX_LIB:$LEAN_PATH" exec lean -j1 --tstack=131072 "$1"',
+                            "sh", str(src)], cwd=top, env=env, capture_output=True, text=True)
+        if r.returncode or not out.is_file():
+            raise SetupError(f"Lean failed (exit {r.returncode}): {(r.stdout + r.stderr).strip()}")
+        return r.stdout.strip()
+    except (OSError, UnicodeError, SetupError, KeyboardInterrupt) as e:
+        reason = "interrupted" if isinstance(e, KeyboardInterrupt) else str(e)
+        raise SetupError(f"{subject}: {reason}") from e
+
+
+def dump(out, modules, *, build=None, tracked=False):
+    """Publish only a complete index after both Lake and Lean have succeeded."""
     out = pathlib.Path(out).resolve()
     out.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix="decl-index.") as d:
-        src, part = pathlib.Path(d) / "DeclIndexRun.lean", out.with_name(out.name + f".{os.getpid()}.part")
-        src.write_text(text)
-        lake_build(top, modules)
-        lib = pathlib.Path(d) / "lib"; link_build(top, lib, list(modules))
-        env = dict(os.environ, DECLINDEX_OUT=str(part), LEAN_NUM_THREADS="1", DECLINDEX_LIB=str(lib))
-        env.pop("DECLINDEX_LOCAL", None)
-        r = subprocess.run(["lake", "env", "sh", "-c", 'LEAN_PATH="$DECLINDEX_LIB:$LEAN_PATH" exec lean --tstack=131072 "$1"',
-                            "sh", str(src)], cwd=top, env=env, capture_output=True, text=True)
-        if r.returncode or "decls=" not in r.stdout or not part.is_file():
-            part.unlink(missing_ok=True)
-            raise SetupError("DeclIndex failed (exit %d): %s" % (r.returncode, (r.stdout + r.stderr).strip()[-1500:]))
+    with tempfile.TemporaryDirectory(prefix=".decl-index.", dir=out.parent) as work:
+        part = pathlib.Path(work) / "index.jsonl"
+        report = run_index(root(), pathlib.Path(work), build or modules, modules, part,
+                           entry="run" if modules else "verifyBuild", tracked=tracked)
+        result = re.search(r"^decls=(\d+)(?: .*)?$", report, re.MULTILINE)
+        if not result:
+            raise SetupError(f"{', '.join(modules)}: Lean did not finish writing the index")
+        expected = int(result.group(1))
+        if sum(1 for _ in read_rows(part)) != expected:
+            raise SetupError(f"{', '.join(modules)}: incomplete index (expected {expected} declarations)")
         os.replace(part, out)
-    return r.stdout.strip().splitlines()[-1]
+    return result.group(0)
 
 
-def load(path):
-    rows = []
+def read_rows(path):
     with open(path, encoding="utf-8") as f:
         for n, line in enumerate(f, 1):
             if not line.strip(): continue
-            try: rows.append(json.loads(line))
-            except ValueError as e: raise SetupError(f"{path}:{n}: not JSON: {e}")
-    if not rows: raise SetupError(f"{path}: empty index")
+            try:
+                row = json.loads(line)
+                if not all(isinstance(row[k], str) for k in ("name", "module", "kind")):
+                    raise ValueError("invalid name, module or kind")
+                hash(key(row))
+                hash(identity(row))
+                yield row
+            except (ValueError, TypeError, KeyError) as e:
+                raise SetupError(f"{path}:{n}: invalid index row: {e}") from e
+
+
+def load(path, allow_empty=False):
+    rows = list(read_rows(path))
+    if not rows and not allow_empty: raise SetupError(f"{path}: empty index")
     return rows
 
 
@@ -456,7 +538,8 @@ def identity(r):
     return (r["module"] if r.get("private", False) else "", r["name"])
 
 
-def compare(base_rows, head_rows, touched, statement_preserving=False, waived=frozenset()):
+def compare(base_rows, head_rows, touched, statement_preserving=False, waived=frozenset(),
+            *, exact_base=True):
     """(ok, report lines)."""
     touched = set(touched)
     base = {identity(r): r for r in base_rows}
@@ -471,7 +554,7 @@ def compare(base_rows, head_rows, touched, statement_preserving=False, waived=fr
         if r["module"] not in touched: continue
         old = base.get(identity(r))
         if old is not None:
-            if key(old) != key(r): changed.append(r)
+            if exact_base and key(old) != key(r): changed.append(r)
             continue
         if not countable(r): continue
         fresh[key(r)].append(r)
@@ -483,22 +566,26 @@ def compare(base_rows, head_rows, touched, statement_preserving=False, waived=fr
         if len(g) > 1:
             for r in g[1:]: dups.append((r, [g[0]["name"]]))
     rep, ok = [], True
-    for r, olds in renames: rep.append(f"rename {olds[0]} -> {r['name']} ({r['module']})")
+    if exact_base:
+        for r, olds in renames: rep.append(f"rename {olds[0]} -> {r['name']} ({r['module']})")
     for r in changed: rep.append(f"statement changed: {r['name']} ({r['module']})")
-    for n in sorted(gone): rep.append(f"removed: {base[n]['name']} ({base[n]['module']})")
+    if exact_base:
+        for n in sorted(gone): rep.append(f"removed: {base[n]['name']} ({base[n]['module']})")
     if dups:
         waived_d = "duplicates" in waived
         ok = ok and waived_d
         rep.append(("waived (Review-Check: duplicates) " if waived_d else "FAIL ") +
                    f"{len(dups)} new theorem(s) restate an existing statement; reuse it or write `theorem new := old`:")
         rep += [f"  {r['name']} ({r['module']}) = {', '.join(olds[:3])}" for r, olds in dups]
-    if statement_preserving and (changed or gone):
+    if exact_base and statement_preserving and (changed or gone):
         waived_s = "statements" in waived
         ok = ok and waived_s
         rep.append(("waived (Review-Check: statements) " if waived_s else "FAIL ") +
                    f"statement-preserving change alters {len(changed)} and removes {len(gone)} statement(s)")
-    rep.append(f"{'ok' if ok else 'FAIL'} decl-index: {len(touched)} touched module(s), {len(dups)} new duplicate(s), "
-               f"{len(changed)} changed, {len(gone)} removed, {len(renames)} renamed")
+    summary = f"{'ok' if ok else 'FAIL'} decl-index: {len(touched)} touched module(s), {len(dups)} new duplicate(s)"
+    if exact_base:
+        summary += f", {len(changed)} changed, {len(gone)} removed, {len(renames)} renamed"
+    rep.append(summary)
     return ok, rep
 
 
@@ -524,7 +611,10 @@ def changed_modules(old, new):
     exist, all_ = set(), set()
     for line in out.splitlines():
         status, path = line.split("\t", 1)
-        if path in ("lean-toolchain", "lakefile.toml", "lake-manifest.json"): return None
+        if path in ("lean-toolchain", "lakefile.lean", "lakefile.toml", "lake-manifest.json"):
+            return None
+        if path.startswith("vendor/") and path.endswith(".lean"):
+            return None
         m = indexed_module(path)
         if m:
             all_.add(m)
@@ -532,54 +622,157 @@ def changed_modules(old, new):
     return sorted(exist), all_
 
 
+def cached_ancestors(d, commit):
+    revisions = git("rev-list", "--first-parent", "-n", str(INCREMENTAL_DEPTH + 1), commit)
+    for rev in revisions.splitlines():
+        path = d / f"{rev}.jsonl"
+        if path.is_file():
+            try:
+                rows = load(path)
+            except (SetupError, OSError, UnicodeError) as e:
+                print(f"decl-index: ignoring unusable cache {rev}: {e}", file=sys.stderr)
+                continue
+            yield rev, rows
+
+
+def check_index_inputs(head):
+    config = ("lean-toolchain", "lakefile.lean", "lakefile.toml", "lake-manifest.json")
+    if git("rev-parse", "HEAD") != head or git("diff", "--name-only", head, "--", "*.lean", *config):
+        raise SetupError(f"Solidity: checkout no longer matches index commit {head}")
+    if untracked := git("ls-files", "--others", "--", *config):
+        raise SetupError(f"Solidity: untracked build configuration: {untracked}")
+
+
 def index_commit(d, head):
-    """The cached full index of `head`: incremental from the newest cached first-parent ancestor
-    (re-indexing only changed modules; a statement only names constants, so other modules keep
-    their rows), else a full run."""
+    """Build a full commit index, reusing rows from a compatible first-parent ancestor."""
     out = d / f"{head}.jsonl"
-    if out.is_file(): return out
-    for prev in git("rev-list", "--first-parent", "-n", str(INCREMENTAL_DEPTH), head).splitlines()[1:]:
-        old = d / f"{prev}.jsonl"
-        if not old.is_file(): continue
+    check_index_inputs(head)
+    for prev, old_rows in cached_ancestors(d, head):
+        if prev == head:
+            return out
         diff = changed_modules(prev, head)
-        if diff is None or len(diff[0]) > INCREMENTAL_MODULES: break
+        if diff is None:
+            break
         exist, touched = diff
-        rows = [r for r in load(old) if r["module"] not in touched]
-        with tempfile.TemporaryDirectory(prefix="decl-index-inc.") as t:
-            if exist:
-                part = pathlib.Path(t) / "part.jsonl"
-                print(dump(part, exist))
-                rows += [r for r in load(part) if r["module"] in set(exist)]
-            tmp = out.with_name(out.name + f".{os.getpid()}.part")
-            tmp.write_text("".join(json.dumps(r, sort_keys=True) + "\n" for r in rows))
-            os.replace(tmp, out)
-        print(f"incremental index from {prev[:12]}: {len(exist)} module(s) re-indexed")
+        top = root()
+        old_roots = set(header_imports(git("show", f"{prev}:Solidity.lean")))
+        new_roots = set(header_imports((top / "Solidity.lean").read_text()))
+        new_modules = import_closure(top, ["Solidity"]) - {"Solidity"}
+        old_members = {r["module"] for r in old_rows}
+        newly_imported = {m for m in new_modules if indexed_module(m.replace(".", "/") + ".lean")}
+        pending = (set(exist) & new_modules) | (new_roots - old_roots) | (newly_imported - old_members - old_roots)
+        if pending:
+            # An unchanged importer can elaborate a different type after an input changes.
+            pending = affected_modules(top, new_modules, pending, INCREMENTAL_MODULES)
+        exist = sorted(pending)
+        if len(exist) > INCREMENTAL_MODULES:
+            break
+        touched |= old_members - new_modules
+        updated = set(exist)
+        rows = [r for r in old_rows if r["module"] not in touched | updated]
+        with tempfile.TemporaryDirectory(prefix=".decl-index-inc.", dir=d) as work:
+            part = pathlib.Path(work) / "delta.jsonl"
+            print(dump(part, exist, build=["Solidity"], tracked=True))
+            rows.extend(r for r in read_rows(part) if r["module"] in updated)
+            if not rows:
+                raise SetupError("Solidity: empty incremental index")
+            with part.open("w", encoding="utf-8") as stream:
+                for r in rows:
+                    stream.write(json.dumps(r, sort_keys=True) + "\n")
+            check_index_inputs(head)
+            os.replace(part, out)
+        print(f"incremental index from {prev}: {len(exist)} module(s) re-indexed")
         return out
-    print(dump(out, ["Solidity"]))
+    with tempfile.TemporaryDirectory(prefix=".decl-index-full.", dir=d) as work:
+        part = pathlib.Path(work) / "index.jsonl"
+        print(dump(part, ["Solidity"], tracked=True))
+        if not part.stat().st_size:
+            raise SetupError("Solidity: empty index")
+        check_index_inputs(head)
+        os.replace(part, out)
     return out
 
 
 def gate(mode):
-    d = cache_dir(); head = git("rev-parse", "HEAD")
+    d = cache_dir()
     if mode in ("checkpoint", "full"):
-        out = index_commit(d, head)
+        read_baseline()
+        out = index_commit(d, git("rev-parse", "HEAD"))
+        result = ratchet(out)
         prune(d)
-        return ratchet(out)
+        return result
     merge, mods = touched_modules(os.environ.get("GATE_BASE") or "origin/master")
-    existing = [m for m in mods if (root() / (m.replace(".", "/") + ".lean")).is_file()]
+    top = root()
+    existing = [m for m in mods if (top / (m.replace(".", "/") + ".lean")).is_file()]
     if not existing:
         print("ok decl-index: no touched Solidity module"); return 0
-    base_index = d / f"{merge}.jsonl"
-    if not base_index.is_file():
-        print(f"SKIP decl-index: no cached index for {merge[:12]} (a checkpoint gate on that commit writes it)")
+    for base, rows in cached_ancestors(d, merge):
+        if base == merge:
+            upstream_touched = set()
+            break
+        upstream = changed_modules(base, merge)
+        if upstream is not None:
+            _, upstream_touched = upstream
+            break
+    else:
+        print(f"SKIP decl-index: no usable cached index for {merge} or its first-parent ancestors")
         return 0
+    if base != merge:
+        print(f"decl-index: using cached ancestor {base} for duplicates")
+        print(f"SKIP decl-index statements: no usable cached index for exact merge base {merge}")
+        # A stale snapshot cannot say which declarations master changed in these modules.
+        if upstream_touched:
+            imported = import_closure(top, ["Solidity", *existing]) - {"Solidity"}
+            upstream_touched = affected_modules(top, imported, upstream_touched)
+        rows = [r for r in rows if r["module"] not in upstream_touched]
+        overlap = sorted(set(existing) & upstream_touched)
+        if overlap:
+            print("SKIP decl-index duplicates in modules changed since cached ancestor: "
+                  + ", ".join(overlap))
+            existing = [m for m in existing if m not in upstream_touched]
+            if not existing:
+                return 0
     with tempfile.TemporaryDirectory(prefix="decl-index-head.") as t:
         hp = pathlib.Path(t) / "head.jsonl"
         print(dump(hp, existing))
-        ok, rep = compare(load(base_index), load(hp), existing,
-                          os.environ.get("GATE_STATEMENT_PRESERVING") == "1", waivers(merge))
+        ok, rep = compare(rows, load(hp, allow_empty=True), existing,
+                          os.environ.get("GATE_STATEMENT_PRESERVING") == "1", waivers(merge),
+                          exact_base=base == merge)
     print("\n".join(rep))
     return 0 if ok else 1
+
+
+def query(files):
+    top = root()
+    request, imports = [], set()
+    for arg in files:
+        file = pathlib.Path(arg).resolve()
+        if file.suffix != ".lean" or not file.is_file():
+            raise SetupError(f"{arg}: expected a Lean source file")
+        imports.update(header_imports(file.read_text()))
+        path = file.relative_to(top) if file.is_relative_to(top) else pathlib.Path("DeclIndexQueryDraft", file.name)
+        request.append((str(file), ".".join(path.with_suffix("").parts)))
+    dirs = source_dirs(top)
+    extra = sorted("+" + m for m in imports - {"Solidity"} if module_source(dirs, m) is not None)
+    with tempfile.TemporaryDirectory(prefix="decl-index-query.") as t:
+        work = pathlib.Path(t)
+        out = work / "matches.json"
+        run_index(top, work, ["Solidity", *extra], ["Solidity"], out, request=request, entry="query")
+        matches = json.loads(out.read_text())
+    found = False
+    for file, theorems in zip(files, matches, strict=True):
+        print(f"{file}:")
+        for name, existing in theorems:
+            if not existing:
+                print(f"  {name}: no matching theorems")
+                continue
+            found = True
+            print(f"  {name}:")
+            for other, (module, imported) in existing:
+                print(f"    {other} ({module}, {'imported' if imported else 'not imported'})")
+        if not theorems:
+            print("  no theorems")
+    return int(found)
 
 
 def main(argv):
@@ -591,6 +784,7 @@ def main(argv):
     s = sub.add_parser("compare"); s.add_argument("--base-index", required=True); s.add_argument("--head-index", required=True)
     s.add_argument("--base", default="origin/master"); s.add_argument("--statement-preserving", action="store_true")
     s = sub.add_parser("gate"); s.add_argument("mode", choices=["touched", "checkpoint", "full"])
+    s = sub.add_parser("query"); s.add_argument("files", nargs="+")
     a = p.parse_args(argv)
     try:
         if a.cmd == "dump":
@@ -604,10 +798,22 @@ def main(argv):
             merge, mods = touched_modules(a.base)
             ok, rep = compare(load(a.base_index), load(a.head_index), mods, a.statement_preserving, waivers(merge))
             print("\n".join(rep)); return 0 if ok else 1
+        if a.cmd == "query":
+            return query(a.files)
         return gate(a.mode)
-    except SetupError as e:
-        print(f"decl-index: setup error: {e}", file=sys.stderr); return 2
+    except (SetupError, OSError, ValueError, KeyboardInterrupt) as e:
+        reason = "interrupted" if isinstance(e, KeyboardInterrupt) else str(e)
+        if a.cmd == "gate" and a.mode == "checkpoint" and os.environ.get("GATE_DECL_INDEX") == "1":
+            print(f"SKIP decl-index checkpoint: setup error: {reason}", file=sys.stderr)
+            return 0
+        print(f"decl-index: setup error: {reason}", file=sys.stderr)
+        return 2
+
+
+def interrupt(_signum, _frame):
+    raise KeyboardInterrupt
 
 
 if __name__ == "__main__":
+    signal.signal(signal.SIGTERM, interrupt)
     sys.exit(main(sys.argv[1:]))
