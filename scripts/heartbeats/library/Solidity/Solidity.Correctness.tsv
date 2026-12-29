@@ -136,6 +136,7 @@ Elab.KnotStable.RankClosed.TailCodings	229932	c06a57018b78f631
 Elab.KnotStable.RankClosed.TailDeclaredReached	5513	c06a57018b78f631
 Elab.KnotStable.RankClosed.TailDeclaredReachedPayment	1479	c06a57018b78f631
 Elab.KnotStable.RankClosed.TailDeclaredReachedPaymentCharges	11883	c06a57018b78f631
+Elab.KnotStable.RankClosed.TailDispatchAssembly	6166	c06a57018b78f631
 Elab.KnotStable.RankClosed.TailDispatchPayment	48013	c06a57018b78f631
 Elab.KnotStable.RankClosed.TailDispatchPaymentCharges	25251	c06a57018b78f631
 Elab.KnotStable.RankClosed.TailLanded	10795	c06a57018b78f631
