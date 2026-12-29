@@ -1249,6 +1249,7 @@ TotalSpecs.Log2	35716	c06a57018b78f631
 TotalSpecs.MinMax	612180	c06a57018b78f631
 TotalSpecs.ModifierOverride	61481	c06a57018b78f631
 TotalSpecs.ModifierStacking	816171	c06a57018b78f631
+TotalSpecs.MultiOwned	265373	c06a57018b78f631
 TotalSpecs.Mutex	357788	c06a57018b78f631
 TotalSpecs.NestedMapping	511707	c06a57018b78f631
 TotalSpecs.OZMath	359859	c06a57018b78f631
