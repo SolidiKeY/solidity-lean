@@ -1,0 +1,1 @@
+| `Examples/MutationKills/ExecutableAst.lean` | Checks of the solc AST readers in `Frontend/ExecutableAst/` that surviving mutants of those definitions break; and `library_push_read_as_builtin`, a defect of the original reader. |

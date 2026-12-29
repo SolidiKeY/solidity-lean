@@ -8,6 +8,7 @@ namespace Solidity.Examples.Lowering.Sim.UncheckedV2.PowerCaptureTransport.Unsig
 open Solidity.Correctness.Lowering.Sim.UncheckedV2.PowerCaptureTransport.Unsigned
 open Solidity.Correctness.Lowering.Sim.UncheckedV2
 open Solidity.Lowering.V07 Solidity.Lowering.G16.Arithmetic
+open Solidity.Lowering.G17 (storePrimitiveOperand)
 open Solidity.Goals.Shrink.Lowering Solidity.Correctness.Lowering.Sim
 
 private def C : Contract := { vars := [] }
@@ -124,7 +125,7 @@ theorem effect_alias_legacy {E : Source.Env} {R : List Source.STy} {M : Bool}
     (y : Int) (hy : (UnsignedNarrowing.ty 16 (by decide)).lo ≤ y ∧
       y ≤ (UnsignedNarrowing.ty 16 (by decide)).hi)
     (readI : src.1.get i = .int y hy) (hG : G.pipeline = .legacy) (n : Nat) :
-    (Prog.cons (Solidity.Lowering.G17.storePrimitiveOperand out
+    (Prog.cons (storePrimitiveOperand out
       (EffectPower.operand (UnsignedNarrowing.ty 16 (by decide)) .legacy write input
         write)) .nil).runF n tgt =
       .ok ⟨(tgt.setLocal write (integerValue (UnsignedNarrowing.ty 16 (by decide)) x hx)).setLocal
@@ -158,7 +159,7 @@ theorem effect_alias_viaIR {E : Source.Env} {R : List Source.STy} {M : Bool}
       x ≤ (UnsignedNarrowing.ty 16 (by decide)).hi)
     (readA : src.1.get a = .int x hx)
     (hG : G.pipeline = .viaIR) (n : Nat) :
-    (Prog.cons (Solidity.Lowering.G17.storePrimitiveOperand out
+    (Prog.cons (storePrimitiveOperand out
       (EffectPower.operand (UnsignedNarrowing.ty 16 (by decide)) .viaIR write input
         write)) .nil).runF n tgt =
       .ok ⟨(tgt.setLocal write (integerValue (UnsignedNarrowing.ty 16 (by decide)) x hx)).setLocal
@@ -178,7 +179,7 @@ private def pair : State C [.val .uint, .val .uint] :=
 
 private def aliasCode (p : Roadmap.Pipeline) :
     Prog C [.val .uint, .val .uint] [.val .uint, .val .uint] :=
-  .cons (Solidity.Lowering.G17.storePrimitiveOperand (.there .here)
+  .cons (storePrimitiveOperand (.there .here)
     (EffectPower.operand (UnsignedNarrowing.ty 16 (by decide)) p
       .here (.there .here) .here)) .nil
 

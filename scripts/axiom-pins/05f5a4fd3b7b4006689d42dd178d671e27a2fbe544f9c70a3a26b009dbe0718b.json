@@ -1,0 +1,20 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/OutsidePaymentCharges.lean:Solidity.ElabKnotLaws.RankClosed.OutsidePaymentCharges.landed": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/OutsidePaymentCharges.lean:Solidity.ElabKnotLaws.RankClosed.OutsidePaymentCharges.Sliced.nested_bounds_default": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/OutsidePaymentCharges.lean:Solidity.ElabKnotLaws.RankClosed.OutsidePaymentCharges.Sliced.uncharged_iff": [
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/OutsidePaymentCharges.lean:Solidity.ElabKnotLaws.RankClosed.OutsidePaymentCharges.within_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

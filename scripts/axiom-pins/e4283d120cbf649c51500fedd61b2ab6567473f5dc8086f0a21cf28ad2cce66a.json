@@ -1,0 +1,12 @@
+{
+ "Solidity/Semantics/Surface/LowerCorrect/For.lean:Solidity.XLower.forCase": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/For.lean:Solidity.XLower.forLoop_rel": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

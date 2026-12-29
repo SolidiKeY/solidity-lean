@@ -2,12 +2,12 @@ import Solidity.Goals.LoweringSession
 
 /-! # `InFragment` does not restrict the Source program to t0's accepted fragment
 
-**Claim.** `Shrink.Lowering.InFragment P` is documented as "a Source program of t0's
+**Claim.** `Shrink.Lowering.InFragment P` was documented as "a Source program of t0's
 accepted fragment: one with a compilation whose programs are all in it", and is the only
 premise of `SessionLift` (so of `loweringBySimulation` and `loweringBySimulationV2`).
 
-**Culprit.** `Solidity/Goals/LoweringSession.lean:142` (`InFragment`), with
-`Compilation.Accepted` (`:124`) and the free fields `ctorArgs`/`entries` of `Compilation` (`:96`).
+**Culprit.** `InFragment` of `Solidity/Goals/LoweringSession.lean`, with
+`Compilation.Accepted` and the free fields `ctorArgs`/`entries` of `Compilation`.
 
 **Witness.** `Compilation.Accepted` only speaks of the programs `ctorArgs`/`entries` select, and
 `InFragment` quantifies the compilation existentially with those two fields free. The
@@ -21,9 +21,9 @@ no entries (`accepted_of_no_entries`); only `BodiesBound` and `Lift` carry conte
 to the Source program's ABI (every external function selected, `ctorArgs` total) before
 asking `Accepted`.
 
-**Status.** This v1 statement stays as it is; the additive `SessionLiftV3`
-(`Solidity/Goals/LoweringSessionV2.lean`) binds `entries` to the Source dispatch and passes no
-constructor arguments. -/
+**Status.** This v1 statement stays as it is and its docstring says what it asks; the additive
+`SessionLiftV3` (`Solidity/Goals/LoweringSessionV2.lean`) binds `entries` to the Source dispatch
+and passes no constructor arguments. -/
 
 namespace Solidity.Examples.RedTeam.Statements.InFragmentNames
 
