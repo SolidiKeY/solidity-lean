@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/RedTeam/Hunt/RecursiveStorage.lean:Solidity.HuntRecursiveStorage.childOntoParent": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

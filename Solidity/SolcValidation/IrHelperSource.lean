@@ -11,8 +11,8 @@ or `none` (a revert) when it leaves the type's range. Here the imported solc
 helpers (`SolcValidation/IrHelperSim.lean`) are matched to it: the helper
 returns exactly the source value when the source operator succeeds, and runs
 solc's `Panic(0x11)` sequence exactly when the source operator reverts. This is
-the helper-level simulation of T02; the relation of the source's revert to the
-panic's return data is G01's (not yet frozen) and is not asserted here.
+a helper-level simulation; the relation of the source's revert to the
+panic's return data is not asserted here.
 
 Covered: `checked_add_t_uint256`, `checked_sub_t_uint256` and
 `checked_mul_t_uint256` at their call sites (`uint` `+`, `-`, `*`), and the body
@@ -32,7 +32,7 @@ def sourceMul (x y : Word) : Option Int :=
   (Solidity.BinOp.evalNum .uint rfl (x.val : Int) (y.val : Int) .mul rfl).map Subtype.val
 
 /-- Stated by `rw`, not `rfl`, so the kernel never unfolds `ofInt?`'s `2^256`
-range test (Gate G0's pitfall; `Evm/SimLemmas.lean` does the same). -/
+range test (a known kernel pitfall; `Evm/SimLemmas.lean` does the same). -/
 private theorem some_bind' {α β : Type} (a : α) (f : α → Option β) : (some a).bind f = f a := by
   rw [Option.bind]
 
@@ -146,7 +146,7 @@ private theorem ofInt_int_out {n : Int} (h : ¬ PrimTy.int.inRange n = true) :
 
 /-- The source's checked `int` division on two words (read as two's complement). The
 reading of a word as a source value (`x.val` for `uint`, `Yul.signed` for `int`) is
-chosen here; the source↔word relation itself is G01's. -/
+chosen here; the source↔word relation itself is not asserted here. -/
 def sourceDiv (x y : Word) : Option Int :=
   (Solidity.BinOp.evalNum .int rfl (Solidity.Yul.signed x) (Solidity.Yul.signed y) .div rfl).map Subtype.val
 
