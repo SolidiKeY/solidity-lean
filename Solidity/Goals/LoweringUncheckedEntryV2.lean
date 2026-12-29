@@ -4,7 +4,7 @@ import Solidity.Syntax.Elab.UncheckedEntryV2
 /-!
 # Unchecked caller entry: draft producer and consumer contract
 
-**Draft, under signature review (UE12). Nothing here is a registered goal,
+**Draft, under signature review. Nothing here is a registered goal,
 bound to a proof, pinned or frozen**, and no existing goal is changed.
 
 The frozen `Shrink.Lowering.Production`/`ProductionV2` receipts run the v1
@@ -13,15 +13,7 @@ checked arithmetic for an ordinary `+ - * **` node
 (`Examples/Lowering/Sim/UncheckedEntryV2.lean`). The compiler never runs that
 combination (`unchecked { … }` respells its body first, `uncheckStmts`): the gap
 is in what the frozen contracts quantify over, and the frozen frame relation
-admits checked Source frames only. The additive migration beside them:
-
-* `ElaborationReceipt`: elaboration through `Solidity.UncheckedEntryV2.elabStmtsP`,
-  placement `SProg.chain`'s; `Production`, `ProductionV2`: the frozen relations
-  with it (v1 threading; v3's caller placement, `ThreadedV2`).
-* `FrameRel`: the v2 frame relation, in the emitted program's elaboration mode.
-* `Diagram.Simulates`, `Diagram.FrameTotal` over `Production`, `Diagram.Total`
-  over `ProductionV2`: as `SimulatesV2`, `FrameTotal`, `TotalV2` over the frozen ones.
-* `loweringBySimulation`: the conjunction, shaped as `loweringBySimulationV3`.
+admits checked Source frames only.
 
 `Diagram.SimulatesOver`/`FrameTotalOver` spell the frozen bodies once, over a
 production relation and a frame mode; at the frozen `Shrink.Lowering.Production`
@@ -82,8 +74,6 @@ def Diagram.SimulatesOver (D : Diagram) (P : Body → Emitted → Prop) (mode : 
       (∀ n, u.output.program.2.runF n tgt ≠ .error .diverge →
         ∃ j, D.Final m emb (sourceRun b G F j nps ph src) (u.output.program.2.runF n tgt))
 
-/-- `Diagram.FrameTotal`, over `P` and `mode`: initial matching is total at
-every non-static frame of the emitted program's mode. -/
 def Diagram.FrameTotalOver (D : Diagram) (P : Body → Emitted → Prop) (mode : Emitted → Bool) :
     Prop :=
   ∀ (b : Body) (u : Emitted) (m : ContextMap b.ctx u.Γ),
@@ -106,7 +96,6 @@ def ElaborationReceipt [FreshNames] {C : Contract} {Γ : Ctx} (output : Output C
 def Production [FreshNames] (b : Body) (u : Emitted) : Prop :=
   Lowered b u ∧ ElaborationReceipt u.output ∧ Threaded b u
 
-/-- With caller placement fixed: the frozen `ProductionV2` with that receipt. -/
 def ProductionV2 [FreshNames] (b : Body) (u : Emitted) : Prop :=
   Lowered b u ∧ ElaborationReceipt u.output ∧ ThreadedV2 b u
 
@@ -118,12 +107,9 @@ def FrameRel (u : Emitted) {E : Source.Env} (G : Source.Glob E) (F : Source.Fr)
     (σ : State u.C u.Γ) : Prop :=
   FrameRelAt (frameChecked u) G F σ
 
-/-- **Simulation**: `SimulatesV2`'s obligations at v2-entry productions, the
-run clauses at frames of the program's own mode. -/
 def Diagram.Simulates [FreshNames] (D : Diagram) : Prop :=
   D.SimulatesOver Production frameChecked
 
-/-- **Total frame matching** at every non-static frame of the program's mode. -/
 def Diagram.FrameTotal [FreshNames] (D : Diagram) : Prop :=
   D.FrameTotalOver Production frameChecked
 

@@ -1,11 +1,11 @@
-import Solidity.Examples.SumInvariants.RefundEscrow
+import Solidity.Examples.SumInvariants.SwcWallet
 import Solidity.Examples.SumInvariants.FeeOnTransfer
 import Solidity.Examples.Benchmark.SolkeyMisc.TimeLock
 
 /-!
-# TimeLock: the contract's Ether covers all locked credits, and locks do not change them
+# TimeLock: when the contract's Ether covers all locked credits, and locks do not change them
 
-`Solvent`: the exact sum of `balances` (`MapSlot.sum`) is at most the contract's own balance. The
+`SwcWallet.Solvent credits`: the exact sum of `balances` (`MapSlot.sum`) is at most the contract's own balance. The
 port `Benchmark/SolkeyMisc/TimeLock.lean` is unchanged. The theorems on calls are about one committed call each
 (`Prog.run`, where a transfer's callee runs no code); no reachability over sequences is defined.
 
@@ -32,14 +32,13 @@ port `Benchmark/SolkeyMisc/TimeLock.lean` is unchanged. The theorems on calls ar
 namespace Solidity.Examples.SumInvariants.TimeLock
 open MappingSum Lifetime Operations Solidity.Examples.Benchmark.SolkeyMisc.TimeLock
 open FeeOnTransfer (Adds read_root)
+open SwcWallet (Solvent)
 attribute [local irreducible] bsum
 attribute [local semireducible] Path.append Path.index
 
-/-! ## The invariant, of any contract with such a mapping -/
+/-! ## Any contract with such a mapping -/
 section General
 variable {C : Contract} {Γ Δ : Ctx} {σ : State C Γ} {m : MapSlot C}
-/-- **Solvency**: the entries of `m` sum to at most the contract's own balance. -/
-def Solvent (m : MapSlot C) (σ : State C Γ) : Prop := m.sum σ.storage ≤ σ.selfBalance.val
 /-- A committed run of `P` lowers no entry of `m` but the caller's. -/
 def Spares (m : MapSlot C) (P : Prog C Γ Δ) : Prop :=
   ∀ (σ : State C Γ) (o : Out C σ.H Δ), Prog.run σ P = .ok o → ∀ k, k ≠ σ.tx.msgSender →

@@ -1,0 +1,18 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/DispatchReserve.lean:Solidity.ElabKnotLaws.RankClosed.DispatchReserve.callValue_stays": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/DispatchReserve.lean:Solidity.ElabKnotLaws.RankClosed.DispatchReserve.captured_stays": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/DispatchReserve.lean:Solidity.ElabKnotLaws.RankClosed.DispatchReserve.dispatch_noRise": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/DispatchReserve.lean:Solidity.ElabKnotLaws.RankClosed.DispatchReserve.rewrite_eq": [
+  "Quot.sound",
+  "propext"
+ ]
+}

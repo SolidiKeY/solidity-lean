@@ -1,0 +1,1 @@
+| `Examples/TotalSpecs/StakingPool.lean` | Total specifications of `setRewardsDuration`, `_min`, `lastTimeRewardApplicable` and `rewardPerToken` of `Examples/Benchmark/Defi/StakingPool.lean`; the exact return condition of `rewardPerToken`, check by check; the port's unknown box obligation of `rewardPerToken` as a valid formula; one reverting state for each check. |
