@@ -145,4 +145,11 @@ example : captureExpr C (.name "se01")
   rw [synth]
   rfl
 
+/-- Guarding the missing canonical spelling makes its synthesis failure observable. -/
+example : captureExpr C (.name "se1")
+    { funs := [], mutableFreshNames := ["se1"] } ([], 7) {} =
+    .error "unknown name se1" :=
+  capture_guarded_error_eq C "se1" "se" 1 _ [] 7 {} _ rfl rfl
+    (by rw [synth]; rfl)
+
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.NameSelection

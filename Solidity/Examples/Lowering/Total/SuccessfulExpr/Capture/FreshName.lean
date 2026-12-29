@@ -50,6 +50,11 @@ theorem distinct_source : ∃ d, Typed.infer (S.at sl) (.ident "se1") = some ⟨
   have same : STy.bool = τ := Option.some.inj found
   cases same
   exact ⟨d, inferred⟩
+/-- The unguarded canonical name passes through in the same mixed context. -/
+example : captureExpr C (.name "se1") { funs := [] } (ec, 9) {} =
+    .ok ((([], .name "se1"), (ec, 9)), {}) :=
+  (capture_fresh_name_lookup C S sl ec context "se1" "se" 1 _ 9 {}
+    (binding := .val .bool 256 []) rfl rfl rfl).1
 /-- Synthesis selects the Boolean binding of canonical `se1`. -/
 theorem canonical_synth : synth C ec.toNCtx (.name "se1") =
     .ok (.val .bool (.simple (.local (.there (.there .here))))) := by
@@ -70,6 +75,10 @@ theorem inlined_capture : captureExpr C (.name "se1")
   rw [guarded_capture]
   exact capture_guarded_scalar_eq C "se1" "se" 1 _ ec 2 {} .bool
     (.simple (.local (.there (.there .here)))) rfl rfl canonical_synth
+/-- Unguarded canonical passthrough does not require the name to be bound. -/
+example : captureExpr C (.name "se1") { funs := [] } ([], 9) {} =
+    .ok ((([], .name "se1"), ([], 9)), {}) :=
+  (capture_fresh_name_missing C [] [] .nil "se1" "se" 1 _ 9 {} rfl rfl rfl).1
 /-- Source refuses missing `se01` in this concrete empty environment. -/
 theorem missing_source_refused : Typed.infer S (.ident "se01") = none := by rfl
 private theorem missing_se01 (sc : ElabScope) :
@@ -100,7 +109,8 @@ theorem freshness_distinction : checkFresh C [("se01", .val .uint 8 [])] "se1" =
 /-- Actual synthesis and Source inference agree on the Boolean type of `se1`. -/
 theorem synth_agrees_with_source : (∃ v, synth C ec.toNCtx (.name "se1") = .ok (.val .bool v)) ∧
     (∃ d, Typed.infer (S.at sl) (.ident "se1") = some ⟨.bool, d⟩) :=
-  ⟨⟨_, canonical_synth⟩, distinct_source⟩
+  ⟨(selected_scalar_child_classification C S ec sl context "se1" .bool
+    distinct_selection.1).1, distinct_source⟩
 /-- A distinct spelling cannot read as the same generated name as `se1`. -/
 theorem alias_branch : ¬ ∃ y : String, y ≠ "se1" ∧ Var.ofName y = Var.ofName "se1" := by
   rintro ⟨y, distinct, same⟩
