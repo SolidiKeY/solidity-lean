@@ -506,6 +506,7 @@ import Solidity.Examples.StringLaws
 import Solidity.Examples.SumInvariants.CappedSupply
 import Solidity.Examples.SumInvariants.Coin
 import Solidity.Examples.SumInvariants.Escrow
+import Solidity.Examples.SumInvariants.EtherStore
 import Solidity.Examples.SumInvariants.FixedRateVault
 import Solidity.Examples.SumInvariants.GovernorCounting
 import Solidity.Examples.SumInvariants.HardhatToken
@@ -708,6 +709,7 @@ import Solidity.Examples.TotalSpecs.CircuitBreaker
 import Solidity.Examples.TotalSpecs.CommitReveal
 import Solidity.Examples.TotalSpecs.ConstantProduct
 import Solidity.Examples.TotalSpecs.ConstructorOrder
+import Solidity.Examples.TotalSpecs.Division
 import Solidity.Examples.TotalSpecs.DocsBallot
 import Solidity.Examples.TotalSpecs.ERC1155Approvals
 import Solidity.Examples.TotalSpecs.ERC20
@@ -740,6 +742,7 @@ import Solidity.Examples.TotalSpecs.LinearInterest
 import Solidity.Examples.TotalSpecs.LinearSearch
 import Solidity.Examples.TotalSpecs.LinkedList
 import Solidity.Examples.TotalSpecs.Log2
+import Solidity.Examples.TotalSpecs.Maximum
 import Solidity.Examples.TotalSpecs.MinMax
 import Solidity.Examples.TotalSpecs.ModifierOverride
 import Solidity.Examples.TotalSpecs.ModifierStacking

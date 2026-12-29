@@ -1,0 +1,1 @@
+| `Examples/SumInvariants/EtherStore.lean` | EtherStore without callbacks: `sum(balances)` is at most the contract's own funds, kept by `deposit` from before the port books `msg.value` and by every `withdraw` that returns, self-calls apart; each credit is funded; a `withdraw` that does not clear the credit breaks it. |
