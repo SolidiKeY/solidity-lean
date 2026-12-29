@@ -22,8 +22,8 @@ theorem noncanonical_kept : captureExpr C (.name "se01") { funs := [] } (ec, 9) 
   capture_fresh_name_kept C "se01" "se" 1 _ _ _ _ rfl rfl
 /-- The kept `se01` actually infers uint8 in the corresponding Source locals. -/
 theorem deep_source : ∃ d, Typed.infer (S.at sl) (.ident "se01") = some ⟨u8, d⟩ := by
-  obtain ⟨_, _, τ, _, found, d, inferred⟩ := capture_fresh_name_lookup C S sl ec context
-    "se01" "se" 1 { funs := [] } 9 {} (binding := .val .uint 8 []) rfl rfl rfl
+  obtain ⟨τ, _, found, d, inferred⟩ :=
+    context.infer_lookup S "se01" (binding := .val .uint 8 []) rfl
   have same : u8 = τ := Option.some.inj found
   cases same
   exact ⟨d, inferred⟩
@@ -99,9 +99,8 @@ theorem missing_guarded_refused : captureExpr C (.name "se01")
   simp only [captureExpr, synthM, nctx, ctx, bind, get, getThe, MonadStateOf.get,
     pure, liftM, monadLift, MonadLift.monadLift, read, MonadReader.read, readThe,
     MonadReaderOf.read, ReaderT.read]
-  simp only [show Var.ofName "se01" = .fresh "se" 1 from rfl, RawExpr.isLit,
+  simp only [show Var.ofName "se01" = .user "se01" from rfl, RawExpr.isLit,
     Bool.false_or, Bool.false_eq_true, if_false]
-  simp only [show (C.rootType "se01").isSome = false from rfl]
   simp only [bind, pure, ReaderT.bind, StateT.bind, ReaderT.pure, StateT.pure,
     StateT.get, ElabM.lift, StateT.lift, Except.bind, Except.pure,
     List.contains_cons, List.contains_nil, beq_self_eq_true,  List.any_nil,
