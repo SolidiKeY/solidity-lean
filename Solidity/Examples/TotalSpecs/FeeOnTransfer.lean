@@ -112,7 +112,8 @@ theorem spent_allow (h : Spent s src caller wad a) (i j : Word) : allow a i j =
         [.root "allowance", .key ⟨.uint, i⟩, .key ⟨.uint, j⟩] = true
       simp [Theory.diverges]; grind
   · next hc => rw [if_neg fun h => hc h.2.2, h]
-/-- **When `transferFrom` commits**, from any state: unlike `transferFrom_commits`, without conservation. -/
+/-- **When the three writes of `transferFrom` go through** (`from_paid` ties `Paid` to the run), from any
+state: unlike `transferFrom_commits`, without conservation. -/
 theorem paid_iff : Paid s caller src dst wad (fun _ => True) ↔
     wad.val ≤ bal s src ∧ (src = caller ∨ allow s src caller = maxWord.val ∨ wad.val ≤ allow s src caller) ∧
       fee s ≤ wad.val ∧ (dst ≠ src → bal s dst ≤ maxWord.val - (wad.val - fee s)) ∧
@@ -400,7 +401,8 @@ theorem fromReq_returns (σ : State TransferFeeToken [.val .uint, .val .uint, .v
     ∃ o, Prog.run ((call_part% 1 fromCall).enterT σ).st (call_part% 2 fromCall) = .ok o := by
   rw [fromReq_iff, ← from_paid]; simp only [and_true]
 /-- **`transferFrom(src, dst, wad)`, total**: it returns with `fromEns` and `fromFrame` where `fromReq`
-holds, for every aliasing of source, receiver, sink and caller, and reverts elsewhere. -/
+holds, for every aliasing of source, receiver, sink and caller, and reverts elsewhere. That it returns, not
+exhausts, is `fromReq_returns`. -/
 theorem transferFrom_total :
     TotalSpec (call_part% 1 fromCall) (call_part% 2 fromCall) fromReq fromEns fromFrame := by
   refine total_of from_reverts fromReq_returns fun σ o h => ?_
@@ -525,6 +527,16 @@ theorem ends_ret {ps Γf : Ctx} {p : PrimTy} {v : p.Denote} {args : Args C Γ ps
     cases hb : body (ret.enterT (σ.withEnv a)).st with
     | error => rw [hb] at hc; cases hc
     | ok b => rw [hb] at hc; cases hc; exact (hi ..).trans (h _ _ hb)
+/-- `p r; r = f(..); x = r;`, a call written in a clause's program: `x` holds the value `f` always returns. -/
+theorem call_result {ps Γf Δ' : Ctx} {p : PrimTy} {v : p.Denote} {P : Prog C Γ Δ'}
+    {args : Args C (.val p :: Γ) ps} {ret : CallRet (.val p :: Γ) [.val p] Δ'} {i j : Idx Δ' (.val p)}
+    {ext : Ext (.val p :: ps) Γf} {body : TStep C (.val p :: ps) Γf}
+    (hP : P.runC = TRun.seq (TRun.declLocal p none) (TRun.seq (TRun.call args ret ext body)
+      (TRun.seq (TRun.assignLocal j (.simple (.local i))) TRun.nil)))
+    (hi : ∀ {H} (e : TEnv C H _) r, TEnv.get i (ret.leaveT e r) = r.1)
+    (h : ∀ σ o, body σ = .ok o → TEnv.get .here (TEnv.drop ext o.st.env) = v) {σ o}
+    (e : Prog.run σ P = .ok o) : TEnv.get j o.st.env = v :=
+  ends_seq (fun t => TEnv.get j t.env = v) (ends_ret hi h) σ o (hP ▸ run_eq.symm.trans e)
 end Call
 /-- The body of `transfer` halts only by a revert. -/
 theorem send_reverts : Reverts (Prog.runC (call_part% 2 sendCall)) := by
@@ -552,7 +564,7 @@ theorem sendReq_returns (σ : State TransferFeeToken [.val .uint, .val .uint]) :
     ∃ o, Prog.run ((call_part% 1 sendCall).enterT σ).st (call_part% 2 sendCall) = .ok o := by
   rw [sendReq_iff, ← send_paid]; simp only [and_true]
 /-- **`transfer(dst, wad)`, total**: it returns with `sendEns` and `sendFrame` where `sendReq` holds, and
-reverts elsewhere. -/
+reverts elsewhere (`sendReq_returns`: it does return, not exhaust). -/
 theorem transfer_total :
     TotalSpec (call_part% 1 sendCall) (call_part% 2 sendCall) sendReq sendEns sendFrame := by
   refine total_of send_reverts sendReq_returns fun σ o h => ?_
@@ -609,16 +621,13 @@ theorem box_of {Γ Γ' Γ₀ : Ctx} {P : Prog TransferFeeToken (.old :: Γ) Γ'}
     simp only [Except.map, Except.bind, hf]
     exact ⟨h τ o (h2.trans (Option.some.inj (hL.2.2 .here))) e, fun h => nomatch h⟩
 /-- **The port's `transferFrom_obligation` holds**, the sum clause included: in range both sums are equal,
-out of range neither has a value. -/
+out of range neither has a value, so there the clause says nothing of the balances; `Paid.three` keeps their
+integer sum. -/
 theorem transferFrom_valid : ⊨ᶠ transferFrom_obligation := fun σ a b c _ => by
   refine box_of (fun _ => rfl) ?_ fun τ o h3 h => ?_
   · rw [Prog.runC, Prog.runC, Prog.runC]
     exact rev_seq rev_none (rev_seq (rev_call from_reverts) (rev_seq rev_local rev_nil))
-  have hr : TEnv.get (.there .here : Idx _ (.val .bool)) o.st.env = (true : Bool) := by
-    have h := run_eq.symm.trans h
-    rw [Prog.runC, Prog.runC, Prog.runC] at h
-    exact ends_seq (fun t => TEnv.get (.there .here : Idx _ (.val .bool)) t.env = (true : Bool))
-      (ends_ret (fun _ _ => rfl) from_result) τ o h
+  have hr := call_result (by rw [Prog.runC, Prog.runC, Prog.runC]; rfl) (fun _ _ => rfl) from_result h
   have p := transferFrom_paid h
   obtain ⟨tx, l, m⟩ := kept h rfl (W := []) rfl (by simp)
   have p : Paid (TEnv.get (.there (.there .here)) o.st.env) o.st.tx.msgSender
@@ -637,11 +646,7 @@ theorem transfer_valid : ⊨ᶠ transfer_obligation := fun σ b c _ => by
   refine box_of (fun _ => rfl) ?_ fun τ o h3 h => ?_
   · rw [Prog.runC, Prog.runC, Prog.runC]
     exact rev_seq rev_none (rev_seq (rev_call send_reverts) (rev_seq rev_local rev_nil))
-  have hr : TEnv.get (.there .here : Idx _ (.val .bool)) o.st.env = (true : Bool) := by
-    have h := run_eq.symm.trans h
-    rw [Prog.runC, Prog.runC, Prog.runC] at h
-    exact ends_seq (fun t => TEnv.get (.there .here : Idx _ (.val .bool)) t.env = (true : Bool))
-      (ends_ret (fun _ _ => rfl) send_result) τ o h
+  have hr := call_result (by rw [Prog.runC, Prog.runC, Prog.runC]; rfl) (fun _ _ => rfl) send_result h
   have p := transfer_paid h
   obtain ⟨tx, l, m⟩ := kept h rfl (W := []) rfl (by simp)
   have p : Paid (TEnv.get (.there (.there .here)) o.st.env) o.st.tx.msgSender o.st.tx.msgSender
