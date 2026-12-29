@@ -67,6 +67,7 @@ import select
 import signal
 import stat
 import struct
+import threading
 import weakref
 import concurrent.futures, hashlib, importlib.util, itertools, json, os, pathlib, platform, re, shutil, subprocess, sys, tempfile, time
 
@@ -260,6 +261,7 @@ class NameWatch:
         self.config_locks = {}
         self.config_opens = set()
         self.replaced = set()
+        self.verify_lock = threading.Lock()
         self.unwatched = set()
 
     def add_watch(self, path, mask):
@@ -372,6 +374,11 @@ class NameWatch:
             self.reject(self.changed)
 
     def verify(self):
+        # Replay workers share the event queue and the observed config state.
+        with self.verify_lock:
+            self.verify_names()
+
+    def verify_names(self):
         self.read_events()
         # A rename may arrive during the stat pass. Take a new observation
         # for it before accepting, with a bound on concurrent churn.
@@ -966,6 +973,7 @@ class Tools:
         identities = {tool: [str(path), str(path.resolve(strict=True)), self.digest(path)]
                       for tool, path in programs.items()}
         classifier = self.digest(ROOT / "scripts/coord-tools/controls-classify.py")
+        self.verify_git_names()
         if self.git_sources(child) != names:
             raise ValueError("heartbeats: Git inventory changed while hashing")
         self.git_names = names
@@ -1245,10 +1253,13 @@ class Tools:
         self.verify_snapshot()
         return out
 
-    def verify_snapshot(self):
-        # Bind any replacement before the verifier itself invokes Git.
+    def verify_git_names(self):
         if getattr(self, "git_names_watch", None) is not None:
             self.git_names_watch.verify()
+
+    def verify_snapshot(self):
+        # Bind any replacement before the verifier itself invokes Git.
+        self.verify_git_names()
         inventories = {}
         for path, expected in self.external.items():
             if self.external_inputs(path, inventories, self.child, getattr(self, "git_readers", {}).get(path, False)) != expected:
@@ -1277,8 +1288,7 @@ class Tools:
         for path, stamp in (getattr(self, "git_files", None) or {}).items():
             if stamp != (file_stamp(path) if path.is_file() else None):
                 raise ValueError(f"heartbeats: measurement input changed: {path}")
-        if getattr(self, "git_names_watch", None) is not None:
-            self.git_names_watch.verify()
+        self.verify_git_names()
         for link, stamp in self.links.items():
             if stat_stamp(link.lstat()) != stamp:
                 raise ValueError(f"heartbeats: input alias changed: {link}")
@@ -1680,8 +1690,10 @@ def measure(tools, module, records, inputs):
     if (argv != expected or
             fingerprint(dict(env, HEARTBEATS_DIR="<records>")) != inputs["replay"]["env"]):
         raise ValueError(f"heartbeats: replay command changed for {module}")
-    if requires_fresh_replay(inputs) and tools.git_sources(env) != tools.git_names:
-        raise ValueError("heartbeats: Git inventory changed with reserved outputs")
+    if requires_fresh_replay(inputs):
+        tools.verify_git_names()
+        if tools.git_sources(env) != tools.git_names:
+            raise ValueError("heartbeats: Git inventory changed with reserved outputs")
     # Output goes to unnamed files outside the checkout; only a failure reads them.
     parent = scratch_parent()
     with tempfile.TemporaryFile(dir=parent) as out, tempfile.TemporaryFile(dir=parent) as err:

@@ -1344,16 +1344,28 @@ exec /usr/bin/git "$@"
         config = self.root / ".git/config"
         original = config.read_bytes()
 
-        for change in ("identical", "persistent", "restored by rename", "restored in place",
+        measure = ratchet.measure
+        run = ratchet.subprocess.run
+        for change in ("identical", "identical before replay", "persistent", "restored by rename", "restored in place",
                        "restored through an alias"):
             directory = self.root.parent / change
 
             def replay(_tools, module, dest, inputs):
                 initial = config.stat()
-                if change == "identical":
+                if change.startswith("identical"):
                     git("config", "--local", "core.bare", "false", cwd=linked)
                     self.assertNotEqual(config.stat().st_ino, initial.st_ino)
-                    # The verifier binds the replacement before probing Git.
+                    if change == "identical before replay":
+                        # Only Lean is stubbed. Exercise the real pre-replay Git probes.
+                        def run_replay(argv, **kwargs):
+                            if argv[0] != tools.lean:
+                                return run(argv, **kwargs)
+                            (dest / f"{module}.tsv").write_text("1\t1\t17\teoi\n")
+                            return mock.Mock(returncode=0)
+
+                        with mock.patch.object(ratchet.subprocess, "run", side_effect=run_replay), \
+                             mock.patch.object(tools, "verify_files"):
+                            return measure(tools, module, dest, inputs)
                 elif change == "persistent":
                     git("config", "--local", "heartbeat.fixture", "changed", cwd=linked)
                 elif change == "restored through an alias":
@@ -1382,7 +1394,7 @@ exec /usr/bin/git "$@"
 
             with self.subTest(change=change), mock.patch.object(ratchet, "Tools", return_value=tools), \
                  mock.patch.object(ratchet, "measure", side_effect=replay):
-                if change == "identical":
+                if change.startswith("identical"):
                     self.assertIn("A.Top", ratchet.collect(directory, ["A.Top"]))
                 else:
                     error = ("opened before its replacement was watched"
