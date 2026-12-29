@@ -190,11 +190,15 @@ theorem elabKernelTotalV2_of_measured {α : Type} [WellFoundedRelation α]
 
 /-! ## Axiom checks -/
 
-/-- info: 'Solidity.Correctness.Elab.KnotV2SliceDecode.inlineSliceOpenV2_noTuple' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Solidity.Correctness.Elab.KnotV2SliceDecode.inlineSliceOpenV2_noTuple' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms inlineSliceOpenV2_noTuple
 
-/-- info: 'Solidity.Correctness.Elab.KnotV2SliceDecode.slices_of_step' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Solidity.Correctness.Elab.KnotV2SliceDecode.slices_of_step' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms slices_of_step
 

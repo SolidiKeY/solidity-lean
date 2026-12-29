@@ -5,6 +5,7 @@
   "propext"
  ],
  "Solidity/Correctness/Elab/KnotV2SliceDecode.lean:Solidity.Correctness.Elab.KnotV2SliceDecode.inlineSliceOpenV2_noTuple": [
+  "Classical.choice",
   "Quot.sound",
   "propext"
  ],
@@ -14,6 +15,7 @@
   "propext"
  ],
  "Solidity/Correctness/Elab/KnotV2SliceDecode.lean:Solidity.Correctness.Elab.KnotV2SliceDecode.slices_of_step": [
+  "Classical.choice",
   "Quot.sound",
   "propext"
  ]
