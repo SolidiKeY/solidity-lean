@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Declaration-index unit tests and a tiny Lake project for query integration."""
+"""Declaration-index tests. The Lean-free CI job runs the Python cases.
+
+With the pinned Lean and Lake on PATH, this also elaborates a tiny Lake project
+to check query, stale artifacts, and incremental publication end to end.
+"""
 import contextlib, io, json, os, pathlib, shutil, subprocess, sys, tempfile, unittest
 from unittest import mock
 
