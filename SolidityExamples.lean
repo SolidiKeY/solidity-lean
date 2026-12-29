@@ -1547,6 +1547,7 @@ import Solidity.Examples.TotalSpecs.ConstantProduct
 import Solidity.Examples.TotalSpecs.ConstructorOrder
 import Solidity.Examples.TotalSpecs.Division
 import Solidity.Examples.TotalSpecs.DocsBallot
+import Solidity.Examples.TotalSpecs.DutchAuction
 import Solidity.Examples.TotalSpecs.ERC1155Approvals
 import Solidity.Examples.TotalSpecs.ERC20
 import Solidity.Examples.TotalSpecs.ERC20Burnable
