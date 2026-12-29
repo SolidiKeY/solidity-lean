@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/OutputRelation.lean` | `outputsWithin_scoped` bounds the weight, leading count and expression payment of hoisted outputs at every observation scope. `outputsWithin_sliced_callValue` gives the instance with sliced charges and an uplift at `#callValue`. |

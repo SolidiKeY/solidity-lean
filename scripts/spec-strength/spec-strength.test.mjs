@@ -4,10 +4,11 @@
 // verification over the fixtures and compares with fixtures/report.json (minutes).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {existsSync, readFileSync, readdirSync, mkdtempSync, rmSync} from 'node:fs';
+import {existsSync, readFileSync, readdirSync, mkdtempSync, rmSync, mkdirSync, copyFileSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join, basename} from 'node:path';
-import {mutateSource, lineDiff, defaultValue, pinnedCompiler, mutantFile} from './mutate.mjs';
+import {pathToFileURL} from 'node:url';
+import {mutateSource, lineDiff, defaultValue, pinnedCompiler, mutantFile, solkeyRoot, soljsonDir} from './mutate.mjs';
 import {verdict, functionStatus, rowMatches, leanBlock, replaceLeanBlock, leanVerdict, specStrength,
   FIXTURES, LEAN_GOAL} from './spec-strength.mjs';
 
@@ -221,4 +222,117 @@ test('a fresh run reproduces the committed report', live, async () => {
     assert.deepEqual(fresh.errors, []);
     assert.deepEqual(strip(fresh), strip(report));
   } finally { rmSync(scratch, {recursive: true, force: true}); }
+});
+
+// Mutation kills: each test below fails under a one-change mutant of spec-strength.mjs
+// that the tests above accept.
+
+test('an impossible precondition is vacuous even when the original is unproved', () => {
+  assert.equal(verdict({preconditions: 'impossible', original: 'open', mutants: []}).strength, 'vacuous');
+});
+
+test('a refuted row wins over a pending one', () => {
+  const r = status => ({contract: 'C', function: 'f', status});
+  assert.equal(functionStatus({results: [r('pending'), r('refuted')], errors: []}, 'C', 'f'), 'refuted');
+});
+
+test('rows match on the contract, and int256 is int', () => {
+  const row = {contract: 'C', function: 'f', signature: 'f(int)', status: 'proved'};
+  assert.ok(!rowMatches(row, 'D', 'f'));
+  assert.ok(rowMatches(row, 'C', 'f(int256)'));
+});
+
+test('each generated table comes from its own source, and a missing block is refused', () => {
+  const row = strength => ({source: 'A.sol', name: 'A.f', strength, survivors: []});
+  const [recorded, reported] = leanBlock([row('strong')], {functions: [row('vacuous')]}).split('def reported');
+  assert.match(recorded, /"A\.f", \.strong⟩/);
+  assert.match(reported, /"A\.f", \.vacuous⟩/);
+  assert.throws(() => replaceLeanBlock('no block', 'x'), /no generated block/);
+});
+
+const FAULTY = `// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.34;
+contract C {
+    uint256 x;
+    /// @custom:key ensures x == 1
+    function f() public { x = 1; }
+    /// @custom:key ensures true
+    function g() public {}
+}
+`;
+
+// Stands in for verify.mjs and test-solidity.mjs: the original proves and every mutant is
+// pending, except for the injected fault.
+const verifierStub = fault => `
+const fault = ${JSON.stringify(fault)}, args = process.argv.slice(2);
+const stage = args.includes('--audit-preconditions') ? 'audit' : args.includes('--function') ? 'mutant' : 'original';
+if (fault === stage + '-crash') process.exit(1);
+const status = fault === stage + '-open' ? 'open' : fault === stage + '-unsupported' ? 'unsupported'
+  : stage === 'mutant' ? 'pending' : 'proved';
+const results = ['f', 'g'].map(f => ({contract: 'C', function: f, status, preconditions: 'possible'}));
+console.log(JSON.stringify({results, errors: fault === stage + '-errors' ? [{reason: 'injected'}] : []}));
+`;
+
+/** Run `use(tool, file, options)` on a copy of the tool whose verifier has `fault`. */
+async function withFault(fault, source, use) {
+  const root = mkdtempSync(join(tmpdir(), 'spec-strength-fault-'));
+  try {
+    const dir = join(root, 'scripts/spec-strength');
+    mkdirSync(dir, {recursive: true});
+    for (const f of ['spec-strength.mjs', 'mutate.mjs']) copyFileSync(new URL(f, import.meta.url), join(dir, f));
+    for (const f of ['verify.mjs', 'test-solidity.mjs']) writeFileSync(join(root, 'scripts', f), verifierStub(fault));
+    const file = join(root, 'C.sol');
+    writeFileSync(file, source);
+    const tool = await import(pathToFileURL(join(dir, 'spec-strength.mjs')).href);
+    return await use(tool, file, {solkey: solkeyRoot(), soljson: soljsonDir(), out: join(root, 'out.json')});
+  } finally { rmSync(root, {recursive: true, force: true}); }
+}
+const ONLY_F = FAULTY.replace(/ {4}\/\/\/ @custom:key ensures true\n.*\n/, '');
+const faultyReport = fault => withFault(fault, ONLY_F, (tool, file, options) => tool.specStrength([file], options));
+const exitCode = (fault, source = ONLY_F) => withFault(fault, source, (tool, file, o) =>
+  tool.main([file, '--solkey', o.solkey, '--soljson', o.soljson, '--out', o.out]));
+
+test('without a fault, pending kills are counted as pending and the run exits 0', needsSolc, async () => {
+  const {functions: [f], errors} = await faultyReport('none');
+  assert.deepEqual(errors, []);
+  assert.ok(f.mutants > 0);
+  assert.deepEqual([f.strength, f.refuted, f.pending, f.unchecked], ['strong', 0, f.mutants, 0]);
+  assert.equal(await exitCode('none'), 0);
+});
+
+test('an unproved original is not mutated, and the run exits 1', needsSolc, async () => {
+  const {functions: [f], errors} = await faultyReport('original-open');
+  assert.deepEqual(errors, []);
+  assert.deepEqual([f.strength, f.original, f.pending, f.killed], ['unproved', 'open', 0, {}]);
+  assert.equal(await exitCode('original-open'), 1);
+});
+
+test('an unchecked mutant is counted and reported', needsSolc, async () => {
+  const {functions: [f], errors} = await faultyReport('mutant-unsupported');
+  assert.deepEqual([f.strength, f.unchecked, f.killed], ['incomplete', f.mutants, {}]);
+  assert.equal(errors.length, f.mutants);
+  assert.ok(errors.every(e => e.stage === 'mutant' && e.reason === 'mutant not checked: unsupported'));
+});
+
+test('a mutant whose verifier crashes is an error, not a kill', needsSolc, async () => {
+  const {functions: [f], errors} = await faultyReport('mutant-crash');
+  assert.deepEqual([f.strength, f.pending, f.unchecked], ['incomplete', 0, f.mutants]);
+  assert.equal(errors.length, f.mutants);
+});
+
+test('verifier errors are reported at every stage, and the run exits 1', needsSolc, async () => {
+  for (const stage of ['audit', 'original', 'mutant']) {
+    const {functions: [f], errors} = await faultyReport(`${stage}-errors`);
+    assert.equal(f.strength, 'strong', stage);
+    assert.equal(errors.length, stage === 'mutant' ? f.mutants : 1, stage);
+    assert.ok(errors.every(e => e.stage === stage && e.reason === 'injected'), stage);
+  }
+  assert.equal(await exitCode('audit-errors'), 1);
+});
+
+test('a function without mutants is incomplete, and the run exits 1', needsSolc, async () => {
+  const report = await withFault('none', FAULTY, (tool, file, options) => tool.specStrength([file], options));
+  assert.deepEqual(report.errors, []);
+  assert.deepEqual(report.functions.map(f => f.strength), ['strong', 'incomplete']);
+  assert.equal(await exitCode('none', FAULTY), 1);
 });
