@@ -14,16 +14,17 @@ environment, and the two sessions answer a funded request to an address without 
 differently: `Source.runTx` shows `revert []`, `IntrinsicSession.request` shows `success []`
 (noted in `Solidity/Goals/LoweringSessionV2.lean`, proved to refute the goal here).
 
-**Witness.** `unfunded`: the deployment pays 1 wei from a zero balance, then one request of
-value 0, so funded on both sides, is sent. For every compilation the deployment reverts before any constructor statement,
-at the funding check if not earlier (`deploy_unfunded`), so the lowered session hashes nothing
-and is ready at every horizon (`unfunded_ready`), and it shows `success []` for the request if
-its horizon reaches it (`lowered_events`). The Source session of any program whose constructor is not payable reverts
-the same deployment and shows `revert []` (`source_events`). So `Lift` fails for every diagram,
-every target parameters and every compilation (`lift_refused`), also at `F := P.fixed`: this is
-not the address mismatch of `SessionLiftV4/AddressRefusal.lean`. `emptyProg`, the program with
-no declaration, is matched by name by the empty contract (`emptyProg_inFragment`), hence
-`not_sessionLift` and `loweringBySimulationV2_false`.
+**Witness.** `unfunded`: the deployment pays 1 wei from a zero balance, then one request of value
+0, so funded on both sides, is sent. For every compilation the deployment reverts before any
+constructor statement, at the funding check if not earlier (`deploy_unfunded`), so the lowered
+session hashes nothing and is ready at every horizon (`unfunded_ready`), and it shows `success []`
+for the request if its horizon reaches it (`lowered_events`). The Source session of any program
+whose constructor is not payable reverts the same deployment and shows `revert []`
+(`source_events`). So `Lift` fails for every diagram, every target parameters and every
+compilation (`lift_refused`), also at `F := P.fixed`: this is not the address mismatch of
+`SessionLiftV4/AddressRefusal.lean`. `emptyProg`, the program with no declaration, is matched by
+name by the empty contract (`emptyProg_inFragment`), hence `not_sessionLift` and
+`loweringBySimulationV2_false`.
 
 **Reach.** The refutation reads only the `SessionLift` conjunct. `loweringBySimulation` and
 `loweringBySimulationV3` have the same conjunct and are false too. It does not apply to
