@@ -113,7 +113,7 @@ def staleMembers (fresh : Snapshot) : List String × List String :=
 
 open Lean Elab Command in
 /--
-info: verifier 2920
+info: verifier 2922
 (top): LeanTeX SolidityCorpus SolidityVerifierControls SolkeyTestSuite
 LeanTeX: Basic Builtins Defs LatexChar LatexCmd MkAppN RuleSyntax
 Solidity: AST ERC7201 Eqns FreshNames Hashes Keccak KeySort RevertBytes Scope Secp256k1 Semantics Signature SpecSyntax Syntax TypeGraph Update
@@ -200,7 +200,7 @@ Solidity.Examples.BenchmarkCorpus.MachineSpec: OzTransitions PurchaseTransitions
 Solidity.Examples.BenchmarkCorpus.Refutations: HashForEther IntegerOverflowMinimal MultiOwnedVulnerable TimeLock WalletRefundNoSub WrappedEther
 Solidity.Examples.Calculus: PortedMemory PortedStorage
 Solidity.Examples.CallFrames: Bodies Callees Carried Frames Known Locations SameRuns Steps Views
-Solidity.Examples.CallPatternClients: Approve Exchange Sweep TokenDeposit TokenWithdraw ValuePayout
+Solidity.Examples.CallPatternClients: Approve Exchange SplitPayout Sweep TokenDeposit TokenWithdraw ValuePayout
 Solidity.Examples.CallPatterns: ERC20 ProtocolPolicy
 Solidity.Examples.Chains: Arithmetic CheckedArithmetic EvaluationOrder FixedLength Memory MemoryArrays MemoryCoverage MemoryDelete MemoryToStorage Payment Storage StorageArrays StorageCoverage StorageDelete StorageToMemory
 Solidity.Examples.Correctness: ExternalReturnDataV2
@@ -232,7 +232,7 @@ Solidity.Examples.MachineSpec: EnglishAuction Enum Order PiggyBank PiggyBankProo
 Solidity.Examples.MutationKills: AgentServer C3Linearization CalcMemRead CalcRuleSyntax CallFrames CallPatterns CallSummaries CallerModel CertificateCheck CheckedFrontend CleanTailFlow ConstantDepth ContractLifetime CoreSyntax DifferentialObservation DirectRuntime ElabAbiGenerators ElabHoisting ElabModifiersReturns ElabNumericTyping ElabSurface ExecutableAst FailureReports FastMode FixedPoint FrontendAdmission FrontendConstants FrontendDeclarations FrontendExprStmt FrontendStatic GhostState GoalPinChecker GoalTables HashKeccak LabelledOld LiteralGrammar LoopFrames MachineSpec MappingSums MutabilityReachable OverrideValidation QualifiedUnits SemRecursiveStorage SmtRefute SourceTyping SpecCollections SpecPredicates SpecStrength StatementGrammar StipendRule StorageLayout StorageRepresentation TacletShapes TokenSpec TypeGrammar TypingRuns
 Solidity.Examples.NonVacuity: SurfaceLowering
 Solidity.Examples.Panic: Capture Eval GuardsArith GuardsState Origins ProvenanceControl ProvenanceEval ProvenanceUpdates Result SessionFrame SessionLaw Source
-Solidity.Examples.PartialVerification: AssemblyLocal Branches ExternalCall
+Solidity.Examples.PartialVerification: AssemblyLocal Branches ExternalCall Sequence
 Solidity.Examples.PredicateSpec: Declarations
 Solidity.Examples.RedTeam.Backend: ShortErrorData
 Solidity.Examples.RedTeam.Calculus: DiamondRecursion NotationAndPrecedence NotationHiddenBinder NotationInternalMsgValue NotationNarrowSpec NotationUndefinedEq NotationUpdateBox PreconditionsNested SpecInvariantNoCtor SpecOldBalance SpecOverload SpecReturnShadow StmtAssignableDangling TermsHaltingIndex TermsWtSymbol

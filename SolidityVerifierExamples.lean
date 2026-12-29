@@ -26,6 +26,7 @@ import Solidity.Examples.CallFrames.Steps
 import Solidity.Examples.CallFrames.Views
 import Solidity.Examples.CallPatternClients.Approve
 import Solidity.Examples.CallPatternClients.Exchange
+import Solidity.Examples.CallPatternClients.SplitPayout
 import Solidity.Examples.CallPatternClients.Sweep
 import Solidity.Examples.CallPatternClients.TokenDeposit
 import Solidity.Examples.CallPatternClients.TokenWithdraw
@@ -352,6 +353,7 @@ import Solidity.Examples.ParameterReduction
 import Solidity.Examples.PartialVerification.AssemblyLocal
 import Solidity.Examples.PartialVerification.Branches
 import Solidity.Examples.PartialVerification.ExternalCall
+import Solidity.Examples.PartialVerification.Sequence
 import Solidity.Examples.Preconditions
 import Solidity.Examples.PredicateSpec.Declarations
 import Solidity.Examples.ProgramReduction
