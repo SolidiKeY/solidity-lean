@@ -349,6 +349,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/TailLexLift.lean` | [et3r-rank-closed-tail-lex-lift.md](language.d/et3r-rank-closed-tail-lex-lift.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/TailPreparationAssembly.lean` | [et3r-rank-closed-tail-preparation-assemb.md](language.d/et3r-rank-closed-tail-preparation-assemb.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/TailPreparationPayment.lean` | [et3r-rank-closed-tail-preparation-paymen.md](language.d/et3r-rank-closed-tail-preparation-paymen.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/TailPreparationReserve.lean` | [et3r-rank-closed-tail-preparation-reserv.md](language.d/et3r-rank-closed-tail-preparation-reserv.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/Tail.lean` | [et3r-rank-closed-tail.md](language.d/et3r-rank-closed-tail.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/TryPushCodings.lean` | [et3r-rank-closed-try-push-codings.md](language.d/et3r-rank-closed-try-push-codings.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/TryPushFamilies.lean` | [et3r-rank-closed-try-push-families.md](language.d/et3r-rank-closed-try-push-families.md) |  |
