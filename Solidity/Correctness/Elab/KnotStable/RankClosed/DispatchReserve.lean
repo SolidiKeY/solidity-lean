@@ -8,6 +8,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.LoopPreparationPeak
 import Solidity.Correctness.Elab.KnotStable.RankClosed.LeadingCount
 import Solidity.Correctness.Elab.KnotStable.RankClosed.NestedCallLift
 import Solidity.Correctness.Elab.KnotStable.RankClosed.NestedOrdinaryOutside
+import Solidity.Correctness.Elab.KnotStable.RankClosed.PassPaymentCharges
 
 /-!
 # Two rank components that charge the heads a function-value dispatch writes
@@ -94,6 +95,27 @@ parent:
   contract itself runs `receive` (`receiveSelfBodyWith`). The statement does not charge these heads, so
   at `raised` it has to cover `max (u g) r` and the arguments. At `held` these heads are free, unless
   a contract function is named `#callValue`.
+
+## Names of function type
+
+With a result, a candidate `g` on captured names stays below the call of `f` on names exactly if the
+call of `g` costs no more than the head of `f` (`dispatch_iff`). At `held` that head is free for `f`
+other than `#callValue`, so whatever the reserve is, `LeadingBounds` fails with a result, outside the
+top level, where a function in scope is charged (`held_dispatch_rises`). For the payment a function named `#sliceCopy` is such a candidate;
+a run below selects it. At `raised` the name pays (`final_pays`). If `K` holds no name that the passes
+write, as for `Callable`, the charges with the reserve meet the landed conditions for the passes and
+narrowing (`reserved_passes`): by `PassPaymentCharges.prepared_peak` these do not raise the largest
+payment of an expression in a statement. At `Callable` the payment also meets the conditions of the
+loop and slice bounds (`callable_charges`). Left open at `raised`:
+
+* the call statements in a statement under the passes;
+* `require(c, f(as))` read as `.requireErr c f as`, whose expressions leave out `f`: it becomes
+  `.requireReason c (.call f as)`, so the call of `f` has to cost at most the value of the statement;
+* that a fresh name used as a head is in `K`: an arbitrary `FreshNames` need not make it `Callable`,
+  which also leaves out names that the passes write, such as `keccak256`.
+
+The unreserved count can rise at `#callValue`: `fresh_count_rises` has fresh names that spell
+`abi.encode` in a scope that does not declare it.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.DispatchReserve
 open Semantics ElabV2 ElabV3 ElabAgree ElabAgree.CallDispatchConditional CallArm
@@ -802,6 +824,136 @@ theorem final_pays [FreshNames] (sc : ElabScope) (f : String) :
   ⟨⟨held_pays fun g _ => (charges_low g).1, held_pays fun g _ => (charges_low (sc := sc) g).2⟩,
     raised_pays (fun g => (charges_low g).1) f, raised_pays (fun g => (charges_low (sc := sc) g).2) f⟩
 
+/-! ## The preprocessing passes at the raised form -/
+
+/-- The passes do not write `#callValue`. -/
+private theorem written_callValue {f : String} (h : TryPushCodings.Written f) :
+    f ≠ callValueName := fun eq => by
+  have hash : f.get 0 = '#' ∧ f.data.take 5 ∉ ["#abiB".data, "#byte".data] ∧
+      f ∉ TryPushCodings.fixedNames ∧ f ≠ "bool" ∧ f ≠ "address" := by
+    subst eq; decide
+  obtain ⟨first, mark, fixed, bool, address⟩ := hash
+  have ne (s : String) (hs : 0 < s.endPos.byteIdx) (n : '#' ≠ s.get 0) : f.startsWith s = false :=
+    HoistConditional.prefix_first_ne_export f s hs (first ▸ n)
+  have narrow : narrowTy? f = none := by
+    unfold narrowTy?; rw [ne "uint" (by decide) (by decide), ne "int" (by decide) (by decide)]; rfl
+  cases h with
+  | type p n =>
+    have : (tyName p n).data.head? = some '#' := by
+      rw [show (tyName p n).get 0 = (tyName p n).data.headD default by
+        cases h : (tyName p n).data <;> simp [String.get, String.utf8GetAux, h]] at first
+      cases h : (tyName p n).data <;> simp_all
+    unfold tyName at this; split at this <;> cases p <;> simp [PrimTy.toStr, toString] at this
+  | fixed h => exact fixed h
+  | bytePrefix n => simp at mark
+  | mark n => simp [abiBytesMark, toString] at mark
+  | primitive h =>
+    have cast : castTy? f = none := by
+      unfold castTy?; rw [narrow]; dsimp only
+      split <;> first | rfl | exact absurd first (by decide)
+    have bytes : bytesTy? f = none := by
+      unfold bytesTy?; rw [ne "bytes" (by decide) (by decide)]; rfl
+    simp [cast, bytes, bool, address] at h
+
+/-- `#callValue`, and names for a local of function type: not internal, not of a built-in and not
+written by the passes. -/
+def Callable (f : String) : Prop :=
+  f = callValueName ∨ f.get 0 ≠ '#' ∧ byteBuiltin f = false ∧ ¬ TryPushCodings.Written f
+
+theorem callable_written (f : String) (h : TryPushCodings.Written f) : ¬ Callable f := by
+  rintro (eq | ⟨_, _, no⟩)
+  · exact written_callValue h eq
+  · exact no h
+
+/-- **A reserve at names that the passes do not write keeps the landed conditions on the passes**: that
+of `PassPaymentCharges` for the payment, whose `passes_keep` and `prepared_peak` then apply, and those
+of `TryPushCodings` for the count. -/
+theorem reserved_passes (out : ∀ f, TryPushCodings.Written f → ¬ K f) (sc : ElabScope) :
+    PassPaymentCharges.FreeWrites (charge K 3 (sliced hoistWeights.call)) ∧
+    TryPushCodings.Conditions (count (charge K 1 (LeadingCount.lead sc))) :=
+  ⟨⟨fun f h ne => (if_neg (out f h)).trans (PassPaymentCharges.sliced_free.free f h ne)⟩,
+    TryPushCodings.count_conditions fun f h =>
+      (if_neg (out f h)).trans (LeadingCount.lead_other (PassCodings.coding_unwritten h))⟩
+
+/-- The payment with a reserve at `Callable` still meets the landed conditions of the loop and slice bounds. -/
+theorem callable_charges : LoopPaymentCharges.Charges (charge Callable 3 (sliced hoistWeights.call)) ∧
+    SliceCodings.Charges (charge Callable 3 (sliced hoistWeights.call)) := by
+  have out (f) (h : f ∈ [bytesLitName, "#sliceCopy", "#sliceIndex", "#sliceAt", "abi.decode",
+      sliceViewName, "#sliceDecode"]) :
+      charge Callable 3 (sliced hoistWeights.call) f = sliced hoistWeights.call f := by
+    have : f ≠ callValueName ∧ (f.get 0 = '#' ∨ byteBuiltin f = true) := by revert f; decide
+    exact if_neg (by rintro (eq | ⟨hash, plain, _⟩) <;> simp_all)
+  simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at out
+  constructor <;> constructor <;> simp only [out] <;> decide
+
+/-! ## Where the components rise -/
+
+/-- **The dispatch through a name `f`, exactly**: with a result, a candidate `g` stays below the call
+of `f` on names if and only if the head of `f` costs at least what the call of `g` does. -/
+theorem dispatch_iff [FreshNames] (L : Light (S sc)) {names as : List RawExpr} (hn : DispatchNames names)
+    (ha : DispatchNames as) (x : Var × PrimTy) (g : String) :
+    value S (.stmt (candidateCall (some x) names g)) sc ≤
+      value S (.callRet f as res w t c₀ rn sf) sc ↔ (S sc).w.call g ≤ (S sc).head f := by
+  rw [candidate_value L, names_free L hn, value, names_free L ha]; rfl
+
+/-- **The reserved form does not meet `LeadingBounds` at another name `f`** with a result, outside the
+top level, where a function `g` in scope is charged, whatever the reserve is. -/
+theorem held_dispatch_rises [FreshNames] (hf : f ≠ callValueName) {g : String} (hg : 0 < u sc g)
+    (scope : sc.funs.any (·.1 == g) = true) (top : sc.top = false) (x : Var × PrimTy) :
+    ¬ OutsideOrdinary.LeadingBounds C (value (held r u p)) sc f [] (some x)
+      (value (held r u p) (.callRet f [] (some x) w t false rn sf) sc) := fun b => by
+  have none : DispatchNames [] := fun _ h => nomatch h
+  have := (dispatch_iff (scheme_light ..) none none x g).mp (b.candidate top g [] scope none rfl)
+  have := (charge_le (K := (· = callValueName)) (r := r) (u sc) g).1
+  simp only [held, scheme_call, if_neg hf] at *
+  omega
+
+/-- The payment reaches it, at a function in scope named as a slice marker. -/
+example : 0 < sliced hoistWeights.call "#sliceCopy" := by decide
+
+/-- A callee that is not a name, and a local of function type. -/
+private def pointer : RawExpr := .ternary (.bool true) (.name "f") (.name "f")
+private theorem pointer_typed [FreshNames] (C : Contract) :
+    ∃ ty, fnTyOfExpr C [("f", .val .uint 256 [("#function()", 1)])] pointer = some ty := by
+  have row : "#function()".startsWith "#function(" = true :=
+    (Correctness.Lowering.Total.FunctionTypeParserLaws.Str.startsWith_mk
+      "#function()".data "#function(".data).trans (by decide)
+  simp [pointer, fnTyOfExpr, fnTyOf?, localFn?, lookupBy, LocalTy.shape, fnRow?, row]
+
+/-- **The unreserved leading count rises at a captured call**, by one: some fresh names spell the encoder
+`abi.encode`, and a scope that declares `#callValue` but not the encoder selects that capture. -/
+theorem fresh_count_rises (C : Contract) (x : Var × PrimTy) : ∃ (_ : FreshNames) (sc : ElabScope)
+    (h : RawExpr) (Γ : ECtx) (ty : String), seName 0 = "abi.encode" ∧
+    sc.top = false ∧ sc.funs.all (·.1 != callValueName) = false ∧
+    ElabAgree.Out sc (callValueSelect C h [] (some x) w false)
+      (.inr ([.decl (.named ty) (seName 0) (some h), candidateCall (some x) [] (seName 0)], Γ)) ∧
+    base LeadingCount.lead .leading (.callRet callValueName [h] (some x) w false false false sf) sc = 0 ∧
+    base LeadingCount.lead .leading (.stmt (candidateCall (some x) [] (seName 0))) sc = 1 := by
+  obtain ⟨F, hF⟩ : ∃ F : FreshNames, @seName F 0 = "abi.encode" :=
+    ⟨.ofTable [("abi.encode", "se0")], by decide⟩
+  obtain ⟨ty, typed⟩ := @pointer_typed F C
+  refine ⟨F, { funs := [(callValueName, { params := [], body := [] })], top := false }, pointer, _, ty,
+    hF, rfl, rfl,
+    ⟨_, {}, _, _, FreshCallValue.select_captures (n := 0) ⟨typed, rfl, nofun, nofun⟩⟩, rfl, ?_⟩
+  refine (candidate_value (S := fun sc => scheme (LeadingCount.lead sc) (fun _ => 0) .leading)
+    (scheme_light ..) _).trans ?_
+  rw [hF]
+  change LeadingCount.lead { funs := [(callValueName, { params := [], body := [] })], top := false }
+    "abi.encode" + 0 = 1
+  decide
+
+-- The scalar dispatch of `f()`, run: the function in scope named `#sliceCopy` is its candidate.
+#guard
+  let d : FunDecl := { params := [], rets := [("uint", .prim .uint)], body := [] }
+  let C : Contract := { vars := [], funs := [("#sliceCopy", d)] }
+  let ty := (FunDecl.sigTy? C d).getD ""
+  let Γ : ECtx := [("f", .val .uint 256 [("#" ++ ty, 1)])]
+  fnTyOf? C Γ "f" == some ty && fnParts? ty == some ([], ["uint"], false) &&
+    match internalDispatchPrefix C "f" ty [] ["uint"] [] (some (.fresh "x" 0, .uint)) 256 false
+      { funs := C.funs } (Γ, 0) {} with
+    | .ok (((cands, _), _), _) => cands.map (·.1) == ["#sliceCopy"]
+    | .error _ => false
+
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.DispatchReserve.callValue_stays' depends on
   axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms callValue_stays
@@ -826,5 +978,17 @@ theorem final_pays [FreshNames] (sc : ElabScope) (f : String) :
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.DispatchReserve.final_pays' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms final_pays
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.DispatchReserve.reserved_passes' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms reserved_passes
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.DispatchReserve.callable_charges' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms callable_charges
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.DispatchReserve.held_dispatch_rises' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms held_dispatch_rises
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.DispatchReserve.fresh_count_rises' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms fresh_count_rises
 
 end Solidity.ElabKnotLaws.RankClosed.DispatchReserve
