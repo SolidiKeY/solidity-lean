@@ -1,5 +1,6 @@
 import Solidity.Examples.Benchmark.SolkeyMisc.TimeLock
 import Solidity.Examples.SumInvariants.Withdrawal
+import Solidity.Examples.TotalSpecs.ERC1155Approvals
 import Solidity.Examples.TotalSpecs.RefundEscrow
 
 /-!
@@ -31,6 +32,7 @@ open scoped Scoped
 open Solidity.Examples.Benchmark.SolkeyMisc.TimeLock
 open MappingSum (MapSlot)
 open SumInvariants.Withdrawal (word find_word eval_read pay_balance Ends)
+open ERC1155Approvals (change_ret)
 open WithdrawalContract (seq_revertOnly assign_revertOnly total_of_revertOnly total_of_box)
 local instance : InContract := ⟨TimeLock⟩
 attribute [local semireducible] Path.append Path.index
@@ -41,14 +43,6 @@ def increaseCall : Fml TimeLock [] := dl!{ [ increaseLockTime(s); ] true }
 def withdrawCall : Fml TimeLock [] := dl!{ [ withdraw(); ] true }
 
 /-! ## `deposit` -/
-
-/-- A specification of a call that leaves no result holds in every caller's
-context. -/
-theorem atCtx {C : Contract} {Γ Δ ps Γf : Ctx} {body : Prog C ([] ++ ps) Γf} {req : Fml C ps}
-    {ens frame : Fml C ([] ++ (Olds ++ ps))}
-    (h : TotalSpec (CallRet.none (Γ := Γ)) body req ens frame) :
-    TotalSpec (CallRet.none (Γ := Δ)) body req ens frame :=
-  ⟨fun σ hq => h.normal σ hq, fun σ hq => h.revert σ hq⟩
 
 /-- `deposit`'s body halts only by a revert: `Prog.revOnly` has no case for
 its storage assignment `lockTime[msg.sender] = timeNow + 1 weeks;`. -/
@@ -75,7 +69,8 @@ theorem deposit_total {Γ : Ctx} :
           ((∀ uint k; (k != msg.sender → find(storage, balances[k]) = find(old, balances[k]))) ∧
           ((∀ uint k; (k != msg.sender → find(storage, lockTime[k]) = find(old, lockTime[k]))) ∧
           (∀ uint k; net(k) = net(oldNet, k)))) } := by
-  refine atCtx (total_of_revertOnly (FunContract.ofValid' (args := call_part% 0 depositCall) ?_)
+  refine change_ret (ret := call_part% 1 depositCall) (total_of_revertOnly
+    (FunContract.ofValid' (args := call_part% 0 depositCall) ?_)
     (FunContract.ofValid' (args := call_part% 0 depositCall) ?_) deposit_revertOnly) <;> (sol_symex; sol_close)
 
 /-! ## `increaseLockTime` -/
@@ -95,7 +90,8 @@ theorem increase_total {Γ : Ctx} :
           ((∀ uint k; find(storage, balances[k]) = find(old, balances[k])) ∧
           ((∀ uint k; (k != msg.sender → find(storage, lockTime[k]) = find(old, lockTime[k]))) ∧
           (∀ uint k; net(k) = net(oldNet, k)))) } := by
-  refine atCtx (Γ := [.val .uint]) (TotalSpec.ofValid' (args := call_part% 0 increaseCall) ?_ ?_) <;> (sol_symex; sol_close)
+  refine change_ret (ret := call_part% 1 increaseCall)
+    (TotalSpec.ofValid' (args := call_part% 0 increaseCall) ?_ ?_) <;> (sol_symex; sol_close)
 
 /-- The caller `0`, locked until the largest `uint`, adds a second. -/
 private def atMax : State TimeLock [.val .uint] :=
