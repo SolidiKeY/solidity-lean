@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/StatementMemoryInitGeneralOrder.lean` | `declMemoryInit` gives selected-site decreases in a general well-founded order for initialized memory declarations outside the `#sliceBase` rewrite. |
