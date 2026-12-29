@@ -1,0 +1,38 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailPreparationPaymentCharges.lean:Solidity.ElabKnotLaws.RankClosed.TailPreparationPaymentCharges.argument": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailPreparationPaymentCharges.lean:Solidity.ElabKnotLaws.RankClosed.TailPreparationPaymentCharges.base": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailPreparationPaymentCharges.lean:Solidity.ElabKnotLaws.RankClosed.TailPreparationPaymentCharges.conversion": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailPreparationPaymentCharges.lean:Solidity.ElabKnotLaws.RankClosed.TailPreparationPaymentCharges.lateCopy": [
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailPreparationPaymentCharges.lean:Solidity.ElabKnotLaws.RankClosed.TailPreparationPaymentCharges.Sliced.argument": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailPreparationPaymentCharges.lean:Solidity.ElabKnotLaws.RankClosed.TailPreparationPaymentCharges.Sliced.base": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailPreparationPaymentCharges.lean:Solidity.ElabKnotLaws.RankClosed.TailPreparationPaymentCharges.Sliced.conversion": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailPreparationPaymentCharges.lean:Solidity.ElabKnotLaws.RankClosed.TailPreparationPaymentCharges.Sliced.lateCopy": [
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailPreparationPaymentCharges.lean:Solidity.ElabKnotLaws.RankClosed.TailPreparationPaymentCharges.Sliced.valueResult": [
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailPreparationPaymentCharges.lean:Solidity.ElabKnotLaws.RankClosed.TailPreparationPaymentCharges.valueResult": [
+  "propext"
+ ]
+}
