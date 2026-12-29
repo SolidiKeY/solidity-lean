@@ -120,12 +120,14 @@ Elab.KnotStable.RankClosed.RefinedPotential	60759	c06a57018b78f631
 Elab.KnotStable.RankClosed.ScopedEntryRoute	56163	c06a57018b78f631
 Elab.KnotStable.RankClosed.SliceCodings	164134	c06a57018b78f631
 Elab.KnotStable.RankClosed.SliceDecodeCosts	95665	c06a57018b78f631
+Elab.KnotStable.RankClosed.SliceOpenBounds	264408	c06a57018b78f631
 Elab.KnotStable.RankClosed.SliceOpenBoundsV2	125428	c06a57018b78f631
 Elab.KnotStable.RankClosed.SlicePayment	61198	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementCases	27592	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementCasesV2	14121	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementCodings	116308	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementLexLift	17247	c06a57018b78f631
+Elab.KnotStable.RankClosed.StatementLoopNested	37121	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementOwnCharges	30223	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementStructural	1023	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementStructuralCharges	8251	c06a57018b78f631
