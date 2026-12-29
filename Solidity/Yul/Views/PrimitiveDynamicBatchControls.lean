@@ -21,17 +21,17 @@ theorem pc_batch_MemOK (requests) (H : Source.HeapTy) (ok : Source.MemOK pcEnv H
     Source.MemOK pcEnv H (runOwnership? packedStepFrame (pcLayout.inventory.traversal pcFixed)
       requests pcSigned.step.1.2 pcSigned.step.2).2.1 := runOwnership?_MemOK _ _ _ _ _ H ok
 
-theorem pcnoop_ready : (pcUnsigned.following? rfl 1 11).isSome :=
+theorem pcunsigned_noop_ready : (pcUnsigned.following? rfl 1 11).isSome :=
   pcUnsigned.ready_at rfl pcunsigned_next (by decide +kernel) (by decide +kernel)
 @[irreducible]
-def pcNoop := (pcUnsigned.following? rfl 1 11).get pcnoop_ready
+def pcUnsignedNoop := (pcUnsigned.following? rfl 1 11).get pcunsigned_noop_ready
 
 /-- Writing the word already there is still one journalled operation. -/
 theorem pc_noop_still_journals :
-    pcNoop.after.source.journal.length = pcUnsigned.step.1.2.2.ex.journal.length + 1 := by
+    pcUnsignedNoop.after.source.journal.length = pcUnsigned.step.1.2.2.ex.journal.length + 1 := by
   unfold CheckedWrite.after
-  rw [pcNoop.nonstatic rfl]
-  exact Source.ExecState.journal_apply _ pcNoop.sourceOp
+  rw [pcUnsignedNoop.nonstatic rfl]
+  exact Source.ExecState.journal_apply _ pcUnsignedNoop.sourceOp
 
 /-- The length read after a shrink to zero is the written word. -/
 theorem pc_zero_length : (Source.readLen packedStepFrame (pcPath "ss")).run pcZero.step.1.2 = (.ok 0,pcZero.step.1.2) :=
