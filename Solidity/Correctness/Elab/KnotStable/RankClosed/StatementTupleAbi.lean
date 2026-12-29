@@ -24,22 +24,23 @@ inductive Selected : RawStmt → RawExpr → List RawExpr → Prop where
   | decl (vs) (d) (ts) : Selected (.tupleDecl vs (.call "abi.decode" [d, .tuple ts])) d ts
   | assign (ls) (d) (ts) : Selected (.tupleAssign ls (.call "abi.decode" [d, .tuple ts])) d ts
 
+private def checkedSlots {β : Type} (arity : Nat) (slots : List (Option β))
+    (emit : Nat → β → RawStmt) : ElabM (List RawStmt) := do
+  unless slots.length == arity do
+    throw s!"abi.decode gives {arity} values, not {slots.length}"
+  pure (slots.zipIdx.filterMap fun (slot, i) => slot.map (emit i))
+
 /-- Arity is checked after capture. Omitted components produce no statement. -/
 def targets (C : Contract) (s : RawStmt) (d : RawExpr) (ts : List RawExpr) (x : String) :
     ElabM (List RawStmt) :=
   let one := (abiDecodeHeads C x ts (if d.isSliceView then d else .name x)).2
   match s with
-  | .tupleDecl vs _ => do
-    unless vs.length == ts.length do
-      throw s!"abi.decode gives {ts.length} values, not {vs.length}"
-    pure (vs.zipIdx.filterMap fun (v, i) => v.map fun (T, y) => match T with
-      | .named t => if dynBytesTy t || (C.structName? t).isSome then
-          .declMemory T y (some (one i)) else .decl T y (some (one i))
-      | _ => .declMemory T y (some (one i)))
-  | .tupleAssign ls _ => do
-    unless ls.length == ts.length do
-      throw s!"abi.decode gives {ts.length} values, not {ls.length}"
-    pure (ls.zipIdx.filterMap fun (l, i) => l.map fun l => .assign l (one i))
+  | .tupleDecl vs _ => checkedSlots ts.length vs fun i (T, y) => match T with
+    | .named t =>
+      if dynBytesTy t || (C.structName? t).isSome then .declMemory T y (some (one i))
+      else .decl T y (some (one i))
+    | _ => .declMemory T y (some (one i))
+  | .tupleAssign ls _ => checkedSlots ts.length ls fun i l => .assign l (one i)
   | _ => pure []
 
 /-- A slice view is used directly. Otherwise the data is held before the components. -/
@@ -67,7 +68,7 @@ private theorem decomposition (rc : ElabRec C) :
   all_goals
     change ((if sc.funs.all (·.1 != "abi.decode") then _ else _) : ElabM (SProg C)) sc st memo = _
     rw [if_pos builtin]
-    simp only [arm, targets, payload, pure_bind, bind_pure]
+    simp only [arm, targets, checkedSlots, payload, pure_bind, bind_pure]
     rename_i slots
     by_cases arity : (slots.length == ts.length) = true <;>
       simp only [arity, if_true, pure_bind] <;> rfl
