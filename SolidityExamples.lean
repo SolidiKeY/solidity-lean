@@ -208,6 +208,7 @@ import Solidity.Examples.CallFrames.Steps
 import Solidity.Examples.CallFrames.Views
 import Solidity.Examples.CallPatternClients.Approve
 import Solidity.Examples.CallPatternClients.Exchange
+import Solidity.Examples.CallPatternClients.SplitPayout
 import Solidity.Examples.CallPatternClients.Sweep
 import Solidity.Examples.CallPatternClients.TokenDeposit
 import Solidity.Examples.CallPatternClients.TokenWithdraw
@@ -1604,6 +1605,7 @@ import Solidity.Examples.TotalSpecs.OpenCountdown
 import Solidity.Examples.TotalSpecs.OpenTryResults
 import Solidity.Examples.TotalSpecs.OpenTryStorage
 import Solidity.Examples.TotalSpecs.OpenWordOperations
+import Solidity.Examples.TotalSpecs.Ownable
 import Solidity.Examples.TotalSpecs.Ownable2Step
 import Solidity.Examples.TotalSpecs.PairedCounters
 import Solidity.Examples.TotalSpecs.PaymentSplitter

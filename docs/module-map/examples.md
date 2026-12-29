@@ -643,6 +643,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/Fund.lean` | [ts6m-fund-withdraw-total.md](examples.d/ts6m-fund-withdraw-total.md) |  |
 | `Examples/TotalSpecs/StakingPool.lean` | [ts6n-staking-pool-views-total.md](examples.d/ts6n-staking-pool-views-total.md) |  |
 | `Examples/TotalSpecs/EtherWallet.lean` | [ts6o-ether-wallet-total.md](examples.d/ts6o-ether-wallet-total.md) |  |
+| `Examples/TotalSpecs/Ownable.lean` | [ts6q-single-step-ownership-total.md](examples.d/ts6q-single-step-ownership-total.md) |  |
 | `Examples/TotalSpecs/ModifierStacking.lean` | [ts6r-modifier-stacking-total.md](examples.d/ts6r-modifier-stacking-total.md) |  |
 | `Examples/TotalSpecs/ModifierOverride.lean` | [ts6s-modifier-override-total.md](examples.d/ts6s-modifier-override-total.md) |  |
 | `Examples/TotalSpecs/ConstructorOrder.lean` | [ts6u-push-order-total.md](examples.d/ts6u-push-order-total.md) |  |
@@ -667,3 +668,4 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/CallPatternClients/Approve.lean` | [xc5-approve-client.md](examples.d/xc5-approve-client.md) |  |
 | `Examples/CallPatternClients/TokenWithdraw.lean` | [xc6-token-withdraw-client.md](examples.d/xc6-token-withdraw-client.md) |  |
 | `Examples/CallPatternClients/Sweep.lean` | [xc8-token-sweep-client.md](examples.d/xc8-token-sweep-client.md) |  |
+| `Examples/CallPatternClients/SplitPayout.lean` | [xc9-two-value-payouts.md](examples.d/xc9-two-value-payouts.md) |  |
