@@ -111,6 +111,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `EndCleanup/ConeCheck.lean` | [ec5a-headline-cone-checker.md](roadmap.d/ec5a-headline-cone-checker.md) |  |
 | `Goals/ElabTotal.lean` | [elab-total-goal.md](roadmap.d/elab-total-goal.md) |  |
 | `Examples/Goals/ElabTotal.lean` | [elab-total-goal.md](roadmap.d/elab-total-goal.md) |  |
+| `EndCleanup/PreservesCheck.lean` | [end-cleanup-preserves-check.md](roadmap.d/end-cleanup-preserves-check.md) |  |
 | `Roadmap/G49Final/PassCorrect.lean` | [final.md](roadmap.d/final.md) |  |
 | `Roadmap/G49Final/PassCorrectAdapters.lean` | [final.md](roadmap.d/final.md) |  |
 | `Roadmap/G49Final/FoldedPublic.lean` | [final.md](roadmap.d/final.md) |  |
