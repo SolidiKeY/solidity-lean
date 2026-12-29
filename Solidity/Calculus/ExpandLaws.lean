@@ -253,8 +253,6 @@ theorem Tm.eval_leafPath_none (s : Tm C Γ .st) : {T U : Ty} → (p : Tm C Γ (.
   | _, _, p, .key k l, hp => Tm.eval_leafPath_none s _ l (by
       rw [Tm.eval_atIn, hp]; cases s.eval σ <;> rfl)
 
-/-- Where a path to a leaf returns, it returns the reference followed by the
-leaf's path. -/
 theorem Tm.eval_leafPath_sub (s : Tm C Γ .st) : {T U : Ty} → (p : Tm C Γ (.path T)) →
     (l : Path T U) → {r : SRef C T} → p.eval σ = some r → {r' : SRef C U} →
     (Tm.leafPath s p l).eval σ = some r' → r' = r.append l
@@ -377,8 +375,6 @@ theorem Tm.eval_saveLeaf_none {st : Storage C} {r : SRef C T} (hs : s.eval σ = 
     | none => rfl
     | some w => exact Storage.write_append_none hf l.2 w rfl
 
-/-- **The saves of the leaves below a reference that finds a value are the
-writes of their words**, one after the other. -/
 theorem Tm.eval_saveLeaves {st : Storage C} {r : SRef C T} (hs : s.eval σ = some st)
     (hp : p.eval σ = some r) {x : SVal T} (hx : st.find r = some x)
     (vo : (l : Leaf T) → Option (SVal (.prim l.1))) :
@@ -422,8 +418,6 @@ variable {Γ : Ctx} (σ : State C Γ)
 theorem Ty.leaves_direct {T : Ty} : ∀ l ∈ T.leaves, l.2.direct = true ∧ l.2.out = false :=
   fun l h => Ty.leavesAt_direct _ T l h
 
-/-- **`delAtExpand` is exact**: `delAt(s, p)` reads as the saves of its
-leaves' defaults (`Storage.delete_expand`). -/
 theorem Tm.eval_delAtLeaves {T : Ty} (hT : T.Finite) (hne : T.leaves ≠ []) (s : Tm C Γ .st)
     (p : Tm C Γ (.path T)) : (Tm.delAtLeaves s p).eval σ = (Tm.app2 .delAt s p).eval σ := by
   obtain ⟨l, ls, e⟩ := List.exists_cons_of_ne_nil hne
@@ -450,8 +444,6 @@ theorem Tm.eval_delAtLeaves {T : Ty} (hT : T.Finite) (hne : T.leaves ≠ []) (s 
           Ty.leaves_direct (fun _ _ => rfl) s, hs, Option.bind_some, Storage.delete_expand hT hne]
         simp only [Option.bind_some]
 
-/-- **`copyExpand` is exact**: `save(s, p, find(s, q))` reads as the saves of
-the source's words, read in `s` (`Storage.write_find_expand`). -/
 theorem Tm.eval_copyLeaves {T : Ty} (hP : T.isPrimitive = false) (hT : T.Finite)
     (hne : T.leaves ≠ []) (s : Tm C Γ .st) (p q : Tm C Γ (.path T)) :
     (Tm.copyLeaves s p q).eval σ = (Tm.app3 .save s p (.app2 .sfind s q)).eval σ := by
@@ -818,7 +810,6 @@ theorem Tm.pushFree_saveLeaves (s : Tm C Γ .st) (hs : s.pushFree = true) {T : T
       simp only [Tm.pushFree, Op3.pushFree, ha, Tm.pushFree_leafPath s hs p l.2 hp, hv l,
         Bool.and_self])
 
-/-- Word push and expansion exhaust gas iff full with a returning value. -/
 theorem Tm.exhB_pushWord {P : PrimTy} (s : Tm C Γ .st)
     (p : Tm C Γ (.path (.ref (.array (.prim P))))) (x : Tm C Γ (.val P)) (hs : s.pushFree = true)
     (hp : p.pushFree = true) (hx : x.pushFree = true) :

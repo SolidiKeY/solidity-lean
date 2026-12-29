@@ -387,8 +387,6 @@ theorem BinOp.cmpZ_sub (op : BinOp) (a b : Int) : op.cmpZ a b = op.cmpZ (a - b) 
   cases op <;> simp only [BinOp.cmpZ] <;>
     first | rfl | (apply decide_eq_decide.2; omega) | (congr 1; apply decide_eq_decide.2; omega)
 
-/-- **Past `R` the sign is the coefficient's**: two values `ZSim` alike
-give `c·z + ρ` one sign, `|ρ| ≤ R`. -/
 theorem zsign {R : Nat} {c ρ : Int} (hv : ZSim R v v') (h1 : -(R : Int) ≤ ρ) (h2 : ρ ≤ R) :
     (0 < c * v + ρ ↔ 0 < c * v' + ρ) ∧ (c * v + ρ < 0 ↔ c * v' + ρ < 0) := by
   rcases hv with rfl | ⟨hv, hv'⟩ | ⟨hv, hv'⟩
@@ -458,8 +456,6 @@ theorem ZRelK.toInt {n : Nat} {X : Option PrimTy.uint.Denote} :
   simp only [uval, Int.sub_zero]
   rw [this]; omega
 
-/-- **A unary symbol keeps the relation**: no unary symbol reads KeY's
-`int`, so its operand's readings are equal. -/
 theorem Op1.zl_rel (g : State C []) {a s : Srt} (o : Op1 C a s) {rx : ZL}
     {X X' : Option (a.Den C g.H)} {D D' : a.TDen C}
     (hX : ZRel ν rx v v' a X X') (hD : ZRelD ν rx v v' a D D') :
@@ -484,9 +480,6 @@ theorem Op2.zl_n {a b s : Srt} {o : Op2 C a b s} {x y r : ZL} (h : o.zl x y = so
     | (cases h; simp only [ZL.flat]; omega)
     | (cases h)
 
-/-- **A binary symbol keeps the relation**: `+`, `-` and the products
-`Op2.zl` takes shift the coefficient, a comparison reads its sides alike
-(`ZRelK.cmp`), and every other symbol reads equal operands. -/
 theorem Op2.zl_rel {R : Nat} (hv : ZSim R v v') (g : State C []) {a b s : Srt} (o : Op2 C a b s)
     {rx ry r : ZL} (ho : o.zl rx ry = some r) (hn : r.n ≤ R)
     {X X' : Option (a.Den C g.H)} {Y Y' : Option (b.Den C g.H)} {DX DX' : a.TDen C}
@@ -616,9 +609,6 @@ theorem Tm.netKey?_rel {Γ : Ctx} (zi : Idx Γ .kint) (σ : State C Γ) (w : Int
   | .app0 (.env _), h | .app1 _ _, h | .app2 _ _ _, h | .app3 _ _ _ _, h =>
     exact absurd h (by simp only [Tm.netKey?, reduceCtorEq, not_false_eq_true])
 
-/-- **A term linear in `zi` reads alike at two values the comparisons do
-not tell apart**: equal past `c·zi` where it is of KeY's `int`, its keys at
-their values in `σ`, equal otherwise. -/
 theorem Tm.zl_rel {Γ : Ctx} (zi : Idx Γ .kint) {R : Nat} (σ : State C Γ) {v v' : Int}
     (hv : ZSim R v v') : {s : Srt} → (t : Tm C Γ s) → {r : ZL} → t.zl zi = some r → r.n ≤ R →
       ZRel σ.zν r v v' s (t.eval (σ.setLocal zi v)) (t.eval (σ.setLocal zi v')) ∧
@@ -761,8 +751,6 @@ def Fml.zl : {Γ : Ctx} → Idx Γ .kint → Fml C Γ → Option Nat
   | _, zi, .bind _ _ _ φ => φ.zl zi.there
   | _, _, _ => none
 
-/-- **A formula linear in `zi` holds alike at two values its comparisons
-do not tell apart.** -/
 theorem Fml.zl_holds {R : Nat} {Γ : Ctx} (φ : Fml C Γ) : (zi : Idx Γ .kint) → {n : Nat} →
     φ.zl zi = some n → n ≤ R → (σ : State C Γ) → {v v' : Int} → ZSim R v v' →
       (holds (σ.setLocal zi v) φ ↔ holds (σ.setLocal zi v') φ) := by
@@ -812,8 +800,6 @@ theorem zsim_clamp (n : Nat) (v : Int) : ZSim n v (zclamp n v) := by
     · exact .inr (.inr ⟨h2, by omega⟩)
     · exact .inl (by omega)
 
-/-- **The binder's body holds at `z` exactly where it holds at `z`
-clamped.** -/
 theorem Fml.zl_clamp {Γ : Ctx} {A : Fml C (.kint :: Γ)} {n : Nat} (h : A.zl .here = some n)
     (σ : State C Γ) (v : Int) :
     holds (σ.push (t := .kint) v) A ↔ holds (σ.push (t := .kint) (zclamp n v)) A :=
@@ -1042,8 +1028,6 @@ theorem Sb.Rets.lift {Γ Δ : Ctx} {r : Sb C Γ Δ} {σ : State C Δ} (hr : r.Re
       · rw [Tm.eval_ren, State.pull_up, hv]
       · rw [Tm.denote_ren, State.pull_up, hd]
 
-/-- **A substituted formula holds where the formula does in the pulled-back
-state.** -/
 theorem Fml.holds_sb {Γ : Ctx} (φ : Fml C Γ) : {Δ : Ctx} → (r : Sb C Γ Δ) → {ψ : Fml C Δ} →
     φ.sb? r = some ψ → ∀ σ : State C Δ, r.Rets σ → (holds σ ψ ↔ holds (σ.sbPull r) φ) := by
   induction φ with
@@ -1151,8 +1135,6 @@ theorem zMul_spec (n : Nat) : 1 ≤ zMul n ∧ 2 * n + 2 ≤ (2 ^ 256 - 1) * zMu
 def uintOf (x : Nat) (h : x < 2 ^ 256) : PrimTy.uint.Denote :=
   ⟨x, by simp only [PrimTy.inRange, decide_eq_true_eq]; omega⟩
 
-/-- **Every value of `[-(n+1), n+1]` is `c·a - b - (n+1)`** at two words,
-`c = zMul n` a word. -/
 theorem zEnc_onto (n : Nat) (hc : zMul n ≤ 2 ^ 256) (w : Int) (hw1 : -((n : Int) + 1) ≤ w)
     (hw2 : w ≤ (n : Int) + 1) :
     ∃ a b : PrimTy.uint.Denote, ((zMul n : Nat) : Int) * a.1 - b.1 - ((n + 1 : Nat) : Int) = w := by

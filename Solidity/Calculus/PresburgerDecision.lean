@@ -807,8 +807,6 @@ decreasing_by
   rw [List.length_append]
   omega
 
-/-- **What `reach` returns**: it keeps `seen`, keeps every invariant of the
-steps, and is closed under `step` up to keys. -/
 theorem reach_spec (P : β → Prop) (hP : ∀ a, P (key a) → ∀ b ∈ step a, P (key b))
     (hfin : ∃ U : List β, ∀ b, P b → b ∈ U) (Inv : α → Prop) (hInv : ∀ a, Inv a → ∀ b ∈ step a, Inv b)
     (seen frontier : List α)
@@ -1414,8 +1412,6 @@ theorem walkFrom_eq (root : QFml) : root.walkFrom =
   walkC_eq _ _ _ _ _ CGood (fun c n hc => atZeroC_spec n.state c hc) _ _ _ _
     ⟨fun _ h => h.elim, fun _ h => h.elim⟩
 
-/-- **A closed walk proves its formula**: by induction on the sum of the
-free variables, as `search_iff`. -/
 theorem walkFrom_closed {root : QFml} {V : HSet QFml} (h : root.walkFrom = .closed V) : root.Valid := by
   rw [walkFrom_eq] at h
   obtain ⟨hk, hall⟩ := walk_closed _ _ _ _ _ _ _ V h (walkInv_initial _ _ _ _ _)

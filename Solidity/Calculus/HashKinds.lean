@@ -218,7 +218,6 @@ theorem _root_.Solidity.Op2.xHash?_reads {Q : Option (List Nat) → PrimTy.uint.
     · simp only [hk, if_false, reduceCtorEq] at ht
   · cases ht
 
-/-- **A term read past new binders reads as the term**, where `Q` holds of its `k₂` hashes. -/
 theorem _root_.Solidity.Tm.xk_eval {Q : Option (List Nat) → PrimTy.uint.Denote → Prop}
     (h : XRelQ k₂ θ τ d Q) : {s : Srt} → (t : Tm C Γ s) →
     {t' : Tm C Γ' s} → t.xk k₂ θ = some t' → (∀ inp out, t.HashIn τ k₂ inp out → Q inp out) →
@@ -277,7 +276,6 @@ theorem _root_.Solidity.Tm.xk_eval {Q : Option (List Nat) → PrimTy.uint.Denote
     show some (TEnv.get (i.wk θ.thin) (τ.lift θ.thin d).env) = some (TEnv.get i τ.env)
     rw [State.get_lift]
 
-/-- **A term read past new binders denotes as the term**, where `Q` holds of its `k₂` hashes. -/
 theorem _root_.Solidity.Tm.xk_denote {Q : Option (List Nat) → PrimTy.uint.Denote → Prop}
     (h : XRelQ k₂ θ τ d Q) : {s : Srt} → (t : Tm C Γ s) →
     {t' : Tm C Γ' s} → t.xk k₂ θ = some t' → (∀ inp out, t.HashIn τ k₂ inp out → Q inp out) →
@@ -422,8 +420,6 @@ theorem XRelQ.setLocal {τ : State C Γ} {d : TEnv C τ.H Γ'} (h : XRelQ k₂ �
 
 end Preserve
 
-/-- **A one-element update read past new binders lands as the update**,
-its continuation read where it lands (`hP`). -/
 theorem _root_.Solidity.Upd.xk1?_afterT {k₂ : HashKind} {Γ Γ' : Ctx} {θ : XMap Γ Γ'} {Δ : Ctx}
     {Q : Option (List Nat) → PrimTy.uint.Denote → Prop}
     (U : Upd C Γ Δ) {r : (Δ' : Ctx) × Upd C Γ' Δ' × XMap Δ Δ'} (hU : U.xk1? k₂ θ = some r)
@@ -515,7 +511,6 @@ theorem _root_.Solidity.Upd.xk1?_afterT {k₂ : HashKind} {Γ Γ' : Ctx} {θ : X
     | _ => simp only [Upd.xk1?, reduceCtorEq] at hU
   | _ => simp only [Upd.xk1?, reduceCtorEq] at hU
 
-/-- **A body read past new binders holds as the body**, where `Q` holds of its `k₂` hashes. -/
 theorem _root_.Solidity.Fml.xk_holdsQ {k₂ : HashKind} {Q : Option (List Nat) → PrimTy.uint.Denote → Prop}
     {Γ : Ctx} (φ : Fml C Γ) :
     ∀ {Γ' : Ctx} {θ : XMap Γ Γ'} {φ' : Fml C Γ'}, φ.xk k₂ θ = some φ' →
@@ -564,7 +559,6 @@ theorem _root_.Solidity.Fml.xk_holds {k₂ : HashKind} {Γ : Ctx} (φ : Fml C Γ
     holds (τ.lift θ.thin d) φ' ↔ holds τ φ :=
   Fml.xk_holdsQ (Q := fun _ _ => True) φ e τ d (fun i j hj => XRel.toQ h (fun _ _ => True) i j hj) fun _ _ _ => trivial
 
-/-- On a formula `Fml.xk` takes the premise is read nowhere: it has no binder. -/
 theorem _root_.Solidity.Fml.holdsS_of_xk {k₂ : HashKind} {Γ : Ctx} (φ : Fml C Γ) :
     ∀ {Γ' : Ctx} {θ : XMap Γ Γ'} {φ' : Fml C Γ'}, φ.xk k₂ θ = some φ' → ∀ τ : State C Γ,
       (Fml.holdsS τ φ ↔ holds τ φ) := by
@@ -628,8 +622,6 @@ def _root_.Solidity.Fml.allN {Γ : Ctx} (x : Var) :
 theorem hashFree_all {Γ : Ctx} (σ : State C Γ) (x : Var) (p : PrimTy) (φ : Fml C (.val p :: Γ)) :
     (Fml.all x p φ).HashFree σ := fun _ _ _ _ _ h => h.elim
 
-/-- **The new binders' premise and body**: what `∀ uint x₁ … xₘ. ψ` says
-under its premise, `ψ` says at every value of the binders. -/
 theorem holdsS_allN {Γ : Ctx} (x : Var) : (m : Nat) → (ψ : Fml C (List.replicate m (.val .uint) ++ Γ)) →
     (τ : State C Γ) → Fml.holdsS τ (Fml.allN x m ψ) → ∀ es : Fin m → PrimTy.uint.Denote,
       ψ.HashFree (τ.withEnv (envOf m es τ.env)) → Fml.holdsS (τ.withEnv (envOf m es τ.env)) ψ
@@ -724,8 +716,6 @@ theorem posIn_of_mem : (l : List Nat) → (x : Nat) → x ∈ l → ∃ d, posIn
       obtain ⟨d, hd⟩ := posIn_of_mem l x ((List.mem_cons.1 h).resolve_left (Ne.symm e))
       exact ⟨d + 1, by rw [hd]; rfl⟩
 
-/-- **The extra words of the strings at the levels `L`**: past `L.length`
-new binders, the string at level `L[d]` read at the `d`-th. -/
 theorem toNat_wk_dropN {Γ : Ctx} {t : LTy} (k : Idx Γ t) : (m : Nat) →
     (k.wk (Thin.dropN (Γ := Γ) m)).toNat = k.toNat + m
   | 0 => by rw [Thin.dropN, Idx.wk_refl]; rfl
@@ -762,7 +752,6 @@ section HashIn
 variable {k₂ : HashKind} {Γ Γ' : Ctx} {θ : XMap Γ Γ'} {τ : State C Γ} {d : TEnv C τ.H Γ'}
   {Q : Option (List Nat) → PrimTy.uint.Denote → Prop}
 
-/-- **A hash term read past new binders is one of the term's.** -/
 theorem _root_.Solidity.Tm.xk_hashIn (h : XRelQ k₂ θ τ d Q) {k : HashKind} {inp : Option (List Nat)}
     {out : PrimTy.uint.Denote} : {s : Srt} → (t : Tm C Γ s) → {t' : Tm C Γ' s} → t.xk k₂ θ = some t' →
       (∀ inp out, t.HashIn τ k₂ inp out → Q inp out) →
@@ -816,8 +805,6 @@ theorem _root_.Solidity.Tm.xk_hashIn (h : XRelQ k₂ θ τ d Q) {k : HashKind} {
     · exact .inr (.inl (Tm.xk_hashIn h y hy (fun _ _ hi => hQ _ _ (.inr (.inl hi))) hi))
     · exact .inr (.inr (Tm.xk_hashIn h z hz (fun _ _ hi => hQ _ _ (.inr (.inr hi))) hi))
 
-/-- **A one-element update read past new binders lands where the update
-does**, lifted, and its terms' hashes are the update's. -/
 theorem _root_.Solidity.Upd.xk1?_lands {Δ : Ctx} (U : Upd C Γ Δ)
     {r : (Δ' : Ctx) × Upd C Γ' Δ' × XMap Δ Δ'} (hU : U.xk1? k₂ θ = some r) (h : XRelQ k₂ θ τ d Q)
     (hQ : ∀ inp out, U.HashIn τ k₂ inp out → Q inp out) :
@@ -922,8 +909,6 @@ theorem _root_.Solidity.Upd.xk1?_lands {Δ : Ctx} (U : Upd C Γ Δ)
 
 end HashIn
 
-/-- **A hash term of a body read past new binders is one of the body's**,
-where `Q` holds of the body's hashes of kind `k₂`. -/
 theorem _root_.Solidity.Fml.xk_hashIn {k₂ : HashKind} {Q : Option (List Nat) → PrimTy.uint.Denote → Prop}
     {Γ : Ctx} (φ : Fml C Γ) :
     ∀ {Γ' : Ctx} {θ : XMap Γ Γ'} {φ' : Fml C Γ'}, φ.xk k₂ θ = some φ' →
@@ -1295,7 +1280,6 @@ theorem _root_.Solidity.Upd.hLevels_hashIn (σ : State C Γ) (k : HashKind) {l :
     · exact lvlLift (Rhs.hLevels_hashIn σ k r h) (fun hi => .inr hi)
   | _, .pop U _, h | _, .drop U _, h => Upd.hLevels_hashIn σ k U h
 
-/-- **A string hashed where the premise reads it is one of the premise's hash terms.** -/
 theorem _root_.Solidity.Fml.topLevels_hashIn (σ : State C Γ) (k : HashKind) {l : Nat} :
     (φ : Fml C Γ) → l ∈ φ.topLevels k → ∃ (R : RefTy) (i : Idx Γ (.mem R)), i.level = l ∧
       ∀ id, σ.getV i = some id → Fml.HashIn k (σ.glob.memT.hashInput R id) (σ.glob.memT.hashId k R id) σ φ
@@ -1398,7 +1382,6 @@ theorem filterMap_congr' {α β : Type} {f g : α → Option β} :
     rw [List.filterMap_cons, List.filterMap_cons, h a List.mem_cons_self,
       filterMap_congr' l fun x hx => h x (List.mem_cons_of_mem _ hx)]
 
-/-- Where `keep` keeps every string, or there is no pair, the link is the whole link. -/
 theorem linkE_keep_eq {k₁ : HashKind} {L : List Nat} {keep : Nat → Bool}
     (h : L.length ≤ 1 ∨ ∀ l ∈ L, keep l = true) : linkE k₁ (C := C) (Γ := Γ) L keep = linkE k₁ L := by
   unfold linkE
@@ -1493,7 +1476,6 @@ theorem xrel_extras (k₂ : HashKind) (L : List Nat) (τ : State C Γ) (es : Fin
   rw [put_dropN, get_topIdx]
   exact he
 
-/-- Past no extra words, every map holds. -/
 theorem xrel_extras_nil (k₂ : HashKind) {L : List Nat} (hL : L.length = 0) (τ : State C Γ)
     (d : TEnv C τ.H (List.replicate L.length (.val .uint) ++ Γ))
     (Q : Option (List Nat) → PrimTy.uint.Denote → Prop) : XRelQ k₂ (XMap.extras L Γ) τ d Q := by
@@ -1721,7 +1703,6 @@ theorem linkChoice {n : Nat} (hn : n * (n + 1) < 2 ^ 256) (w r : Fin n → PrimT
         have := fresh_inj _ _ h
         rw [← hrep_w a, ← hrep_w c, this]
 
-/-- **`linkChoice` on the strings `P` keeps**: the other words are the second kind's. -/
 theorem linkChoiceP {n : Nat} (hn : n * (n + 1) < 2 ^ 256) (w r : Fin n → PrimTy.uint.Denote)
     (P Q : Fin n → Prop) (hQ : ∀ a b, P a → P b → Q a → Q b → (w a = w b ↔ r a = r b)) :
     ∃ e : Fin n → PrimTy.uint.Denote, (∀ a, Q a → e a = r a) ∧
@@ -1984,7 +1965,6 @@ theorem _root_.Solidity.Tm.memNodes_hashIn (σ : State C Γ) {k : HashKind} {inp
 
 end MemNodes
 
-/-- **A body's hash nodes read memory locals**, past its updates too: of its starting memory. -/
 theorem _root_.Solidity.Fml.memNodes_hashIn {k : HashKind} {Γ : Ctx} (φ : Fml C Γ) :
     φ.memNodes = true → ∀ (σ : State C Γ) {inp : Option (List Nat)} {out : PrimTy.uint.Denote},
       Fml.HashIn k inp out σ φ → ∃ R id, inp = σ.glob.memT.hashInput R id ∧ out = σ.glob.memT.hashId k R id := by
@@ -2057,8 +2037,6 @@ theorem _root_.Solidity.Fml.memNodes_hashIn {k : HashKind} {Γ : Ctx} (φ : Fml 
   | modal | havoc | all | bind | anon | allocAll | grow => intro hm; simp only [Fml.memNodes,
       Bool.false_eq_true] at hm
 
-/-- **A heap of the family's strings meets the premise** of a body whose
-hash nodes read memory locals, of every kind. -/
 theorem _root_.Solidity.Fml.hashFree_memNodes {Γ : Ctx} {φ : Fml C Γ} (hm : φ.memNodes = true)
     (hokA : famOKAll N = true) (σ : State C Γ) (hF : FamHeap N σ.glob) : φ.HashFree σ := by
   intro k hk i₁ i₂ out h₁ h₂
@@ -2154,8 +2132,6 @@ theorem holds_orL {Γ : Ctx} (σ : State C Γ) (fs : List (Fml C Γ)) :
   · rintro ⟨f, hf, hf'⟩ h
     exact h _ (List.mem_map_of_mem hf) hf'
 
-/-- What a hash of an identity reads and returns in a heap of the family:
-nothing, or one string of the family and its hash of every kind. -/
 theorem FamHeap.hashAll {N : Nat} {g : State C []} (hF : FamHeap N g) (R : RefTy) (id : Nat) :
     (g.memT.hashInput R id = none ∧ ∀ k, g.memT.hashId k R id = PrimTy.dflt .uint) ∨
       ∃ j < N, g.memT.hashInput R id = some ((famBytes j).map fun b => b.toNat % 256) ∧
@@ -2215,7 +2191,6 @@ theorem _root_.Solidity.Fml.tkBody_memNodes {k₁ k₂ : HashKind} {fix full : B
       exact hcov.1.1.1
     · cases e
 
-/-- **The leaf meets its premise in a heap of the family**, where it has the second kind's words. -/
 theorem _root_.Solidity.Fml.tk_hashFree {k₁ k₂ : HashKind} {fix full : Bool} {Γ : Ctx} {φ φ' : Fml C Γ}
     (e : φ.tk k₁ k₂ N fix full = some φ') (hokA : famOKAll N = true) (σ : State C Γ) (hF : FamHeap N σ.glob) :
     φ.HashFree σ := by
@@ -2245,8 +2220,6 @@ theorem _root_.Solidity.Fml.tkBody_eq {k₁ k₂ : HashKind} {fix full : Bool} {
       exact this.1
     · cases e
 
-/-- **The instance with the second kind's words fixed holds in a heap of
-the family**, at a body `R` read past them holding where they are the `k₂` hashes. -/
 theorem tkInst_core {k₁ k₂ : HashKind} (hk₁ : k₁ ≠ .ecrecover) (hokA : famOKAll N = true) {Γ : Ctx}
     (L : List Nat) (R : Fml C (List.replicate L.length (.val .uint) ++ Γ))
     {lk : List (Fml C (List.replicate L.length (.val .uint) ++ Γ))} {cs : List Nat}
@@ -2291,8 +2264,6 @@ theorem tkInst_core {k₁ k₂ : HashKind} (hk₁ : k₁ ≠ .ecrecover) (hokA :
         rw [h2', hk k₂]
     exact hR es (xrel_extras k₂ L τ es hes)
 
-/-- **What the body says under its premise in a heap of the family, the
-instance with the second kind's words fixed says.** -/
 theorem _root_.Solidity.Fml.tkBody_inst_holds {k₁ k₂ : HashKind} (hk₁ : k₁ ≠ .ecrecover)
     (_hk₂ : k₂ ≠ .ecrecover) (hokA : famOKAll N = true) {Γ : Ctx} (ψ : Fml C Γ) {φF : Fml C Γ}
     (e : ψ.tkBody k₁ k₂ N true = some φF) {cs : List Nat} {inst : Fml C (Ctx.sw Γ)}
@@ -2304,8 +2275,6 @@ theorem _root_.Solidity.Fml.tkBody_inst_holds {k₁ k₂ : HashKind} (hk₁ : k�
   exact tkInst_core hk₁ hokA _ ψ₂ ei τ τ' h hF hstr fun es hX =>
     (Fml.xk_holds ψ hψ₂ τ _ hX).2 ((Fml.holdsS_of_xk ψ hψ₂ τ).1 hs)
 
-/-- **What the leaf says under its premise, its strings chosen in the
-family, the instance with the second kind's words fixed says.** -/
 theorem _root_.Solidity.Fml.tk_inst_holds {k₁ k₂ : HashKind} (hk₁ : k₁ ≠ .ecrecover)
     (hk₂ : k₂ ≠ .ecrecover) (hokA : famOKAll N = true) {Γ : Ctx} (φ : Fml C Γ) :
     ∀ {cs : List Nat} {φF : Fml C Γ} {inst : Fml C (Ctx.sw Γ)}, φ.tk k₁ k₂ N true = some φF →
@@ -2397,7 +2366,6 @@ theorem sw_hnode {k : HashKind} {Δ : Ctx} {R : RefTy} (i : Idx Δ (.mem R)) :
     (hnode (C := C) k i).sw k = some (.pvV i.sw) := by
   simp only [hnode, Tm.sw, Op2.hashSw?, if_true]
 
-/-- **A state relabeled into one with the fixed words' keys**, locals kept: past no local of `V`. -/
 theorem relabel_stateΓ {K : List Name} (hK : KTyped C K) (ρ : HWord → HWord) (Cs : List HWord)
     (hinj : ∀ x ∈ Cs, ∀ y ∈ Cs, ρ x = ρ y → x = y) (V : List Nat) (hV : ∀ l ∈ V, Γ.length ≤ l)
     (σ' : State C Γ) : ∃ st, RelRL ρ Cs V K (σ'.withStorage st) σ' := by

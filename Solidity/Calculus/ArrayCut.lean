@@ -316,8 +316,6 @@ def ARead.cons (N : Nat) (rs : List (ARead C)) : LFml C :=
       | none => []
       | some s => if j = k then [] else r.pair N j k s)
 
-/-- **The cut of a leaf's body**: its reads of array roots cut to atoms from
-`N` on, what actual arrays make of them in front. -/
 def LFml.aCut? (N : Nat) (φ : LFml C) : Option (LFml C × List (ARead C)) :=
   (φ.aCutF? N []).map fun (φ', rs) => (.imp (ARead.cons N rs) φ', rs)
 
@@ -331,7 +329,6 @@ def lenDesc {R : RefTy} {e : PrimTy} (a : Name) (h : C.rootType a = some (.ref R
   | _, h, .dyn => v = uintOfNat (st.obs.len (.ref (SRef.ofRoot a h)))
   | _, _, .fixed => True
 
-/-- The location of a read at an index. -/
 abbrev ARead.loc (r : ARead C) (k : PrimTy.uint.Denote) : SRef C (.prim r.e) :=
   (SRef.ofRoot r.root r.h).index (.arr r.ar) k
 
@@ -351,8 +348,6 @@ def ARead.ArrDescribes (r : ARead C) (g : State C []) (st : Storage C) (ν : AEn
 def ArrDescribes (g : State C []) (st : Storage C) (ν : AEnv) (N : Nat) (rs : List (ARead C)) : Prop :=
   ∀ j (r : ARead C), rs[j]? = some r → r.ArrDescribes g st ν N j
 
-/-- With the storage `st`, every term that reads no array root reads as in
-`g`. -/
 def ArrFrames (g : State C []) (st : Storage C) (ν : AEnv) : Prop :=
   ∀ {s : Srt} (t : LTm C s), t.aFree = true → t.eval (g.withStorage st) ν = t.eval g ν
 
@@ -532,8 +527,6 @@ theorem Op3.eval_aFree {a b c s : Srt} (o : Op3 C a b c s) (h : o.aFree = true)
     o.eval (g.withStorage st) x y z = o.eval g x y z := by
   cases o <;> first | rfl | simp only [Op3.aFree, Bool.false_eq_true] at h
 
-/-- **A cut term reads in `g`, at atoms that describe its reads in `st`,
-what the term reads with the storage `st`.** -/
 theorem LTm.aCut_eval (hD : ArrDescribes g st ν N rs) (hF : ArrFrames g st ν) :
     ∀ {s : Srt} (t : LTm C s) (rs₀ : List (ARead C)) {t' : LTm C s} {rs₁ : List (ARead C)},
       t.aCut? N rs₀ = some (t', rs₁) → rs₁ <+: rs → t'.eval g ν = t.eval (g.withStorage st) ν := by
@@ -691,8 +684,6 @@ theorem LFml.aCutF?_prefix {N : Nat} : ∀ (φ : LFml C) (rs₀ : List (ARead C)
     exact (LFml.aCutF?_prefix φ _ h1).trans (LFml.aCutF?_prefix ψ _ h2)
   | .all .., _, _, _, h => by cases h
 
-/-- **The cut formula holds** in `g`, at atoms that describe its reads in
-`st`, where the formula holds with the storage `st`. -/
 theorem LFml.aCutF_holds {g : State C []} {st : Storage C} {ν : AEnv} {N : Nat}
     {rs : List (ARead C)} (hD : ArrDescribes g st ν N rs) (hF : ArrFrames g st ν) :
     ∀ (φ : LFml C) (rs₀ : List (ARead C)) {φ' : LFml C} {rs₁ : List (ARead C)},
@@ -906,7 +897,6 @@ theorem LTm.aFree_roots (g : State C []) (ν : AEnv) :
       · exact ihe h.2 r hr
     | _ => trivial
 
-/-- **The rebuilt storage frames every term that reads no array root.** -/
 theorem frames_realize (g : State C []) : ArrFrames g (arrRealizeSt ν N rs g.storage) ν := by
   intro s t
   induction t with
@@ -1943,8 +1933,6 @@ theorem LFml.aCut_valid_iff {N : Nat} {φ K : LFml C} {rs : List (ARead C)}
     exact (LFml.aCutF_holds (describes_realize hC) (frames_realize ν N rs' g) φ [] hc
       (List.prefix_refl _)).mpr (hφ _ ν)
 
-/-- **A refutation of the cut leaf refutes the leaf**, in the state rebuilt
-from its atoms. -/
 theorem LFml.aCut_refutes {N : Nat} {φ K : LFml C} {rs : List (ARead C)}
     (h : φ.aCut? N = some (K, rs)) (g : State C []) (ν : AEnv) (hK : ¬ K.holds g ν) :
     ¬ φ.holds (arrRealize ν N rs g) ν := by

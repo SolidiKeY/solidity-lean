@@ -199,8 +199,6 @@ theorem MxRel.look (hr : MxRel θ τ ρ) {s : Srt} (t : Tm C Γ s) {r : Tm C Δ 
   subst hs ht hr'
   exact hr.tbl _ hm
 
-/-- The `orLook` step of `Tm.mx_eval`: a looked-up term reads as its source
-(`MxRel.look`); otherwise the fallback `r` must. -/
 private theorem MxRel.orLook_eval (hr : MxRel θ τ ρ) {s : Srt} {t : Tm C Γ s}
     {r : Option (Tm C Δ s)}
     (k : ∀ {t' : Tm C Δ s}, r = some t' → t'.eval ρ = Srt.trO s (t.eval τ)) :
@@ -492,8 +490,6 @@ theorem _root_.Solidity.Tm.ixOk_denote {Γ : Ctx} (σ : State C Γ) {p : PrimTy}
     (t : Tm C Γ (.val p)) (h : t.ixOk = true) : t.denote σ = t.eval σ :=
   Tm.ixOk_denoteG σ t h
 
-/-- An index term reads alike in two states whose global parts agree but
-for the heap and whose value locals agree. -/
 theorem _root_.Solidity.Tm.ixOk_eval {Γ : Ctx} {τ τ' : State C Γ} (hg : GAgree τ.glob τ'.glob)
     (hl : ∀ {p : PrimTy} (i : Idx Γ (.val p)), τ'.getV i = τ.getV i) {s : Srt} (t : Tm C Γ s) :
     t.ixOk = true → t.eval τ' = Srt.trO s (t.eval τ) := by
@@ -842,8 +838,6 @@ theorem _root_.Solidity.MObj.elems_wk_prim {H H' : HTy} (e : H <+: H') {R : RefT
     show List.map (MVal.wk e (.prim q)) _ = _
     exact List.map_id' _
 
-/-- An element read by identity: the object's element, `none` past its
-length. -/
 theorem mxReadAt_eval (g : State C []) {R : RefTy} {q : PrimTy} (a : ArrTy R (.prim q))
     (r : HRef g.H R) (k : PrimTy.uint.Denote) :
     (Op2.eval g (.read (p := q)) (some g.memT) (some (MAddrT.index r.id a k)) : Option q.Denote) =
@@ -883,7 +877,6 @@ theorem mxLenU_alloc {Γ' : Ctx} (τ : State C Γ') {R : RefTy} (o : MObj τ.H R
   show ((List.map (MVal.wk _ E) _).length : Int) = _
   rw [List.length_map]
 
-/-- **An allocation keeps every read the table holds.** -/
 theorem MxOrig.eval_alloc {Γ' : Ctx} (τ : State C Γ') {R : RefTy} (o : MObj τ.H R) {p : PrimTy}
     (x : MxOrig C Γ' p) :
     ((x.wk (.drop .refl)).tm.eval (τ.allocPush o) : Option p.Denote) = x.tm.eval τ := by
@@ -998,7 +991,6 @@ theorem mxUint_nonneg (x : PrimTy.uint.Denote) : 0 ≤ x.1 := Solidity.PrimTy.ui
 theorem mxLenU_toNat (n : PrimTy.uint.Denote) (h : n.1.toNat < 2 ^ 256) : lenU n.1.toNat h = n :=
   Subtype.ext (by show ((n.1.toNat : Nat) : Int) = n.1; exact Int.toNat_of_nonneg (mxUint_nonneg n))
 
-/-- The new object's element, read at an index read before it. -/
 theorem mxReadNew_eval {Γ : Ctx} (τ : State C Γ) {R : RefTy} {q : PrimTy} (o : MObj τ.H R)
     (a : ArrTy R (.prim q)) (e : Tm C Γ (.val .uint)) (he : e.ixOk = true)
     (he' : (e.wk (.drop .refl) : Tm C (.mem R :: Γ) _).ixOk = true) :
@@ -1076,9 +1068,6 @@ theorem mxE_eval (hr : MxRel θ τ ρ) (ps : List (MxIx θ)) (n : PrimTy.uint.De
   · rw [denote_mxLift, mxThin_drop_push, Tm.mx_denote hr _ (ps.get j).hmx]
     exact Tm.ixOk_denote τ _ (ps.get j).he
 
-/-- **Past a fresh array, the states read alike**, where the object's
-elements are the words the reads give and, a dynamic array's, its length
-the binder's word. -/
 theorem MxRel.alloc (hr : MxRel θ τ ρ) (a : ArrTy R (.prim q)) (ps : List (MxIx θ))
     (o : MObj τ.H R) (n : PrimTy.uint.Denote) (ws : Fin ps.length → q.Denote)
     (hlen : (MObj.elems a o).length = (mxBndV n a).1.toNat)
@@ -1349,8 +1338,6 @@ theorem mxArrTy_eq {R : RefTy} {E E' : Ty} (a : ArrTy R E) (a' : ArrTy R E') : E
 
 theorem mxArrTy_heq {R : RefTy} {E : Ty} (a a' : ArrTy R E) : a = a' := Solidity.ArrTy.eq a a'
 
-/-- A write of a word at an array element lands exactly where the element
-reads. -/
 theorem mxWrite_isSome {H : HTy} (m : Grown H (fun _ => Unit)) {R : RefTy} {q : PrimTy} (id : Nat)
     (a : ArrTy R (.prim q)) (k : PrimTy.uint.Denote) (w : q.Denote) :
     (m.writeT (MAddrT.index id a k) w).isSome = (m.readId (MAddrT.index id a k)).isSome := by
@@ -1526,8 +1513,6 @@ theorem MxMap.wrs_loc : ∀ (ws : List (MxW θ)) {θ₀ θ₁ : MxMap C Γ Δ}, 
     obtain ⟨l, -, rfl⟩ := Option.map_eq_some_iff.1 hm
     exact MxMap.wrs_loc ws h
 
-/-- An element read by identity, in a state's memory, returns exactly below
-the object's length. -/
 theorem mxBase_isSome (g : State C []) {R : RefTy} {q : PrimTy} (a : ArrTy R (.prim q))
     (r : HRef g.H R) (k : PrimTy.uint.Denote) :
     (g.memT.readId (MAddrT.index r.id a k)).isSome =
@@ -1693,7 +1678,6 @@ theorem mxRun_fits (hr : MxRel θ τ ρ) : ∀ (ws : List (MxW θ)) {H : HTy} {�
       exact ⟨fun h' w' hw' => (List.mem_cons.1 hw').elim (fun e => e ▸ hf) (h' w'),
         fun h' w' hw' => h' w' (List.mem_cons_of_mem _ hw')⟩
 
-/-- **A write's guard holds where it lands.** -/
 theorem MxW.guard_iff (hr : MxRel θ τ ρ) (w : MxW θ) : holds ρ w.guard ↔ w.Fits τ := by
   obtain ⟨R, q, s, a, e, he, e', hme, v, hv, v', hmv, bnd, hbnd⟩ := w
   have hE : e'.denote ρ = e.eval τ := (Tm.mx_denote hr e hme).trans (Tm.ixOk_denote τ e he)
@@ -1750,7 +1734,6 @@ theorem MxInv.base (hr : MxRel θ τ ρ) : MxInv τ ρ τ.glob.memT θ := fun en
   · rw [h1]; exact MxOrig.eval_readIn τ en.2.1
   · rw [h2, MxOrig.denote_eq]; exact MxOrig.eval_readIn τ en.2.1
 
-/-- **An entry past a write reads the written memory.** -/
 theorem MxEnt.wr_inv (hr : MxRel θ τ ρ) (w : MxW θ) {H : HTy} {μ μ' : Grown H (fun _ => Unit)}
     (hw : w.run τ μ = some μ') {en en' : MxEnt C Γ Δ} (he : MxEnt.wr θ w en = some en')
     (h : (en.2.2.eval ρ : Option en.1.Denote) = en.2.1.readIn τ μ ∧
@@ -1883,7 +1866,6 @@ theorem MxOrig.readIn_withMem {σ : State C Γ} {H : HTy} (g : GlobT C H)
     cases o <;> rfl
   exact this _ hg
 
-/-- **Past the writes, the table reads the state the update lands on.** -/
 theorem MxRel.wrs (hr : MxRel θ τ ρ) {ws : List (MxW θ)} {θ' : MxMap C Γ Δ}
     (hθ : θ.wrs ws θ = some θ') {μ : Grown τ.H (fun _ => Unit)}
     (hμ : mxRun τ ws τ.glob.memT = some μ) {σ' : State C Γ}
