@@ -1,5 +1,6 @@
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Discard
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Reason
+import Solidity.Correctness.Elab.StmtClosureCongruence
 
 /-! `revertErr_route` bounds a custom revert given a certificate for its
 final arm. Preparation orders named arguments, widens arguments for a
@@ -38,14 +39,9 @@ theorem mapM_lift {α β : Type} (f : α → Except String β) (xs : List α) {s
 
 /-- Production's widening of an error's arguments. -/
 theorem widen_ok {C : Contract} [FreshNames] {e : String} {args : List RawExpr} {sc st memo out st' memo'}
-    (run : (do
-      let some d := lookupBy e C.errors | pure args
-      unless d.params.length == args.length do
-        throw s!"`{e}` takes {d.params.length} arguments, given {args.length}"
-      let Γ ← ctx
-      (d.params.zip args).mapM fun ((n, _), a) =>
-        ElabM.lift (toBytesAt? C Γ (lookupBy (n ++ "#bytes") d.widths) a a) : ElabM (List RawExpr)) sc st memo =
-          .ok ((out, st'), memo')) : Widened C st.1 e args out ∧ st' = st := by
+    (run : entryErrorArgs C e args sc st memo = .ok ((out, st'), memo')) :
+    Widened C st.1 e args out ∧ st' = st := by
+  unfold entryErrorArgs at run
   unfold Widened
   generalize lookupBy e C.errors = found at run ⊢
   cases found with
@@ -90,11 +86,7 @@ theorem revertErr_route (e : String) (args : List RawExpr) (sc st memo)
       · exact keeps_pure _) _ _ _ _ _ _ _ run
     clear run
     refine .bind (.const _ _ _ _) fun _ _ _ run => ?_
-    cases keeps_loop _ (fun _ _ => by
-      split
-      · exact keeps_bind (keeps_throw _) fun _ => keeps_pure _
-      · exact keeps_bind (keeps_pure _) fun _ => keeps_pure _) _ _ _ _ _ _ _ _ run
-    clear run
+    keep_check_loop run
     single_stages
   all_goals
     have arm := final _ ⟨_, _, _, _, by assumption, wide, by assumption, by assumption, by assumption⟩
