@@ -1,18 +1,24 @@
+import Solidity.Calculus.TotalRecursion.Transfer
 import Solidity.Examples.TotalSpecs.Support
 import Solidity.Taclets.Loops.LoopRun
 
 /-! A total specification from those of the callees: `convert(v)` calls `take(v)`, then
-`issue(v)`.  Where both `requires` hold it meets its `ensures` at the diamond
-(`convert_normal`) and returns (`convert_returns`); where either fails it reverts
-(`convert_reverts_first`, `convert_reverts_second`).
+`issue(v)`.  The composition is proved of **any** two bodies `tb`, `ib` that meet the
+specifications `TakeSpec` and `IssueSpec` (`convertOf tb ib`), so no proof can read a callee
+body; the side conditions `Prog.within` and `writesRets` of the use rule are premises.  Where both `requires` hold it returns with its `ensures`, in the sense of a total
+specification (the diamond, exhaustion accepted: `convertOf_normal`); where the first fails
+it reverts (`convertOf_reverts_first`); where only the second fails it ends in a revert or
+exhausted, never in a state (`convertOf_halts_second`).
 
-`convert_normal` and `convert_reverts_first` use the callees' specifications alone; of a body
-the use rule checks only the syntactic `Prog.within` and `writesRets`.  The diamond accepts an
-exhausted run, so `convert_returns` and `convert_reverts_second` need one more syntactic fact:
-the statements of the callees halt only by a revert (`Prog.revOnly`, `call_revertOnly`). -/
+The specifications do not exclude exhaustion, and no more follows from them: a body that
+meets `TakeSpec` and exhausts (`exhausting_take`) gives a `convertOf` that neither returns
+nor reverts (`convertOf_not_strict`).  With the further premise that the callees never
+exhaust (`Quiet`), `convertOf` returns a state (`convertOf_returns`), and its total
+specification holds (`convertOf_total`).  The source's functions meet it (`quiet_of_revOnly`). -/
 
 namespace Solidity.Examples.TotalSpecs.Composed
 
+open TotalRecursion (Quiet call_quiet seq_quiet)
 open scoped Scoped
 
 /-- `take` reverts if `v` exceeds `reserve`, `issue` on overflow. -/
@@ -41,161 +47,234 @@ abbrev fits : Fml Exchange [.val .uint] := cdlIn![uint v]{
 def param {Γ : Ctx} : Args Exchange Γ [.val .uint] :=
   Args.nil.snoc .uint (.user "v") (.simple (.lit 0 rfl))
 
-/-! ## The callees -/
+/-! ## The specifications of the callees -/
 
 /-- `requires v <= reserve; ensures reserve == \old(reserve) - v && issued ==
 \old(issued);`, a revert otherwise; the ledger is left open. -/
-theorem take_total {Γ : Ctx} :
-    TotalSpec (CallRet.none (Γ := Γ)) (call_part% 2 takeCall) covered
-      cdlIn![uint v, old, oldNet]{ find(storage, reserve) = find(old, reserve) - v }
-      cdlIn![uint v, old, oldNet]{ find(storage, issued) = find(old, issued) } := by
-  refine TotalSpec.ofValid' (args := param) ?_ ?_ <;> (sol_symex; sol_close)
+abbrev TakeSpec (tb : Prog Exchange [.val .uint] [.val .uint]) : Prop :=
+  TotalSpec (CallRet.none (Γ := [])) (ps := [.val .uint]) tb covered
+    cdlIn![uint v, old, oldNet]{ find(storage, reserve) = find(old, reserve) - v }
+    cdlIn![uint v, old, oldNet]{ find(storage, issued) = find(old, issued) }
 
 /-- `requires issued + v <= type(uint).max; ensures issued == \old(issued) + v &&
 reserve == \old(reserve);`, a revert otherwise; the ledger is left open. -/
-theorem issue_total {Γ : Ctx} :
-    TotalSpec (CallRet.none (Γ := Γ)) (call_part% 2 issueCall) fits
-      cdlIn![uint v, old, oldNet]{ find(storage, issued) = find(old, issued) + v }
-      cdlIn![uint v, old, oldNet]{ find(storage, reserve) = find(old, reserve) } := by
+abbrev IssueSpec (ib : Prog Exchange [.val .uint] [.val .uint]) : Prop :=
+  TotalSpec (CallRet.none (Γ := [])) (ps := [.val .uint]) ib fits
+    cdlIn![uint v, old, oldNet]{ find(storage, issued) = find(old, issued) + v }
+    cdlIn![uint v, old, oldNet]{ find(storage, reserve) = find(old, reserve) }
+
+/-- `take` meets its specification. -/
+theorem take_total : TakeSpec (call_part% 2 takeCall) := by
   refine TotalSpec.ofValid' (args := param) ?_ ?_ <;> (sol_symex; sol_close)
 
-/-! ## The caller -/
+/-- `issue` meets its specification. -/
+theorem issue_total : IssueSpec (call_part% 2 issueCall) := by
+  refine TotalSpec.ofValid' (args := param) ?_ ?_ <;> (sol_symex; sol_close)
 
-/-- **Both hold: `convert(v)` meets**, at the diamond, `ensures reserve == \old(reserve) - v &&
-issued == \old(issued) + v`, each call by its callee's specification (`useTotalC`). -/
-theorem convert_normal {Γ : Ctx} :
-    FunContract (CallRet.none (Γ := Γ)) (call_part% 2 convertCall) (.and covered fits)
-      (.and cdlIn![uint v, old, oldNet]{
-          find(storage, reserve) = find(old, reserve) - v ∧
-            find(storage, issued) = find(old, issued) + v }
-        cdlIn![uint v, old, oldNet]{ true }) .diamond := by
+/-! ## The caller, of any two callees that meet them -/
+
+section AnyCallees
+
+variable {tb ib : Prog Exchange [.val .uint] [.val .uint]}
+
+/-- A specification of a callee without results reads nothing of the caller's context. -/
+theorem spec_at {b : Prog Exchange [.val .uint] [.val .uint]} {req : Fml Exchange [.val .uint]}
+    {ens frame : Fml Exchange ([] ++ (Olds ++ [.val .uint]))} {Γ : Ctx}
+    (h : TotalSpec (CallRet.none (Γ := [])) (ps := [.val .uint]) b req ens frame) :
+    TotalSpec (CallRet.none (Γ := Γ)) (ps := [.val .uint]) b req ens frame :=
+  ⟨h.normal, h.revert⟩
+
+/-- `take(v);` with the callee body `tb`. -/
+abbrev takeStmt (tb : Prog Exchange [.val .uint] [.val .uint]) :
+    Stmt Exchange [.val .uint] [.val .uint] :=
+  .call "take" (Args.nil.snoc .uint (.fresh "se" 2) (.simple (.local .here))) .none tb
+
+/-- `issue(v);` with the callee body `ib`. -/
+abbrev issueStmt (ib : Prog Exchange [.val .uint] [.val .uint]) :
+    Stmt Exchange [.val .uint] [.val .uint] :=
+  .call "issue" (Args.nil.snoc .uint (.fresh "se" 3) (.simple (.local .here))) .none ib
+
+/-- `take(v); issue(v);` with the callee bodies `tb` and `ib`. -/
+abbrev convertOf (tb ib : Prog Exchange [.val .uint] [.val .uint]) :
+    Prog Exchange [.val .uint] [.val .uint] :=
+  .cons (takeStmt tb) (.cons (issueStmt ib) .nil)
+
+/-- `ensures reserve == \old(reserve) - v && issued == \old(issued) + v`. -/
+abbrev converted : Fml Exchange ([] ++ (Olds ++ [.val .uint])) := cdlIn![uint v, old, oldNet]{
+  find(storage, reserve) = find(old, reserve) - v ∧
+    find(storage, issued) = find(old, issued) + v }
+
+/-- **Both hold: `convert(v)` returns with `converted`**, as a total specification says it
+(the diamond), from the two specifications alone (`useTotalC`; `Prog.within` and `writesRets`
+are the side conditions of that rule). -/
+theorem convertOf_normal {Γ : Ctx} (ht : TakeSpec tb) (hi : IssueSpec ib)
+    (wt : Prog.within .nonpayable tb = true) (rt : writesRets 0 tb = true)
+    (wi : Prog.within .nonpayable ib = true) (ri : writesRets 0 ib = true) :
+    FunContract (CallRet.none (Γ := Γ)) (ps := [.val .uint]) (convertOf tb ib)
+      (.and covered fits) (.and converted cdlIn![uint v, old, oldNet]{ true }) .diamond := by
   refine FunContract.ofValid' (args := param) ?_
   sol_step
-  total_contract .nonpayable take_total
+  refine useTotalC (H := ((Hyps.nil.all _ _).pre _).upd _ _) (μ := .nonpayable)
+    (spec_at ht) ?pre ?post wt rt
   case pre => sol_symex; sol_close
   case post =>
-    -- `se2 = v;` and the frame of `take`, up to the call of `issue`
+    -- `se2 = v;` and the frame of `take` popped (the last `upd`), up to the call of `issue`
     sol_step; sol_step; sol_step
-    total_contract .nonpayable issue_total
+    refine useTotalC (H := (((((((Hyps.nil.all _ _).pre _).upd _ _).bind _ _ _).upd _ _).upd _ _
+      ).havoc.pre _).upd _ _)
+      (μ := .nonpayable) (spec_at hi) ?pre ?post wi ri
     all_goals (sol_symex; sol_close)
 
-/-- `take(v);` and `issue(v);` as `convert`'s body has them. -/
-abbrev takeStmt : Stmt Exchange [.val .uint] [.val .uint] :=
-  .call "take" (Args.nil.snoc .uint (.fresh "se" 2) (.simple (.local .here))) .none
-    (call_part% 2 takeCall)
-@[inherit_doc takeStmt] abbrev issueStmt : Stmt Exchange [.val .uint] [.val .uint] :=
-  .call "issue" (Args.nil.snoc .uint (.fresh "se" 3) (.simple (.local .here))) .none
-    (call_part% 2 issueCall)
-
-/-- `convert`'s body is the two calls. -/
-theorem convert_body : (call_part% 2 convertCall) = .cons takeStmt (.cons issueStmt .nil) := rfl
-
-/-- `convert`'s body is outside the class of `TotalSpec.ofValid'`: it calls. -/
-theorem convert_not_revOnly : (call_part% 2 convertCall).revOnly = false := rfl
-
-/-- A call of a body of revert-only statements halts only by a revert. -/
-theorem call_revertOnly {C : Contract} {Γ rs Γ' ps Γf : Ctx} (f : Name) (args : Args C Γ ps)
-    (ret : CallRet Γ rs Γ') (body : Prog C (rs ++ ps) Γf) (hb : body.revOnly = true)
-    (σ : State C Γ) : (Stmt.run σ (.call f args ret body)).RevertOnly := by
-  show (TRun.call args ret body.ext body.runR σ).RevertOnly
-  rw [TRun.call_eq]
-  refine TRes.RevertOnly.bind (args.evalT_revertOnly σ) fun a => ?_
-  rw [TRun.callFrom_eq]
-  exact TRes.RevertOnly.map' (Prog.run_revertOnly body hb _) _
-
-/-- **Both hold: `convert(v)` returns** a state where its `ensures` holds: `convert_normal`,
-and neither call can exhaust (`call_revertOnly`). -/
-theorem convert_returns (σ : State Exchange [.val .uint]) (h₁ : holds σ covered)
-    (h₂ : holds σ fits) :
-    ∃ o, Prog.run σ (call_part% 2 convertCall) = .ok o ∧
-      holds (State.withOlds [] σ.net σ.storage o.st) cdlIn![uint v, old, oldNet]{
-        find(storage, reserve) = find(old, reserve) - v ∧
-          find(storage, issued) = find(old, issued) + v } := by
-  have hf := convert_normal (Γ := []) σ ⟨h₁, h₂⟩
-  change Modality.diamond.afterRunTR _ ((Prog.run σ (.cons takeStmt (.cons issueStmt .nil))).map _)
-    at hf
-  rw [convert_body]
-  cases hc : Prog.run σ (.cons takeStmt (.cons issueStmt .nil)) with
-  | ok o => rw [hc] at hf; exact ⟨o, rfl, hf.1.1⟩
-  | error e =>
-    have he : e = .revert := by
-      cases ht : Stmt.run σ takeStmt with
-      | error e' =>
-        rw [Taclets.LoopRun.run_cons_error ht] at hc
-        cases hc; exact call_revertOnly _ _ _ _ rfl σ _ ht
-      | ok o =>
-        cases hi : Stmt.run o.st issueStmt with
-        | error e' =>
-          rw [Prog.run_cons_ok ht, Taclets.LoopRun.run_cons_error hi] at hc
-          cases hc; exact call_revertOnly _ _ _ _ rfl o.st _ hi
-        | ok o' => rw [Prog.run_cons_ok ht, Prog.run_cons_ok hi] at hc; cases hc
-    subst he
-    rw [hc] at hf
-    exact nomatch hf.1
-
-/-- **The first fails: `convert(v)` reverts**, by `take`'s specification. -/
-theorem convert_reverts_first (σ : State Exchange [.val .uint]) (h : ¬ holds σ covered) :
-    ∃ e, Prog.run σ (call_part% 2 convertCall) = .error e ∧
-      (e = .revert ∨ ∃ d, e = .revertWith d) :=
-  let ⟨e, he, hr⟩ := take_total.revert.call_reverts "take" (σ := σ) rfl h
+/-- **The first fails: `convert(v)` reverts**, by `take`'s specification alone. -/
+theorem convertOf_reverts_first (ht : TakeSpec tb) (σ : State Exchange [.val .uint])
+    (h : ¬ holds σ covered) :
+    ∃ e, Prog.run σ (convertOf tb ib) = .error e ∧ (e = .revert ∨ ∃ d, e = .revertWith d) :=
+  let ⟨e, he, hr⟩ := (spec_at ht).revert.call_reverts "take" (σ := σ) rfl h
   ⟨e, Taclets.LoopRun.run_cons_error he, hr⟩
 
-/-- **`take(v);` alone where only `fits` fails**: by `take`'s specification it leaves, at the
-diamond, `reserve` lowered by `v`, and `issue`'s requirement still fails. -/
-theorem take_prefix {Γ : Ctx} :
-    FunContract (CallRet.none (Γ := Γ)) (.cons takeStmt .nil) (.and covered (.not fits))
+/-- `take(v);` alone where only `fits` fails: at the diamond, `reserve` is lowered by `v`,
+and `issue`'s requirement still fails. -/
+theorem take_prefix (ht : TakeSpec tb)
+    (wt : Prog.within .nonpayable tb = true) (rt : writesRets 0 tb = true) :
+    FunContract (CallRet.none (Γ := [])) (ps := [.val .uint]) (.cons (takeStmt tb) .nil)
+      (.and covered (.not fits))
       cdlIn![uint v, old, oldNet]{ find(storage, reserve) = find(old, reserve) - v ∧
           ¬ (issued + v <=
             115792089237316195423570985008687907853269984665640564039457584007913129639935) }
       .diamond := by
   refine FunContract.ofValid' (args := param) ?_
   sol_step
-  total_contract .nonpayable take_total
+  refine useTotalC (H := ((Hyps.nil.all _ _).pre _).upd _ _) (μ := .nonpayable)
+    (spec_at ht) ?pre ?post wt rt
   all_goals (sol_symex; sol_close)
 
-/-- **Only the second fails: `convert(v)` reverts**, though `take(v)` returned with
-`reserve` lowered by `v`: the run ends in `.error`, which carries no state, so that write
-does not survive.  By the two specifications and, for `take(v)` to return and not exhaust,
-`call_revertOnly`. -/
-theorem convert_reverts_second (σ : State Exchange [.val .uint]) (h₁ : holds σ covered)
-    (h₂ : ¬ holds σ fits) :
-    (∃ o, Stmt.run σ takeStmt = .ok o ∧
-      holds (State.withOlds [] σ.net σ.storage o.st)
-        cdlIn![uint v, old, oldNet]{ find(storage, reserve) = find(old, reserve) - v }) ∧
-    ∃ e, Prog.run σ (call_part% 2 convertCall) = .error e ∧
-      (e = .revert ∨ ∃ d, e = .revertWith d) := by
-  have hf := take_prefix (Γ := []) σ ⟨h₁, h₂⟩
-  have hr := call_revertOnly "take" (Args.nil.snoc .uint (.fresh "se" 2) (.simple (.local .here)))
-    .none (call_part% 2 takeCall) rfl σ
-  change Modality.diamond.afterRunTR _ ((Prog.run σ (.cons takeStmt .nil)).map _) at hf
-  cases ho : Stmt.run σ takeStmt with
+/-- **Only the second fails: `convert(v)` leaves no state**, by the two specifications alone.
+Either `take(v)` exhausts, or it returns with `reserve` lowered by `v` and `convert(v)` then
+reverts: the run ends in `.error`, which carries no state, so that write does not survive. -/
+theorem convertOf_halts_second (ht : TakeSpec tb) (hi : IssueSpec ib)
+    (wt : Prog.within .nonpayable tb = true) (rt : writesRets 0 tb = true)
+    (σ : State Exchange [.val .uint]) (h₁ : holds σ covered) (h₂ : ¬ holds σ fits) :
+    (Stmt.run σ (takeStmt tb) = .error .exhausted ∧
+      Prog.run σ (convertOf tb ib) = .error .exhausted) ∨
+    ((∃ o, Stmt.run σ (takeStmt tb) = .ok o ∧
+        holds (State.withOlds [] σ.net σ.storage o.st)
+          cdlIn![uint v, old, oldNet]{ find(storage, reserve) = find(old, reserve) - v }) ∧
+      ∃ e, Prog.run σ (convertOf tb ib) = .error e ∧
+        (e = .revert ∨ ∃ d, e = .revertWith d)) := by
+  have hf := take_prefix ht wt rt σ ⟨h₁, h₂⟩
+  change Modality.diamond.afterRunTR _ ((Prog.run σ (.cons (takeStmt tb) .nil)).map _) at hf
+  cases ho : Stmt.run σ (takeStmt tb) with
   | error e =>
     rw [Taclets.LoopRun.run_cons_error ho] at hf
-    exact nomatch (hr e ho).symm.trans hf.1
+    obtain rfl : e = .exhausted := hf.1
+    exact .inl ⟨rfl, Taclets.LoopRun.run_cons_error ho⟩
   | ok o =>
     rw [Prog.run_cons_ok ho] at hf
-    obtain ⟨e, he, hq⟩ := issue_total.revert.call_reverts "issue" (σ := o.st)
+    obtain ⟨e, he, hq⟩ := (spec_at hi).revert.call_reverts "issue" (σ := o.st)
       (args := Args.nil.snoc .uint (.fresh "se" 3) (.simple (.local .here))) rfl hf.1.2
-    refine ⟨⟨o, rfl, hf.1.1⟩, e, ?_, hq⟩
-    rw [convert_body, Prog.run_cons_ok ho, Taclets.LoopRun.run_cons_error he]
+    refine .inr ⟨⟨o, rfl, hf.1.1⟩, e, ?_, hq⟩
+    rw [Prog.run_cons_ok ho, Taclets.LoopRun.run_cons_error he]
     rfl
 
-/-- **The total specification of `convert`**: `requires v <= reserve && issued + v <=
-type(uint).max; ensures reserve == \old(reserve) - v && issued == \old(issued) + v;`, a
-revert otherwise.  Its frame is `true`: `convert` writes both state variables, and
-the ledger is left open.  Built from
-the two halves, since `TotalSpec.ofValid'` takes no calls (`convert_not_revOnly`). -/
-theorem convert_total {Γ : Ctx} :
-    TotalSpec (CallRet.none (Γ := Γ)) (call_part% 2 convertCall) (.and covered fits)
-      cdlIn![uint v, old, oldNet]{
-        find(storage, reserve) = find(old, reserve) - v ∧
-          find(storage, issued) = find(old, issued) + v }
-      cdlIn![uint v, old, oldNet]{ true } where
-  normal := convert_normal
+/-! ### Exhaustion -/
+
+/-- **The callees never exhaust: `convert(v)` returns a state** where `converted` holds. -/
+theorem convertOf_returns (ht : TakeSpec tb) (hi : IssueSpec ib)
+    (wt : Prog.within .nonpayable tb = true) (rt : writesRets 0 tb = true)
+    (wi : Prog.within .nonpayable ib = true) (ri : writesRets 0 ib = true)
+    (qt : ∀ σ, Quiet (Prog.run σ tb)) (qi : ∀ σ, Quiet (Prog.run σ ib))
+    (σ : State Exchange [.val .uint]) (h₁ : holds σ covered) (h₂ : holds σ fits) :
+    ∃ o, Prog.run σ (convertOf tb ib) = .ok o ∧
+      holds (State.withOlds [] σ.net σ.storage o.st) converted := by
+  have hf := convertOf_normal (Γ := []) ht hi wt rt wi ri σ ⟨h₁, h₂⟩
+  have hq : Quiet (Prog.run σ (convertOf tb ib)) :=
+    seq_quiet (call_quiet _ _ _ qt) (seq_quiet (call_quiet _ _ _ qi) fun _ => Quiet.ok _) σ
+  change Modality.diamond.afterRunTR _ ((Prog.run σ (convertOf tb ib)).map _) at hf
+  cases hc : Prog.run σ (convertOf tb ib) with
+  | ok o => rw [hc] at hf; exact ⟨o, rfl, hf.1.1⟩
+  | error e => rw [hc] at hf hq; exact absurd (congrArg _ hf.1) hq
+
+/-- **The total specification of `convert`, of any two callees that meet theirs**, `take`
+never exhausted: `requires v <= reserve && issued + v <= type(uint).max;` with `converted`,
+a revert otherwise.  Its frame is `true`: `convert` writes both state variables, and the
+ledger is left open.  Built from the two halves (`convert_not_revOnly`). -/
+theorem convertOf_total {Γ : Ctx} (ht : TakeSpec tb) (hi : IssueSpec ib)
+    (wt : Prog.within .nonpayable tb = true) (rt : writesRets 0 tb = true)
+    (wi : Prog.within .nonpayable ib = true) (ri : writesRets 0 ib = true)
+    (qt : ∀ σ, Quiet (Prog.run σ tb)) :
+    TotalSpec (CallRet.none (Γ := Γ)) (ps := [.val .uint]) (convertOf tb ib) (.and covered fits)
+      converted cdlIn![uint v, old, oldNet]{ true } where
+  normal := convertOf_normal ht hi wt rt wi ri
   revert σ h := by
     by_cases h₁ : holds σ covered
-    · exact (convert_reverts_second σ h₁ fun h₂ => h ⟨h₁, h₂⟩).2
-    · exact convert_reverts_first σ h₁
+    · rcases convertOf_halts_second ht hi wt rt σ h₁ fun h₂ => h ⟨h₁, h₂⟩ with ⟨hx, _⟩ | h
+      · exact absurd hx (call_quiet _ _ _ qt σ)
+      · exact h.2
+    · exact convertOf_reverts_first ht σ h₁
+
+end AnyCallees
+
+/-- `require(v <= reserve);` -/
+abbrev guardStmt : Stmt Exchange [.val .uint] [.val .uint] :=
+  .require (.binop .le rfl rfl (.simple (.local .here)) (.read (.root "reserve" rfl)))
+
+/-- `require(v <= reserve);`, then the exhausted bottom frame of a recursive call. -/
+def exhausting : Prog Exchange [.val .uint] [.val .uint] := .cons guardStmt Prog.recBase
+
+/-- `require(v <= reserve);` returns where `v <= reserve` and reverts elsewhere. -/
+theorem guard_total : TotalSpec (CallRet.none (Γ := [])) (ps := [.val .uint])
+    (.cons guardStmt .nil) covered cdlIn![uint v, old, oldNet]{ true }
+      cdlIn![uint v, old, oldNet]{ true } := by
+  refine TotalSpec.ofValid' (args := param) ?_ ?_ <;> (sol_symex; sol_close)
+
+/-- `exhausting` meets `take`'s specification: where `v <= reserve` it exhausts, which the
+diamond accepts, and elsewhere it reverts. -/
+theorem exhausting_take : TakeSpec exhausting := by
+  refine ⟨fun σ h => ?_, fun σ h => ?_⟩
+  · change Modality.diamond.afterRunTR _ ((Prog.run σ (.cons guardStmt Prog.recBase)).map _)
+    cases hs : Stmt.run σ guardStmt with
+    | ok o => rw [Prog.run_cons_ok hs]; exact ⟨rfl, nofun⟩
+    | error e =>
+      have hg := guard_total.normal σ h
+      change Modality.diamond.afterRunTR _ ((Prog.run σ (.cons guardStmt .nil)).map _) at hg
+      rw [Taclets.LoopRun.run_cons_error hs] at hg ⊢
+      exact ⟨hg.1, by cases hg.1; exact nofun⟩
+  · obtain ⟨e, he, hr⟩ := guard_total.revert σ h
+    refine ⟨e, ?_, hr⟩
+    change Prog.run σ (.cons guardStmt .nil) = _ at he
+    change Prog.run σ (.cons guardStmt Prog.recBase) = _
+    cases hs : Stmt.run σ guardStmt with
+    | ok o => rw [Prog.run_cons_ok hs] at he; cases he
+    | error e' =>
+      rw [Taclets.LoopRun.run_cons_error hs] at he ⊢
+      exact he
+
+/-! ## The source's functions -/
+
+/-- `convert`'s body is the two calls. -/
+theorem convert_body :
+    (call_part% 2 convertCall) = convertOf (call_part% 2 takeCall) (call_part% 2 issueCall) := rfl
+
+/-- `convert`'s body is outside the class of `TotalSpec.ofValid'`: it calls. -/
+theorem convert_not_revOnly : (call_part% 2 convertCall).revOnly = false := rfl
+
+/-- A body of statements that halt only by a revert never exhausts. -/
+theorem quiet_of_revOnly {b : Prog Exchange [.val .uint] [.val .uint]} (hb : b.revOnly = true)
+    (σ : State Exchange [.val .uint]) : Quiet (Prog.run σ b) :=
+  (Prog.run_revertOnly b hb σ).ends.2
+
+/-- **The total specification of `convert`**, the instance of `convertOf_total`. -/
+theorem convert_total {Γ : Ctx} :
+    TotalSpec (CallRet.none (Γ := Γ)) (call_part% 2 convertCall) (.and covered fits)
+      converted cdlIn![uint v, old, oldNet]{ true } :=
+  convertOf_total take_total issue_total rfl rfl rfl rfl (quiet_of_revOnly rfl)
+
+/-- **`convert(v)` returns a state** where both hold, the instance of `convertOf_returns`. -/
+theorem convert_returns (σ : State Exchange [.val .uint]) (h₁ : holds σ covered)
+    (h₂ : holds σ fits) : ∃ o, Prog.run σ (call_part% 2 convertCall) = .ok o ∧
+      holds (State.withOlds [] σ.net σ.storage o.st) converted :=
+  convertOf_returns take_total issue_total rfl rfl rfl rfl (quiet_of_revOnly rfl)
+    (quiet_of_revOnly rfl) σ h₁ h₂
 
 /-- `reserve == 5 && issued == 7 → ⟨ convert(3); ⟩ reserve == 2 && issued == 10`, by
 `convert_total`: `convert` is itself a callee with a total specification. -/
@@ -217,6 +296,13 @@ def drained : State Exchange [] :=
 /-- `drained`, entered with `v == 1`. -/
 def full : State Exchange [.val .uint] := drained.withEnv (⟨1, by decide⟩, ())
 
+/-- `reserve == 1`, `issued == 0`, entered with `v == 1`. -/
+def ready : State Exchange [.val .uint] :=
+  { State.init Exchange with
+    storage := ((Storage.init Exchange).save ⟨"reserve", rfl, .nil⟩
+      (.prim ⟨1, by decide⟩)).getD (Storage.init Exchange)
+    env := (⟨1, by decide⟩, ()) }
+
 /-- At `full`, `take`'s requirement holds, `issue`'s fails and `convert(v)` reverts. -/
 theorem full_reverts : holds full covered ∧ ¬ holds full fits ∧
     Prog.run full (call_part% 2 convertCall) = .error .revert :=
@@ -230,7 +316,18 @@ theorem convert_not_total_covered {Γ : Ctx}
     ¬ TotalSpec (CallRet.none (Γ := Γ)) (call_part% 2 convertCall) covered ens frame :=
   TotalSpec.not_of_reverts full full_reverts.1 ⟨.revert, full_reverts.2.2, .inl rfl⟩
 
-/-- The program returns from `drained`, so each `assert` in it holds. -/
+/-- **A strict return does not follow from the two specifications**: the callees
+`exhausting` and the source's `issue` meet them, both requirements hold at `ready`
+(`reserve == 1`, `issued == 0`, `v == 1`), and the run exhausts.  At `full`, where only the
+second fails, it does not revert either. -/
+theorem convertOf_not_strict :
+    TakeSpec exhausting ∧ IssueSpec (call_part% 2 issueCall) ∧
+      (holds ready covered ∧ holds ready fits ∧
+        Prog.run ready (convertOf exhausting (call_part% 2 issueCall)) = .error .exhausted) ∧
+      Prog.run full (convertOf exhausting (call_part% 2 issueCall)) = .error .exhausted :=
+  ⟨exhausting_take, issue_total, ⟨rfl, rfl, rfl⟩, rfl⟩
+
+/-- The program returns from `drained`, so each `assert` it reaches holds. -/
 abbrev Passes {Γ : Ctx} (P : Prog Exchange [] Γ) : Prop :=
   (Prog.run drained P).toOption.isSome = true
 
@@ -249,7 +346,9 @@ theorem drained_assert_fails : ¬ Passes sol{ assert(reserve == 0); } := by deci
 -- The theorems rest on the standard axioms only; `convert_total` covers both callee
 -- specifications and both of its halves.
 open Lean Elab Command in run_elab do
-  for decl in [``convert_total, ``convert_returns, ``convertReturns, ``convert_not_total_covered,
+  for decl in [``convertOf_normal, ``convertOf_total, ``convertOf_returns,
+      ``convertOf_not_strict, ``convert_total, ``convert_returns, ``convertReturns,
+      ``convert_not_total_covered,
       ``drained_rolled_back] do
     let deps ← collectAxioms decl
     unless deps.all ([``propext, ``Classical.choice, ``Quot.sound].contains ·) do
