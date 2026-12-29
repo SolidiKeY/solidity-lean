@@ -1,5 +1,8 @@
 import Solidity.Examples.Benchmark.TokenExtensions.RoleMint
-import Solidity.Examples.TotalSpecs.Support
+import Solidity.Examples.TotalSpecs.AllowanceDelta
+import Solidity.Examples.TotalSpecs.ERC20
+import Solidity.Examples.TotalSpecs.ERC20Capped
+import Solidity.Examples.TotalSpecs.OZReentrancyGuard
 import Solidity.Calculus.Recursion
 /-!
 # Total specifications of role-gated granting and minting
@@ -14,103 +17,32 @@ returns with the promised state exactly where its `requires` holds, and reverts 
 * `grant_then_mint`: with `total_contract`, a caller with the admin role of the minter role grants
   itself that role and mints, at the diamond.
 * `mint_port`: the port's obligation `mint_obligation`, by the same reading of the credit
-  (`credit_cases`). `_mint`'s is `Benchmark.LeafExport.RoleMint.mint_proved`.
+  (`wrapped_credit`). `_mint`'s is `Benchmark.LeafExport.RoleMint.mint_proved`.
 * `mint_not_total_without_role`: with `_mint`'s `requires` alone, no `ensures` and frame give a
   total specification of `mint`.
 
 `TotalSpec.ofValid'` needs `Prog.revOnly`, which rejects calls, branches and plain assignments, so
-`RevertOnly` below reads the halting of these inlined bodies.
+the bodies' halting is `RevRuns` (`AllowanceDelta.lean`) and the parts are joined by
+`total_of_parts`. The two word cases of the credit are `wrapped_credit` (`ERC20Capped.lean`).
 -/
 
 namespace Solidity.Examples.TotalSpecs.RoleMint
 
 open Solidity.Examples.Benchmark.TokenExtensions.RoleMint
+open TotalSpecs.AllowanceDelta (RevRuns contract_mono run_assign run_declLocal run_call
+  total_of_parts total_at_call)
+open TotalSpecs.ERC20 (weaken)
+open TotalSpecs.ERC20Capped (creditCases wordOp wrapped_credit)
+open TotalSpecs.OZReentrancyGuard (ite_revertOnly totalSpec_of)
 open scoped Scoped
 
 section General
 variable {C : Contract} {Γ Γ₁ Γ₂ Γ' rs ps Γf : Ctx}
 
-/-- A step that halts only by a revert. -/
-def RevertOnly (s : TStep C Γ Γ₁) : Prop := ∀ σ, (s σ).RevertOnly
-
-theorem RevertOnly.seq {s : TStep C Γ Γ₁} {P : TStep C Γ₁ Γ₂} (hs : RevertOnly s)
-    (hP : RevertOnly P) : RevertOnly (TRun.seq s P) := by
-  intro σ; have h := hs σ; unfold TRun.seq; revert h
-  cases s σ with
-  | ok o => exact fun _ => (hP o.st).map' _
-  | error e => intro h e' he; cases he; exact h _ rfl
-
-theorem RevertOnly.call {args : Args C Γ ps} {ret : CallRet Γ rs Γ'} {h : Ext (rs ++ ps) Γf}
-    {b : TStep C (rs ++ ps) Γf} (hb : RevertOnly b) : RevertOnly (TRun.call args ret h b) :=
-  fun σ => (Args.evalT_revertOnly σ args).bind fun _ => (hb _).bind fun _ => .ok _
-
-theorem RevertOnly.ite {c : Val C Γ .bool} {h₁ : Ext Γ Γ₁} {h₂ : Ext Γ Γ₂} {a : TStep C Γ Γ₁}
-    {b : TStep C Γ Γ₂} (ha : RevertOnly a) (hb : RevertOnly b) :
-    RevertOnly (TRun.ite c h₁ a h₂ b) := by
-  intro σ; refine (Val.evalT_revertOnly σ c).bind fun v => ?_
-  split
-  · exact (ha σ).map' _
-  · exact (hb σ).map' _
-
-theorem RevertOnly.assign {T : Ty} {l : Loc C Γ T} {r : Src C Γ T} :
-    RevertOnly (TRun.assign l r) :=
-  fun σ => (Src.valueT_revertOnly σ r).bind fun _ => (Loc.resolveT_revertOnly σ l).bind fun _ =>
-    (TRes.RevertOnly.ofOpt _).bind fun _ => .ok _
-
-theorem RevertOnly.nil : RevertOnly (TRun.nil (C := C) (Γ := Γ)) := fun _ => .ok _
-
-theorem RevertOnly.declLocal {p : PrimTy} : RevertOnly (TRun.declLocal (C := C) (Γ := Γ) p none) :=
-  fun _ => .ok _
-
-theorem RevertOnly.stmt {s : Stmt C Γ Γ₁} (h : s.revOnly = true) : RevertOnly s.runC := by
-  rw [← Stmt.runR_eq]; exact Stmt.run_revertOnly s h
-
-theorem RevertOnly.assignLocal {p : PrimTy} {i : Idx Γ (.val p)} {r : Val C Γ p} :
-    RevertOnly (TRun.assignLocal i r) := RevertOnly.stmt (s := .assignLocal i r) rfl
-
-theorem RevertOnly.require {c : Val C Γ .bool} : RevertOnly (TRun.require c) :=
-  RevertOnly.stmt (s := .require c) rfl
-
-theorem RevertOnly.opAssign {op : BinOp} {p : PrimTy} {l : OpLoc C Γ p} {r : Val C Γ p} :
-    RevertOnly (TRun.opAssign op l r) := fun σ =>
-  (Val.evalT_revertOnly σ r).bind (OpLoc.storeT_revertOnly σ op l)
-
-/-- A body of assignments, `require`, branches and calls halts only by a revert. -/
-macro "revert_only" : tactic => `(tactic|
-  (simp only [Prog.runC, Stmt.runC]
-   repeat first
-     | with_reducible exact RevertOnly.nil | with_reducible exact RevertOnly.declLocal | with_reducible exact RevertOnly.assignLocal
-     | with_reducible exact RevertOnly.require | with_reducible exact RevertOnly.opAssign | with_reducible exact RevertOnly.assign
-     | with_reducible apply RevertOnly.seq | with_reducible apply RevertOnly.call | with_reducible apply RevertOnly.ite))
-
-/-- The parts of a specification proved apart: at the diamond, and at the box. -/
-theorem normalOf {ret : CallRet Γ rs Γ'} {body : Prog C (rs ++ ps) Γf} {req : Fml C ps}
-    {a b c : Fml C (rs ++ (Olds ++ ps))} (hd : FunContract ret body req a .diamond)
-    (hb : FunContract ret body req b .box) (h : ∀ τ, holds τ a → holds τ b → holds τ c) :
-    FunContract ret body req c .diamond := by
-  intro σ hσ
-  have h₁ := hd σ hσ; have h₂ := hb σ hσ
-  revert h₁ h₂
-  cases Prog.run (ret.enterT σ).st body with
-  | ok o => exact fun h₁ h₂ => ⟨h _ h₁.1 h₂.1, nofun⟩
-  | error e => exact fun h₁ _ => h₁
-
-/-- A total specification of a function without results, at a call from any context: the diamond
-contract, and the box one of `false` where `requires` fails, of a body that halts only by a revert. -/
-theorem ofContracts {Δ : Ctx} {body : Prog C ([] ++ ps) Γf} {req : Fml C ps}
-    {ens frame : Fml C ([] ++ (Olds ++ ps))} (hb : RevertOnly body.runC)
-    (hn : FunContract (CallRet.none (Γ := Δ)) body req (.and ens frame) .diamond)
-    (hr : FunContract (CallRet.none (Γ := Δ)) body (.not req) .ff .box) :
-    TotalSpec (CallRet.none (Γ := Γ)) body req ens frame := by
-  refine ⟨hn, fun σ hn => ?_⟩
-  have h' := hr σ hn
-  have hr : (Prog.run ((CallRet.none (Γ := Γ)).enterT σ).st body).RevertOnly := by
-    unfold Prog.run; rw [Prog.runR_eq]; exact hb _
-  change Modality.box.afterRunTR _ ((Prog.run ((CallRet.none (Γ := Γ)).enterT σ).st body).map _) at h'
-  revert h' hr
-  cases Prog.run ((CallRet.none (Γ := Γ)).enterT σ).st body with
-  | ok o => exact fun _ h' => absurd h'.1 (fun hf => hf trivial)
-  | error e => exact fun hr _ => ⟨e, rfl, .inl (hr e rfl)⟩
+/-- `run_call`'s companion for a branch. -/
+theorem run_ite {c : Val C Γ .bool} {thn : Prog C Γ Γ₁} {els : Prog C Γ Γ₂} (ht : RevRuns thn)
+    (he : RevRuns els) (σ : State C Γ) : ((Stmt.ite c thn els).run σ).RevertOnly :=
+  ite_revertOnly (ht σ) (he σ)
 
 /-- Where `requires` fails, a total specification is a box contract of `false`. -/
 theorem revertContract {ret : CallRet Γ rs Γ'} {body : Prog C (rs ++ ps) Γf} {req : Fml C ps}
@@ -132,31 +64,12 @@ theorem preAnd (H : Hyps C [] Γ) {args : Args C Γ ps} {φ ψ : Fml C ps} {m : 
     split
     all_goals first | exact fun a b => And.intro a b | exact fun a _ => a) σ (h₁ σ) (h₂ σ)
 
-/-- A total specification with a weaker `ensures`, at a body with other hidden names: the second
-call of a program is inlined with fresh ones, which the semantics does not read. -/
-theorem reuse {b b' : Prog C ([] ++ ps) Γf}
-    {req : Fml C ps} {ens frame ens' : Fml C ([] ++ (Olds ++ ps))}
-    (h : TotalSpec (CallRet.none (Γ := Γ)) b req ens frame)
-    (he : ∀ τ, holds τ ens → holds τ frame → holds τ ens')
-    (hr : b.runC = b'.runC) (hx : b.ext = b'.ext) :
-    TotalSpec (CallRet.none (Γ := Γ)) b' req ens' .tt := by
-  have hr' : ∀ σ, Prog.run σ b' = Prog.run σ b := fun σ => by
-    unfold Prog.run; rw [Prog.runR_eq, Prog.runR_eq, hr]
-  exact ⟨normalOf (fun σ hσ => by rw [hr', ← hx]; exact h.normal σ hσ)
-    (fun σ hσ => by rw [hr', ← hx]; exact h.box σ hσ)
-    fun τ (a : holds τ (.and ens frame)) _ => ⟨he τ a.1 a.2, trivial⟩,
-    fun σ hσ => by rw [hr']; exact h.revert σ hσ⟩
-
-open Lean Elab Tactic Meta Term in
-/-- `at_context f`: `apply f H`, `H` the context of the goal `⊨ᶠ φ` up to its first modality or
-connective. -/
+open Lean Elab Tactic in
+/-- `at_context f`: `apply f H`, `H` the context of the goal `⊨ᶠ φ` (`Recursion.goalParts`). -/
 elab "at_context " f:term : tactic => withMainContext do
-  let ty ← whnfR (← instantiateMVars (← (← getMainGoal).getType))
-  let_expr Fml.Valid C φ := ty | throwError "at_context: expected a goal `⊨ᶠ φ`, scoped"
-  let nil := ctxE []
-  let (H, _, _) ← Contract.peel C (mkApp2 (mkConst ``Hyps.nil) C nil) nil φ
+  let some (_, H, _) ← Recursion.goalParts (← getMainGoal) | throwError "at_context: expected `⊨ᶠ φ`"
   let H ← Term.exprToSyntax H
-  evalTactic (← `(tactic| apply $f $H <;> dsimp only [Hyps.wrap]))
+  evalTactic (← `(tactic| apply $f $H <;> try dsimp only [Hyps.wrap]))
 
 end General
 
@@ -166,7 +79,6 @@ local instance : InContract := ⟨RoleMint⟩
 def grantRoleCall : Fml RoleMint [] := dl!{ [ grantRole(role, account); ] true }
 def mintCoreCall : Fml RoleMint [] := dl!{ [ _mint(account, amount); ] true }
 def mintCall : Fml RoleMint [] := dl!{ [ mint(to, amount); ] true }
-
 
 /-- `requires` of `_mint(se1, se2)`: a nonzero receiver, and a new supply that is a word. -/
 abbrev mintReq : Fml RoleMint [.val .uint, .val .uint] := cdlIn![uint se1, uint se2]{
@@ -209,78 +121,22 @@ abbrev grantFrame : Fml RoleMint (Olds ++ [.val .uint, .val .uint]) := cdlIn![ui
 
 /-! ## The wrapping credit -/
 
-/-- A wrapping sum on values, in both cases of the carry; `m` is the largest word. -/
-theorem word_cases {o a n m : PrimTy.uint.Denote} (hm : m.val = 115792089237316195423570985008687907853269984665640564039457584007913129639935)
-    (h : some n = BinOp.evalT .addW rfl o a) :
-    ((BinOp.evalT .sub rfl m a).bind (fun x => BinOp.evalT .le rfl o x) = some true → some n = BinOp.evalT .add rfl o a) ∧
-    ((BinOp.evalT .sub rfl m a).bind (fun x => BinOp.evalT .gt rfl o x) = some true →
-      some n = ((BinOp.evalT .sub rfl m a).bind fun x => BinOp.evalT .sub rfl o x).bind
-        fun x => BinOp.evalT .sub rfl x (PrimTy.uint.ofLit 1 rfl)) := by
-  obtain ⟨o, ho'⟩ := o; obtain ⟨a, ha'⟩ := a; obtain ⟨n, hn⟩ := n; obtain ⟨m, hm'⟩ := m
-  have ho : 0 ≤ o ∧ o < ((2 ^ 256 : Nat) : Int) := by simpa [PrimTy.inRange] using ho'
-  have ha : 0 ≤ a ∧ a < ((2 ^ 256 : Nat) : Int) := by simpa [PrimTy.inRange] using ha'
-  have k {x : Int} (h : 0 ≤ x ∧ x < ((2 ^ 256 : Nat) : Int)) : PrimTy.uint.ofInt? x = some ⟨x, Decide.uint_inRange h.1 h.2⟩ :=
-    Decide.uint_ofInt?_eq h.1 h.2
-  have hb : 0 ≤ (o + a) % Semantics.uintBound ∧ (o + a) % Semantics.uintBound < ((2 ^ 256 : Nat) : Int) :=
-    ⟨Int.emod_nonneg _ (by unfold Semantics.uintBound; omega),
-            Int.emod_lt_of_pos _ (by unfold Semantics.uintBound; omega)⟩
-  have h : n = (o + a) % Semantics.uintBound := congrArg Subtype.val (Option.some.inj (h.trans (k hb)))
-  change m = _ at hm
-  have e : BinOp.evalT (p := .uint) .sub rfl ⟨m, hm'⟩ ⟨a, ha'⟩ = some _ := k (x := m - a) (by omega)
-  rw [e]
-  simp only [Semantics.uintBound] at h
-  constructor <;> intro hc
-  · have hc : o ≤ m - a := of_decide_eq_true (Option.some.inj hc)
-    refine Eq.symm ((k (x := o + a) (by omega)).trans (congrArg some (Subtype.ext ?_))); show o + a = n; omega
-  · have hc : m - a < o := of_decide_eq_true (Option.some.inj hc)
-    rw [Option.bind_some, show BinOp.evalT (p := .uint) .sub rfl ⟨o, ho'⟩ ⟨m - a, _⟩ = some _ from
-      k (x := o - (m - a)) (by omega)]
-    refine Eq.symm ((k (x := o - (m - a) - 1) (by omega)).trans (congrArg some (Subtype.ext ?_)))
-    show o - (m - a) - 1 = n; omega
-
-/-- The largest word less `a`. -/
-abbrev room {Γ : Ctx} (a : Tm RoleMint Γ (.val .uint)) : Tm RoleMint Γ (.val .uint) :=
-  .app2 (.binop .sub rfl) (.app0 (.lit (PrimTy.uint.ofLit 115792089237316195423570985008687907853269984665640564039457584007913129639935 rfl))) a
-/-- `n` is `o + a` where that is a word. -/
-abbrev fits {Γ : Ctx} (n o a : Tm RoleMint Γ (.val .uint)) : Fml RoleMint Γ :=
-  .imp (.eq (.app2 (.binop .le rfl) o (room a)) (.app0 (.lit true))) (.eq n (.app2 (.binop .add rfl) o a))
-/-- `n` is `o - (MAX - a) - 1` where `o + a` is no word. -/
-abbrev wraps {Γ : Ctx} (n o a : Tm RoleMint Γ (.val .uint)) : Fml RoleMint Γ :=
-  .imp (.eq (.app2 (.binop .gt rfl) o (room a)) (.app0 (.lit true)))
-    (.eq n (.app2 (.binop .sub rfl) (.app2 (.binop .sub rfl) o (room a)) (.app0 (.lit (PrimTy.uint.ofLit 1 rfl)))))
-
-/-- `n = o +% a` gives both word cases. -/
-theorem credit_cases {Γ : Ctx} {τ : State RoleMint Γ} {n o a : Tm RoleMint Γ (.val .uint)}
-    (h : holds τ (.eq n (.app2 (.binop .addW rfl) o a))) : holds τ (.and (fits n o a) (wraps n o a)) := by
-  simp only [holds, Tm.denote, Op2.denote, Op0.denote, binopT, BinOp.shortT] at h ⊢
-  revert h
-  generalize n.denote τ = n; generalize o.denote τ = o; generalize a.denote τ = a
-  intro h
-  cases o with
-  | none => exact ⟨nofun, nofun⟩
-  | some o =>
-    cases a with
-    | none => exact ⟨nofun, nofun⟩
-    | some a =>
-      cases n with
-      | none =>
-        have hb : 0 ≤ (o.1 + a.1) % Semantics.uintBound ∧ (o.1 + a.1) % Semantics.uintBound <
-            ((2 ^ 256 : Nat) : Int) :=
-          ⟨Int.emod_nonneg _ (by unfold Semantics.uintBound; omega),
-            Int.emod_lt_of_pos _ (by unfold Semantics.uintBound; omega)⟩
-        cases h.trans (Decide.uint_ofInt?_eq hb.1 hb.2)
-      | some n =>
-        exact word_cases (m := PrimTy.uint.ofLit 115792089237316195423570985008687907853269984665640564039457584007913129639935 rfl) rfl h
-
-/-- The port's clauses, from the credit as the body writes it. -/
-theorem creditLeaf {Γ : Ctx} (H : Hyps RoleMint [] Γ) {A B E : Fml RoleMint Γ} {n o a : Tm RoleMint Γ (.val .uint)}
-    (h : Fml.Valid (H.wrap (.and A (.and B (.and (.eq n (.app2 (.binop .addW rfl) o a)) E))))) :
-    Fml.Valid (H.wrap (.and A (.and B (.and (fits n o a) (.and (wraps n o a) E))))) :=
-  fun σ => H.wrap_mono (ψ := .and A (.and B (.and (fits n o a) (.and (wraps n o a) E)))) (fun τ (h : holds τ (.and A (.and B (.and (.eq n (.app2 (.binop .addW rfl) o a)) E)))) =>
-    ⟨h.1, h.2.1, (credit_cases h.2.2.1).1, (credit_cases h.2.2.1).2, h.2.2.2⟩) σ (h σ)
+/-- The port's clauses at a leaf, from the credit as the body writes it (`wrapped_credit`). -/
+theorem creditLeaf {Γ : Ctx} (H : Hyps RoleMint [] Γ) {A B D₁ D₂ E : Fml RoleMint Γ}
+    {n o a : Tm RoleMint Γ (.val .uint)} {max one : PrimTy.uint.Denote}
+    (hc : Fml.and D₁ D₂ = creditCases n o a max one)
+    (hw : ∀ τ, holds τ (.eq n (wordOp .addW o a)) ↔ holds τ (creditCases n o a max one))
+    (h : Fml.Valid (H.wrap (.and A (.and B (.and (.eq n (wordOp .addW o a)) E))))) :
+    Fml.Valid (H.wrap (.and A (.and B (.and D₁ (.and D₂ E))))) := by
+  refine fun σ => H.wrap_mono (φ := .and A (.and B (.and (.eq n (wordOp .addW o a)) E))) ?_ σ (h σ)
+  intro τ h
+  have d : holds τ (.and D₁ D₂) := hc ▸ (hw τ).1 h.2.2.1
+  exact ⟨h.1, h.2.1, d.1, d.2, h.2.2.2⟩
 
 /-! ## `grantRole` -/
 
+theorem grantRole_runs : RevRuns (call_part% 2 grantRoleCall) := by
+  rev_runs; exact .cons (run_ite (by rev_runs) (by rev_runs)) (by rev_runs)
 theorem grantRole_normal : ⊨ᶠ Fml.allArgs (call_part% 0 grantRoleCall) (FunContract.obligation (call_part% 1 grantRoleCall)
     (call_part% 2 grantRoleCall) grantReq (.and grantEns grantFrame) .diamond) := by
   sol_prove
@@ -292,10 +148,13 @@ theorem grantRole_revert : ⊨ᶠ Fml.allArgs (call_part% 0 grantRoleCall) (FunC
 is a member, and every other membership, every admin role, the supply and every balance are kept. -/
 theorem grantRole_total {Γ : Ctx} :
     TotalSpec (CallRet.none (Γ := Γ)) (call_part% 2 grantRoleCall) grantReq grantEns grantFrame :=
-  ofContracts (by revert_only) (FunContract.ofValid' grantRole_normal) (FunContract.ofValid' grantRole_revert)
+  totalSpec_of (FunContract.ofValid' (args := call_part% 0 grantRoleCall) grantRole_normal) grantRole_runs
+    (FunContract.ofValid' (args := call_part% 0 grantRoleCall) grantRole_revert)
 
 /-! ## `_mint` -/
 
+theorem mintCore_runs : RevRuns (call_part% 2 mintCoreCall) := by
+  rev_runs
 theorem mintCore_box : ⊨ᶠ Fml.allArgs (call_part% 0 mintCoreCall) (FunContract.obligation (call_part% 1 mintCoreCall)
     (call_part% 2 mintCoreCall) .tt (.and (.and supplyEns creditW) mintFrame) .box) := by
   sol_prove
@@ -309,19 +168,20 @@ theorem mintCore_revert : ⊨ᶠ Fml.allArgs (call_part% 0 mintCoreCall) (FunCon
 /-- The box contract's clauses, its credit read in both word cases. -/
 theorem mint_clauses {τ : State RoleMint (Olds ++ [.val .uint, .val .uint])}
     (h : holds τ (.and (.and supplyEns creditW) mintFrame)) :
-    holds τ (.and (.and supplyEns creditEns) mintFrame) := ⟨⟨h.1.1, credit_cases h.1.2⟩, h.2⟩
+    holds τ (.and (.and supplyEns creditEns) mintFrame) := 
+  ⟨⟨h.1.1, (wrapped_credit τ rfl rfl rfl rfl rfl).1 h.1.2⟩, h.2⟩
 
 /-- `_mint(account, amount)`, exactly where the account is not zero and the new supply is a word:
 the supply and the credit in both word cases; every other balance and all roles are kept. -/
 theorem mintCore_total {Γ : Ctx} : TotalSpec (CallRet.none (Γ := Γ)) (call_part% 2 mintCoreCall)
     mintReq (.and supplyEns creditEns) mintFrame :=
-  ofContracts (by revert_only)
-    (normalOf (FunContract.ofValid' mintCore_returns)
-      (fun σ _ => FunContract.ofValid' mintCore_box σ trivial) fun _ _ h => mint_clauses h)
-    (FunContract.ofValid' mintCore_revert)
+  total_at_call (total_of_parts mintCore_runs (FunContract.ofValid' mintCore_returns)
+    (contract_mono (FunContract.ofValid' mintCore_box) fun _ => mint_clauses) (FunContract.ofValid' mintCore_revert))
 
 /-! ## `mint` -/
 
+theorem mint_runs : RevRuns (call_part% 2 mintCall) := by
+  rev_runs
 theorem mint_box : ⊨ᶠ Fml.allArgs (call_part% 0 mintCall) (FunContract.obligation (call_part% 1 mintCall)
     (call_part% 2 mintCall) .tt (.and (.and supplyEns creditW) mintFrame) .box) := by
   sol_prove
@@ -329,7 +189,7 @@ theorem mint_returns : ⊨ᶠ Fml.allArgs (call_part% 0 mintCall) (FunContract.o
     (call_part% 2 mintCall) (.and minterReq mintReq) .tt .diamond) := by
   iterate 18 sol_step
   at_context fun H => valid_wrap_and (H := H)
-  · total_contract .nonpayable (reuse (ens' := .tt) mintCore_total (fun _ _ _ => trivial) rfl rfl)
+  · total_contract .nonpayable (weaken (ens' := .tt) (frame' := .tt) mintCore_total fun _ _ => ⟨trivial, trivial⟩)
     · sol_prove
     · sol_symex; sol_close
   · sol_prove
@@ -346,17 +206,16 @@ theorem mint_revert : ⊨ᶠ Fml.allArgs (call_part% 0 mintCall) (FunContract.ob
 holds: `_mint`'s `ensures` and frame. -/
 theorem mint_total {Γ : Ctx} : TotalSpec (CallRet.none (Γ := Γ)) (call_part% 2 mintCall)
     (.and minterReq mintReq) (.and supplyEns creditEns) mintFrame :=
-  ofContracts (by revert_only)
-    (normalOf (FunContract.ofValid' mint_returns)
-      (fun σ _ => FunContract.ofValid' mint_box σ trivial) fun _ _ h => mint_clauses h)
-    (FunContract.ofValid' mint_revert)
+  total_at_call (total_of_parts mint_runs (FunContract.ofValid' mint_returns)
+    (contract_mono (FunContract.ofValid' mint_box) fun _ => mint_clauses) (FunContract.ofValid' mint_revert))
 
 /-- The port's obligation for `mint`, every clause as written there. -/
 theorem mint_port : ⊢ mint_obligation := by
   sol_prove
   sol_leaf_keep
   at_context creditLeaf
-  sol_prove
+  · exact fun τ => wrapped_credit τ rfl rfl rfl rfl rfl
+  · sol_prove
 
 /-! ## A client -/
 
@@ -370,16 +229,18 @@ abbrev mintRead : Fml RoleMint (Olds ++ [.val .uint, .val .uint]) := cdlIn![uint
   (find(old, _members[find(old, _minterRole)][msg.sender]) = true →
     find(storage, _members[find(storage, _minterRole)][msg.sender]) = true) }
 
-theorem grantRead_of {τ : State RoleMint (Olds ++ [.val .uint, .val .uint])} (e : holds τ grantEns)
-    (f : holds τ grantFrame) : holds τ grantRead := by
-  refine ⟨?_, f.2.2.2.2.1⟩
+theorem grantRead_of {τ : State RoleMint (Olds ++ [.val .uint, .val .uint])}
+    (h : holds τ (.and grantEns grantFrame)) : holds τ (.and grantRead .tt) := by
+  obtain ⟨e, f⟩ := h
+  refine ⟨⟨?_, f.2.2.2.2.1⟩, trivial⟩
   have f := f.2.2.2.1
   simp only [holds, Tm.denote] at e f ⊢
   intro h; rw [f, ← h]; exact e
 
 theorem mintRead_of {τ : State RoleMint (Olds ++ [.val .uint, .val .uint])}
-    (e : holds τ (.and supplyEns creditEns)) (f : holds τ mintFrame) : holds τ mintRead := by
-  refine ⟨e.1, ?_⟩
+    (h : holds τ (.and (.and supplyEns creditEns) mintFrame)) : holds τ (.and mintRead .tt) := by
+  obtain ⟨e, f⟩ := h
+  refine ⟨⟨e.1, ?_⟩, trivial⟩
   have q := f.2.2.2; have g := f.2.1
   simp only [holds, Tm.denote, Op2.denote, Op0.denote] at q g ⊢
   rw [q]; exact fun h => (g _ _).trans h
@@ -391,10 +252,10 @@ theorem grant_then_mint : ⊨ᶠ dl!{
       t <= 115792089237316195423570985008687907853269984665640564039457584007913129639935 - amount →
     ⟨ grantRole(_minterRole, msg.sender); mint(to, amount); ⟩
       (_totalSupply == t + amount ∧ _members[_minterRole][msg.sender] == true) } := by
-  total_contract .nonpayable (reuse grantRole_total (fun _ => grantRead_of) (by rfl) (by rfl))
+  total_contract .nonpayable (weaken (total_at_call grantRole_total) fun _ => grantRead_of)
   · sol_prove
   · iterate 5 sol_step
-    total_contract .nonpayable (reuse mint_total (fun _ => mintRead_of) (by rfl) (by rfl))
+    total_contract .nonpayable (weaken (total_at_call mint_total) fun _ => mintRead_of)
     · refine preAnd _ ?_ ?_
       · sol_symex; sol_close
       · sol_symex; sol_close
