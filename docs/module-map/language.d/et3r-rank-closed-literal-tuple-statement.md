@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/StatementLiteralTuples.lean` | `tupleAssign` and `tupleDecl` give selected statement decreases for literal RHS tuples in any decidable well-founded order. Their comparisons cover the prepared tuple components and, for declarations, the uninitialized locals issued after the RHS self-read check. |
