@@ -77,11 +77,11 @@ theorem count_save (h : s.save (m.cell k) (.prim v) = some t) (a : Word) :
   exact e
 theorem one_self (x : Word) : one x x = 1 := if_pos rfl
 theorem one_ne {x y : Word} (h : x ≠ y) : one x y = 0 := if_neg h
-/-- The old owner loses one id. -/
+/-- The old owner loses one id if the word written is another address. -/
 theorem count_old (h : s.save (m.cell k) (.prim v) = some t) (ne : v ≠ word s (m.cell k)) :
     count m t (word s (m.cell k)) = count m s (word s (m.cell k)) - 1 := by
   rw [count_save m h, one_self, one_ne ne, Int.add_zero]
-/-- The new owner gains one id. -/
+/-- The new owner gains one id if it was not the owner already. -/
 theorem count_new (h : s.save (m.cell k) (.prim v) = some t) (ne : v ≠ word s (m.cell k)) :
     count m t v = count m s v + 1 := by
   rw [count_save m h, one_self, one_ne ne.symm, Int.sub_zero]
@@ -191,7 +191,7 @@ theorem helper {Δ ps rs Γf : Ctx} {args : Args C Γ ps} {ret : CallRet Γ rs �
 /-- Every address but 0 has as balance the number of ids it owns. -/
 def Owned (own bal : MapSlot C) (s : Storage C) : Prop :=
   ∀ a, a ≠ zero → readWord s (bal.cell a) = count own s a
-/-- The invariant between two writes: each balance is off by `d`. -/
+/-- The invariant between two writes: each balance but that of address 0 is off by `d`. -/
 def Gap (own bal : MapSlot C) (s : Storage C) (d : Word → Int) : Prop :=
   ∀ a, a ≠ zero → readWord s (bal.cell a) = count own s a + d a
 
