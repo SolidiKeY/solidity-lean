@@ -11,17 +11,19 @@ The bounds at `potential C` alone and the route there are `Tail.tail_boundsV2` a
 `Tail.potential_tail_knotWith`. No first component is chosen here, the other routes of
 `RankCompose.OpenRoutes` are not treated, and `Solidity.Goals.elabKernelTotal` is not proved. -/
 namespace Solidity.ElabKnotLaws.RankClosed.TailLanded
-open Semantics ElabV2 ElabAgree ElabAgree.HoistCallTailDecreases ElabAgree.HoistConditional
-  RankPotential TailLexLift OutputCodings
+open Semantics ElabV2 ElabAgree ElabAgree.HoistConditional RankPotential TailLexLift
+  OutputCodings
 
 variable [FreshNames]
 
 /-- **The call tail decreases at the pair of `g` and the landed potential**: the statement of
 `RankCompose.OpenRoutes.tail` there, for the measured knot of the pair. The one hypothesis, `le`,
 is that `g` rises at no request of the call tail, where hoisted outputs raise neither the count of
-codings nor the weight (`outputsWithin_codings_weight`). It is not proved here for any `g`: plan
-step `et3r-rank-closed-tail` left it open (`Tail.pair_boundsV2_of_le`), and
-`et3r-rank-open-discharge` discharges it at the final potential. -/
+codings nor the weight (`outputsWithin_codings_weight`). It is not proved here for any `g`.
+
+`g` is one count in `Nat`, and `R` is fixed. The first component planned for the final rank is a
+pair (`LeadingCount`), and `LeadingCount.tail_le` bounds its count under another condition on outputs.
+There `et3r-rank-open-discharge` uses `Tail.pair_tail`, with its own `steady` and `outputs`. -/
 theorem landed_lex_tail (C : Contract) (g : Call → ElabScope → Nat)
     (le : ∀ sc f args i,
       TailRequest C (fun e e' => CodingsWithin e e' ∧ Within C e e') sc f args i →
