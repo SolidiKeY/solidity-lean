@@ -13,12 +13,12 @@
   "Quot.sound",
   "propext"
  ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceOpenBounds.lean:Solidity.ElabKnotLaws.RankClosed.SliceOpenBounds.map_node_le": [
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceOpenBounds.lean:Solidity.ElabKnotLaws.RankClosed.SliceOpenBounds.map_iff": [
   "Classical.choice",
   "Quot.sound",
   "propext"
  ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceOpenBounds.lean:Solidity.ElabKnotLaws.RankClosed.SliceOpenBounds.node_iff": [
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceOpenBounds.lean:Solidity.ElabKnotLaws.RankClosed.SliceOpenBounds.map_node_le": [
   "Classical.choice",
   "Quot.sound",
   "propext"

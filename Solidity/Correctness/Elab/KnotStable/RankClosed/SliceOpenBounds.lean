@@ -9,12 +9,12 @@ from every state with no view. That such a state keeps no view is `SliceOpenDept
 
 * `map_node_le`: mapping `sliceNodeF n` over an expression does not raise `exprPotential w` where
   `NodeCharges w` holds, and leaves the state as it was. The charge of a member read is not
-  assumed to be zero. `node_iff`: `NodeCharges` is exact for one node over all depths; exactness
-  for the map is not proved. With no view the arms that write `#sliceIndex` and the view marker
-  are not reached, so neither has a condition.
+  assumed to be zero. `map_iff`: `NodeCharges` is exact over all depths and all expressions with
+  three arguments in each `#slice`. With no view the arms that write `#sliceIndex` and the view
+  marker are not reached, so neither has a condition.
 * `open_recorded`: each statement that `openWith` leaves was there before or is a leaf with no
   source loop (`writes_leaf`), its expressions charged at most the `#sliceRaw` that is opened. This
-  is at weights that are `Flat` and meet the conditions, which are sufficient, not shown exact.
+  is at `Flat` weights that meet `SliceOpenBoundsV2.NodeCharges`: sufficient, not shown exact.
 * `landed_payment` and `landed_settled`: the loop payment at `sliced hoistWeights.call` and the
   settled count of codings, for `inlineSliceOpen` with the total family for the partial one
   (`landedOpen`). `hoist_charges`: the landed loop charges do not meet `NodeCharges`, which asks at
@@ -24,7 +24,7 @@ from every state with no view. That such a state keeps no view is `SliceOpenDept
 `slicePack` is `slicePackV2`. The kernel cannot see it, as `slicePack` is `partial`; it is compared
 by evaluation below. The bounds on charges also ask that every `#slice` has three arguments
 (`Formed`), or that the charges are `Plain` (`Fit`). `landed_malformed` refutes `landed_payment`
-without `Formed`.
+without `Formed`, at every depth from 2 on.
 
 Nothing here bounds the production `inlineSliceOpen` or proves either `RawOpens`, and
 `Solidity.Goals.elabKernelTotal` stays open.
@@ -50,7 +50,7 @@ abbrev PackLaw : Prop := PackAs slicePack
 #guard [.name "x", .call "#slice" [.call "#slice" [.name "x", .num 1, .num 2], .num 3, .num 4],
   malformed, .call "f" [malformed]].all fun e => reprStr (slicePack [] e) == reprStr (slicePackV2 [] e)
 
-/-- With no view, a node uses its packing function at the empty list only. -/
+/-- With no view, the node that packs with `pack` is the one that packs with `slicePackV2`. -/
 private theorem nodeBody_pack (law : PackAs pack) {v : RawExpr → SliceM (Option SliceView)}
     {f : RawExpr → SliceM RawExpr} (e : RawExpr) (u : Bool × Bool) (s : SliceSt) (h : s.1 = []) :
     nodeBody pack v f e u s = nodeBody slicePackV2 v f e u s := by
@@ -60,8 +60,8 @@ private theorem nodeBody_pack (law : PackAs pack) {v : RawExpr → SliceM (Optio
   simp only [bind, StateT.bind, getThe, MonadStateOf.get, StateT.get, liftM, monadLift,
     MonadLift.monadLift, StateT.lift, pure, StateT.pure, law _]
 
-/-- From no view, the family that packs as `slicePackV2` agrees with the one over it, at every
-depth: in output, flags and state. -/
+/-- From no view, `openF` and `nodeF` agree at `pack` and at `slicePackV2`, at every depth: in
+output, flags and state. -/
 theorem family_agree (law : PackAs pack) : ∀ n,
     (∀ t b i j, Same (openF pack n t b i j) (openF slicePackV2 n t b i j)) ∧
       ∀ e, Within 0 e (nodeF pack n e) (nodeF slicePackV2 n e)
@@ -95,7 +95,7 @@ theorem landedOpen_eq (law : PackLaw) (n : Nat) (t : String) (e : RawExpr) :
 
 /-! ## The node -/
 
-/-- The charges at which no node rises (`node_iff`). `SliceOpenBoundsV2.NodeCharges` is the case
+/-- The charges at which the map raises no `Formed` expression, given `PackLaw` (`map_iff`). `SliceOpenBoundsV2.NodeCharges` is the case
 of a free member read. -/
 structure NodeCharges (w : ExprWeights) : Prop where
   atom : w.atom = 0
@@ -122,8 +122,8 @@ private theorem refuse_step (c : NodeCharges w) (e : RawExpr) (why : String) :
   exact ⟨by simp only [sliceRefuse, exprPotential, exprPotentials]; omega,
     .inr (by simp [Formed, sliceRefuse, sliceRefusedName, RawExpr.any, ill])⟩
 
-/-- **One node, at every depth**: it does not raise the charge of a `Fit` expression. It keeps
-every property `I` of the state that says that no view is open. -/
+/-- **One node, at every depth**, given `PackAs` and `NodeCharges`: it does not raise the charge of
+a `Fit` expression. It keeps every property `I` of the state that says that no view is open. -/
 theorem node_runs (law : PackAs pack) (c : NodeCharges w) (hI : ∀ s, I s → s.1 = []) :
     ∀ n e, Runs I (nodeF pack n e) (Step w e)
   | 0, e => by rw [nodeF]; exact .pure (refuse_step c e _)
@@ -171,8 +171,8 @@ theorem node_runs (law : PackAs pack) (c : NodeCharges w) (hI : ∀ s, I s → s
         simp only [exprPotential, exprPotentials] at *
         exact ⟨by omega, by parts at *; grind⟩
 
-/-- **Mapping the node over a `Fit` expression does not raise its charge**, given `PackLaw`, at
-every depth and from every state with no view; and the state is unchanged. -/
+/-- **Mapping the node over a `Fit` expression does not raise its charge**, given `PackLaw` and
+`NodeCharges`, at every depth and from every state with no view; and the state is unchanged. -/
 theorem map_node_le (law : PackLaw) (c : NodeCharges w) (n : Nat) {e : RawExpr}
     (fit : Fit w.call e) (f : Bool × Bool) (s : SliceSt) (h : s.1 = []) :
     exprPotential w (e.mapM (sliceNodeF n) f s).1.1 ≤ exprPotential w e ∧
@@ -182,34 +182,127 @@ theorem map_node_le (law : PackLaw) (c : NodeCharges w) (n : Nat) {e : RawExpr}
     (node_runs law c (fun s' (hs : s' = s) => hs ▸ h) n) (RawExpr.mapMSlack + e.fuel) e f s rfl
   exact ⟨(run.2 fit).1, run.1⟩
 
-private def zeros : RawExpr := .call "#slice" [.num 0, .num 0, .num 0]
+/-! ## The charges are exact for the map -/
 
-/-- **The charges are exact for one node**, given `PackLaw`: they hold just where no node raises a
-`Formed` expression, over all depths, 0 included. -/
-theorem node_iff (law : PackLaw) : NodeCharges w ↔ ∀ n e, Formed e → ∀ f s, s.1 = [] →
-    exprPotential w (sliceNodeF n e f s).1.1 ≤ exprPotential w e := by
-  simp only [← (family_slicePack _).2.2]
-  refine ⟨fun c n e he f s h => ((node_runs (I := (·.1 = [])) law c (fun _ h => h) n e f s h).2
-    (.inr he)).1, fun all => ?_⟩
-  have run (n e r) (hr : nodeF slicePack n e (false, false) ([], [], 0, #[]) =
-      ((r, (false, false)), ([], [], 0, #[])))
-      (he : Formed e := by simp [Formed, RawExpr.any, ill, zeros, sliceRefusedName]) :
-      exprPotential w r ≤ exprPotential w e := by
-    simpa only [hr] using all n e he (false, false) ([], [], 0, #[]) rfl
-  have pack : slicePack [] zeros = .call "#sliceRaw" [.num 0, .num 0, .num 0] := by
-    rw [law]; simp [zeros, slicePackV2]
-  have h₁ := run 0 (.num 0) _ (by rw [nodeF]; rfl)
-  have h₂ := run 0 (.call sliceRefusedName []) _ (by rw [nodeF]; rfl)
-  have h₃ := run 1 zeros (.call "#sliceCopy" [slicePack [] zeros]) (by rw [nodeF]; rfl)
-  have h₄ := run 1 (.index zeros zeros) (.call "#sliceAt" [slicePack [] zeros, zeros])
-    (by rw [nodeF]; rfl)
-  have h₅ := run 1 (.field zeros "length") (.call "#sliceLength" [slicePack [] zeros])
-    (by rw [nodeF]; rfl)
-  have h₆ := run 1 (.call "abi.decode" [zeros, zeros])
-    (.call "#sliceDecode" [slicePack [] zeros, zeros]) (by rw [nodeF]; rfl)
-  rw [pack] at h₃ h₄ h₅ h₆
-  simp only [zeros, sliceRefuse, exprPotential, exprPotentials] at h₁ h₂ h₃ h₄ h₅ h₆
-  constructor <;> omega
+/-- `n` calls of `f` around a literal. -/
+private def chain (f : String) : Nat → RawExpr
+  | 0 => .num 0
+  | n + 1 => .call f [chain f n]
+
+private theorem chain_facts (atom : w.atom = 0) {f : String} (hf : f ≠ "#slice") : ∀ n,
+    exprPotential w (chain f n) = n * w.call f ∧ n < (chain f n).fuel ∧ Formed (chain f n)
+  | 0 => by simp [chain, exprPotential, atom, RawExpr.fuel, Formed, RawExpr.any, ill]
+  | n + 1 => by
+    have ⟨cost, fuel, formed⟩ := chain_facts atom hf n
+    refine ⟨?_, ?_, by simp_all [chain, Formed, RawExpr.any, ill]⟩
+    · simp only [chain, exprPotential, exprPotentials, cost, Nat.succ_mul]; omega
+    · simp only [chain, RawExpr.fuel, RawExpr.fuelList]; omega
+
+/-- From the state in which `inlineSliceOpen` starts, `x` returns `a` and changes nothing. -/
+private abbrev Gives {α : Type} (x : SliceM α) (a : α) : Prop :=
+  x (false, false) ([], [], 0, #[]) = ((a, (false, false)), ([], [], 0, #[]))
+
+private theorem chain_map {f : String} (h : f = "#sliceAt" ∨ f = "#sliceDecode") : ∀ m k, m < k →
+    Gives (RawExpr.mapMFuel (nodeF slicePackV2 1) k (chain f m)) (chain f m)
+  | 0, k + 1, _ => by unfold Gives; rw [RawExpr.mapMFuel_succ]; simp only [chain, nodeF]; rfl
+  | m + 1, k + 1, lt => by
+    have ih := chain_map h m k (by omega)
+    have node : Gives (nodeF slicePackV2 1 (chain f (m + 1))) (chain f (m + 1)) := by
+      rcases h with rfl | rfl <;> (rw [nodeF]; rfl)
+    unfold Gives at *
+    rw [RawExpr.mapMFuel_succ]
+    simp only [chain] at node ⊢
+    simp only [bind, StateT.bind, node, List.mapM_cons, List.mapM_nil, ih]; rfl
+
+/-- At the depth 0 the map nests refusals until its own cut. -/
+private theorem refused_map : ∀ k e u s, exprPotential w
+    (RawExpr.mapMFuel (nodeF slicePackV2 0) k e u s).1.1 = k * w.call sliceRefusedName + w.atom
+  | 0, _, _, _ => by simp only [Nat.zero_mul, Nat.zero_add]; rfl
+  | k + 1, e, u, s => by
+    rw [RawExpr.mapMFuel_succ]
+    simp only [nodeF, sliceRefuse, bind, StateT.bind, pure, StateT.pure, List.mapM_cons,
+      List.mapM_nil]
+    refine (?_ : w.call sliceRefusedName + max (exprPotential w
+      (RawExpr.mapMFuel (nodeF slicePackV2 0) k _ u s).1.1) 0 = _)
+    rw [refused_map k, Nat.succ_mul]; omega
+
+private theorem charges_of_map (all : ∀ n e, Formed e → ∀ f s, s.1 = [] →
+    exprPotential w (e.mapM (nodeF slicePackV2 n) f s).1.1 ≤ exprPotential w e) :
+    NodeCharges w := by
+  have a := all 0 (.num 0) (by simp [Formed, RawExpr.any, ill]) (false, false) ([], [], 0, #[]) rfl
+  have b := all 0 (.call sliceRefusedName []) (by simp [Formed, RawExpr.any, ill, sliceRefusedName])
+    (false, false) ([], [], 0, #[]) rfl
+  unfold RawExpr.mapM at a b
+  rw [refused_map] at a b
+  simp only [exprPotential, exprPotentials] at a b
+  have refused : w.call sliceRefusedName = 0 := by
+    rcases Nat.eq_zero_or_pos (w.call sliceRefusedName) with h | h
+    · exact h
+    · have := Nat.mul_pos (show 0 < RawExpr.mapMSlack + (RawExpr.num 0).fuel by
+        simp [RawExpr.fuel]) h
+      omega
+  have atom : w.atom = 0 := by rw [refused] at b; omega
+  let z : RawExpr := .call "#slice" [.num 0, .num 0, .num 0]
+  let r : RawExpr := .call "#sliceRaw" [.num 0, .num 0, .num 0]
+  have raw (k) : Gives (RawExpr.mapMFuel (nodeF slicePackV2 1) (k + 2) r) r := by
+    have num : Gives (RawExpr.mapMFuel (nodeF slicePackV2 1) (k + 1) (.num 0)) (.num 0) :=
+      chain_map (f := "#sliceAt") (.inl rfl) 0 _ (Nat.succ_pos k)
+    have node : Gives (nodeF slicePackV2 1 r) r := by rw [nodeF]; rfl
+    unfold Gives at *
+    rw [RawExpr.mapMFuel_succ]
+    simp only [r] at node ⊢
+    simp only [bind, StateT.bind, node, List.mapM_cons, List.mapM_nil, num]; rfl
+  -- A node that packs `z` first, and whose other arguments the map keeps.
+  have go (e g rest) (node : Gives (nodeF slicePackV2 1 e) (.call g (slicePackV2 [] z :: rest)))
+      (keep : ∀ k, RawExpr.mapMSlack + e.fuel = k + 1 →
+        Gives (rest.mapM (RawExpr.mapMFuel (nodeF slicePackV2 1) k)) rest) (formed : Formed e) :
+      exprPotential w (.call g (r :: rest)) ≤ exprPotential w e := by
+    have le := all 1 e formed (false, false) ([], [], 0, #[]) rfl
+    obtain ⟨k, hk⟩ : ∃ k, RawExpr.mapMSlack + e.fuel = k + 2 + 1 :=
+      ⟨RawExpr.mapMSlack + e.fuel - 3, by unfold RawExpr.mapMSlack; omega⟩
+    have keep := keep _ hk
+    rw [show slicePackV2 [] z = r by simp [z, r, slicePackV2]] at node
+    have raw := raw k
+    unfold Gives at *; unfold RawExpr.mapM at le
+    rw [hk, RawExpr.mapMFuel_succ] at le
+    simp only [bind, StateT.bind, node, List.mapM_cons, raw, keep] at le
+    exact le
+  have copy := go z "#sliceCopy" [] (by rw [nodeF]; rfl) (fun _ _ => rfl)
+    (by simp [z, Formed, RawExpr.any, ill])
+  have length := go (.field z "length") "#sliceLength" [] (by rw [nodeF]; rfl) (fun _ _ => rfl)
+    (by simp [z, Formed, RawExpr.any, ill])
+  -- Long enough that a charge of the call that packs shows beside the slice.
+  obtain ⟨m, hm⟩ : ∃ m, m = w.call "#slice" + w.unary + w.call "abi.decode" + 1 := ⟨_, rfl⟩
+  have ⟨atCost, atFuel, atFormed⟩ := chain_facts atom (f := "#sliceAt") (by decide) m
+  have ⟨decCost, decFuel, decFormed⟩ := chain_facts atom (f := "#sliceDecode") (by decide) m
+  have keep {f} (h : f = "#sliceAt" ∨ f = "#sliceDecode") (k) (lt : m < k) :
+      Gives ([chain f m].mapM (RawExpr.mapMFuel (nodeF slicePackV2 1) k)) [chain f m] := by
+    have := chain_map h m k lt
+    unfold Gives at *
+    simp only [List.mapM_cons, List.mapM_nil, bind, StateT.bind, this]; rfl
+  have element := go (.index z (chain "#sliceAt" m)) "#sliceAt" _ (by rw [nodeF]; rfl)
+    (fun k hk => keep (.inl rfl) k (by
+      rw [RawExpr.fuel] at hk; unfold RawExpr.mapMSlack at hk; omega))
+    (by simp [z, Formed, RawExpr.any, ill] at atFormed ⊢; exact atFormed)
+  have decode := go (.call "abi.decode" [z, chain "#sliceDecode" m]) "#sliceDecode" _
+    (by rw [nodeF]; rfl) (fun k hk => keep (.inr rfl) k (by
+      simp only [RawExpr.fuel, RawExpr.fuelList] at hk; unfold RawExpr.mapMSlack at hk; omega))
+    (by simp [z, Formed, RawExpr.any, ill] at decFormed ⊢; exact decFormed)
+  simp only [z, r, exprPotential, exprPotentials, atCost, decCost, atom] at copy length element decode
+  have big (x : Nat) (h : 0 < x) : m ≤ m * x := Nat.le_mul_of_pos_right _ h
+  have := big (w.call "#sliceAt"); have := big (w.call "#sliceDecode")
+  exact ⟨atom, refused, by omega, by omega, by omega, by omega⟩
+
+/-- **The charges are exact for the map**, given `PackLaw`: `NodeCharges` holds just where mapping
+the node raises no `Formed` expression, over all depths and all states with no view. -/
+theorem map_iff (law : PackLaw) : NodeCharges w ↔ ∀ n e, Formed e → ∀ f s, s.1 = [] →
+    exprPotential w (e.mapM (sliceNodeF n) f s).1.1 ≤ exprPotential w e := by
+  refine ⟨fun c n e he f s h => (map_node_le law c n (.inr he) f s h).1, fun all =>
+    charges_of_map fun n e he f s h => ?_⟩
+  have := all n e he f s h
+  rw [← (family_slicePack n).2.2] at this
+  exact (congrArg (exprPotential w ·.1.1) (Agree.mapM (w := 0) (k := 0) (fun e _ =>
+    (family_agree law n).2 e) (RawExpr.mapMSlack + e.fuel) e (by simp [nest_zero]) f s h).1) ▸ this
 
 /-! ## Opening -/
 
@@ -311,8 +404,8 @@ private theorem open_runs (law : PackAs pack) (flat : Flat w)
       · have := low.1.2; have := c.copy; simp only [exprPotential, exprPotentials] at *; omega
       · cases o <;> first | exact .pure nofun | exact hbody _ (ho _ rfl).1 (ho _ rfl).2
 
-/-- **What `openWith` records** over the landed total family, given `PackLaw`, at every depth and
-from every state with no view: each statement was there before, or is written by the opening and
+/-- **What `openWith` records** over the landed total family, at every depth and from every state
+with no view, given `PackLaw`, `Flat` weights that meet the charges, and a `Fit` call: each statement was there before, or is written by the opening and
 charged at most the call that is opened (`writes_leaf`). -/
 theorem open_recorded (law : PackLaw) (flat : Flat w) (c : SliceOpenBoundsV2.NodeCharges w.call)
     (n : Nat) (t : String) {b i j : RawExpr} (fit : Fit w.call (.call "#sliceRaw" [b, i, j]))
@@ -323,7 +416,7 @@ theorem open_recorded (law : PackLaw) (flat : Flat w) (c : SliceOpenBoundsV2.Nod
   rw [openF, (family_slicePack n).1, (family_slicePack n).2.2] at run
   exact run.1.2
 
-/-- A statement that `landedOpen n` writes at a raw slice. -/
+/-- `SliceOpenBoundsV2.RawPreludeV2` for `landedOpen n`: a statement that it writes. -/
 inductive RawPrelude (n : Nat) : RawExpr → RawStmt → Prop
   | opened {t : String} {b i j : RawExpr} {v : SliceView} {pre : List RawStmt} {s : RawStmt}
       (h : landedOpen n t (.call "#sliceRaw" [b, i, j]) = .ok (v, pre)) (hs : s ∈ pre) :
@@ -350,7 +443,7 @@ theorem landed_payment (law : PackLaw) {view : RawExpr} {s : RawStmt} (formed : 
   rw [stmtCost, loops]
   exact LoopCodings.peak_le.mpr ⟨low, by simp [blocks]⟩
 
-/-- **`Formed` cannot be dropped there**, at any depth from 2 on. -/
+/-- **`Formed` cannot be dropped there**, given `PackLaw`, at any depth from 2 on. -/
 theorem landed_malformed (law : PackLaw) (hn : 2 ≤ n) : ∃ view s, RawPrelude n view s ∧
     cost (sliced LoopPayment.hoistWeights.call) view <
       stmtCost (sliced LoopPayment.hoistWeights.call) s := by
@@ -377,8 +470,8 @@ theorem landed_settled (law : PackLaw) (sc : ElabScope) {view : RawExpr} {s : Ra
 
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.SliceOpenBounds.map_node_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms map_node_le
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.SliceOpenBounds.node_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms node_iff
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.SliceOpenBounds.map_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms map_iff
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.SliceOpenBounds.open_recorded' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms open_recorded
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.SliceOpenBounds.landed_payment' depends on axioms: [propext, Classical.choice, Quot.sound] -/
