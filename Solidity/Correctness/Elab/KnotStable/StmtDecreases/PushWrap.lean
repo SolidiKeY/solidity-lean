@@ -1,7 +1,9 @@
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Target
 
-/-! `b.push() op= r;` and `b.push()++;` inside `unchecked`: production writes the push of
-the wrapped value, after a capture of `r` where `r` is not pure. -/
+/-! Callback bounds for push arithmetic inside `unchecked`, including
+increment and decrement. Nonliteral impure add, subtract, and multiply
+operands can be captured. Other operators can leave a `0 op r` expression.
+`Appended` and `Pushes` provide sufficient shape bounds for generated callbacks. -/
 namespace Solidity.ElabAgree.StmtDecreases
 open Semantics ElabV2 StmtTraceExistence
 
@@ -10,11 +12,11 @@ def Passed [FreshNames] (C : Contract) (sc : ElabScope) (Γ : ECtx) (s s' : RawS
   ∃ s₁ s₂, s.mapExprsM (RawExpr.orderNamed sc.funs) = .ok s₁ ∧ s₁.mapExprsM (fnPure C Γ) = .ok s₂ ∧
     bytesStmt C Γ s₂ = .ok s'
 
-/-- The operand of a wrapped push: `r` at the element's type, or its capture. -/
+/-- Candidate operand shapes: `r` cast at a candidate element type or a captured name. -/
 def Operand (r v : RawExpr) : Prop := (∃ q n, v = .call (tyName q n) [r]) ∨ ∃ y, v = .name y
 
-/-- The values a wrapped push appends for `0 op r`; a literal `r` folds to one of the two
-literal forms, whose value is not tracked. -/
+/-- Candidate values for the generated push of `0 op r`. The folded-literal
+cases describe the result shape without tracking its numeric value. -/
 inductive Appended (op : BinOp) (r : RawExpr) : RawExpr → Prop
   | num (n : Nat) (lit : r.litVal?.isSome = true) : Appended op r (.num n)
   | neg (n : Nat) (lit : r.litVal?.isSome = true) : Appended op r (.unop .neg (.num n))
@@ -26,7 +28,7 @@ inductive Appended (op : BinOp) (r : RawExpr) : RawExpr → Prop
       Appended op r (.ternary (.binop .eqB v (.num 0)) (.num 0) (.binop .add (.binop .sub (.num (2 ^ n - 1)) v) (.num 1)))
   | other (plain : op ≠ .add ∧ op ≠ .sub ∧ op ≠ .mul) : Appended op r (.binop op (.num 0) r)
 
-/-- An operator that folds neither a literal nor any other operand is written out. -/
+/-- The fallback expression is admitted when both operand cases exclude add, subtract and multiply. -/
 theorem other_of {op : BinOp} {r : RawExpr}
     (add : ∀ v, op = .add → r.litVal? = some v → False) (sub : ∀ v, op = .sub → r.litVal? = some v → False)
     (mul : ∀ v, op = .mul → r.litVal? = some v → False) (add' : op = .add → r.litVal? = none → False)
@@ -39,7 +41,7 @@ theorem other_of {op : BinOp} {r : RawExpr}
 /-- The arithmetic of a step. -/
 abbrev stepOp (op : IncDec) : BinOp := if op.isIncrement then .add else .sub
 
-/-- The statements a wrapped push writes. -/
+/-- Statement candidates for a wrapped push: a capture or a singleton push. -/
 inductive Pushes (op : BinOp) (b r : RawExpr) : RawStmt → Prop
   | capture (q : PrimTy) (n : Nat) (y : String) : Pushes op b r (.decl (.named (tyName q n)) y (some r))
   | push {v} : Appended op r v → Pushes op b r (.call (.field b "push") [v])

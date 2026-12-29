@@ -17,8 +17,8 @@ bounds for statements that satisfy both `Heavy` and `hoistOnly`.
 `weight_transfer` covers every transfer argument list, including refusals.
 `no_bounds_for_all` exhibits a conditional for which the structural request
 relation with `R` always true admits a callback to that same statement.
-`weight_send` covers the value calls that forward all the gas.
-The hoist arm and `rankV3` remain open. -/
+`weight_send` proves the selected decrease for gas-forwarding value sends at
+`heavyWeight`. The hoist arm and `rankV3` remain open. -/
 namespace Solidity.Examples.ElabTotal.StmtDecreases
 open Semantics ElabV2 ElabAgree ElabAgree.StmtArmConditional ElabAgree.StmtDecreases
 
@@ -180,7 +180,7 @@ theorem weight_transfer (e : RawExpr) (as : List RawExpr) (sc st memo) :
     rcases request with own | ⟨_, _, own⟩ <;>
       simpa [heavyWeight, weightAt, generated, leafWeight] using request_light own sc
 
-/-- Every value call that forwards all the gas. -/
+/-- Selected decrease for a raw gas-forwarding send at `heavyWeight`. -/
 theorem weight_send (T : Option RawTy) (x r a : RawExpr) (sc st memo) :
     StmtSelectedDecreasesAt C heavyWeight (.send T x r a true) sc st memo :=
   anyValueSend (R := fun _ _ => True) (fun _ _ _ _ => trivial) T x r a sc st memo

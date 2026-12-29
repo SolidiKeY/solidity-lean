@@ -1,21 +1,20 @@
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Assign
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Compound
 
-/-! `l op= r;` for every operator. An operator without a compound form of its own is
-elaborated as `l = l op r;`; at a signed type the wrapped value is a conversion, and that
-assignment is requested. `anyOpAssign` assumes the hoists `Within` a chosen relation, as
-in `Assign`. With `R` always true that assignment is charged at every pair of operands, so
-the theorem is meant for a sharper relation. -/
+/-! Selected decreases for compound assignment under the stated potential
+inequalities and `Within` premise. `Rewrites` selects arithmetic operators
+outside `hasCompoundAssign`, excluding power. On that path a successful
+narrowing to an outer call requests a new assignment from the knot. -/
 namespace Solidity.ElabAgree.StmtDecreases
 open Semantics ElabV2 StmtTraceExistence ElabControlProof
 open HoistCallTailDecreases (Requests)
 
 variable {C : Contract} [FreshNames] {k : DecodeKnot C} {B : DecodeSite → Prop}
 
-/-- The operators elaborated as an assignment of the operation. -/
+/-- Arithmetic operators eligible for the rewrite, excluding native compound forms and power. -/
 def Rewrites (op : BinOp) : Bool := op.isArith && !op.hasCompoundAssign && op != .pow
 
-/-- The final arm: the assignment is requested where the wrapped value is a conversion. -/
+/-- The rewrite path requests an assignment when narrowing yields an outer call. -/
 theorem op_final (op : BinOp) (l r : RawExpr) (sc st memo)
     (written : Rewrites op = true → ∀ Γ e, narrowWrapNode C sc.unchecked Γ (.binop op l r) = .ok e → isCall e = true →
       ∀ st memo, B ⟨.stmt (.assign l e), sc, st, memo⟩) :
@@ -66,8 +65,8 @@ theorem opAssign_every (op : BinOp) (l r : RawExpr) (sc st memo)
 section Potential
 variable {R : RawExpr → RawExpr → Prop} {p : Call → ElabScope → Nat}
 
-/-- **`l op= r;`**, for every operator and operands. The assignment requested reads the
-place the target's hoist returns, and what the value's hoist returns or its capture. -/
+/-- Decrease for compound assignment under the supplied inequalities. The
+recursive assignment bound uses the hoisted target and the hoisted value or its capture. -/
 theorem anyOpAssign (out : Within C R p) (op : BinOp) (l r : RawExpr) (sc st memo)
     (low : ∀ Γ l' r', Prepared C sc Γ (.opAssign op l r) (.opAssign op l' r') →
       ∀ i, Requests C R l' i ∨ Requests C R r' i → p i sc < p (.stmt (.opAssign op l r)) sc)

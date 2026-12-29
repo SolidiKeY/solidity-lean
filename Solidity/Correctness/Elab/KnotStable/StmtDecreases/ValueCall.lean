@@ -1,10 +1,13 @@
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.AnyHoist
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Discard
+import Solidity.Correctness.Elab.KnotStable.TryDecreases.Arm
+import Solidity.Correctness.Elab.ModifiedCallbackClosureV2.Functional
 
-/-! `(x, ) = r.call{value: a}("");`, the send that forwards all the gas. Where the contract
-has a `receive`, its body is elaborated at a reader of its own, and the outcome is written
-by the two assignments of `x`. The hoists are assumed `Within` a chosen relation, as in
-`Assign`: `receive` is charged at every amount the relation allows. -/
+/-! Callback bounds for a send that forwards all the gas. Production can
+attempt a self-call to a `receive` with no parameters, returns, or modifiers.
+A usable self-call body leads to outcome assignments at the statement and
+branch readers. Production can fall back to a plain send. `anyValueSend`
+takes the `Within` premise and bounds the hoists and selected callbacks. -/
 namespace Solidity.ElabAgree.StmtDecreases
 open Semantics ElabV2 StmtTraceExistence
 open HoistCallTailDecreases (Requests)
@@ -21,17 +24,13 @@ def receiveReader (d : FunDecl) (sc : ElabScope) : ElabScope :=
 omit [FreshNames] in
 /-- A caught stage: a refusal is replaced by a known outcome. -/
 theorem caught_below {β : Type} {F : DecodeKnot C → ElabM β} (h : ElabM β) {sc st memo}
-    (inner : Below C k B F sc st memo) : Below C k B (fun K => tryCatch (F K) fun _ => h) sc st memo := by
-  obtain ⟨sites, traced, all⟩ := inner
-  cases run : F k sc st memo with
-  | ok out => exact ⟨_, .catchOk traced run, all⟩
-  | error e => exact ⟨_, .catchError traced run (.ofV1 (.constant h sc st memo)), by simpa using all⟩
+    (inner : Below C k B F sc st memo) : Below C k B (fun K => tryCatch (F K) fun _ => h) sc st memo :=
+  TryDecreases.recover_below (H := fun _ _ => h) inner (fun _ _ => .const _ _ _ _)
 
 theorem receive_below {Γ : NCtx} (v : RawExpr) (sc st memo)
     (body : ∀ d, sc.funs.find? (·.1 == "receive") = some ("receive", d) → (d.params.isEmpty && d.rets.isEmpty && d.mods.isEmpty) = true →
       ∀ st memo, B ⟨.callRet "receive" [v] none 256 true false false true, receiveReader d sc, st, memo⟩) :
-    Below C k B (fun K => receiveSelfBodyWith C (panicProducerWithCallbacks C (fun s => K (.stmt s))
-      fun f args res w targets ctor resNew selfFrame => K (.callRet f args res w targets ctor resNew selfFrame))
+    Below C k B (fun K => receiveSelfBodyWith C (ElabRefine.prodOf K)
         (Γ := Γ) v) sc st memo := by
   unfold receiveSelfBodyWith
   refine .bind (.const _ _ _ _) fun sc' _ _ here => ?_
@@ -46,7 +45,8 @@ theorem receive_below {Γ : NCtx} (v : RawExpr) (sc st memo)
       fun _ _ _ _ => .const _ _ _ _
   · exact .const _ _ _ _
 
-/-- What a value call requests, its outcome written to `x`. -/
+/-- Sufficient bounds for an eligible receive call and the outcome assignments
+at the statement and branch readers. -/
 structure ValueCallBelow (C : Contract) (sc : ElabScope) (x a : RawExpr) (B : DecodeSite → Prop) : Prop where
   body : ∀ d, sc.funs.find? (·.1 == "receive") = some ("receive", d) → (d.params.isEmpty && d.rets.isEmpty && d.mods.isEmpty) = true →
     ∀ st memo, B ⟨.callRet "receive" [a] none 256 true false false true, receiveReader d sc, st, memo⟩
@@ -55,8 +55,7 @@ structure ValueCallBelow (C : Contract) (sc : ElabScope) (x a : RawExpr) (B : De
 
 theorem valueCall_below {Γ : NCtx} (ix) (x e a : RawExpr) (sc st memo) (own : ValueCallBelow C sc x a B) :
     Below C k B (fun K => (callBodyRec C K).elabValueCall Γ ix x e a) sc st memo := by
-  change Below C k B (fun K => elabValueCallWith C (panicProducerWithCallbacks C (fun s => K (.stmt s))
-      fun f args res w targets ctor resNew selfFrame => K (.callRet f args res w targets ctor resNew selfFrame))
+  change Below C k B (fun K => elabValueCallWith C (ElabRefine.prodOf K)
     Γ ix x e a) sc st memo
   have write b := fun st memo => stmts_below (C := C) (k := k) (B := B) [.assign x (.bool b)] sc st memo
     fun _ m => List.mem_singleton.mp m ▸ own.write b
@@ -100,8 +99,8 @@ theorem under_receive {s : RawStmt} {d : FunDecl} {sc : ElabScope} {f as res w t
   rw [level]
   exact Prod.Lex.right _ h
 
-/-- **`(x, ) = r.call{value: a}("");`**: what hoisting the receiver and the amount
-requests, then `receive`'s body at its own reader and the assignments of the outcome. -/
+/-- **`(x, ) = r.call{value: a}("");`**: bounds for the receiver and amount hoists, the eligible
+receive callback and the outcome assignments. -/
 theorem anyValueSend (out : Within C R p) (T : Option RawTy) (x r a : RawExpr) (sc st memo)
     (low : ∀ Γ x' r' a', Prepared C sc Γ (.send T x r a true) (.send T x' r' a' true) →
       ∀ e, e = r' ∨ e = a' → ∀ i, Requests C R e i → p i sc < p (.stmt (.send T x r a true)) sc)

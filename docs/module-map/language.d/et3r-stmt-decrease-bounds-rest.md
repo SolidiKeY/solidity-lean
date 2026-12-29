@@ -6,7 +6,7 @@
 | `Correctness/Elab/KnotStable/StmtDecreases/Call.lean` | Callback bounds for statement final arms that bind call results, including generated memory-dispatch statements. |
 | `Correctness/Elab/KnotStable/StmtDecreases/Assign.lean` | Reduces selected declaration and assignment decreases to strict potential inequalities on the relevant callbacks, under the stated hoist-output premise. |
 | `Correctness/Elab/KnotStable/StmtDecreases/Tuple.lean` | Callback certificate for the tuple-of-values final arm, including direct assignments, captures and evaluation of effectful omitted components. |
-| `Correctness/Elab/KnotStable/StmtDecreases/ValueCall.lean` | `anyValueSend`: `(x, ) = r.call{value: a}("");`, the send that forwards all the gas, from inequalities at its operands, at the body of `receive` and at the two writes of `x`. |
-| `Correctness/Elab/KnotStable/StmtDecreases/WrapAssign.lean` | `anyOpAssign`: `l op= r;` for every operator, from inequalities at the prepared operands and at the assignment written where the operator is rewritten. |
-| `Correctness/Elab/KnotStable/StmtDecreases/PushWrap.lean` | `anyWrappedPush`: `b.push() op= r;` and `b.push()++;` inside `unchecked`, from inequalities at the statements that `Pushes` lists. |
-| `Correctness/Elab/KnotStable/StmtDecreases/CustomError.lean` | The passes over the arguments of a custom error (`Widened`, `ErrorArgs`) the predicate `FlatData` (no reference is encoded), and a certificate of its revert from one of the final arm (`revertErr_route`). |
+| `Correctness/Elab/KnotStable/StmtDecreases/CustomError.lean` | Custom-revert preparation bound given a final-arm certificate. |
+| `Correctness/Elab/KnotStable/StmtDecreases/PushWrap.lean` | Reduces unchecked push arithmetic decreases to inequalities on generated capture and push statements. |
+| `Correctness/Elab/KnotStable/StmtDecreases/ValueCall.lean` | Reduces gas-forwarding send decreases to inequalities on hoists, eligible receive calls, and outcome assignments, under `Within`. |
+| `Correctness/Elab/KnotStable/StmtDecreases/WrapAssign.lean` | Reduces compound-assignment decreases to hoist inequalities and the assignment bound for the selected rewrite, under `Within`. |
