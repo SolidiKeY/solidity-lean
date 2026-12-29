@@ -30,3 +30,9 @@ __pycache__/
 
 # Local copy of the axiom-pin inventory; scripts/coord-tools/fragments.sh writes it from the tracked fragments.
 /scripts/g07-axiom-pins.json
+
+# Local agent notes and hooks: they may hold private information (scripts/check-private-paths.sh)
+/AGENTS.local.md*
+/AGENTS.override.md*
+/CLAUDE.local.md
+/.codex/hooks.json
