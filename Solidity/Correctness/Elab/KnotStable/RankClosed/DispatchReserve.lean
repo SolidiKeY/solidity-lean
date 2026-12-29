@@ -45,10 +45,11 @@ No bound asks how fresh names are spelled. The premises differ:
   `#callValue` only, `raised_pays` for every name, where `r` bounds the charges.
 * Three steps need an inequality that `Pays` does not give in general: `declared_hoist`, that `g`
   costs no more than `#callValue` in an expression; `captured_stays` and `statement_hoist`, that the
-  call costs no more in an expression than its head. `hoist_callRet_iff` holds exactly
-  under the opposite inequality. At `held`, `held_declared` gives the first where `r` bounds `u g`, and
+  call costs no more in an expression than its head. `hoist_callRet_iff` holds exactly under the
+  opposite inequality. At `held`, `held_declared` gives the first where `r` bounds `u g`, and
   `held_enter` the others for `#callValue`. At `raised`, `raised_declared` gives the first where also
-  `#callValue` is in `K`, and `raised_enter` the others, the opposite one in `K` only.
+  `#callValue` is in `K`, and `raised_enter` the second and third; there the opposite one holds exactly
+  for `f` in `K` or where `r` is at most `u f`.
 * `memoryChain_le` and `tupleChain_le` need a bound on the tag and on the call of every `Head`, the
   second also on the targets.
 
@@ -102,8 +103,8 @@ With a result and light charges, a candidate `g` on captured names costs at most
 on names does exactly if the call of `g` costs no more than the head of `f` (`dispatch_iff`). At `held`
 that head is free for `f` other than `#callValue`, so whatever the reserve is, `LeadingBounds` fails
 for `f()` with a result, outside the top level, where a function in scope is charged
-(`held_dispatch_rises`). For the payment a function named `#sliceCopy` is such a candidate; a run below
-selects it. At `raised` the name pays (`final_pays`). If `K` holds no name in `TryPushCodings.Written`,
+(`held_dispatch_rises`). A function named `#callValue` is such a candidate for both components, and one named
+`#sliceCopy` for the payment; a run below selects the latter. At `raised` the name pays (`final_pays`). If `K` holds no name in `TryPushCodings.Written`,
 as for `Callable`, the charges with the reserve meet the landed conditions for the passes and narrowing
 (`reserved_passes`): by `PassPaymentCharges.prepared_peak` these do not raise the largest payment of an
 expression in a statement. At `Callable` the payment also meets the `Charges` of the loop and of the
@@ -621,17 +622,18 @@ theorem raised_pays [FreshNames] (low : ∀ g, u sc g ≤ r) (f : String) :
     simp only [raised, scheme_call]; omega
   head g := by have := low g; simp only [raised, scheme_call]; omega
 
-/-- **Entering a call at the raised form**: a call costs no more than its head, and as much in `K`. -/
+/-- **Entering a call at the raised form**: a call costs no more than its head, and as much exactly in
+`K` or where the charge reaches the reserve. -/
 theorem raised_enter (f : String) : (raised K r u p sc).w.call f ≤ (raised K r u p sc).head f ∧
-    (K f → (raised K r u p sc).head f ≤ (raised K r u p sc).w.call f) := by
+    ((raised K r u p sc).head f ≤ (raised K r u p sc).w.call f ↔ K f ∨ r ≤ u sc f) := by
   simp only [raised, scheme_call]
-  exact ⟨(charge_le _ _).2, fun h => by simp [charge, h]⟩
+  exact ⟨(charge_le _ _).2, by by_cases h : K f <;> simp [charge, h, Nat.max_le]⟩
 
 /-- The premise of `declared_hoist` at the raised form, for `#callValue` in `K`. -/
 theorem raised_declared (mem : K callValueName) {g : String} (low : u sc g ≤ r) :
     (raised K r u p sc).w.call g ≤ (raised K r u p sc).w.call callValueName := by
   have := (charge_le (K := K) (r := r) (u sc) g).2
-  have := (raised_enter (K := K) (r := r) (u := u) (p := p) (sc := sc) callValueName).2 mem
+  have := (raised_enter (K := K) (r := r) (u := u) (p := p) (sc := sc) callValueName).2.mpr (.inl mem)
   simp only [raised, scheme_call] at *; omega
 
 /-! ## Transfer from the unreserved components -/
@@ -856,8 +858,7 @@ private theorem written_callValue {f : String} (h : TryPushCodings.Written f) :
       unfold bytesTy?; rw [ne "bytes" (by decide) (by decide)]; rfl
     simp [cast, bytes, bool, address] at h
 
-/-- `#callValue`, and names for a local of function type: not internal, not of a built-in on
-bytes (`byteBuiltin`) and not in `Written`. -/
+/-- `#callValue`, and names not internal, not of a built-in on bytes and not in `Written`. -/
 def Callable (f : String) : Prop :=
   f = callValueName ∨ f.get 0 ≠ '#' ∧ byteBuiltin f = false ∧ ¬ TryPushCodings.Written f
 
@@ -898,18 +899,19 @@ theorem dispatch_iff [FreshNames] (L : Light (S sc)) {names as : List RawExpr} (
 /-- **The reserved form does not meet `LeadingBounds` at a call `f()` of another name** with a result,
 outside the top level, where a function `g` in scope is charged, whatever the reserve is. This extends
 `NestedOrdinaryOutside.candidate_charged_fails` to a reserve. -/
-theorem held_dispatch_rises [FreshNames] (hf : f ≠ callValueName) {g : String} (hg : 0 < u sc g)
+theorem held_dispatch_rises [FreshNames] (hf : f ≠ callValueName) {g : String} (hg : 0 < (held r u p sc).w.call g)
     (scope : sc.funs.any (·.1 == g) = true) (top : sc.top = false) (x : Var × PrimTy) :
     ¬ OutsideOrdinary.LeadingBounds C (value (held r u p)) sc f [] (some x)
       (value (held r u p) (.callRet f [] (some x) w t false rn sf) sc) := fun b => by
   have none : DispatchNames [] := fun _ h => nomatch h
   have := (dispatch_iff (scheme_light ..) none none x g).mp (b.candidate top g [] scope none rfl)
-  have := (charge_le (K := (· = callValueName)) (r := r) (u sc) g).1
   simp only [held, scheme_call, if_neg hf] at *
   omega
 
-/-- The payment reaches it, at a function in scope named as a slice marker. -/
-example : 0 < sliced hoistWeights.call "#sliceCopy" := by decide
+/-- Both components reach it at a function named `#callValue`, and the payment at `#sliceCopy`. -/
+example : 0 < (leading sc).w.call callValueName ∧ 0 < (payment sc).w.call callValueName ∧
+    0 < sliced hoistWeights.call "#sliceCopy" := by
+  simp only [held, scheme_call, charge, if_true]; exact ⟨by omega, by omega, by decide⟩
 
 /-- A callee that is not a name, and a local of function type. -/
 private def pointer : RawExpr := .ternary (.bool true) (.name "f") (.name "f")
