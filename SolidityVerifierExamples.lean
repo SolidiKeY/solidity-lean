@@ -519,8 +519,8 @@ import Solidity.Examples.SumInvariants.EtherStore
 import Solidity.Examples.SumInvariants.FixedRateVault
 import Solidity.Examples.SumInvariants.Fund
 import Solidity.Examples.SumInvariants.GovernorCounting
-import Solidity.Examples.SumInvariants.HardhatToken
 import Solidity.Examples.SumInvariants.KingOfEther
+import Solidity.Examples.SumInvariants.Pausable
 import Solidity.Examples.SumInvariants.SimpleAuction
 import Solidity.Examples.SumInvariants.StakingPool
 import Solidity.Examples.SumInvariants.SwcWallet
