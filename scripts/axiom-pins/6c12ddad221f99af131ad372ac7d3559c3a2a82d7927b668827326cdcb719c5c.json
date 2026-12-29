@@ -1,0 +1,27 @@
+{
+ "Solidity/Examples/WordLevel/Extension/LocalStorage.lean:Solidity.WordLevel.load_bin_store": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/WordLevel/Extension/LocalStorage.lean:Solidity.WordLevel.load_local": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/WordLevel/Extension/LocalStorage.lean:Solidity.WordLevel.loadBinStoreProg_evm": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/WordLevel/Extension/LocalStorage.lean:Solidity.WordLevel.loadBinStoreProg_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/WordLevel/Extension/LocalStorage.lean:Solidity.WordLevel.store_local": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
