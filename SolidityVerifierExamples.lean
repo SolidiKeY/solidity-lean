@@ -709,7 +709,6 @@ import Solidity.Examples.TotalSpecs.BondingCurve
 import Solidity.Examples.TotalSpecs.BubbleSort
 import Solidity.Examples.TotalSpecs.Burnable
 import Solidity.Examples.TotalSpecs.ByteAt
-import Solidity.Examples.TotalSpecs.CappedSupply
 import Solidity.Examples.TotalSpecs.CeilDiv
 import Solidity.Examples.TotalSpecs.CircuitBreaker
 import Solidity.Examples.TotalSpecs.CommitReveal
@@ -726,6 +725,7 @@ import Solidity.Examples.TotalSpecs.ERC20Pausable
 import Solidity.Examples.TotalSpecs.ERC4626
 import Solidity.Examples.TotalSpecs.ERC721
 import Solidity.Examples.TotalSpecs.ERC721Burnable
+import Solidity.Examples.TotalSpecs.EnglishAuction
 import Solidity.Examples.TotalSpecs.EnumStatus
 import Solidity.Examples.TotalSpecs.EnumerableSet
 import Solidity.Examples.TotalSpecs.Escrow
@@ -737,7 +737,6 @@ import Solidity.Examples.TotalSpecs.Fibonacci
 import Solidity.Examples.TotalSpecs.FixedRateVault
 import Solidity.Examples.TotalSpecs.Fund
 import Solidity.Examples.TotalSpecs.HardhatToken
-import Solidity.Examples.TotalSpecs.HashForEther
 import Solidity.Examples.TotalSpecs.HexDigit
 import Solidity.Examples.TotalSpecs.InsertionSort
 import Solidity.Examples.TotalSpecs.IntegerOverflow
@@ -780,7 +779,6 @@ import Solidity.Examples.TotalSpecs.StateMachine
 import Solidity.Examples.TotalSpecs.StaticDispatch
 import Solidity.Examples.TotalSpecs.StorageMapping
 import Solidity.Examples.TotalSpecs.StructAssertCases
-import Solidity.Examples.TotalSpecs.SwcWallet
 import Solidity.Examples.TotalSpecs.Timelock
 import Solidity.Examples.TotalSpecs.TokenERC20
 import Solidity.Examples.TotalSpecs.TwoStepOwnership
