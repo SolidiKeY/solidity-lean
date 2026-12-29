@@ -23,17 +23,19 @@ oracle for plain validity and one for callback validity:
 
 * `kept_plain`, `kept_callback`: the kernel evaluates both filters;
   `plain_most` and `callback_most`: no other oracle keeps more.
-* `settle_leaves`: the callback states that explain the losses.  Candidate 1 is
-  lost because `I` lets the callee leave `owed = 10`, `paid = 0` (`lost_1`);
-  against a callee that also keeps candidate 1 nothing is lost (`kept_strong`).
+* `settle_leaves`: what `settle()` preserves with callbacks holds in every storage
+  in which `I` holds.  `owed = 10`, `paid = 0` is one where candidate 1 fails
+  (`lost_1`), so no oracle keeps it (`callback_most`).  Against a callee
+  that also keeps candidate 1 nothing is lost (`kept_strong`).
   So the loss is relative to `I`, which does not imply candidate 1.  Whether a
   concrete re-entrant execution reaches such a state is not decided here.
 * `callback_inductive`: from the goal `invariantCandidatesFiltered`, the
   conjunction kept with callbacks is inductive with callbacks.
 * `Early`: the call before the bookkeeping.  Without callbacks the same three
   candidates are kept; with them the filter returns `none`, whatever the oracle
-  (`Early.callback_none`).  The run resumes in the storage `0`, `10`, which an
-  ordinary run of `settle()` from the same books also ends in (`Early.settle_books`).
+  (`Early.callback_none`).  The run that refutes 0, 2, 3 and 4 resumes
+  in the storage `0`, `10` (`Early.settle_twice`), which an ordinary run
+  of `settle()` from the same books also ends in (`Early.settle_books`).
 
 `Examples/Tactics/Houdini.lean` filters with a callback oracle too, on a
 contract that calls nobody, where the two readings agree.  Here they differ.
@@ -164,7 +166,7 @@ def oracle {C : Contract} {S : System C} {cs : List (Spec C [])} {V : Spec C [] 
   .certified (table [0, 1, 2, 3] [0, 1, 2] B [[0, 1, 2, 3, 4], ks])
     (table_sound hV (by simp [h0]) hE hA hB)
 
-/-- Without a payment the callback reading is the plain one. -/
+/-- A valid formula whose programs never hand control out is valid with callbacks. -/
 theorem lift {C : Contract} {I : Invariant C} {φ : Spec C []} (h : Spec.Valid φ)
     (hn : φ.toFml.callsBack true = false) : Spec.ValidC I φ :=
   fun σ => (Spec.satC_iff_sat I true φ hn σ).2 (h σ)
@@ -277,7 +279,7 @@ theorem settle_leaves {ks : List Nat} (st : Storage Payer)
   case resume => exact hI
   exact (callbackConj _ _).1 H
 
-/-- The callee may leave `owed = 10`, `paid = 0`: `I` holds, candidate 1 does not. -/
+/-- `I` holds at `owed = 10`, `paid = 0`; candidate 1 does not. -/
 theorem lost_1 : (I.fml.stateInv true).holds (world books(10, 0)) ∧
     ¬ Spec.satC I true (world books(10, 0)) (cand cs 1) :=
   ⟨by with_unfolding_all exact rfl, by fails⟩
@@ -383,9 +385,9 @@ def OC : Oracle (Spec.ValidC I ·) S cs :=
 /-- Without callbacks the list is the one of the other order. -/
 theorem kept_plain : filter O 3 = some [0, 1, 2] := by decide +kernel
 
-/-- With callbacks only candidate 1 is left after the first round.  Alone it does
-not give `I` where control leaves (`settle_exit`), so the second round loses it,
-and the filter refuses the empty conjunction. -/
+/-- With this oracle only candidate 1 is left after the first round, the second
+loses it, and the filter refuses the empty conjunction.  No oracle does better:
+`callback_none`. -/
 theorem kept_callback : filter OC 3 = none ∧
     [0, 1, 2, 3, 4].filter (keeps OC [0, 1, 2, 3, 4]) = [1] ∧
     [1].filter (keeps OC [1]) = [] := by decide +kernel
