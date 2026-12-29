@@ -2335,6 +2335,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.NestedBuiltinLift
 import Solidity.Correctness.Elab.KnotStable.RankClosed.NestedCallLift
 import Solidity.Correctness.Elab.KnotStable.RankClosed.NestedCallValueOutside
 import Solidity.Correctness.Elab.KnotStable.RankClosed.NestedOrdinaryOutside
+import Solidity.Correctness.Elab.KnotStable.RankClosed.OrdinaryOutsideRefined
 import Solidity.Correctness.Elab.KnotStable.RankClosed.OutputCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.OutputRelation
 import Solidity.Correctness.Elab.KnotStable.RankClosed.OutputsPayment
@@ -2351,6 +2352,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedEntryAssembly
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedEntryRoute
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceDecodeCosts
+import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceNested
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceOpenBounds
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceOpenBoundsV2
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SlicePayment
@@ -2368,6 +2370,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.Tail
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailAlignedRoute
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailClauses
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailCodings
+import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDeclaredNested
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDeclaredReached
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDeclaredReachedPayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDeclaredReachedPaymentCharges
@@ -3001,6 +3004,7 @@ import Solidity.Docs.ProseRatio.Allowance
 import Solidity.Docs.ProseRatio.Classification
 import Solidity.Docs.ProseRatio.Policy
 import Solidity.ERC7201
+import Solidity.EndCleanup.ConeCheck
 import Solidity.Eqns
 import Solidity.Evm.Compile
 import Solidity.Evm.Compiler

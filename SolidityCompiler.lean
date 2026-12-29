@@ -305,13 +305,13 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.DispatchReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EncodingRoute
 import Solidity.Correctness.Elab.KnotStable.RankClosed.FreshCallValuePaymentCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.FreshOutsideOperands
-import Solidity.Correctness.Elab.KnotStable.RankClosed.NestedOrdinaryOutside
+import Solidity.Correctness.Elab.KnotStable.RankClosed.OrdinaryOutsideRefined
 import Solidity.Correctness.Elab.KnotStable.RankClosed.OutputRelation
 import Solidity.Correctness.Elab.KnotStable.RankClosed.OutsidePayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.OutsidePaymentCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.PassPayment
-import Solidity.Correctness.Elab.KnotStable.RankClosed.RefinedPotential
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedEntryAssembly
+import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceNested
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceOpenBounds
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCases
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementLoopNested
@@ -319,8 +319,8 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementOwnNested
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementRevertErrorGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStructuralCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailAlignedRoute
+import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDeclaredNested
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDeclaredReachedPayment
-import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDeclaredReachedPaymentCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDispatchAssembly
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDispatchPaymentCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailLanded
@@ -478,6 +478,7 @@ import Solidity.Correctness.Surface.VerifiedRuns
 import Solidity.Dedup.Preserved
 import Solidity.DocLint.Calibration
 import Solidity.Docs.ProseCalibrated
+import Solidity.EndCleanup.ConeCheck
 import Solidity.Evm.Interpreter
 import Solidity.Evm.MemoryAllocExamples
 import Solidity.Evm.MemoryCallExamples
