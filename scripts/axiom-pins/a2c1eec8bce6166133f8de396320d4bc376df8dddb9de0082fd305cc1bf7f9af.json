@@ -1,0 +1,10 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/PassCostTrailing.lean:Solidity.ElabKnotLaws.RankClosed.PassCostTrailing.repaired_iff": [
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/PassCostTrailing.lean:Solidity.ElabKnotLaws.RankClosed.PassCostTrailing.sites_fall": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

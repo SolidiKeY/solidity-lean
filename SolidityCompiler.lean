@@ -310,6 +310,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.FreshOutsideOperands
 import Solidity.Correctness.Elab.KnotStable.RankClosed.FreshOutsideReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.OutsideClosed
 import Solidity.Correctness.Elab.KnotStable.RankClosed.OutsidePaymentCharges
+import Solidity.Correctness.Elab.KnotStable.RankClosed.PassCostTrailing
 import Solidity.Correctness.Elab.KnotStable.RankClosed.PassPayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ReservedOutputCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedEntryAssembly
@@ -329,7 +330,6 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementLoopPrepareReser
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementMemoryInitGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementNamedCallGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementOpAssignGeneralOrder
-import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementOwnNested
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementPushManyGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementPushValueGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementRequireErrorGeneralOrder
@@ -354,9 +354,6 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.TailLanded
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailPreparationAssembly
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TryPushPayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TryPushReserve
-import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Fn
-import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Names
-import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.NarrowPass
 import Solidity.Correctness.Elab.KnotV2Assembled
 import Solidity.Correctness.Elab.ModifiedCallbackAssemblyV2
 import Solidity.Correctness.Elab.ModifiedCallbackClosureV2
