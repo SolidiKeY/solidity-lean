@@ -7,18 +7,18 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementComputedCallGene
 # A last component that drops at call statements
 
 `last C t` adds a charge to a base `t` that follows `refined C` (`Follows`), at every contract and `FreshNames`:
-a sum over the levels below a request, of what `t` gives above all that `refined C` can reach there. A call
+a sum over the levels below a request, of what `t` gives above the bound `grown` on `refined C`. A call
 statement is one level above the hoist of its call, and so pays for unpaid names and for heavier arguments.
 
 * `transfer`: a drop of `t` is one of `last C t` where neither `refined C` nor the level rises. The level does
-  not rise to a request of an expression (`requests_level`), an own expression or a nested statement
-  (`own_level`, `nested_level`), or a candidate call (`candidate_level`); see `last_pays` and `last_reason`.
-* `named_last` and `computed_last` are the drops that the last component owes at call statements, on the
-  original readers. They ask `Outputs` of the output relation, which is not proved here.
+  not rise to a request of an expression, if outputs do not raise the tally (`requests_level`), nor to an own
+  expression, a nested statement or a candidate call (`own_level`, `nested_level`, `candidate_level`).
+* `named_last` and `computed_last` are strict drops for the fields `discard`, `builtin`, `ordinary`,
+  `constructor` and `dispatch` of the two `Comparisons`, without their guards. They assume `Outputs`.
 * `candidate_meets`: `2 * refined C`, plus one at `requireReason`, meets the conditions on `t`.
 
-The level at the other requests of the call tail, such as its dispatch chain, and at loops and `try` is not
-treated. `Solidity.Goals.elabKernelTotal` stays open.
+Not treated: the fields `argument`, `lateCopy` and `modular`, and the level at the other requests of the call
+tail, such as its dispatch chain, at loops and at `try`. `Solidity.Goals.elabKernelTotal` stays open.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.CallTrailing
 open Semantics ElabV2 ElabV3 ElabAgree ElabAgree.StmtDecreases RankPotential FreshCallValue
@@ -51,9 +51,9 @@ noncomputable def tallies (C : Contract) (M : Nat) : List RawExpr → Nat
   | [] => 0
   | a :: as => max (tally C M a) (tallies C M as)
 end
-theorem tallies_le {n : Nat} : tallies C M as ≤ n ↔ ∀ a ∈ as, tally C M a ≤ n := by
+private theorem tallies_le {n : Nat} : tallies C M as ≤ n ↔ ∀ a ∈ as, tally C M a ≤ n := by
   induction as <;> simp_all [tallies, Nat.max_le]
-theorem tally_mem (h : x ∈ as) : tally C M x ≤ tallies C M as := tallies_le.mp (Nat.le_refl _) x h
+private theorem tally_mem (h : x ∈ as) : tally C M x ≤ tallies C M as := tallies_le.mp (Nat.le_refl _) x h
 private theorem written (h : TryPushCodings.Written f) (n : Nat) : count f n = 0 := if_pos h
 theorem count_mono {m n : Nat} (h : m ≤ n) : count f m ≤ count f n := by unfold count; split <;> omega
 theorem count_self (n : Nat) : count callValueName n = n + 1 :=
@@ -71,7 +71,7 @@ private theorem selected (ps ns : List String) : tallies C M (ps.map fun p =>
 local macro "free" : tactic => `(tactic|
   first | exact .type _ _ | exact .mark _ | exact .bytePrefix _ | exact .primitive ‹_› | (refine .fixed ?_; decide))
 /-- Reduce tallies to those of the variables, the written calls being free. -/
-local macro "tallied" : tactic => `(tactic| (simp (disch := free) only [tally, tallies, written] at *; try omega))
+local macro "tallied" : tactic => `(tactic| (simp (disch := free) only [tally, tallies, written]; try omega))
 private theorem args_le (h : ArgsLE (tally C M) bs as) : tallies C M bs ≤ tallies C M as ∧ bs.length = as.length := by
   induction h <;> simp only [tallies, List.length_cons] <;> first | omega | simp
 private theorem constructors : Constructors (tally C M) := by
@@ -105,8 +105,6 @@ private theorem fuel_keep {F : RawExpr → Except String RawExpr} (keep : Keeps 
       cases run; simp only [tally] at *; (try rw [len]); omega
 /-- The largest number of parameters of a function in scope. -/
 def params (sc : ElabScope) : Nat := (sc.funs.map (·.2.params.length)).foldr max 0
-private theorem obs_ite {α : Type} {c : Prop} [Decidable c] {x y : Except String α} {Q : α → Prop}
-    (yes : Obs x Q) (no : Obs y Q) : Obs (if c then x else y) Q := by split <;> assumption
 private theorem order_keep : Keeps (tally C (params sc)) (RawExpr.orderNamed sc.funs) := by
   intro e out run; unfold RawExpr.orderNamed at run
   refine fuel_keep (fun a b hb => ?_) _ e out run
@@ -165,9 +163,9 @@ noncomputable def level (C : Contract) (M : Nat) : Call → Nat
   | .stmt s => (s.flatMapDeep fun u => [top C M u]).foldr max 0
 /-- `n` negations of a literal, whose hoist costs more than `n` at `refined C`. -/
 def tower (n : Nat) : RawExpr := n.repeat (.unop .neg) (.num 0)
-/-- What `refined C` can reach, where it was `n` before the passes and the tally is at most `j`. -/
+/-- A bound on `refined C` below a call statement that costs `n`, where the tally is at most `j` (`falls`). -/
 def grown (C : Contract) (j n : Nat) : Nat := 4 * ((3 * unit C + 28 + j) * (2112 * (n + 18)))
-/-- **The charge** at a level: for each level below, the base above all that `refined C` can reach there. -/
+/-- **The charge** at a level: for each level below, the base above the bound `grown` there. -/
 def charge (C : Contract) (t : Call → ElabScope → Nat) : Nat → Nat → Nat
   | 0, _ => 0
   | j + 1, n => t (.hoist (tower (grown C j n))) { funs := [] } + charge C t j (grown C j n)
@@ -221,8 +219,8 @@ private theorem high (e : RawExpr) (as : List RawExpr) :
   all_goals simp only [called, height]; omega
 theorem level_call (e : RawExpr) (as : List RawExpr) : level C M (.stmt (.call e as)) = 2 * tally C M (called e as) + 1 := by
   simp [level, RawStmt.flatMapDeep_eq, RawStmt.blocks, top]
-/-- **Below a call statement** drops whatever costs at most an image of its call, however much the
-passes made that heavier. -/
+/-- **Below a call statement** drops whatever has at most the cost and the level of an image of its call that
+is at most 2112 times as high. -/
 theorem falls (base : Follows C t) (img : Image C (params sc) 2112 (called e as) x)
     (lev : level C (params sc) i ≤ 2 * tally C (params sc) x) (cheap : potential C i sc ≤ weight C x) :
     Below C t e as sc i := by
@@ -236,7 +234,7 @@ theorem falls (base : Follows C t) (img : Image C (params sc) 2112 (called e as)
     rw [tower_high]; exact Nat.lt_of_lt_of_le (Nat.lt_succ_self _) (Nat.le_mul_of_pos_left _ (by decide))))
   have := charge_mono base (Nat.le_trans lev (Nat.mul_le_mul_left 2 img.2)) small
   unfold Below last; rw [level_call]; show _ < _ + (_ + _); omega
-/-- **The charge of a computed call statement** is above the base at the hoist of `#callValue(e, as)`. -/
+/-- `last C t` at a computed call statement is above the base at the hoist of `#callValue(e, as)`. -/
 theorem charges_rewriting (base : Follows C t) (name : ∀ x, e ≠ .name x) :
     t (.hoist (.call callValueName (e :: as))) sc < last C t (.stmt (.call e as)) sc := by
   have eq : called e as = .call callValueName (e :: as) := by cases e <;> first | rfl | exact absurd rfl (name _)
@@ -251,7 +249,7 @@ structure Outputs (C : Contract) (R : RawExpr → RawExpr → Prop) (sc : ElabSc
 /-- The level of a statement that is written out. -/
 local macro "written" : tactic => `(tactic| (simp [level, RawStmt.flatMapDeep_eq, top, called, RawStmt.blocks,
   RawStmt.exprs, RawLoopSpec.exprs, tally, tallies, count_self, *] <;> omega))
-/-- **No request of an expression is above it**, its generated blocks included. -/
+/-- **No request of an expression is above it**, if outputs do not raise the tally. -/
 theorem requests_level (out : ∀ a b, R a b → tally C M b ≤ tally C M a) (h : Requests C R e i) :
     level C M i ≤ 2 * tally C M e := by
   have output {a b} (o : Output R a b) : tally C M b ≤ tally C M a :=
@@ -363,7 +361,8 @@ private theorem node_keep (unc : Bool) (e : RawExpr) : Obs (narrowWrapNode C unc
   repeat' first
     | cases ‹RawExpr.binop _ _ _ = .binop .shl _ _› | with_reducible exact obs_pure (Nat.le_refl _)
     | (with_reducible refine obs_pure ?_; (repeat' split) <;> tallied; done) | (intro _ run; cases run; done)
-    | rw [pure_bind] | with_reducible refine obs_ite ?_ ?_ | with_reducible refine obs_any fun _ => ?_ | split
+    | rw [pure_bind] | with_reducible refine iteInduction (motive := (Obs · _)) (fun _ => ?_) fun _ => ?_
+    | with_reducible refine obs_any fun _ => ?_ | split
 private theorem narrow_keep (unc : Bool) (e out : RawExpr) (run : narrowPure C unc Γ e = .ok out) :
     tally C M out ≤ tally C M e := by
   have ih (a : RawExpr) (_ : a.nodes < e.nodes) (b : RawExpr) (hb : narrowPure C unc Γ a = .ok b) := narrow_keep unc a b hb
@@ -455,7 +454,7 @@ private theorem computed_image {routed ready : RawStmt} (name : ∀ x, e ≠ .na
     simp only [RawStmt.mapExprsM, (narrowPure_other C _ Γ).2.1, pure_bind] at h₄
     obtain ⟨vs, hw, same⟩ := RankPotential.bind_ok h₄; cases same
     exact ((start.trans (fns _ _ hv)).trans (images bytes hu _)).trans (images (narrows _) hw _)
-/-- **The content of `NamedLast`**: below a named call statement drop the requests of a discarded
+/-- **The fields `discard`, `builtin`, `ordinary` and `constructor`**: below a named call statement drop the requests of a discarded
 built-in, those of a built-in hoisted whole, and every `.callRet` on the prepared arguments. -/
 theorem named_last (base : Follows C t) (out : Outputs C R sc) :
     (∀ e, DiscardPrepared C sc Γ f as e → ∀ i, Requests C R e i → Below C t (.name f) as sc i) ∧
@@ -465,7 +464,7 @@ theorem named_last (base : Follows C t) (out : Outputs C R sc) :
         ∀ res w u c rn sf, Below C t (.name f) as sc (.callRet f prepared res w u c rn sf) :=
   ⟨fun _ prep _ h => requested base out (discard_image prep) h, fun _ prep =>
     ⟨fun _ h => requested base out (named_image prep) h, fun _ => result base out (named_image prep)⟩⟩
-/-- **The content of `ComputedLast`**: below the call statement of a computed callee drop the requests
+/-- **The fields `builtin` and `dispatch`**: below the call statement of a computed callee drop the requests
 of the built-in that it is routed to, and every `.callRet` of `#callValue` on the prepared arguments. -/
 theorem computed_last (base : Follows C t) (out : Outputs C R sc) (name : ∀ x, e ≠ .name x) :
     (∀ es es', PreparedCall C sc Γ (.call e as) (.eval es) (.eval es') → ∀ x ∈ es', ∀ i,
@@ -475,8 +474,8 @@ theorem computed_last (base : Follows C t) (out : Outputs C R sc) (name : ∀ x,
         ∀ res w u c rn sf, Below C t e as sc (.callRet callValueName prepared res w u c rn sf) :=
   ⟨fun _ _ prep x hx _ h => requested base out ((computed_image name prep).1 _ _ rfl rfl x hx) h,
     fun _ _ prep _ => result base out ((computed_image name prep).2 _ _ rfl rfl)⟩
-/-- **The candidates of a dispatch and the captured call** of `#callValue(h, …)`, on no more arguments
-of no larger tally: with a result an assignment, without one a call statement. -/
+/-- A candidate or captured call of `#callValue(h, …)`, on no more arguments of no larger tally, is at no
+higher level than the `.callRet`. -/
 theorem candidate_level (g : String) (h : RawExpr) (rest args : List RawExpr) (few : args.length ≤ rest.length)
     (low : tallies C M args ≤ tallies C M rest) (res res' : Option (Var × PrimTy)) (w : Nat) (u c rn sf : Bool) :
     level C M (.stmt (CallDispatchConditional.candidateCall res args g)) ≤
