@@ -25,7 +25,9 @@ rule's in `Solidity/Semantics/Nondeterminism/ForkStipend.lean`.
 
 **What is a parameter, and what is not.** The parameter is a record. The
 stipend rule (`ForkStipend.lean`) and the precompile outcome boundary
-(`ForkSpec.precompileOutcome?`) read it. The
+(`ForkSpec.precompileOutcome?`) read it. Nothing in the Source semantics calls
+that boundary yet, so `succeeds` and `not_fixed` in
+`Solidity/Examples/RedTeam/Hunt/Nondeterminism.lean` still show the defect. The
 cold and warm access costs and the `SSTORE` sentry are recorded for X03 and
 read by nothing yet. The rest of D2's schedule is not a field: memory
 expansion, refunds, code deposit, creation and intrinsic costs, precompile
@@ -240,7 +242,9 @@ def forward (F : ForkSpec) (g : Nat) : Nat := g - g / F.gas.forwardDivisor
 /-- Resolve a precompile call at the callee outcome boundary. `gas` is the
 gas already forwarded to the callee. `none` leaves ordinary dispatch to the
 caller. An enabled precompile with insufficient gas or a fixed-table failure
-returns an empty revert. A successful empty byte string remains a success. -/
+returns an empty revert. A successful empty byte string remains a success.
+The fork decides only which precompiles exist: answers and gas are `fixed`'s, so
+a fork with another `modexp` price or bound needs its own `fixed`. -/
 def precompileOutcome? (F : ForkSpec) (fixed : Evm.Fixed) (callee : Address)
     (input : Bytes) (gas : Nat) : Option Outcome := do
   let p ← Evm.Precompile.ofAddress? callee.val
