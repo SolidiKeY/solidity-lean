@@ -95,6 +95,7 @@ Elab.KnotStable.RankClosed.DecoderReservedComparisons	27818	c06a57018b78f631
 Elab.KnotStable.RankClosed.Dispatch	93008	c06a57018b78f631
 Elab.KnotStable.RankClosed.DispatchReserve	75870	c06a57018b78f631
 Elab.KnotStable.RankClosed.Early	31366	c06a57018b78f631
+Elab.KnotStable.RankClosed.EarlyGeneratedReserve	4296	c06a57018b78f631
 Elab.KnotStable.RankClosed.EncoderCodings	133766	c06a57018b78f631
 Elab.KnotStable.RankClosed.EncoderCosts	142255	c06a57018b78f631
 Elab.KnotStable.RankClosed.EncoderGeneratedLeading	5314	c06a57018b78f631
