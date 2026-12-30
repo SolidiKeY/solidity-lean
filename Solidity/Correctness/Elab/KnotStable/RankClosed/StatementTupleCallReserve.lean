@@ -31,8 +31,9 @@ payment, `#slice` or `#sliceCopy`. Without a condition the comparison is false (
 original guards hold, the dispatch at `f` writes the chain, and both components rise. The contract there
 is raw syntax with a function named `#callValue`; that a parsed source can have one is not claimed.
 
-Not here: `Solidity.Goals.elabKernelTotal` is not proved. The decoding forms are left out, and so is a
-last component where both components tie. No request here drops a loop unit.
+Not here: `Solidity.Goals.elabKernelTotal` is not proved. `Asks` and `dispatchChain` list the shapes of
+the requests; that a run makes no other is left to the family theorems. The decoding forms are left out,
+and so is a last component where both components tie. No strict drop here comes from a loop unit.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.StatementTupleCallReserve
 open Semantics ElabV2 ElabV3 ElabAgree ElabAgree.CallDispatchConditional CallArm DispatchReserve
@@ -56,7 +57,7 @@ inductive Form : RawStmt → List (Option RawExpr) → RawExpr → Bool → Prop
   | assign (ts e) : Form (.tupleAssign ts e) ts e false
   | decl (vs e) : Form (.tupleDecl vs e) (vs.map (·.map fun v => .name v.2)) e true
 
-/-- **What the arms of `elabTupleWith` without a decode may request**, apart from the chain of a
+/-- **The requests of the arms of `elabTupleWith` without a decode**, apart from the chain of a
 dispatch, at targets `ts` and by the right side. `argument` and `result` are the call path, the one also
 of `#callValue` at a callee without a function type; `capture` is the callee of `#callValue` and what
 `dispatchCaptures` writes. -/
@@ -92,8 +93,6 @@ theorem dispatch_captured [FreshNames] {ty : String} {ps : List String}
   split at tag
   · obtain ⟨t, _, eq⟩ := tag; exact ⟨t, eq⟩
   · exact ⟨f, tag.2⟩
-
-/-! ## The charges -/
 
 /-- The conditions on a scope-dependent charge `u`: the names that the passes write are free, and the
 reserve `r` bounds it. -/
