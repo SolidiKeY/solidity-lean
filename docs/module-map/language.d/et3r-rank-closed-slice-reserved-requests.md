@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/SliceReservedRequests.lean` | `request` proves the dedicated slice request field at the nested held rank. `held_tie` and `localPrelude_tie` transfer the landed strict comparisons at the original reader scope. |
