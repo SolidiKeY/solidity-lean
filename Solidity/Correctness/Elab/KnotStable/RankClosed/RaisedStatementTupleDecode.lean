@@ -19,8 +19,9 @@ is used of them is `Names` and `Charges`; `callable_names` and `lead_charges` gi
   proves for a `#sliceDesc` view. The request at scopes that declare `abi.decode`, or at arguments
   other than one tuple of types, is the hypothesis `other`.
 * **Scopes that declare `#sliceDecode`.** `Charges` does not exclude them, so the results above hold
-  there. `LeadingCount.lead` leaves the decoder free there (`lead_charged_iff`), so the capture has to
-  be paid for by `DataBelow`. `DeclaredSliceCharge` is the condition on `u` under which the count pays.
+  there. `LeadingCount.lead` leaves the decoder free there (`lead_charged_iff`), so `DataBelow` has to
+  pay for the capture. Under `DeclaredSliceCharge`, a named condition on `u`, the count pays for it at
+  every scope (`charges_everywhere`, `dataBelow_of_charged`).
 
 The emitted statements come from the two pure passes, not from an elaborated output, so no output
 relation occurs. Only `value_reads` looks at `roots`: another reading of the calls needs its own
@@ -30,12 +31,12 @@ namespace Solidity.ElabKnotLaws.RankClosed.RaisedStatementTupleDecode
 open Semantics ElabV2 ElabV3 ElabAgree RankPotential
 open ElabAgree.StmtArmConditional (StmtSelectedDecreasesAt)
 open ElabAgree.StmtDecreases (Below Under)
-open DispatchReserve (Scheme value roots raised charge)
+open DispatchReserve (Scheme value roots raised)
 open LoopCodings (most most_le)
 open OutputCodings (count callWeights)
 open SlicePayment (sliced withCalls cost)
 open LoopPayment (hoistWeights)
-open StatementLexLift (pair rel_iff falls_nat_iff)
+open StatementLexLift (rel_iff falls_nat_iff)
 open StatementAbiDecodeTuples (decodeDecls decodeAssigns)
 open StatementSliceTuplesGeneralOrder (PreludeDecrease ResumeDecrease resumed)
 open StatementCasesV2 (Always)
@@ -57,16 +58,16 @@ def Reads (F : Call → ElabScope → Nat) (w : ElabScope → ExprWeights) : Pro
 /-- A flat statement makes no call of its own. -/
 theorem flat_roots {s : RawStmt} (h : flat s = true) : s.flatMapDeep roots = [] := by
   cases s <;> first
-    | cases h
+    | (cases h; done)
     | rw [RawStmt.flatMapDeep_eq] <;> rfl
 
 /-- **The component of any scheme reads flat statements.** -/
 theorem value_reads (S : ElabScope → Scheme) : Reads (value S) fun sc => (S sc).w := fun s sc h => by
   rw [value, Scheme.weight, flat_roots h]
   cases s <;> first
-    | cases h
-    | simp only [LoopCodings.peak, RawStmt.blocks, ElabLoopMeasure.stmtCount, LoopCodings.peaks, most,
-        Nat.max_zero, Nat.mul_zero, Nat.add_zero]
+    | (cases h; done)
+    | simp only [LoopCodings.peak, ElabLoopMeasure.stmtCount, most, Nat.max_zero, Nat.mul_zero,
+        Nat.add_zero]
 
 /-! ## The emitted statements -/
 
@@ -174,13 +175,17 @@ theorem capture_lt (pos : 0 < w.call "abi.decode") : most (exprPotential w)
 
 variable {F G q : Call → ElabScope → Nat} {A B : ElabScope → ExprWeights} {s : RawStmt} {sc : ElabScope}
 
+/-- The rank with the components `F`, `G` and `q`, compared in this order. -/
+abbrev triple (F G q : Call → ElabScope → Nat) : Call → ElabScope → (Nat × Nat) × Nat :=
+  StatementLexLift.pair (StatementLexLift.pair F G) q
+
 /-- **The residual at `t`**: where the first two components tie, the last one drops. -/
 def Tail (F G q : Call → ElabScope → Nat) (s : RawStmt) (sc : ElabScope) (t : RawStmt) : Prop :=
   F (.stmt t) sc = F (.stmt s) sc → G (.stmt t) sc = G (.stmt s) sc → q (.stmt t) sc < q (.stmt s) sc
 
 /-- **`Tail` is exact** where neither of the first two components rises. -/
 theorem rel_iff_tail (first : F (.stmt t) sc ≤ F (.stmt s) sc) (second : G (.stmt t) sc ≤ G (.stmt s) sc) :
-    WellFoundedRelation.rel (pair (pair F G) q (.stmt t) sc) (pair (pair F G) q (.stmt s) sc) ↔
+    WellFoundedRelation.rel (triple F G q (.stmt t) sc) (triple F G q (.stmt s) sc) ↔
       Tail F G q s sc t := by
   rw [rel_iff, StatementLexLift.Falls, rel_iff, falls_nat_iff, Prod.mk.injEq, Tail]
   omega
@@ -226,7 +231,7 @@ theorem emitted_iff (fits : Fits C F G A B sc s)
     (hs : flat s = true) (one : s.mapExprsM (·.orderNamed sc.funs) = .ok s₁)
     (two : s₁.mapExprsM (fnPure C Γ) = .ok s₂)
     (rhs : s₂.exprs = ls ++ [.call "abi.decode" [d, .tuple ts]]) (h : Emitted C x d ts ls t) :
-    WellFoundedRelation.rel (pair (pair F G) q (.stmt t) sc) (pair (pair F G) q (.stmt s) sc) ↔
+    WellFoundedRelation.rel (triple F G q (.stmt t) sc) (triple F G q (.stmt s) sc) ↔
       Tail F G q s sc t :=
   rel_iff_tail (emitted_stays fits.readF fits.decodeF fits.keepF hs one two rhs h)
     (emitted_stays fits.readG fits.decodeG fits.keepG hs one two rhs h)
@@ -242,7 +247,7 @@ theorem tupleDecl (vs : List (Option (RawTy × String))) (r : RawExpr) (st : ECt
     (tail : ∀ Γ s₁ d ts, (RawStmt.tupleDecl vs r).mapExprsM (·.orderNamed sc.funs) = .ok s₁ →
       s₁.mapExprsM (fnPure C Γ) = .ok (.tupleDecl vs (.call "abi.decode" [d, .tuple ts])) →
       vs.length = ts.length → ∀ x, ∀ t ∈ decodeDecls C x vs d ts, Tail F G q (.tupleDecl vs r) sc t) :
-    StmtSelectedDecreasesAt C (pair (pair F G) q) (.tupleDecl vs r) sc st memo := by
+    StmtSelectedDecreasesAt C (triple F G q) (.tupleDecl vs r) sc st memo := by
   refine StatementAbiDecodeTuples.tupleDecl vs r sc st memo noSlice free decode
     fun Γ r₁ d ts one two arity x t ht => ?_
   have one' : (RawStmt.tupleDecl vs r).mapExprsM (·.orderNamed sc.funs) = .ok (.tupleDecl vs r₁) := by
@@ -263,7 +268,7 @@ theorem tupleAssign (ls : List (Option RawExpr)) (r : RawExpr) (st : ECtx × Nat
       s₁.mapExprsM (fnPure C Γ) = .ok (.tupleAssign ls₂ (.call "abi.decode" [d, .tuple ts])) →
       ls₂.length = ts.length →
       ∀ x, ∀ t ∈ decodeAssigns C x ls₂ d ts, Tail F G q (.tupleAssign ls r) sc t) :
-    StmtSelectedDecreasesAt C (pair (pair F G) q) (.tupleAssign ls r) sc st memo :=
+    StmtSelectedDecreasesAt C (triple F G q) (.tupleAssign ls r) sc st memo :=
   StatementAbiDecodeTuples.tupleAssign ls r sc st memo noSlice free decode
     fun _ _ _ _ _ _ one two arity x t ht =>
       (emitted_iff fits rfl one two rfl (emitted_assign ht)).mpr (tail _ _ _ _ _ one two arity x t ht)
@@ -283,18 +288,26 @@ private theorem order_call {funs : List (Name × FunDecl)} {f : String} (mod : M
     ⟨_, (Nat.sub_add_cancel (m := 2) (by unfold RawExpr.mapMSlack; omega)).symm⟩
   unfold RawExpr.orderNamed RawExpr.mapM at run
   rw [fuel, RawExpr.mapMFuel_succ] at run
-  simp only [mod, ite_self] at run
+  obtain ⟨c, step, run⟩ := bind_ok run
+  have shape : c = .call f as := by
+    simp only [mod, ite_self] at step; cases step; rfl
+  subst shape
   obtain ⟨as', args, eq⟩ := bind_ok run
   cases eq
   refine ⟨_, as', args, rfl, fun us e h => ?_, fun h b bs e none run => ?_⟩
   · rw [RawExpr.mapMFuel_succ] at h
+    obtain ⟨_, step, h⟩ := bind_ok h
+    cases step
     obtain ⟨us', _, eq⟩ := bind_ok h
     cases eq; exact ⟨_, rfl⟩
   · rw [RawExpr.mapMFuel_succ] at run
-    simp only [none, ite_self] at run
-    rw [List.mapM_cons] at run
+    obtain ⟨c, step, run⟩ := bind_ok run
+    have shape : c = .call h (b :: bs) := by
+      simp only [none, ite_self] at step; cases step; rfl
+    subst shape
     obtain ⟨_, args, eq⟩ := bind_ok run
     cases eq
+    rw [List.mapM_cons] at args
     obtain ⟨b', _, args⟩ := bind_ok args
     obtain ⟨bs', _, args⟩ := bind_ok args
     cases args; exact ⟨b', bs', rfl⟩
@@ -334,14 +347,17 @@ theorem decode_shape [FreshNames] {Γ : ECtx} {funs : List (Name × FunDecl)} {d
 
 section Potential
 
+private theorem type_weight (C : Contract) (ts : List RawExpr) (i : Nat) :
+    weight C ts[i]! ≤ max 1 (weights C ts) := by
+  by_cases h : i < ts.length
+  · rw [getElem!_pos ts i h]
+    exact Nat.le_trans (weight_le_weights (List.getElem_mem h)) (Nat.le_max_right _ _)
+  · rw [getElem!_neg ts i h]; exact Nat.le_max_left _ _
+
 /-- A component request weighs less than the decoding. -/
 theorem component_weight (C : Contract) (x : String) (d : RawExpr) (ts : List RawExpr) (i : Nat) :
     hoistCost C (component C x d ts i) < hoistCost C (.call "abi.decode" [d, .tuple ts]) := by
-  have type : weight C ts[i]! ≤ max 1 (weights C ts) := by
-    by_cases h : i < ts.length
-    · rw [getElem!_pos ts i h]
-      exact Nat.le_trans (weight_le_weights (List.getElem_mem h)) (Nat.le_max_right _ _)
-    · rw [getElem!_neg ts i h]; exact Nat.le_max_left _ _
+  have type := type_weight C ts i
   have := weight_pos (C := C) d
   simp only [component, abiDecodeHeads]
   rw [SliceDecodeCosts.call_cost (k := 1) rfl (by decide) (by decide) (by decide),
@@ -351,11 +367,7 @@ theorem component_weight (C : Contract) (x : String) (d : RawExpr) (ts : List Ra
 /-- Where the data is held, only the types weigh on a component request. -/
 theorem held_component (ts : List RawExpr) (i : Nat) (view : d.isSliceView = false) :
     hoistCost C (component C x d ts i) ≤ unit C + max 1 (weights C ts) := by
-  have type : weight C ts[i]! ≤ max 1 (weights C ts) := by
-    by_cases h : i < ts.length
-    · rw [getElem!_pos ts i h]
-      exact Nat.le_trans (weight_le_weights (List.getElem_mem h)) (Nat.le_max_right _ _)
-    · rw [getElem!_neg ts i h]; exact Nat.le_max_left _ _
+  have type := type_weight C ts i
   simp only [component, abiDecodeHeads, view, Bool.false_eq_true, if_false]
   rw [SliceDecodeCosts.call_cost (k := 1) rfl (by decide) (by decide) (by decide)]
   simp only [weights, weight]; omega
@@ -366,7 +378,7 @@ private theorem refined_iff (ht : selfCall? t = none) (hs : selfCall? s = none)
     (flatT : flat t = true) (flatS : flat s = true) :
     refined C (.stmt t) sc < refined C (.stmt s) sc ↔ own C sc t < own C sc s := by
   have none (s : RawStmt) (h : flat s = true) : nested C sc s = 0 := by
-    cases s <;> first | cases h | simp only [nested]
+    cases s <;> first | (cases h; done) | simp only [nested]
   simp only [refined, ht, hs, stmtCost, none _ flatT, none _ flatS]
   omega
 
@@ -467,22 +479,23 @@ variable [FreshNames]
 private theorem open_run {opened : SliceView × List RawStmt} {st mid : ECtx × Nat} {memo mm : CallMemo}
     (h : sliceDecodeOpen view sc st memo = .ok ((opened, mid), mm)) :
     ∃ t, inlineSliceOpen t view = .ok opened := by
-  obtain ⟨⟨⟨fresh, _⟩, _⟩, _, h⟩ := bind_ok (x := freshCapture "mv" sc st memo) h
-  refine ⟨toString fresh, ?_⟩
-  cases run : inlineSliceOpen (toString fresh) view with
-  | error => simp only [run] at h; cases h
-  | ok => simp only [run] at h; cases h; rfl
+  refine ⟨toString (Var.fresh "mv" st.2), ?_⟩
+  change (ElabM.lift (inlineSliceOpen (toString (Var.fresh "mv" st.2)) view) : ElabM _) sc
+    (st.1, st.2 + 1) memo = _ at h
+  cases run : inlineSliceOpen (toString (Var.fresh "mv" st.2)) view with
+  | error => rw [run] at h; cases h
+  | ok => rw [run] at h; cases h; rfl
 
 /-- **From the resumed request to the original statement**: a certificate of the resumed tuple is one
 of the original, if none of the three components rises at the resumed tuple. -/
 theorem resume (selected : ∀ t v pre, inlineSliceOpen t view = .ok (v, pre) → ∀ st memo,
-      StmtSelectedDecreasesAt C (pair (pair F G) q) (resumed tuple rest v) sc st memo)
+      StmtSelectedDecreasesAt C (triple F G q) (resumed tuple rest v) sc st memo)
     (first : ∀ t v pre, inlineSliceOpen t view = .ok (v, pre) →
       F (.stmt (resumed tuple rest v)) sc ≤ F (.stmt (tuple (.call "#sliceDecode" (view :: rest)))) sc ∧
       G (.stmt (resumed tuple rest v)) sc ≤ G (.stmt (tuple (.call "#sliceDecode" (view :: rest)))) sc ∧
       q (.stmt (resumed tuple rest v)) sc ≤ q (.stmt (tuple (.call "#sliceDecode" (view :: rest)))) sc)
     (st : ECtx × Nat) (memo : CallMemo) :
-    ResumeDecrease C (pair (pair F G) q) tuple view rest sc st memo := by
+    ResumeDecrease C (triple F G q) tuple view rest sc st memo := by
   intro opened mid mm run _ next nm _
   obtain ⟨t, eq⟩ := open_run run
   obtain ⟨sites, traced, low⟩ := selected t _ _ eq next nm
@@ -495,7 +508,7 @@ theorem resume (selected : ∀ t v pre, inlineSliceOpen t view = .ok (v, pre) �
   · refine Prod.lex_def.mpr (.inr ⟨scope, ?_⟩)
     have below := rel_iff.mp below
     refine rel_iff.mpr ?_
-    simp only [StatementLexLift.Falls, rel_iff, falls_nat_iff, Prod.mk.injEq] at below ⊢
+    rw [StatementLexLift.Falls, rel_iff, falls_nat_iff, Prod.mk.injEq] at below ⊢
     omega
 
 /-- **The empty prelude**: a descriptor opens without a statement, so nothing has to be compared. -/
@@ -504,7 +517,7 @@ theorem prelude_empty {p : Call → ElabScope → (Nat × Nat) × Nat} (base : S
     PreludeDecrease C p s (.call "#sliceDesc" [.name base, off, fin]) sc st memo := by
   intro opened mid mm run t _ _ reached
   obtain ⟨_, eq⟩ := open_run run
-  rw [inlineSliceOpen_desc] at eq
+  rw [ElabCallHeight.inlineSliceOpen_desc] at eq
   cases eq
   exact absurd reached (by simp [DecodeStmtReached])
 
@@ -517,8 +530,8 @@ section Raised
 /-- **The common rank**: the raised count at the charge `u`, the raised payment, and `q`. -/
 noncomputable abbrev rank (K : String → Prop) (u : ElabScope → String → Nat)
     (q : Call → ElabScope → Nat) : Call → ElabScope → (Nat × Nat) × Nat :=
-  pair (pair (value (raised K 1 u .leading))
-    (value (raised K 3 (fun _ => sliced hoistWeights.call) .payment))) q
+  triple (value (raised K 1 u .leading))
+    (value (raised K 3 (fun _ => sliced hoistWeights.call) .payment)) q
 
 /-- What is used of the raised names. That `#callValue` is among them is not used here. -/
 structure Names (K : String → Prop) : Prop where
@@ -527,21 +540,22 @@ structure Names (K : String → Prop) : Prop where
   resumed : K "abi.decode" → K "#sliceDecode"
   view : ¬ K sliceViewName
 
+private theorem not_callable (f : String) (h : f ∈ [abiDecodeName, "abi.decode", sliceViewName]) :
+    ¬ DispatchReserve.Callable f := by
+  have : f ≠ callValueName ∧ (f.get 0 = '#' ∨ byteBuiltin f = true) := by revert f; decide
+  rintro (eq | ⟨hash, plain, _⟩) <;> simp_all
+
 /-- The working instance: no name of a decoder is raised. -/
-theorem callable_names : Names DispatchReserve.Callable := by
-  have out (f) (h : f ∈ [abiDecodeName, "abi.decode", sliceViewName]) :
-      ¬ DispatchReserve.Callable f := by
-    have : f ≠ callValueName ∧ (f.get 0 = '#' ∨ byteBuiltin f = true) := by revert f; decide
-    rintro (eq | ⟨hash, plain, _⟩) <;> simp_all
-  exact ⟨DispatchReserve.callable_written, fun h => absurd h (out _ (by simp)),
-    fun h => absurd h (out _ (by simp)), out _ (by simp)⟩
+theorem callable_names : Names DispatchReserve.Callable :=
+  ⟨DispatchReserve.callable_written, fun h => absurd h (not_callable _ (by simp)),
+    fun h => absurd h (not_callable _ (by simp)), not_callable _ (by simp)⟩
 
 /-- **The conditions on the leading charge at `sc`.** -/
 structure Charges (K : String → Prop) (u : ElabScope → String → Nat) (sc : ElabScope) : Prop where
   free : ∀ f, Written f → u sc f = 0
-  component : charge K 1 (u sc) abiDecodeName ≤ charge K 1 (u sc) "abi.decode"
-  resumed : charge K 1 (u sc) "abi.decode" + charge K 1 (u sc) sliceViewName ≤
-    charge K 1 (u sc) "#sliceDecode"
+  component : DispatchReserve.charge K 1 (u sc) abiDecodeName ≤ DispatchReserve.charge K 1 (u sc) "abi.decode"
+  resumed : DispatchReserve.charge K 1 (u sc) "abi.decode" + DispatchReserve.charge K 1 (u sc) sliceViewName ≤
+    DispatchReserve.charge K 1 (u sc) "#sliceDecode"
 
 variable {K : String → Prop} {u : ElabScope → String → Nat}
 
@@ -555,17 +569,17 @@ theorem lead_charges (N : Names K) (free : Undeclared sc "abi.decode") :
         (.internal (.name "b") (.name "uint") rfl)
       exact this
     have := N.component
-    unfold charge; split <;> split <;> first | omega | (exfalso; simp_all)
+    unfold DispatchReserve.charge; split <;> split <;> first | omega | (exfalso; simp_all)
   resumed := by
     have same := LeadingCount.decode_same sc
     have view : LeadingCount.lead sc sliceViewName = 0 := LeadingCount.lead_other (by decide)
     have := N.resumed
-    simp only [charge, if_neg N.view, view, same]
+    simp only [DispatchReserve.charge, if_neg N.view, view, same]
     split <;> split <;> first | omega | (exfalso; simp_all)
 
 /-- **The decoder is charged** exactly if it is raised, or if `sc` declares neither it nor
 `#sliceDecode`. So `LeadingCount.lead` leaves it free where `#sliceDecode` is declared. -/
-theorem lead_charged_iff : 0 < charge K 1 (LeadingCount.lead sc) "abi.decode" ↔
+theorem lead_charged_iff : 0 < DispatchReserve.charge K 1 (LeadingCount.lead sc) "abi.decode" ↔
     K "abi.decode" ∨ Undeclared sc "abi.decode" ∧ Undeclared sc "#sliceDecode" := by
   have lead : 0 < LeadingCount.lead sc "abi.decode" ↔
       Undeclared sc "abi.decode" ∧ Undeclared sc "#sliceDecode" := by
@@ -577,7 +591,7 @@ theorem lead_charged_iff : 0 < charge K 1 (LeadingCount.lead sc) "abi.decode" �
     unfold Undeclared
     cases sc.funs.all (·.1 != "abi.decode") <;> cases sc.funs.all (·.1 != "#sliceDecode") <;> decide
   rw [← lead]
-  by_cases h : K "abi.decode" <;> simp only [charge, h, if_true, if_false, true_or, false_or, iff_true]
+  by_cases h : K "abi.decode" <;> simp only [DispatchReserve.charge, h, if_true, if_false, true_or, false_or, iff_true]
   omega
 
 /-- **The named condition at the scopes that declare `#sliceDecode`**: there `u` meets `Charges` and
@@ -585,7 +599,7 @@ charges `abi.decode`. `LeadingCount.lead` does not, unless `K` raises `abi.decod
 (`lead_not_declared`). -/
 def DeclaredSliceCharge (K : String → Prop) (u : ElabScope → String → Nat) : Prop :=
   ∀ sc, ¬ Undeclared sc "#sliceDecode" → Undeclared sc "abi.decode" →
-    Charges K u sc ∧ 0 < charge K 1 (u sc) "abi.decode"
+    Charges K u sc ∧ 0 < DispatchReserve.charge K 1 (u sc) "abi.decode"
 
 theorem lead_not_declared (h : ¬ K "abi.decode") : ¬ DeclaredSliceCharge K LeadingCount.lead := by
   intro all
@@ -597,7 +611,7 @@ every scope where the arm runs. -/
 theorem charges_everywhere (N : Names K)
     (same : ∀ sc, Undeclared sc "#sliceDecode" → u sc = LeadingCount.lead sc)
     (declared : DeclaredSliceCharge K u) (free : Undeclared sc "abi.decode") :
-    Charges K u sc ∧ 0 < charge K 1 (u sc) "abi.decode" := by
+    Charges K u sc ∧ 0 < DispatchReserve.charge K 1 (u sc) "abi.decode" := by
   by_cases h : Undeclared sc "#sliceDecode"
   · have lead := lead_charges N free
     refine ⟨⟨?_, ?_, ?_⟩, ?_⟩ <;> rw [same sc h]
@@ -628,10 +642,10 @@ theorem raised_fits (N : Names K) (H : Charges K u sc) (s : RawStmt) :
     have := N.component
     have zero : sliced hoistWeights.call abiDecodeName = 0 ∧
       sliced hoistWeights.call "abi.decode" = 0 := by decide
-    change charge K 3 _ _ ≤ charge K 3 _ _
-    simp only [charge, zero]; split <;> split <;> first | omega | (exfalso; simp_all)⟩
+    change DispatchReserve.charge K 3 _ _ ≤ DispatchReserve.charge K 3 _ _
+    simp only [DispatchReserve.charge, zero]; split <;> split <;> first | omega | (exfalso; simp_all)⟩
   keepF := by
-    have c := TryPushCodings.count_conditions (c := charge K 1 (u sc)) fun f h =>
+    have c := TryPushCodings.count_conditions (c := DispatchReserve.charge K 1 (u sc)) fun f h =>
       (if_neg (N.written f h)).trans (H.free f h)
     exact kept_of (fun e => TryPushCodings.orderNamed_le c _ e) fun Γ e => TryPushCodings.fnPure_le c e
   keepG := by
@@ -647,7 +661,7 @@ def DataBelow (C : Contract) (K : String → Prop) (u : ElabScope → String →
     (s : RawStmt) : Prop :=
   ∀ Γ s₁ s₂ ls d ts, s.mapExprsM (·.orderNamed sc.funs) = .ok s₁ →
     s₁.mapExprsM (fnPure C Γ) = .ok s₂ → s₂.exprs = ls ++ [.call "abi.decode" [d, .tuple ts]] →
-    (d.isSliceView = false → 0 < charge K 1 (u sc) "abi.decode" ∨ hoistCost C d < own C sc s) ∧
+    (d.isSliceView = false → 0 < DispatchReserve.charge K 1 (u sc) "abi.decode" ∨ hoistCost C d < own C sc s) ∧
       ∀ x i, hoistCost C (component C x d ts i) < own C sc s
 
 /-- **The residual at the targets of an assignment**: where the count and the payment tie, the target
@@ -670,6 +684,20 @@ theorem dataBelow_of_kept (keep : ∀ Γ s₁ s₂ ls d ts, s.mapExprsM (·.orde
     have low := keep Γ s₁ s₂ ls d ts one two rhs
     ⟨fun _ => .inr (Nat.lt_of_lt_of_le (SliceDecodeCosts.operand_cost List.mem_cons_self) low),
       fun x i => Nat.lt_of_lt_of_le (component_weight C x d ts i) low⟩
+
+/-- **Where the decoder is charged**, as `DeclaredSliceCharge` asks, `DataBelow` only bounds the types if
+the data is captured, and the whole decoding if it is a slice view. -/
+theorem dataBelow_of_charged (pos : 0 < DispatchReserve.charge K 1 (u sc) "abi.decode")
+    (types : ∀ Γ s₁ s₂ ls d ts, s.mapExprsM (·.orderNamed sc.funs) = .ok s₁ →
+      s₁.mapExprsM (fnPure C Γ) = .ok s₂ → s₂.exprs = ls ++ [.call "abi.decode" [d, .tuple ts]] →
+      (d.isSliceView = false → unit C + max 1 (weights C ts) < own C sc s) ∧
+        (d.isSliceView = true → hoistCost C (.call "abi.decode" [d, .tuple ts]) ≤ own C sc s)) :
+    DataBelow C K u sc s := fun Γ s₁ s₂ ls d ts one two rhs => by
+  obtain ⟨held, view⟩ := types Γ s₁ s₂ ls d ts one two rhs
+  refine ⟨fun _ => .inl pos, fun x i => ?_⟩
+  cases h : d.isSliceView
+  · exact Nat.lt_of_le_of_lt (held_component ts i h) (held h)
+  · exact Nat.lt_of_lt_of_le (component_weight C x d ts i) (view h)
 
 variable {Γ : ECtx} {s₁ s₂ : RawStmt}
 
@@ -737,8 +765,8 @@ theorem raised_resume (N : Names K) (H : Charges K u sc) (form : Form tuple ls)
         have := N.resumed
         have zero : sliced hoistWeights.call sliceViewName = 0 ∧
           sliced hoistWeights.call "abi.decode" = 0 := by decide
-        change charge K 3 _ _ + charge K 3 _ _ ≤ charge K 3 _ _
-        simp only [charge, if_neg N.view, zero]
+        change DispatchReserve.charge K 3 _ _ + DispatchReserve.charge K 3 _ _ ≤ DispatchReserve.charge K 3 _ _
+        simp only [DispatchReserve.charge, if_neg N.view, zero]
         split <;> split <;> first | omega | (exfalso; simp_all)) (SlicePayment.open_cost h) form,
       resumed_refined form h⟩) st memo
 
@@ -808,7 +836,57 @@ theorem assign_ties (C : Contract) (Γ : ECtx) (x : String) :
       recovered.mapExprsM (fnPure C Γ) = .ok recovered ∧
       ∃ t ∈ decodeAssigns C x ls d ts, r (.stmt t) sc = r (.stmt recovered) sc ∧
         ¬ WellFoundedRelation.rel (r (.stmt t) sc) (r (.stmt recovered) sc) := by
-  sorry
+  refine ⟨[some target, none], .name "d", [.name "uint", .name "uint"], rfl, by decide, rfl, ?_, ?_,
+    .assign target (component C x (.name "d") [.name "uint", .name "uint"] 0), ?_, ?_⟩
+  · rfl
+  · have name (n : String) : fnPure C Γ (.name n) = pure (.name n) := by rw [fnPure] <;> nofun
+    have num (n) : fnPure C Γ (.num n) = pure (.num n) := by rw [fnPure] <;> nofun
+    have call (f : String) (h : RawExpr) (as : List RawExpr) (hf : f = "ecrecover" ∨ f = "abi.decode") :=
+      fnPure_call_cons C Γ f h as (by rcases hf with rfl | rfl <;> decide)
+        (by rcases hf with rfl | rfl <;> simp [show encodeBuiltin "ecrecover" = false by decide,
+          show encodeBuiltin "abi.decode" = false by decide])
+        (by rcases hf with rfl | rfl <;> decide)
+    simp [recovered, target, RawStmt.mapExprsM, call, name, num, fnPure_index, fnPure_tuple]
+    rfl
+  · exact List.mem_append_right _ (List.mem_cons_self ..)
+  · have same : LeadingCount.lead { funs := [] } abiDecodeName =
+        LeadingCount.lead { funs := [] } "abi.decode" := by decide
+    have zero : sliced hoistWeights.call abiDecodeName = 0 ∧
+        sliced hoistWeights.call "abi.decode" = 0 := by decide
+    have F : value (raised DispatchReserve.Callable 1 LeadingCount.lead .leading)
+          (.stmt (.assign target (component C x (.name "d") [.name "uint", .name "uint"] 0)))
+          { funs := [] } =
+        value (raised DispatchReserve.Callable 1 LeadingCount.lead .leading) (.stmt recovered)
+          { funs := [] } := by
+      rw [value_reads _ _ _ rfl, value_reads _ _ _ rfl]
+      simp [recovered, target, component, abiDecodeHeads, RawExpr.isSliceView, RawStmt.exprs, most,
+        raised, DispatchReserve.scheme, callWeights, exprPotential, exprPotentials,
+        DispatchReserve.charge, not_callable, same]
+    have G : value (raised DispatchReserve.Callable 3 (fun _ => sliced hoistWeights.call) .payment)
+          (.stmt (.assign target (component C x (.name "d") [.name "uint", .name "uint"] 0)))
+          { funs := [] } =
+        value (raised DispatchReserve.Callable 3 (fun _ => sliced hoistWeights.call) .payment)
+          (.stmt recovered) { funs := [] } := by
+      rw [value_reads _ _ _ rfl, value_reads _ _ _ rfl]
+      simp [recovered, target, component, abiDecodeHeads, RawExpr.isSliceView, RawStmt.exprs, most,
+        raised, DispatchReserve.scheme, exprPotential, exprPotentials,
+        DispatchReserve.charge, not_callable, zero, withCalls,
+        show hoistWeights.unary = 0 ∧ hoistWeights.atom = 0 ∧ hoistWeights.tuple = 0 from
+          ⟨rfl, rfl, rfl⟩]
+    have q : refined C (.stmt (.assign target (component C x (.name "d") [.name "uint", .name "uint"] 0)))
+        { funs := [] } = refined C (.stmt recovered) { funs := [] } := by
+      have one : callReserve C abiDecodeName 4 = unit C * 1 := reserve_eq rfl (by decide) _
+      have two : callReserve C "ecrecover" 4 = unit C * 2 := reserve_eq rfl (by decide) _
+      have decode : callReserve C "abi.decode" 2 = unit C * 2 := reserve_eq rfl (by decide) _
+      have names : abiDecodeName ≠ "address" ∧ abiDecodeName ≠ bytesLitName ∧
+        "abi.decode" ≠ bytesLitName := by decide
+      simp [refined, selfCall?, stmtCost, nested, own, direct, charges, statementCallExprs,
+        RawStmt.exprs, recovered, target, component, abiDecodeHeads, RawExpr.isSliceView,
+        RankPotential.charge, root, names, decode, one, hoistCost, weight, weights, two,
+        RawExpr.bytesLit?]
+      omega
+    exact ⟨Prod.ext (Prod.ext F G) q, fun h => absurd ((rel_iff_tail (Nat.le_of_eq F)
+      (Nat.le_of_eq G)).mp h F G) (Nat.not_lt.mpr (Nat.le_of_eq q.symm))⟩
 
 end Raised
 
