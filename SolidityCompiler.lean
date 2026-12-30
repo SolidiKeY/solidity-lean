@@ -331,6 +331,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementSliceBaseGeneral
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementSliceTuplesGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStorageInitGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStructuralNested
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementTupleAbi
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementTupleFallback
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementTupleTail
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementUncheckedPushGeneralOrder
