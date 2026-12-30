@@ -1,0 +1,12 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementTupleFallback.lean:Solidity.ElabKnotLaws.RankClosed.StatementTupleFallback.tupleAssign": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementTupleFallback.lean:Solidity.ElabKnotLaws.RankClosed.StatementTupleFallback.tupleDecl": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
