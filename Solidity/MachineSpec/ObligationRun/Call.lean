@@ -1,9 +1,11 @@
+import Solidity.Calculus.Deploy
+import Solidity.Calculus.LifetimeMachine
 import Solidity.MachineSpec.LifetimeCompose
 import Solidity.MachineSpec.ObligationRun.Pieces
 import Solidity.Semantics.Surface.LowerCorrect.TurnMatch
 
 /-!
-# A clause and a run do not see how the ledger lists a `0`
+# A valid obligation holds of every call
 
 For a payable function called with no value the update of the obligation adds a ledger
 entry `0` for an unlisted sender where `World.enter` adds none, and its clauses are
@@ -14,11 +16,19 @@ read past the snapshots it declares.
   reference, in the memory too.
 * `prog_blind`: a program ends alike from two ledgers that differ in which addresses
   they list at `0`.
+* `callHolds`: `CallHolds Ensured`, as `LifetimeCompose.lean` states it. The run is
+  the one the obligation's modal speaks of (`Past.chain_run`), from the state its
+  update reaches (`enters`).
+
+This proves one hypothesis of `Solidity.Goals.machineLifetime`; the others, and the
+goal `Solidity.Goals.machineSpecs`, stay open here.
 -/
 
-namespace Solidity.MachineSpec.Call
+namespace Solidity.MachineSpec
 
 open Lifetime Semantics
+
+namespace Call
 
 variable {C : Contract}
 
@@ -1126,4 +1136,360 @@ end Blind
 /-- info: 'Solidity.MachineSpec.Call.prog_blind' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms prog_blind
 
-end Solidity.MachineSpec.Call
+/-! ## The obligation of a call -/
+
+theorem mapM_get {α β : Type} {f : α → Except String β} : ∀ {xs : List α} {ys : List β},
+    xs.mapM f = .ok ys → ∀ x ∈ xs, ∃ y ∈ ys, f x = .ok y
+  | x :: xs, _, h, z, m => by
+    rw [List.mapM_cons] at h
+    obtain ⟨y, hy, h⟩ := bind_ok h
+    obtain ⟨ys, hs, h⟩ := bind_ok h
+    cases h
+    cases m with
+    | head => exact ⟨y, List.mem_cons_self, hy⟩
+    | tail _ m =>
+      obtain ⟨u, hu, e⟩ := mapM_get hs z m
+      exact ⟨u, List.mem_cons_of_mem _ hu, e⟩
+
+/-- A conjunction holds where each of its clauses, compiled there, holds. -/
+theorem conj_iff {l : List (NRead C)} {Γ : NCtx} {φ : Fml C Γ.ctx} (e : NRead.conj l Γ = .ok φ)
+    (σ : State C Γ.ctx) : holds σ φ ↔ ∀ r ∈ l, ∃ ψ, r Γ = .ok ψ ∧ holds σ ψ := by
+  obtain ⟨ψs, h, e⟩ := bind_ok e
+  cases e
+  rw [holds_conj]
+  constructor
+  · intro a r m
+    obtain ⟨ψ, m, h⟩ := mapM_get h r m
+    exact ⟨ψ, h, a ψ m⟩
+  · intro a ψ m
+    obtain ⟨r, m, h⟩ := (mapM_mem h).2 ψ m
+    obtain ⟨_, h', a⟩ := a r m
+    cases h.symm.trans h'
+    exact a
+
+/-- An `ensures` clause is compiled to read the state's own memory. -/
+theorem post_memory {f : Name} {w : SpecPiecesContextV1 C f}
+    (h : specPiecesWithContextV1 C f = .ok w) : w.postContext.memory = some .memory := by
+  unfold specPiecesWithContextV1 at h
+  dsimp only at h
+  repeat' first
+    | (cases Except.ok.inj h; rfl)
+    | (obtain ⟨_, e, h⟩ := bind_ok h; first | (cases e; done) | skip)
+    | split at h
+
+/-- A parameter is no snapshot. -/
+theorem params_snap {f : Name} {Γ : NCtx} (e : specParams C f = .ok Γ) {t : LTy} (ht : IsSnap t)
+    (i : Idx Γ.ctx t) : False := by
+  unfold specParams at e
+  split at e
+  · rename_i d _
+    obtain ⟨Γ₀, h, e⟩ := bind_ok e
+    cases e
+    have key : ∀ p ∈ Γ₀, ¬ IsSnap p.2.toLTy := by
+      intro p m
+      obtain ⟨⟨n, T⟩, -, h⟩ := (mapM_mem h).2 p m
+      dsimp only at h
+      repeat' split at h
+      all_goals first | (cases h; done) | (cases h; rintro (h | h) <;> cases h)
+    clear h e
+    induction Γ₀ with
+    | nil => cases i
+    | cons p Γ₀ ih => cases i with
+      | here => exact key p List.mem_cons_self ht
+      | there i => exact ih i fun p m => key p (List.mem_cons_of_mem _ m)
+  · cases e
+
+/-- A local of a type the context does not hold is not found in it. -/
+theorem find_none {Δ : NCtx} {x : Var} {t : LTy} (no : Idx Δ.ctx t → False) :
+    ∃ e, Δ.find x t = .error e := by
+  cases h : Δ.find x t with
+  | error e => exact ⟨e, rfl⟩
+  | ok i => exact (no i.1).elim
+
+/-- An element that fits one type sets a local of that type. -/
+theorem elemTy_own {Γ Δ : NCtx} {x : Var} {e : NUpdElem C} {t : LTy}
+    (own : elemTy.own Γ x e = .ok t) (f : ∀ u, e.fits u = true → u = t) :
+    elemTy (fun _ => none) Γ Δ x e = .ok t := by
+  unfold elemTy
+  dsimp only
+  unfold elemTy.fallback
+  split
+  · split
+    · rename_i u _ _ h; rw [f u h]; rfl
+    · exact own
+  · exact own
+
+/-- What the snapshots of `Δ` past `h` hold: a storage is `s`. -/
+def OldIs {H : HTy} {Γ Δ : Ctx} (h : Thin Γ Δ) (d : TEnv C H Δ) (s : Storage C) : Prop :=
+  ∀ v : Storage C, (⟨.old, v⟩ : (t : LTy) × t.TDenote C H) ∈ TEnv.off h d → v = s
+
+/-- `U` ends past the snapshots, `old` the storage it starts from, nothing else changed. -/
+def At {Γ Δ : NCtx} (σ : State C Γ.ctx) (U : Upd C Γ.ctx Δ.ctx) : Prop :=
+  ∃ h d, Past Γ.names Γ.ctx Δ.names Δ.ctx h ∧ OldIs h d σ.storage ∧ U.Lands σ σ.globG (σ.lift h d)
+
+/-- The update `r` ends past the snapshots, `old` the storage it starts from, funds `b`
+and the payment booked; a ledger entry `0` may be new. -/
+def Paid {Γ : NCtx} (σ : State C Γ.ctx) (b : PrimTy.uint.Denote)
+    (r : (Δ : NCtx) × Upd C Γ.ctx Δ.ctx) : Prop :=
+  ∃ h d N g, Past Γ.names Γ.ctx r.1.names r.1.ctx h ∧ OldIs h d σ.storage ∧
+    Booked (if σ.tx.msgValue.1 = 0 then σ.net else setBy σ.tx.msgSender
+      ((lookupBy σ.tx.msgSender σ.net).getD 0 + σ.tx.msgValue.1) σ.net) N ∧
+    r.2.Lands σ g (({ σ with net := N, selfBalance := b } : State C Γ.ctx).lift h d)
+
+section Entry
+
+variable {Γ Δ : NCtx} {σ : State C Γ.ctx} {U : Upd C Γ.ctx Δ.ctx} {es : List (NUpdElem C)}
+  {r : (Δ : NCtx) × Upd C Γ.ctx Δ.ctx}
+
+/-- `old := storage` declares `old`. -/
+theorem snap_old (a : At σ U) (no : Idx Δ.ctx .old → False)
+    (e : Upd.resolveN (fun _ => none) Γ Δ U (.store oldVar .storage :: es) = .ok r) :
+    ∃ U' : Upd C Γ.ctx (NCtx.ctx ((oldVar, .old) :: Δ)), At σ U' ∧
+      Upd.resolveN (fun _ => none) Γ ((oldVar, .old) :: Δ) U' es = .ok r := by
+  obtain ⟨h, d, p, o, l⟩ := a
+  obtain ⟨_, f⟩ := find_none (x := oldVar) no
+  unfold Upd.resolveN at e
+  dsimp only [NUpdElem.setsLocal?] at e
+  rw [elemTy_own (t := .old) rfl (by rintro (_ | _) h <;> first | rfl | cases h)] at e
+  obtain ⟨_, h', e⟩ := bind_ok e; cases h'
+  obtain ⟨_, h', e⟩ := bind_ok e; cases h'
+  rw [f] at e
+  have l' := Upd.lands_decl l oldVar (t := .old) (v := σ.storage) (r := .store (.app0 .storage)) rfl
+  refine ⟨_, ⟨h.drop, (σ.storage, d), .snap _ (.inl rfl) p, ?_, l'⟩, e⟩
+  intro v m
+  cases m with
+  | head => rfl
+  | tail _ m => exact o v m
+
+/-- `oldNet := net` declares `oldNet`. -/
+theorem snap_net (a : At σ U) (no : Idx Δ.ctx .oldNet → False)
+    (e : Upd.resolveN (fun _ => none) Γ Δ U (.saveNet oldNetVar :: es) = .ok r) :
+    ∃ U' : Upd C Γ.ctx (NCtx.ctx ((oldNetVar, .oldNet) :: Δ)), At σ U' ∧
+      Upd.resolveN (fun _ => none) Γ ((oldNetVar, .oldNet) :: Δ) U' es = .ok r := by
+  obtain ⟨h, d, p, o, l⟩ := a
+  obtain ⟨_, f⟩ := find_none (x := oldNetVar) no
+  unfold Upd.resolveN at e
+  dsimp only [NUpdElem.setsLocal?] at e
+  rw [elemTy_own (t := .oldNet) rfl (by rintro (_ | _) h <;> first | rfl | cases h)] at e
+  obtain ⟨_, h', e⟩ := bind_ok e; cases h'
+  obtain ⟨_, h', e⟩ := bind_ok e; cases h'
+  rw [f] at e
+  have l' := Upd.lands_decl l oldNetVar (t := .oldNet) (v := σ.net) (r := .saveNet) rfl
+  refine ⟨_, ⟨h.drop, (σ.net, d), .snap _ (.inr rfl) p, ?_, l'⟩, e⟩
+  exact fun v m => by cases m with | tail _ m => exact o v m
+
+/-- **The obligation's update on entry**: the payment credited, past the snapshots. -/
+theorem enters {payable old oldNet : Bool} {b : PrimTy.uint.Denote}
+    (hs : ∀ {t}, IsSnap t → Idx Γ.ctx t → False)
+    (hp : payable = false → σ.tx.msgValue.1 = 0) (hb : b.1 = σ.selfBalance.1 + σ.tx.msgValue.1)
+    (e : Upd.resolveN (fun _ => none) Γ Γ .nil (entryUpd C false payable old oldNet) = .ok r) :
+    Paid σ b r := by
+  obtain ⟨h₀, p₀⟩ := Past.self Γ hs
+  obtain ⟨-, _, k⟩ := p₀.same (C := C) hs
+  have a₀ : At σ (.nil : Upd C Γ.ctx Γ.ctx) := ⟨h₀, σ.env, p₀,
+    fun v m => (by rw [(k σ.env σ.env).2] at m; cases m),
+    (by unfold State.lift; rw [(k σ.env σ.env).1]; exact Upd.lands_nil σ)⟩
+  have pay : ∀ {Δ : NCtx} {U : Upd C Γ.ctx Δ.ctx}, At σ U → Upd.resolveN (fun _ => none) Γ Δ U
+      (if payable then [.net (.env .msgSender) .add (.env .msgValue),
+        .selfBalance .add (.env .msgValue)] else []) = .ok r → Paid σ b r := by
+    intro Δ U ⟨h, d, p, o, l⟩ e
+    cases payable with
+    | false =>
+      cases e
+      have z := hp rfl
+      refine ⟨h, d, σ.net, σ.globG, p, o, fun a => by rw [if_pos z], ?_⟩
+      rw [z, Int.add_zero] at hb
+      cases (Subtype.ext hb : b = σ.selfBalance)
+      exact l
+    | true =>
+      cases e
+      refine ⟨h, d, setBy σ.tx.msgSender ((lookupBy σ.tx.msgSender σ.net).getD 0 + σ.tx.msgValue.1)
+        σ.net, (σ.globG.withNet _).withBalance b, p, o, fun a => ?_, ?_, rfl, fun i => l.2.2 i⟩
+      · split
+        · rename_i z
+          by_cases h : a = σ.tx.msgSender
+          · subst h; rw [lookupBy_setBy_self, z, Int.add_zero]; rfl
+          · rw [lookupBy_setBy_ne h]
+        · rfl
+      · show ((U.globT σ).bind (UpdElem.globT σ (.net (.app0 (.env .msgSender)) .add
+          (.app0 (.env .msgValue))))).bind (UpdElem.globT σ (.selfBalance .add (.app0 (.env .msgValue)))) = _
+        rw [l.1, Option.bind_some, UpdElem.globT_eq_globTM]
+        show Option.bind (some _) _ = _
+        rw [Option.bind_some, UpdElem.globT_eq_globTM]
+        show (PrimTy.uint.ofInt? (σ.selfBalance.1 + σ.tx.msgValue.1)).bind _ = _
+        rw [← hb, show PrimTy.uint.ofInt? b.1 = some b from dif_pos b.2]
+        rfl
+  unfold entryUpd at e
+  cases old <;> cases oldNet
+  · exact pay a₀ e
+  · obtain ⟨_, a, e⟩ := snap_net a₀ (hs (.inr rfl)) e
+    exact pay a e
+  · obtain ⟨_, a, e⟩ := snap_old a₀ (hs (.inl rfl)) e
+    exact pay a e
+  · obtain ⟨_, a, e⟩ := snap_old a₀ (hs (.inl rfl)) e
+    obtain ⟨_, a, e⟩ := snap_net a (fun i => by cases i with | there i => exact hs (.inr rfl) i) e
+    exact pay a e
+
+end Entry
+
+/-- What the obligation's modal says of a run of the call it places: the state
+the call ends in, `old` still the storage before, meets the postconditions. -/
+theorem ends {Δ Γ : NCtx} {call : SProg C} {posts : List (NRead C)} {h : Thin Γ.ctx Δ.ctx}
+    (m : SpecModalContextV1 C Δ call posts) (p : Past Γ.names Γ.ctx Δ.names Δ.ctx h) {Γ' : Ctx}
+    {P : Prog C Γ.ctx Γ'} (hP : SProg.chain Γ.names Γ.ctx call = .ok ⟨Γ', P⟩) {σ : State C Γ.ctx}
+    {d : TEnv C σ.H Δ.ctx} {st : Storage C} (hd : OldIs h d st) (hm : holds (σ.lift h d) m.formula)
+    {o : Out C σ.H Γ'} (run : P.run σ = .ok o) : ∃ e : TEnv C o.st.H m.names.ctx,
+      (∀ i : Idx m.names.ctx .old, TEnv.get i e = st) ∧ holds (o.st.withEnv e) m.post := by
+  obtain ⟨output, program, hc, names, _, rfl, post, _, formula, hf⟩ := m
+  obtain ⟨_, _, h₁, hc', p₁, r⟩ := p.chain_run hP
+  cases hc.symm.trans hc'
+  have r := r σ d
+  dsimp only at hm hf ⊢
+  subst hf
+  change Modality.afterRunTR .box (holds · post) (Prog.runFrames (σ.lift h d) program .nil) at hm
+  unfold Prog.runFrames at hm
+  rw [run] at r
+  cases hr : program.run (σ.lift h d) with
+  | error => rw [hr] at r; cases r
+  | ok b =>
+    rw [hr] at r hm
+    obtain ⟨d', e, rfl⟩ := r
+    refine ⟨TEnv.put h₁ o.st.env d', fun i => ?_, hm.1⟩
+    have m := p₁.mem_off (.inl rfl) i (TEnv.put h₁ o.st.env d')
+    rw [TEnv.off_put, e] at m
+    obtain ⟨⟨t, v⟩, m, q⟩ := List.mem_map.1 m
+    cases q
+    exact hd _ m
+
+/-- An obligation read as its parts: from its premises, what its update lands on
+meets its modal. -/
+theorem obligation {f : Name} {k : SpecObligationContextV1 C f}
+    (hk : specObligationWithContextV1 C f = .ok k) {Γ : NCtx} (hΓ : specParams C f = .ok Γ) :
+    specPiecesWithContextV1 C f = .ok k.pieces ∧ ∃ pre U,
+      NRead.conj (k.pieces.legacy.1 ++ k.pieces.legacy.2.1) Γ = .ok pre ∧
+      Upd.resolveN (fun _ => none) Γ Γ .nil k.pieces.legacy.2.2.1 = .ok ⟨k.modalInput, U⟩ ∧
+      ∀ (σ : State C []) (e : TEnv C σ.H Γ.ctx), holds σ k.formula → holds (σ.withEnv e) pre →
+        ∀ {g τ}, U.Lands (σ.withEnv e) g τ → holds τ k.modal.formula := by
+  obtain ⟨w, hw, hk⟩ := bind_ok hk
+  obtain ⟨_, h, hk⟩ := bind_ok hk
+  cases hΓ.symm.trans h
+  obtain ⟨pre, hp, hk⟩ := bind_ok hk
+  dsimp only at hk
+  split at hk
+  · rename_i n
+    obtain ⟨m, -, hk⟩ := bind_ok hk
+    cases hk
+    refine ⟨hw, pre, .nil, hp, by rw [List.isEmpty_iff.1 n]; rfl, fun σ e v hp g τ l => ?_⟩
+    obtain rfl : σ.withEnv e = τ := State.eq_of_readsAs ⟨by
+      have h := l.2.1; cases l.1; exact h.symm, fun i => (l.2.2 i).symm⟩
+    exact holds_closeN Γ v e hp
+  · obtain ⟨⟨Δ, U⟩, hU, hk⟩ := bind_ok hk
+    obtain ⟨m, -, hk⟩ := bind_ok hk
+    cases hk
+    exact ⟨hw, pre, U, hp, hU, fun σ e v hp g τ l => Upd.afterT.of_lands (holds_closeN Γ v e hp) l⟩
+
+theorem Into.nil {Δ : NCtx} {h : Thin (NCtx.ctx []) Δ.ctx} : Into [] Δ h := fun _ => .error
+
+theorem Into.self {Γ : NCtx} : Into Γ Γ .refl := fun x a e =>
+  ⟨a, e, by obtain ⟨_, _⟩ := a; exact ⟨(Idx.wk_refl _).symm⟩⟩
+
+/-- An invariant is read in `[]` and in `Δ` alike. -/
+theorem inv_alike {e : SpecExpr} {φ : NRead C} (h : e.fml C (invCtx C) = .ok φ) {Δ : NCtx}
+    {ψ : Fml C []} (hψ : φ [] = .ok ψ) : ∃ ψ', φ Δ = .ok ψ' ∧ ∀ (σ : State C []) (τ : State C Δ.ctx),
+      σ.storage = τ.storage → Booked σ.net τ.net → σ.selfBalance = τ.selfBalance → σ.tx = τ.tx →
+        (holds σ ψ ↔ holds τ ψ') := by
+  have g : CtxGood True (invCtx C) := ⟨good_app0 _ _, good_app0 _ _, nofun⟩
+  obtain ⟨ψ', h', r⟩ := alike _ e (Nat.lt_succ_self _) g φ h (Into.nil (h := Thin.nilTo _)) ψ hψ
+  exact ⟨ψ', h', fun σ τ a b c d => r σ τ ⟨a, b, c, d, nofun, .inl trivial⟩⟩
+
+end Call
+
+open Call in
+/-- **A valid obligation holds of every call** (`CallHolds`, read as `Ensured`),
+as stated and with no further premise. The obligation books a payment of `0` too,
+so the state its update reaches may list a sender at `0` whom the entered state
+does not list; `prog_blind` and `alike` show that neither the run nor a clause
+tells the two apart. -/
+theorem callHolds : CallHolds Ensured := by
+  intro C f d s tx σ t nf hd ⟨φ, hφ, valid⟩ _ en inv
+    ⟨Γ, pre, Γ', P, hent, H, heap, args, hpre, o, run, ht⟩
+  obtain ⟨w, reqs, hw, hΓ, hP, hst, hconj⟩ := entry_pieces hent
+  have sh := shape hw
+  have nf' : ¬ (f == "constructor") = true := fun h => nf (beq_iff_eq.1 h)
+  rw [if_neg nf'] at hst
+  unfold specObligation at hφ
+  cases hk : specObligationWithContextV1 C f with
+  | error => rw [hk] at hφ; cases hφ
+  | ok k =>
+  rw [hk] at hφ
+  cases hφ
+  obtain ⟨hw', pre', U, hp', hU, land⟩ := obligation hk hΓ
+  cases hw.symm.trans hw'
+  -- the entered state, over the call's heap and arguments
+  obtain ⟨b, hb, rfl⟩ := World.enter_ok en
+  let σ₀ : State C [] := { s.observe with tx, H, heap }
+  let σ₁ : State C Γ.ctx := σ₀.withEnv args
+  have invs : ∀ r ∈ k.pieces.invariants, ∃ e ∈ C.inv, ∃ φ, e.fml C (invCtx C) = .ok r ∧
+      r [] = .ok φ ∧ holds ({ s.observe with tx } : State C []) φ := fun r m => by
+    obtain ⟨e, m, h⟩ := (mapM_mem sh.invariants).2 r m
+    obtain ⟨φ, h', hφ⟩ := inv e m
+    obtain ⟨r', h'', h'⟩ := bind_ok h'
+    cases h.symm.trans h''
+    exact ⟨e, m, φ, h, h', hφ⟩
+  have hpre' : holds σ₁ pre' := (conj_iff hp' σ₁).2 fun r m => by
+    have hc := (conj_iff hconj σ₁).1 hpre
+    rw [hst] at m
+    rcases List.mem_append.1 m with m | m
+    · exact hc r (List.mem_append_left _ m)
+    · rcases List.mem_append.1 m with m | m
+      · obtain ⟨e, -, φ, h, h', hφ⟩ := invs r m
+        obtain ⟨ψ, h'', i⟩ := inv_alike h (Δ := Γ) h'
+        exact ⟨ψ, h'', (i { s.observe with tx } σ₁ rfl (fun _ => rfl) rfl rfl).1 hφ⟩
+      · exact hc r (List.mem_append_right _ m)
+  obtain ⟨old, oldNet, hu⟩ := sh.update
+  have unpaid : k.pieces.declaration.payable = false → σ₁.tx.msgValue.1 = 0 := fun h => by
+    obtain ⟨ψ, h, hψ⟩ := (conj_iff hconj σ₁).1 hpre _ (List.mem_append_left _ (sh.unpaid h))
+    cases h
+    exact congrArg Subtype.val (Option.some.inj ((holds_eq ..).1 hψ))
+  rw [hu, Bool.eq_false_iff.2 nf'] at hU
+  obtain ⟨h, a, N, g, past, olds, booked, l⟩ := enters (σ := σ₁) (b := b) (params_snap hΓ) unpaid hb hU
+  have hm := land σ₀ args (valid σ₀) hpre' l
+  -- the call runs alike from the ledger the update leaves
+  let σ₂ : State C Γ.ctx := { σ₁ with net := s.booked tx, selfBalance := b }
+  change P.run σ₂ = .ok o at run
+  have hrun : P.run (swap σ₂ N) = P.runC (swap σ₂ N) := congrFun (Prog.runR_eq P) _
+  have hrun' : P.run σ₂ = P.runC σ₂ := congrFun (Prog.runR_eq P) _
+  have blind := prog_blind P σ₂ N booked
+  rw [← hrun, ← hrun', run] at blind
+  rcases Rel.cases blind with ⟨_, _, e, run', N', booked', rfl⟩ | ⟨_, e, _⟩ <;> cases e
+  obtain ⟨env, hold, hpost⟩ := ends k.modal past hP olds hm run'
+  have posts := (conj_iff k.modal.postEquation _).1 hpost
+  have posts := fun r m => posts r (k.pieces.postsEquation ▸ m)
+  refine ⟨fun e m => ⟨k, hk, ?_⟩, o.st.withEnv (), ht, fun e m => ?_⟩
+  · have hd' := k.pieces.declarationEquation
+    rw [if_neg nf', hd] at hd'
+    cases hd'
+    obtain ⟨r, mr, hr⟩ := mapM_get k.pieces.ensuresEquation e m
+    obtain ⟨ψ, h', hψ⟩ := posts r (List.mem_append_left _ (List.mem_append_right _ mr))
+    have good : CtxGood False k.pieces.postContext :=
+      ⟨by rw [sh.post.1]; exact good_app0 _ _, by rw [post_memory hw]; exact good_app0 _ _,
+        fun _ _ _ h => h⟩
+    obtain ⟨ψ', h'', i⟩ := alike _ e (Nat.lt_succ_self _) good r hr Into.self ψ h'
+    cases h'.symm.trans h''
+    have near : Near False (o.st.withEnv env) ((swap o.st N').withEnv env) :=
+      ⟨rfl, booked', rfl, rfl, fun _ => rfl, .inr ⟨N', rfl⟩⟩
+    exact ⟨o.st.withEnv env, r, ψ, ht, fun i _ => hold i, hr, h', (i _ _ near).2 hψ⟩
+  · obtain ⟨r, mr, hr⟩ := mapM_get sh.invariants e m
+    obtain ⟨_, _, φ, _, h', _⟩ := invs r mr
+    obtain ⟨ψ, h'', hψ⟩ := posts r (List.mem_append_left _ (List.mem_append_left _ mr))
+    obtain ⟨ψ', h₃, i⟩ := inv_alike hr (Δ := k.modal.names) h'
+    cases h''.symm.trans h₃
+    refine ⟨φ, ?_, (i _ _ rfl booked' rfl rfl).2 hψ⟩
+    show (e.fml C (invCtx C) >>= fun φ => φ []) = _
+    rw [hr]
+    exact h'
+
+/-- info: 'Solidity.MachineSpec.callHolds' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms callHolds
+
+end Solidity.MachineSpec
