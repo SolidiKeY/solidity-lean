@@ -9,8 +9,8 @@ stage certifies up to four segments, each with a 128-step search bound (`#certif
 `Automation/Certificate/TrackedWalk.lean`): the kernel checks the selected
 rules and the local leaf witnesses against the state the walk has reached,
 not the search.  That state holds the memory written so far, so it still
-grows with the walk; the context behind it is not read again.  A stage
-exports the sequent it leaves and the theorem that its goal suffices; one that
+grows with the walk; a leaf closer can still inspect the context behind it.
+A stage exports the sequent it leaves and the theorem that its goal suffices; one that
 leaves more than one sequent is refused.
 -/
 namespace Solidity.Examples.Tactics.OpenLoops.RowsNine.Checkpoint

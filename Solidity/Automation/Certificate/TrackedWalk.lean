@@ -147,12 +147,11 @@ structure Node where
   seq : Expr → Expr
   deriving Inhabited
 
-/-- One segment: the sequent it starts from, its certificate and how many
-entries that has, and the sequents it leaves. -/
+/-- One segment: the sequent it starts from, its certificate, and the
+sequents it leaves. -/
 structure Seg where
   src : Nat
   cert : Expr
-  size : Nat
   leaves : List (Nat × Node)
   deriving Inhabited
 
@@ -181,7 +180,7 @@ partial def segments (R : RuleSet) (c : Expr) (name : Nat → Lean.Name) (steps 
       return ⟨Γ, share H, fun h =>
         share (mkAppN (Lean.mkConst ``TSeq.mk) #[c, Γ, h, ρ, toExpr l.k, φ])⟩
     let ls := ls.zipIdx next |>.map fun (l, j) => (j, l)
-    let seg := ⟨i, toExpr cs, cs.length, ls.map fun (j, l) => (j, node l)⟩
+    let seg := ⟨i, toExpr cs, ls.map fun (j, l) => (j, node l)⟩
     segments R c name steps max (next + seg.leaves.length) (ls ++ todo) (seg :: acc)
 
 /-- What `segments` answers: the segments and the numbers of the sequents
