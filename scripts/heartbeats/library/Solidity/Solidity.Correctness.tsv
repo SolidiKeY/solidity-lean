@@ -140,6 +140,7 @@ Elab.KnotStable.RankClosed.StatementCasesV2	14121	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementCodings	116308	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementComputedCallGeneralOrder	257468	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementLexLift	17247	c06a57018b78f631
+Elab.KnotStable.RankClosed.StatementLiteralTuples	153197	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementLoopNested	37121	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementMemoryInitGeneralOrder	65418	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementNamedCallGeneralOrder	332419	c06a57018b78f631
