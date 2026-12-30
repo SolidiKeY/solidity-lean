@@ -190,6 +190,55 @@ theorem call (ts : List (Option RawExpr)) (f : String) (args : List RawExpr) (di
   · exact Below.known (F := pure PUnit.unit) rfl (namedTail ts f args reverseWrites sc checkedState checkedMemo bounds
       (fun h => (other h).elim) (fun ty => namedDispatch ty checkedState checkedMemo))
 
+/-- After target validation, both function-value probes miss. The ordinary
+comparisons are required only if the cast check succeeds. -/
+theorem callOrdinary (ts : List (Option RawExpr)) (f : String) (args : List RawExpr)
+    (direct : Bool) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (fall : FallThrough C sc st.1 f args)
+    (bounds : (castTy? f).isNone = true → CallComparisons k p bound ts f args sc) :
+    Below C k (Low p bound) (fun K => (callBodyRec C K).elabTuple ts (.call f args) direct)
+      sc st memo := by
+  have synthKeeps (e : RawExpr) : Keeps (synthM C e) := by
+    refine keeps_bind ?_ fun _ => keeps_bind ?_ fun _ => keeps_pure _
+    · intro _ _ _ _ _ _ run
+      cases run
+      rfl
+    · intro _ _ _ _ _ _ run
+      exact (lift_ok run).2
+  change Below C k (Low p bound)
+    (fun K => elabTupleWith C (callBodyRec C K) (ElabRefine.prodOf K) ts (.call f args) direct)
+    sc st memo
+  unfold elabTupleWith
+  refine .bind (.const _ _ _ _) fun counts checkedState checkedMemo checks => ?_
+  have same := keeps_loop _ (fun _ _ => by
+    repeat' first
+      | exact keeps_pure _
+      | exact keeps_throw _
+      | exact synthKeeps _
+      | (refine keeps_loop _ (fun _ _ => ?_) _ _)
+      | (refine keeps_bind ?_ fun _ => ?_)
+      | dsimp only
+      | split) _ _ _ _ _ _ _ _ checks
+  cases same
+  obtain ⟨nonLocal, primitive⟩ := counts
+  refine .ite (fun _ => .refused _ _ _ _ _) fun _ => .known rfl ?_
+  refine .ite (fun _ => .known rfl ?_) fun _ => .refused _ _ _ _ _
+  dsimp only
+  let reverseWrites := primitive && (ts.filterMap id).all elabTupleWith.stableTarget &&
+    (nonLocal > 1 || ((ts.filterMap id).map (·.toStr)).eraseDups.length != (ts.filterMap id).length)
+  have noNamed : ∀ ty, sc.funs.all (·.1 != f) = true → fnTyOf? C st.1 f = some ty →
+      False := fun _ free hit => by rw [fall.named free] at hit; cases hit
+  have suffix := namedTail (k := k) (p := p) (bound := bound) ts f args reverseWrites sc st checkedMemo
+    (fun _ _ => bounds) fall.value
+    (fun ty free hit => (noNamed ty free hit).elim)
+  refine .ite (fun reserved => ?_) fun _ => .known rfl suffix
+  cases args with
+  | nil => exact .known rfl suffix
+  | cons h rest =>
+    refine Below.known (F := ctx) rfl ?_
+    simp only [fall.value reserved h rest rfl]
+    exact .known rfl suffix
+
 /-- After the common target checks, the ternary requests a single conditional
 with the original targets in both branches, at the tuple's own reader. -/
 theorem ternary (ts : List (Option RawExpr)) (c a b : RawExpr) (direct : Bool)
@@ -203,6 +252,9 @@ theorem ternary (ts : List (Option RawExpr)) (c a b : RawExpr) (direct : Bool)
   unfold elabTupleWith
   tuple_checks
   exact stmts_below _ sc _ _ fun _ member _ _ => List.mem_singleton.mp member ▸ conditional
+
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementTupleTail.callOrdinary' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms callOrdinary
 
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementTupleTail.call' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms call
