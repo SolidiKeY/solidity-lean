@@ -1,0 +1,17 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryResidual.lean:Solidity.ElabKnotLaws.RankClosed.EntryResidual.conditions": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryResidual.lean:Solidity.ElabKnotLaws.RankClosed.EntryResidual.final_callValue": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryResidual.lean:Solidity.ElabKnotLaws.RankClosed.EntryResidual.leading_rises": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

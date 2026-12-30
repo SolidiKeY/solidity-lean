@@ -4,16 +4,17 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.TailLexLift
 /-!
 # Dispatches through names that the passes write: a repair of the rank's charges
 
-A value of function type can have any name, also one that the passes write, such as `bytes`, or a name such as
-`#sliceV`. Calls of `Written` names are free, so a scheme that charges by name cannot make such a parent pay
-for a charged candidate (`DispatchReserve.dispatch_iff`). Here a candidate is not charged instead. One case of
-the leading count is left. **`Solidity.Goals.elabKernelTotal` is not proved here** and stays open.
+A value of function type can have any name, also one that the passes write, such as `bytes`, or `#sliceV`. Calls
+of `Written` names are free, so a scheme that charges by name cannot keep both the step from the hoist of such a
+call to its `.callRet` (`DispatchReserve.hoist_callRet_iff`) and the dispatch to a charged candidate
+(`dispatch_iff`). Here the candidate is not charged. One case of the leading count is left.
+**`Solidity.Goals.elabKernelTotal` is not proved here** and stays open.
 
 ## What is reached
-
 `elabCallRetWith` looks an undeclared `f` up as a local, else as a state variable, by `fnTyOf?`. It writes the
 functions in scope of an internal type, on fresh names; no name is excluded, so one can be `#sliceCopy` or
-`#callValue`. For an external type it writes selectors. The `.callRet` of `f` is asked for from these places, as the runs at the end show by example:
+`#callValue`. For an external type it writes selectors. These places ask for the `.callRet` of `f`, as the runs
+at the end show by example, for a scalar result and a value local `y`:
 
 | `f`, undeclared and of function type | hoist of `f(…)` | `f(…);` | `y = f(…);` | `#callValue(f, …)` |
 |---|---|---|---|---|
@@ -23,27 +24,27 @@ functions in scope of an internal type, on fresh names; no name is excluded, so 
 | `#array` | no | yes | yes | yes |
 | `keccak256`, `abi.encode` | no | by the hoist: no | by the hoist: no | yes |
 
-`tail_enters` proves the first column for the requests of the call tail: a call that is not `Dispatched` does not
-enter there. Every row is reached, so the bounds hold for every `f`.
+`tail_enters` is the general fact behind each `no`: the call tail asks for a `.callRet` only where the call is
+`Dispatched`. Some place reaches each row, so the bounds below are proved for every `f`.
 
 ## The repair
-
 `comp g k` reads a component off a measure `g` of expressions, less `k`. If `g` is `Calm`, no step rises from a
-statement to a hoist and on to its `.callRet` (`statement_hoists`, `hoist_enters`), nor at a clause of
-`LeadingBounds` (`dispatch_stays`); nor at one of `CallValueBounds` if `#callValue` covers the captured call
-(`callValue_stays`). `due D u` is such a measure (`due_calm`): it charges `u f` for a call, but spares a name in
-`D` whose arguments are due nothing, as those of a candidate are. `conditions` has the landed conditions for the
-passes, for every `D` and `u`. The rank gets three components: `leading`; `calls`, with the charges of the landed
-payment; and the landed payment with free calls, for `**` and loops (`loops_pay`). Tuple dispatch and the steps
-at which a component has to drop are not treated.
+statement to the hoist of a call that is one of its expressions or that it makes (`statement_hoists`), on to
+its `.callRet` on arguments that cost no more (`hoist_enters`), or at a clause of `LeadingBounds`
+(`dispatch_stays`); nor at one of `CallValueBounds` if `#callValue` covers the captured call (`callValue_stays`).
+`due D u` is `Calm` at the floor 1 if each function in scope is in `D` or free (`due_calm`): it charges `u f` for a
+call of a name that is not `Written`, but spares one in `D` whose arguments are due nothing, as those of a
+candidate are. Three components are proposed: `leading`; `calls`; and the landed payment with free calls, for
+`**` and loops (`loops_pay`). Not treated: their assembly into a rank, the redirect of `#callValue(g, …)` at a
+declared `g`, tuple dispatch, and the steps at which a component has to drop.
 
 ## What is left
-
-`final_callValue` has a condition for the count: where `#callValue` is declared, no fresh name spells a counted
-coder. The default spelling has none (`default_quiet`), but `FreshNames` allows `abi.encode`. The arms are the
-candidate in `fnDispatchWith` and the capture in `callValueWith`. `captured_conflict` shows that no component with
-hoists read off a measure with the landed conditions, which charges that coder on free arguments, keeps both; it
-does not exclude other kinds of repair, such as a component in front.
+Where `#callValue` is declared, `final_callValue` needs for the count that no fresh name spells a counted coder.
+None does by default (`default_quiet`), but `FreshNames` allows `abi.encode`. The arms are the candidate in
+`fnDispatchWith` and the capture in `callValueWith`. By `captured_conflict` no component then keeps both and the
+two steps from a hoist to its `.callRet`, for calls with a result below the top level, if it reads hoists off a
+measure with the landed conditions that charges the coder on free arguments, and values an assignment at least
+as its right side. Other repairs, such as a component in front, are not excluded.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.EntryResidual
 open Semantics ElabV2 ElabV3 ElabAgree ElabAgree.CallDispatchConditional CallArm
@@ -63,18 +64,17 @@ variable {g : RawExpr → Nat} {k n : Nat} {sc : ElabScope} {f : String}
 abbrev Declared (sc : ElabScope) (f : String) : Prop := sc.funs.any (·.1 == f) = true
 
 /-! ## A component read off a measure of expressions -/
-/-- The most that `g` gives an expression of `s`, or a call that a call statement in `s` makes. -/
+/-- The most that `g` gives an expression of `s`, or a call that a call statement in `s` makes.
+A callee that is not a name counts as `#callValue`, unlike in `TailCodings.statement`. -/
 def weigh (g : RawExpr → Nat) (s : RawStmt) : Nat := max (peak g s) (most g (s.flatMapDeep roots))
 /-- What a `.callRet` is measured at: only `#callValue` pays for its head. -/
 def entry (g : RawExpr → Nat) (f : String) (as : List RawExpr) : Nat :=
   if f = callValueName then g (.call f as) else most g as
-
 /-- **The component of a measure `g`**, which may read the scope, less a floor `k`. -/
 def comp (g : ElabScope → RawExpr → Nat) (k : Nat) : Call → ElabScope → Nat
   | .hoist e, sc => g sc e - k
   | .callRet f as .., sc => entry (g sc) f as - k
   | .stmt s, sc => weigh (g sc) s - k
-
 /-- **What the steps below need of `g`**: the landed conditions, and that a function in scope costs at
 most `k` on names. -/
 structure Calm (g : RawExpr → Nat) (k : Nat) (sc : ElabScope) : Prop extends Conditions g where
@@ -162,8 +162,8 @@ end Calm
 /-! ## Which names enter -/
 /-- **The call tail asks for a `.callRet` of the callee only, and only where the call is `Dispatched`**: where
 no arm of `hoistWith` before the call arm takes it, as a dedicated name, a literal, an earlier built-in, a
-conversion or a struct. The first two and the types and enums go first in every scope, the others only where
-no function has the name. -/
+conversion or a struct. The first two, the integer casts and the enums go first in every scope; the others,
+`address` among them, only where no function has the name. -/
 theorem tail_enters {C : Contract} {R : RawExpr → RawExpr → Prop} {e : String}
     (h : TailLexLift.TailRequest C R sc f args (.callRet e as res w t c₀ rn sf)) :
     e = f ∧ Dispatched C sc f args := by
@@ -178,12 +178,12 @@ theorem tail_enters {C : Contract} {R : RawExpr → RawExpr → Prop} {e : Strin
 section Sites
 variable {G : ElabScope → RawExpr → Nat}
 
-/-- **The hoist of a call does not rise to its `.callRet`**, at any name `f`. -/
+/-- **The hoist of a call does not rise to its `.callRet`** on arguments that cost no more, at any `f`. -/
 theorem hoist_enters (L : Calm (G sc) k sc) {as' : List RawExpr}
     (le : most (G sc) as' ≤ most (G sc) as) :
     comp G k (.callRet f as' res w t c₀ rn sf) sc ≤ comp G k (.hoist (.call f as)) sc :=
   Nat.sub_le_sub_right (L.entry_le le) k
-/-- **Nor does a statement to the hoist of a call in it**, of an assignment or a declaration, or to the
+/-- **Nor does a statement to the hoist of a call that is one of its expressions**, or to the
 call that a call statement makes. With `hoist_enters` this covers the step to the `.callRet`. -/
 theorem statement_hoists {s : RawStmt} (h : .call f as ∈ s.exprs ∨ .call f as ∈ roots s) :
     comp G k (.hoist (.call f as)) sc ≤ comp G k (.stmt s) sc :=
@@ -258,11 +258,10 @@ end Sites
 open Classical in
 /-- **What a call of `f` is due**, if its arguments are due `n`: `n` for a name that the passes write;
 one for a name in `D` if `n` is zero; else `u f` more than `n`, or than one if `n` is zero. The due is one more
-than the cost, but zero says that there is no call to pay for at all, so that an enclosing call in `D` can
+than the cost, but zero says that there is no call of a name outside `Written`, so that an enclosing call in `D` can
 be spared. -/
 noncomputable def owed (D : String → Prop) (u : String → Nat) (f : String) (n : Nat) : Nat :=
   if Written f then n else if n = 0 ∧ D f then 1 else u f + max n 1
-
 mutual
 /-- The due of an expression along its costliest path. Operators are free, `**` included. -/
 noncomputable def due (D : String → Prop) (u : String → Nat) : RawExpr → Nat
@@ -285,8 +284,8 @@ theorem owed_bounds {i j : Nat} (h : i ≤ j) : i ≤ owed D u f i ∧ owed D u 
 theorem dues_most (as : List RawExpr) : dues D u as = most (due D u) as := by
   induction as <;> simp_all [dues, most]
 
-/-- **The due meets the landed conditions**, at any `D` and any charge `u`. So it has the bounds of
-`TryPushCodings` for the passes, narrowing, the requests of an expression, `try` and the receiver push. -/
+/-- **The due meets the landed conditions**, at any `D` and `u`. So `asked (due D u)` has the `≤` bounds of
+`TryPushCodings`, for requests under its premise on outputs. `comp` differs by the floor and at call statements. -/
 theorem conditions : Conditions (due D u) where
   part e := by
     cases e <;> simp only [RawExpr.parts, ← dues_most, due, dues, Nat.le_refl]
@@ -300,7 +299,7 @@ theorem conditions : Conditions (due D u) where
   call f as bs h := (owed_bounds (by simpa only [dues_most] using h)).2
   named f ns as bs h := ⟨(owed_bounds (by simpa only [dues_most] using h)).2,
     (owed_bounds (by simpa only [dues_most] using h)).2⟩
-/-- No pass writes the names of the slice views and of their copy. -/
+/-- `#sliceCopy`, `#sliceDesc` and `#sliceRaw` are not in `Written`. -/
 theorem slice_unwritten (mem : f ∈ ["#sliceCopy", "#sliceDesc", "#sliceRaw"]) : ¬ Written f := fun h => by
   cases h with
   | primitive h =>
@@ -351,7 +350,6 @@ theorem due_covers (h : RawExpr) (low : u f = 0 ∨ u f ≤ u callValueName ∧ 
 `#callValue` too where it is declared, and `#slice` where it or `#callValue` is. -/
 def Spared (sc : ElabScope) (f : String) : Prop :=
   Declared sc callValueName ∨ Declared sc f ∨ f ≠ callValueName ∧ f ≠ "#slice"
-
 /-- The charge of `LeadingCount.lead`, with one at `#callValue` where it is undeclared. -/
 noncomputable def coders (sc : ElabScope) : String → Nat :=
   charge (fun f => f = callValueName ∧ ¬ Declared sc callValueName) 1 (LeadingCount.lead sc)
@@ -365,8 +363,8 @@ theorem leading_calm : Calm (due (fun _ => False) (coders sc)) 1 sc :=
 theorem calls_calm : Calm (due (Spared sc) u) 1 sc := due_calm fun _ h => .inl (.inr (.inl h))
 
 /-- **The payment for `**` and source loops** is `SlicePayment.paymentAt` with every call free
-(`DispatchReserve.value_payment`). Every name pays at it, so the landed `dispatch_noRise` and
-`callValue_stays` hold for every parent. -/
+(`DispatchReserve.value_payment`). Every name pays at it, so `DispatchReserve.dispatch_noRise`
+applies and, at `#callValue`, `DispatchReserve.callValue_stays`. -/
 theorem loops_pay [FreshNames] : Pays (scheme (fun _ => 0) (fun _ => 0) .payment) sc f :=
   ⟨DispatchReserve.scheme_light _ _ _, fun _ _ => Nat.le_refl _, fun _ => Nat.le_refl _⟩
 /-- **No clause of `LeadingBounds` rises** at the count and the payment for calls, through any name `f`. -/
@@ -427,13 +425,14 @@ theorem captured_conflict [FreshNames] {C : Contract} (K : Conditions g) {d : Ca
   have := writes (.name (toString x)) (.call (seName i) as)
   simp only [candidateCall, hoists] at *
   omega
-/-- **So the condition of `final_callValue` is needed**: with `#callValue` declared and a fresh name that spells
-a counted coder, the leading count rises at the call of a name without arguments. -/
-theorem leading_rises [FreshNames] {C : Contract} {x : Var × PrimTy} {i : Nat} {z : String}
+/-- **So the condition of `final_callValue` is needed**, for calls with a result below the top level: with
+`#callValue` declared and a fresh name that spells a counted coder, the count rises at the capture of the value
+`y ? z : z`, called without arguments. -/
+theorem leading_rises [FreshNames] {C : Contract} {x : Var × PrimTy} {i : Nat} {y z : String}
     (coder : 0 < LeadingCount.lead sc (seName i)) (top : sc.top = false)
     (declared : Declared sc callValueName) :
-    ¬ CallValueNoRise C leading sc (.name z) [] (some x) w rn
-      (leading (.callRet callValueName [.name z] (some x) w false false rn sf) sc) :=
+    ¬ CallValueNoRise C leading sc (.ternary (.name y) (.name z) (.name z)) [] (some x) w rn
+      (leading (.callRet callValueName [.ternary (.name y) (.name z) (.name z)] (some x) w false false rn sf) sc) :=
   captured_conflict (f := "bytes") (names := []) (w := 0) (t := false) (rn := false) (sf := false) (i := i)
     leading_calm.toConditions (fun _ => rfl)
     (fun _ _ => Nat.sub_le_sub_right ((weigh_le.mp (Nat.le_refl _)).1 _ (.tail _ (.head _))) _)
