@@ -85,6 +85,7 @@ Elab.KnotStable.RankClosed.DeclaredCallValuePaymentCharges	4276	c06a57018b78f631
 Elab.KnotStable.RankClosed.DeclaredCallValueRemainingPayment	2831	c06a57018b78f631
 Elab.KnotStable.RankClosed.DeclaredCallValueRemainingPaymentCharges	49424	c06a57018b78f631
 Elab.KnotStable.RankClosed.DecodeCodings	124023	c06a57018b78f631
+Elab.KnotStable.RankClosed.DecodeDeclaredSlice	32960	c06a57018b78f631
 Elab.KnotStable.RankClosed.DecodeLexLift	31163	c06a57018b78f631
 Elab.KnotStable.RankClosed.DecodeScopedRoute	7398	c06a57018b78f631
 Elab.KnotStable.RankClosed.DecoderReservedComparisons	27818	c06a57018b78f631
