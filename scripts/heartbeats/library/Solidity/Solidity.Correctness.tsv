@@ -93,6 +93,7 @@ Elab.KnotStable.RankClosed.Early	31366	c06a57018b78f631
 Elab.KnotStable.RankClosed.EncoderCodings	133766	c06a57018b78f631
 Elab.KnotStable.RankClosed.EncoderCosts	142255	c06a57018b78f631
 Elab.KnotStable.RankClosed.EncoderGeneratedLeading	5314	c06a57018b78f631
+Elab.KnotStable.RankClosed.EncoderReservedInputs	2655	c06a57018b78f631
 Elab.KnotStable.RankClosed.EncodingRoute	39149	c06a57018b78f631
 Elab.KnotStable.RankClosed.FreshCallValue	74156	c06a57018b78f631
 Elab.KnotStable.RankClosed.FreshCallValuePayment	2745	c06a57018b78f631
@@ -140,6 +141,7 @@ Elab.KnotStable.RankClosed.StatementCasesV2	14121	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementCodings	116308	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementComputedCallGeneralOrder	257468	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementLexLift	17247	c06a57018b78f631
+Elab.KnotStable.RankClosed.StatementLiteralTuples	153197	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementLoopNested	37121	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementMemoryInitGeneralOrder	65418	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementNamedCallGeneralOrder	332419	c06a57018b78f631
@@ -156,6 +158,9 @@ Elab.KnotStable.RankClosed.StatementStorageInitGeneralOrder	112778	c06a57018b78f
 Elab.KnotStable.RankClosed.StatementStructural	1023	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementStructuralCharges	8251	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementStructuralNested	4495	c06a57018b78f631
+Elab.KnotStable.RankClosed.StatementTupleAbi	17829	c06a57018b78f631
+Elab.KnotStable.RankClosed.StatementTupleDispatch	287563	c06a57018b78f631
+Elab.KnotStable.RankClosed.StatementTupleEntry	336113	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementTupleFallback	85314	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementTupleTail	15200	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementUncheckedPushGeneralOrder	13180	c06a57018b78f631
