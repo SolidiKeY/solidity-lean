@@ -3,11 +3,15 @@ import Solidity.MachineSpec.ObligationRun.Pieces
 import Solidity.Semantics.Surface.LowerCorrect.TurnMatch
 
 /-!
-# Terms of a clause, read past more locals
+# A clause, read past more locals
 
-An obligation reads its clauses past the snapshots its update declares, and from a
-ledger that lists the sender of a payment of `0`; `MachineSpec.entry` and `stateFml`
-do neither. `Good`: a term a clause is compiled to reads the same either way.
+For a payable function called with no value the update of the obligation adds a ledger
+entry `0` for an unlisted sender where `World.enter` adds none, and its clauses are
+read past the snapshots it declares.
+
+* `alike`: a compiled clause says the same of two states that differ in more locals
+  and in which addresses the ledger lists at `0`; where its context has no memory
+  reference, in the memory too.
 -/
 
 namespace Solidity.MachineSpec.Call
@@ -306,9 +310,375 @@ theorem good_unop (op : UnOp) {a : NTerm C} (g : Good D a) : Good D (NTerm.unop 
     · exact .ok ⟨⟨by rw [w.1]; rfl, w.2⟩⟩
     · exact .error
 
+theorem good_find {s : NSTerm C} {p : NPTerm C} (gs : Good D s) (gp : Good D p) :
+    Good D (NTerm.find s p) :=
+  .of_syn rfl fun i => (gs.syn i).both fun s _ _ w => (gp.syn i).both fun q _ _ w' => by
+    obtain ⟨rfl, d⟩ := w
+    obtain ⟨rfl, d'⟩ := w'
+    split <;> first | exact .error | (rename_i e e'; cases e; cases e'; dsimp only)
+    · exact .ok ⟨⟨rfl, fun h => ⟨trivial, d h, d' h⟩⟩⟩
+    · split
+      · subst_vars; exact .ok ⟨⟨rfl, fun h => ⟨trivial, d h, d' h⟩⟩⟩
+      · exact .error
+
+theorem good_len {s : NSTerm C} {p : NPTerm C} (gs : Good D s) (gp : Good D p) :
+    Good D (NTerm.len s p) :=
+  .of_syn rfl fun i => (gs.check i _).bind fun _ _ w => by
+    refine Lift.both (R := fun E => Wk D _ (.path (.ref (.array E)))) ?_ fun _ _ _ w' =>
+      .ok ⟨⟨by rw [w.1, w'.1]; rfl, fun h => ⟨trivial, w.2 h, w'.2 h⟩⟩⟩
+    refine (gp.syn i).both fun s _ _ w => ?_
+    obtain ⟨rfl, d⟩ := w
+    split <;> first | exact .error | (rename_i e; cases e; dsimp only)
+    · exact .ok ⟨⟨rfl, d⟩⟩
+
+/-- A memory and what is read of it, read in turn. -/
+local macro "good_mem" gm:ident ga:ident : tactic => `(tactic|
+  exact .of_syn rfl fun i => (Good.check $gm i _).bind fun _ _ w => (Good.syn $ga i).both fun s _ _ w' => by
+    obtain ⟨e, d⟩ := w; obtain ⟨e', d'⟩ := w'; subst e; subst e'
+    split <;> first | exact .error | (rename_i e; cases e; dsimp only)
+    · exact .ok ⟨⟨rfl, fun h => ⟨by first | trivial | contradiction, d h, d' h⟩⟩⟩)
+
+theorem good_read (no : ¬ D) {m : NMTerm C} {a : NMAddr C} (gm : Good D m) (ga : Good D a) :
+    Good D (NTerm.read m a) := by good_mem gm ga
+theorem good_mlen (no : ¬ D) {m : NMTerm C} {a : NITerm C} (gm : Good D m) (ga : Good D a) :
+    Good D (NTerm.mlen m a) := by good_mem gm ga
+theorem good_iread {m : NMTerm C} {a : NMAddr C} (gm : Good D m) (ga : Good D a) :
+    Good D (NITerm.read m a) := by good_mem gm ga
+
+theorem good_root (r : Name) : Good D (NPTerm.root (C := C) r) :=
+  .of_syn rfl fun _ => by
+    dsimp only [NPTerm.root, NTm.syn]; split <;> first | exact .ok ⟨⟨rfl, fun _ => trivial⟩⟩ | exact .error
+
+/-- A field of a path. -/
+local macro "under_field" g:ident : tactic => `(tactic|
+  exact .of_syn rfl fun i => (Good.syn $g i).both fun s _ _ w => by
+    obtain ⟨e, d⟩ := w; subst e
+    split <;> first | exact .error | (rename_i e; cases e; dsimp only)
+    all_goals exact Lift.same _ fun _ => .ok ⟨⟨rfl, d⟩⟩)
+
+/-- An index into a path. -/
+local macro "under_index" g:ident gk:ident : tactic => `(tactic|
+  exact .of_syn rfl fun i => (Good.syn $g i).both fun s _ _ w => by
+    obtain ⟨e, d⟩ := w; subst e
+    split <;> first | exact .error | (rename_i e; cases e; dsimp only)
+    split
+    · exact (Good.check $gk i _).bind fun _ _ w =>
+        .ok ⟨⟨by rw [w.1]; rfl, fun h => ⟨trivial, d h, w.2 h⟩⟩⟩
+    · exact .error)
+
+theorem good_field {p : NPTerm C} (g : Good D p) (f : Name) : Good D (NPTerm.field p f) := by
+  under_field g
+theorem good_mfield {p : NITerm C} (g : Good D p) (f : Name) : Good D (NMAddr.field p f) := by
+  under_field g
+theorem good_at {p : NPTerm C} {k : NTerm C} (g : Good D p) (gk : Good D k) : Good D (p.at k) := by
+  under_index g gk
+theorem good_mat {p : NITerm C} {k : NTerm C} (g : Good D p) (gk : Good D k) :
+    Good D (NMAddr.at p k) := by under_index g gk
 
 end Terms
 
+/-! ### What the compiler returns -/
+
+/-- What `x` returns satisfies `Q`. -/
+def Yields {α : Type} (Q : α → Prop) (x : Except String α) : Prop := ∀ a, x = .ok a → Q a
+
+theorem Yields.ok {α : Type} {Q : α → Prop} {a : α} (q : Q a) : Yields Q (.ok a) := by
+  rintro _ ⟨⟩; exact q
+theorem Yields.error {α : Type} {Q : α → Prop} {e : String} : Yields Q (.error e) := nofun
+theorem Yields.any {α : Type} (x : Except String α) : Yields (fun _ => True) x := fun _ _ => trivial
+theorem Yields.bind {α β : Type} {Q : α → Prop} {R : β → Prop} {x : Except String α}
+    {f : α → Except String β} (h : Yields Q x) (k : ∀ a, Q a → Yields R (f a)) :
+    Yields R (x >>= f) := fun b e => by
+  obtain ⟨a, ha, e⟩ := bind_ok e
+  exact k a (h a ha) b e
+
+/-- An operand is smaller. -/
+local macro "sz" : tactic => `(tactic| first | (simp; done) | (simp; omega))
+
+/-- Follow a compiler step by step: `t` knows some, the rest say nothing. -/
+local macro "steps " t:tacticSeq : tactic => `(tactic|
+  repeat' first
+    | exact .error
+    | ($t)
+    | refine (Yields.any _).bind fun _ _ => ?_
+    | dsimp only
+    | split)
+
+/-- The context's storage and references are good. -/
+structure CtxGood (D : Prop) (ctx : SpecCtx C) : Prop where
+  storage : Good D ctx.storage
+  mem : Good D (ctx.memory.getD .memory)
+  refs : ∀ x R, lookupBy x ctx.refs = some (.mem R) → ¬ D
+
+theorem CtxGood.old {ctx : SpecCtx C} (g : CtxGood D ctx) : CtxGood D ctx.old :=
+  ⟨good_pvS _, good_app0 _ _, g.refs⟩
+
+/-- A memory reference or location a clause names. -/
+def GoodM (D : Prop) : Option (Ty × (NITerm C ⊕ NMAddr C)) → Prop
+  | none => True
+  | some (_, .inl i) => ¬ D ∧ Good D i
+  | some (_, .inr a) => ¬ D ∧ Good D a
+
+/-- What the compiler makes of `e` is good. -/
+structure Compiled (D : Prop) (ctx : SpecCtx C) (e : SpecExpr) : Prop where
+  memPath : Yields (GoodM D) (e.memPath C ctx)
+  path : Yields (Good D ·.2) (e.path C ctx)
+  read : Yields (Good D ·.2) (SpecExpr.read C ctx e)
+  term : ∀ k, Yields (Good D ·.2) (e.term C ctx k)
+
+theorem Compiled.pair {ctx : SpecCtx C} {a b : SpecExpr} (ga : Compiled D ctx a)
+    (gb : Compiled D ctx b) (k : Bool) :
+    Yields (fun r => Good D r.1.2 ∧ Good D r.2.2) (SpecExpr.termPair C ctx a b k) := by
+  rw [SpecExpr.termPair]
+  exact (ga.term _).bind fun _ g => (gb.term _).bind fun _ g' => .ok ⟨g, g'⟩
+
+theorem compiled : ∀ (n : Nat) (e : SpecExpr), sizeOf e < n → ∀ {ctx : SpecCtx C}, CtxGood D ctx →
+    Compiled D ctx e
+  | 0, _, h, _, _ => absurd h (Nat.not_lt_zero _)
+  | n + 1, e, h, ctx, g => by
+    have ih : ∀ e', sizeOf e' < sizeOf e → ∀ {ctx : SpecCtx C}, CtxGood D ctx → Compiled D ctx e' :=
+      fun e' h' _ g => compiled n e' (Nat.lt_of_lt_of_le h' (Nat.le_of_lt_succ h)) g
+    have hm : Yields (GoodM D) (e.memPath C ctx) := by
+      cases e
+      case name x =>
+        rw [SpecExpr.memPath]
+        steps exact .ok trivial
+        exact .ok ⟨g.refs _ _ ‹_›, good_pvI _⟩
+      case field e f =>
+        rw [SpecExpr.memPath]
+        refine (ih e (by sz) g).memPath.bind fun r hr => ?_
+        rcases r with _ | ⟨T, i | a⟩ <;> steps exact .ok trivial
+        all_goals first
+          | exact .ok ⟨hr.1, good_mfield hr.2 _⟩
+          | exact .ok ⟨hr.1, good_iread g.mem (good_mfield hr.2 _)⟩
+      case index e k =>
+        rw [SpecExpr.memPath]
+        have hk := (ih k (by sz) g).term
+        refine (ih e (by sz) g).memPath.bind fun r hr => ?_
+        rcases r with _ | ⟨T, i | a⟩ <;>
+          steps first | exact .ok trivial | refine (hk _).bind fun ⟨_, _⟩ h => ?_
+        all_goals first
+          | exact .ok ⟨hr.1, good_mat hr.2 h⟩
+          | exact .ok ⟨hr.1, good_iread g.mem (good_mat hr.2 h)⟩
+      all_goals rw [SpecExpr.memPath] <;> first | exact .ok trivial | nofun
+    have hp : Yields (Good D ·.2) (e.path C ctx) := by
+      cases e
+      case name x =>
+        rw [SpecExpr.path]
+        steps first | exact .ok (good_pvP _) | exact .ok (good_root _)
+      case field e f =>
+        rw [SpecExpr.path]
+        refine (ih e (by sz) g).path.bind fun ⟨_, _⟩ hr => ?_
+        steps exact .ok (good_field hr _)
+      case index e k =>
+        rw [SpecExpr.path]
+        have hk := (ih k (by sz) g).term
+        refine (ih e (by sz) g).path.bind fun ⟨_, _⟩ hr => ?_
+        steps refine (hk _).bind fun ⟨_, _⟩ h => ?_
+        all_goals exact .ok (good_at hr h)
+      all_goals rw [SpecExpr.path] <;> first | exact .error | nofun
+    have hr : Yields (Good D ·.2) (SpecExpr.read C ctx e) := by
+      have len : ∀ e' : SpecExpr, e = .field e' "length" →
+          Yields (GoodM D) (e'.memPath C ctx) ∧ Yields (Good D ·.2) (e'.path C ctx) := by
+        rintro e' rfl
+        have := ih e' (by sz) g
+        exact ⟨this.memPath, this.path⟩
+      unfold SpecExpr.read
+      split
+      · obtain ⟨hm, hp⟩ := len _ rfl
+        refine hm.bind fun r hr => ?_
+        rcases r with _ | ⟨T, i | a⟩ <;>
+          steps first | exact .ok (good_num _) | refine hp.bind fun ⟨_, _⟩ h => ?_
+        · exact .ok (good_len g.storage h)
+        all_goals cases ‹_ = Sum.inl _›
+        exact .ok (good_mlen hr.1 g.mem hr.2)
+      · refine hm.bind fun r hr => ?_
+        rcases r with _ | ⟨T, i | a⟩ <;> steps refine hp.bind fun ⟨_, _⟩ h => ?_
+        · exact .ok (good_find g.storage h)
+        all_goals cases ‹_ = Sum.inr _›
+        exact .ok (good_read hr.1 g.mem hr.2)
+    refine ⟨hm, hp, hr, fun k => ?_⟩
+    cases e
+    case num => rw [SpecExpr.term]; exact .ok (good_num _)
+    case bool => rw [SpecExpr.term]; exact .ok (good_app0 _ _)
+    case uintLit => rw [SpecExpr.term]; exact (Yields.any _).bind fun _ _ => .ok (good_app0 _ _)
+    case result => rw [SpecExpr.term]; steps exact .ok (good_pvV _ _)
+    case old e =>
+      have := (ih e (by sz) g.old).term k
+      rw [SpecExpr.term]
+      steps exact this
+    case net e =>
+      rw [SpecExpr.term]
+      refine ((ih e (by sz) g).term _).bind fun ⟨_, _⟩ h => ?_
+      steps first | exact .ok (good_net h _) | exact .ok (good_netOf h _)
+    case name x =>
+      rw [SpecExpr.term]
+      steps first
+        | exact .ok (good_pvV _ _)
+        | exact .ok (good_app0 _ _)
+        | exact hr.bind fun _ h => .ok h
+    case field e f =>
+      cases e
+      case name b =>
+        rw [SpecExpr.term]
+        steps first
+          | exact .ok (good_app0 _ _)
+          | exact .ok (good_num _)
+          | exact hr.bind fun _ h => .ok h
+      all_goals rw [SpecExpr.term] <;> first | exact hr.bind fun _ h => .ok h | nofun
+    case index e i => rw [SpecExpr.term]; exact hr.bind fun _ h => .ok h
+    case unop op e =>
+      have hu : ∀ k, Yields (Good D ·.2) (e.term C ctx k) := (ih e (by sz) g).term
+      unfold SpecExpr.term
+      split
+      all_goals rename_i heq
+      all_goals first | (cases heq; done) | cases heq | skip
+      · steps first | exact .ok (good_app0 _ _) | exact .ok (good_num _)
+      · refine (hu k).bind fun ⟨_, _⟩ h => ?_
+        steps first | exact .ok (good_sub (good_num _) h _) | exact .ok (good_unop _ h)
+    case binop op a b =>
+      rw [SpecExpr.term]
+      refine ((ih a (by sz) g).pair (ih b (by sz) g) _).bind
+        fun ⟨⟨_, _⟩, ⟨_, _⟩⟩ h => ?_
+      steps exact .ok (good_binop _ h.1 h.2)
+    all_goals rw [SpecExpr.term]; first | exact .error | nofun
+
+/-! ### A clause's formula past more locals -/
+
+/-- The clause's formula says the same past more locals, of states that differ
+as `Near` allows. -/
+def Alike (D : Prop) (φ : NRead C) : Prop :=
+  ∀ {Γ Δ h}, Into Γ Δ h → Lift (fun ψ ψ' => ∀ (σ : State C Γ.ctx) (τ : State C Δ.ctx),
+    Near D σ (τ.thin h) → (holds σ ψ ↔ holds τ ψ')) (φ Γ) (φ Δ)
+
+section Formulas
+
+variable {φ ψ : NRead C}
+
+theorem Wk.denote {Γ Δ : NCtx} {h : Thin Γ.ctx Δ.ctx} {s : Srt} {x : Tm C Γ.ctx s} {y}
+    (w : Wk D h s x y) {σ : State C Γ.ctx} {τ : State C Δ.ctx} (n : Near D σ (τ.thin h)) :
+    x.denote σ = y.denote τ := by
+  rw [w.1, Tm.denote_wk, n.denote x w.2]
+
+theorem alike_not (a : Alike D φ) : Alike D φ.not := fun i =>
+  (a i).bind fun _ _ r => .ok fun σ τ n => not_congr (r σ τ n)
+theorem alike_and (a : Alike D φ) (b : Alike D ψ) : Alike D (φ.and ψ) := fun i =>
+  (a i).bind fun _ _ r => (b i).bind fun _ _ r' => .ok fun σ τ n => and_congr (r σ τ n) (r' σ τ n)
+theorem alike_imp (a : Alike D φ) (b : Alike D ψ) : Alike D (φ.imp ψ) := fun i =>
+  (a i).bind fun _ _ r => (b i).bind fun _ _ r' => .ok fun σ τ n => imp_congr (r σ τ n) (r' σ τ n)
+theorem alike_all (a : Alike D φ) (x : Var) (p : PrimTy) : Alike D (.all x p φ) := fun i =>
+  (a (i.cons x (.val p))).bind fun _ _ r => .ok fun σ τ n => forall_congr' fun v =>
+    r (σ.push (t := .val p) v) (τ.push (t := .val p) v) (n.push v)
+theorem alike_eq {a b : NTerm C} (ga : Good D a) (gb : Good D b) : Alike D (NRead.eq a b) := fun i =>
+  (ga.pair gb i).both fun v ⟨x, x'⟩ ⟨_, _⟩ w => by
+    cases v
+    · exact .ok fun σ τ n => by rw [holds_eq, holds_eq, w.1.denote n, w.2.denote n]
+    · dsimp only at w
+      obtain ⟨⟨rfl, d⟩, ⟨rfl, d'⟩⟩ := w
+      refine .ok fun σ τ n => ?_
+      unfold NRead.eqK
+      rw [holds_eq, holds_eq]
+      rw [Wk.denote (x := .app2 (.zcmp .eqB rfl) x x') ⟨rfl, fun h => ⟨trivial, d h, d' h⟩⟩ n]
+      rfl
+
+theorem check_mapM {p : PrimTy} {Γ Δ : NCtx} {h : Thin Γ.ctx Δ.ctx} (i : Into Γ Δ h) :
+    ∀ {ts : List (NTerm C)}, (∀ t ∈ ts, Good D t) →
+      Lift (fun (xs : List (Tm C Γ.ctx (.val p))) (ys : List (Tm C Δ.ctx (.val p))) =>
+        ∀ σ τ, Near D σ (τ.thin h) → xs.map (·.denote σ) = ys.map (·.denote τ))
+        (ts.mapM (·.check (.val p) Γ)) (ts.mapM (·.check (.val p) Δ))
+  | [], _ => .ok fun _ _ _ => rfl
+  | t :: ts, g => by
+    rw [List.mapM_cons, List.mapM_cons]
+    exact ((g t List.mem_cons_self).check i _).bind fun _ _ w =>
+      (check_mapM i fun t m => g t (List.mem_cons_of_mem _ m)).bind fun _ _ r =>
+        .ok fun σ τ n => by rw [List.map_cons, List.map_cons, w.denote n, r σ τ n]
+
+theorem alike_member {p : PrimTy} {key : NTerm C} {ts : List (NTerm C)} (gk : Good D key)
+    (g : ∀ t ∈ ts, Good D t) : Alike D fun Γ => (do
+      let value : Tm C Γ.ctx (.val p) ← key.check (.val p) Γ
+      let values : List (Tm C Γ.ctx (.val p)) ← ts.mapM fun t => t.check (.val p) Γ
+      pure (Fml.finiteMember value values) : Except String (Fml C Γ.ctx)) := fun i =>
+  (gk.check i _).bind fun _ _ w => (check_mapM i g).bind fun xs ys r => .ok fun σ τ n => by
+    have mem : ∀ {Γ : Ctx} (σ : State C Γ) (x : Tm C Γ (.val p)) (xs : List (Tm C Γ (.val p))),
+        holds σ (Fml.finiteMember x xs) ↔ x.denote σ ∈ xs.map (·.denote σ) := fun σ x xs => by
+      rw [holds_finiteMember, List.mem_map]
+      exact exists_congr fun _ => and_congr_right fun _ => eq_comm
+    rw [mem, mem, w.denote n, r σ τ n]
+
+theorem alike_filter {p : PrimTy} {key : NTerm C} (x : Var) (vs : List p.Denote) (gk : Good D key)
+    (a : Alike D φ) : Alike D fun Γ => (do
+      let value : Tm C Γ.ctx (.val p) ← key.check (.val p) Γ
+      let predicate ← φ ((x, .val p) :: Γ)
+      pure (Fml.filteredMember x value vs predicate) : Except String (Fml C Γ.ctx)) := fun i =>
+  (gk.check i _).bind fun _ _ w => (a (i.cons x (.val p))).bind fun _ _ r => .ok fun σ τ n => by
+    rw [holds_filteredMember, holds_filteredMember]
+    exact exists_congr fun v => and_congr_right fun _ => by
+      rw [w.denote n]
+      exact and_congr_right fun _ =>
+        r (σ.push (t := .val p) v) (τ.push (t := .val p) v) (n.push v)
+
+/-- The context a binder extends stays good. -/
+theorem CtxGood.locals {ctx : SpecCtx C} (g : CtxGood D ctx) (l : List (String × PrimTy)) :
+    CtxGood D { ctx with locals := l } := ⟨g.storage, g.mem, g.refs⟩
+
+/-- **A clause's formula says the same past more locals** and whatever zeros
+the ledger lists; of any memory too if it names no memory reference. -/
+theorem alike : ∀ (n : Nat) (e : SpecExpr), sizeOf e < n → ∀ {ctx : SpecCtx C}, CtxGood D ctx →
+    Yields (Alike D) (e.fml C ctx)
+  | 0, _, h, _, _ => absurd h (Nat.not_lt_zero _)
+  | n + 1, e, h, ctx, g => by
+    have ih : ∀ e' : SpecExpr, sizeOf e' < sizeOf e → ∀ {ctx : SpecCtx C}, CtxGood D ctx →
+        Yields (Alike D) (e'.fml C ctx) :=
+      fun e' h' _ g => alike n e' (Nat.lt_of_lt_of_le h' (Nat.le_of_lt_succ h)) g
+    have co : ∀ e : SpecExpr, Compiled D ctx e := fun e => compiled _ e (Nat.lt_succ_self _) g
+    have hc : ∀ e : SpecExpr, Yields (Alike D) (SpecExpr.fml.cond C ctx e) := fun e => by
+      rw [SpecExpr.fml.cond]
+      refine ((co e).term _).bind fun ⟨_, _⟩ h => ?_
+      steps exact .ok (alike_eq h (good_app0 _ _))
+    have hi : ∀ a b : SpecExpr, sizeOf a + sizeOf b < sizeOf e →
+        Yields (Alike D) (SpecExpr.fml.iff C ctx a b) := fun a b h => by
+      rw [SpecExpr.fml.iff]
+      exact (ih a (by omega) g).bind fun _ r => (ih b (by omega) g).bind fun _ r' =>
+        .ok (alike_and (alike_imp r r') (alike_imp r' r))
+    unfold SpecExpr.fml
+    split
+    · exact .ok fun _ => .ok fun _ _ _ => Iff.rfl
+    · exact .ok fun _ => .ok fun _ _ _ => Iff.rfl
+    · exact (ih _ (by sz) g).bind fun _ r => .ok (alike_not r)
+    · exact (ih _ (by sz) g).bind fun _ r => (ih _ (by sz) g).bind fun _ r' =>
+        .ok (alike_and r r')
+    · exact (ih _ (by sz) g).bind fun _ r => (ih _ (by sz) g).bind fun _ r' =>
+        .ok (alike_not (alike_and (alike_not r) (alike_not r')))
+    · exact (ih _ (by sz) g).bind fun _ r => (ih _ (by sz) g).bind fun _ r' =>
+        .ok (alike_imp r r')
+    · exact hi _ _ (by sz)
+    · steps exact (ih _ (by sz) (g.locals _)).bind fun _ r => .ok (alike_all r _ _)
+    · steps
+        exact (ih _ (by sz) (g.locals _)).bind fun _ r =>
+          .ok (alike_not (alike_all (alike_not r) _ _))
+    · refine ((co _).term _).bind fun ⟨_, _⟩ h => ?_
+      refine Yields.bind (Q := fun ts => ∀ t ∈ ts, Good D t) (fun ts e t m => ?_) fun ts hs => ?_
+      · obtain ⟨item, -, e⟩ := (mapM_mem e).2 t m
+        exact (((co item).term _).bind (R := Good D) fun ⟨_, _⟩ h => .ok h) t e
+      · exact .ok (alike_member h hs)
+    · steps
+        first
+          | refine ((co _).term _).bind fun ⟨_, _⟩ h => ?_
+          | exact (ih _ (by sz) (g.locals _)).bind fun _ r => .ok (alike_filter _ _ h r)
+    · steps exact ih _ (by sz) g.old
+    · steps first
+        | exact hc _
+        | refine (Yields.ok (Q := Alike D) (alike_eq h.1 h.2)).bind fun _ r => ?_
+        | refine (hi _ _ (by sz)).bind fun _ r => ?_
+        | refine ((co _).pair (co _) _).bind fun ⟨⟨_, _⟩, ⟨_, _⟩⟩ h => ?_
+      all_goals first | exact .ok r | exact .ok (alike_not r)
+    · exact hc _
+
+end Formulas
+
 end Clauses
+
+/-- info: 'Solidity.MachineSpec.Call.alike' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms alike
 
 end Solidity.MachineSpec.Call
