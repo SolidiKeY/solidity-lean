@@ -10,22 +10,22 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementUncheckedPushGen
 # Assignments and push updates where a head costs what its call does
 `rank c q` is the leading count, the payment, then a last component `q`; in both schemes the head of a
 name costs what its call does (`headed`), at charges `c` that may read the scope. `Suits` lists what is
-used of `c`; `reserved_suits` has it at `leadV2` with reserve 1 and `sliced hoistWeights.call` with
-reserve 3, but for `keep`, which stays a hypothesis.
+used of `c`; `reserved_suits` has it at `leadV2` with reserve 1 and `sliced hoistWeights.call` with reserve 3,
+if `#callValue` is reserved, no name that the passes write is, and `keep` holds, which stays a hypothesis.
 * **Neither charge rises** at an operand or right-hand side (`requests_low`, `reaches_low`), at a call left
   of it (`called_low`), at the rewritten assignment of a wrapping operator (`rewritten_low`) and at an
   unchecked push but for `**` (`pushes_low`). `called_low` needs `Covers`: a callee with no declaration
   costs as much as each function in scope. A reserved name does (`reserved_most`). `covers_needed`: without
   it a dispatch can rise. Casts are free, so they fail it where a function in scope costs anything.
-* **The fields** `declInit`, `assign`, `opAssignOther`, `pushOpAssign` (not at `**`) and `pushIncDec`
-  follow if `q` drops wherever both charges tie (`Last`), `assign` also with `Covers`.
+* **The fields** `declInit`, `assign`, `opAssignOther` and, in unchecked scopes only, `pushOpAssignUnchecked` (not
+  `**`) and `pushIncDecUnchecked` need `Suits`, `WithinV2` and `Last` (`q` drops at ties), `assign` also `Covers`.
 * **At `q = refined C`**, with outputs `Within C`, all that `declInit` and `assign` may request for a
   right-hand side costs no more than its hoist (`reaches_refined`, `called_refined`), the second not for a
   call of `address` or a byte literal. That this hoist drops below the statement is not proved here.
-* **`refined C` does not drop**, and a premise of the general order is false, at `z = f(…);` with `f`
-  declared (`assign_fails`), at `u addW= v;` on `int8` (`rewritten_fails`) and at the unchecked updates
-  `b.push()++`, `b.push()--` and `b.push() op= k`, `k` a literal (`pushIncDec_fails`, `pushOpAssign_fails`);
-  the call and the updates where the passes keep the statement, as at `a.push()++` (`push_kept`).
+* **`refined C` does not drop**, and a premise of the general order is false, at `z = f(…);`, `f` declared but not
+  `#callValue`, `address` or a byte literal (`assign_fails`), at `u addW= v;` on `int8` if a name is an output of itself
+  (`rewritten_fails`), and at `b.push()++`, `b.push()--` and `b.push() op= k`, `k` a literal (`pushIncDec_fails`,
+  `pushOpAssign_fails`); the call and the updates where the passes keep the statement, as at `a.push()++` (`push_kept`).
 The fields themselves are not refuted, and `Solidity.Goals.elabKernelTotal` is not proved.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.EntryStatementWrites
@@ -386,9 +386,9 @@ omit [FreshNames] in
 private theorem not_drop (plain : FreshCallValue.selfCall? s = none) (slack : RefinedPotential.slack i sc = 0)
     (low : potential C (.stmt s) sc ≤ potential C i sc) : refined C (.stmt s) sc ≤ refined C i sc :=
   Nat.not_lt.mp fun h => by have := (RefinedPotential.stmt_iff plain).mp h; omega
-/-- **The premise `low` of `StatementAssignGeneralOrder.assign` is false at `z = f(…);`**, with `f` declared,
-if the passes keep it: the hoist of the whole call is above the statement. `hoistStmtWith` requests it by
-`hoistAssign`, the arm of targets such as state variables; at a value local it hoists only the arguments. -/
+/-- **The premise `low` of `StatementAssignGeneralOrder.assign` is false at `z = f(…);`**, with `f` declared but not
+`#callValue`, `address` or a byte literal, if the passes keep it: the whole call's hoist is not below the statement.
+`hoistStmtWith` requests it for a state variable (`hoistAssign`); for a value local, only the arguments of such `f`. -/
 theorem assign_fails {Γ : ECtx} {z f : String} {args : List RawExpr} (other : f ≠ callValueName)
     (known : sc.funs.any (·.1 == f) = true) (late : ¬ RankPotential.Early f args)
     (kept : Prepared C sc Γ (.assign (.name z) (.call f args)) (.assign (.name z) (.call f args))) :
@@ -441,7 +441,7 @@ private theorem push_rises {t : RawStmt} {b v : RawExpr} (exprs : ∀ e ∈ t.ex
   · refine Nat.le_trans low ?_
     show _ ≤ 1 + max (max (weight C (.field b "push")) _) 0; simp only [weight]; omega
 /-- **The premise at an unchecked `b.push()++` or `b.push()--` is false** where the passes keep `b`: the
-written `b.push(1)` costs more in `refined C`, and neither charge drops. -/
+written `b.push(1)` does not drop in `refined C`, nor in either charge. -/
 theorem pushIncDec_fails {Γ : ECtx} {b : RawExpr} (step : IncDec)
     (kept : Passed C sc Γ (.pushIncDec step b) (.pushIncDec step b)) :
     ¬ ∀ Γ b', Passed C sc Γ (.pushIncDec step b) (.pushIncDec step b') →
@@ -465,8 +465,8 @@ theorem push_kept (Γ : ECtx) (step : IncDec) :
   · simp only [RawStmt.mapExprsM, fnPure_other]; rfl
   · simp only [bytesStmt, RawStmt.mapExprsM, bytesPure_other]; rfl
 omit [FreshNames] in
-/-- **`Covers` is needed**: a dispatch of an undeclared `f` on a function `g` that costs more in the
-leading count rises, whatever the last component. This includes a cast `f`, which costs nothing. -/
+/-- **`Covers` is needed**: a dispatch of an undeclared `f` at names, on a `g` in scope that costs more in the
+leading count, does not drop, whatever `q`, if the contract has a function. A cast `f`, being free, is such a case. -/
 theorem covers_needed {f g : String} (x : String) (ys : List String) (free : sc.funs.all (·.1 != f) = true)
     (known : sc.funs.any (·.1 == g) = true) (more : c .leading sc f < c .leading sc g) (some : 1 ≤ C.funs.length) :
     ¬ CallBelow C sc f (ys.map .name) fun i =>
