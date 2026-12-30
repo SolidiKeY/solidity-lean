@@ -1,0 +1,27 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryCoderFields.lean:Solidity.ElabKnotLaws.RankClosed.EntryCoderFields.decode_field": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryCoderFields.lean:Solidity.ElabKnotLaws.RankClosed.EntryCoderFields.decode_fieldV2": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryCoderFields.lean:Solidity.ElabKnotLaws.RankClosed.EntryCoderFields.encoding_field": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryCoderFields.lean:Solidity.ElabKnotLaws.RankClosed.EntryCoderFields.encoding_field_paid": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryCoderFields.lean:Solidity.ElabKnotLaws.RankClosed.EntryCoderFields.encoding_fieldV2": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
