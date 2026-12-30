@@ -64,8 +64,8 @@ AXPIN_SECTION = 'axiom_pin_walker_reads'
 AXPIN_FORM = 'node-axiom-pins-walk'
 AXPIN_OPERATION = 'Node readFileSync of each .lean file the CI axiom-pin walker collect() yields, compared with the recorded pin inventory'
 AXPIN_WALKER = 'scripts/check-axiom-pins.mjs'
-AXPIN_WALKER_BLOB = 'a1d4f46a93ef51265963e2669f6e0e75f517275c'
-AXPIN_WALKER_LINE = 246
+AXPIN_WALKER_BLOB = 'eead9f97943a2189e20055f84b3ae7d7a73a747d'
+AXPIN_WALKER_LINE = 285
 AXPIN_COLLECT_BODY = (
     'const files = [];',
     '(function walk(dir) {',
@@ -77,7 +77,7 @@ AXPIN_COLLECT_BODY = (
     '}',
     '})("");',
     'const found = new Map();',
-    'for (const file of files) for (const pin of pins(readFileSync(join(root, file), "utf8")))',
+    'for (const file of files) for (const pin of pins(readFileSync(join(root, file), "utf8"), file))',
     'found.set(`${file}:${pin.name}`, { ...pin, file });',
     'return found;',
     '}')
@@ -309,6 +309,8 @@ def axiom_pin_walker_controls(env):
     assert axiom_pin_walker(walker) == (read, ['./pinhelp.mjs']) and 'readFileSync(join(root, file)' in walker.split('\n')[read - 1]
     for old, new in (('  const files = [];\n', '  const files = [];\n  return new Map();\n'),                        # early return in the walk
                      ('  const found = collect(root);', '  const found = new Map();'),                             # walk never called
+                     ('pins(readFileSync(join(root, file), "utf8"), file)', 'pins(readFileSync(join(root, file), "utf8"))'),
+                     ('pins(readFileSync(join(root, file), "utf8"), file)', 'pins(readFileSync(join(root, file), "utf8"), "Other.lean")'),
                      (AXPIN_MAIN_BRANCH[0], '}\nif (main) {'),                                                     # not the else branch
                      ('export function collect(root) {\n', 'export function collect(root) {\n  if (root) return new Map();\n'),
                      ('export const FRAGMENTS', 'process.exit(0);\nexport const FRAGMENTS'), ('export const FRAGMENTS', 'pins("x");\nexport const FRAGMENTS'),
