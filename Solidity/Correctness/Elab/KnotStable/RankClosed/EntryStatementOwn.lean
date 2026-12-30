@@ -43,13 +43,17 @@ the final rank: what is false below is false there (`raised_fails`), so its last
 what hoisting the prepared one costs. Without it the bounds fail for every `q` that keeps the strict drops
 of `refined C`, whatever the output relation:
 
-* `own_fails`: `HoistBoundsV2`, for any selection with `if (x[y] == b) {}`, `x` a `bytes32`. The passes
-  write `uint8(#bytesIndex(x, y, 32))`, free at both schemes and dearer than the statement at `refined C`.
-  So `HoistBoundsV2` cannot select every conditional, as the field `conditional` asks.
-* `loop_fails`: `low` at the lowered `while (x[y] == b) {}`. So the field `loweredLoop` cannot be reached
-  through its `low`.
-* `transfer_fails`: `low` at `msg.sender.transfer(f())` with `f` declared and no function `transfer`,
-  where the passes change nothing: `refined C` charges the statement for the arguments of `f` alone.
+| false | statement form | the strict drop of `refined C` that `q` keeps |
+|---|---|---|
+| `HoistBoundsV2` where `S` has the form (`own_fails`) | `if (x[y] == b) {}`, `x` a `bytes32` | from the hoist of `uint8(#bytesIndex(x, y, 32))` to the statement |
+| `low` of `loweredLoop` (`loop_fails`) | the lowered `while (x[y] == b) {}` | from a hoist that a prepared clause requests to the loop |
+| `low` of `transfer` (`transfer_fails`) | `msg.sender.transfer(f())`, `f` declared, no function `transfer` | from the hoist of `f()` to the statement |
+
+The theorems ask that `q` keeps all strict drops of `refined C`; each proof uses the one in its row. In the
+first two rows the passes write a conversion that is free at both schemes and dearer at `refined C`. In the
+third they change nothing, and `refined C` charges the statement for the arguments of `f` alone. All three
+are asked for by the inputs of `StatementClosed.selected`: `hoist` at `Chosen`, `Own.loweredLoop` and
+`Own.transfer`. So these inputs are not all met at such a rank.
 
 `entry_fails` has these at the entry rank. They refute statements about the rank, not a run of the
 elaborator. What is left are the statements outside `Covered` and `Paid`. At the three examples a
