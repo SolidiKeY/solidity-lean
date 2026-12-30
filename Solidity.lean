@@ -2373,11 +2373,14 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementMemoryInitGenera
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementOpAssignGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementOwnCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementOwnNested
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementPushManyGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementPushValueGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementRevertErrorGeneralOrder
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementSliceTuplesGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStorageInitGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStructural
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStructuralCharges
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStructuralNested
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementUncheckedPushGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.Tail
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailAlignedRoute
@@ -4563,6 +4566,7 @@ import Solidity.Site.Playground.GoalProof.RenamePost
 import Solidity.Site.Playground.GoalProof.RenameUnroll
 import Solidity.Site.Playground.GoalProof.ReturnPath
 import Solidity.Site.Playground.GoalProof.Transport.Checks
+import Solidity.Site.Playground.GoalProof.Transport.Eval
 import Solidity.Site.Playground.GoalProof.Transport.Map
 import Solidity.Site.Playground.LoopReturn
 import Solidity.Site.Playground.LoopReturnClosed
