@@ -1,5 +1,6 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DispatchReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementNamedCallGeneralOrder
+import Solidity.Correctness.Elab.KnotStable.RankClosed.TryPushReserve
 
 /-!
 # The named call statement at the raised rank
@@ -33,7 +34,7 @@ does not look at the roots of a statement: for other roots or another `value` it
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.RaisedStatementCalls
 open Semantics ElabV2 ElabV3 ElabAgree ElabAgree.StmtDecreases
-open ElabAgree.HoistCallTailDecreases (Requests powerBlock)
+open ElabAgree.HoistCallTailDecreases (Requests)
 open DispatchReserve
 open LoopPreparationPeak (Keeps)
 open LoopCodings (most)
@@ -49,36 +50,16 @@ variable {S : ElabScope → Scheme} {sc : ElabScope} {f : String} {as args : Lis
 /-! ## The uses of `roots` -/
 section Roots
 
-/-- **A hoist requests no `.callRet`, and no statement with a call statement in it**, so the value of a
-requested statement does not depend on the heads. -/
-theorem request_rootless (h : Requests C R e i) :
-    (∀ s, i = .stmt s → s.flatMapDeep roots = []) ∧ ∀ f as r w t c n x, i ≠ .callRet f as r w t c n x := by
-  induction h with
-  | call | named => exact ⟨nofun, nofun⟩
-  | operand _ _ ih => exact ih
-  | generated g =>
-    refine ⟨fun s eq => ?_, nofun⟩
-    cases eq
-    cases g with
-    | power T r i _ _ hs =>
-      simp only [powerBlock, List.mem_cons, List.not_mem_nil, or_false] at hs
-      rcases hs with rfl | rfl | rfl | rfl <;> simp [RawStmt.flatMapDeep_eq, roots, RawStmt.blocks]
-    | shortCircuit x _ _ hs | ternary T x _ hs =>
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hs
-      rcases hs with rfl | rfl | rfl <;> simp [RawStmt.flatMapDeep_eq, roots, RawStmt.blocks]
-    | assign | opAssign => simp [RawStmt.flatMapDeep_eq, roots, RawStmt.blocks]
-
-/-- So it is that of the component with free heads. -/
+/-- **The value of a request of an expression does not depend on the heads**, as it is a hoist or a
+statement with no call statement in it (`TryPushReserve.request_rootless`): it is that of the component
+with free heads. -/
 theorem requested_value {u : String → Nat} {p : Part} {K : String → Prop} {r : Nat}
     {v : ElabScope → String → Nat} (same : charge K r (v sc) = u) (h : Requests C R e i) :
     value (raised K r v p) i sc = value (fun _ => scheme u (fun _ => 0) p) i sc := by
-  have ⟨rootless, result⟩ := request_rootless h
   subst same
-  cases i with
-  | hoist => cases p <;> rfl
-  | callRet => exact (result _ _ _ _ _ _ _ _ rfl).elim
-  | stmt s =>
-    simp only [value, raised, Scheme.weight, rootless s rfl, most]
+  rcases TryPushReserve.request_rootless h with ⟨_, rfl⟩ | ⟨s, rfl, rootless⟩
+  · cases p <;> rfl
+  · simp only [value, raised, Scheme.weight, rootless, most]
     cases p <;> rfl
 
 /-- The late copy of a reference argument is free. -/
