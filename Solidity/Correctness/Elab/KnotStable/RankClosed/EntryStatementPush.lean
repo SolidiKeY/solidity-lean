@@ -1,0 +1,498 @@
+import Solidity.Correctness.Elab.KnotStable.RankClosed.DecodeDeclaredSlice
+import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedEntry
+import Solidity.Correctness.Elab.KnotStable.RankClosed.ReasonTrailing
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementEmptyPushPopGeneralOrder
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementPushManyGeneralOrder
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementPushValueGeneralOrder
+
+/-! `b.push(…);` and `b.pop(…);` at the entry rank: the fields `receiverPush`, `pushValue`, `pushEmpty`,
+`pushMany` and `pop` of `StatementCasesV2.StatementFamilies` at `rank V W q`, **from premises**.
+
+`Asked` lists what the landed bounds of the five fields ask about. That a run asks for nothing else is
+what those landed entries say, not this file. No request is a call statement (`Asked.no_call`).
+
+* **The two earlier components.** `V` and `W` are the values of two schemes that suit (`Suits`: a head
+  costs no more than its call, the names of `Written` are free, hoisting returns nothing costlier), or
+  extensions of them at `tryCall` and all-gas sends (`Extends`). Such a value meets `Reads` (`reads`), so it
+  does not rise at a request (`Components.le`), by the comparison `AskedLe`, **which is assumed**.
+* **The last component** is a parameter `q`. `Last` asks that it drops where `V` and `W` tie, which is
+  exactly what each request needs (`Components.drops_iff`). `Last.transfer` moves it to another `q`.
+* **The fields**: `families`, or one theorem for each, from `Components`, `Last` and `WithinV2`.
+* **The instance**: `entry_components`, at `RaisedEntry.entry` with reserve 1 at `leadV2` and reserve 3 at
+  the sliced payment. `AskedLe` and `OutputsKeep` stay premises.
+* **What `trailing C` leaves**: it drops exactly where `refined C` does (`last_trailing`). `Last` fails for it
+  at `x.push(f());` and `x.pop(f());` with `f` declared, if the passes keep `f()` (`trailing_stuck`).
+
+`Solidity.Goals.elabKernelTotal` is not proved here. -/
+namespace Solidity.ElabKnotLaws.RankClosed.EntryStatementPush
+open Semantics ElabV2 ElabV3 ElabAgree StatementLexLift
+open ElabAgree.StmtDecreases (Prepared)
+open ElabAgree.HoistCallTailDecreases (Requests Generated powerBlock)
+open ElabAgree.ReceiverPushDecreases (getterCall hoistedFirst Received)
+open AnyHoistV2 (WithinV2)
+open DispatchReserve (Scheme Part scheme scheme_call roots value value_count value_payment weight_le)
+open FreshCallValue (refined) open LoopCodings (peak_le) open StatementCasesV2 (Always)
+open RankPotential (weight weight_pos hoistCost)
+open ReasonTrailing (trailing) open TryPushCodings (Written)
+
+/-! ## The requests -/
+/-- `b.m(args);`, for `m` one of `push` and `pop`. -/
+abbrev own (m : String) (b : RawExpr) (args : List RawExpr) : RawStmt := .call (.field b m) args
+
+/-- The receiver is no call, so production hoists it whole. -/
+abbrev Plain (r : RawExpr) : Prop := ∀ g as, r ≠ .call g as
+
+/-- The argument lists at which the final arm calls a getter. -/
+def Calls (m : String) (args : List RawExpr) : Prop := args = [] ∨ m = "push" ∧ ∃ a, args = [a]
+
+/-- The late copy of a storage argument of a getter. -/
+abbrev lateCopy (T : RawTy) (y x : String) : Call := .stmt (.declMemory T y (some (.name x)))
+
+/-- **The requests that the landed bounds of the five fields ask about**, at the reader `sc` of the
+statement. `Γ` is a typing context, `r` and `args'` are what the four passes leave. -/
+inductive Asked [FreshNames] (C : Contract) (R : RawExpr → RawExpr → Prop) (m : String) (b : RawExpr)
+    (args : List RawExpr) (sc : ElabScope) : Call → Prop
+  /-- The late copy where the receiver as written is a call: `ReceiverPushBoundsV2.late` has no guard. -/
+  | copy {f as} (T y x) : b = .call f as → Asked C R m b args sc (lateCopy T y x)
+  /-- The late copy where the prepared receiver is a call. -/
+  | late {Γ g as args'} (T y x) : Prepared C sc Γ (own m b args) (own m (.call g as) args') →
+      Asked C R m b args sc (lateCopy T y x)
+  /-- Hoisting an argument of a getter call. -/
+  | getterArgument {Γ g as args' e i} : Prepared C sc Γ (own m b args) (own m (.call g as) args') →
+      e ∈ as → Requests C R e i → Asked C R m b args sc i
+  /-- Hoisting any other receiver, and the arguments after it. -/
+  | ordinary {Γ r args' e i} : Prepared C sc Γ (own m b args) (own m r args') → Plain r →
+      e ∈ r :: args' → Requests C R e i → Asked C R m b args sc i
+  /-- The getter call, at its hoisted arguments. -/
+  | getter {Γ g as as' args'} : Prepared C sc Γ (own m b args) (own m (.call g as) args') →
+      Calls m args → as'.length = as.length → HoistCallTailDecreases.Prepared R as as' →
+      Asked C R m b args sc (getterCall g as')
+  /-- The getter call that hoisting another receiver returned. -/
+  | hoistedGetter {Γ r args' g as} : Prepared C sc Γ (own m b args) (own m r args') →
+      Calls m args → Plain r → R r (.call g as) → Asked C R m b args sc (getterCall g as)
+  /-- The pushed argument after the getter call. -/
+  | argument {Γ g as a i} : Prepared C sc Γ (own m b args) (own m (.call g as) [a]) →
+      Calls m args → Requests C R a i → Asked C R m b args sc i
+  /-- The same after a hoisted receiver, where the argument is hoisted already. -/
+  | hoistedArgument {Γ r a a' g as i} : Prepared C sc Γ (own m b args) (own m r [a]) →
+      Calls m args → Plain r → R r (.call g as) → R a a' → Requests C R a' i → Asked C R m b args sc i
+
+variable {C : Contract} {R : RawExpr → RawExpr → Prop} {m : String} {b : RawExpr}
+  {args : List RawExpr} {sc : ElabScope} {i : Call}
+
+/-- The two statements whose own `.callRet` version 2 of `roots` charges. -/
+def runsSelf : RawStmt → Bool
+  | .tryCall .. | .send _ _ _ _ true => true
+  | _ => false
+
+/-- A list read off statements is empty at every statement that hoisting writes, if it is empty at all
+but the call statements and those of `runsSelf`. -/
+theorem generated_none {β : Type} {x : RawStmt → List β}
+    (none : ∀ s, runsSelf s = false → (∀ e as, s ≠ .call e as) → x s = [])
+    {e : RawExpr} {s : RawStmt} (g : Generated R e s) : s.flatMapDeep x = [] := by
+  cases g with
+  | power _ _ _ _ _ hs | shortCircuit _ _ _ hs | ternary _ _ _ hs =>
+    simp only [powerBlock, List.mem_cons, List.not_mem_nil, or_false] at hs
+    rcases hs with rfl | rfl | rfl <;>
+      simp [RawStmt.flatMapDeep_eq, RawStmt.blocks, none, runsSelf]
+  | assign | opAssign => simp [RawStmt.flatMapDeep_eq, RawStmt.blocks, none, runsSelf]
+
+theorem requested_none {β : Type} {x : RawStmt → List β}
+    (none : ∀ s, runsSelf s = false → (∀ e as, s ≠ .call e as) → x s = [])
+    {e : RawExpr} {t : RawStmt} (q : Requests C R e (.stmt t)) : t.flatMapDeep x = [] := by
+  generalize same : Call.stmt t = i at q
+  induction q with
+  | call | named => cases same
+  | operand _ _ ih => exact ih same
+  | generated g => cases same; exact generated_none none g
+
+/-- A call statement, as a list. -/
+def callOf : RawStmt → List RawStmt | .call f as => [.call f as] | _ => []
+
+/-- **No request is a call statement or contains one**: the list of sites whose smaller request is a
+call statement, which the last component may charge more, is empty for the five fields. -/
+theorem Asked.no_call [FreshNames] {t : RawStmt} (h : Asked C R m b args sc (.stmt t)) :
+    t.flatMapDeep callOf = [] := by
+  have none (s : RawStmt) (_ : runsSelf s = false) (other : ∀ e as, s ≠ .call e as) : callOf s = [] := by
+    cases s <;> first | rfl | exact (other _ _ rfl).elim
+  cases h with
+  | copy | late => simp [RawStmt.flatMapDeep_eq, RawStmt.blocks, callOf]
+  | getterArgument _ _ q | ordinary _ _ _ q | argument _ _ q | hoistedArgument _ _ _ _ _ q =>
+    exact requested_none none q
+
+/-! ## The conditions on a component, and the assumed comparisons -/
+/-- **The conditions on a value `V`** whose expressions cost what `w` says. The first five are those of
+the condition `Reads` of the step `et3r-rank-closed-raised-stmt-push`; `enter` is what it asks of a getter. -/
+structure Reads [FreshNames] (C : Contract) (R : RawExpr → RawExpr → Prop)
+    (V : Call → ElabScope → Nat) (w : ExprWeights) (sc : ElabScope) : Prop where
+  atom : w.atom = 0
+  late : ∀ T y x, V (lateCopy T y x) sc = 0
+  passes : ∀ {Γ s s'}, Prepared C sc Γ s s' → ∀ e ∈ s'.exprs, exprPotential w e ≤ V (.stmt s) sc
+  request : ∀ {e i}, Requests C R e i → V i sc ≤ exprPotential w e
+  output : ∀ {a a'}, R a a' → exprPotential w a' ≤ exprPotential w a
+  enter : ∀ g as, V (getterCall g as) sc ≤ exprPotential w (.call g as)
+
+/-- **Assumed, not proved here**: a value that meets `Reads` does not rise at a request in `Asked`. The step
+`et3r-rank-closed-raised-stmt-push` proves it (`asked_le`). -/
+def AskedLe [FreshNames] (C : Contract) (R : RawExpr → RawExpr → Prop) : Prop :=
+  ∀ V w sc m b args, Reads C R V w sc → ∀ i, Asked C R m b args sc i →
+    V i sc ≤ V (.stmt (own m b args)) sc
+
+/-- **What the comparisons use of a scheme** at `sc`: its form, that a head costs no more than the call,
+that the names which the passes write are free, and that hoisting returns nothing costlier. -/
+structure Suits (R : RawExpr → RawExpr → Prop) (S : ElabScope → Scheme) (p : Part) (sc : ElabScope) :
+    Prop where
+  form : ∃ c h, S sc = scheme c h p
+  enter : ∀ f, (S sc).head f ≤ (S sc).w.call f
+  free : ∀ f, Written f → (S sc).w.call f = 0
+  keep : ∀ a a', R a a' → exprPotential (S sc).w a' ≤ exprPotential (S sc).w a
+
+/-- **`V` is `value S`, but may charge more a statement that holds one of `runsSelf`**, by a list `more` of
+further roots. So it may be the value with version 2 of `roots`. -/
+structure Extends (S : ElabScope → Scheme) (V : Call → ElabScope → Nat) : Prop where
+  le : ∀ i sc, value S i sc ≤ V i sc
+  same : ∃ more : RawStmt → List RawExpr, (∀ s, runsSelf s = false → more s = []) ∧
+    ∀ i sc, (∀ s, i = .stmt s → s.flatMapDeep more = []) → V i sc = value S i sc
+
+theorem Extends.refl (S : ElabScope → Scheme) : Extends S (value S) :=
+  ⟨fun _ _ => Nat.le_refl _, fun _ => [], fun _ _ => rfl, fun _ _ _ => rfl⟩
+
+variable {S : ElabScope → Scheme} {V : Call → ElabScope → Nat} {p : Part}
+
+/-- A statement without a call, a loop or a block costs its expressions, also at an extension. -/
+theorem Extends.flat_le {s : RawStmt} {n : Nat} (ex : Extends S V) (plain : runsSelf s = false)
+    (bare : roots s = []) (blocks : s.blocks = []) (count : ElabLoopMeasure.stmtCount s = 0)
+    (all : ∀ e ∈ s.exprs, exprPotential (S sc).w e ≤ n) : V (.stmt s) sc ≤ n := by
+  obtain ⟨more, none, same⟩ := ex.same
+  rw [same _ _ (by rintro _ ⟨⟩; rw [RawStmt.flatMapDeep_eq, blocks, none _ plain]; rfl)]
+  exact DispatchReserve.Fits.value ⟨count, weight_le.mpr ⟨all, bare ▸ Nat.zero_le _, blocks ▸ nofun⟩⟩
+
+/-- At an entry without a call statement the value is the one with free heads. -/
+private theorem rootless {c h : String → Nat} (form : S sc = scheme c h p)
+    (entry : match i with | .callRet .. => False | _ => True)
+    (none : ∀ s, i = .stmt s → s.flatMapDeep roots = []) :
+    value S i sc = value (fun _ => scheme c (fun _ => 0) p) i sc := by
+  cases i with
+  | hoist => rw [value, value, form]; cases p <;> rfl
+  | callRet => exact entry.elim
+  | stmt s =>
+    rw [value, value, form, Scheme.weight, Scheme.weight, none s rfl]; cases p <;> rfl
+
+/-- **The facts about expression, call and head charges**: a scheme that suits meets `Reads`. -/
+theorem reads [FreshNames] (ex : Extends S V) (h : Suits R S p sc) : Reads C R V (S sc).w sc := by
+  obtain ⟨⟨c, k, form⟩, enter, free, keep⟩ := h
+  obtain ⟨more, none, same⟩ := ex.same
+  have call : (S sc).w.call = c := by rw [form]; exact funext fun f => (scheme_call f).1
+  rw [call] at free
+  have conditions := TryPushCodings.count_conditions free
+  refine ⟨by rw [form]; cases p <;> rfl, fun T y x => ?_, fun {Γ s s'} prep e he => ?_,
+    fun {e i} q => ?_, keep _ _, fun g as => ?_⟩
+  · refine Nat.le_zero.mp (ex.flat_le rfl rfl rfl rfl fun e he => ?_)
+    cases List.mem_singleton.mp he; rw [form]; cases p <;> exact Nat.le_refl _
+  · refine Nat.le_trans ((peak_le.mp (Nat.le_refl _)).1 e he) (Nat.le_trans ?_ (Nat.le_trans
+      (Nat.le_trans (Nat.le_max_left _ _) (Nat.le_add_right _ _)) (ex.le (.stmt s) sc)))
+    rw [form]
+    cases p with
+    | leading => exact PassCodings.prepared_peak conditions prep
+    | payment => exact PassPaymentCharges.prepared_peak ⟨fun f h _ => free f h⟩ prep
+  · have written {x : RawStmt → List RawExpr}
+        (none : ∀ s, runsSelf s = false → (∀ e as, s ≠ .call e as) → x s = []) (s) (eq : i = .stmt s) :
+        s.flatMapDeep x = [] := by subst eq; exact requested_none none q
+    rw [same i sc (written fun s h _ => none s h), rootless form
+      (by clear written; induction q <;> first | trivial | assumption)
+      (written fun s _ other => by cases s <;> first | rfl | exact (other _ _ rfl).elim)]
+    simp only [form] at keep ⊢
+    cases p with
+    | leading => rw [value_count (fun _ => c)]; exact TryPushCodings.requests_le conditions keep q
+    | payment =>
+      rw [value_payment]
+      exact stays_nat_iff.mp (LoopPaymentCharges.requests_stays (sc := sc)
+        (free _ (.fixed (by decide))) keep q)
+  · rw [same _ _ (by rintro _ ⟨⟩)]; exact DispatchReserve.hoist_callRet_iff.mpr (enter g)
+
+/-! ## The comparison at the nested rank -/
+/-- **The last premise**: `q` drops at each request where both earlier components tie. -/
+def Last [FreshNames] (C : Contract) (R : RawExpr → RawExpr → Prop) (V W q : Call → ElabScope → Nat)
+    (m : String) (b : RawExpr) (args : List RawExpr) (sc : ElabScope) : Prop :=
+  ∀ i, Asked C R m b args sc i → V i sc = V (.stmt (own m b args)) sc →
+    W i sc = W (.stmt (own m b args)) sc → q i sc < q (.stmt (own m b args)) sc
+
+/-- The nested rank of two components and a last one. -/
+abbrev rank (V W q : Call → ElabScope → Nat) : Call → ElabScope → (Nat × Nat) × Nat :=
+  StatementLexLift.pair (StatementLexLift.pair V W) q
+
+/-- The premises on the two earlier components `V` and `W`, of the schemes `S` and `T`. -/
+structure Components [FreshNames] (C : Contract) (R : RawExpr → RawExpr → Prop)
+    (S T : ElabScope → Scheme) (V W : Call → ElabScope → Nat) : Prop where
+  asked : AskedLe C R
+  leading : Extends S V ∧ ∀ sc, Suits R S .leading sc
+  payment : Extends T W ∧ ∀ sc, Suits R T .payment sc
+
+variable {T : ElabScope → Scheme} {W q q' : Call → ElabScope → Nat} [FreshNames]
+
+/-- **Neither component rises at a request.** -/
+theorem Components.le (P : Components C R S T V W) (h : Asked C R m b args sc i) :
+    V i sc ≤ V (.stmt (own m b args)) sc ∧ W i sc ≤ W (.stmt (own m b args)) sc :=
+  ⟨P.asked _ _ _ _ _ _ (reads P.leading.1 (P.leading.2 sc)) i h,
+    P.asked _ _ _ _ _ _ (reads P.payment.1 (P.payment.2 sc)) i h⟩
+
+/-- **Every request drops exactly if `Last` holds.** -/
+theorem Components.drops_iff (P : Components C R S T V W) : (∀ i, Asked C R m b args sc i →
+      WellFoundedRelation.rel (rank V W q i sc) (rank V W q (.stmt (own m b args)) sc)) ↔
+    Last C R V W q m b args sc := by
+  refine forall_congr' fun i => forall_congr' fun h => ?_
+  have ⟨first, second⟩ := P.le h
+  rw [rel_iff, Falls, rel_iff, falls_nat_iff, Prod.mk.injEq]
+  omega
+
+/-- **The transfer of the last component**, at the requests of the statement only: `carry` where the
+request is no statement, `written` at a statement, which is no call statement and contains none. -/
+theorem Last.transfer (h : Last C R V W q m b args sc)
+    (carry : ∀ i, Asked C R m b args sc i → (∀ t, i ≠ .stmt t) →
+      q i sc < q (.stmt (own m b args)) sc → q' i sc < q' (.stmt (own m b args)) sc)
+    (written : ∀ t, Asked C R m b args sc (.stmt t) → t.flatMapDeep callOf = [] →
+      q (.stmt t) sc < q (.stmt (own m b args)) sc →
+      q' (.stmt t) sc < q' (.stmt (own m b args)) sc) : Last C R V W q' m b args sc := by
+  intro i ask tie tie'
+  have low := h i ask tie tie'
+  cases i with
+  | stmt t => exact written t ask ask.no_call low
+  | _ => exact carry _ ask (fun _ eq => nomatch eq) low
+
+omit [FreshNames] in
+/-- `trailing C` charges `b.m(args);` nothing on top of `refined C`. -/
+theorem trailing_iff : trailing C i sc < trailing C (.stmt (own m b args)) sc ↔
+    refined C i sc < refined C (.stmt (own m b args)) sc :=
+  ReasonTrailing.drop_iff.trans ⟨fun h => h.elim id fun h => absurd h.2 (Nat.not_lt_zero _), .inl⟩
+
+/-- **At `trailing C` the premise is the one at `refined C`**, so it settles no site where that ties. -/
+theorem last_trailing : Last C R V W (trailing C) m b args sc ↔ Last C R V W (refined C) m b args sc := by
+  simp only [Last, trailing_iff]
+
+omit [FreshNames] in
+/-- The late copy drops at `refined C` below every statement, so also at `copy`, which has no guard. -/
+theorem copy_drops (T : RawTy) (y x : String) :
+    refined C (lateCopy T y x) sc < refined C (.stmt (own m b args)) sc := by
+  refine (RefinedPotential.stmt_iff rfl).mpr (Nat.lt_of_lt_of_le ?_ (Nat.le_add_right _ _))
+  have := weight_pos (C := C) b
+  show 2 < 1 + max (max (1 + weight C b) _) 0
+  omega
+
+/-! ## The five fields -/
+omit [FreshNames] in
+/-- A pass at a call statement gives one, without arguments only if there were none. -/
+private theorem call_ok {F : RawExpr → Except String RawExpr} {e : RawExpr} {s : RawStmt}
+    (h : (RawStmt.call e args).mapExprsM F = .ok s) : ∃ f xs, s = .call f xs ∧ (xs = [] → args = []) := by
+  obtain ⟨f, _, h⟩ := StmtDecreases.bind_ok h; obtain ⟨xs, l, h⟩ := StmtDecreases.bind_ok h; cases h
+  refine ⟨f, xs, rfl, fun none => ?_⟩
+  cases args with
+  | nil => rfl
+  | cons a as =>
+    rw [List.mapM_cons] at l
+    obtain ⟨_, _, l⟩ := StmtDecreases.bind_ok l; obtain ⟨_, _, l⟩ := StmtDecreases.bind_ok l; cases l; cases none
+
+/-- The passes leave no empty argument list where the statement has arguments. -/
+theorem prepared_empty {Γ : ECtx} {e w : RawExpr} (prep : Prepared C sc Γ (.call e args) (.call w [])) :
+    args = [] := by
+  obtain ⟨_, _, _, h₁, h₂, h₃, h₄⟩ := prep
+  obtain ⟨_, _, rfl, k₁⟩ := call_ok h₁; obtain ⟨_, _, rfl, k₂⟩ := call_ok h₂
+  obtain ⟨_, mid, h₃⟩ := StmtDecreases.bind_ok h₃; obtain ⟨_, _, rfl, k₃⟩ := call_ok mid
+  split at h₃
+  all_goals first
+    | (cases ‹RawStmt.call _ _ = _›; done)
+    | (cases ‹RawStmt.call _ _ = RawStmt.call _ [_]›; obtain ⟨_, _, h₃⟩ := StmtDecreases.bind_ok h₃; cases h₃
+       obtain ⟨_, _, eq, k₄⟩ := call_ok h₄; cases eq; cases k₄ rfl)
+    | (cases h₃; obtain ⟨_, _, eq, k₄⟩ := call_ok h₄; cases eq; exact k₁ (k₂ (k₃ (k₄ rfl))))
+
+omit [FreshNames] in
+/-- Arguments prepared position by position are as many, and each is prepared. -/
+theorem aligned_prepared {as as' : List RawExpr} (h : TailCodings.Aligned R as as') :
+    as'.length = as.length ∧ HoistCallTailDecreases.Prepared R as as' := by
+  induction h with
+  | nil => exact ⟨rfl, nofun⟩
+  | cons head _ ih =>
+    refine ⟨congrArg (· + 1) ih.1, fun x hx => (List.mem_cons.mp hx).elim (fun eq => ?_) fun hx =>
+      (ih.2 x hx).imp (.tail _) fun ⟨a, ha, out⟩ => ⟨a, .tail _ ha, out⟩⟩
+    subst eq
+    rcases head with rfl | out
+    · exact .inl (.head _)
+    · exact .inr ⟨_, .head _, out⟩
+
+/-- What is hoisted before the final arm of a push of one argument. -/
+theorem Asked.first {Γ : ECtx} {r x e : RawExpr} (prep : Prepared C sc Γ (own m b args) (own m r [x]))
+    (he : e ∈ hoistedFirst x r) (q : Requests C R e i) : Asked C R m b args sc i := by
+  by_cases call : ∃ g as, r = .call g as
+  · obtain ⟨g, as, rfl⟩ := call; exact .getterArgument prep he q
+  · have plain : Plain r := fun g as eq => call ⟨g, as, eq⟩
+    refine .ordinary prep plain ?_ q
+    cases r <;> first | exact he | exact (plain _ _ rfl).elim
+
+/-- The getter call of a push of one argument, and that argument after it. -/
+theorem Asked.received {Γ : ECtx} {r x x' : RawExpr} {g : String} {as : List RawExpr}
+    (prep : Prepared C sc Γ (own m b args) (own m r [x])) (calls : Calls m args)
+    (got : Received R x r g as x') :
+    Asked C R m b args sc (getterCall g as) ∧ ∀ i, Requests C R x' i → Asked C R m b args sc i := by
+  cases got with
+  | getter len out => exact ⟨.getter prep calls len out, fun _ q => .argument prep calls q⟩
+  | value plain to low =>
+    exact ⟨.hoistedGetter prep calls plain to, fun _ q => .hoistedArgument prep calls plain to low q⟩
+
+omit [FreshNames] in
+private theorem one (a : RawExpr) : Calls "push" [a] := .inr ⟨rfl, a, rfl⟩
+
+section Fields
+variable (P : Components C R S T V W)
+include P
+
+/-- The bounds of `b.push();` and `b.pop(…);`. -/
+theorem emptyBounds (last : ∀ sc, Last C R V W q m b args sc) :
+    StatementEmptyPushPopGeneralOrder.Bounds C R (rank V W q) (own m b args) m :=
+  have drop sc := P.drops_iff.mpr (last sc)
+  { callArgument := fun sc _ _ _ _ prep _ ha i q => drop sc i (.getterArgument prep ha q)
+    lateCopy := fun sc _ _ _ _ prep _ _ T y x => drop sc _ (.late T y x prep)
+    callGetter := fun sc _ _ _ _ prep same => drop sc _ (.getter prep (.inl (prepared_empty prep))
+      (aligned_prepared same).1 (aligned_prepared same).2)
+    ordinary := fun sc _ _ _ prep plain i h => h.elim
+      (fun q => drop sc i (.ordinary prep plain (.head _) q))
+      fun ⟨_, ha, q⟩ => drop sc i (.ordinary prep plain (.tail _ ha) q)
+    ordinaryGetter := fun sc _ _ _ _ prep plain to =>
+      drop sc _ (.hoistedGetter prep (.inl (prepared_empty prep)) plain to) }
+
+variable [DecidableRel (WellFoundedRelation.rel (α := (Nat × Nat) × Nat))] (out : WithinV2 C R (rank V W q))
+include out
+
+/-- **`f(as).push(a);`** -/
+theorem receiverPush (last : ∀ f as a sc, Last C R V W q "push" (.call f as) [a] sc) (f as a) :
+    Always C (rank V W q) (.call (.field (.call f as) "push") [a]) :=
+  have drop f as a sc := P.drops_iff.mpr (last f as a sc)
+  ReceiverPushDecreasesV2.receiverPushV2
+    ⟨fun f as a sc _ _ _ prep _ he i q => drop f as a sc i (.first prep he q),
+      fun f as a sc T y x => drop f as a sc _ (.copy T y x rfl),
+      fun f as a sc _ _ _ _ _ _ prep got => drop f as a sc _ (Asked.received prep (one a) got).1,
+      fun f as a sc _ _ _ _ _ _ prep got i q =>
+        drop f as a sc i ((Asked.received prep (one a) got).2 i q)⟩ out f as a
+
+/-- **`b.push(a);`**, `b` no call. -/
+theorem pushValue (a : RawExpr) (plain : Plain b) (last : ∀ sc, Last C R V W q "push" b [a] sc) :
+    Always C (rank V W q) (.call (.field b "push") [a]) :=
+  have drop sc := P.drops_iff.mpr (last sc)
+  StatementPushValueGeneralOrder.pushValue out b a plain
+    ⟨fun sc _ _ _ prep _ he i q => drop sc i (.first prep he q),
+      fun sc _ _ _ _ prep _ _ T y x => drop sc _ (.late T y x prep),
+      fun sc _ _ _ _ _ _ prep got => drop sc _ (Asked.received prep (one a) got).1,
+      fun sc _ _ _ _ _ _ prep got _ _ _ _ _ _ _ i q =>
+        drop sc i ((Asked.received prep (one a) got).2 i q)⟩
+
+/-- **`b.push();`** -/
+theorem pushEmpty (last : ∀ b sc, Last C R V W q "push" b [] sc) (b) :
+    Always C (rank V W q) (.call (.field b "push") []) :=
+  StatementEmptyPushPopGeneralOrder.pushEmpty out (fun b => emptyBounds P (last b)) b
+
+/-- **`b.push(a, a', …);`** -/
+theorem pushMany (a a' : RawExpr) (last : ∀ sc, Last C R V W q "push" b (a :: a' :: args) sc) :
+    Always C (rank V W q) (.call (.field b "push") (a :: a' :: args)) := fun sc st memo =>
+  have drop := P.drops_iff.mpr (last sc)
+  StatementPushManyGeneralOrder.pushMany out b a a' args sc st memo
+    (fun _ _ _ _ _ prep _ he i q => drop i (.getterArgument prep he q))
+    (fun _ _ _ _ _ prep _ _ T y x => drop _ (.late T y x prep))
+    fun _ _ _ _ plain prep _ hx i q => drop i (.ordinary prep plain hx q)
+
+/-- **`b.pop(…);`** -/
+theorem pop (last : ∀ b args sc, Last C R V W q "pop" b args sc) (b args) :
+    Always C (rank V W q) (.call (.field b "pop") args) :=
+  StatementEmptyPushPopGeneralOrder.pop out (fun b args => emptyBounds P (last b args)) b args
+
+/-- **The five fields together**, as `StatementFamilies` states them. -/
+theorem families (last : ∀ m b args sc, m = "push" ∨ m = "pop" → Last C R V W q m b args sc) :
+    (∀ f as a, Always C (rank V W q) (.call (.field (.call f as) "push") [a])) ∧
+    (∀ b a, (∀ f as, b ≠ .call f as) → Always C (rank V W q) (.call (.field b "push") [a])) ∧
+    (∀ b, Always C (rank V W q) (.call (.field b "push") [])) ∧
+    (∀ b a a' args, Always C (rank V W q) (.call (.field b "push") (a :: a' :: args))) ∧
+    ∀ b args, Always C (rank V W q) (.call (.field b "pop") args) :=
+  ⟨receiverPush P out fun _ _ _ _ => last _ _ _ _ (.inl rfl),
+    fun _ a plain => pushValue P out a plain fun _ => last _ _ _ _ (.inl rfl),
+    pushEmpty P out fun _ _ => last _ _ _ _ (.inl rfl),
+    fun _ a a' _ => pushMany P out a a' fun _ => last _ _ _ _ (.inl rfl),
+    pop P out fun _ _ _ => last _ _ _ _ (.inr rfl)⟩
+end Fields
+
+/-! ## The entry scheme -/
+omit [FreshNames] in
+/-- **The entry scheme suits** wherever the charge is free at the names that the passes write. The proof
+needs neither that the reserve bounds the charge nor what `#callValue` is charged. -/
+theorem entry_suits {r : Nat} {u : ElabScope → String → Nat} (free : ∀ f, Written f → u sc f = 0)
+    (keep : ∀ a a', R a a' → exprPotential (RaisedEntry.entry r u p sc).w a' ≤
+      exprPotential (RaisedEntry.entry r u p sc).w a) : Suits R (RaisedEntry.entry r u p) p sc where
+  form := ⟨_, _, rfl⟩
+  enter f := Nat.le_of_eq (RaisedEntry.enter f)
+  free f h := by
+    rw [RaisedEntry.entry, (scheme_call f).1]
+    exact (if_neg (RaisedEntry.raised_written h)).trans (free f h)
+  keep := keep
+
+/-- The leading scheme of the final common rank: `leadV2` with a reserve of one. -/
+noncomputable abbrev leading : ElabScope → Scheme := RaisedEntry.entry 1 DecodeDeclaredSlice.leadV2 .leading
+
+/-- **What hoisting returns costs no more** at either scheme: a premise. -/
+def OutputsKeep (R : RawExpr → RawExpr → Prop) : Prop := ∀ sc a a', R a a' →
+  exprPotential (leading sc).w a' ≤ exprPotential (leading sc).w a ∧
+    exprPotential (RaisedEntry.payment sc).w a' ≤ exprPotential (RaisedEntry.payment sc).w a
+
+/-- **The instance**: the leading and the payment component at the entry scheme, or extensions of them. -/
+theorem entry_components (asked : AskedLe C R) (keep : OutputsKeep R)
+    (first : Extends leading V) (second : Extends RaisedEntry.payment W) :
+    Components C R leading RaisedEntry.payment V W where
+  asked := asked
+  leading := ⟨first, fun sc => entry_suits (fun _ h =>
+    (DecodeDeclaredSlice.leadV2_other fun coder => PassCodings.coding_unwritten h (by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at coder
+      rcases coder with rfl | rfl | rfl <;> decide)).trans
+        (LeadingCount.lead_other (PassCodings.coding_unwritten h))) fun a a' o => (keep sc a a' o).1⟩
+  payment := ⟨second, fun sc => entry_suits (fun f h => if lit : f = bytesLitName then
+    lit ▸ (by decide) else PassPaymentCharges.sliced_free.free f h lit) fun a a' o => (keep sc a a' o).2⟩
+
+/-! ## A site that `trailing C` does not settle -/
+/-- **`Last` fails at `trailing C`** at `x.push(f());` and `x.pop(f());`, request `.hoist (f())` of the
+constructor `ordinary`, for a declared `f`, if the passes keep the argument and leave a receiver that is
+no call. Both earlier components tie there. -/
+theorem trailing_stuck (P : Components C R S T V W) {Γ : ECtx} {x f : String} {r : RawExpr}
+    (hm : m = "push" ∨ m = "pop") (declared : sc.funs.any (·.1 == f) = true)
+    (other : f ∉ [callValueName, bytesLitName, "address"])
+    (prep : Prepared C sc Γ (own m (.name x) [.call f []]) (own m r [.call f []])) (plain : Plain r) :
+    ¬ Last C R V W (trailing C) m (.name x) [.call f []] sc := by
+  intro last
+  have ask : Asked C R m (.name x) [.call f []] sc (.hoist (.call f [])) :=
+    .ordinary prep plain (.tail _ (.head _)) (.call f [])
+  have tie {S V p} (ex : Extends S V) (suits : Suits R S p sc) :
+      V (.stmt (own m (.name x) [.call f []])) sc ≤ V (.hoist (.call f [])) sc := by
+    obtain ⟨_, _, form⟩ := suits.form
+    have bare : roots (own m (.name x) [.call f []]) = [] := by
+      rcases hm with rfl | rfl <;> simp [roots, builtinMember]
+    refine ex.flat_le rfl bare rfl rfl fun e he => Nat.le_trans ?_ (ex.le _ _)
+    rcases List.mem_cons.mp he with rfl | he
+    · rw [form]; cases p <;> exact Nat.zero_le _
+    · cases List.mem_singleton.mp he; exact Nat.le_refl _
+  have low := trailing_iff.mp (last _ ask
+    (Nat.le_antisymm (P.le ask).1 (tie P.leading.1 (P.leading.2 sc)))
+    (Nat.le_antisymm (P.le ask).2 (tie P.payment.1 (P.payment.2 sc))))
+  simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at other
+  have low := (RefinedPotential.stmt_iff rfl).mp low
+  have free : RefinedPotential.slack (.hoist (.call f [])) sc = 0 := if_neg fun h => other.1 h.1
+  have cost : RankPotential.stmtCost C sc (own m (.name x) [.call f []]) = 3 := by
+    show 1 + max (max (1 + 1) (max (RankPotential.charge C sc true (.call f [])) 0)) 0 = 3
+    rw [RankPotential.charge, if_neg (by simp [other]), RankPotential.root, if_pos rfl, if_pos (.inr declared)]; rfl
+  have high : 8 ≤ hoistCost C (.call f []) := by
+    have := RankPotential.unit_le_reserve (C := C) f 0
+    simp only [hoistCost, weight, RankPotential.weights, List.length_nil, RankPotential.unit] at *
+    split <;> omega
+  rw [free] at low
+  change hoistCost C (.call f []) < RankPotential.stmtCost C sc _ + 0 at low
+  omega
+
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryStatementPush.families' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms families
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryStatementPush.trailing_stuck' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms trailing_stuck
+end Solidity.ElabKnotLaws.RankClosed.EntryStatementPush
