@@ -1,0 +1,12 @@
+{
+ "Solidity/Correctness/Panic/Session.lean:Solidity.Correctness.Panic.Session.frame_laws": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Panic/Session.lean:Solidity.Correctness.Panic.Session.shared_laws": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
