@@ -1,5 +1,30 @@
 {
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedStatementPush.lean:Solidity.ElabKnotLaws.RankClosed.RaisedStatementPush.entries_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedStatementPush.lean:Solidity.ElabKnotLaws.RankClosed.RaisedStatementPush.entryOutside_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedStatementPush.lean:Solidity.ElabKnotLaws.RankClosed.RaisedStatementPush.families_fail": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedStatementPush.lean:Solidity.ElabKnotLaws.RankClosed.RaisedStatementPush.pushMany_always": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedStatementPush.lean:Solidity.ElabKnotLaws.RankClosed.RaisedStatementPush.pushValue_bounds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedStatementPush.lean:Solidity.ElabKnotLaws.RankClosed.RaisedStatementPush.receiverPush_rel": [
   "Classical.choice",
   "Quot.sound",
   "propext"

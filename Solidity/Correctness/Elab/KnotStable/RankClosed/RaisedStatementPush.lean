@@ -487,5 +487,9 @@ theorem families_fail [FreshNames] (C : Contract) (out : ¬ K "uint") (q : Call 
 #guard_msgs (whitespace := lax) in #print axioms pushValue_bounds
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementPush.pushMany_always' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms pushMany_always
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementPush.entryOutside_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms entryOutside_iff
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementPush.entries_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms entries_iff
 
 end Solidity.ElabKnotLaws.RankClosed.RaisedStatementPush
