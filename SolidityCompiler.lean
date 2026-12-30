@@ -340,6 +340,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementTupleEntry
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementTupleFallback
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementTupleTail
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementUncheckedPushGeneralOrder
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StructuralWeight
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailAlignedRoute
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDeclaredNested
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDeclaredReachedPayment
