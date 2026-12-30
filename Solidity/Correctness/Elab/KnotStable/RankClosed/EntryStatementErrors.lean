@@ -11,9 +11,9 @@ and it asks for that call. This file compares the requests of the fields `requir
 `StatementCasesV2.StatementFamilies` at `level k`: the call and the head of a name cost the same charge,
 which may read the scope. The conditions are `Charges`; only the head of `#callValue` has to be charged.
 
-* **The rise.** Without an added charge the request fails wherever `f` is charged (`rises`), such as at
-  `string.concat` with `DecodeDeclaredSlice.leadV2` and reserve 1 (`concat_charged`). Production makes the
-  request (the first run). `accepted` lists the undeclared names that pass the check of a computed reason.
+* **The rise.** Without an added charge `StatementRequireErrorGeneralOrder.Bounds` fails at `require(true, f());`
+  for a charged `f` that is no error and that the byte pass keeps (`rises`), as `string.concat` is at the leading
+  charge (`concat_charged`, the first run). A name outside `C.funs` passes as a reason only as in `accepted`.
 * **The repair.** `paid` adds the calls of `owed` to any list of calls that only a call statement, a
   `try` or a send fills (`Quiet`). It changes only the cost of a statement with one of the two in it
   (`paid_eq`), as `paid_le_iff`, `required_iff` and `reverted_iff` say.
@@ -21,9 +21,9 @@ which may read the scope. The conditions are `Charges`; only the head of `#callV
   `revertErr` (`argument_lt`) drop in both parts, if hoisted values cost no more than their sources (`Keeps`).
   The encoder and the capture of its bytes drop in the leading part (`revertErr_bounds`). So `fields`, which
   assumes no `Keeps`, holds for any payment and last component.
-* **Open here.** In the payment a loop of the encoder can cost more than the statement (the second run).
-  A block covers the added charge of its statements (`nested_le`); that an `unchecked`, a lowered loop
-  and the body that a `.callRet` runs cover it is not proved. `Solidity.Goals.elabKernelTotal` stays open.
+* **Open here.** In the payment a loop of the encoder can cost more than the statement (the second run), and
+  `Keeps` is not proved. A block at the same charges covers its statements (`nested_le`); not proved for `checked`,
+  `unchecked`, lowered loops and the body of a `.callRet`. `Solidity.Goals.elabKernelTotal` stays open.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.EntryStatementErrors
 open Semantics ElabV2 ElabV3 ElabAgree ElabAgree.HoistCallTailDecreases DispatchReserve
@@ -86,8 +86,8 @@ theorem paid_le_iff : paid calls S (.stmt s) sc ≤ n ↔ valueOf calls S (.stmt
   have key {m} := deep_split (n := m) (g := (S sc).root) (k := calls) (l := owed) s
   have := key.mp (Nat.le_refl _); have := key.mpr ⟨Nat.le_max_left _ _, Nat.le_max_right _ _⟩
   simp only [paid, valueOf]; omega
-/-- **The comparisons that change are those into a statement with one of the two error statements in
-it**, at any depth: every other statement, and each hoist and `.callRet`, costs what it did. -/
+/-- **Only a statement with one of the two error statements in it, at any depth, can cost more**: a bound into it
+has more to cover and one out of it is easier; every other call costs what it did. -/
 theorem paid_eq (i : Call) (none : ∀ s, i = .stmt s → s.flatMapDeep owed = []) :
     paid calls S i sc = valueOf calls S i sc := by
   cases i with
@@ -95,7 +95,7 @@ theorem paid_eq (i : Call) (none : ∀ s, i = .stmt s → s.flatMapDeep owed = [
     refine Nat.le_antisymm (paid_le_iff.mpr ⟨Nat.le_refl _, ?_⟩) (paid_le_iff.mp (Nat.le_refl _)).1
     rw [none s rfl]; exact Nat.add_le_add_right (Nat.zero_le _) _
   | _ => rfl
-/-- **Into `require(c, f(as));`** a comparison has to cover exactly this much more. -/
+/-- **Into `require(c, f(as));`** a comparison has to cover the old cost and also this amount. -/
 theorem required_iff : paid calls S (.stmt (.requireErr c f as)) sc ≤ n ↔
     valueOf calls S (.stmt (.requireErr c f as)) sc ≤ n ∧ (S sc).head f +
       ((S sc).w.call callValueName + ((S sc).w.call callValueName +
@@ -205,7 +205,7 @@ private theorem widened [FreshNames] (h : Charges k) (run : StmtDecreases.Widene
   · exact run ▸ Nat.le_refl _
   · exact mapM_low run fun x hx b conv => Nat.le_trans (LoopPreparationPeak.toBytesAt_keep
       (casts h sc p) _ _ _ _ conv) (le_most (List.of_mem_zip hx).2)
-/-- **A request of an expression costs at most the expression**, in either part. -/
+/-- **A request of an expression costs at most the expression**, in either part, given `Keeps`. -/
 theorem request_le (q : Quiet calls) (h : Charges k) (keep : Keeps H k p) {a : RawExpr} {i : Call}
     (hr : Requests C H a i) : paid calls (level k p) i sc ≤ exprPotential (level k p sc).w a := by
   have shape : match (generalizing := false) i with
@@ -252,8 +252,8 @@ private theorem lowered_cases [FreshNames] (h : Charges k) {st : ECtx × Nat} (l
   · unfold RawStmt.requireWith
     refine .inr ?_; repeat' split
     all_goals simp [RawStmt.exprs, RawStmt.blocks]
-/-- **Every request of `require(c, f(as));` drops** in either part, so in every order `μ` that drops
-where the part does: the hoists of the condition and of the reason, the statements of both branches,
+/-- **Every request of `require(c, f(as));` drops** in either part, given `Keeps`, so in every order `μ` that
+drops where the part does: the hoists of the condition and of the reason, the statements of both branches,
 the literal reason, and the holder and the reading of a computed one. -/
 theorem requireErr_bounds [FreshNames] {α : Type} [WellFoundedRelation α] {μ : Call → ElabScope → α}
     (first : ∀ {i j sc sc'}, paid calls (level k p) i sc' < paid calls (level k p) j sc →
@@ -410,7 +410,7 @@ theorem landed_charges {K : ElabScope → String → Prop} (mem : ∀ sc, K sc c
     · subst eq; exact (by decide : sliced hoistWeights.call bytesLitName = 0)
     · exact PassPaymentCharges.sliced_free.free f h eq
 /-! ## Where a component without the charge rises -/
-/-- **The undeclared-error case is refuted without the charge**, in either part: where `f` is charged
+/-- **Without the charge `Bounds` is refuted at an undeclared error**; both parts rise: where `f` is charged
 and no error, and the byte pass keeps `f()`, `require(true, f());` meets the premises of the field
 `hoist` at the call `f()`, which costs the charge of `f`, while the statement costs nothing. So
 `Bounds` fails whatever the output relation, the payment and the last component are. -/
@@ -439,8 +439,8 @@ theorem rises [FreshNames] (q : Quiet calls) (pos : 0 < k sc f) (st : ECtx × Na
   have low := NestedOrdinaryOutside.stays_pair_iff.mp
     (StatementLexLift.rel_iff.mp (b.hoist route.1 route.2 (.tail _ (.head _)) (.call _ []))).stays
   have := costs .leading; unfold NestedOrdinaryOutside.NestedLow at low; omega
-/-- **`string.concat()` is such an `f`** at the charges of `landed_charges`, in every scope and
-contract that does not declare it. -/
+/-- **`string.concat()` is charged and kept** at the leading charge of `landed_charges`, in every scope and
+contract that does not declare it as a function. Nothing is stated about the payment. -/
 theorem concat_charged [FreshNames] {K : ElabScope → String → Prop}
     (scope : sc.funs.all (·.1 != "string.concat") = true)
     (undeclared : lookupBy "string.concat" C.funs = none) :
@@ -454,7 +454,7 @@ theorem concat_charged [FreshNames] {K : ElabScope → String → Prop}
     rw [bytesPure_call C Γ _ _ (by decide)]
     simp only [undeclared, bytesTy?, start "bytes" (by decide) (by decide), start "#bytesPrefix" (by decide)
       (by decide)]; rfl
-/-- **The undeclared names that pass the check of a computed reason**, as the prepared call reads. -/
+/-- **A call of a name outside `C.funs` passes the check of a reason only at one of eight names.** -/
 theorem accepted [FreshNames] {C : Contract} {Γ : ECtx} {f : String} {as : List RawExpr}
     (undeclared : lookupBy f C.funs = none) (text : stringReason? C Γ (.call f as) = true) :
     f ∈ ["string", "string.concat", "abi.decode", "#abiDecode", "#sliceCopy", "#sliceRaw",
@@ -486,12 +486,12 @@ private def run (stop : Call → ElabScope → Option String) (s : RawStmt) (Γ 
 private def price : Call → ElabScope → Nat :=
   paid roots (level (fun _ f => if f = callValueName then 3 else sliced hoistWeights.call f) .payment)
 -- **The first run**: production asks for `string.concat()`.
-#guard run (fun | .hoist (.call f _), _ => some f | _, _ => none) (.requireErr (.bool true) "string.concat" [])
+#guard run (fun | .hoist (.call f []), _ => some f | _, _ => none) (.requireErr (.bool true) "string.concat" [])
   [] == "string.concat"
--- **The second run**: `revert E(x);` costs 3, and a loop of the encoder costs 4.
+-- **The second run**: `revert E(x);` costs 3, and a `while` loop of the encoder costs 4.
 private def cubeError : RawStmt := .revertErr "E" [.name "x"]
 #guard price (.stmt cubeError) { funs := [] } == 3
-#guard run (fun i sc => if i matches .stmt _ && price i sc > 3 then some s!"costs {price i sc}" else none)
+#guard run (fun i sc => if i matches .stmt (.whileLoop ..) && price i sc > 3 then some s!"costs {price i sc}" else none)
   cubeError [("x", .mem cube)] == "costs 4"
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryStatementErrors.fields' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms fields
