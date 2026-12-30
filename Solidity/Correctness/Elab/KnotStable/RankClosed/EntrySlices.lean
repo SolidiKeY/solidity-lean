@@ -22,8 +22,8 @@ the held index and the copy body make no statement call (`SliceGeneratedReserve.
 * `charges_reserve`: a reserve at the names in `K` keeps `Charges` under `Reserves K`.
   `reserved_request`, `reserved_statement`: the instances at the leading charge
   `DecodeDeclaredSlice.leadV2` with reserve one, and at the payment with reserve three, for a set `K`
-  that may read the scope. The last two examples are the rank `rankV2`, and the scheme with equal
-  head and call charges.
+  that may read the scope. The last example has heads that cost what the calls do.
+  `SliceReservedRequests.request_at` is the request field for a reserve at `#callValue` only.
 
 **Hypotheses.** `Keeps c u R`: an output raises neither charge. `Within C e a` for each output `a`
 of `e`. `SliceCodings.Transfers C R q`: `q` drops where the landed potential does on a slice edge;
@@ -240,17 +240,6 @@ theorem outputs [FreshNames] {α : Type} [WellFoundedRelation α]
             OutputsPaymentCharges.sliced_landed f).symm)
       (fun _ f => Nat.le_trans (OutputsPaymentCharges.sliced_landed f) (charge_le _ f).1),
     ⟨fun sc _ _ out => (out.2 sc).1, fun sc _ _ out => (out.2 sc).2⟩, fun _ _ out => out.1⟩
-
-/-- The request field at `DecodeDeclaredSlice.rankV2`, where only `#callValue` is raised. -/
-example (keep : Keeps (lead fun _ => (· = callValueName)) (paid fun _ => (· = callValueName)) R)
-    (within : ∀ e a, R e a → Within C e a) (sc : ElabScope) (e a : RawExpr)
-    (edge : SliceRequest R e a) :
-    WellFoundedRelation.rel (DecodeDeclaredSlice.rankV2 (refined C) (.hoist a) sc)
-      (DecodeDeclaredSlice.rankV2 (refined C) (.hoist e) sc) :=
-  reserved_request (h := fun sc f => if f = callValueName then max (leadV2 sc f) 1 else 0)
-    (k := fun _ f => if f = callValueName then max (sliced hoistWeights.call f) 3 else 0)
-    (fun _ => ⟨by decide, by decide, by decide⟩) keep within
-    (transfers_of_refined fun _ _ _ low => low) sc e a edge
 
 /-- The request field where each head costs what the call does, for a set `K` that reads the scope. -/
 example (names : ∀ sc, Reserves (K sc)) (keep : Keeps (lead K) (paid K) R)
