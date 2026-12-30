@@ -184,7 +184,6 @@ theorem request_le (cov : Covers calls) (m : Meets C H S sc) {a : RawExpr} {i : 
     rename_i hs
     simp only [powerBlock, List.mem_cons, List.not_mem_nil, or_false] at hs
     rcases hs with rfl | rfl | rfl <;> simp [RawStmt.flatMapDeep_eq, RawStmt.blocks, cov.plain, Plain]
-
 /-! ## `require(c, f(as));` -/
 section Require
 open StatementRequireErrorGeneralOrder
@@ -270,7 +269,6 @@ theorem requireErr_bounds {α : Type} [WellFoundedRelation α] {p : Call → Ela
     rw [m.reader, ← eq]; exact Nat.add_le_add_left (args_le.mpr hb) _
   · exact flat_le rfl (cov.plain _ trivial) rfl nofun
 end Require
-
 /-! ## `revert f(as);` -/
 section Revert
 open StatementRevertErrorGeneralOrder ElabControlProof HoistBuiltinDecreases
@@ -365,10 +363,9 @@ variable {K : String → Prop} {r : Nat} {u : ElabScope → String → Nat} {p :
 raises no charge stays a hypothesis (`keep`). -/
 theorem raised_meets (pos : 0 < r) (mem : K callValueName) (out : ∀ f, TryPushCodings.Written f → ¬ K f)
     (free : ∀ f, TryPushCodings.Written f → u sc f = 0) (top : u {sc with top := false} = u sc)
-    (keep : ∀ a b, H a b → exprPotential (raised K r u p sc).w b ≤
-      exprPotential (raised K r u p sc).w a) : Meets C H (raised K r u p) sc := by
-  have none (f) (h : TryPushCodings.Written f) : charge K r (u sc) f = 0 :=
-    (if_neg (out f h)).trans (free f h)
+    (keep : ∀ a b, H a b → exprPotential (raised K r u p sc).w b ≤ exprPotential (raised K r u p sc).w a) :
+    Meets C H (raised K r u p) sc := by
+  have none (f) (h : TryPushCodings.Written f) : charge K r (u sc) f = 0 := (if_neg (out f h)).trans (free f h)
   have head f : 0 < (raised K r u p sc).head f := by simp only [raised, scheme_call]; omega
   have nested : 0 < (raised K r u p sc).w.call callValueName := by
     simp only [raised, scheme_call, charge, if_pos mem]; omega
@@ -417,7 +414,6 @@ theorem callable_payment (keep : LoopPaymentCharges.OutputsKeep
 noncomputable abbrev raisedRank (calls : RawStmt → List RawExpr) (K : String → Prop) (r : Nat)
     (u : ElabScope → String → Nat) (P q : Call → ElabScope → Nat) : Call → ElabScope → (Nat × Nat) × Nat :=
   pair (pair (valueWith calls (raised K r u .leading)) P) q
-
 /-- **The fields `requireErr` and `revertErr` of `StatementCasesV2.StatementFamilies`** at the raised
 rank with the added charge, whatever the payment `P` and the last component `q` are. What the output
 relation must keep is proved here, for the knot at this rank. -/
@@ -441,22 +437,22 @@ theorem fields {P q : Call → ElabScope → Nat} (cov : Covers calls) (pos : 0 
       requireErr_bounds first cov (meets sc) c f as st,
     StatementRevertErrorGeneralOrder.revertErr (revertErr_bounds rfl first cov meets
       (fun sc => zero sc _ (.fixed (by decide))) within) within⟩
-/-- **The working instance**: the reserve of one at `Callable`, with `LeadingCount.lead`. -/
-theorem callable_fields {P q : Call → ElabScope → Nat} (cov : Covers calls) :
-    let p := raisedRank calls Callable 1 LeadingCount.lead P q
+/-- **The working instance**: the reserve of one at `Callable`, with `LeadingCount.lead`, and the landed list
+with the added charge and any further list `extra` that `covers_append` allows. -/
+theorem callable_fields {P q : Call → ElabScope → Nat} {extra : RawStmt → List RawExpr}
+    (plain : ∀ s, Plain s → extra s = []) (error : ∀ f as, extra (.revertErr f as) = []) :
+    let p := raisedRank (fun s => roots s ++ extra s ++ errorRoots s) Callable 1 LeadingCount.lead P q
     (∀ c f as, StatementCasesV2.Always C p (.requireErr c f as)) ∧
       ∀ f as, StatementCasesV2.Always C p (.revertErr f as) :=
-  fields cov Nat.one_pos (.inl rfl) callable_written
+  fields (covers_append plain error) Nat.one_pos (.inl rfl) callable_written
     (fun _ _ h => LeadingCount.lead_other (PassCodings.coding_unwritten h)) fun _ => rfl
 
 /-! ## Where the landed components rise -/
 omit [FreshNames] in
-private theorem landed_free :
-    value (raised K r u p) (.stmt (.requireErr (.bool true) f [])) sc = 0 := by
+private theorem landed_free : value (raised K r u p) (.stmt (.requireErr (.bool true) f [])) sc = 0 := by
   cases p <;> simp [value, Scheme.weight, RawStmt.flatMapDeep_eq, RawStmt.blocks, roots, peak, most,
     RawStmt.exprs, stmtCount, raised, scheme, exprPotential, OutputCodings.callWeights,
     SlicePayment.withCalls, LoopPayment.hoistWeights]
-
 open StatementRequireErrorGeneralOrder in
 /-- **The request rises at the landed component**, in either part: `require(true, f());` for `f` in
 `K` that is no error and that the byte pass keeps meets the premises of the field `hoist`; the call
@@ -491,10 +487,14 @@ theorem landed_rises (pos : 0 < r) (mem : K f) (st : ECtx × Nat)
   rw [landed_free] at low
   unfold NestedOrdinaryOutside.NestedLow at low
   omega
-
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementError.callable_fields' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms callable_fields
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementError.landed_rises' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms landed_rises
-
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementError.callable_payment' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms callable_payment
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementError.landed_call_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms landed_call_iff
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementError.nestedWith_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms nestedWith_le
 end Solidity.ElabKnotLaws.RankClosed.RaisedStatementError

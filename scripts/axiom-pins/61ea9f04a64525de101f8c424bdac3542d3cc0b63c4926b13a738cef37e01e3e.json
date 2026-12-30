@@ -4,7 +4,22 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedStatementError.lean:Solidity.ElabKnotLaws.RankClosed.RaisedStatementError.callable_payment": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedStatementError.lean:Solidity.ElabKnotLaws.RankClosed.RaisedStatementError.landed_call_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedStatementError.lean:Solidity.ElabKnotLaws.RankClosed.RaisedStatementError.landed_rises": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedStatementError.lean:Solidity.ElabKnotLaws.RankClosed.RaisedStatementError.nestedWith_le": [
   "Classical.choice",
   "Quot.sound",
   "propext"
