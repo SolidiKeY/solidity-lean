@@ -1,1 +1,1 @@
-| `MachineSpec/ObligationRun/Call.lean` | `callHolds`: a valid obligation holds of every call (`CallHolds Ensured`), also where its update lists the sender of a payment of `0`: neither a clause (`Call.alike`) nor a run (`Call.prog_blind`) tells the ledgers apart. |
+| `MachineSpec/ObligationRun/Call.lean` | A program ends alike from two ledgers that differ in which addresses they list at `0` (`Call.prog_blind`). |
