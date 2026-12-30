@@ -5,8 +5,8 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.OutsideClosed
 
 The rank is `pair (pair (value A) (value B)) q`, with `DispatchReserve.value` at two scope-dependent
 schemes `A` and `B` and any last component `q`. `OutsideClosed.outsideAgree_of_pays` asks every callee to
-pay. Here an undeclared callee pays only if it is not `Unpaid`: not a name of `TryPushCodings.Written`,
-and not `#sliceV`. Every theorem is for all contracts and all `FreshNames`.
+pay. Here an undeclared callee need not pay if it is `Unpaid`: a name of
+`TryPushCodings.Written`, or `#sliceV`. Every theorem is for all contracts and all `FreshNames`.
 
 * `Transfers C q` is what is asked of `q`: the landed comparisons (`Keeps`) and, if a fresh name spells
   `#callValue`, the inequality `CapturePays`. `callValue_outside` and `nested_cut_agree` are the landed
@@ -22,15 +22,18 @@ and not `#sliceV`. Every theorem is for all contracts and all `FreshNames`.
   the same for any two leading components, in place of schemes, from the conditions at `#callValue` and
   the bounds at the other names that are not `Unpaid`.
 
-`Residual` is a hypothesis and is not proved for a rank whose `Unpaid` names are free: the `#guard` at the
-end of `OutsideClosed` runs a contract where, by evaluation, the agreement fails at another callee with a
-free head. The example at the end has all hypotheses at `DispatchReserve.raised`, where every name pays.
+**`Residual` can be false under these conditions.** Where the head of an `Unpaid` name is free at both
+schemes and `B` charges a function in scope, the bounds of `residual_of_shapes` fail in every contract
+(`free_candidate_fails`). The `#guard` at the end runs such a parent, at two schemes that are `Reserved`: a
+call through a local named `bool8` whose only candidate is `#sliceCopy`. The measured knot returns and its
+cut an error, so by evaluation `Residual` is false for that contract, with the default fresh names; no
+theorem here states that. A rank that is to meet it needs other charges at these names. All hypotheses
+hold at `DispatchReserve.raised`, where every name pays (an example).
 The conditions are meant for the plan step `et3r-rank-open-discharge`, which is to choose `A`, `B` and `q`.
 No final rank is chosen here, and nothing here proves `Solidity.Goals.elabKernelTotal`.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.EntryOutside
 open Semantics ElabV2 CallArm ElabAgree ElabAgree.CallDispatchConditional
-open RankPotential RankCompose
 open DispatchReserve (Scheme Light Pays Head value)
 open FreshCallValue (CutAgrees Undeclared Keeps CapturePays)
 open NestedCallValueOutside (AgreesUndeclared Kept)
@@ -136,8 +139,7 @@ theorem untyped_run (k : DecodeKnot C) (h : sc.funs.all (·.1 != f) = true)
 
 /-! ## The names left out -/
 
-/-- **The undeclared names that the rank does not pay for**: those that the passes write, and
-`#sliceV`. -/
+/-- **The names that need not pay** where they are undeclared: those that the passes write, and `#sliceV`. -/
 def Unpaid (f : String) : Prop := Written f ∨ f = sliceViewName
 
 omit [FreshNames] in
@@ -248,6 +250,65 @@ example (K : String → Prop) (C : Contract) :
       fun f _ _ _ _ _ _ sc _ _ => NestedOrdinaryOutside.nested_of_leading
         (DispatchReserve.dispatch_noRise (pays sc f).1) (DispatchReserve.dispatch_noRise (pays sc f).2)
 
+/-! ## Where the residual fails -/
+
+/-- **The bounds on the shapes fail at a call `f()` whose head is free at both schemes**, with a result and
+below the top, if `B` charges a function `g` in scope: `OutsideClosed.held_candidate_fails` at any two
+schemes, `B` light. So the premise of `residual_of_shapes` is false where such an `f` is `Unpaid` and
+undeclared. -/
+theorem free_candidate_fails {g : String} (b : Light (B sc))
+    (freeA : (A sc).head f = 0) (freeB : (B sc).head f = 0) (top : sc.top = false)
+    (scope : sc.funs.any (·.1 == g) = true) (charged : 0 < (B sc).w.call g) (x : Var × PrimTy) :
+    ¬ Shapes C sc f [] (some x) (NestedLow (value A) (value B) sc
+      (value A (.callRet f [] (some x) w t false rn sf) sc)
+      (value B (.callRet f [] (some x) w t false rn sf) sc)) := fun low => by
+  have none : DispatchNames [] := fun _ h => nomatch h
+  rcases low.candidate top g [] scope none rfl with low | ⟨-, low⟩
+  · have free : value A (.callRet f [] (some x) w t false rn sf) sc = 0 := by
+      simp [value, freeA, ElabV3.exprPotentials]
+    exact absurd (free ▸ low) (Nat.not_lt_zero _)
+  · have := (DispatchReserve.dispatch_iff b none none x g).mp low
+    omega
+
+/-- A computable scheme where a call and a head cost the same: the charges `u`, raised to `r` at the
+undeclared names other than `bool8`, a name of `Written`. -/
+private def spare (r : Nat) (u : ElabScope → String → Nat) (p : DispatchReserve.Part)
+    (sc : ElabScope) : Scheme :=
+  let cost f := if sc.funs.all (·.1 != f) && f != "bool8" then r else u sc f
+  DispatchReserve.scheme cost cost p
+
+private theorem spare_reserved {u : ElabScope → String → Nat} {p : DispatchReserve.Part}
+    (low : ∀ g, u sc g ≤ r) : Reserved r (spare r u p sc) sc := by
+  refine ⟨DispatchReserve.scheme_light .., fun g _ => ?_, fun g => ?_, fun f h paid => ?_⟩ <;>
+    simp only [spare, DispatchReserve.scheme_call]
+  iterate 2 split <;> first | exact Nat.le_refl _ | exact low g
+  have : f ≠ "bool8" := fun e => paid (.inl (e ▸ .type .bool 8))
+  rw [if_pos (by simp [h, this])]; exact Nat.le_refl _
+
+-- The schemes of the run below meet the conditions, so `Residual` is all that is left there.
+example (C : Contract) :
+    let p := pair (pair (value (spare 1 LeadingCount.lead .leading))
+      (value (spare 3 (fun _ => LoopPaymentV2.charges) .payment))) (FreshCallValue.refined C)
+    OutsideAgree C p ↔ Residual C p :=
+  outsideAgree_iff (fun sc => spare_reserved fun g => (DispatchReserve.charges_low (sc := sc) g).1)
+    (fun sc => spare_reserved fun g => (DispatchReserve.charges_low (sc := sc) g).2) (refined_transfers C)
+
+-- `x0 = f()` through a local `f` of function type, where the only candidate is `#sliceCopy`. For `f` named
+-- `bool8` the measured knot returns, and cut below this parent it does not; named `h`, both return.
+#guard
+  let agrees (f : String) : Bool × Bool :=
+    let d : FunDecl := { params := [], rets := [("r", .prim .uint)], body := [] }
+    let C : Contract := { vars := [], funs := [("#sliceCopy", d)] }
+    let μ := ElabV3.weightedRank C (pair (pair (value (spare 1 LeadingCount.lead .leading))
+      (value (spare 3 (fun _ => LoopPaymentV2.charges) .payment))) (FreshCallValue.refined C))
+    let sc : ElabScope := { funs := C.funs, top := false }
+    let i : Call := .callRet f [] (some (.fresh "x" 0, .uint)) 256 false false false false
+    let runs (k : DecodeKnot C) : Bool :=
+      (knotF C k i sc ([(f, .val .uint 256 [("#" ++ (FunDecl.sigTy? C d).getD "", 1)]),
+        ("x0", .val .uint 256 [])], 0) {}).isOk
+    (runs (knotWith μ C), runs (cut μ (μ i sc) (knotWith μ C)))
+  agrees "bool8" == (true, false) && agrees "h" == (true, true)
+
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryOutside.callValue_outside' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms callValue_outside
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryOutside.nested_cut_agree' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -262,5 +323,7 @@ example (K : String → Prop) (C : Contract) :
 #guard_msgs (whitespace := lax) in #print axioms outsideAgree_iff
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryOutside.outsideAgree' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms outsideAgree
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryOutside.free_candidate_fails' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms free_candidate_fails
 
 end Solidity.ElabKnotLaws.RankClosed.EntryOutside
