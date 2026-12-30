@@ -32,17 +32,18 @@ statement. `covered_plain` gives it in each scope that declares no function name
 the raw scopes of the family admit them. For the slice base `Covered` is assumed too; whether its input can
 fail is not decided here. Storage has no residual.
 
-**Strict drops**: `argument_drops`, for the argument of a charged call; `result_drops`, for the `.callRet`
-of a charged name other than `#callValue`; `power_drops`, for the operands of `**` in the payment, by the
-unit of the loop that a power can become. Otherwise both components can tie, as at a call hoisted whole, and
-the last one has to drop: that is left to `et3r-rank-closed-stmt`.
+**Strict drops**, below a bound that `prepared_le` and `left_le` give at the statement: `power_drops`, for
+the operands of `**` in the payment, by the unit of a loop; `argument_drops`, for the argument of a charged
+call; `result_drops`, for the `.callRet` of a charged name but `#callValue`. The arms take a call apart only
+at a declared name, so in the scopes of `covered_plain` the last two help only if a hoist outputs a charged
+call. There, and at a call hoisted whole, both components can tie; the last one has to drop, left to
+`et3r-rank-closed-stmt`.
 
 **Hypotheses.** `LeadingKeeps` and `PaymentKeeps`, that a hoisted value costs no more than its source,
 depend on the final `R`, which `et3r-rank-open-discharge` chooses. The general forms (`request_le`,
-`initializer_le`, `memoryCall_le`, `storage_le`) hold for both parts of `DispatchReserve.held` at any
-reserve `r` and any charge `u` that may read the scope, if the names that the passes write are free
-(`Unwritten`); `memoryCall_le` also asks that `r` bounds `u`. A later charge of slices or decoders can thus
-be put in for `u`.
+`initializer_le`, `memoryCall_le`, `storage_le`) hold for both parts of `DispatchReserve.held` at any `r`
+and any charge `u` that may read the scope, if outputs keep it (`Keeps`) and the names that the passes write
+are free (`Unwritten`); `memoryCall_le` also needs `Covered` and that `r` bounds `u`.
 
 `Solidity.Goals.elabKernelTotal` is not proved here and stays open.
 -/
@@ -97,7 +98,8 @@ private theorem light : Light (held r u p sc) := scheme_light ..
 
 /-! ## Expressions and what they request -/
 
-private theorem prepared_le [FreshNames] (free : Unwritten u) {Γ : ECtx} {s s' : RawStmt}
+/-- **What the passes leave** costs no more than the statement. -/
+theorem prepared_le [FreshNames] (free : Unwritten u) {Γ : ECtx} {s s' : RawStmt}
     (prep : Prepared C sc Γ s s') (he : e ∈ s'.exprs) :
     cost r u p sc e ≤ value (held r u p) (.stmt s) sc := by
   have low : peak (cost r u p sc) s' ≤ peak (cost r u p sc) s := by
@@ -146,7 +148,7 @@ theorem init_value (e : Option RawExpr) :
     simp [RawStmt.exprs, RawStmt.blocks, roots, peak, most,
       ElabLoopMeasure.stmtCount]
 
-/-- A bare declaration, or the copy of a name, costs nothing. -/
+/-- The copy of a name costs nothing. -/
 private theorem copy_value (T : RawTy) (y z : String) :
     value (held r u p) (.stmt (.declMemory T y (some (.name z)))) sc = 0 := by
   rw [(init_value _).1]; cases p <;> rfl
@@ -161,8 +163,8 @@ private theorem prepared_args (keep : Keeps r u p R) {args as : List RawExpr}
     · rw [exprPotential, light.atom]; exact Nat.zero_le _
     · exact Nat.le_trans (keep sc _ _ out) (argument_le _ ha)
 
-/-- An initializer that the passes leave costs no more than its declaration. -/
-private theorem left_le {as : List RawExpr} {f : String} (keep : Keeps r u p R)
+/-- The call that is left costs no more than the initializer. -/
+theorem left_le {as : List RawExpr} {f : String} (keep : Keeps r u p R)
     (low : cost r u p sc e ≤ n) (left : Left R e (.call f as)) :
     (held r u p sc).w.call f + exprPotentials (held r u p sc).w as ≤ n := by
   rcases left with ⟨_, out⟩ | settled | ⟨g, args, as', rfl, eq, prep, _⟩
@@ -254,7 +256,7 @@ private theorem memory_le [FreshNames] (free : Unwritten u) (keep : Keeps r u p 
 
 /-! ## Initialized storage declarations -/
 
-/-- The four inputs of `declStorageInit` at a prepared initializer `e`. -/
+/-- The four inputs of `declStorageInit` at a prepared initializer `e`, with fewer guards on the last two. -/
 structure StorageBounds (C : Contract) (R : RawExpr → RawExpr → Prop) (sc : ElabScope) (e : RawExpr)
     (P : Call → Prop) : Prop where
   whole : (∀ f args, e = .call f args → sc.funs.any (·.1 == f) = false) →
@@ -375,8 +377,8 @@ theorem memory_reserved
     memory_le payment_unwritten pay (fun g => (charges_low (sc := sc) g).2)
       (prepared_le payment_unwritten prep (.head _))⟩
 
-/-- **The slice base**: neither component rises at a request of its hoist, nor at the inputs of the
-memory family at the hoisted base `v`, whatever type `T` the arm reads off it. -/
+/-- **The slice base**: neither component rises at a request of its hoist, nor at the memory inputs at the
+hoisted base `v` (`Covered` as there), whatever type `T` the arm reads off it. -/
 theorem sliceBase_reserved :
     let base := RawStmt.declMemory (.named "#sliceBase") x (some e)
     (∀ i, Requests C R e i → value leading i sc ≤ value leading (.stmt base) sc ∧
@@ -422,7 +424,8 @@ private theorem not_below {a b q : Call → ElabScope → Nat} {i j : Call} (zer
     · exact Nat.lt_asymm rise h
   · exact Nat.ne_of_lt rise (congrArg Prod.snd h).symm
 
-/-- **The memory call input fails outside `Covered`**. -/
+/-- **The memory call input can fail outside `Covered`**: here at one contract for each `g`. This refutes an
+input of `declMemoryInit`, not that theorem. -/
 theorem called_fails [FreshNames] {g : String} (hg : g ∈ [callValueName, "#slice", "#sliceCopy"])
     (T : RawTy) (x : String) (Γ : ECtx) (q : Call → ElabScope → Nat) (R : RawExpr → RawExpr → Prop) :
     let C : Contract := { vars := [], funs := [(g, { params := [], body := [] })] }
