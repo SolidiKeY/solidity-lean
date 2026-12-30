@@ -9,6 +9,11 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementUpdateReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementUpdateReserve.power_drops": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementUpdateReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementUpdateReserve.power_fails": [
   "Classical.choice",
   "Quot.sound",

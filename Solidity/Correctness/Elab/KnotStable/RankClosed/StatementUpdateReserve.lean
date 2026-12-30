@@ -258,7 +258,7 @@ theorem pushes_le (free : Free c) {op : BinOp} {b r : RawExpr} {t : RawStmt} (wr
     value (at_ c h p) (.stmt t) sc ≤ n := by
   cases written with
   | capture q m y => exact flat rfl rfl rfl fun x hx => by cases List.mem_singleton.mp hx; exact low
-  | push a => exact push_iff.mpr ⟨receiver, appended_le free a low power⟩
+  | push a => exact Iff.mpr push_iff ⟨receiver, appended_le free a low power⟩
 
 /-- **The comparisons that `StatementUncheckedPushGeneralOrder` takes**, at the operators in `A`, for
 any relation `P` of a request at its reader to the statement. -/
@@ -305,8 +305,7 @@ theorem power_drops [FreshNames] (free : Free c) (keep : Keeps (at_ c h .payment
     (prep : StmtDecreases.Prepared C sc Γ s s') {a b e : RawExpr} (he : .binop .pow a b ∈ s'.exprs)
     (operand : e = a ∨ e = b) (req : Requests C R e i) :
     value (at_ c h .payment) i sc < value (at_ c h .payment) (.stmt s) sc := by
-  refine Nat.lt_of_le_of_lt (requests_le free keep req)
-    (Nat.lt_of_lt_of_le ?_ (prepared_le free prep he))
+  refine Nat.lt_of_le_of_lt (requests_le free keep req) (Nat.lt_of_lt_of_le ?_ (prepared_le free prep he))
   rcases operand with rfl | rfl <;>
     simp only [value, scheme, withCalls, hoistWeights, exprPotential] <;> omega
 
@@ -449,12 +448,11 @@ theorem power_rises [FreshNames] (C : Contract) (sc : ElabScope) (Γ : ECtx) (x 
       rcases he with rfl | rfl <;> exact Nat.le_of_eq light.atom
   have free := reserved_free held_out
   refine ⟨passed, written, (Nat.le_zero.mp ?_).trans (own _ (scheme_light ..)).symm,
-    Nat.le_antisymm (power_iff.mpr ⟨Nat.zero_le _, Nat.one_pos⟩)
+    Nat.le_antisymm (Iff.mpr power_iff ⟨Nat.zero_le _, Nat.one_pos⟩)
       (Nat.lt_of_not_le fun low => Nat.not_lt_zero _ (power_iff.mp low).2), own _ (scheme_light ..)⟩
   exact pushes_le free.1 written (Nat.le_refl 0) (Nat.le_refl 0) nofun
 
-/-- **So the inputs of `pushOpAssignUnchecked` fail at `**`** at the two reserved
-components before any last one in `Nat`. -/
+/-- **So the inputs of `pushOpAssignUnchecked` fail at `**`** for `rank q`, at any `q` in `Nat`. -/
 theorem power_fails [FreshNames] (C : Contract) (q : Call → ElabScope → Nat) :
     ¬ PushSites C (· = .pow) fun i sc s =>
       WellFoundedRelation.rel (rank q i sc) (rank q (.stmt s) sc) := fun sites => by
@@ -492,6 +490,9 @@ theorem power_fails [FreshNames] (C : Contract) (q : Call → ElabScope → Nat)
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementUpdateReserve.opAssign_drops' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms opAssign_drops
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementUpdateReserve.power_drops' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms power_drops
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementUpdateReserve.captured_drops' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms captured_drops
