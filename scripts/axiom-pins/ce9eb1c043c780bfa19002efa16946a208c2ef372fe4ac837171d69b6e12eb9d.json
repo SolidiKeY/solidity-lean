@@ -1,0 +1,7 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementAllGasSendGeneralOrder.lean:Solidity.ElabKnotLaws.RankClosed.StatementAllGasSendGeneralOrder.anyValueSendV2": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
