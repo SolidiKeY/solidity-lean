@@ -1,30 +1,5 @@
 {
- "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementTuples.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementTuples.byte_stays": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementTuples.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementTuples.deep_stays": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementTuples.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementTuples.entry_falls": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementTuples.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementTuples.entry_le": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementTuples.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementTuples.entry_selected": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementTuples.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementTuples.rank_selected": [
   "Classical.choice",
   "Quot.sound",
   "propext"
