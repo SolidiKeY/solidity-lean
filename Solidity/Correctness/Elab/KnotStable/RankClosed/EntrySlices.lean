@@ -19,7 +19,8 @@ the held index and the copy body make no statement call (`SliceGeneratedReserve.
   possibly one that opens a `#sliceRaw`.
 * `tieTransfers`: `SliceNested.TieTransfers` behind any two components; the fields `held` and
   `localPrelude` lift the landed drop that each assumes, at the original opening and membership.
-* `charges_reserve`: a reserve at the names in `K` keeps `Charges` under `Reserves K`.
+* `charges_reserve`: a reserve at the names in `K` keeps `Charges` under `Reserves K`, if the name of
+  a view is free.
   `reserved_request`, `reserved_statement`: the instances at the leading charge
   `DecodeDeclaredSlice.leadV2` with reserve one, and at the payment with reserve three, for a set `K`
   that may read the scope. The last example has heads that cost what the calls do.
@@ -109,7 +110,8 @@ open RankPotential
 variable {t L j r : String} {view : RawExpr} {v : SliceView} {pre body : List RawStmt} {s : RawStmt}
 
 /-- The last component drops at the copy body, for both constructors of `ElementCopy`;
-`SliceDecodeCosts.sliceCopy_body` asks for a run of `sliceElementCopy`. -/
+`SliceDecodeCosts.sliceCopy_body` asks for a run of `sliceElementCopy`, and the cost bound of
+`SliceCodings` for this shape is private. -/
 theorem copy_last (tr : Transfers C R q) (T : RawTy) (run : inlineSliceOpen t view = .ok (v, pre))
     (hc : ElementCopy (.index (.name v.base) (sliceAdd v.off (.name j)))
       (.index (.name r) (.name j)) body) (mem : s ∈ sliceCopyBody v T L j r body) :
