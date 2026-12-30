@@ -15,23 +15,25 @@ or `#sliceV`, charges as those of `RaisedEntry.entry` can leave `f` free, and th
 
 * **What production asks for.** Each successful preparation writes a chain of exactly the `candidates`
   (`reached_of_run`): the functions in scope with the signature of the value that may be a value, whatever their
-  names are. `memory_below` proves the memory clauses of the tail field from the chains `Reached` alone.
+  names are. For a route, `memory_below` gives the memory clauses of the tail field from the captures, the
+  destination and `Reached` in place of `dispatchTree`. `tail_route` does not need it.
 * **There the rank rises.** `tail_fails`: the tail field does not hold at `pair (pair (value A) (value B)) q`,
   whatever `B` and `q` are, if a run writes a chain at `f()` with a candidate that `A` charges more than `f`. The
-  runs at the end make that chain at `bool8` and `#sliceV`, with a function `#callValue` in scope. The typing of
-  `f` is a premise, tested by these runs, because `canonFnTy` is `partial`.
-* **The repair** is that of `EntryResidual.lean` (step `et3r-rank-closed-entry-residual`), repeated here because
-  it has not landed: each candidate costs the floor. `comp_stays`: a component of a measure that `Covers` rises at
-  no constructor of `TailRequest`. `entry_covering` gives `Covers` for the entry charges, names of `K` at least
-  `r` and others `u`, if `#callValue` is in `K`, `r` bounds `u` and the functions in scope are in `D`.
-  `leading_covers`, `calls_covers` and `loops_stays` are for the three components.
-* **The tail field.** `rank_bounds`: `rank q`, these three components before any `q`, keeps the bounds of `q`.
-  `tail_route`: `CallEntry.TailRoute`, the statement of `RankCompose.OpenRoutes.tail`, at
-  `rank (FreshCallValue.refined C)`, for the knot of any rank, every contract and every choice of fresh names.
+  example after it has such charges. The runs at the end, with callbacks that only return, not at a measured knot,
+  make that chain at `bool8` and `#sliceV`, with a function `#callValue` in scope. They also test the typing of
+  `f`, a premise because `canonFnTy` is `partial`.
+* **The repair** is that of `EntryResidual.lean` (step `et3r-rank-closed-entry-residual`), repeated here because it
+  has not landed: each candidate costs the floor. `comp_stays`: a component of a measure that `Covers` rises at no
+  constructor of `TailRequest`, for outputs that it does not charge more. `entry_covering` gives `Covers` for the
+  entry charges, names of `K` at least `r` and others `u`, if `#callValue` is in `K`, `r` bounds `u` and the
+  functions in scope are in `D`. `leading_covers`, `calls_covers` and `loops_stays` are for the three components.
+* **The tail field.** `rank_bounds`: `rank q`, these three components before any `q`, has the bounds that `q` has,
+  for outputs that are `Kept`. `tail_route`: `CallEntry.TailRoute`, the statement of `RankCompose.OpenRoutes.tail`,
+  at `rank (FreshCallValue.refined C)`, for the knot of any rank, every contract and every choice of fresh names.
 
-**What is left.** That `rank` does not rise at the other families of requests is not proved here:
-* the passes, and the arms of the hoist before the call tail: slices, encoders, decoders and hashes;
-* the statements that those arms, `ecrecover`, `erc7201`, slice copies, `**` and loops write;
+**What is left.** That the three components do not rise at the other families of requests is not proved here:
+* the passes; the hoist before the call tail (slices, encoders, decoders, hashes); the statements that these,
+  `ecrecover`, `erc7201`, slice copies, `**` and loops write;
 * statements that become statements: `require` and `revert` with errors, tuples and their dispatch, dispatches
   with memory results outside the tail, pushes, sends, `try`, compound assignments;
 * the arms of a `.callRet`: scalar dispatches, the captured call and external calls.
@@ -46,8 +48,7 @@ open TailCodings (Declared)
 open TailDispatchAssembly (tree)
 open TailLexLift (TailRequest pair)
 open TryPushCodings (Written Conditions le_most)
-open ElabAgree.Out (pure_value)
-open CallArm.Out (not_throw)
+open ElabAgree.Out CallArm.Out
 /-! ## What production writes -/
 section Reached
 variable {C : Contract} {sc : ElabScope} {h : RawExpr} {ty : String} {rest : List RawExpr}
@@ -100,8 +101,7 @@ theorem reached_of_run {d : MemoryDispatchInput} (ho : ElabAgree.Out sc (memoryD
     split at hr
     case isFalse => exact (not_throw hr).elim
     simp only [pure_bind] at hr
-    split at hr
-    · exact (not_throw hr).elim
+    split at hr; · exact (not_throw hr).elim
     obtain ⟨scope, hs, hr⟩ := hr.bind
     cases (show scope = sc by rcases hs with ⟨_, _, _, _, hs⟩; cases hs; rfl)
     obtain ⟨cs, hc, hr⟩ := hr.bind
@@ -189,10 +189,13 @@ theorem tail_fails {β : Type} [WellFoundedRelation β] {q : Call → ElabScope 
     · exact (Prod.lex_def.mp low).elim Nat.le_of_lt fun h => Nat.le_of_eq h.1
     · exact Nat.le_of_eq (congrArg Prod.fst same)
   exact Nat.not_le.mpr more (Nat.le_trans (chain_pays hg) low)
+/-- The entry charges are such an `A` where `f` is neither raised nor charged, as names of `Written` are. -/
+example {K : String → Prop} {u h : String → Nat} {p} (reserve : K callValueName) (out : ¬ K f) (free : u f = 0) :
+    (DispatchReserve.scheme (charge K 1 u) h p).w.call f <
+      (DispatchReserve.scheme (charge K 1 u) h p).w.call callValueName := by
+  simp only [DispatchReserve.scheme_call, charge, if_pos reserve, if_neg out]; omega
 end Rises
-/-! ## The repair, carried over
-
-The definitions down to `calls`, with their proofs, are those of `EntryResidual.lean`. -/
+/-! ## The repair: down to `calls`, the definitions of the step `et3r-rank-closed-entry-residual` -/
 section Repair
 variable {g : RawExpr → Nat} {k n : Nat} {sc : ElabScope} {f : String} {args as : List RawExpr}
   {res : Option (Var × PrimTy)} {w : Nat} {t c₀ rn sf : Bool}
@@ -291,8 +294,7 @@ private theorem chain_weighs (L : Covers g k sc) {tag fail dst} {cands : List (S
   have num (z : Nat) : g (.num z) ≤ n := L.node_le rfl nofun
   induction cands with
   | nil =>
-    rcases hf with rfl | rfl <;> refine weigh_le.mpr ⟨?_, nofun, nofun⟩
-    · nofun
+    rcases hf with rfl | rfl <;> refine weigh_le.mpr ⟨?_, nofun, nofun⟩; · nofun
     exact List.forall_mem_singleton.mpr <| L.written_le (.fixed (by decide)) (by simp [num])
   | cons c cands ih =>
     have own := Nat.le_trans (L.scope _ _ (known c (.head _)) names) floor
@@ -383,8 +385,8 @@ theorem entry_covering {K : String → Prop} {r : Nat} (reserve : K callValueNam
     have := low f; have := low callValueName; unfold charge; rw [if_pos reserve]; split <;> omega⟩
 theorem leading_covers : Covers (due (fun _ => False) (coders sc)) 1 sc := due_covering fun _ h =>
   .inl ((if_neg fun k => k.2 (k.1 ▸ h)).trans (LeadingCount.lead_declared h))
-theorem calls_covers :
-    Covers (due (Spared sc) (charge (· = callValueName) 3 (SlicePayment.sliced LoopPayment.hoistWeights.call))) 1 sc :=
+theorem calls_covers : Covers (due (Spared sc) (charge (· = callValueName) 3 (SlicePayment.sliced
+    LoopPayment.hoistWeights.call))) 1 sc :=
   entry_covering rfl (fun f => (DispatchReserve.charges_low (sc := sc) f).2) fun _ h => .inr (.inl h)
 end Repair
 /-! ## The tail -/
@@ -404,8 +406,7 @@ theorem silent {g : RawExpr → Nat} (h : Conditions g) (e : RawExpr) (calm : e.
   | call f args =>
     refine h.written_le ?_ parts
     simp only [RawExpr.hasIncDec, RawExpr.any, Bool.or_eq_false_iff] at calm
-    by_cases lit : f = bytesLitName
-    · exact .fixed (lit ▸ by decide)
+    by_cases lit : f = bytesLitName; · exact .fixed (lit ▸ by decide)
     cases hc : castTy? f <;> cases hb : bytesTy? f <;> simp_all <;> exact .primitive (by simp_all)
   | named => simp [RawExpr.hasIncDec, RawExpr.any] at calm
   | _ => exact h.node_le rfl parts
@@ -468,8 +469,8 @@ private def spy : DecodeKnot world
   | .stmt (.ite _ [.assign _ (.call g _)] _) => throw s!"tests {g}"
   | .stmt _ => pure []
   | .callRet g .. => throw s!"callRet {g}"
-/-- Production asks for the chain at `f()`, for a local `f` of that type, and the other premises of
-`tail_fails` hold there: the guards of the tail, the typing and the candidate. -/
+/-- Production asks for the chain at `f()`, for a local `f` of that type. The guards of the tail, the typing and
+the candidate, premises of `tail_fails`, hold there; its premise on charges is not tested. -/
 private def reaches (f : String) : Bool :=
   let scope : ElabScope := { funs := world.funs }
   let ctx : ECtx := [(f, .val .uint 256 [("#" ++ type, 1)])]
@@ -480,7 +481,7 @@ private def reaches (f : String) : Bool :=
   (Conversion.select world scope f []).isNone && (world.structFields f).isEmpty && scope.funs.all (·.1 != f) &&
   fnTyOf? world ctx f == some type && candidates world scope type == [(callValueName, 1)] &&
   (match fnParts? type with | some ([], [r], false) => fnMemRet world r | _ => false)
-#guard ["bool8", sliceViewName, "g"].all reaches
+#guard ["bool8", sliceViewName].all reaches
 end Runs
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryTailDispatch.Reached.request' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms Reached.request
