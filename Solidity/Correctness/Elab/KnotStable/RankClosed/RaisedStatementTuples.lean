@@ -1,5 +1,6 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DispatchReserve
-import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Tuple
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementTupleDispatch
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementTupleTail
 
 /-!
 # Tuple statements at the raised common rank
@@ -16,16 +17,19 @@ function value or a call. `reached_le` compares them at a scheme that `Suits`, `
 Inputs: `Outputs`, that the outputs of the knot raise neither charge; `Entry K u sc f`, only for an
 `f` outside `K` whose call the request enters (`Enters`); and for `raised_falls`, that the last
 component drops. **`Entry` fails at some of those sites**, for every admissible `K` and `u`: both
-components rise at `(a, b) = keccak256();`, to the chain where `keccak256` is a local of function type
-and a function of `K` is in scope (`dispatch_rises`), and else to its `.callRet` (`result_rises`). These names need a guard or another charge.
+components rise at `(a, b) = keccak256();` where no function `keccak256` is declared, it is a local of
+function type and a function of `K` is in scope, to the chain (`dispatch_rises`); and where `keccak256`
+is not called as a function value, to its `.callRet` (`result_rises`). Nothing is claimed for a function
+value with no function of `K` in scope. These names need a guard or another charge.
 
 `roots` is read in `leaf_le`, `reached_le`, `heads_unread` and the section of `transfer`: no request
 makes a call of its own, so a component that differs only at entries with a call statement, a `try` or
 a value send meets the same comparisons.
 
 Not proved here: that `elabTupleWith` requests nothing else (`StmtDecreases.tuple_literal` certifies a
-literal tuple, `StatementTupleTail` a ternary and a call that is no dispatch); the decoding right
-sides; the inputs. **`Solidity.Goals.elabKernelTotal` is not proved** and stays open.
+literal tuple, `StatementTupleTail` a ternary and a call that is no dispatch, `callValue` and `named` of
+`StatementTupleDispatch` the dispatches); the decoding right sides; the inputs.
+**`Solidity.Goals.elabKernelTotal` is not proved** and stays open.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.RaisedStatementTuples
 open Semantics ElabV2 ElabV3 ElabAgree ElabAgree.CallDispatchConditional CallArm DispatchReserve
@@ -38,6 +42,8 @@ open OutputCodings (count)
 open SlicePayment (sliced)
 open StatementLexLift (pair rel_iff stays_nat_iff)
 open TryPushCodings (Written)
+open StatementTupleDispatch (tree)
+open StatementTupleTail (FallThrough)
 
 /-! ## What a tuple statement requests -/
 
@@ -46,65 +52,59 @@ inductive Assigns : RawStmt → Bool → List (Option RawExpr) → RawExpr → P
   | assign (ts r) : Assigns (.tupleAssign ts r) false ts r
   | decl (vs r) : Assigns (.tupleDecl vs r) true (vs.map fun v => v.map fun (_, x) => .name x) r
 
-/-- `f(args)` runs the function value `h` on `rest`, and `h` has a function type. -/
-def Dispatches [FreshNames] (C : Contract) (sc : ElabScope) (f : String) (args : List RawExpr)
-    (h : RawExpr) (rest : List RawExpr) : Prop :=
-  Callee sc f args h rest ∧ ∃ Γ ty, fnTyOfExpr C Γ h = some ty
+/-- `f(args)` runs the function value `h` on `rest`, and `h` has a function type at `Δ`. -/
+def Dispatches [FreshNames] (C : Contract) (sc : ElabScope) (Δ : ECtx) (f : String)
+    (args : List RawExpr) (h : RawExpr) (rest : List RawExpr) : Prop :=
+  Callee sc f args h rest ∧ ∃ ty, fnTyOfExpr C Δ h = some ty
 
-/-- `f(args)` is entered as a call of a function: `f` is no conversion, and no undeclared name of
-function type. -/
-def Direct [FreshNames] (C : Contract) (sc : ElabScope) (f : String) : Prop :=
-  castTy? f = none ∧ (sc.funs.all (·.1 != f) = true → ∃ Γ, fnTyOf? C Γ f = none)
-
-/-- The chain that `fnTupleDispatchWith` writes. -/
-abbrev tupleChain (tag : RawExpr) (ts : List (Option RawExpr)) (as : List RawExpr) (fail : RawStmt)
-    (cands : List (String × Nat)) : RawStmt :=
-  cands.foldr (fun (g, t) rest =>
-    .ite (.binop .eqB tag (.num t)) [.tupleAssign ts (.call g as)] [rest]) fail
+/-- `f(args)` is entered as a call of a function: `f` is no conversion, and both dispatches miss at `Δ`. -/
+def Direct [FreshNames] (C : Contract) (sc : ElabScope) (Δ : ECtx) (f : String) (args : List RawExpr) :
+    Prop := castTy? f = none ∧ FallThrough C sc Δ f args
 
 /-- **Candidates for the requests of `elabTupleWith`**, by the shape of the right side; some guards of
-production are left out. -/
+production are left out. `Δ` is the context that `elabTupleWith` reads. -/
 inductive Request [FreshNames] (C : Contract) (R : RawExpr → RawExpr → Prop) (sc : ElabScope)
-    (direct : Bool) (ts : List (Option RawExpr)) : RawExpr → Call → Prop
-  | ternary (c a b) : Request C R sc direct ts (.ternary c a b)
+    (Δ : ECtx) (direct : Bool) (ts : List (Option RawExpr)) : RawExpr → Call → Prop
+  | ternary (c a b) : Request C R sc Δ direct ts (.ternary c a b)
       (.stmt (.ite c [.tupleAssign ts a] [.tupleAssign ts b]))
-  | component {es s} : Component direct ts es s → Request C R sc direct ts (.tuple es) (.stmt s)
-  | callee {h rest} (ty y) : Dispatches C sc callValueName (h :: rest) h rest →
-      Request C R sc direct ts (.call callValueName (h :: rest)) (.stmt (.decl (.named ty) y (some h)))
-  | capture {f args h rest s} : Dispatches C sc f args h rest → Capture (Operand (h :: rest)) s →
-      Request C R sc direct ts (.call f args) (.stmt s)
-  | chain {f args h rest tag as fail cands} : Dispatches C sc f args h rest →
+  | component {es s} : Component direct ts es s → Request C R sc Δ direct ts (.tuple es) (.stmt s)
+  | callee {h rest} (ty y) : Dispatches C sc Δ callValueName (h :: rest) h rest →
+      Request C R sc Δ direct ts (.call callValueName (h :: rest)) (.stmt (.decl (.named ty) y (some h)))
+  | capture {f args h rest s} : Dispatches C sc Δ f args h rest → Capture (Operand (h :: rest)) s →
+      Request C R sc Δ direct ts (.call f args) (.stmt s)
+  | chain {f args h rest tag as fail cands} : Dispatches C sc Δ f args h rest →
       Operand (h :: rest) tag → DispatchNames as → as.length = rest.length →
       (∀ c ∈ cands, sc.funs.any (·.1 == c.1) = true) → fail = .revert ∨ fail = panicRevert →
-      Request C R sc direct ts (.call f args) (.stmt (tupleChain tag ts as fail cands))
-  | argument {f args a i} : a ∈ args → Requests C R a i → Request C R sc direct ts (.call f args) i
+      Request C R sc Δ direct ts (.call f args) (.stmt (tree ts tag as cands fail))
+  | argument {f args a i} : a ∈ args → Requests C R a i → Request C R sc Δ direct ts (.call f args) i
   | lateCopy {f args} (T y x) :
-      Request C R sc direct ts (.call f args) (.stmt (.declMemory T y (some (.name x))))
-  | result {f args args'} : Direct C sc f → HoistCallTailDecreases.Prepared R args args' →
-      Request C R sc direct ts (.call f args) (.callRet f args' none 256 true false false false)
+      Request C R sc Δ direct ts (.call f args) (.stmt (.declMemory T y (some (.name x))))
+  | result {f args args'} : Direct C sc Δ f args → HoistCallTailDecreases.Prepared R args args' →
+      Request C R sc Δ direct ts (.call f args) (.callRet f args' none 256 true false false false)
   | write {f args t} (x : String) : some t ∈ ts →
-      Request C R sc direct ts (.call f args) (.stmt (.assign t (.name x)))
+      Request C R sc Δ direct ts (.call f args) (.stmt (.assign t (.name x)))
 
 /-- **Candidates for the requests of `s`**: the declarations of a tuple declaration, and the requests at
-the right side that the passes leave. -/
+the right side that the passes leave. The passes read `Γ`; `Δ` is `Γ` for an assignment, and for a
+declaration `Γ` after its locals. -/
 inductive Reached [FreshNames] (C : Contract) (R : RawExpr → RawExpr → Prop) (sc : ElabScope)
-    (Γ : ECtx) (s : RawStmt) : Call → Prop
+    (Γ Δ : ECtx) (s : RawStmt) : Call → Prop
   | declare {vs r T x} : s = .tupleDecl vs r → some (T, x) ∈ vs →
-      Reached C R sc Γ s (.stmt (.decl T x none))
+      Reached C R sc Γ Δ s (.stmt (.decl T x none))
   | request {s' direct ts r i} : Prepared C sc Γ s s' → Assigns s' direct ts r →
-      Request C R sc direct ts r i → Reached C R sc Γ s i
+      Request C R sc Δ direct ts r i → Reached C R sc Γ Δ s i
 
 /-- **The request `i` enters the call `f(args)`** that the passes leave on the right: as its
 `.callRet`, or as the chain of its dispatch. These two charge the head of a call. -/
-def Enters [FreshNames] (C : Contract) (sc : ElabScope) (Γ : ECtx) (s : RawStmt) (f : String)
+def Enters [FreshNames] (C : Contract) (sc : ElabScope) (Γ Δ : ECtx) (s : RawStmt) (f : String)
     (args : List RawExpr) (i : Call) : Prop :=
   ∃ s' direct ts, Prepared C sc Γ s s' ∧ Assigns s' direct ts (.call f args) ∧
-    ((Direct C sc f ∧ ∃ args', i = .callRet f args' none 256 true false false false) ∨
-      ∃ h rest tag as fail cands, Dispatches C sc f args h rest ∧
-        i = .stmt (tupleChain tag ts as fail cands))
+    ((Direct C sc Δ f args ∧ ∃ args', i = .callRet f args' none 256 true false false false) ∨
+      ∃ h rest tag as fail cands, Dispatches C sc Δ f args h rest ∧
+        i = .stmt (tree ts tag as cands fail))
 
 variable {C : Contract} {R : RawExpr → RawExpr → Prop} {S : ElabScope → Scheme}
-  {sc : ElabScope} {Γ : ECtx} {s : RawStmt} {direct : Bool} {ts : List (Option RawExpr)}
+  {sc : ElabScope} {Γ Δ : ECtx} {s : RawStmt} {direct : Bool} {ts : List (Option RawExpr)}
   {r : RawExpr} {i : Call} {f : String} {args : List RawExpr} {n : Nat}
 
 /-- **What the comparisons use of a scheme**, at the scope of the statement. -/
@@ -134,7 +134,7 @@ private theorem name_le (x : String) : exprPotential (S sc).w (.name x) ≤ n :=
   rw [exprPotential, (F.pays "").light.atom]; exact Nat.zero_le _
 
 /-- The operands of a dispatch cost no more than the arguments of the call. -/
-private theorem dispatch_le {h : RawExpr} {rest : List RawExpr} (d : Dispatches C sc f args h rest) :
+private theorem dispatch_le {h : RawExpr} {rest : List RawExpr} (d : Dispatches C sc Δ f args h rest) :
     exprPotentials (S sc).w (h :: rest) ≤ exprPotentials (S sc).w args := by
   rcases d.1 with ⟨_, rfl⟩ | ⟨_, rfl, rfl⟩
   · exact Nat.le_refl _
@@ -142,8 +142,8 @@ private theorem dispatch_le {h : RawExpr} {rest : List RawExpr} (d : Dispatches 
 
 /-- **From a tuple statement to each of its requests**, at any scheme that suits. The head of a call
 that the passes leave on the right is to cost no more than the call. -/
-theorem reached_le (enter : ∀ f args, Enters C sc Γ s f args i → (S sc).head f ≤ (S sc).w.call f)
-    (q : Reached C R sc Γ s i) : value S i sc ≤ value S (.stmt s) sc := by
+theorem reached_le (enter : ∀ f args, Enters C sc Γ Δ s f args i → (S sc).head f ≤ (S sc).w.call f)
+    (q : Reached C R sc Γ Δ s i) : value S i sc ≤ value S (.stmt s) sc := by
   rcases q with _ | @⟨s', direct, ts, r, _, prep, form, q⟩
   · exact leaf_le rfl rfl rfl nofun
   generalize hn : value S (.stmt s) sc = n
@@ -238,7 +238,7 @@ private theorem requests_rootless {a : RawExpr} (q : Requests C R a i) : Rootles
 
 private theorem chain_rootless {tag : RawExpr} {as : List RawExpr} {fail : RawStmt}
     (hf : fail = .revert ∨ fail = panicRevert) (cands : List (String × Nat)) :
-    Rootless ρ (.stmt (tupleChain tag ts as fail cands)) := by
+    Rootless ρ (.stmt (tree ts tag as cands fail)) := by
   induction cands with
   | nil => rcases hf with rfl | rfl <;> rootless
   | cons c cs ih =>
@@ -248,7 +248,7 @@ private theorem chain_rootless {tag : RawExpr} {as : List RawExpr} {fail : RawSt
     simpa [RawStmt.blocks, Q, ownCall, own] using ih
 
 /-- **No request of a tuple statement makes a call that `ρ` lists.** -/
-theorem reached_rootless [FreshNames] (q : Reached C R sc Γ s i) : Rootless ρ i := by
+theorem reached_rootless [FreshNames] (q : Reached C R sc Γ Δ s i) : Rootless ρ i := by
   cases q with
   | declare => rootless
   | request _ _ q =>
@@ -265,7 +265,7 @@ theorem reached_rootless [FreshNames] (q : Reached C R sc Γ s i) : Rootless ρ 
 with `value S` at the entries without such a call meets the same comparison. -/
 theorem transfer [FreshNames] {v : Call → ElabScope → Nat}
     (same : ∀ i sc, Rootless ρ i → v i sc = value S i sc)
-    (tuple : Assigns s direct ts r) (q : Reached C R sc Γ s i)
+    (tuple : Assigns s direct ts r) (q : Reached C R sc Γ Δ s i)
     (low : value S i sc ≤ value S (.stmt s) sc) : v i sc ≤ v (.stmt s) sc := by
   rw [same _ _ (reached_rootless Q q), same _ _ (by cases tuple <;> rootless)]; exact low
 end Transfer
@@ -339,19 +339,19 @@ theorem payment_suits [FreshNames] (A : Admissible K u) (O : Outputs K u R sc) :
 /-- **Tuple statements at the raised rank**: neither component rises from a tuple statement to a
 request of it. `entry` is asked only for a name outside `K` whose call this request enters. -/
 theorem raised_le [FreshNames] (A : Admissible K u) (O : Outputs K u R sc)
-    (entry : ∀ f args, ¬ K f → Enters C sc Γ s f args i → Entry K u sc f)
-    (q : Reached C R sc Γ s i) :
+    (entry : ∀ f args, ¬ K f → Enters C sc Γ Δ s f args i → Entry K u sc f)
+    (q : Reached C R sc Γ Δ s i) :
     value (leadingS K u) i sc ≤ value (leadingS K u) (.stmt s) sc ∧
       value (paymentS K) i sc ≤ value (paymentS K) (.stmt s) sc := by
-  have all (f args) (h : Enters C sc Γ s f args i) : Entry K u sc f := (Classical.em (K f)).elim
+  have all (f args) (h : Enters C sc Γ Δ s f args i) : Entry K u sc f := (Classical.em (K f)).elim
     (fun h => ⟨(raised_enter f).2.mpr (.inl h), (raised_enter f).2.mpr (.inl h)⟩) (entry f args · h)
   exact ⟨reached_le (leading_suits A O) (fun f args h => (all f args h).1) q,
     reached_le (payment_suits A O) (fun f args h => (all f args h).2) q⟩
 
 /-- **The rank falls** at the request, where a last component `d` drops there. -/
 theorem raised_falls [FreshNames] {d : Call → ElabScope → Nat} (A : Admissible K u) (O : Outputs K u R sc)
-    (entry : ∀ f args, ¬ K f → Enters C sc Γ s f args i → Entry K u sc f)
-    (q : Reached C R sc Γ s i) (drop : d i sc < d (.stmt s) sc) :
+    (entry : ∀ f args, ¬ K f → Enters C sc Γ Δ s f args i → Entry K u sc f)
+    (q : Reached C R sc Γ Δ s i) (drop : d i sc < d (.stmt s) sc) :
     WellFoundedRelation.rel (pair (pair (value (leadingS K u)) (value (paymentS K))) d i sc)
       (pair (pair (value (leadingS K u)) (value (paymentS K))) d (.stmt s) sc) :=
   rel_iff.mpr (.of_stays (NestedOrdinaryOutside.stays_pair_iff.mpr (.inr (raised_le A O entry q))) drop)
@@ -360,7 +360,7 @@ theorem raised_falls [FreshNames] {d : Call → ElabScope → Nat} (A : Admissib
 
 /-- A chain costs at least the call of each candidate. -/
 theorem chain_call {tag : RawExpr} {as : List RawExpr} {fail : RawStmt} {cands : List (String × Nat)}
-    (low : value S (.stmt (tupleChain tag ts as fail cands)) sc ≤ n) :
+    (low : value S (.stmt (tree ts tag as cands fail)) sc ≤ n) :
     ∀ c ∈ cands, (S sc).w.call c.1 ≤ n := by
   replace low := Nat.le_trans (Nat.le_add_right _ _) low
   induction cands with
@@ -424,14 +424,14 @@ private theorem written_free (A : Admissible K u) (sc : ElabScope) (h : Written 
     (leadingS K u sc).w.call f = 0 ∧ (paymentS K sc).w.call f = 0 :=
   ⟨(if_neg (A.unwritten f h)).trans (A.free sc f h), (if_neg (A.unwritten f h)).trans zero⟩
 
-/-- **The dispatch rises at a name outside `K`**: where `keccak256` is a local of function type and a
-function `g` of `K` is in scope, both components rise from `(a, b) = keccak256();` to the chain with
-the candidate `g`. So `raised_le` needs an input on the entry there. -/
+/-- **The dispatch rises at a name outside `K`**: where no function `keccak256` is declared, it is a
+local of function type and a function `g` of `K` is in scope, both components rise from
+`(a, b) = keccak256();` to the chain with the candidate `g`. So `raised_le` needs an input there. -/
 theorem dispatch_rises [FreshNames] (A : Admissible K u) {g : String} (reserved : K g)
     (scope : sc.funs.any (·.1 == g) = true) (own : sc.funs.all (·.1 != "keccak256") = true) :
-    let i := Call.stmt (tupleChain (.name "keccak256") [some (.name "a"), some (.name "b")] [] .revert
-      [(g, 1)])
-    Reached C R sc pointerCtx keccakPair i ∧
+    let i := Call.stmt (tree [some (.name "a"), some (.name "b")] (.name "keccak256") [] [(g, 1)]
+      .revert)
+    Reached C R sc pointerCtx pointerCtx keccakPair i ∧
       value (leadingS K u) (.stmt keccakPair) sc < value (leadingS K u) i sc ∧
       value (paymentS K) (.stmt keccakPair) sc < value (paymentS K) i sc := by
   intro i
@@ -443,7 +443,7 @@ theorem dispatch_rises [FreshNames] (A : Admissible K u) {g : String} (reserved 
       Nat.not_le_of_lt pos (chain_call low (g, 1) (.head _))
   have charged {r c} (hr : 0 < r) : 0 < charge K r c g := by rw [charge, if_pos reserved]; omega
   exact ⟨.request (keccak_prepared C sc _) (.assign _ _)
-    (.chain ⟨.inr ⟨own, rfl, rfl⟩, _, ty, typed⟩ (.inr ⟨_, rfl⟩)
+    (.chain ⟨.inr ⟨own, rfl, rfl⟩, ty, typed⟩ (.inr ⟨_, rfl⟩)
       nofun rfl (List.forall_mem_singleton.mpr scope) (.inl rfl)),
     rises (scheme_light ..) key.1 (charged (by decide)),
     rises (scheme_light ..) key.2 (charged (by decide))⟩
@@ -453,7 +453,7 @@ both components rise from `(a, b) = keccak256();` to its `.callRet`, whether it 
 theorem result_rises [FreshNames] (A : Admissible K u)
     (plain : sc.funs.all (·.1 != "keccak256") = true → fnTyOf? C Γ "keccak256" = none) :
     let i := Call.callRet "keccak256" [] none 256 true false false false
-    Reached C R sc Γ keccakPair i ∧
+    Reached C R sc Γ Γ keccakPair i ∧
       value (leadingS K u) (.stmt keccakPair) sc < value (leadingS K u) i sc ∧
       value (paymentS K) (.stmt keccakPair) sc < value (paymentS K) i sc := by
   intro i
@@ -462,7 +462,7 @@ theorem result_rises [FreshNames] (A : Admissible K u)
     unfold castTy? narrowTy?
     rw [first_ne "uint" (by decide) (by decide), first_ne "int" (by decide) (by decide)]; rfl
   refine ⟨.request (keccak_prepared C sc _) (.assign _ _)
-    (.result ⟨cast, fun h => ⟨Γ, plain h⟩⟩ nofun),
+    (.result ⟨cast, nofun, plain⟩ nofun),
     Nat.lt_of_le_of_lt (keccak_free (scheme_light ..) key.1) ?_,
     Nat.lt_of_le_of_lt (keccak_free (scheme_light ..) key.2) ?_⟩
   · change 0 < max (u sc "keccak256") 1 + 0; omega
