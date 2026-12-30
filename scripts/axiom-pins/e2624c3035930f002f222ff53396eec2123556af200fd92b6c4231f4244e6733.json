@@ -1,4 +1,9 @@
 {
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntrySchemeLaws.lean:Solidity.ElabKnotLaws.RankClosed.EntrySchemeLaws.callValue_conditions": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/EntrySchemeLaws.lean:Solidity.ElabKnotLaws.RankClosed.EntrySchemeLaws.leading_outside": [
   "Classical.choice",
   "Quot.sound",

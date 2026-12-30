@@ -21,8 +21,7 @@ with reserve 3.
   without `#sliceDecode`, in the scope that declares `abi.decode`.
 * `leading_outside`: where `#sliceDecode` is not declared, the leading value is the one over
   `LeadingCount.lead` with the same raised names.
-* `callValue_leading`, `callValue_lead`, `callValue_payment`, `callValue_tied`: the conditions
-  are met if only `#callValue` is raised.
+* `callValue_conditions`: the conditions are met if only `#callValue` is raised.
 
 `CallCodings.Uncounted` is not claimed: `DecodeDeclaredSlice.uncounted_iff` says where it fails. The raised
 entry scheme is not treated here, and `Solidity.Goals.elabKernelTotal` is not proved.
@@ -208,30 +207,25 @@ theorem leading_outside (L : Reserved K 1 leadV2 c h) (L' : Reserved K 1 Leading
 
 /-! ## The conditions can be met -/
 
-private theorem callValue_unwritten (_ : ElabScope) (f : String) (w : Written f) :
-    f ≠ callValueName := fun e => DispatchReserve.callable_written f w (.inl e)
-
-/-- **The leading charge `reservedV2` meets the conditions**, for calls and heads: only `#callValue` is
-raised. -/
-theorem callValue_leading : Reserved (fun _ => (· = callValueName)) 1 leadV2 reservedV2 reservedV2 :=
-  .of_charge leadV2_le_one callValue_unwritten fun _ => rfl
-
-/-- The same over `LeadingCount.lead`, as `leading_outside` takes it. -/
-theorem callValue_lead : Reserved (fun _ => (· = callValueName)) 1 LeadingCount.lead
-    (fun sc => charge (· = callValueName) 1 (LeadingCount.lead sc))
-    (fun sc => charge (· = callValueName) 1 (LeadingCount.lead sc)) :=
-  .of_charge (fun _ f => (charges_low f).1) callValue_unwritten fun _ => rfl
-
-/-- **The payment with the same raised name.** -/
-theorem callValue_payment : Reserved (fun _ => (· = callValueName)) 3
-    (fun _ => sliced hoistWeights.call)
-    (fun _ => charge (· = callValueName) 3 (sliced hoistWeights.call))
-    (fun _ => charge (· = callValueName) 3 (sliced hoistWeights.call)) :=
-  .of_charge (fun sc f => (charges_low (sc := sc) f).2) callValue_unwritten fun _ => rfl
-
-/-- That raised name is tied in every scope. -/
-theorem callValue_tied (sc : ElabScope) : Tied (· = callValueName) sc :=
-  ⟨by decide, fun k => absurd k (by decide), fun k => absurd k (by decide)⟩
+/-- **If only `#callValue` is raised, the conditions are met**, by `charge` for calls and heads: over
+`leadV2` (these charges are `reservedV2`), over `LeadingCount.lead`, as `leading_outside` takes it, and by
+the payment. That name is tied in every scope. -/
+theorem callValue_conditions :
+    let K : ElabScope → String → Prop := fun _ => (· = callValueName)
+    let raise (r : Nat) (u : ElabScope → String → Nat) := fun sc => charge (K sc) r (u sc)
+    Reserved K 1 leadV2 reservedV2 reservedV2 ∧
+    Reserved K 1 LeadingCount.lead (raise 1 LeadingCount.lead) (raise 1 LeadingCount.lead) ∧
+    Reserved K 3 (fun _ => sliced hoistWeights.call) (raise 3 fun _ => sliced hoistWeights.call)
+      (raise 3 fun _ => sliced hoistWeights.call) ∧
+    ∀ sc, Tied (K sc) sc := by
+  have free (_ : ElabScope) (f : String) (w : Written f) : f ≠ callValueName :=
+    fun e => DispatchReserve.callable_written f w (.inl e)
+  exact ⟨.of_charge leadV2_le_one free fun _ => rfl,
+    .of_charge (fun _ f => (charges_low f).1) free fun _ => rfl,
+    .of_charge (fun sc f => (charges_low (sc := sc) f).2) free fun _ => rfl,
+    fun _ => ⟨fun k => absurd k (show "#sliceIndex" ≠ callValueName by decide),
+      fun k => absurd k (show "abi.decode" ≠ callValueName by decide),
+      fun k => absurd k (show sliceViewName ≠ callValueName by decide)⟩⟩
 
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntrySchemeLaws.outputsWithin' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms outputsWithin
@@ -241,5 +235,7 @@ theorem callValue_tied (sc : ElabScope) : Tied (· = callValueName) sc :=
 #guard_msgs (whitespace := lax) in #print axioms untied_fails
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntrySchemeLaws.leading_outside' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms leading_outside
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntrySchemeLaws.callValue_conditions' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms callValue_conditions
 
 end Solidity.ElabKnotLaws.RankClosed.EntrySchemeLaws
