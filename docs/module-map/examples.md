@@ -130,6 +130,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/DecisionHash*` | [00-base.md](examples.d/00-base.md) |  |
 | `Examples/Tactics/StaticStorageCompatibility.lean` | [00-base.md](examples.d/00-base.md) |  |
 | `Examples/TotalSpecs/AccessControl.lean` | [access-control-total.md](examples.d/access-control-total.md) |  |
+| `Examples/InvariantCandidates/Reserve.lean` | [ag4b-invariant-filter-inequalities.md](examples.d/ag4b-invariant-filter-inequalities.md) |  |
+| `Examples/InvariantCandidates/CountingLoop.lean` | [ag4c-invariant-filter-counting-loop.md](examples.d/ag4c-invariant-filter-counting-loop.md) |  |
 | `Examples/InvariantCandidates/InitFlag.lean` | [ag4d-invariant-filter-implications.md](examples.d/ag4d-invariant-filter-implications.md) |  |
 | `Examples/InvariantCandidates/Collapse.lean` | [ag4e-invariant-filter-collapse.md](examples.d/ag4e-invariant-filter-collapse.md) |  |
 | `Examples/PartialVerification/AssemblyLocal.lean` | [assembly-hole-client.md](examples.d/assembly-hole-client.md) |  |
@@ -374,6 +376,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/GhostState/Wrapping.lean` | [dv5e-ghost-wrapping-counter.md](examples.d/dv5e-ghost-wrapping-counter.md) |  |
 | `Examples/SpecCollections/Definedness.lean` | [dv7-spec-collections.md](examples.d/dv7-spec-collections.md) |  |
 | `Examples/SpecCollections/Eval.lean` | [dv7-spec-collections.md](examples.d/dv7-spec-collections.md) |  |
+| `Examples/SpecCollections/Laws.lean` | [dv7-spec-collections.md](examples.d/dv7-spec-collections.md) |  |
 | `Examples/SpecCollections/Notation.lean` | [dv7-spec-collections.md](examples.d/dv7-spec-collections.md) |  |
 | `Examples/SpecCollections/Print.lean` | [dv7-spec-collections.md](examples.d/dv7-spec-collections.md) |  |
 | `Examples/SpecCollections/Symbols.lean` | [dv7-spec-collections.md](examples.d/dv7-spec-collections.md) |  |
@@ -418,10 +421,12 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/LinkedList.lean` | [linked-list-total.md](examples.d/linked-list-total.md) |  |
 | `Correctness/Lowering/Loops/Refusals.lean` | [lower-loops-refusals.md](examples.d/lower-loops-refusals.md) |  |
 | `Examples/Lowering/Loops/Refusals.lean` | [lower-loops-refusals.md](examples.d/lower-loops-refusals.md) |  |
+| `Examples/RedTeam/Statements/SessionLiftAddress.lean` | [ls1-session-lift-address-witness.md](examples.d/ls1-session-lift-address-witness.md) |  |
 | `Examples/BenchmarkCorpus/MachineSpec/PurchaseTransitions.lean`, `Examples/BenchmarkCorpus/MachineSpec/SimpleAuctionTransitions.lean`, `Examples/BenchmarkCorpus/MachineSpec/OzTransitions.lean` | [machine-port-transition-facts.md](examples.d/machine-port-transition-facts.md) |  |
 | `Examples/TotalSpecs/MinMax.lean` | [min-max-clamp-total.md](examples.d/min-max-clamp-total.md) |  |
 | `Examples/MachineSpec/PiggyBankProofs.lean` | [ms1b-piggybank-machine-obligations.md](examples.d/ms1b-piggybank-machine-obligations.md) |  |
 | `Examples/MachineSpec/Order.lean` | [ms6d-order-machine-facts.md](examples.d/ms6d-order-machine-facts.md) |  |
+| `Examples/MachineSpec/FundingRound.lean` | [ms6g-funding-round-machine.md](examples.d/ms6g-funding-round-machine.md) |  |
 | `Examples/MutationKills/AgentServer.lean` | [mu-agent-server.md](examples.d/mu-agent-server.md) |  |
 | `Examples/MutationKills/BackendAggregates.lean` | [mu-backend-aggregates.md](examples.d/mu-backend-aggregates.md) |  |
 | `Examples/MutationKills/BackendCreation.lean` | [mu-backend-creation.md](examples.d/mu-backend-creation.md) |  |
@@ -521,6 +526,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/SumInvariants/Withdrawal.lean` | [pull-payment-solvency.md](examples.d/pull-payment-solvency.md) |  |
 | `Examples/MachineSpec/Purchase.lean` | [purchase-machine.md](examples.d/purchase-machine.md) |  |
 | `Examples/Reentrancy/PushPull.lean` | [push-or-pull-refund.md](examples.d/push-or-pull-refund.md) |  |
+| `Examples/PartialVerification/Sequence.lean` | [pv5-two-holes-in-sequence.md](examples.d/pv5-two-holes-in-sequence.md) |  |
 | `Examples/TotalRecursion/Functions.lean` | [recursive-decreases.md](examples.d/recursive-decreases.md) |  |
 | `Examples/TotalRecursion/Sum.lean` | [recursive-decreases.md](examples.d/recursive-decreases.md) |  |
 | `Examples/TotalRecursion/Refused.lean` | [recursive-decreases.md](examples.d/recursive-decreases.md) |  |
@@ -596,11 +602,15 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/RedTeam/Typing/EnumConversions.lean` | [rt-typing.md](examples.d/rt-typing.md) |  |
 | `Examples/RedTeam/Typing/Mutability.lean` | [rt-typing.md](examples.d/rt-typing.md) |  |
 | `Examples/RedTeam/Typing/NarrowRootWrite.lean` | [rt-typing.md](examples.d/rt-typing.md) |  |
+| `Examples/Reentrancy/MintLimit.lean` | [rx5-mint-limit-callback.md](examples.d/rx5-mint-limit-callback.md) |  |
 | `Examples/TotalSpecs/Saturating.lean` | [saturating-total.md](examples.d/saturating-total.md) |  |
 | `Examples/TotalSpecs/SendContract.lean` | [send-contract-total.md](examples.d/send-contract-total.md) |  |
 | `Examples/SumInvariants/Fund.lean` | [si21-fund-withdraw-solvency.md](examples.d/si21-fund-withdraw-solvency.md) |  |
 | `Examples/SumInvariants/SimpleAuction.lean` | [si22-simple-auction-solvency.md](examples.d/si22-simple-auction-solvency.md) |  |
 | `Examples/SumInvariants/ERC1155Supply.lean` | [si27-erc1155-supply-hook.md](examples.d/si27-erc1155-supply-hook.md) |  |
+| `Examples/SumInvariants/StakingRewards.lean` | [si29-staking-rewards-stake-sum.md](examples.d/si29-staking-rewards-stake-sum.md) |  |
+| `Examples/SumInvariants/Pausable.lean` | [si30-pausable-token-sum.md](examples.d/si30-pausable-token-sum.md) |  |
+| `Examples/SumInvariants/DocsBallot.lean` | [si31-docs-ballot-vote-sum.md](examples.d/si31-docs-ballot-vote-sum.md) |  |
 | `Examples/SumInvariants/EtherStore.lean` | [si32-ether-store-solvency.md](examples.d/si32-ether-store-solvency.md) |  |
 | `Examples/SumInvariants/TwoPools.lean` | [si34-two-pool-conservation.md](examples.d/si34-two-pool-conservation.md) |  |
 | `Examples/SumInvariants/FeeOnTransfer.lean` | [si5-fee-token-sum-invariant.md](examples.d/si5-fee-token-sum-invariant.md) |  |
@@ -640,9 +650,11 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/VestingWalletRelease.lean` | [ts4l-vesting-release-total.md](examples.d/ts4l-vesting-release-total.md) |  |
 | `Examples/TotalSpecs/EnglishAuction.lean` | [ts6i-english-auction-total.md](examples.d/ts6i-english-auction-total.md) |  |
 | `Examples/TotalSpecs/SimpleAuction.lean` | [ts6j-simple-auction-total-rest.md](examples.d/ts6j-simple-auction-total-rest.md) |  |
+| `Examples/TotalSpecs/WETH9.lean` | [ts6l-weth9-total.md](examples.d/ts6l-weth9-total.md) |  |
 | `Examples/TotalSpecs/Fund.lean` | [ts6m-fund-withdraw-total.md](examples.d/ts6m-fund-withdraw-total.md) |  |
 | `Examples/TotalSpecs/StakingPool.lean` | [ts6n-staking-pool-views-total.md](examples.d/ts6n-staking-pool-views-total.md) |  |
 | `Examples/TotalSpecs/EtherWallet.lean` | [ts6o-ether-wallet-total.md](examples.d/ts6o-ether-wallet-total.md) |  |
+| `Examples/TotalSpecs/Ownable.lean` | [ts6q-single-step-ownership-total.md](examples.d/ts6q-single-step-ownership-total.md) |  |
 | `Examples/TotalSpecs/ModifierStacking.lean` | [ts6r-modifier-stacking-total.md](examples.d/ts6r-modifier-stacking-total.md) |  |
 | `Examples/TotalSpecs/ModifierOverride.lean` | [ts6s-modifier-override-total.md](examples.d/ts6s-modifier-override-total.md) |  |
 | `Examples/TotalSpecs/ConstructorOrder.lean` | [ts6u-push-order-total.md](examples.d/ts6u-push-order-total.md) |  |
@@ -664,6 +676,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/SumInvariants/WrappedEther.lean` | [wrapped-ether-sum-invariant.md](examples.d/wrapped-ether-sum-invariant.md) |  |
 | `Examples/TotalSpecs/WrappedEther.lean` | [wrapped-ether-total.md](examples.d/wrapped-ether-total.md) |  |
 | `Examples/CallPatternClients/ValuePayout.lean` | [xc3-value-call-client.md](examples.d/xc3-value-call-client.md) |  |
+| `Examples/CallPatternClients/BalanceRead.lean` | [xc4-balance-read-client.md](examples.d/xc4-balance-read-client.md) |  |
 | `Examples/CallPatternClients/Approve.lean` | [xc5-approve-client.md](examples.d/xc5-approve-client.md) |  |
 | `Examples/CallPatternClients/TokenWithdraw.lean` | [xc6-token-withdraw-client.md](examples.d/xc6-token-withdraw-client.md) |  |
 | `Examples/CallPatternClients/Sweep.lean` | [xc8-token-sweep-client.md](examples.d/xc8-token-sweep-client.md) |  |
+| `Examples/CallPatternClients/SplitPayout.lean` | [xc9-two-value-payouts.md](examples.d/xc9-two-value-payouts.md) |  |
