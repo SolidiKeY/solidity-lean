@@ -220,17 +220,6 @@ local macro "array_rest" pass₁:ident go:ident member:ident mode:ident : tactic
         · intro P r args st memo final
           finish_member final)))
 
-omit [FreshNames] in
-private theorem builtin_member_call (m : String) (builtin : ∀ n, ¬ builtinMember n m = true)
-    (r : RawExpr) (as : List RawExpr) :
-    elabStmtPWith.match_15 (fun _ => RawStmt) (.call (.field r m) as)
-      (fun n g args => if builtinMember n g then .eval [.call (n ++ "." ++ g) args] else .call (.field r m) as)
-      (fun f args =>
-        if (byteBuiltin f || f == "erc7201" || f.startsWith "#slice") && (lookupBy f C.funs).isNone then
-          .eval [.call f args] else .call (.field r m) as)
-      (fun _ => .call (.field r m) as) = .call (.field r m) as := by
-  cases r <;> first | exact if_neg (builtin _) | rfl
-
 local macro "array_entry" mode:ident m:term:max go:ident : tactic => `(tactic|
   (have mem : $m = "push" ∨ $m = "pop" := by first | exact .inl rfl | exact .inr rfl
    have member : Member $m := .inr mem
@@ -245,9 +234,13 @@ local macro "array_entry" mode:ident m:term:max go:ident : tactic => `(tactic|
    obtain ⟨_, shape⟩ := orderNamed_field hf; cases shape
    clear hf outerRun
    repeat refine Below.known rfl ?_
-   as_aux_lemma =>
-     rw [builtin_member_call _ builtin]
-     array_rest pass₁ $go member $mode))
+   split <;> rename_i eq
+   · cases eq
+     rw [if_neg (builtin _)]
+     as_aux_lemma => array_rest pass₁ $go member $mode
+   · cases eq
+   · clear eq
+     as_aux_lemma => array_rest pass₁ $go member $mode))
 
 private abbrev EntrySteps (k : DecodeKnot C) (B : DecodeSite → Prop) (s : RawStmt)
     (m : String) (sc : ElabScope) (Γ : ECtx) : Prop :=
