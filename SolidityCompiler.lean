@@ -314,6 +314,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.OrdinaryOutsideReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.OutsideClosed
 import Solidity.Correctness.Elab.KnotStable.RankClosed.OutsidePaymentCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.PassPayment
+import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedDeclaredCallValue
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedEntry
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementCore
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementEffects
