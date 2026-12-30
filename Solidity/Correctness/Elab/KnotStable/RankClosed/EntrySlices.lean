@@ -139,14 +139,16 @@ theorem copy (copies : 2 ≤ u sc "#sliceCopy") (tr : Transfers C R q) (T : RawT
 
 end Copy
 
+/-- **The case left open**: `s` opens the `#sliceRaw` that `e` takes first. -/
+def OpensRaw (e : RawExpr) (s : RawStmt) : Prop :=
+  ∃ f t b i j v pre rest, e = .call f (.call "#sliceRaw" [b, i, j] :: rest) ∧
+    opensView f = true ∧ inlineSliceOpen t (.call "#sliceRaw" [b, i, j]) = .ok (v, pre) ∧ s ∈ pre
+
 /-- **Every statement of `SliceGenerated R` is below its call, or opens a `#sliceRaw`.** -/
 theorem statement_or_raw (copies : ∀ sc, 2 ≤ u sc "#sliceCopy") (keep : Keeps c u R)
     (within : ∀ e a, R e a → Within C e a) (tr : Transfers C R q) (sc : ElabScope) {e : RawExpr}
     {s : RawStmt} (edge : SliceGenerated R e s) :
-    WellFoundedRelation.rel (rank c h u k q (.stmt s) sc) (rank c h u k q (.hoist e) sc) ∨
-      ∃ f t b i j v pre rest, e = .call f (.call "#sliceRaw" [b, i, j] :: rest) ∧
-        opensView f = true ∧ inlineSliceOpen t (.call "#sliceRaw" [b, i, j]) = .ok (v, pre) ∧
-        s ∈ pre := by
+    WellFoundedRelation.rel (rank c h u k q (.stmt s) sc) (rank c h u k q (.hoist e) sc) ∨ OpensRaw e s := by
   cases edge with
   | held off len past x out => exact .inl (held keep within tr off len past x out)
   | copy T L j r run hc mem => exact .inl (copy (copies sc) tr T run hc mem)
@@ -220,10 +222,7 @@ theorem reserved_statement (keep : Keeps (lead K) (paid K) R)
     (within : ∀ e a, R e a → Within C e a) (tr : Transfers C R q) (sc : ElabScope) {e : RawExpr}
     {s : RawStmt} (edge : SliceGenerated R e s) :
     WellFoundedRelation.rel (rank (lead K) h (paid K) k q (.stmt s) sc)
-        (rank (lead K) h (paid K) k q (.hoist e) sc) ∨
-      ∃ f t b i j v pre rest, e = .call f (.call "#sliceRaw" [b, i, j] :: rest) ∧
-        opensView f = true ∧ inlineSliceOpen t (.call "#sliceRaw" [b, i, j]) = .ok (v, pre) ∧
-        s ∈ pre :=
+        (rank (lead K) h (paid K) k q (.hoist e) sc) ∨ OpensRaw e s :=
   statement_or_raw (fun _ => Nat.le_trans (by decide) (charge_le _ "#sliceCopy").1) keep within tr
     sc edge
 
@@ -273,10 +272,7 @@ theorem entry_bounds (keep : Keeps (lead RaisedEntry.Raised) (paid RaisedEntry.R
     (∀ sc e a, SliceRequest R e a →
       WellFoundedRelation.rel (entryRank C (.hoist a) sc) (entryRank C (.hoist e) sc)) ∧
     ∀ sc e s, SliceGenerated R e s →
-      WellFoundedRelation.rel (entryRank C (.stmt s) sc) (entryRank C (.hoist e) sc) ∨
-      ∃ f t b i j v pre rest, e = .call f (.call "#sliceRaw" [b, i, j] :: rest) ∧
-        opensView f = true ∧ inlineSliceOpen t (.call "#sliceRaw" [b, i, j]) = .ok (v, pre) ∧
-        s ∈ pre :=
+      WellFoundedRelation.rel (entryRank C (.stmt s) sc) (entryRank C (.hoist e) sc) ∨ OpensRaw e s :=
   have tr := transfers_of_refined (C := C) (R := R) fun _ _ _ low => low
   ⟨reserved_request (h := lead RaisedEntry.Raised) (k := paid RaisedEntry.Raised)
       (fun sc => (raised_reserves sc).1) keep within tr,
