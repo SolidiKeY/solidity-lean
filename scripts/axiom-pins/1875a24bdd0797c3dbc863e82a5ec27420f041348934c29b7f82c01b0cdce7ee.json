@@ -1,0 +1,7 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedStatementWrites.lean:Solidity.ElabKnotLaws.RankClosed.RaisedStatementWrites.raised_falling": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
