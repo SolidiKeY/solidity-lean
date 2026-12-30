@@ -13,15 +13,18 @@ the scope, so the payment does too. `rank_member` and `rank_early` are the two s
   power and names of `Written`; a power that pays for the source loop in its body; and `ecrecover` and
   `erc7201` that pay for `abi.encode`, each only where `sc` does not declare it. Nothing is asked of heads.
 * **Requests**, `member_le` and `early_le`: operands and named arguments have no guard on the scope.
-  Where one built-in replaces another, `recover_iff` and `slot_value` compare the charges. The word of a byte prefix has width at most 32 in `EarlyRequest`.
-* **Statements**, `statement_le`: every constructor of `ScopedGenerated R` and `EarlyGenerated R`. By
-  `rootless` no such statement has a dispatch root, nested blocks included, so it costs its expressions
-  and its loops.
+  Where one built-in replaces another, `recover_iff` and `slot_value` compare the charges. The word of a
+  byte prefix has width at most 32 in `EarlyRequest`.
+* **Statements**, `statement_le`: every constructor of `ScopedGenerated R` and `EarlyGenerated R`, if
+  outputs do not cost more. No such statement has a dispatch root, nested blocks included (`rootless`),
+  so it costs its expressions and its loops.
 * `member` and `early` put two such schemes before any last component with the landed bounds, which
   decides a double tie.
 * `guard_needed`: the guard on `ecrecover` cannot be dropped where `K sc` holds `abi.encode` and leaves
   out a declared `ecrecover`.
 
+The leading charge is `leadV2`, not `LeadingCount.lead`, at which the decoder bounds can fail
+(`DecodeDeclaredSlice.landed_fails`); the two agree where the scope does not declare `#sliceDecode` (`leadV2_outside`).
 The bounds on outputs (`within`, `count`, `payment`) are hypotheses; the relation of
 `OutputRelation.outputsWithin_scoped` has them by projection. `Solidity.Goals.elabKernelTotal` is not
 proved here.
@@ -102,7 +105,7 @@ theorem early_le (M : Meets (S sc) sc) (free : Undeclared (fun _ => true) sc e)
 /-! ## Statements -/
 
 /-- **No scoped or early statement has a dispatch root**, at any depth. -/
-theorem rootless (h : Generated R e s ∨ EarlyGenerated R e s) : s.flatMapDeep roots = [] := by
+private theorem rootless (h : Generated R e s ∨ EarlyGenerated R e s) : s.flatMapDeep roots = [] := by
   rcases h with h | h <;> cases h
   case inl.power body hs =>
     cases body
@@ -137,7 +140,7 @@ local macro "cost" M:ident : tactic => `(tactic| (
     Nat.max_self] at *
   try omega))
 
-/-- **A generated statement does not rise**, whatever heads cost. -/
+/-- **A generated statement does not rise**, whatever heads cost, if outputs do not cost more. -/
 theorem statement_le (M : Meets (S sc) sc)
     (keep : ∀ e a, R e a → exprPotential (S sc).w a ≤ exprPotential (S sc).w e)
     (h : ScopedGenerated R sc e s ∨ EarlyGenerated R e s) :
@@ -210,7 +213,7 @@ private theorem drop {i j : Call} (first : value S i sc ≤ value S j sc)
   rel_iff.mpr (.of_stays (stays_pair_iff.mpr (.inr ⟨first, second⟩)) last)
 
 /-- **`MemberScoped` at two schemes that may read the scope**, before any last component that meets
-the landed bounds. -/
+the landed bounds, if outputs raise neither component. -/
 theorem member (first : ∀ sc, Meets (S sc) sc) (second : ∀ sc, Meets (T sc) sc)
     (count : ∀ sc e a, R e a → exprPotential (S sc).w a ≤ exprPotential (S sc).w e)
     (payment : ∀ sc e a, R e a → exprPotential (T sc).w a ≤ exprPotential (T sc).w e)
@@ -343,14 +346,15 @@ theorem guard_needed {G : RawExpr → RawStmt → Prop} (encode : K sc "abi.enco
     LeadingCount.lead_declared declared] at this
   omega
 
-/-- The premises hold in a scope that declares `ecrecover` alone, if the undeclared names are raised. -/
-example : let sc : ElabScope := { funs := [("ecrecover", { params := [], body := [] })] }
-    let K := fun (sc : ElabScope) f => sc.funs.all (·.1 != f) = true
-    K sc "abi.encode" ∧ ¬ K sc "ecrecover" ∧ sc.funs.any (·.1 == "ecrecover") = true := by decide
+/-- Some `K` meets `Names` and, in a scope that declares `ecrecover` alone, the premises of
+`guard_needed`: the names that are neither declared nor in `Written`. -/
+example : let K := fun (sc : ElabScope) f => sc.funs.all (·.1 != f) = true ∧ ¬ Written f
+    let sc : ElabScope := { funs := [("ecrecover", { params := [], body := [] })] }
+    Names K ∧ K sc "abi.encode" ∧ ¬ K sc "ecrecover" ∧ sc.funs.any (·.1 == "ecrecover") = true :=
+  have out {f} (h : f ∈ CallCodings.coders) : ¬ Written f := fun w => PassCodings.coding_unwritten w h
+  ⟨⟨fun _ _ h => h.2, fun _ free _ => ⟨free, out (by decide)⟩, fun _ free _ => ⟨free, out (by decide)⟩⟩,
+    ⟨by decide, out (by decide)⟩, fun h => absurd h.1 (by decide), by decide⟩
 
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryScoped.rootless' depends on
-  axioms: [propext, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms rootless
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryScoped.member_le' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms member_le

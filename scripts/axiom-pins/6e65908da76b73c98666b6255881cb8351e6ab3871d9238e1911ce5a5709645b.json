@@ -33,10 +33,6 @@
   "Quot.sound",
   "propext"
  ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryScoped.lean:Solidity.ElabKnotLaws.RankClosed.EntryScoped.rootless": [
-  "Quot.sound",
-  "propext"
- ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryScoped.lean:Solidity.ElabKnotLaws.RankClosed.EntryScoped.statement_le": [
   "Quot.sound",
   "propext"
