@@ -32,11 +32,8 @@ open DispatchReserve (Scheme Pays value)
 open ElabLoopMeasure (stmtCount)
 open FreshCallValue (refined)
 open LoopCodings (most most_le)
-open LoopPayment (hoistWeights)
 open NestedCallLift (CallValueClauses callValueBounds_iff callValueBounds_iff_clauses)
-open RaisedEntry (entry)
-open SlicePayment (sliced)
-open StatementLexLift (pair Stays)
+open RaisedEntry (entry payment)
 
 variable [FreshNames] {C : Contract} {A B S : ElabScope → Scheme} {U V : Call → ElabScope → Nat}
   {q : Call → ElabScope → Nat} {sc : ElabScope} {h : RawExpr} {rest : List RawExpr}
@@ -96,8 +93,8 @@ theorem sites_stay (P : Pays (S sc) sc callValueName) (M : Sites C S V sc h rest
 
 /-- **What the route uses of the last component `q`** behind `p`: at each request that a declared
 `#callValue(h, rest…)` reaches and where `p` ties, a drop of `refined C` is a drop of `q`. -/
-def Transfer (C : Contract) {α : Type} (p : Call → ElabScope → α) (q : Call → ElabScope → Nat) : Prop :=
-  ∀ h rest res w rn sf sc, sc.funs.all (·.1 != callValueName) = false →
+def Transfer (C : Contract) {α : Type} (p : Call → ElabScope → α) (q : Call → ElabScope → Nat) :
+    Prop := ∀ h rest res w rn sf sc, sc.funs.all (·.1 != callValueName) = false →
     CallValueClauses C sc h rest res w rn fun i =>
       p i sc = p (.callRet callValueName (h :: rest) res w false false rn sf) sc →
       refined C i sc < refined C (.callRet callValueName (h :: rest) res w false false rn sf) sc →
@@ -109,6 +106,10 @@ theorem transfer_refined {α : Type} (p : Call → ElabScope → α) : Transfer 
 
 /-! ## The route -/
 
+/-- The nested rank: `U`, then `V`, then `q`. -/
+abbrev rank (U V q : Call → ElabScope → Nat) : Call → ElabScope → (Nat × Nat) × Nat :=
+  StatementLexLift.pair (StatementLexLift.pair U V) q
+
 /-- **The declared route at any two components** that meet `Sites` over schemes that pay at `#callValue`,
 before a last component `q` that meets `Transfer`. All is asked only in scopes that declare the name. -/
 theorem declaredCallValue
@@ -116,53 +117,53 @@ theorem declaredCallValue
     (second : ∀ sc, sc.funs.all (·.1 != callValueName) = false → Pays (B sc) sc callValueName)
     (one : ∀ sc h rest res, sc.funs.all (·.1 != callValueName) = false → Sites C A U sc h rest res)
     (two : ∀ sc h rest res, sc.funs.all (·.1 != callValueName) = false → Sites C B V sc h rest res)
-    (last : Transfer C (pair U V) q) :
-    RankCompose.DeclaredCallValue C (pair (pair U V) q) :=
+    (last : Transfer C (StatementLexLift.pair U V) q) :
+    RankCompose.DeclaredCallValue C (rank U V q) :=
   declaredCallValue_of_bounds C fun h rest res w rn sf sc declared => by
     have keep := (sites_stay (w := w) (rn := rn) (sf := sf) (first sc declared)
       (one sc h rest res declared)).map₂ (fun _ a b => NestedOrdinaryOutside.stays_pair_iff.mpr
-        (.inr ⟨a, b⟩)) (sites_stay (second sc declared) (two sc h rest res declared))
+        (.inr ⟨a, b⟩)) (sites_stay (sf := sf) (second sc declared) (two sc h rest res declared))
     have drop := (callValueBounds_iff_clauses.mp
       (DeclaredCallValue.callValueBounds C h rest res w rn sf sc declared)).mono
         fun _ => RefinedPotential.transfer (C := C) (sc' := sc) fun ⟨_, _, e⟩ => by simp at e
-    exact callValueBounds_iff.mpr (keep.map₂ (fun _ stays low => stays.imp_right fun tie => ⟨tie, low tie⟩)
+    exact callValueBounds_iff.mpr (keep.map₂ (fun _ stays low =>
+      stays.imp_right fun tie => ⟨tie, low tie⟩)
       ((last h rest res w rn sf sc declared).map₂ (fun _ t low tie => t tie low) drop))
 
 /-- **The declared route at any two schemes** that pay at `#callValue`, at the landed value. -/
 theorem schemes
     (first : ∀ sc, sc.funs.all (·.1 != callValueName) = false → Pays (A sc) sc callValueName)
     (second : ∀ sc, sc.funs.all (·.1 != callValueName) = false → Pays (B sc) sc callValueName)
-    (last : Transfer C (pair (value A) (value B)) q) :
-    RankCompose.DeclaredCallValue C (pair (pair (value A) (value B)) q) :=
+    (last : Transfer C (StatementLexLift.pair (value A) (value B)) q) :
+    RankCompose.DeclaredCallValue C (rank (value A) (value B) q) :=
   declaredCallValue first second (fun _ _ _ _ _ => value_sites) (fun _ _ _ _ _ => value_sites) last
 
 /-! ## At the entry charges -/
 
+/-- The leading scheme at the entry charges; the payment is `RaisedEntry.payment`. -/
+local notation "leading" => entry 1 leadV2 DispatchReserve.Part.leading
+
 /-- **`#callValue` pays at both entry schemes**, in every scope. -/
-theorem entry_pays (sc : ElabScope) : Pays (entry 1 leadV2 .leading sc) sc callValueName ∧
-    Pays (entry 3 (fun _ => sliced hoistWeights.call) .payment sc) sc callValueName :=
+theorem entry_pays (sc : ElabScope) :
+    Pays (leading sc) sc callValueName ∧ Pays (payment sc) sc callValueName :=
   ⟨RaisedEntry.entry_pays (leadV2_le_one sc) (.inl rfl), (RaisedEntry.final_pays (.inl rfl)).2⟩
 
 /-- **The declared route at the entry charges**, for components that meet `Sites` over them. -/
 theorem entry_sites
-    (one : ∀ sc h rest res, sc.funs.all (·.1 != callValueName) = false →
-      Sites C (entry 1 leadV2 .leading) U sc h rest res)
-    (two : ∀ sc h rest res, sc.funs.all (·.1 != callValueName) = false →
-      Sites C (entry 3 (fun _ => sliced hoistWeights.call) .payment) V sc h rest res)
-    (last : Transfer C (pair U V) q) : RankCompose.DeclaredCallValue C (pair (pair U V) q) :=
+    (one : ∀ sc h rest res, sc.funs.all (·.1 != callValueName) = false → Sites C leading U sc h rest res)
+    (two : ∀ sc h rest res, sc.funs.all (·.1 != callValueName) = false → Sites C payment V sc h rest res)
+    (last : Transfer C (StatementLexLift.pair U V) q) : RankCompose.DeclaredCallValue C (rank U V q) :=
   declaredCallValue (fun sc _ => (entry_pays sc).1) (fun sc _ => (entry_pays sc).2) one two last
 
 /-- **The declared route at the entry rank**, before any `q` that meets `Transfer`. -/
-theorem entry_rank (C : Contract) (last : Transfer C (pair (value (entry 1 leadV2 .leading))
-      (value (entry 3 (fun _ => sliced hoistWeights.call) .payment))) q) :
-    RankCompose.DeclaredCallValue C (pair (pair (value (entry 1 leadV2 .leading))
-      (value (entry 3 (fun _ => sliced hoistWeights.call) .payment))) q) :=
+theorem entry_rank (C : Contract)
+    (last : Transfer C (StatementLexLift.pair (value leading) (value payment)) q) :
+    RankCompose.DeclaredCallValue C (rank (value leading) (value payment) q) :=
   schemes (fun sc _ => (entry_pays sc).1) (fun sc _ => (entry_pays sc).2) last
 
 /-- **The same before `refined C`**, for every contract. -/
 theorem entry_refined (C : Contract) :
-    RankCompose.DeclaredCallValue C (pair (pair (value (entry 1 leadV2 .leading))
-      (value (entry 3 (fun _ => sliced hoistWeights.call) .payment))) (refined C)) :=
+    RankCompose.DeclaredCallValue C (rank (value leading) (value payment) (refined C)) :=
   entry_rank C (transfer_refined _)
 
 /-! ## A statement value that charges more calls -/
@@ -204,7 +205,8 @@ theorem extra_sites {extra : RawStmt → List RawExpr}
   · simp [RawStmt.flatMapDeep_eq, RawStmt.blocks, silent]
   · rcases res with _ | ⟨x, p⟩ <;> exact plain rfl (by
       simp [candidateCall, RawStmt.flatMapDeep_eq, RawStmt.blocks, silent])
-  · refine Nat.le_trans (stmt s) (Nat.max_le.mpr ⟨Nat.le_max_left _ _, Nat.le_trans ?_ (Nat.le_max_right _ _)⟩)
+  · refine Nat.le_trans (stmt s)
+      (Nat.max_le.mpr ⟨Nat.le_max_left _ _, Nat.le_trans ?_ (Nat.le_max_right _ _)⟩)
     cases hs <;>
     · simp only [stmtCount, ElabLoopMeasure.listCount, Nat.mul_zero, Nat.add_zero]
       refine most_le.mpr fun x hx => ?_
@@ -229,7 +231,7 @@ theorem extra_sites {extra : RawStmt → List RawExpr}
   axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms entry_sites
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDeclaredCallValue.extra_sites' depends on
-  axioms: [propext, Classical.choice, Quot.sound] -/
+  axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms extra_sites
 
 end Solidity.ElabKnotLaws.RankClosed.EntryDeclaredCallValue
