@@ -1,0 +1,26 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementStructuralNested.lean:Solidity.ElabKnotLaws.RankClosed.StatementStructuralNested.block": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementStructuralNested.lean:Solidity.ElabKnotLaws.RankClosed.StatementStructuralNested.body": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementStructuralNested.lean:Solidity.ElabKnotLaws.RankClosed.StatementStructuralNested.branch": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementStructuralNested.lean:Solidity.ElabKnotLaws.RankClosed.StatementStructuralNested.checked": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementStructuralNested.lean:Solidity.ElabKnotLaws.RankClosed.StatementStructuralNested.unchecked": [
+  "Quot.sound",
+  "propext"
+ ]
+}
