@@ -10,7 +10,7 @@ The value of a tuple statement against that of each request of its arms, for the
 lemmas hold for every reserve `r` and scope-dependent charge `u` with `Charges r u`; the instances are
 `leading_charges` and `payment_charges`.
 
-| Request of `elabTupleWith` | Comparison |
+| Request of a tuple statement | Comparison |
 |---|---|
 | a component of a literal tuple, a branch of a ternary, the call path, a write | `request_le` |
 | the arguments and the captures, if the call is charged | strict: `operand_drops` |
@@ -19,17 +19,18 @@ lemmas hold for every reserve `r` and scope-dependent charge `u` with `Charges r
 | the chain of a dispatch through any name | exactly under `Room`: `chain_iff` |
 | a declaration placed before the assignment | costs nothing: `declared_free` |
 
-`flat_le` bounds all captures and writes. `rank_stays` has `request_le` for the pair of components and
-`rank_chain` the chain. The `.callRet` comes from a tuple statement, not from a call statement: hence
-`hoist_callRet_iff`, not `statement_callRet`.
+`flat_le` bounds the component statements and the writes, `operands_le` the captures. `rank_stays` has
+`request_le` for the pair of components and `rank_chain` the chain. The `.callRet` comes from a tuple
+statement, not from a call statement: hence `hoist_callRet_iff`, not `statement_callRet`.
 
 **The named hypothesis** `OutputsKeep`: a value that the relation `R` gives costs no more than its source.
 
 **The residual** `Room`: at `held` only `#callValue` pays for the candidates of a dispatch.
-`room_leading` and `room_payment` have `Room` where no candidate is named `#callValue`, nor, for the
-payment, `#slice` or `#sliceCopy`. Without a condition the comparison is false (`dispatch_rises`): the
-original guards hold, the dispatch at `f` writes the chain, and both components rise. The contract there
-is raw syntax with a function named `#callValue`; that a parsed source can have one is not claimed.
+`room_leading` has `Room` where every candidate is in scope and none is named `#callValue`,
+`room_payment` where none is named `#callValue`, `#slice` or `#sliceCopy`. Without a condition the
+comparison is false (`dispatch_rises`, given that `canonFnTy` keeps `pairTy`): both guards of the
+dispatch at a name hold, it writes the chain, and both components rise. The checks of the targets are
+not run there. Its contract is raw syntax; that a parsed source can name a function so is not claimed.
 
 Not here: `Solidity.Goals.elabKernelTotal` is not proved. `Asks` and `dispatchChain` list the shapes of
 the requests; that a run makes no other is left to the family theorems. The decoding forms are left out,
@@ -174,7 +175,7 @@ theorem requests_le (H : Charges r u) (keep : OutputsKeep (held r u p) R)
 
 /-! ## One bound for what the arms write -/
 
-/-- **The bound shared by the captures and writes of all arms**: without a source loop, a call
+/-- **The bound shared by the component statements and the writes**: without a source loop, a call
 statement or a block, a statement costs exactly its costliest expression. -/
 theorem flat_le {s : RawStmt} (count : stmtCount s = 0) (none : roots s = [])
     (blocks : s.blocks = []) :
@@ -207,7 +208,7 @@ theorem operands_le (ask : ArgReaches C R args i ∨ ∃ s, i = .stmt s ∧ Capt
   · exact capture_le (S := held r u p) (scheme_light ..) capture
 
 omit H in
-/-- Prepared arguments cost no more than the source ones. -/
+/-- Prepared arguments cost no more than the source ones, as in `prepared_cost` at the payment. -/
 theorem prepared_args {args' : List RawExpr} (prep : HoistCallTailDecreases.Prepared R args args') :
     exprPotentials (held r u p sc).w args' ≤ exprPotentials (held r u p sc).w args :=
   potentials_le _ _ _ fun b hb => by
@@ -468,7 +469,7 @@ private theorem rises (H : Charges r u) (free : u here "f" = 0) (pos : 0 < r) :
   simp only [zero, held, scheme_call, charge, if_true] at this
   omega
 
-/-- **`held` does not pay at another name of function type, and the original guards reach the rise**:
+/-- **`held` does not pay at another name of function type, and the guards of the dispatch reach the rise**:
 `f` is not in scope and has a function type, the passes keep `(x, y) = f()`, the dispatch at `f` is one
 chain with the candidate `#callValue`, and that chain costs more than the statement at both components.
 `canon` is about a partial function; the `#guard` below evaluates it. -/
