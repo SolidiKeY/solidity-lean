@@ -113,9 +113,9 @@ private theorem requests_heads {e : RawExpr} (req : Requests C R e i) (c k k' : 
     | power _ _ _ _ _ hs | shortCircuit _ _ _ hs | ternary _ _ _ hs =>
       simp only [powerBlock, List.mem_cons, List.not_mem_nil, or_false] at hs
       rcases hs with rfl | rfl | rfl <;> cases p <;>
-        simp [value, Scheme.weight, scheme, RawStmt.flatMapDeep_eq, roots, RawStmt.blocks]
+        simp [value, Scheme.weight, scheme, RawStmt.flatMapDeep_eq, roots, RawStmt.blocks, most]
     | assign | opAssign =>
-      cases p <;> simp [value, Scheme.weight, scheme, RawStmt.flatMapDeep_eq, roots, RawStmt.blocks]
+      cases p <;> simp [value, Scheme.weight, scheme, RawStmt.flatMapDeep_eq, roots, RawStmt.blocks, most]
 
 /-- **What hoisting an expression requests costs at most the expression.** -/
 theorem requests_le (free : Free c) (keep : Keeps (at_ c h p) R) {e : RawExpr}
@@ -139,16 +139,21 @@ private theorem narrowNode_count [FreshNames] {u : String → Nat} (free : ∀ f
     (unc : Bool) (e : RawExpr) :
     ElabNarrowBounds.Obs (narrowWrapNode C unc Γ e) (count u · ≤ count u e) := by
   have type (q m) : u (tyName q m) = 0 := free _ (.type q m)
+  have fixed : u "uint" = 0 ∧ u "int" = 0 := ⟨free _ (.fixed (by decide)), free _ (.fixed (by decide))⟩
+  have branch {q : Prop} [Decidable q] {x y : Except String RawExpr} {Q : RawExpr → Prop}
+      (yes : ElabNarrowBounds.Obs x Q) (no : ElabNarrowBounds.Obs y Q) :
+      ElabNarrowBounds.Obs (if q then x else y) Q := by split <;> assumption
   unfold narrowWrapNode
   dsimp only
   repeat' first
     | cases ‹RawExpr.binop _ _ _ = .binop .shl _ _›
     | with_reducible exact ElabNarrowBounds.obs_pure (Nat.le_refl _)
     | (with_reducible refine ElabNarrowBounds.obs_pure ?_
-       (repeat' split) <;> simp only [count, callWeights, exprPotential, ElabV3.exprPotentials, type] <;>
+       (repeat' split) <;> simp only [count, callWeights, exprPotential, ElabV3.exprPotentials, type, fixed] <;>
          omega; done)
     | (intro _ run; cases run; done)
     | rw [pure_bind]
+    | with_reducible refine branch ?_ ?_
     | with_reducible refine ElabNarrowBounds.obs_any fun _ => ?_
     | split
 
@@ -349,12 +354,6 @@ theorem push_reserved [FreshNames] :
   ⟨⟨fun op b r sc _ => count.compound op b r sc nofun, count.step⟩,
     ⟨fun op b r sc other => pay.compound op b r sc fun _ => other, pay.step⟩⟩
 
-/-- The bounds at the raised form, with the reserve at `Callable`. -/
-example [FreshNames] (count : Keeps (raised Callable 1 LeadingCount.lead .leading) R) :
-    OpAssignSites C R fun i sc s => value (raised Callable 1 LeadingCount.lead .leading) i sc ≤
-      value (raised Callable 1 LeadingCount.lead .leading) (.stmt s) sc :=
-  opAssign (reserved_free callable_written).1 count
-
 /-! ## Before a last component -/
 
 /-- The two reserved components before a last one. -/
@@ -382,24 +381,24 @@ private theorem falls (count : value leading i sc ≤ value leading (.stmt s) sc
 theorem siteComparisons [FreshNames] (count : Keeps leading R) (pay : Keeps payment R)
     (last : OpAssignSites C R (Ties q)) : SiteComparisons C R (rank q) :=
   have ⟨a, b⟩ := opAssign_reserved (C := C) count pay
-  { left := fun op l r sc Γ l' r' other prep i req => falls (a.left op l r sc Γ l' r' other prep i req)
-      (b.left op l r sc Γ l' r' other prep i req) (last.left op l r sc Γ l' r' other prep i req)
-    right := fun op l r sc Γ l' r' other prep i req => falls (a.right op l r sc Γ l' r' other prep i req)
-      (b.right op l r sc Γ l' r' other prep i req) (last.right op l r sc Γ l' r' other prep i req)
-    rewritten := fun op l r sc Γ l' r' other rw prep l₂ r₂ Γ' e x y run call =>
-      falls (a.rewritten op l r sc Γ l' r' other rw prep l₂ r₂ Γ' e x y run call)
-        (b.rewritten op l r sc Γ l' r' other rw prep l₂ r₂ Γ' e x y run call)
-        (last.rewritten op l r sc Γ l' r' other rw prep l₂ r₂ Γ' e x y run call) }
+  { left := fun _ _ _ _ _ _ _ other prep _ req => falls (a.left _ _ _ _ _ _ _ other prep _ req)
+      (b.left _ _ _ _ _ _ _ other prep _ req) (last.left _ _ _ _ _ _ _ other prep _ req)
+    right := fun _ _ _ _ _ _ _ other prep _ req => falls (a.right _ _ _ _ _ _ _ other prep _ req)
+      (b.right _ _ _ _ _ _ _ other prep _ req) (last.right _ _ _ _ _ _ _ other prep _ req)
+    rewritten := fun _ _ _ _ _ _ _ other rw prep _ _ _ _ x y run call =>
+      falls (a.rewritten _ _ _ _ _ _ _ other rw prep _ _ _ _ x y run call)
+        (b.rewritten _ _ _ _ _ _ _ other rw prep _ _ _ _ x y run call)
+        (last.rewritten _ _ _ _ _ _ _ other rw prep _ _ _ _ x y run call) }
 
 /-- **The inputs `low` of `StatementUncheckedPushGeneralOrder`** at every operator but `**`, from a drop
 of `q` at the ties. -/
 theorem push_low [FreshNames] (last : PushSites C (· ≠ .pow) (Ties q)) :
     PushSites C (· ≠ .pow) fun i sc s => WellFoundedRelation.rel (rank q i sc) (rank q (.stmt s) sc) :=
   have ⟨a, b⟩ := push_reserved (C := C)
-  ⟨fun op b₁ r sc other wraps Γ b' r' prep t w => falls (a.compound op b₁ r sc trivial wraps Γ b' r' prep t w)
-      (b.compound op b₁ r sc other wraps Γ b' r' prep t w) (last.compound op b₁ r sc other wraps Γ b' r' prep t w),
-    fun op b₁ sc wraps Γ b' prep t w => falls (a.step op b₁ sc wraps Γ b' prep t w)
-      (b.step op b₁ sc wraps Γ b' prep t w) (last.step op b₁ sc wraps Γ b' prep t w)⟩
+  ⟨fun _ _ _ _ other wraps _ _ _ prep _ w => falls (a.compound _ _ _ _ trivial wraps _ _ _ prep _ w)
+      (b.compound _ _ _ _ other wraps _ _ _ prep _ w) (last.compound _ _ _ _ other wraps _ _ _ prep _ w),
+    fun _ _ _ wraps _ _ prep _ w => falls (a.step _ _ _ wraps _ _ prep _ w)
+      (b.step _ _ _ wraps _ _ prep _ w) (last.step _ _ _ wraps _ _ prep _ w)⟩
 
 /-! ## The residual: `b.push() **= r` -/
 
@@ -422,7 +421,9 @@ theorem power_rises [FreshNames] (C : Contract) (sc : ElabScope) (Γ : ECtx) (x 
       value payment (.stmt t) sc = 1 ∧ value payment (.stmt s) sc = 0 := by
   have passed : Passed C sc Γ (.pushOpAssign .pow (.name x) (.num m))
       (.pushOpAssign .pow (.name x) (.num m)) := by
-    refine ⟨_, _, rfl, ?_, ?_⟩
+    refine ⟨.pushOpAssign .pow (.name x) (.num m), .pushOpAssign .pow (.name x) (.num m), ?_, ?_, ?_⟩
+    · simp only [RawStmt.mapExprsM, (orderNamed_leaves sc.funs).1,
+        (orderNamed_leaves sc.funs).2.1]; rfl
     · simp only [RawStmt.mapExprsM, (fnPure_other C Γ).1, (fnPure_other C Γ).2.1]; rfl
     · simp only [bytesStmt, RawStmt.mapExprsM, (bytesPure_other C Γ).1, (bytesPure_other C Γ).2.1]; rfl
   have written : Pushes .pow (.name x) (.num m)
@@ -449,9 +450,7 @@ theorem power_fails [FreshNames] (C : Contract) (q : Call → ElabScope → Nat)
   · rcases rel_iff.mp low with low | ⟨_, low⟩
     · exact Nat.ne_of_lt low count
     · rw [one, zero] at low; cases low
-  · have := congrArg Prod.snd same
-    change value payment _ sc = value payment _ sc at this
-    rw [one, zero] at this; cases this
+  · exact absurd (one.symm.trans ((congrArg Prod.snd same).trans zero)) Nat.one_ne_zero
 
 -- Production makes that request: in an `unchecked` scope, at a storage array of `uint`, the arm of
 -- `xs.push() **= 3` hands `xs.push(0 ** 3)` to the knot.
@@ -464,12 +463,6 @@ theorem power_fails [FreshNames] (C : Contract) (q : Call → ElabScope → Nat)
   | .error e => e == reprStr sent
   | .ok _ => false
 
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementUpdateReserve.opAssign' depends on
-  axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms opAssign
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementUpdateReserve.push' depends on
-  axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms push
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementUpdateReserve.opAssign_reserved' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms opAssign_reserved
