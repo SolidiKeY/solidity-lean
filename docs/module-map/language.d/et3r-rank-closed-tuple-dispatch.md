@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/StatementTupleDispatch.lean` | `callValue` and `named` certify the two reached internal function-value tuple dispatches in any well-founded order, given comparisons for the actual callee and dispatch captures and the candidate fold with its scoped failure leaf. |
