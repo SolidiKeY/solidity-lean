@@ -9,6 +9,11 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedSlices.lean:Solidity.ElabKnotLaws.RankClosed.RaisedSlices.callable_calm": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedSlices.lean:Solidity.ElabKnotLaws.RankClosed.RaisedSlices.callable_request": [
   "Classical.choice",
   "Quot.sound",
@@ -19,17 +24,7 @@
   "Quot.sound",
   "propext"
  ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedSlices.lean:Solidity.ElabKnotLaws.RankClosed.RaisedSlices.kept_outputs": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedSlices.lean:Solidity.ElabKnotLaws.RankClosed.RaisedSlices.leading_noRise": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedSlices.lean:Solidity.ElabKnotLaws.RankClosed.RaisedSlices.outputsWithin_kept": [
   "Classical.choice",
   "Quot.sound",
   "propext"

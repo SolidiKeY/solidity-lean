@@ -1,7 +1,7 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.BuiltinSlicesClosed
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DispatchReserve
-import Solidity.Correctness.Elab.KnotStable.RankClosed.OutputRelation
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RefinedPotential
+import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedEntryClosed
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceGeneratedReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceNested
 
@@ -25,12 +25,11 @@ these charges under a reserve.
   compare the first two components at these statements and at the requests, `trailing` the last
   one, and `bounds` the rank. The first two are `SliceGeneratedReserve.held_le` and `copy_le` at the
   charges of the reserve. `copy_payment_drops`: at a copy the payment alone is already strict.
-* `callable_request`, `callable_bounds`: the instances at `Callable`, `LeadingCount.lead` and the
-  heads of `raised`.
+* `callable_request`, `callable_bounds`: the instances at `ScopedEntryClosed.raisedRank Callable`.
+  `callable_calm`: for the relation `Calm C`, which every measured knot keeps, they need no hypothesis.
 
-**Hypotheses.** `Outputs` collects what is asked of the output relation `R`: an output raises
-neither charge and stays `Within C`. `Kept C` meets it at `Callable` (`kept_outputs`) and holds the
-outputs of every measured knot (`outputsWithin_kept`).
+**Hypotheses.** `Outputs` is what is asked of the output relation `R`, by `ScopedEntryClosed.Keeps`: an
+output raises neither charge and stays `Within C`.
 
 **Not treated**: the statements that open a view, the constructor `prelude`. For a raw slice,
 `transfers` gives only the last component, and only at a `LocalStmt`; the landed drop it assumes
@@ -39,10 +38,11 @@ there is `SliceCodings.local_bounds`. `Solidity.Goals.elabKernelTotal` is not pr
 namespace Solidity.ElabKnotLaws.RankClosed.RaisedSlices
 open Semantics ElabV2 ElabV3 ElabAgree ElabAgree.HoistBuiltinDecreases
   ElabAgree.HoistConditional RankPotential
-open DispatchReserve (Callable value scheme raised charge_le callable_written)
+open DispatchReserve (Callable value scheme charge_le)
 open FreshCallValue (refined)
 open LoopPayment (hoistWeights)
-open OutputCodings (count Silent)
+open OutputCodings (count)
+open ScopedEntryClosed (Calm Keeps callable_outputCharges raisedLead raisedPay raisedRank)
 open SliceCodings (Charges)
 open SliceGeneratedReserve (held_roots copy_roots payment_eq held_le copy_le)
 open BuiltinSlicesClosed (copy_trailing)
@@ -94,14 +94,11 @@ theorem charges_raised {r : Nat} {c : String → Nat} (free : SliceFree K) (low 
 private theorem paid_charges (free : SliceFree K) : Charges (DispatchReserve.charge K 3 paid) :=
   charges_raised free ⟨by decide, by decide⟩
 
-/-- **What is asked of an output** `a` of `e`: it raises neither charge and stays `Within C`. -/
-structure Outputs (C : Contract) (K : String → Prop) (u : ElabScope → String → Nat)
-    (R : RawExpr → RawExpr → Prop) : Prop where
-  count : ∀ sc e a, R e a → count (DispatchReserve.charge K 1 (u sc)) a ≤
-    count (DispatchReserve.charge K 1 (u sc)) e
-  cost : ∀ e a, R e a → cost (DispatchReserve.charge K 3 paid) a ≤
-    cost (DispatchReserve.charge K 3 paid) e
-  within : ∀ e a, R e a → Within C e a
+/-- **What is asked of the outputs**: the three bounds `ScopedEntryClosed.Keeps`, at the charges of
+the two components. -/
+abbrev Outputs (C : Contract) (K : String → Prop) (u : ElabScope → String → Nat)
+    (R : RawExpr → RawExpr → Prop) : Prop :=
+  Keeps C (fun sc => DispatchReserve.charge K 1 (u sc)) (fun _ => DispatchReserve.charge K 3 paid) R
 
 /-! ## The generated statements that open nothing -/
 
@@ -131,7 +128,7 @@ theorem leading_noRise (free : SliceFree K) (charges : ∀ sc, Charges (u sc))
     cases g with
     | held off len past x r =>
       exact (held_le (u := fun _ => DispatchReserve.charge K 3 paid) (k := h) x
-        (out.count sc _ _ r) (out.cost _ _ r)).1
+        (out.count sc _ _ r) (out.payment sc _ _ r)).1
     | copy T L j r run hc hs =>
       exact (copy_le (u := fun _ => DispatchReserve.charge K 3 paid) (k := h)
         (Nat.le_trans (by decide) (charge_le paid _).1) run T L j r hc hs).1
@@ -157,12 +154,12 @@ theorem copy_payment_drops {t : String} {view : RawExpr} {v : SliceView} {pre co
 /-- **The payment does not rise** at a slice request or at an `Unopened` statement. -/
 theorem payment_noRise (free : SliceFree K) (out : Outputs C K u R) :
     LexLift.NoRise (SliceRequest R) (Unopened R) (payment K h') where
-  request _ _ _ := SlicePayment.request_cost (paid_charges free) out.cost
+  request sc _ _ := SlicePayment.request_cost (paid_charges free) (out.payment sc)
   statement sc e s g := by
     cases g with
     | held off len past x r =>
       exact (held_le (c := fun sc => DispatchReserve.charge K 1 (u sc)) (h := h') x
-        (out.count sc _ _ r) (out.cost _ _ r)).2
+        (out.count sc _ _ r) (out.payment sc _ _ r)).2
     | copy T L j r run hc hs => exact Nat.le_of_lt (copy_payment_drops T L j r run hc _ hs)
 
 /-! ## The last component -/
@@ -213,52 +210,22 @@ theorem callable_free : SliceFree Callable :=
   ⟨callable_out (.inl (by decide)) (by decide), callable_out (.inr (by decide)) (by decide),
     callable_out (.inl (by decide)) (by decide)⟩
 
-/-- **The request field at `Callable`**, at the raised schemes. -/
-theorem callable_request (out : Outputs C Callable LeadingCount.lead R) :
-    ∀ sc e a, SliceRequest R e a → WellFoundedRelation.rel
-      (pair (pair (value (raised Callable 1 LeadingCount.lead .leading))
-        (value (raised Callable 3 (fun _ => paid) .payment))) (refined C) (.hoist a) sc)
-      (pair (pair (value (raised Callable 1 LeadingCount.lead .leading))
-        (value (raised Callable 3 (fun _ => paid) .payment))) (refined C) (.hoist e) sc) :=
-  request callable_free LeadingCount.slice_charges out
-
-/-- **The bounds at `Callable`**, at the raised schemes. -/
-theorem callable_bounds (out : Outputs C Callable LeadingCount.lead R) :
-    BuiltinBoundsV2 (SliceRequest R) (Unopened R)
-      (pair (pair (value (raised Callable 1 LeadingCount.lead .leading))
-        (value (raised Callable 3 (fun _ => paid) .payment))) (refined C)) :=
+/-- **The bounds at `Callable`**, at the common raised rank. -/
+theorem callable_bounds (out : Keeps C (raisedLead Callable) (raisedPay Callable) R) :
+    BuiltinBoundsV2 (SliceRequest R) (Unopened R) (raisedRank Callable C) :=
   bounds callable_free LeadingCount.slice_charges out
 
-/-- No name that hoisting writes by itself is `Callable`. -/
-theorem silent_out {f : String} (silent : Silent f) : ¬ Callable f := by
-  rcases silent with cast | rfl | bytes
-  · exact callable_written f (.primitive (.inr (.inl cast)))
-  · exact callable_out (.inl (by decide)) (by decide)
-  · exact callable_written f (.primitive (.inl bytes))
+/-- **The request field at `Callable`.** -/
+theorem callable_request (out : Keeps C (raisedLead Callable) (raisedPay Callable) R) :
+    ∀ sc e a, SliceRequest R e a → WellFoundedRelation.rel
+      (raisedRank Callable C (.hoist a) sc) (raisedRank Callable C (.hoist e) sc) :=
+  (callable_bounds out).request
 
-/-- An output stays `Within C` and raises neither charge at `Callable`, in every scope. -/
-def Kept (C : Contract) (e a : RawExpr) : Prop :=
-  Within C e a ∧ ∀ sc : ElabScope,
-    count (DispatchReserve.charge Callable 1 (LeadingCount.lead sc)) a ≤
-      count (DispatchReserve.charge Callable 1 (LeadingCount.lead sc)) e ∧
-    cost (DispatchReserve.charge Callable 3 paid) a ≤ cost (DispatchReserve.charge Callable 3 paid) e
-
-/-- **`Kept C` meets the hypothesis** of `callable_request` and `callable_bounds`. -/
-theorem kept_outputs (C : Contract) : Outputs C Callable LeadingCount.lead (Kept C) :=
-  ⟨fun sc _ _ h => (h.2 sc).1, fun _ _ h => (h.2 { funs := [] }).2, fun _ _ h => h.1⟩
-
-/-- **The outputs of every measured knot are `Kept`.** -/
-theorem outputsWithin_kept [FreshNames] {α : Type} [WellFoundedRelation α]
-    [DecidableRel (WellFoundedRelation.rel (α := α))] (μ : Call → ElabScope → α) (C : Contract) :
-    OutputsWithin (Kept C) (knotWith μ C) :=
-  OutputRelation.outputsWithin_scoped μ C
-    (fun sc => DispatchReserve.charge Callable 1 (LeadingCount.lead sc))
-    (fun _ => DispatchReserve.charge Callable 3 paid)
-    (fun sc f silent => (if_neg (silent_out silent)).trans (LeadingCount.lead_silent sc f silent))
-    (fun _ f silent => (if_neg (silent_out silent)).trans <|
-      (OutputsPaymentCharges.sliced_silent f silent).trans (Nat.le_zero.mp <|
-        OutputsPaymentCharges.sliced_silent f silent ▸ OutputsPaymentCharges.sliced_landed f).symm)
-    (fun _ f => Nat.le_trans (OutputsPaymentCharges.sliced_landed f) (charge_le _ f).1)
+/-- **For `Calm C` the bounds at `Callable` have no hypothesis.** Every measured knot keeps this
+relation (`ScopedEntryClosed.outputsWithin_calm`). -/
+theorem callable_calm (C : Contract) :
+    BuiltinBoundsV2 (SliceRequest (Calm C)) (Unopened (Calm C)) (raisedRank Callable C) :=
+  callable_bounds (Calm.keeps callable_outputCharges)
 
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedSlices.Unopened.rootless' depends on
   axioms: [propext, Quot.sound] -/
@@ -290,11 +257,8 @@ theorem outputsWithin_kept [FreshNames] {α : Type} [WellFoundedRelation α]
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedSlices.callable_bounds' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms callable_bounds
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedSlices.kept_outputs' depends on
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedSlices.callable_calm' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms kept_outputs
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedSlices.outputsWithin_kept' depends on
-  axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms outputsWithin_kept
+#guard_msgs (whitespace := lax) in #print axioms callable_calm
 
 end Solidity.ElabKnotLaws.RankClosed.RaisedSlices
