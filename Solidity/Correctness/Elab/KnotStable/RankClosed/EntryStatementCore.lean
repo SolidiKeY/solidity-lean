@@ -165,8 +165,8 @@ private theorem keep_iff {s : RawStmt} :
     Keep xs s ↔ (∀ r ∈ roots s, r ∈ xs) ∧ ∀ b ∈ s.blocks, Keeps xs b := by
   rw [Keep, RawStmt.flatMapDeep_eq, List.forall_mem_append]
   simp only [Keeps, Keep, List.mem_flatMap]
-  exact and_congr_right' ⟨fun h b hb t ht r hr => h r ⟨b, hb, t, ht, hr⟩,
-    fun h r ⟨b, hb, t, ht, hr⟩ => h b hb t ht r hr⟩
+  exact ⟨fun h => ⟨h.1, fun b hb t ht r hr => h.2 r ⟨b, hb, t, ht, hr⟩⟩,
+    fun h => ⟨h.1, fun r ⟨b, hb, t, ht, hr⟩ => h.2 b hb t ht r hr⟩⟩
 private theorem keeps_nil : Keeps xs [] := nofun
 private theorem keeps_cons {s : RawStmt} {ss : List RawStmt} :
     Keeps xs (s :: ss) ↔ Keep xs s ∧ Keeps xs ss := List.forall_mem_cons
