@@ -11,20 +11,21 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceRawOpenTransfer
 rank is `DispatchReserve.leading`, `DispatchReserve.payment`, `FreshCallValue.refined C`.
 
 **`Formed` is not a sufficient guard.** For the total `inlineSliceOpenV2` a payment rises below a
-`#sliceCopy` at a malformed view (`malformed_fails`), and at the `Formed` view `crossed` the comparison
-fails below each call that opens a view and is free in both earlier components (`formed_fails`): a
-`#slice` in a bound becomes a `#sliceAt`, which reserves six units for one, while a `#sliceCopy` beside
-it keeps the payment level. So `RawBounds` is false at this rank, if the production opener returns at
-`crossed` what the total one does (`not_rawBounds`); that is evaluated below, not proved.
+`#sliceCopy` at a malformed view (`malformed_fails`). At the `Formed` view `crossed` the comparison
+fails at `f(crossed)`, for every `f` that opens a view and is free in both earlier components
+(`formed_fails`): an index of a `#slice` in a bound becomes a `#sliceAt`, which reserves six units,
+while a `#sliceCopy` beside it keeps the payment level. So `RawBounds` is false at this rank, if the
+production opener returns at `crossed` what the total one does (`not_rawBounds`); that is evaluated
+below, not proved.
 
-**Under `LandedGuard`** it holds (`held_bounds`): the view is `Formed`, and the enclosing call is
-charged in an earlier component or no bound of the view holds a `#slice` (`settled`). `trailing` is
-the last component, `earlier` the other two, `guarded_bounds` has any charges that meet `NodeCharges`,
-and `formed_iff` gives what remains at a `Formed` view. `production_bounds` is the case of
-`inlineSliceOpen`, from the hypothesis `SliceRawOpenTransfer.RawOpenAgrees`.
+**Under `LandedGuard`** the comparison holds for the total opener (`held_bounds`): the view is `Formed`,
+and the enclosing call is charged in an earlier component or no bound of the view holds a `#slice`
+(`settled`). `trailing` is the last component, `earlier` the other two, `guarded_bounds` has any charges
+that meet `NodeCharges`, and `formed_iff` gives what remains at a `Formed` view. `production_bounds` is
+the case of `inlineSliceOpen`, from the hypothesis `SliceRawOpenTransfer.RawOpenAgrees`.
 
-Not proved: `RawOpenAgrees`, that the views which production opens meet the guard, and that `settled`
-is necessary at each view. `Solidity.Goals.elabKernelTotal` stays open.
+Not proved: `RawOpenAgrees`, that the views which production opens meet the guard, and that `Formed` or
+`settled` is necessary at each view. `Solidity.Goals.elabKernelTotal` stays open.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.SliceRawBoundsReserved
 open Semantics ElabV2 ElabV3 SliceOpenDepth ElabSliceOpen
@@ -154,16 +155,13 @@ private def Light (C : Contract) (m : Nat) (s : RawStmt) : Prop :=
 private def Quiet (C : Contract) (m : Nat) (s : SliceSt) : Prop :=
   s.1 = [] ∧ s.2.1 = [] ∧ ∀ r ∈ s.2.2.2, Light C m r
 
-private theorem push {ss : Array RawStmt} {r : RawStmt} (hs : ∀ r ∈ ss, Light C m r)
-    (h : Light C m r) : ∀ r' ∈ ss.push r, Light C m r' :=
-  fun _ hr => (Array.mem_push.mp hr).elim (hs _) (· ▸ h)
-
 private theorem bound_light (t base sfx : String) {x : RawExpr} {ss : Array RawStmt}
     (hs : ∀ r ∈ ss, Light C m r) (hx : weight C x ≤ 10 + m) :
     weight C (bindBound t base sfx x ss).1 ≤ 2 ∧
       ∀ r ∈ (bindBound t base sfx x ss).2, Light C m r := by
-  have pushed := push hs (r := .decl (.named "uint") (t ++ "$view$" ++ sfx) (some x))
-    ⟨rfl, by simpa [statementCallExprs, RawStmt.exprs] using hx⟩
+  have pushed := (Array.forall_mem_push (p := Light C m)
+    (a := .decl (.named "uint") (t ++ "$view$" ++ sfx) (some x))).mpr
+      ⟨⟨rfl, by simpa [statementCallExprs, RawStmt.exprs] using hx⟩, hs⟩
   rw [bindBound_eq]
   split <;> (try split) <;> first
     | exact ⟨by simp only [weight]; omega, pushed⟩
@@ -182,7 +180,7 @@ private theorem open_light : ∀ n t b i j, openNest 1 b i j + 1 < n → settled
       map_fixes (node_fixes (I := Quiet C m) (fun _ h => ⟨h.1, h.2.1⟩) n) free low
     have check {ss : Array RawStmt} (hs : ∀ r ∈ ss, Light C m r) {e} (h : weight C e ≤ 10 + m) :
         ∀ r ∈ ss.push (.require e), Light C m r :=
-      push hs ⟨rfl, by simpa [statementCallExprs, RawStmt.exprs] using h⟩
+      Array.forall_mem_push.mpr ⟨⟨rfl, by simpa [statementCallExprs, RawStmt.exprs] using h⟩, hs⟩
     rw [openF]; unfold openWith
     extract_lets t toEnd body
     have hbody (outer : SliceView) (off : weight C outer.off ≤ 2 + m)
@@ -220,9 +218,9 @@ private theorem open_light : ∀ n t b i j, openNest 1 b i j + 1 < n → settled
     have capture (name : String) := Runs.bind (.modify (I := Quiet C m)
       (f := fun (vs, origins, k, pre) =>
         (vs, origins, k, pre.push (.declMemory (.named "#sliceBase") name (some b))))
-      fun s h => ⟨h.1, h.2.1, push h.2.2 ⟨rfl, by
+      fun s h => ⟨h.1, h.2.1, Array.forall_mem_push.mpr ⟨⟨rfl, by
         simp only [statementCallExprs, RawStmt.exprs, Option.toList, List.forall_mem_singleton]
-        omega⟩⟩) fun _ _ => hbody { base := name, off := .num 0, fin := .field (.name name) "length" }
+        omega⟩, h.2.2⟩⟩) fun _ _ => hbody { base := name, off := .num 0, fin := .field (.name name) "length" }
           (by simp only [weight]; omega) (by simp only [weight]; omega)
     split
     case h_1 => exact .bind .get fun s hs => by simp only [hs.1, lookupBy]; exact capture _
@@ -271,7 +269,8 @@ theorem value_prelude (run : inlineSliceOpenV2 t (raw b i j) = .ok (v, pre)) (hs
       exact ⟨by rw [RawStmt.flatMapDeep_eq]; rfl, rfl⟩
   simp [value, Scheme.weight, this, LoopCodings.most]
 
-/-- **Neither earlier component rises**, and the charge of the enclosing call is a strict drop. -/
+/-- **Neither earlier component rises** at a `Fit` view: each drops by at least the charge of the
+enclosing call. -/
 theorem earlier {c k : String → Nat} {p : Part} (run : inlineSliceOpenV2 t (raw b i j) = .ok (v, pre))
     (hs : s ∈ pre) (shape : S sc = scheme c k p) (nodes : NodeCharges c) (fit : Fit c (raw b i j)) :
     value S (.stmt s) sc + c f ≤ value S (.hoist (.call f (raw b i j :: rest))) sc := by
@@ -386,8 +385,8 @@ private theorem opens_cases (hf : opensView f = true) : f = "#sliceAt" ∨ f = "
     f = "#sliceDecode" ∨ f = "#sliceCopy" := by
   simpa [opensView, or_assoc] using hf
 
-/-- **The trailing bound fails at a `Formed` view**, in every contract and scope and below every call
-that opens a view: at `potential C` and at `refined C`. -/
+/-- **The trailing bound fails at a `Formed` view**, in every contract and scope, at `f(crossed)` for
+every `f` that opens a view: at `potential C` and at `refined C`. -/
 theorem crossed_rises (C : Contract) (sc : ElabScope) (hf : opensView f = true) :
     hoistCost C (.call f [crossed]) < stmtCost C sc crossedStmt ∧
       refined C (.hoist (.call f [crossed])) sc < refined C (.stmt crossedStmt) sc := by
@@ -435,9 +434,9 @@ private theorem parent_eq (hf : opensView f = true) (he : e = crossed ∨ e = ma
   · change SlicePayment.cost LoopPaymentV2.charges _ = _
     rcases he with rfl | rfl <;> rcases opens_cases hf with rfl | rfl | rfl | rfl <;> decide
 
-/-- **`Formed` alone is no guard**: at the reserved rank the comparison fails for a `Formed` view, in
-every scope and below every call that opens a view and is free in both earlier components. This is for
-each opener that returns there what the total one does, as the total one itself. -/
+/-- **`Formed` alone is no guard**: at the reserved rank the comparison fails at `f(crossed)`, in every
+scope and for every `f` that opens a view and is free in both earlier components. This is for each
+opener that returns there what the total one does, as the total one itself. -/
 theorem formed_fails (C : Contract) (hf : opensView f = true) (zero : LeadingCount.lead sc f = 0)
     (other : f ≠ "#sliceCopy") {opn : String → RawExpr → Except String (SliceView × List RawStmt)}
     (kept : ∀ out, inlineSliceOpenV2 "t" crossed = .ok out → opn "t" crossed = .ok out) :
@@ -456,8 +455,8 @@ theorem formed_fails (C : Contract) (hf : opensView f = true) (zero : LeadingCou
   · exact Nat.not_lt.mpr paid (Nat.lt_of_lt_of_eq h pay)
   · exact Nat.lt_asymm last.2 h
 
-/-- **A copy needs `Formed`**: at a malformed view the payment rises above the copy, whatever the
-last component is. -/
+/-- **A copy alone is no guard**: at the malformed view `malformedStart`, in the empty scope, the
+payment rises above the copy, whatever the last component is. -/
 theorem malformed_fails (q : Call → ElabScope → Nat) :
     ¬ RawBoundsAt inlineSliceOpenV2 (fun _ f _ => f = "#sliceCopy")
       (value DispatchReserve.leading) (value DispatchReserve.payment) q := fun all => by
