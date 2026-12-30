@@ -1,0 +1,17 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceRawBoundsReserved.lean:Solidity.ElabKnotLaws.RankClosed.SliceRawBoundsReserved.malformed_fails": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceRawBoundsReserved.lean:Solidity.ElabKnotLaws.RankClosed.SliceRawBoundsReserved.not_rawBounds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceRawBoundsReserved.lean:Solidity.ElabKnotLaws.RankClosed.SliceRawBoundsReserved.production_bounds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
