@@ -396,4 +396,7 @@ theorem TSeq.Goal.of_segment {s : TSeq C} (cs : List TEntry) {ls : List (TSeq C)
     exact twalk_sound _ _ _ _ _ _ _ _ hw hl
   · cases h
 
+/-- info: 'Solidity.Automation.Certificate.TSeq.Goal.of_segment' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms TSeq.Goal.of_segment
+
 end Solidity.Automation.Certificate

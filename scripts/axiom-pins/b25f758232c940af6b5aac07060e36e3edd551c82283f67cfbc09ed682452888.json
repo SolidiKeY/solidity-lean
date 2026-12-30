@@ -1,0 +1,47 @@
+{
+ "Solidity/Examples/InvariantCandidates/CountingLoop.lean:Solidity.Examples.InvariantCandidates.CountingLoop.body_ends": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/InvariantCandidates/CountingLoop.lean:Solidity.Examples.InvariantCandidates.CountingLoop.body_overflows": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/InvariantCandidates/CountingLoop.lean:Solidity.Examples.InvariantCandidates.CountingLoop.exit": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/InvariantCandidates/CountingLoop.lean:Solidity.Examples.InvariantCandidates.CountingLoop.exit_dl": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/InvariantCandidates/CountingLoop.lean:Solidity.Examples.InvariantCandidates.CountingLoop.fourth_fails": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/InvariantCandidates/CountingLoop.lean:Solidity.Examples.InvariantCandidates.CountingLoop.kept_inductive": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/InvariantCandidates/CountingLoop.lean:Solidity.Examples.InvariantCandidates.CountingLoop.third_fails": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/InvariantCandidates/CountingLoop.lean:Solidity.Examples.InvariantCandidates.CountingLoop.weak_exit_refuted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/InvariantCandidates/CountingLoop.lean:Solidity.Examples.InvariantCandidates.CountingLoop.weak_inductive": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
