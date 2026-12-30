@@ -1,0 +1,22 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryEnumNames.lean:Solidity.ElabKnotLaws.RankClosed.EntryEnumNames.decodeBounds_refined": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryEnumNames.lean:Solidity.ElabKnotLaws.RankClosed.EntryEnumNames.decoders_fail": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryEnumNames.lean:Solidity.ElabKnotLaws.RankClosed.EntryEnumNames.enum_reached": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryEnumNames.lean:Solidity.ElabKnotLaws.RankClosed.EntryEnumNames.rankV2_fails": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

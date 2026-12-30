@@ -1,5 +1,6 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DecodeDeclaredSlice
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DecoderReservedComparisons
+import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedEntry
 
 /-!
 # The decoder drop for an enum named like a coder
@@ -10,12 +11,13 @@ An enum block of the decoder ends with `E x = E(w);`. The bounds of `DecodeDecla
 * **Reached** (`enum_reached` and the two `#guard`s): production looks up the enum when it reads the type,
   before it hoists `E(w)`, so it asks for the declaration for each of the 13 names.
 * **At the old rank it fails** (`rankV2_fails`) where `E` is charged (`charged_one`): neither the payment nor
-  `refined C` drops. The other statements of the block drop (`others_drop`), and a loop that holds the
+  `refined C` drops if `#abiDecode` is not declared. The other statements of the block drop (`others_drop`), and a loop that holds the
   conversion, as for an array of enums, rises (`loop_rises`). At an enum named `abi.decode` or `#abiDecode`
   no two charges by name do better (`decoders_fail`).
 * **The repair** (`repaired`): between the leading count and the payment stands `spread`, a count of calls with
   two arguments or more. A conversion has one, `#abiDecode` four. The leading charge changes at no name.
-  `decodeBounds` and `decodeBounds_refined` hold in every contract and scope and at every charge of heads.
+  `reserved_bounds` is `DecodeBounds` there in every contract and scope and at every charge of heads, with
+  the charges of `rankV2` (`decodeBounds_refined`) and of `RaisedEntry` (`entry_bounds`) as cases.
 * **What it keeps**: the charge is `reservedV2`, so the facts about that charge stand. An old comparison passes
   where the component does not rise or the leading count drops (`insert`); `callValue_pays` is the step from
   `#callValue`. The field `call` of `TryPushCodings.Conditions` breaks (`call_fails`).
@@ -29,9 +31,9 @@ open ElabAgree.HoistBuiltinDecreases.Decode ElabAgree.HoistBuiltinDecreases.Call
 open CallCodings (coders) open DecodeCodings (Part generated_named generated_le request_charge)
 open DecodeDeclaredSlice (rankV2 reservedV2 leadV2 leadingV2)
 open DecodeLexLift (DecodeBounds Undeclared) open OutputCodings (count callWeights)
-open DispatchReserve (Scheme charge scheme value roots) open FreshCallValue (refined)
+open StatementLexLift (rel_iff) open DispatchReserve (Scheme charge scheme value roots) open FreshCallValue (refined)
 open ElabLoopMeasure (stmtCount) open LoopCodings (most most_le) open LoopPayment (hoistWeights)
-open SliceDecodeCosts (Converts) open SlicePayment (sliced) open StatementLexLift (rel_iff) open StatementLexLift renaming pair → lex
+open SliceDecodeCosts (Converts) open SlicePayment (sliced) open StatementLexLift renaming pair → lex
 
 variable {C : Contract} {R : RawExpr → RawExpr → Prop} {sc : ElabScope}
   {q : Call → ElabScope → Nat} {c d : String → Nat} {n : Nat}
@@ -68,8 +70,7 @@ theorem wide_le : ∀ e : RawExpr, wide c e ≤ count c e
 theorem wides_count : ∀ as : List RawExpr, wides c as ≤ exprPotentials (callWeights c) as
   | [] => Nat.le_refl _
   | a :: as => by
-    have := wide_le a; have := wides_count as
-    simp only [wides, exprPotentials, count] at *; omega
+    have := wide_le a; have := wides_count as; simp only [wides, exprPotentials, count] at *; omega
 end
 
 /-- **From a call to another**: no costlier name, no more arguments, none of them costlier. -/
@@ -90,16 +91,13 @@ abbrev repaired (S : ElabScope → Scheme) (D : Call → ElabScope → Nat) (B :
 
 private theorem word_wide {V : RawExpr → Prop} (hV : ∀ v, V v → wide d v ≤ n) {e : RawExpr}
     (h : Word V e) : wide d e ≤ n := by
-  induction h with
-  | input h => exact hV _ h
-  | _ => simp_all [wide, Nat.max_le]
+  induction h <;> simp_all [wide, Nat.max_le]
 
 private theorem decoded_wide {V : RawExpr → Prop} (hV : ∀ v, V v → wide d v ≤ n) {s : RawStmt}
     (h : Decoded V s) : ∀ e ∈ DispatchReserve.charged (.stmt s), wide d e ≤ n := by
   have word {e} (h : Word V e) := word_wide hV h
   induction h <;> rw [DispatchReserve.charged, RawStmt.flatMapDeep_eq] <;>
-    simp_all [RawStmt.exprs, RawLoopSpec.exprs, RawStmt.blocks, roots, wide, Nat.max_le,
-      DispatchReserve.charged]
+    simp_all [RawStmt.exprs, RawLoopSpec.exprs, RawStmt.blocks, roots, wide, Nat.max_le, DispatchReserve.charged]
   grind
 
 /-- **A generated statement costs no more than an argument**, whatever the enums of `C` are named: a
@@ -109,8 +107,7 @@ theorem generated_wide [FreshNames] (keep : ∀ e a, R e a → wide d a ≤ wide
     ∀ e ∈ DispatchReserve.charged (.stmt s), wide d e ≤ wides d as := by
   obtain ⟨b, T, i, m, rfl, ⟨x, b', r, rfl⟩ | h⟩ := generated_named g
   · have := keep _ _ r
-    rw [DispatchReserve.charged, RawStmt.flatMapDeep_eq]
-    simp [RawStmt.exprs, RawStmt.blocks, roots, wides]; omega
+    rw [DispatchReserve.charged, RawStmt.flatMapDeep_eq]; simp [RawStmt.exprs, RawStmt.blocks, roots, wides]; omega
   · refine decoded_wide (fun v hv => ?_) h
     rcases hv with ⟨base, o, L, rfl, rfl | rfl⟩ | ⟨f, x, _, rfl⟩ <;> simp only [wides, wide] <;> grind
 
@@ -119,9 +116,8 @@ theorem generated_drops [FreshNames] {D : ElabScope → String → Nat} (paid : 
     (keep : ∀ e a, R e a → wide (D sc) a ≤ wide (D sc) e) {e : RawExpr} {s : RawStmt}
     (g : DecodeGenerated C R e s) : spread D (.stmt s) sc < spread D (.hoist e) sc := by
   obtain ⟨as, rfl⟩ : ∃ as, e = .call abiDecodeName as := by cases g <;> exact ⟨_, rfl⟩
-  have := most_le.mpr (generated_wide keep g)
   obtain ⟨_, _, _, _, rfl, _⟩ := generated_named g
-  refine Nat.lt_of_le_of_lt this ?_
+  refine Nat.lt_of_le_of_lt (most_le.mpr (generated_wide keep g)) ?_
   simp [spread, DispatchReserve.charged, most, wide, paid]
 
 private theorem deep_sub (f : RawStmt → List RawExpr) {s t : RawStmt}
@@ -145,9 +141,8 @@ theorem generated_lead [FreshNames] {c h : ElabScope → String → Nat}
   obtain ⟨as, rfl⟩ : ∃ as, e = .call abiDecodeName as := by cases g <;> exact ⟨_, rfl⟩
   have := generated_le (n := c sc abiDecodeName + exprPotentials (callWeights (c sc)) as)
     (fun f hf => Nat.le_trans (names f hf) (Nat.le_add_right _ _)) keep (Nat.le_add_left _ _) g
-  simp only [value, Scheme.weight, DecoderReservedComparisons.generated_roots g, most, scheme,
-    exprPotential, count] at *
-  simp only [callWeights] at *; omega
+  simp only [value, Scheme.weight, DecoderReservedComparisons.generated_roots g, most, scheme, exprPotential,
+    count] at *; simp only [callWeights] at *; omega
 
 /-- **Every statement nested in a generated one is below the call**, itself and loop bodies included. -/
 theorem nested_drops [FreshNames] {c d h : ElabScope → String → Nat} {B : ElabScope → Scheme}
@@ -163,8 +158,6 @@ theorem nested_drops [FreshNames] {c d h : ElabScope → String → Nat} {B : El
       (generated_drops paid (fun e a r => (keep e a r).2) g))
 
 private theorem nat_rel (a b : Nat) : InvImage WellFoundedRelation.rel sizeOf a b ↔ a < b := Iff.rfl
-
-/-- The arithmetic of the lexicographic order on numbers. -/
 local macro "lexical" : tactic => `(tactic| (
   simp only [WellFoundedRelation.rel, Prod.lex_def, Prod.mk.injEq, nat_rel] at *; omega))
 
@@ -218,33 +211,53 @@ theorem charged_one {f : String} (coder : f ∈ callValueName :: coders)
   rw [reservedV2, charge]; split
   · exact Nat.le_max_right _ _
   · have mem : (if f = "#sliceDecode" then "abi.decode" else f) ∈ coders := by
-      split
-      · decide
-      · exact (List.mem_cons.mp coder).resolve_left ‹_›
+      split <;> first | decide | exact (List.mem_cons.mp coder).resolve_left ‹_›
     have one : PassCodings.codingIn sc (if f = "#sliceDecode" then "abi.decode" else f) = 1 := by
       rw [PassCodings.codingIn, CallCodings.coding, List.contains_iff_mem.mpr mem,
         show List.all _ _ = true from free]; rfl
     rw [leadV2, SliceCodings.settled]; split at one <;> simp_all
 
-/-- **`DecodeBounds` in every contract and scope**, with no condition on the names of the enums, for outputs
-that count nothing (`outputs`). The heads `h`, `h'` are free: those of `rankV2` are one case. -/
-theorem decodeBounds_refined [FreshNames] (h h' : ElabScope → String → Nat)
-    (zero : ∀ e a, R e a → ∀ sc, count (reservedV2 sc) a = 0) :
-    DecodeBounds C R (repaired (fun sc => scheme (reservedV2 sc) (h sc) .leading) (spread reservedV2)
-      (fun sc => scheme (charge (· = callValueName) 3 (sliced hoistWeights.call)) (h' sc) .payment)
-      (refined C)) := by
-  refine decodeBounds (fun sc free => ?_) (fun sc free => ?_) (fun e a r sc => ?_)
+/-- **`DecodeBounds` in every contract and scope at both reserves**, with no condition on the names of the
+enums: for any raised names `K` with the decoders among the charged, and any charges `h`, `h'` of heads. -/
+theorem reserved_bounds [FreshNames] {K : ElabScope → String → Prop} {u h h' : ElabScope → String → Nat}
+    (low : ∀ sc f, u sc f ≤ 1)
+    (one : ∀ sc, ∀ f ∈ ["abi.decode", abiDecodeName], Undeclared sc f → charge (K sc) 1 (u sc) f = 1)
+    (pay : ∀ sc, Undeclared sc "abi.decode" → K sc abiDecodeName → K sc "abi.decode")
+    (keep : ∀ e a, R e a → ∀ sc, count (charge (K sc) 1 (u sc)) a ≤ count (charge (K sc) 1 (u sc)) e ∧
+      count (reservedV2 sc) a = 0) :
+    DecodeBounds C R (repaired (fun sc => scheme (charge (K sc) 1 (u sc)) (h sc) .leading) (spread reservedV2)
+      (fun sc => scheme (charge (K sc) 3 (sliced hoistWeights.call)) (h' sc) .payment) (refined C)) := by
+  have most sc f : charge (K sc) 1 (u sc) f ≤ 1 := by have := low sc f; rw [charge]; split <;> omega
+  refine decodeBounds (fun sc free => ?_) (fun sc free => ?_) (fun e a r sc => ⟨(keep e a r sc).1, ?_⟩)
     fun sc e a r => RefinedPotential.transfer_hoist (DecodeCodings.request_potential r sc)
-  · rw [charged_one (f := "abi.decode") (by decide) free, charge, charge, if_neg (by decide), if_neg (by decide)]
-    exact ⟨reservedV2_le_one .., reservedV2_le_one .., by decide⟩
-  · rw [charged_one (f := abiDecodeName) (by decide) free]; exact ⟨Nat.zero_lt_one, fun f _ => reservedV2_le_one sc f⟩
-  · have := zero e a r sc; have := wide_le (c := reservedV2 sc) a; omega
+  · rw [one sc _ (by simp) free, charged_one (f := "abi.decode") (by decide) free]
+    refine ⟨most .., reservedV2_le_one .., ?_⟩
+    have := (by decide : ∀ f ∈ ["abi.decode", abiDecodeName], sliced hoistWeights.call f = 0)
+    rw [charge, charge, this _ (by simp), this _ (by simp)]; have := pay sc free; split <;> simp_all
+  · rw [one sc _ (by simp) free, charged_one (f := abiDecodeName) (by decide) free]
+    exact ⟨Nat.zero_lt_one, fun f _ => most sc f⟩
+  · have := (keep e a r sc).2; have := wide_le (c := reservedV2 sc) a; omega
 
-/-- `raisedV2` with the component is such a rank. -/
-example [FreshNames] (zero : ∀ e a, R e a → ∀ sc, count (reservedV2 sc) a = 0) :
-    DecodeBounds C R (repaired (DispatchReserve.raised (· = callValueName) 1 leadV2 .leading) (spread reservedV2)
-      (DispatchReserve.raised (· = callValueName) 3 (fun _ => sliced hoistWeights.call) .payment)
-      (refined C)) := decodeBounds_refined _ _ zero
+/-- **At the charges of `rankV2`**, for outputs that count nothing (`outputs`). -/
+theorem decodeBounds_refined [FreshNames] (zero : ∀ e a, R e a → ∀ sc, count (reservedV2 sc) a = 0) :
+    DecodeBounds C R (repaired leadingV2 (spread reservedV2) DispatchReserve.payment (refined C)) :=
+  reserved_bounds DecodeDeclaredSlice.leadV2_le_one (fun sc f two free => charged_one
+      ((by decide : ∀ f ∈ ["abi.decode", abiDecodeName], f ∈ callValueName :: coders) f two)
+      (by rwa [if_neg ((by decide : ∀ f ∈ ["abi.decode", abiDecodeName], f ≠ "#sliceDecode") f two)]))
+    (fun _ _ => (absurd · (by decide))) fun e a r sc => ⟨zero e a r sc ▸ Nat.zero_le _, zero e a r sc⟩
+
+/-- **At the entry charges** of `RaisedEntry`, which raise the undeclared names of enums too. -/
+theorem entry_bounds [FreshNames] {u : ElabScope → String → Nat} (low : ∀ sc f, u sc f ≤ 1)
+    (keep : ∀ e a, R e a → ∀ sc, count (charge (RaisedEntry.Raised sc) 1 (u sc)) a ≤
+      count (charge (RaisedEntry.Raised sc) 1 (u sc)) e ∧ count (reservedV2 sc) a = 0) :
+    DecodeBounds C R (repaired (RaisedEntry.entry 1 u .leading) (spread reservedV2) RaisedEntry.payment
+      (refined C)) := by
+  have raised sc f (two : f ∈ ["abi.decode", abiDecodeName]) (free : Undeclared sc f) :
+      RaisedEntry.Raised sc f :=
+    have fact := (by decide : ∀ f ∈ ["abi.decode", abiDecodeName], f ∈ coders ∧ f ≠ sliceViewName) f two
+    (RaisedEntry.raised_undeclared free).resolve_right (·.elim (PassCodings.coding_unwritten · fact.1) fact.2)
+  exact reserved_bounds low (fun sc f two free => (if_pos (raised sc f two free)).trans
+    (Nat.max_eq_right (low sc f))) (fun sc free _ => raised sc _ (by simp) free) keep
 
 /-- **The premise holds of what every measured knot returns.** -/
 theorem outputs [FreshNames] {α : Type} [WellFoundedRelation α]
@@ -274,22 +287,23 @@ theorem callValue_pays {h : RawExpr} {as bs : List RawExpr} (g : String)
 
 /-- The declaration that ends the block of an enum `E`. -/
 def convert (E w x : String) : RawStmt := .decl (.named E) x (some (.call E [.name w]))
+/-- The hoist `#abiDecode(b, T, i, m)` that asks for the block. -/
+abbrev request (T : String) (i m : Nat) : RawExpr := .call abiDecodeName [.name "b", .name T, .num i, .num m]
 
 /-- **The block of every enum has it**, whatever `E` is named; `bytes` and `string` are read as byte
 strings instead. -/
 theorem convert_generated [FreshNames] (R : RawExpr → RawExpr → Prop) {E : String}
-    (enum : (lookupBy E C.enums).isSome = true) (plain : dynBytesTy E = false) : ∃ w x,
-    DecodeGenerated C R (.call abiDecodeName [.name "b", .name E, .num 0, .num 1]) (convert E w x) := by
+    (enum : (lookupBy E C.enums).isSome = true) (plain : dynBytesTy E = false) :
+    ∃ w x, DecodeGenerated C R (request E 0 1) (convert E w x) := by
   obtain ⟨_, g, _⟩ := DecodeCodings.enum_written (fun _ _ => False) (fun _ => 0) enum plain "b" 0 1
   cases g with
-  | copy _ _ _ _ _ h => exact h.elim
+  | copy _ _ _ _ _ h => cases h
   | bytes _ _ _ _ _ dyn => rw [plain] at dyn; cases dyn
   | block input other blocks _ =>
     have none (h : lookupBy E C.enums = none) : False := by rw [h] at enum; cases enum
     cases blocks with
     | enum ty w x ms reads v ht he hr fw fx =>
-      cases ht
-      exact ⟨w, x, .block input other (.enum _ w x ms reads v rfl he hr fw fx) (by simp [convert])⟩
+      cases ht; exact ⟨w, x, .block input other (.enum _ w x ms reads v rfl he hr fw fx) (by simp [convert])⟩
     | value _ _ _ _ _ ht he => cases ht; exact (none he).elim
     | nested _ _ _ _ hg | nestedDyn _ _ _ _ _ _ _ hg | struct _ _ _ _ hg | fixed _ _ _ _ _ _ hg
     | array _ _ _ _ _ _ _ hg => exact (none (hg E rfl).1).elim
@@ -301,11 +315,10 @@ theorem convert_stays {A B : ElabScope → Scheme} {E : String}
       (A sc).w.call abiDecodeName = (A sc).w.call E ∧ (B sc).w.call abiDecodeName ≤ (B sc).w.call E)
     (address : E ≠ "address") (literal : E ≠ bytesLitName) (T w x : String) (i m : Nat) :
     ¬ WellFoundedRelation.rel (lex (lex (value A) (value B)) (refined C) (.stmt (convert E w x)) sc)
-      (lex (lex (value A) (value B)) (refined C)
-        (.hoist (.call abiDecodeName [.name "b", .name T, .num i, .num m])) sc) := fun low => by
+      (lex (lex (value A) (value B)) (refined C) (.hoist (request T i m)) sc) := fun low => by
   have call {S : ElabScope → Scheme} (atom : (S sc).w.atom = 0) :
-      value S (.hoist (.call abiDecodeName [.name "b", .name T, .num i, .num m])) sc =
-        (S sc).w.call abiDecodeName := by simp [value, exprPotential, exprPotentials, atom]
+      value S (.hoist (request T i m)) sc = (S sc).w.call abiDecodeName := by
+    simp [value, exprPotential, exprPotentials, atom]
   have stmt (S : ElabScope → Scheme) : (S sc).w.call E ≤ value S (.stmt (convert E w x)) sc :=
     Nat.le_trans (Nat.le_add_right _ _) (DispatchReserve.statement_call (.head _))
   have := call atom.1; have := call atom.2; have := stmt A; have := stmt B
@@ -327,8 +340,8 @@ theorem rankV2_fails [FreshNames] {E : String} (coder : E ∈ callValueName :: c
   obtain ⟨plain, address, literal⟩ := (by decide : ∀ f ∈ callValueName :: coders,
     dynBytesTy f = false ∧ f ≠ "address" ∧ f ≠ bytesLitName) E coder
   obtain ⟨w, x, g⟩ := convert_generated R enum plain
-  exact convert_stays (C := C) ⟨rfl, rfl⟩ (.inr ⟨(charged_one (f := abiDecodeName) (by decide) free).trans charged.symm,
-    Nat.le_trans (Nat.le_of_eq unpaid) (Nat.zero_le _)⟩) address literal E w x 0 1 (D.statement sc _ _ free g)
+  have one := charged_one (f := abiDecodeName) (by decide) free
+  exact convert_stays (C := C) ⟨rfl, rfl⟩ (.inr ⟨one.trans charged.symm, Nat.le_trans (Nat.le_of_eq unpaid) (Nat.zero_le _)⟩) address literal E w x 0 1 (D.statement sc _ _ free g)
 
 /-- **Each other statement of an enum's block drops in the leading count**, whatever the enum is named:
 they convert to no enum. -/
@@ -355,14 +368,12 @@ theorem others_drop [FreshNames] {b T : RawExpr} {src : ByteSrc} (input : Decode
   have one := charged_one (f := abiDecodeName) (by decide) free
   have low := DecodeCodings.decoded_le (u := reservedV2 sc) (n := count (reservedV2 sc) b) (fun v hv => by
     rcases hv with ⟨base, o, L, rfl, hv⟩ | ⟨f, x, hf, rfl⟩
-    · refine Nat.le_trans (argument_le _ ?_) (Nat.le_add_left _ _)
-      rcases hv with rfl | rfl <;> simp
+    · exact Nat.le_trans (argument_le _ (by rcases hv with rfl | rfl <;> simp)) (Nat.le_add_left _ _)
     · exact Nat.le_trans (Nat.le_of_eq (names f hf)) (Nat.zero_le _)) dec
   change max _ (most _ (s.flatMapDeep roots)) + 0 * _ <
     reservedV2 sc abiDecodeName + max (count (reservedV2 sc) b) _
   rw [DecoderReservedComparisons.decoded_roots dec, one, Nat.zero_mul]
-  have : max _ 0 ≤ _ := Nat.max_le.mpr
-    ⟨Nat.le_trans (LeadingCount.peak_le_stmtCount (reservedV2 sc) s) low, Nat.zero_le _⟩
+  have : max _ 0 ≤ _ := Nat.max_le.mpr ⟨Nat.le_trans (LeadingCount.peak_le_stmtCount _ s) low, Nat.zero_le _⟩
   exact Nat.one_add _ ▸ Nat.lt_succ_of_le (Nat.le_trans this (Nat.le_max_left _ _))
 
 /-- **A loop that holds the conversion rises**, whatever the last component is, as in the decoder of an
@@ -370,16 +381,14 @@ array of enums: the leading counts tie and the payment counts the loop. -/
 theorem loop_rises {E w : String} (charged : reservedV2 sc E = 1) {s t : RawStmt}
     (inside : t ∈ s.flatMapDeep fun s => [s]) (holds : .call E [.name w] ∈ t.exprs)
     (loops : 1 ≤ stmtCount s) (T : String) (i m : Nat) : ¬ WellFoundedRelation.rel (rankV2 q (.stmt s) sc)
-      (rankV2 q (.hoist (.call abiDecodeName [.name "b", .name T, .num i, .num m])) sc) := fun low => by
+      (rankV2 q (.hoist (request T i m)) sc) := fun low => by
   have lead : 1 ≤ value leadingV2 (.stmt s) sc :=
     Nat.le_trans (Nat.le_trans (Nat.le_of_eq charged.symm) (Nat.le_trans (Nat.le_add_right _ _)
       (DispatchReserve.statement_call (S := leadingV2) holds))) (DecodeDeclaredSlice.nested_le inside)
   have pay : 1 ≤ value DispatchReserve.payment (.stmt s) sc :=
     Nat.le_trans loops (Nat.le_trans (Nat.le_of_eq (Nat.one_mul _).symm) (Nat.le_add_left _ _))
-  have first : value leadingV2 (.hoist (.call abiDecodeName [.name "b", .name T, .num i, .num m])) sc ≤ 1 :=
-    reservedV2_le_one sc abiDecodeName
-  have second : value DispatchReserve.payment
-      (.hoist (.call abiDecodeName [.name "b", .name T, .num i, .num m])) sc = 0 := unpaid
+  have first : value leadingV2 (.hoist (request T i m)) sc ≤ 1 := reservedV2_le_one sc abiDecodeName
+  have second : value DispatchReserve.payment (.hoist (request T i m)) sc = 0 := unpaid
   rcases rel_iff.mp low with low | ⟨eq, _⟩
   · rcases StatementLexLift.falls_nat_iff.mp (rel_iff.mp low) with low | ⟨_, low⟩ <;> omega
   · have := (Prod.mk.inj eq).2; omega
@@ -388,8 +397,7 @@ theorem loop_rises {E w : String} (charged : reservedV2 sc E = 1) {s t : RawStmt
 with `refined C` last if an enum is named `abi.decode` or `#abiDecode`, for the request of `abi.decode`
 leaves `#abiDecode` at most what `abi.decode` costs. -/
 theorem decoders_fail [FreshNames] {A B : ElabScope → Scheme} {E : String}
-    (atom : (A sc).w.atom = 0 ∧ (B sc).w.atom = 0)
-    (decoder : E ∈ ["abi.decode", abiDecodeName])
+    (atom : (A sc).w.atom = 0 ∧ (B sc).w.atom = 0) (decoder : E ∈ ["abi.decode", abiDecodeName])
     (enum : (lookupBy E C.enums).isSome = true) (free : Undeclared sc "abi.decode")
     (inner : Undeclared sc abiDecodeName) :
     ¬ DecodeBounds C R (lex (lex (value A) (value B)) (refined C)) := fun D => by
@@ -419,9 +427,8 @@ private theorem stmts_mem {S : RawStmt → ElabM (SProg C)} {ss : List RawStmt} 
   | cons t ts ih =>
     unfold elabStmtsPWith at run
     obtain ⟨_, first, rest⟩ := run.bind
-    rcases List.mem_cons.mp hs with rfl | hs
-    · exact ⟨_, first⟩
-    · obtain ⟨_, second, _⟩ := rest.bind; exact ih hs second
+    obtain ⟨_, second, _⟩ := rest.bind
+    exact (List.mem_cons.mp hs).elim (· ▸ ⟨_, first⟩) (ih · second)
 
 /-- **Whatever the enum is named, its block is asked for before any built-in of that name is read**: if the
 internal decoder gets through once the declarations of `E` are answered by some knot `K`, then the knot `k`
@@ -442,23 +449,18 @@ theorem enum_reached [FreshNames] {E : String} (enum : (lookupBy E C.enums).isSo
   let L : DecodeKnot C := fun i sc' => if Asks E sc i sc' then fun _ _ => .error "" else k i sc'
   have fails := (agree L fun i sc' h => (if_neg h).symm).symm.trans ((agree K same).trans run)
   obtain ⟨ms, enum⟩ := Option.isSome_iff_exists.mp enum
-  have out' : ElabAgree.Out sc (hoistDecode C L abiDecodeName [b, .name E, .num i, .num n]) out.1.1 :=
-    ⟨_, _, _, _, fails⟩
+  have out' : ElabAgree.Out sc (hoistDecode C L _ [b, .name E, .num i, .num n]) _ := ⟨_, _, _, _, fails⟩
   unfold hoistDecode abiDecodeWith at out'
-  simp only [show (abiDecodeName == "abi.decode") = false by decide, plain, enum, Bool.false_eq_true, if_false] at out'
-  obtain ⟨_, _, out'⟩ := out'.bind
-  obtain ⟨⟨P, Q, d⟩, _, out'⟩ := out'.bind
-  obtain ⟨_, _, out'⟩ := out'.bind
-  obtain ⟨w, _, out'⟩ := out'.bind
-  obtain ⟨x, _, out'⟩ := out'.bind
+  simp only [show (abiDecodeName == "abi.decode") = false by decide, plain, enum,
+    Bool.false_eq_true, if_false] at out'
+  obtain ⟨_, _, out'⟩ := out'.bind; obtain ⟨⟨P, Q, d⟩, _, out'⟩ := out'.bind
+  obtain ⟨_, _, out'⟩ := out'.bind; obtain ⟨w, _, out'⟩ := out'.bind; obtain ⟨x, _, out'⟩ := out'.bind
   split at out'
   · obtain ⟨_, block, _⟩ := out'.bind
     obtain ⟨_, _, _, _, _, last⟩ := stmts_mem (s := convert E (toString w) (toString x))
       (List.mem_append_right _ (.tail _ (.head _))) block
-    have stops : L (.stmt (convert E (toString w) (toString x))) sc = fun _ _ => .error "" :=
-      if_pos ⟨rfl, _, _, rfl⟩
-    change L (.stmt (convert E (toString w) (toString x))) sc _ _ = _ at last
-    rw [stops] at last; cases last
+    have stops : L (.stmt (convert E (toString w) (toString x))) sc = _ := if_pos ⟨rfl, _, _, rfl⟩
+    cases (congrFun (congrFun stops _) _).symm.trans last
   · obtain ⟨_, _, _, _, last⟩ := out'; cases last
 
 /-- A contract with one enum. -/
@@ -470,10 +472,8 @@ private def spy (C : Contract) (stop : RawStmt → Option (ElabM (SProg C))) : D
   | .stmt s => (stop s).getD (elabStmtP C s)
   | .callRet f as res w t c rn sf => elabCallRet C f as res w t c rn sf
 
-/-- What `#abiDecode(b, T, 0, 1)` throws in a scope that declares no function, after
-`bytes memory b = new bytes(32);`. -/
-private def thrown (C : Contract) (T : RawExpr) (stop : RawStmt → Option (ElabM (SProg C))) :
-    Option String :=
+/-- What `#abiDecode(b, T, 0, 1)` throws after `bytes memory b = new bytes(32);`, with no declared function. -/
+private def thrown (C : Contract) (T : RawExpr) (stop : RawStmt → Option (ElabM (SProg C))) : Option String :=
   match (do
     let _ ← elabStmtsP C [.declMemory (.named "bytes") "b" (some (.newArr (.named "bytes") (.num 32)))]
     hoistDecode C (spy C stop) abiDecodeName [.name "b", T, .num 0, .num 1]) { funs := [] } ([], 0) {} with
