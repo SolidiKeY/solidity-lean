@@ -2326,6 +2326,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.DecoderReservedComparison
 import Solidity.Correctness.Elab.KnotStable.RankClosed.Dispatch
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DispatchReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.Early
+import Solidity.Correctness.Elab.KnotStable.RankClosed.EarlyGeneratedReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EncoderCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EncoderCosts
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EncoderGeneratedLeading
