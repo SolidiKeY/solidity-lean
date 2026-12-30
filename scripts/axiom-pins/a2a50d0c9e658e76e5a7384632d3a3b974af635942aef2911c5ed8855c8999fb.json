@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/Tactics/OpenLoops/RowsNine.lean:Solidity.Examples.Tactics.OpenLoops.binomialRowsNine": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

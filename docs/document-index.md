@@ -312,6 +312,7 @@ and open obligations. Test proposals remain proposals until applied.
 
 ## Project and agent guidance
 
+- [.agents/skills/chain-authoring/SKILL.md](../.agents/skills/chain-authoring/SKILL.md)
 - [.agents/skills/lean-verify/SKILL.md](../.agents/skills/lean-verify/SKILL.md)
 - [.agents/skills/solidity-verify-agent/SKILL.md](../.agents/skills/solidity-verify-agent/SKILL.md)
 - [.claude/rules/derivations.md](../.claude/rules/derivations.md)
@@ -320,6 +321,7 @@ and open obligations. Test proposals remain proposals until applied.
 - [.claude/rules/typing.md](../.claude/rules/typing.md)
 - [.claude/skills/chain-authoring/SKILL.md](../.claude/skills/chain-authoring/SKILL.md)
 - [.claude/skills/lean-verify/SKILL.md](../.claude/skills/lean-verify/SKILL.md)
+- [.claude/skills/solidity-verify-agent/SKILL.md](../.claude/skills/solidity-verify-agent/SKILL.md)
 - [AGENTS.md](../AGENTS.md)
 - [CLAUDE.md](../CLAUDE.md)
 - [README.md](../README.md)

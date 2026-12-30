@@ -1,0 +1,65 @@
+{
+ "Solidity/Examples/LabelledOld/Exchange.lean:Solidity.Examples.LabelledOld.Exchange.both_holds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/LabelledOld/Exchange.lean:Solidity.Examples.LabelledOld.Exchange.correct": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/LabelledOld/Exchange.lean:Solidity.Examples.LabelledOld.Exchange.forgets_fails": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/LabelledOld/Exchange.lean:Solidity.Examples.LabelledOld.Exchange.forgets_incorrect": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/LabelledOld/Exchange.lean:Solidity.Examples.LabelledOld.Exchange.full_overflows": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/LabelledOld/Exchange.lean:Solidity.Examples.LabelledOld.Exchange.full_values": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/LabelledOld/Exchange.lean:Solidity.Examples.LabelledOld.Exchange.sameLabel_refused": [
+  "propext"
+ ],
+ "Solidity/Examples/LabelledOld/Exchange.lean:Solidity.Examples.LabelledOld.Exchange.sums_correct": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/LabelledOld/Exchange.lean:Solidity.Examples.LabelledOld.Exchange.sums_reverts": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/LabelledOld/Exchange.lean:Solidity.Examples.LabelledOld.Exchange.sums_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/LabelledOld/Exchange.lean:Solidity.Examples.LabelledOld.Exchange.total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/LabelledOld/Exchange.lean:Solidity.Examples.LabelledOld.Exchange.twice_correct": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/LabelledOld/Exchange.lean:Solidity.Examples.LabelledOld.Exchange.twice_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

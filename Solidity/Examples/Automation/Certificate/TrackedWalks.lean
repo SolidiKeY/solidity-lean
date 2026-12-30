@@ -1,13 +1,13 @@
-import Solidity.Automation.Certificate.TrackedSound
+import Solidity.Automation.Certificate.TrackedWalk
 import Solidity.Calculus.Notation
-import Solidity.Calculus.Surface
 
 /-!
-# Certificates over a tracked state, by hand
+# Worked walks certified over a tracked state
 
-`segment` on certificates written by hand for two small programs: the one
-accepted, whose goal it proves, and each way of being wrong refused.  Every
-verdict is the kernel's (`by decide`, `rfl`).
+`#certify_walk` on three small programs under the diamond (a loop, an array in
+memory, a walk cut in two), and `segment` on certificates written by hand: the
+one accepted, and each way of being wrong refused.  `segment`'s verdicts are
+the kernel's (`by decide`, `rfl`); the refusals of the command are messages.
 -/
 
 namespace Solidity.Examples.Automation.Certificate.TrackedWalks
@@ -17,6 +17,48 @@ open RuleName
 open scoped Solidity.Scoped
 
 local instance : InContract := ⟨StandardExample⟩
+
+/-! ## The command -/
+
+-- A loop unrolled: each guard is decided at the state reached.
+#certify_walk sumTo3 (steps := 200) (segments := 1) :
+  ⊢ cdl!{ ⟨ uint x = 0; uint i = 0; uint n = 3; while (i < n) { x = x + i; i = i + 1; };
+    assert(x == 3); ⟩ true }
+
+-- An array in memory: its writes land and its reads are walked at the state.
+#certify_walk memoryArray (steps := 200) (segments := 1) :
+  ⊢ cdl!{ ⟨ uint[] memory a = new uint[](2); a[0] = 5; a[1] = 7; uint y = a[0];
+    assert(y == 5); ⟩ true }
+
+-- The same loop cut after ten rule applications …
+#certify_walk cut (steps := 10) (segments := 1) :
+  ⊢ cdl!{ ⟨ uint x = 0; uint i = 0; uint n = 3; while (i < n) { x = x + i; i = i + 1; };
+    assert(x == 3); ⟩ true }
+
+-- … and gone on with from the goal left.
+#certify_walk rest (steps := 200) (segments := 1) : cutGoal
+
+example : ⊢ cdl!{ ⟨ uint x = 0; uint i = 0; uint n = 3; while (i < n) { x = x + i; i = i + 1; };
+    assert(x == 3); ⟩ true } := cut rest
+
+/-- info: 'Solidity.Examples.Automation.Certificate.TrackedWalks.memoryArray' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in #print axioms memoryArray
+
+/-- error: certify: no rule or closer applies to sequent 1 of the walk -/
+#guard_msgs in -- A false assertion leaves a sequent open, and that is no proof.
+#certify_walk wrong (steps := 200) (segments := 9) : ⊢ cdl!{ ⟨ uint x = 2; assert(x == 3); ⟩ true }
+
+/-- error: certify: no rule or closer applies to sequent 1 of the walk -/
+#guard_msgs in -- Nor where the walk sticks in the last segment allowed.
+#certify_walk wrongLast (steps := 200) (segments := 1) :
+  ⊢ cdl!{ ⟨ uint x = 2; assert(x == 3); ⟩ true }
+
+/-- error: #certify_walk: 2 sequents are left open, expected one -/
+#guard_msgs in -- Nor does the command drop one of two open sequents.
+#certify_walk two (steps := 6) (segments := 1) :
+  ⊢ cdl!{ ∀ uint a; ⟨ if (a > 3) { total = 1; } else { total = 2; }; ⟩ true }
 
 /-! ## Certificates by hand -/
 
