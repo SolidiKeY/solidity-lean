@@ -1,10 +1,40 @@
 {
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementInitReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementInitReserve.argument_drops": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementInitReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementInitReserve.called_fails": [
   "Classical.choice",
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementInitReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementInitReserve.covered_plain": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementInitReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementInitReserve.declStorageInit_of_bounds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementInitReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementInitReserve.memory_reserved": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementInitReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementInitReserve.power_drops": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementInitReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementInitReserve.result_drops": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementInitReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementInitReserve.sliceBase_of_bounds": [
   "Classical.choice",
   "Quot.sound",
   "propext"

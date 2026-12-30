@@ -1,6 +1,7 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DispatchReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.LoopPaymentV2
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementMemoryInitGeneralOrder
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementOwnReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementSliceBaseGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStorageInitGeneralOrder
 
@@ -35,7 +36,7 @@ at a declared name, so in the scopes of `covered_plain` the last two help only i
 call. There, and at a call hoisted whole, both components can tie; the last one has to drop, left to
 `et3r-rank-closed-stmt`.
 
-**Hypotheses.** `LeadingKeeps` and `PaymentKeeps`, that a hoisted value costs no more than its source,
+**Hypotheses.** `LeadingKeeps` and `PaymentKeeps` of `StatementOwnReserve`, with the reserve at `#callValue`,
 depend on the final `R`, which `et3r-rank-open-discharge` chooses. The general forms hold for both parts of
 `DispatchReserve.held` at any `r` and any charge `u` that may read the scope, under `Keeps` and `Unwritten`;
 `memoryCall_le` also needs `Covered` and that `r` bounds `u`.
@@ -45,12 +46,13 @@ depend on the final `R`, which `et3r-rank-open-discharge` chooses. The general f
 namespace Solidity.ElabKnotLaws.RankClosed.StatementInitReserve
 open Semantics ElabV2 ElabV3 ElabAgree StmtDecreases DispatchReserve
 open CallArm (panicRevert)
-open HoistCallTailDecreases (Requests powerBlock)
+open HoistCallTailDecreases (Requests)
 open LoopCodings (most peak peak_le)
 open LoopPayment (hoistWeights)
 open SlicePayment (withCalls sliced)
 open StatementLexLift (pair stays_nat_iff)
 open StatementMemoryInitGeneralOrder (InitializerBounds MemoryCallBounds retainsCall)
+open StatementOwnReserve (LeadingKeeps PaymentKeeps)
 open StatementStorageInitGeneralOrder (ResultCall)
 open TryPushCodings (Written)
 
@@ -103,26 +105,12 @@ theorem prepared_le [FreshNames] (free : Unwritten u) {Γ : ECtx} {s s' : RawStm
         (TryPushCodings.count_conditions fun f h => reserved_unwritten free sc f h) prep
   exact Nat.le_trans ((peak_le.mp low).1 e he) (Nat.le_trans (Nat.le_max_left _ _) (Nat.le_add_right _ _))
 
-/-- Hoisting requests no `.callRet`, and no statement that holds a call statement. -/
-private theorem rootless (h : Requests C R e i) :
-    (∃ a, i = .hoist a) ∨ ∃ s, i = .stmt s ∧ s.flatMapDeep roots = [] := by
-  induction h with
-  | call | named => exact .inl ⟨_, rfl⟩
-  | operand _ _ ih => exact ih
-  | generated g =>
-    refine .inr ⟨_, rfl, ?_⟩
-    cases g with
-    | power _ _ _ _ _ hs | shortCircuit _ _ _ hs | ternary _ _ _ hs =>
-      simp only [powerBlock, List.mem_cons, List.not_mem_nil, or_false] at hs
-      rcases hs with rfl | rfl | rfl <;> simp [RawStmt.flatMapDeep_eq, roots, RawStmt.blocks]
-    | assign | opAssign => rw [RawStmt.flatMapDeep_eq]; rfl
-
 /-- **What hoisting an expression requests costs no more than the expression.** -/
 theorem request_le (free : Unwritten u) (keep : Keeps r u p R) (h : Requests C R e i) :
     value (held r u p) i sc ≤ cost r u p sc e := by
   let c := fun sc => charge (· = callValueName) r (u sc)
   have same : value (held r u p) i sc = base c p i sc := by
-    rcases rootless h with ⟨_, rfl⟩ | ⟨_, rfl, none⟩ <;> cases p <;>
+    rcases StatementOwnReserve.requests_roots h with ⟨_, rfl⟩ | ⟨_, rfl, none⟩ <;> cases p <;>
       first | rfl | simp [c, value, Scheme.weight, none, most, held, scheme]
   rw [same]
   cases p
@@ -352,15 +340,9 @@ theorem covered_plain (plain : Plain sc) (f : String) (n : Nat) :
   · rw [if_neg (ne hg _ (by simp)), show sliced hoistWeights.call g = _ from LoopPaymentV2.charges_eq g,
       if_neg (not_or.mpr ⟨ne hg _ (by simp), ne hg _ (by simp)⟩)]; exact Nat.zero_le _
 
-/-- **A hoisted value counts no more than its source.** Assumed where it is used. -/
-abbrev LeadingKeeps (R : RawExpr → RawExpr → Prop) : Prop := Keeps 1 LeadingCount.lead .leading R
-
-/-- **A hoisted value pays no more than its source.** Assumed where it is used. -/
-abbrev PaymentKeeps (R : RawExpr → RawExpr → Prop) : Prop :=
-  Keeps 3 (fun _ => sliced hoistWeights.call) .payment R
-
 section Reserved
-variable [FreshNames] (count : LeadingKeeps R) (pay : PaymentKeeps R) {Γ : ECtx}
+variable [FreshNames] {Γ : ECtx} (count : LeadingKeeps (· = callValueName) R)
+  (pay : PaymentKeeps (· = callValueName) R)
 include count pay
 
 /-- **Initialized storage declarations**: neither component rises at an input of `declStorageInit`. -/
@@ -369,7 +351,7 @@ theorem storage_reserved
     let P S i := value S i sc ≤ value S (.stmt (.declStorage T x (some e))) sc
     StorageBounds C R sc e' (P leading) ∧ StorageBounds C R sc e' (P payment) :=
   ⟨storage_le leading_unwritten count (prepared_le leading_unwritten prep (.head _)),
-    storage_le payment_unwritten pay (prepared_le payment_unwritten prep (.head _))⟩
+    storage_le payment_unwritten (fun _ => pay) (prepared_le payment_unwritten prep (.head _))⟩
 
 /-- **Initialized memory declarations**: neither component rises at the inputs of `declMemoryInit`,
 those of the call that is left under `Covered`. The type is arbitrary. -/
@@ -381,7 +363,7 @@ theorem memory_reserved
       (value payment (.stmt (.declMemory T x (some e))) sc) :=
   ⟨memory_le leading_unwritten count (fun g => (charges_low g).1)
       (prepared_le leading_unwritten prep (.head _)),
-    memory_le payment_unwritten pay (fun g => (charges_low (sc := sc) g).2)
+    memory_le payment_unwritten (fun _ => pay) (fun g => (charges_low (sc := sc) g).2)
       (prepared_le payment_unwritten prep (.head _))⟩
 
 /-- **The slice base**: neither component rises at a request of its hoist, nor at the memory inputs at the
@@ -398,14 +380,15 @@ theorem sliceBase_reserved :
       value (held r u p) (.stmt (.declMemory (.named "#sliceBase") x (some e))) sc := by
     rw [(init_value _).1]; exact Nat.le_max_left _ _
   refine ⟨fun i req => ⟨Nat.le_trans (request_le leading_unwritten count req) (own ..),
-    Nat.le_trans (request_le payment_unwritten pay req) (own ..)⟩, fun v out T Γ e' prep => ?_⟩
+    Nat.le_trans (request_le payment_unwritten (fun _ => pay) req) (own ..)⟩, fun v out T Γ e' prep => ?_⟩
   have low {r u p} (free : Unwritten u) (keep : Keeps r u p R) : cost r u p sc e' ≤
       value (held r u p) (.stmt (.declMemory (.named "#sliceBase") x (some e))) sc := by
     refine Nat.le_trans (prepared_le free prep (.head _)) (Nat.le_trans ?_ (own ..))
     rw [(init_value _).1]
     exact Nat.max_le.mpr ⟨keep sc _ _ out, Nat.zero_le _⟩
   exact ⟨memory_le leading_unwritten count (fun g => (charges_low g).1) (low leading_unwritten count),
-    memory_le payment_unwritten pay (fun g => (charges_low (sc := sc) g).2) (low payment_unwritten pay)⟩
+    memory_le payment_unwritten (fun _ => pay) (fun g => (charges_low (sc := sc) g).2)
+      (low payment_unwritten (fun _ => pay))⟩
 
 omit pay in
 /-- In a member chain and in a slice, the call inside is requested and does not cost more. -/
@@ -496,5 +479,23 @@ theorem called_fails [FreshNames] {g : String} (hg : g ∈ [callValueName, "#sli
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementInitReserve.called_fails' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms called_fails
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementInitReserve.declStorageInit_of_bounds' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms declStorageInit_of_bounds
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementInitReserve.sliceBase_of_bounds' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms sliceBase_of_bounds
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementInitReserve.argument_drops' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms argument_drops
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementInitReserve.result_drops' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms result_drops
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementInitReserve.power_drops' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms power_drops
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementInitReserve.covered_plain' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms covered_plain
 
 end Solidity.ElabKnotLaws.RankClosed.StatementInitReserve
