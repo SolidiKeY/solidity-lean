@@ -2308,6 +2308,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.BuiltinEncodingClosed
 import Solidity.Correctness.Elab.KnotStable.RankClosed.BuiltinLoopPayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.BuiltinLoopPaymentCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.BuiltinSlicesClosed
+import Solidity.Correctness.Elab.KnotStable.RankClosed.BuiltinTailClosed
 import Solidity.Correctness.Elab.KnotStable.RankClosed.CallCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.CallLexLift
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValue
