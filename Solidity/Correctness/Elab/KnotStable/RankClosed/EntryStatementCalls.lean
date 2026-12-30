@@ -381,8 +381,7 @@ theorem callValue (name : ∀ x, e ≠ .name x) (member : ∀ b m, e ≠ .field 
 
 /-! ## The last component `refined C` -/
 section Refined
-open RankPotential FreshCallValue RefinedPotential
-omit [FreshNames]
+open RankPotential FreshCallValue RefinedPotential omit [FreshNames]
 
 /-- **What a named call statement pays for** at `refined C`: two more than its arguments weigh. -/
 theorem refined_below (low : potential C i sc ≤ 2 + weights C args) :
@@ -411,6 +410,15 @@ theorem refined_argument {as : List RawExpr} {a : RawExpr} (within : ∀ a b, R 
   refine ⟨fun h => refined_below ?_, fun T x y => refined_below (Nat.le_add_right 2 _)⟩
   have := (ReceiverPush.request_cost (sc := sc) (TailLexLift.requests_mono within h)).1
   have := hoistCost_le (C := C) a; have := weight_le_weights (C := C) m; omega
+
+/-- A request of the first hoist is reached whatever follows. -/
+theorem reached_bind {β γ : Type} {k : DecodeKnot C} {F : DecodeKnot C → ElabM β} {G : β → ElabM γ}
+    {site : DecodeSite} (h : DecodeReached k F sc st memo site) :
+    StmtTraceExistence.DecodeReachedV2 k (fun K => F K >>= G) sc st memo site := by
+  obtain ⟨sites, trace, m⟩ := h
+  cases run : F k sc st memo with
+  | error => exact ⟨_, .bindError (.ofV1 trace) run, m⟩
+  | ok v => exact ⟨_, .bindOk (.ofV1 trace) run (.ofV1 (.constant (G v.1.1) _ _ _)), List.mem_append_left _ m⟩
 end Refined
 
 /-- **The entry charges**: `leadV2` and the sliced payment, at least 1 and 3 at the names of `Raised`. -/
@@ -441,16 +449,6 @@ theorem entry_suits (p : Part) (out : ∀ a a', R a a' → cost (entry p) p sc a
     refine ⟨fun f h => (if_neg (RaisedEntry.raised_written h)).trans ?_, top fun f => (charges_low (sc := sc) f).2, out⟩
     by_cases lit : f = bytesLitName; subst lit; decide
     exact PassPaymentCharges.sliced_free.free f h lit
-
-omit [FreshNames] in
-/-- A request of the first hoist is reached whatever follows. -/
-theorem reached_bind {β γ : Type} {k : DecodeKnot C} {F : DecodeKnot C → ElabM β} {G : β → ElabM γ}
-    {site : DecodeSite} (h : DecodeReached k F sc st memo site) :
-    StmtTraceExistence.DecodeReachedV2 k (fun K => F K >>= G) sc st memo site := by
-  obtain ⟨sites, trace, m⟩ := h
-  cases run : F k sc st memo with
-  | error => exact ⟨_, .bindError (.ofV1 trace) run, m⟩
-  | ok v => exact ⟨_, .bindOk (.ofV1 trace) run (.ofV1 (.constant (G v.1.1) _ _ _)), List.mem_append_left _ m⟩
 
 /-- **`abi.encode();`**: the entry reads this member as a discarded built-in call. Its hoist ties in
 both components, and `refined C` rises, since the statement is not charged for the call. So the
@@ -495,4 +493,8 @@ theorem member_fails {U : Part → ElabScope → String → Nat} :
 #guard_msgs (whitespace := lax) in #print axioms callValue
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryStatementCalls.member_fails' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms member_fails
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryStatementCalls.refined_argument' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms refined_argument
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryStatementCalls.entry_suits' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms entry_suits
 end Solidity.ElabKnotLaws.RankClosed.EntryStatementCalls

@@ -14,7 +14,17 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementCalls.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementCalls.entry_suits": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementCalls.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementCalls.member_fails": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementCalls.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementCalls.refined_argument": [
   "Classical.choice",
   "Quot.sound",
   "propext"
