@@ -298,7 +298,6 @@ import Solidity.Correctness.Elab.KnotStable.HoistIndexConditional
 import Solidity.Correctness.Elab.KnotStable.RankClosed.BuiltinDecodeClosed
 import Solidity.Correctness.Elab.KnotStable.RankClosed.BuiltinEncodingClosed
 import Solidity.Correctness.Elab.KnotStable.RankClosed.BuiltinLoopPayment
-import Solidity.Correctness.Elab.KnotStable.RankClosed.BuiltinSlicesClosed
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValueAssembly
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValuePayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValueRemainingPayment
@@ -317,7 +316,6 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.ReasonTrailing
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ReservedOutputCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedEntryAssembly
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedReservedRequests
-import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceGeneratedReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceOpenBounds
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceRawBoundsReserved
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceReservedRequests

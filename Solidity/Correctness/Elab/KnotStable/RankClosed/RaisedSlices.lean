@@ -1,6 +1,8 @@
+import Solidity.Correctness.Elab.KnotStable.RankClosed.BuiltinSlicesClosed
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DispatchReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.OutputRelation
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RefinedPotential
+import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceGeneratedReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceNested
 
 /-!
@@ -10,17 +12,19 @@ The rank is `pair (pair leading payment) (FreshCallValue.refined C)`, where the 
 are `DispatchReserve.value` at the charges of `DispatchReserve.raised K`, with reserves one and three.
 The heads `h` and `h'` of the two schemes are arbitrary: every parent here is a hoist, and no
 `Unopened` statement makes a call of its own (`Unopened.rootless`), so the comparisons read no head
-(`value_rootless`). `K` is any set of names without the three in `SliceFree`, and `u` any charge of
-calls that meets `SliceCodings.Charges`; `charges_raised` keeps these charges under a reserve.
+(`SliceGeneratedReserve.leading_eq`, `payment_eq`). `K` is any set of names without the three in
+`SliceFree`, and `u` any charge of calls that meets `SliceCodings.Charges`; `charges_raised` keeps
+these charges under a reserve.
 
 * `request`: the field `request` of `BuiltinBoundsV2` for `SliceRequest R`.
 * `transfers`: `SliceNested.TieTransfers` at the last component `refined C`, for any two components
   before it. `request`, `held` and `localPrelude` use only the landed drop that each field assumes;
-  `copy` is `copy_trailing`.
+  `copy` is `BuiltinSlicesClosed.copy_trailing`.
 * `Unopened R`: the held index declaration and the statements of `sliceCopyBody`, that is
   `SliceGenerated R` without its constructor `prelude`. `leading_noRise` and `payment_noRise`
   compare the first two components at these statements and at the requests, `trailing` the last
-  one, and `bounds` the rank. `copy_payment_drops`: at a copy the payment alone is already strict.
+  one, and `bounds` the rank. The first two are `SliceGeneratedReserve.held_le` and `copy_le` at the
+  charges of the reserve. `copy_payment_drops`: at a copy the payment alone is already strict.
 * `callable_request`, `callable_bounds`: the instances at `Callable`, `LeadingCount.lead` and the
   heads of `raised`.
 
@@ -28,19 +32,20 @@ calls that meets `SliceCodings.Charges`; `charges_raised` keeps these charges un
 neither charge and stays `Within C`. `Kept C` meets it at `Callable` (`kept_outputs`) and holds the
 outputs of every measured knot (`outputsWithin_kept`).
 
-**Not treated**: the statements that open a view, which `generated_iff` separates. For a raw slice,
+**Not treated**: the statements that open a view, the constructor `prelude`. For a raw slice,
 `transfers` gives only the last component, and only at a `LocalStmt`; the landed drop it assumes
 there is `SliceCodings.local_bounds`. `Solidity.Goals.elabKernelTotal` is not proved here.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.RaisedSlices
 open Semantics ElabV2 ElabV3 ElabAgree ElabAgree.HoistBuiltinDecreases
   ElabAgree.HoistConditional RankPotential
-open DispatchReserve (Scheme Callable value scheme raised charge_le callable_written)
+open DispatchReserve (Callable value scheme raised charge_le callable_written)
 open FreshCallValue (refined)
-open LoopCodings (most peak peaks)
 open LoopPayment (hoistWeights)
-open OutputCodings (count callWeights Silent)
+open OutputCodings (count Silent)
 open SliceCodings (Charges)
+open SliceGeneratedReserve (held_roots copy_roots payment_eq held_le copy_le)
+open BuiltinSlicesClosed (copy_trailing)
 open SlicePayment (cost sliced)
 open StatementLexLift (pair)
 open NestedOrdinaryOutside (stays_pair_iff)
@@ -110,85 +115,26 @@ inductive Unopened (R : RawExpr → RawExpr → Prop) : RawExpr → RawStmt → 
         (.index (.name r) (.name j)) copy)
       (hs : s ∈ sliceCopyBody v T L j r copy) : Unopened R (.call "#sliceCopy" [view]) s
 
-/-- **A generated statement is `Unopened` or opens a view.** -/
-theorem generated_iff : SliceGenerated R e s ↔ Unopened R e s ∨
-    ∃ f t view v pre rest, e = .call f (view :: rest) ∧ opensView f = true ∧
-      inlineSliceOpen t view = .ok (v, pre) ∧ s ∈ pre := by
-  constructor
-  · intro g
-    cases g with
-    | held off len past x h => exact .inl (.held off len past x h)
-    | copy T L j r h hc hs => exact .inl (.copy T L j r h hc hs)
-    | prelude rest hf h hs => exact .inr ⟨_, _, _, _, _, _, rfl, hf, h, hs⟩
-  · rintro (g | ⟨_, _, _, _, _, rest, rfl, hf, h, hs⟩)
-    · cases g with
-      | held off len past x h => exact .held off len past x h
-      | copy T L j r h hc hs => exact .copy T L j r h hc hs
-    · exact .prelude rest hf h hs
-
-private theorem rootless_of (own : DispatchReserve.roots s = [])
-    (nested : ∀ b ∈ s.blocks, ∀ t ∈ b, t.flatMapDeep DispatchReserve.roots = []) :
-    s.flatMapDeep DispatchReserve.roots = [] := by
-  rw [RawStmt.flatMapDeep_eq, own, List.nil_append]
-  exact List.flatMap_eq_nil_iff.mpr fun b hb => List.flatMap_eq_nil_iff.mpr (nested b hb)
-
 /-- **They make no call that a statement makes**, at any depth. -/
 theorem Unopened.rootless (g : Unopened R e s) : s.flatMapDeep DispatchReserve.roots = [] := by
   cases g with
-  | held => exact rootless_of rfl nofun
-  | copy T L j r _ hc hs =>
-    revert s
-    cases hc <;>
-      simp only [sliceCopyBody, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true,
-        and_true, List.cons_append, List.nil_append] <;>
-      repeat' first
-        | apply And.intro
-        | (refine rootless_of rfl ?_
-           simp only [RawStmt.blocks, List.forall_mem_cons, List.not_mem_nil, false_implies,
-             implies_true, and_true])
-
-/-- Without such a call the value of a statement reads no head. -/
-theorem value_rootless {S : ElabScope → Scheme} (none : s.flatMapDeep DispatchReserve.roots = []) :
-    value S (.stmt s) sc =
-      peak (exprPotential (S sc).w) s + (S sc).unit * ElabLoopMeasure.stmtCount s := by
-  simp only [value, Scheme.weight, none, most, Nat.max_zero]
+  | held _ _ _ x => exact held_roots x _
+  | copy _ _ _ _ _ hc hs => exact copy_roots hc hs
 
 /-! ## The first two components -/
-
-/-- The count of a statement that copies a view is at most that of the view. -/
-private theorem copy_count {c : String → Nat} {t : String} {view : RawExpr} {v : SliceView}
-    {pre copy : List RawStmt} (T : RawTy) (L j r : String)
-    (run : inlineSliceOpen t view = .ok (v, pre))
-    (hc : ElementCopy (.index (.name v.base) (sliceAdd v.off (.name j)))
-      (.index (.name r) (.name j)) copy) :
-    ∀ s ∈ sliceCopyBody v T L j r copy, peak (count c) s ≤ count c view := by
-  have opened := SliceCodings.open_count (u := c) run
-  have add : count c (sliceAdd v.off (.name j)) = max (count c v.off) (count c (.name j)) :=
-    sliceAdd_potential_max (callWeights c) rfl rfl _ _
-  cases hc <;>
-    simp only [sliceCopyBody, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true,
-      and_true, List.cons_append, List.nil_append, peak, peaks, most, RawStmt.exprs,
-      RawLoopSpec.exprs, Option.toList, List.flatMap_nil, count, exprPotential, callWeights] at * <;>
-    omega
 
 /-- **The leading component does not rise** at a slice request or at an `Unopened` statement. -/
 theorem leading_noRise (free : SliceFree K) (charges : ∀ sc, Charges (u sc))
     (out : Outputs C K u R) : LexLift.NoRise (SliceRequest R) (Unopened R) (leading K u h) where
   request sc _ _ := SliceCodings.request_count (charges_raised free (charges sc)) (out.count sc)
   statement sc e s g := by
-    refine Nat.le_trans (Nat.le_of_eq (value_rootless g.rootless)) ?_
-    change peak (count (DispatchReserve.charge K 1 (u sc))) s + 0 * _ ≤
-      count (DispatchReserve.charge K 1 (u sc)) e
-    rw [Nat.zero_mul, Nat.add_zero]
     cases g with
-    | held off len past x h =>
-      have := out.count sc _ _ h
-      simp only [peak, most, RawStmt.exprs, Option.toList, count, exprPotential,
-        exprPotentials] at this ⊢
-      omega
+    | held off len past x r =>
+      exact (held_le (u := fun _ => DispatchReserve.charge K 3 paid) (k := h) x
+        (out.count sc _ _ r) (out.cost _ _ r)).1
     | copy T L j r run hc hs =>
-      refine Nat.le_trans (copy_count T L j r run hc _ hs) ?_
-      simp only [count, exprPotential, exprPotentials]; omega
+      exact (copy_le (u := fun _ => DispatchReserve.charge K 3 paid) (k := h)
+        (Nat.le_trans (by decide) (charge_le paid _).1) run T L j r hc hs).1
 
 /-- **At a copy the payment drops**: the call is charged at least three, its loops at
 most two. -/
@@ -199,14 +145,13 @@ theorem copy_payment_drops {t : String} {view : RawExpr} {v : SliceView} {pre co
     ∀ s ∈ sliceCopyBody v T L j r copy,
       payment K h' (.stmt s) sc < payment K h' (.hoist (.call "#sliceCopy" [view])) sc := by
   intro s hs
-  refine Nat.lt_of_le_of_lt (Nat.le_of_eq (value_rootless
-    (Unopened.copy (R := fun _ _ => False) T L j r run hc hs).rootless)) ?_
+  refine Nat.lt_of_le_of_lt (Nat.le_of_eq (payment_eq (u := fun _ => DispatchReserve.charge K 3 paid)
+    (copy_roots hc hs))) ?_
   have low := SlicePayment.copyBody_cost (u := DispatchReserve.charge K 3 paid) run T L j r hc s hs
   have three : 3 ≤ DispatchReserve.charge K 3 paid "#sliceCopy" :=
     Nat.le_trans (by decide) (charge_le paid _).1
-  change peak (cost (DispatchReserve.charge K 3 paid)) s + 1 * _ <
+  change SlicePayment.stmtCost (DispatchReserve.charge K 3 paid) s <
     DispatchReserve.charge K 3 paid "#sliceCopy" + max (cost (DispatchReserve.charge K 3 paid) view) 0
-  simp only [SlicePayment.stmtCost] at low
   omega
 
 /-- **The payment does not rise** at a slice request or at an `Unopened` statement. -/
@@ -215,40 +160,12 @@ theorem payment_noRise (free : SliceFree K) (out : Outputs C K u R) :
   request _ _ _ := SlicePayment.request_cost (paid_charges free) out.cost
   statement sc e s g := by
     cases g with
-    | held off len past x h =>
-      refine Nat.le_trans (Nat.le_of_eq (value_rootless (Unopened.held off len past x h).rootless)) ?_
-      have := out.cost _ _ h
-      change max (cost (DispatchReserve.charge K 3 paid) _) 0 + 1 * 0 ≤
-        DispatchReserve.charge K 3 paid "#sliceIndex" + max _ (max _ (max (cost _ _) _))
-      omega
+    | held off len past x r =>
+      exact (held_le (c := fun sc => DispatchReserve.charge K 1 (u sc)) (h := h') x
+        (out.count sc _ _ r) (out.cost _ _ r)).2
     | copy T L j r run hc hs => exact Nat.le_of_lt (copy_payment_drops T L j r run hc _ hs)
 
 /-! ## The last component -/
-
-section Copy
-open scoped RankPotential
-
-/-- **The last component drops at a copy**, at every element copy of the shape `ElementCopy`.
-`SliceDecodeCosts.sliceCopy_body` asks for a run of `sliceElementCopy` instead. -/
-theorem copy_trailing {t : String} {view : RawExpr} {v : SliceView} {pre copy : List RawStmt}
-    (T : RawTy) (L j r : String) (run : inlineSliceOpen t view = .ok (v, pre))
-    (hc : ElementCopy (.index (.name v.base) (sliceAdd v.off (.name j)))
-      (.index (.name r) (.name j)) copy) :
-    ∀ s ∈ sliceCopyBody v T L j r copy,
-      refined C (.stmt s) sc < refined C (.hoist (.call "#sliceCopy" [view])) sc := by
-  suffices low : ∀ s ∈ sliceCopyBody v T L j r copy,
-      stmtCost C sc s < hoistCost C (.call "#sliceCopy" [view]) from
-    fun s hs => RefinedPotential.transfer_hoist (low s hs)
-  have := slice_open_weight (C := C) run
-  have := sliceAdd_weight (C := C) v.off (.name j)
-  rw [SliceDecodeCosts.call_cost (k := 1) rfl (by decide) (by decide) (by decide)]
-  simp only [weights, weight, unit] at *
-  cases hc <;>
-    simp only [sliceCopyBody, List.cons_append, List.nil_append, List.forall_mem_cons,
-      List.not_mem_nil, false_implies, implies_true, and_true] <;>
-    exact ⟨by statement_cost, by statement_cost, by statement_cost, by statement_cost⟩
-
-end Copy
 
 /-- **The last component drops** at every slice request and `Unopened` statement. -/
 theorem trailing (within : ∀ e a, R e a → Within C e a) :
@@ -373,6 +290,9 @@ theorem outputsWithin_kept [FreshNames] {α : Type} [WellFoundedRelation α]
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedSlices.callable_bounds' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms callable_bounds
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedSlices.kept_outputs' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms kept_outputs
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedSlices.outputsWithin_kept' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms outputsWithin_kept
