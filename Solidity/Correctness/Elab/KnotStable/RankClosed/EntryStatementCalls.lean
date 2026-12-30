@@ -7,24 +7,26 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementComputedCallGene
 
 /-! # Call statements where a head costs what its call costs
 
-The fields `callName`, `callMember` and `callValue` of `StatementCasesV2.StatementFamilies`, at one scope
-and state, for a rank whose first two components are `DispatchReserve.value` at schemes that charge a head
-what they charge the call (`even`), under the conditions `Suits`. From the statement neither component rises:
+`callName`, `callMember` and `callValue` prove these fields of `StatementCasesV2.StatementFamilies`, at one
+scope and state, for a rank whose first two components are `DispatchReserve.value` at schemes that charge every
+head what they charge the call (`even`; `held` and `raised` charge heads otherwise). They take `Suits` at both
+schemes, outputs that do not rise (`WithinV2`), a positive leading charge of `#callValue` if the callee is no
+name, and the drop of a last component `q` at the tied sites (`Drops`, `Last`). Neither scheme rises from the statement:
 
 | to | besides | lemma |
 |---|---|---|
-| the hoist of a discarded built-in or a built-in member | its own call ties | `Suits.named_le`, `Suits.computed`, `costs_call` |
-| an argument or a modular operation, a late copy | the charge of the callee, or all, is left | `Suits.argument`, `copy_free` |
+| the hoist of a discarded built-in or a built-in member | it ties on the same arguments | `Suits.named_le`, `Suits.computed`; `statement_value`, `member_value` |
+| an argument or a modular operation of a named call | the charge of the name is left | `Suits.argument` |
+| an argument of `#callValue`; a late copy | that charge is left; it is free | `Suits.computed`; `copy_free` |
 | the `.callRet` | it ties on the same arguments | `callRet_value` |
 
-At a name of `TryPushCodings.Written` all this is free but the arguments (`Suits.free`, `statement_value`).
-The fields leave the tied sites to a last component `q` (`Drops`, `Last`). `entry_suits` meets `Suits` at the
-entry charges, with `DecodeDeclaredSlice.leadV2` for `LeadingCount.lead`, if outputs keep both charges.
+A name of `TryPushCodings.Written` is free, so only its arguments count (`Suits.free`, `statement_value`).
+`entry_suits` meets `Suits` at `entry`, with `DecodeDeclaredSlice.leadV2` for `LeadingCount.lead`, under its premises.
 
-**At `FreshCallValue.refined C`** the arguments and late copies of a named call drop, where the passes make no
-argument heavier (`refined_argument`). The comparison fails at `abi.encode();` (`member_fails`). The hoist of
-another discarded built-in and the `.callRet` are not treated at `refined C`, and
-`Solidity.Goals.elabKernelTotal` is not proved. -/
+**At `FreshCallValue.refined C`** the arguments and late copies of a named call drop, where outputs are `Within`
+and the passes make no argument heavier (`refined_argument`). The comparison fails at `abi.encode();`
+(`member_fails`), so `callMember` does not give the whole family there. The hoist of another discarded built-in
+and the `.callRet` are not treated at `refined C`, and `Solidity.Goals.elabKernelTotal` is not proved. -/
 namespace Solidity.ElabKnotLaws.RankClosed.EntryStatementCalls
 open Semantics ElabV2 ElabV3 ElabAgree ElabAgree.StmtDecreases DispatchReserve
 open ElabAgree.HoistCallTailDecreases (Requests powerBlock)
@@ -411,7 +413,7 @@ theorem refined_argument {as : List RawExpr} {a : RawExpr} (within : ∀ a b, R 
 end Refined
 
 /-! ## The entry charges -/
-/-- **The entry charges**: `leadV2` and the sliced payment, raised to 1 and 3 at the names `K`. -/
+/-- **The entry charges**: `leadV2` and the sliced payment, at least 1 and 3 at the names `K`. -/
 noncomputable abbrev entry (K : ElabScope → String → Prop) : Part → ElabScope → String → Nat
   | .leading, sc => DispatchReserve.charge (K sc) 1 (DecodeDeclaredSlice.leadV2 sc)
   | .payment, _sc => DispatchReserve.charge (K _sc) 3 (sliced hoistWeights.call)
