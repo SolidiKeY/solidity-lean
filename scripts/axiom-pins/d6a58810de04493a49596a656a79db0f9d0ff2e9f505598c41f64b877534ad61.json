@@ -1,4 +1,19 @@
 {
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SelfCallHeads.lean:Solidity.ElabKnotLaws.RankClosed.SelfCallHeads.call_statementV2": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SelfCallHeads.lean:Solidity.ElabKnotLaws.RankClosed.SelfCallHeads.callValue_staysV2": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SelfCallHeads.lean:Solidity.ElabKnotLaws.RankClosed.SelfCallHeads.captured_staysV2": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/SelfCallHeads.lean:Solidity.ElabKnotLaws.RankClosed.SelfCallHeads.dispatch_noRiseV2": [
   "Classical.choice",
   "Quot.sound",
@@ -9,12 +24,47 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SelfCallHeads.lean:Solidity.ElabKnotLaws.RankClosed.SelfCallHeads.landed_rises": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SelfCallHeads.lean:Solidity.ElabKnotLaws.RankClosed.SelfCallHeads.nested_leV2": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/SelfCallHeads.lean:Solidity.ElabKnotLaws.RankClosed.SelfCallHeads.raised_try": [
   "Classical.choice",
   "Quot.sound",
   "propext"
  ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/SelfCallHeads.lean:Solidity.ElabKnotLaws.RankClosed.SelfCallHeads.reserved_added": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SelfCallHeads.lean:Solidity.ElabKnotLaws.RankClosed.SelfCallHeads.rewrite_eqV2": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SelfCallHeads.lean:Solidity.ElabKnotLaws.RankClosed.SelfCallHeads.statement_callRetV2": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SelfCallHeads.lean:Solidity.ElabKnotLaws.RankClosed.SelfCallHeads.statement_callV2": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SelfCallHeads.lean:Solidity.ElabKnotLaws.RankClosed.SelfCallHeads.statement_hoistV2": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SelfCallHeads.lean:Solidity.ElabKnotLaws.RankClosed.SelfCallHeads.statement_le_iffV2": [
   "Classical.choice",
   "Quot.sound",
   "propext"

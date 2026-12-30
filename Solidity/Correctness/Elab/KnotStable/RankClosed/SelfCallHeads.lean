@@ -12,12 +12,12 @@ added, at any scheme, also where the guards of production fail and it requests n
 
 * `value_le`, `valueV2_eq`: at least `value`, and equal to it on a hoist, a `.callRet` and a
   statement without a self root at any depth. The names in `V2` are the landed lemmas at `valueV2`.
-* `raised_try`, `raised_receive`: the two requests do not rise at `raised`. The second asks that the
-  charges do not tell `receiveReader` from the statement's reader, and that the value costs no
-  more than the amount. `final_receive` is the second at the two landed charges, for a hoisted value
-  of the prepared amount; that hoisting raises no charge stays a hypothesis.
-* `prepared_added`, `unchecked_added`: neither the four passes, at charges that meet the conditions
-  of `reserved_passes`, nor the rewrite of `unchecked` raise the added charge; `reserved_added` has
+* `raised_try`, `raised_receive`: the two requests do not rise at `raised`, the second if the
+  charges agree at `receiveReader` and the statement's reader and the value costs at most the amount.
+  `final_receive` is the second at the two landed charges, for a hoisted value of the prepared
+  amount; that hoisting raises no charge stays a hypothesis.
+* `prepared_added`, `unchecked_added`: neither the four passes, under the conditions of
+  `reserved_passes`, nor the rewrite of `unchecked` raise the added charge; `reserved_added` has
   both at the two landed charges, raised.
 * A dispatch writes self roots only in an external call (`external_added`), alone or in a selector
   chain (`selector_added`); its other statements have none (`dispatch_none`). A parent that pays
@@ -25,8 +25,7 @@ added, at any scheme, also where the guards of production fail and it requests n
 
 All bounds are `≤`. Not treated: the call statements in a statement under the passes, the other
 requests of the two arms, the lowering of a loop that holds a `try` or a send, and external calls
-that are not written by a dispatch.
-`Solidity.Goals.elabKernelTotal` stays open.
+not written by a dispatch. `Solidity.Goals.elabKernelTotal` stays open.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.SelfCallHeads
 open Semantics ElabV2 ElabV3 ElabAgree ElabAgree.CallDispatchConditional CallArm
@@ -35,9 +34,6 @@ open ElabAgree.TryDecreases (SimpleRaw)
 open LoopCodings (most peak most_le)
 open ElabLoopMeasure (stmtCount)
 open DispatchReserve
-
-/-! ## The component -/
-
 /-- **The self call that production can request at a statement**: of the function of a `try`, and of
 `receive` at a send that forwards all the gas. -/
 def selfRoots : RawStmt → List RawExpr
@@ -96,7 +92,6 @@ private theorem plain_eq (h : s.flatMapDeep selfRoots = []) :
   valueV2_eq _ _ fun _ eq => by cases eq; exact h
 
 /-! ## Steps between a statement, its call and its blocks -/
-
 /-- **Reading off a statement**: `DispatchReserve.statement_le_iff` with the added charge. -/
 theorem statement_le_iffV2 : valueV2 S (.stmt s) sc ≤ n ↔
     peak (exprPotential (S sc).w) s + (S sc).unit * stmtCount s ≤ n ∧
@@ -139,18 +134,12 @@ theorem rewrite_eqV2 (L : Light (S sc)) {e : RawExpr} (name : ∀ x, e ≠ .name
     valueV2 S (.stmt (.call (.name callValueName) (e :: as))) sc =
       valueV2 S (.stmt (.call e as)) sc := by
   rw [plain_eq (call_none _ _), plain_eq (call_none _ _), rewrite_eq L name kept member]
-
-/-! ## The two self calls -/
-
 /-- **A statement costs at least its self call**: head and arguments. -/
 theorem self_le (h : .call f as ∈ selfRoots s) :
     (S sc).head f + exprPotentials (S sc).w as ≤ valueV2 S (.stmt s) sc := by
   rw [valueV2, weightV2_eq]
   exact Nat.le_trans (most_le.mp ((deep_le _ _).mp (Nat.le_refl (added (S sc) s))).1 _ h)
     (Nat.le_trans (Nat.le_max_right _ _) (Nat.le_add_right _ _))
-
-/-! ## The passes and the rewrite of `unchecked` -/
-
 /-- A pass that keeps the charge of an expression keeps that of the statement's own self call. -/
 private theorem own_step {F : RawExpr → Except String RawExpr}
     (keep : ∀ a b, F a = .ok b → exprPotential R.w b ≤ exprPotential R.w a) {s out : RawStmt}
@@ -178,7 +167,6 @@ def Passes (c : String → Nat) : Part → Prop
   | .leading => TryPushCodings.Conditions (OutputCodings.count c)
 section Passes
 variable [FreshNames] {C : Contract} {Γ : ECtx}
-/-- The four passes at an expression. -/
 private theorem passes_low (h : Passes c p) (funs : List (Name × FunDecl)) (unc : Bool)
     (a b : RawExpr) : (a.orderNamed funs = .ok b ∨ fnPure C Γ a = .ok b ∨
       bytesPure C Γ a = .ok b ∨ narrowPure C unc Γ a = .ok b) →
@@ -218,7 +206,6 @@ theorem prepared_added (h : Passes c p) {s s' : RawStmt} (prep : Prepared C sc �
     (RawStmt.bytesStmt_blocks C Γ _ _ bytes).trans
       ((RawStmt.mapExprsM_blocks _ _ _ fn).trans (RawStmt.mapExprsM_blocks _ _ _ order))
 end Passes
-/-- The wrapping rewrite of an expression does not raise its charge. -/
 private theorem uncheck_low (e out : RawExpr) (h : e.uncheck = .ok out) :
     exprPotential (scheme c k p).w out ≤ exprPotential (scheme c k p).w e := by
   cases p with
@@ -274,9 +261,7 @@ theorem unchecked_added (ss body : List RawStmt) (h : uncheckStmts ss = .ok body
     (((deep_le _ _).mp (Nat.le_refl (added (scheme c k p) (.unchecked ss)))).2 ss (.head _))
 
 /-! ## At the raised form -/
-
 variable {K : String → Prop} {r : Nat} {u : ElabScope → String → Nat}
-/-- Both charges are free on simple values. -/
 private theorem simple_free {a : RawExpr} (h : SimpleRaw a) :
     exprPotential (scheme c k p).w a = 0 := by
   unfold SimpleRaw at h
@@ -358,7 +343,6 @@ theorem final_receive [FreshNames] {C : Contract} {Γ : ECtx} {H : RawExpr → R
   simp only [selfRoots, most, Scheme.root, exprPotentials] at this; omega
 
 /-! ## What a dispatch writes -/
-
 /-- An external call adds the call of its function. -/
 theorem external_added {e : RawExpr} {g : String} (h : GeneratedExtCall e g as s) :
     added R s = R.head g + exprPotentials R.w as := by
@@ -481,17 +465,32 @@ theorem landed_rises (pos : 0 < r) :
     simp [value, raised, scheme, Scheme.weight, peak, LoopCodings.peaks, most, roots, RawStmt.exprs,
       RawStmt.flatMapDeep, stmtCount, ElabLoopMeasure.listCount, exprPotential, exprPotentials,
       SlicePayment.withCalls, OutputCodings.callWeights, LoopPayment.hoistWeights] <;> omega
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.SelfCallHeads.raised_try' depends on
-  axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.SelfCallHeads.nested_leV2' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms nested_leV2
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.SelfCallHeads.statement_le_iffV2' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms statement_le_iffV2
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.SelfCallHeads.call_statementV2' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms call_statementV2
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.SelfCallHeads.statement_callRetV2' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms statement_callRetV2
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.SelfCallHeads.statement_callV2' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms statement_callV2
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.SelfCallHeads.statement_hoistV2' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms statement_hoistV2
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.SelfCallHeads.rewrite_eqV2' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms rewrite_eqV2
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.SelfCallHeads.raised_try' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms raised_try
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.SelfCallHeads.reserved_added' depends on
-  axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.SelfCallHeads.reserved_added' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms reserved_added
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.SelfCallHeads.final_receive' depends on
-  axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.SelfCallHeads.final_receive' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms final_receive
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.SelfCallHeads.dispatch_noRiseV2' depends on
-  axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.SelfCallHeads.callValue_staysV2' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms callValue_staysV2
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.SelfCallHeads.captured_staysV2' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms captured_staysV2
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.SelfCallHeads.dispatch_noRiseV2' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms dispatch_noRiseV2
-
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.SelfCallHeads.landed_rises' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms landed_rises
 end Solidity.ElabKnotLaws.RankClosed.SelfCallHeads
