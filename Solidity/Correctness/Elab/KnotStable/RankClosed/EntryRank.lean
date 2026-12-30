@@ -214,5 +214,14 @@ end Fresh
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryRank.raised_pays' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms raised_pays
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryRank.front_drops' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms front_drops
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryRank.declared_noRise' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms declared_noRise
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryRank.kept' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms kept
 
 end Solidity.ElabKnotLaws.RankClosed.EntryRank

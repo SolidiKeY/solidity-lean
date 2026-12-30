@@ -4,12 +4,27 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryRank.lean:Solidity.ElabKnotLaws.RankClosed.EntryRank.declared_noRise": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryRank.lean:Solidity.ElabKnotLaws.RankClosed.EntryRank.entry_conditions": [
   "Classical.choice",
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryRank.lean:Solidity.ElabKnotLaws.RankClosed.EntryRank.front_drops": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryRank.lean:Solidity.ElabKnotLaws.RankClosed.EntryRank.front_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryRank.lean:Solidity.ElabKnotLaws.RankClosed.EntryRank.kept": [
   "Classical.choice",
   "Quot.sound",
   "propext"
