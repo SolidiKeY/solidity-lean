@@ -163,22 +163,82 @@ scoped macro "tuple_pass " fact:ident rhs:ident : tactic => `(tactic|
    | obtain ⟨_, $rhs, same⟩ := map_assign $fact)
    cases same))
 
+-- Tuple validation runs before any callback and preserves both pieces of the input.
+private def KeepsInput {β : Type} (F : ElabM β) : Prop :=
+  ∀ sc st memo v st' memo', F sc st memo = .ok ((v, st'), memo') → st' = st ∧ memo' = memo
+
 omit [FreshNames] in
-private theorem keeps_ite {β : Type} {q : Prop} [Decidable q] {F G : ElabM β}
-    (yes : Keeps F) (no : Keeps G) : Keeps (if q then F else G) := by
+private theorem input_bind {β γ : Type} {F : ElabM β} {G : β → ElabM γ}
+    (first : KeepsInput F) (next : ∀ v, KeepsInput (G v)) : KeepsInput (F >>= G) := by
+  intro sc st memo v st' memo' run
+  obtain ⟨⟨⟨w, mid⟩, mm⟩, part, rest⟩ := bind_ok (x := F sc st memo) run
+  obtain ⟨rfl, rfl⟩ := first _ _ _ _ _ _ part
+  exact next w _ _ _ _ _ _ rest
+
+omit [FreshNames] in
+private theorem input_pure {β : Type} (v : β) : KeepsInput (pure v) :=
+  fun _ _ _ _ _ _ run => by cases run; exact ⟨rfl, rfl⟩
+
+omit [FreshNames] in
+private theorem input_throw {β : Type} (err : String) : KeepsInput (throw err : ElabM β) :=
+  fun _ _ _ _ _ _ run => by cases run
+
+omit [FreshNames] in
+private theorem input_lift {β : Type} (x : Except String β) : KeepsInput (ElabM.lift x) := by
+  cases x
+  · exact input_throw _
+  · exact input_pure _
+
+omit [FreshNames] in
+private theorem input_ite {β : Type} {q : Prop} [Decidable q] {F G : ElabM β}
+    (yes : KeepsInput F) (no : KeepsInput G) : KeepsInput (if q then F else G) := by
   split <;> assumption
 
--- The assignment can reach the literal-target validation loop after bytes rewriting.
+omit [FreshNames] in
+private theorem input_loop {δ β : Type} (step : δ → β → ElabM (ForInStep β))
+    (keep : ∀ x acc, KeepsInput (step x acc)) (xs : List δ) (init : β) :
+    KeepsInput (forIn xs init step) := by
+  induction xs generalizing init with
+  | nil => exact input_pure _
+  | cons x xs ih =>
+    rw [List.forIn_cons]
+    exact input_bind (keep x init) fun | .done v => input_pure v | .yield v => ih v
+
+omit [FreshNames] in
+private theorem input_eqs {β : Type} {F : ElabM β} {sc st memo v st' memo'}
+    (run : F sc st memo = .ok ((v, st'), memo')) (keep : KeepsInput F) :
+    st' = st ∧ memo' = memo := keep _ _ _ _ _ _ run
+
+-- A byte-rewritten assignment can reach both the literal target check and the narrow check.
 scoped macro "tuple_check" : tactic => `(tactic|
-  (refine Below.bind (Below.const _ _ _ _) fun _ _ _ run => ?_
-   have same := keeps_use run (by
-     refine keeps_loop _ ?_ _ _
-     rintro ⟨target, _⟩ _
-     guard_hyp target : Option RawExpr
-     cases target
-     · exact keeps_pure _
-     · exact keeps_ite (keeps_bind (keeps_lift _) fun _ => keeps_pure _) (keeps_pure _))
-   cases same; clear run))
+  first
+  | refine Below.known rfl ?_
+  | (refine Below.bind (Below.const _ _ _ _) fun _ _ _ run => ?_
+     first
+     | cases run
+     | (refine have same := input_eqs run ?_; ?_
+        focus
+          repeat' first
+            | exact input_pure _
+            | exact input_throw _
+            | exact input_lift _
+            | refine input_bind ?_ fun _ => ?_
+            | refine input_ite ?_ ?_
+            | (refine input_loop _ ?_ _ _
+               rintro ⟨target, _⟩ _
+               first
+               | (guard_hyp target : Option RawExpr
+                  cases target
+                  · exact input_pure _
+                  · exact input_ite (input_bind (input_lift _) fun _ => input_pure _) (input_pure _))
+               | (try dsimp only
+                  split <;> first
+                    | exact input_pure _
+                    | exact input_bind (input_throw _) fun _ => input_pure _
+                    | exact input_bind (input_pure _) fun _ => input_pure _))
+          done
+        obtain ⟨sameState, sameMemo⟩ := same
+        cases sameState; cases sameMemo; clear run)))
 
 omit [FreshNames] in
 private theorem slice_none (targets : Targets) (r : RawExpr)
@@ -221,9 +281,11 @@ private abbrev EntryRoute (targets : Targets) (r : RawExpr) (sc : ElabScope)
       ∀ rest reached rm, ts.abiRest C d tys (toString x) sc mid mm = .ok ((rest, reached), rm) →
       Below C k B (fun K => (callBodyRec C K).elabStmtsP (abiPayload d (toString x) rest)) sc reached rm) →
     (∀ ts rhs, SameFamily targets ts → AfterAbi C sc st.1 (targets.stmt r) (ts.stmt rhs) →
-      ∀ reached rm, Below C k B (fun K => (callBodyRec C K).elabStmt1 (ts.stmt rhs)) sc reached rm) →
+      Below C k B (fun K => (callBodyRec C K).elabStmt1 (ts.stmt rhs)) sc st memo) →
     Below C k B (fun K => knotF C K (.stmt (targets.stmt r))) sc st memo
 
+-- Follow ordering and function rewriting, then either ABI dispatch or byte and narrow
+-- preparation with its validations, followed by the callback-free tuple hoist and final arm.
 scoped macro "tuple_entry " targets:term:max " by " ordinary:ident abi:ident final:ident : tactic => `(tactic|
   (have slice := slice_none $targets _ $ordinary
    refine .transfer (fun K => elabStmtPClosedWith_fallback _ _ _ _ (by simp [Targets.stmt]) slice _ _) ?_
@@ -276,7 +338,6 @@ scoped macro "tuple_entry " targets:term:max " by " ordinary:ident abi:ident fin
        first
        | tuple_pass narrow_ok narrowed
        | tuple_check
-       | check_stage
        | refine Below.ite (fun _ => ?_) (fun _ => ?_)
        | (split <;> try contradiction))
    all_goals
@@ -284,8 +345,8 @@ scoped macro "tuple_entry " targets:term:max " by " ordinary:ident abi:ident fin
      try dsimp -zeta only
      repeat' refine Below.known rfl ?_
      first
-     | refine .bind ($final (.decl _) narrowed (by constructor) ?_ _ _) ?_
-     | refine .bind ($final (.assign _) narrowed (by constructor) ?_ _ _) ?_
+     | refine .bind ($final (.decl _) narrowed (by constructor) ?_) ?_
+     | refine .bind ($final (.assign _) narrowed (by constructor) ?_) ?_
      · first
        | refine ⟨.decl _, selected, _, ⟨_, order_ok, function_ok⟩, ?_, bytes_ok, narrow_ok⟩
        | refine ⟨.assign _, selected, _, ⟨_, order_ok, function_ok⟩, ?_, bytes_ok, narrow_ok⟩
@@ -306,7 +367,8 @@ private theorem entry_assign (ls : List (Option RawExpr)) (r : RawExpr) (sc st m
   tuple_entry (Targets.assign ls) by ordinary abi final
 
 /-- The nonliteral declaration entry. The final certificate receives the
-checked declarations' actual output and the direct-write targets. -/
+output of the declaration list after the no-self-read check at `st` and
+`memo`, with the direct-write targets. -/
 theorem tupleDecl (vs : List (Option (RawTy × String))) (r : RawExpr) (sc st memo)
     (_nonliteral : ∀ values, r ≠ .tuple values)
     (ordinary : ∀ view rest, r ≠ .call "#sliceDecode" (view :: rest))
@@ -314,36 +376,37 @@ theorem tupleDecl (vs : List (Option (RawTy × String))) (r : RawExpr) (sc st me
     (low : ∀ r', AfterAbi C sc st.1 (.tupleDecl vs r) (.tupleDecl vs r') →
       ∀ t ∈ (Targets.decl vs).declarations,
         WellFoundedRelation.rel (p (.stmt t) sc) (p (.stmt (.tupleDecl vs r)) sc))
-    (abi : AbiCertificate C p (.tupleDecl vs r) sc st memo)
+    (abi : WithinV2 C R p → AbiCertificate C p (.tupleDecl vs r) sc st memo)
     (final : WithinV2 C R p →
       ∀ r', AfterAbi C sc st.1 (.tupleDecl vs r) (.tupleDecl vs r') →
-      ∀ before bm checked cm, noSelfRead vs r' sc before bm = .ok ((⟨⟩, checked), cm) →
+      ∀ checked cm, noSelfRead vs r' sc st memo = .ok ((⟨⟩, checked), cm) →
       ∀ P reached rm, (callBodyRec C (knotFor C p)).elabStmtsP (Targets.decl vs).declarations sc
           checked cm = .ok ((P, reached), rm) →
       Below C (knotFor C p) (Under C p (.tupleDecl vs r) sc)
         (fun K => (callBodyRec C K).elabTuple (Targets.decl vs).places r' true) sc reached rm) :
     StmtSelectedDecreasesAt C p (.tupleDecl vs r) sc st memo := by
-  refine entry_decl vs r sc st memo ordinary abi fun ts rhs family prep before bm => ?_
+  refine entry_decl vs r sc st memo ordinary (abi out) fun ts rhs family prep => ?_
   cases family
-  exact final_decl vs rhs sc before bm
+  exact final_decl vs rhs sc st memo
     (fun t ht _ _ => Prod.Lex.right _ (low rhs prep t ht))
-    (final out rhs prep before bm)
+    (final out rhs prep)
 
 /-- The nonliteral assignment entry. Its final tuple uses the rewritten
-targets and the complete input reached after preprocessing. -/
+targets at `st` and `memo`, which the final-tuple route preserves through
+preprocessing. -/
 theorem tupleAssign (ls : List (Option RawExpr)) (r : RawExpr) (sc st memo)
     (_nonliteral : ∀ values, r ≠ .tuple values)
     (ordinary : ∀ view rest, r ≠ .call "#sliceDecode" (view :: rest))
     (out : WithinV2 C R p)
-    (abi : AbiCertificate C p (.tupleAssign ls r) sc st memo)
+    (abi : WithinV2 C R p → AbiCertificate C p (.tupleAssign ls r) sc st memo)
     (final : WithinV2 C R p →
       ∀ ls' r', AfterAbi C sc st.1 (.tupleAssign ls r) (.tupleAssign ls' r') →
-      ∀ reached rm, Below C (knotFor C p) (Under C p (.tupleAssign ls r) sc)
-        (fun K => (callBodyRec C K).elabTuple ls' r' false) sc reached rm) :
+      Below C (knotFor C p) (Under C p (.tupleAssign ls r) sc)
+        (fun K => (callBodyRec C K).elabTuple ls' r' false) sc st memo) :
     StmtSelectedDecreasesAt C p (.tupleAssign ls r) sc st memo := by
-  refine entry_assign ls r sc st memo ordinary abi fun ts rhs family prep reached rm => ?_
+  refine entry_assign ls r sc st memo ordinary (abi out) fun ts rhs family prep => ?_
   cases family
-  exact final_assign _ rhs sc reached rm (final out _ rhs prep reached rm)
+  exact final_assign _ rhs sc st memo (final out _ rhs prep)
 
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementTupleEntry.tupleDecl' depends on axioms: [propext,
  Classical.choice,
