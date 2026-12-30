@@ -4,6 +4,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementMemoryInitGenera
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementOwnReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementSliceBaseGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStorageInitGeneralOrder
+import Solidity.Correctness.Elab.KnotStable.RankClosed.TryPushReserve
 
 /-!
 # Initialized storage, memory and slice-base declarations at the reserved components
@@ -49,7 +50,7 @@ open CallArm (panicRevert)
 open HoistCallTailDecreases (Requests)
 open LoopCodings (most peak peak_le)
 open LoopPayment (hoistWeights)
-open SlicePayment (withCalls sliced)
+open SlicePayment (sliced)
 open StatementLexLift (pair stays_nat_iff)
 open StatementMemoryInitGeneralOrder (InitializerBounds MemoryCallBounds retainsCall)
 open StatementOwnReserve (LeadingKeeps PaymentKeeps)
@@ -86,9 +87,7 @@ private theorem reserved_unwritten (free : Unwritten u) (sc : ElabScope) (f : St
 
 /-- A call costs at least its head. -/
 private theorem head_le (f : String) : (held r u p sc).head f ≤ (held r u p sc).w.call f := by
-  by_cases h : f = callValueName
-  · subst h; exact Nat.le_of_eq held_enter.symm
-  · simp only [held, scheme_call, if_neg h, Nat.zero_le]
+  simp only [held, scheme_call, charge]; split <;> omega
 
 private theorem light : Light (held r u p sc) := scheme_light ..
 
@@ -108,14 +107,10 @@ theorem prepared_le [FreshNames] (free : Unwritten u) {Γ : ECtx} {s s' : RawStm
 /-- **What hoisting an expression requests costs no more than the expression.** -/
 theorem request_le (free : Unwritten u) (keep : Keeps r u p R) (h : Requests C R e i) :
     value (held r u p) i sc ≤ cost r u p sc e := by
-  let c := fun sc => charge (· = callValueName) r (u sc)
-  have same : value (held r u p) i sc = base c p i sc := by
-    rcases StatementOwnReserve.requests_roots h with ⟨_, rfl⟩ | ⟨_, rfl, none⟩ <;> cases p <;>
-      first | rfl | simp [c, value, Scheme.weight, none, most, held, scheme]
-  rw [same]
+  rw [TryPushReserve.request_value h]
   cases p
-  · rw [show base c .payment i sc = SlicePayment.paymentAt (c sc) i sc from Eq.trans
-      (by cases i <;> rfl) (congrFun (congrFun (value_payment (c sc)) i) sc)]
+  · refine Nat.le_trans (Nat.le_of_eq (Eq.trans (by cases i <;> rfl) (congrFun (congrFun
+      (value_payment (charge (· = callValueName) r (u sc))) i) sc))) ?_
     exact stays_nat_iff.mp (LoopPaymentCharges.requests_stays (sc := sc) (sc' := sc)
       (reserved_unwritten free sc _ (.fixed (by decide))) (keep sc) h)
   · rw [base, value_count]
