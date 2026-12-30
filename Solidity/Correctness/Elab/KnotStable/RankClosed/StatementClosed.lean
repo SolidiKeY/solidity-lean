@@ -1,8 +1,11 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementAllGasSendGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementAssignGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementMemoryInitGeneralOrder
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementNamedCallGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementOpAssignGeneralOrder
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementPushManyGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementPushValueGeneralOrder
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementRequireErrorGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementRevertErrorGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementSliceTuplesGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStorageInitGeneralOrder
@@ -37,15 +40,15 @@ step that is to replace it by comparisons first.
 | `Own.pushOpAssign`, `.pushIncDec` | the same names at unchecked scopes | `StatementUncheckedPushGeneralOrder` |
 | `Own.sendOperands`, `.sendBody`, `.sendWrite`, `.sendNested` | `sendAllGas` | `StatementAllGasSendGeneralOrder` |
 | `Own.pushValue` | `pushValue` | `StatementPushValueGeneralOrder` |
-| `Own.revertErr` | `revertErr` | `StatementRevertErrorGeneralOrder` |
+| `Own.pushManyGetter`, `.pushManyLateCopy`, `.pushManyOrdinary` | `pushMany` | `StatementPushManyGeneralOrder` |
+| `Own.callName` | `callName` | `StatementNamedCallGeneralOrder` |
+| `Own.revertErr`; `.requireErr` | the same names | `StatementRevertErrorGeneralOrder`; `StatementRequireErrorGeneralOrder` |
 | `Own.tryCall` | `tryCall` | `TryDecreases.tryCallV2` |
 | `Own.receiverPush` | `receiverPush` | `ReceiverPushDecreasesV2.receiverPushV2` |
 | `Own.declPrelude`, `.declResume`; `.assignPrelude`, `.assignResume` | `tupleDeclSlice`; `tupleAssignSlice` | `StatementSliceTuplesGeneralOrder` |
 | `Open.sliceBase` | `sliceBase` | the `et3r-rank-closed-*-general-order` step for the slice base |
 | `Open.pushEmpty`, `.pop` | the same names | the `*-general-order` step for the empty push and pop |
-| `Open.pushMany` | `pushMany` | the `*-general-order` step for a push with many arguments |
-| `Open.callName`, `.callMember`, `.callValue` | the same names | the `*-general-order` steps for named calls and for computed calls |
-| `Open.requireErr` | `requireErr` | the `*-general-order` step for `require` with a custom error |
+| `Open.callMember`, `.callValue` | the same names | the `*-general-order` step for member calls and computed calls |
 | `Open.tupleDecl`, `.tupleAssign` | the same names | `et3r-rank-closed-literal-tuple-statements`, `et3r-rank-closed-abi-decode-tuples` and the `et3r-rank-closed-tuple-*` steps |
 
 `inertStmt`, `returned`, `decl`, `declStorage`, `declMemory` and `revertReason` need no input.
@@ -171,7 +174,23 @@ structure Own [DecidableRel (WellFoundedRelation.rel (α := α))] : Prop where
       Lower p (.stmt (.assign x' (.bool false))) {sc with top := false} (.send T x r a true) sc
   pushValue : ∀ b a, (∀ f args, b ≠ .call f args) →
     StatementPushValueGeneralOrder.PushValueBounds C R p b a
+  pushManyGetter : ∀ r a a' args sc Γ f as b b' bs,
+    Prepared C sc Γ (.call (.field r "push") (a :: a' :: args))
+      (.call (.field (.call f as) "push") (b :: b' :: bs)) → ∀ e ∈ as, ∀ i, Requests C R e i →
+        Lower p i sc (.call (.field r "push") (a :: a' :: args)) sc
+  pushManyLateCopy : ∀ r a a' args sc Γ f as b b' bs,
+    Prepared C sc Γ (.call (.field r "push") (a :: a' :: args))
+      (.call (.field (.call f as) "push") (b :: b' :: bs)) →
+    C.evalOrder.binaryLeftToRight = true → f = "constructor" ∨ sc.funs.any (·.1 == f) = true →
+    ∀ T y x, Lower p (.stmt (.declMemory T y (some (.name x)))) sc
+      (.call (.field r "push") (a :: a' :: args)) sc
+  pushManyOrdinary : ∀ r a a' args sc Γ e b b' bs, (∀ f as, e ≠ .call f as) →
+    Prepared C sc Γ (.call (.field r "push") (a :: a' :: args))
+      (.call (.field e "push") (b :: b' :: bs)) → ∀ x ∈ e :: b :: b' :: bs, ∀ i, Requests C R x i →
+        Lower p i sc (.call (.field r "push") (a :: a' :: args)) sc
+  callName : ∀ f args sc Γ, StatementNamedCallGeneralOrder.Comparisons C R p f args sc Γ
   revertErr : StatementRevertErrorGeneralOrder.RevertErrorBounds C R p
+  requireErr : ∀ c e args sc st, StatementRequireErrorGeneralOrder.Bounds C R p c e args sc st
   tryCall : ∀ e g args rets ok err code pnc other sc,
     TryDecreases.TryBoundsV2 C R p e g args rets ok err code pnc other sc
       (p (.stmt (.tryCall e g args rets ok err code pnc other)) sc)
@@ -190,13 +209,10 @@ structure Own [DecidableRel (WellFoundedRelation.rel (α := α))] : Prop where
 structure Open [DecidableRel (WellFoundedRelation.rel (α := α))] : Prop where
   sliceBase : ∀ x e, Always C p (.declMemory (.named "#sliceBase") x (some e))
   pushEmpty : ∀ b, Always C p (.call (.field b "push") [])
-  pushMany : ∀ b a a' args, Always C p (.call (.field b "push") (a :: a' :: args))
   pop : ∀ b args, Always C p (.call (.field b "pop") args)
-  callName : ∀ f args, Always C p (.call (.name f) args)
   callMember : ∀ b m args, m ≠ "push" → m ≠ "pop" → m ≠ "transfer" →
     Always C p (.call (.field b m) args)
   callValue : ∀ f args, (∀ g, f ≠ .name g) → (∀ b m, f ≠ .field b m) → Always C p (.call f args)
-  requireErr : ∀ c e args, Always C p (.requireErr c e args)
   tupleDecl : ∀ vs e, (∀ view rest, e ≠ .call "#sliceDecode" (view :: rest)) →
     Always C p (.tupleDecl vs e)
   tupleAssign : ∀ ls e, (∀ view rest, e ≠ .call "#sliceDecode" (view :: rest)) →
@@ -290,10 +306,13 @@ theorem families (out : WithinV2 C R p) (branch : BranchBoundsV2 C p)
   receiverPush := ReceiverPushDecreasesV2.receiverPushV2 own.receiverPush out
   pushValue b a value := StatementPushValueGeneralOrder.pushValue out b a value (own.pushValue b a value)
   pushEmpty := rest.pushEmpty
-  pushMany := rest.pushMany
+  pushMany r a a' args sc st memo := StatementPushManyGeneralOrder.pushMany out r a a' args sc st memo
+    (own.pushManyGetter r a a' args sc _) (own.pushManyLateCopy r a a' args sc _)
+    (own.pushManyOrdinary r a a' args sc _)
   pop := rest.pop
   transfer := AnyHoistV2.transfer out own.transfer
-  callName := rest.callName
+  callName f args sc st memo :=
+    StatementNamedCallGeneralOrder.callName out f args sc st memo (own.callName f args sc _)
   callMember := rest.callMember
   callValue := rest.callValue
   conditional := AnyHoistV2.conditional branch hoist out fun _ _ _ => trivial
@@ -307,7 +326,7 @@ theorem families (out : WithinV2 C R p) (branch : BranchBoundsV2 C p)
   requireReasonComputed := AnyHoistV2.requireReasonComputed branch hoist out fun _ _ _ => trivial
   revertRaw := AnyHoistV2.revertRaw branch hoist out fun _ => trivial
   revertErr := StatementRevertErrorGeneralOrder.revertErr own.revertErr out
-  requireErr := rest.requireErr
+  requireErr := StatementRequireErrorGeneralOrder.requireErr out own.requireErr
   block ss sc st memo := block_below _ _ ss sc st memo fun t ht _ _ =>
     V2.under_branch rfl rfl rfl (nested.block ss sc t ht)
   unchecked ss sc st memo := unchecked_below _ _ ss sc st memo fun body lowered t ht _ _ =>
