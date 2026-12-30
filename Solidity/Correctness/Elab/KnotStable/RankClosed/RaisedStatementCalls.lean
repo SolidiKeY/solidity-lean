@@ -17,7 +17,7 @@ treated, and **`Solidity.Goals.elabKernelTotal` is not proved here**.
 | a built-in read as `.eval [f(as)]`, or hoisted whole by the later dispatch | do not rise | `named_iff`, on `Meets.discard`, `Meets.named`; on the same arguments `DispatchReserve.statement_hoist` with `raised_enter` |
 | an argument, a modular operation, a late copy | the first drops | `named_iff` |
 | the `.callRet` of a name, the constructor included | do not rise | `named_iff`, on `Meets.hoisted` |
-| the dispatch through a name of function type behind it | at most the statement, for charges within the reserve | `statement_dispatch` |
+| the dispatch through a name of function type behind it | at most the statement on the prepared arguments, for charges within the reserve | `statement_dispatch` |
 
 The guards and refusals are those of the imported module, which adds no comparison at a refusal. The
 bound of the `.callRet` starts from the statement and not from the hoist of `f(as)`, so nothing is
@@ -29,7 +29,7 @@ outputs keep the two components; `callable_premises` leaves only the latter at `
 
 `named_iff` holds for any two components with `Reads` and `Meets`, the first with positive heads, and
 does not look at the roots of a statement: for other roots or another `value` it is enough to prove
-`Reads`. `reads_value` does it here, on the section `Roots`; `statement_dispatch` does use `value`.
+`Reads`. `leading_meets` and `payment_meets` do it here, on the section `Roots`; `statement_dispatch` does use `value`.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.RaisedStatementCalls
 open Semantics ElabV2 ElabV3 ElabAgree ElabAgree.StmtDecreases
@@ -95,7 +95,7 @@ section Component
 /-- **What is read off a component `V`** with the charges `S`, at the scope `sc`: what a `.callRet`
 costs, what a named call statement covers, that a late copy is free, and that a request costs no more
 than what is hoisted. `named_iff` knows a component by these fields and `Meets` alone; `reads_value`
-proves them for `value`. -/
+proves them for `value` from the last. -/
 structure Reads (C : Contract) (R : RawExpr → RawExpr → Prop) (S : Scheme)
     (V : Call → ElabScope → Nat) (sc : ElabScope) : Prop where
   callRet : ∀ f as res w t c rn sf,
@@ -118,7 +118,7 @@ structure Meets [FreshNames] (C : Contract) (R : RawExpr → RawExpr → Prop) (
   output : ∀ a a', R a a' → exprPotential S.w a' ≤ exprPotential S.w a
 
 /-- **`value` is read so**, where its requests cost no more than what is hoisted. -/
-theorem reads_value {S : ElabScope → Scheme} (L : Light (S sc))
+theorem reads_value (L : Light (S sc))
     (request : ∀ e i, Requests C R e i → value S i sc ≤ exprPotential (S sc).w e) :
     Reads C R (S sc) (value S) sc :=
   have named f as := statement_callRet (S := S) (sc := sc) (f := f) (as := as) (res := none) (w := 256)
@@ -179,19 +179,6 @@ theorem payment_meets [FreshNames] {u : String → Nat} (out : ∀ f, TryPushCod
 
 variable [FreshNames] {S : Scheme} {w : ExprWeights} {Γ : ECtx}
 
-omit [FreshNames] in
-private theorem maps_le {F : RawExpr → Except String RawExpr} (keep : Keeps (exprPotential w) F) :
-    ∀ {xs ys : List RawExpr}, xs.mapM F = .ok ys → exprPotentials w ys ≤ exprPotentials w xs
-  | [], _, run => by cases run; exact Nat.le_refl _
-  | x :: xs, _, run => by
-    rw [List.mapM_cons] at run
-    obtain ⟨y, hy, run⟩ := bind_ok run
-    obtain ⟨ys, hs, run⟩ := bind_ok run
-    cases run
-    have := keep _ _ hy
-    have := maps_le keep hs
-    simp only [exprPotentials]; omega
-
 /-- The function-value pass keeps the name of a call. -/
 theorem fnPure_head {f : String} {as : List RawExpr} {e : RawExpr}
     (run : fnPure C Γ (.call f as) = .ok e) : ∃ xs, e = .call f xs := by
@@ -232,21 +219,21 @@ private theorem fn_args {ordered typed : List RawExpr} (run : fnArgs C Γ f orde
     cases run
     have := M.fn Γ _ _ hv
     simp only [exprPotential] at this; omega
-  · exact maps_le (M.fn Γ) run
+  · exact mapM_potentials _ _ (M.fn Γ) _ _ run
 
 /-- **The prepared arguments of a named call** cost no more than the source ones. -/
 theorem Meets.named {actuals : List RawExpr} (prep : NamedPrepared C sc Γ f args actuals) :
     exprPotentials S.w actuals ≤ exprPotentials S.w args := by
   obtain ⟨_, _, _, _, h₁, h₂, h₃, h₄⟩ := prep
-  exact Nat.le_trans (maps_le (M.narrow Γ) h₄) <| Nat.le_trans (maps_le (M.bytes Γ) h₃) <|
-    Nat.le_trans (fn_args M h₂) (maps_le M.order h₁)
+  exact Nat.le_trans (mapM_potentials _ _ (M.narrow Γ) _ _ h₄) <| Nat.le_trans (mapM_potentials _ _ (M.bytes Γ) _ _ h₃) <|
+    Nat.le_trans (fn_args M h₂) (mapM_potentials _ _ M.order _ _ h₁)
 
 /-- **The operand of a discarded built-in** costs no more than the call. -/
 theorem Meets.discard {e : RawExpr} (prep : DiscardPrepared C sc Γ f args e) :
     exprPotential S.w e ≤ S.w.call f + exprPotentials S.w args := by
   obtain ⟨_, _, _, _, h₁, h₂, h₃, h₄⟩ := prep
   have := M.narrow Γ _ _ h₄; have := M.bytes Γ _ _ h₃; have := M.fn Γ _ _ h₂
-  have := maps_le M.order h₁
+  have := mapM_potentials _ _ M.order _ _ h₁
   simp only [exprPotential] at *; omega
 
 /-- **The arguments that the preparer returns** cost no more than those it was given. -/
@@ -288,7 +275,7 @@ private theorem rank_first (v : V i sc < V j sc) :
 variable [FreshNames] {Γ : ECtx}
 
 /-- **What is left of a named call statement for the last component**: the hoist of a discarded
-built-in and the `.callRet`. -/
+built-in, that of a built-in hoisted whole by the later dispatch, and the `.callRet`. -/
 structure NamedLast (C : Contract) (R : RawExpr → RawExpr → Prop) (V W q : Call → ElabScope → Nat)
     (f : String) (args : List RawExpr) (sc : ElabScope) (Γ : ECtx) : Prop where
   discard : ∀ e, DiscardPrepared C sc Γ f args e → ∀ i, Requests C R e i →
@@ -404,27 +391,21 @@ theorem callName (H : Premises R K u sc) (out : AnyHoistV2.WithinV2 C R (rank (f
       (.call (.name f) args) sc st memo :=
   StatementNamedCallGeneralOrder.callName out f args sc st memo ((raised_named H).mpr last)
 
-/-- **A dispatch through a name `f` of function type costs at most the statement `f(args);`**, in
-either part, where the charges are at most the reserve. The bounds are those of `LeadingBounds`. -/
-theorem statement_dispatch {r : Nat} {v : ElabScope → String → Nat} {p : Part}
-    {res : Option (Var × PrimTy)} (low : ∀ g, v sc g ≤ r) :
-    OutsideOrdinary.LeadingBounds C (value (raised K r v p)) sc f args res
+/-- **A dispatch through a name `f` of function type costs at most the statement `f(args);`**, in either
+part and on any arguments `bs` that cost no more than `args`, where the charges are at most the reserve.
+The prepared arguments are such by `Meets.named` and `Meets.hoisted`. -/
+theorem statement_dispatch {r : Nat} {v : ElabScope → String → Nat} {p : Part} {bs : List RawExpr}
+    {res : Option (Var × PrimTy)} (low : ∀ g, v sc g ≤ r)
+    (cost : exprPotentials (raised K r v p sc).w bs ≤ exprPotentials (raised K r v p sc).w args) :
+    OutsideOrdinary.LeadingBounds C (value (raised K r v p)) sc f bs res
       (value (raised K r v p) (.stmt (.call (.name f) args)) sc) := by
-  have bounds := dispatch_noRise (C := C) (args := args) (res := res) (w := 256) (t := false)
+  have bounds := dispatch_noRise (C := C) (args := bs) (res := res) (w := 256) (t := false)
     (rn := false) (sf := false) (raised_pays (K := K) (p := p) low f)
-  have up := statement_callRet (S := raised K r v p) (sc := sc) (f := f) (as := args) (res := res)
-    (w := 256) (t := false) (c₀ := false) (rn := false) (sf := false)
-  exact {
-    capture := fun s h => Nat.le_trans (bounds.capture s h) up
-    destination := fun T y => Nat.le_trans (bounds.destination T y) up
-    memoryChain := fun t d as c h₁ h₂ h₃ h₄ => Nat.le_trans (bounds.memoryChain t d as c h₁ h₂ h₃ h₄) up
-    candidate := fun h g as h₁ h₂ h₃ => Nat.le_trans (bounds.candidate h g as h₁ h₂ h₃) up
-    address := fun h T y => Nat.le_trans (bounds.address h T y) up
-    selector := fun h T y a => Nat.le_trans (bounds.selector h T y a) up
-    receiver := fun h T y a => Nat.le_trans (bounds.receiver h T y a) up
-    selectorChain := fun h a b c d e h₁ h₂ h₃ h₄ =>
-      Nat.le_trans (bounds.selectorChain h a b c d e h₁ h₂ h₃ h₄) up }
-
+  have up := Nat.le_trans (Nat.add_le_add_left cost ((raised K r v p sc).head f))
+    (statement_callRet (S := raised K r v p) (sc := sc) (f := f) (as := args) (res := res)
+      (w := 256) (t := false) (c₀ := false) (rn := false) (sf := false))
+  exact NestedOrdinaryOutside.leadingBounds_iff.mpr
+    ((NestedOrdinaryOutside.leadingBounds_iff.mp bounds).map fun _ h => Nat.le_trans h up)
 end Fields
 
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementCalls.leading_meets' depends on
