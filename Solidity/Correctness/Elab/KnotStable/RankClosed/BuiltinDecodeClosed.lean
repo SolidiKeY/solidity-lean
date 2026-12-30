@@ -1,6 +1,7 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DecodeCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DecodeScopedRoute
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DispatchReserve
+import Solidity.Correctness.Elab.KnotStable.RankClosed.OutputsPaymentCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RefinedPotential
 
 /-!
@@ -30,7 +31,11 @@ declared, and where `#sliceDecode` is. So no hypothesis is left on the request a
   `et3r-rank-open-discharge`;
 * `outside`, the statements that `#abiDecode` generates (`Statements`: the copy, the statements of a
   block and those of the block of a byte string) at the landed schemes, in scopes that declare neither
-  `#abiDecode` nor `#sliceDecode`: `et3r-rank-closed-decoder-reserved-comparisons`;
+  `#abiDecode` nor `#sliceDecode`: `et3r-rank-closed-decoder-reserved-comparisons`. `landed_statements`
+  proves it here if no enum of `C` is named `#callValue` or like a charged coder and `R` does not raise
+  the reserved count. It is not shown without the condition on enums, which a `Contract` need not meet:
+  an enum's block calls the enum's own name, and `DecodeCodings.enum_needed` shows for the count alone
+  that a charge on that name can lose the drop;
 * `sliceRequest` and `sliceStatements`, the request and the same statements at `A` and `B`, in scopes
   that declare `#sliceDecode`: `et3r-rank-closed-decode-declared-slice`, which also chooses `A` and `B`.
 
@@ -164,6 +169,85 @@ theorem Statements.below {P : ElabScope → Prop} {p : Call → ElabScope → (N
   | block input other h hs => exact S.block _ _ _ _ _ _ _ _ at_sc free input other h _ hs
   | bytes o L x j input dyn hs => exact S.bytes _ _ _ _ _ _ o L x j at_sc free input dyn _ hs
 
+/-! ### At the landed schemes -/
+
+/-- The charge of a call in `DispatchReserve.leading`. -/
+noncomputable abbrev reserved (sc : ElabScope) : String → Nat :=
+  DispatchReserve.charge (· = callValueName) 1 (LeadingCount.lead sc)
+
+omit [FreshNames] in
+/-- It is zero on `Silent` names, so `SliceCodings.outputsWithin_count` gives the premise `keep` of
+`landed_statements` at every measured knot. -/
+theorem reserved_silent (sc : ElabScope) (f : String) (h : OutputCodings.Silent f) :
+    reserved sc f = 0 := by
+  rw [reserved, DispatchReserve.charge, if_neg, LeadingCount.lead_silent sc f h]
+  rintro rfl; exact OutputsPaymentCharges.marker_not_silent (by decide) (by decide) h
+
+omit [FreshNames] in
+/-- A conversion of the decoder is cheaper than `#abiDecode`, where `sc` declares neither `#abiDecode`
+nor `#sliceDecode` and no enum of `C` has a charged name. -/
+private theorem converts_lt (enums : ∀ f ∈ callValueName :: CallCodings.coders, lookupBy f C.enums = none)
+    (slice : ¬ DeclaresSlice sc) (free : Undeclared sc abiDecodeName) (f : String)
+    (h : SliceDecodeCosts.Converts C f) : reserved sc f < reserved sc abiDecodeName := by
+  have partner : CallCodings.coding sc "#sliceDecode" = true := by
+    rw [CallCodings.coding, show sc.funs.all (·.1 != "#sliceDecode") = true from
+      List.all_eq_true.mpr fun x hx => bne_iff_ne.mpr fun eq =>
+        slice (List.any_eq_true.mpr ⟨x, hx, beq_iff_eq.mpr eq⟩)]
+    decide
+  have one : reserved sc abiDecodeName = 1 :=
+    (if_neg (by decide)).trans (LeadingCount.lead_one (by decide) free (by
+      rw [show LeadingCount.shares abiDecodeName = ["#sliceDecode"] by decide]
+      simp only [List.all_cons, partner, List.all_nil, Bool.and_self]))
+  have zero : reserved sc f = 0 := by
+    rcases h with rfl | h | h | h
+    · exact reserved_silent sc _ (.inl (by unfold castTy?; split <;> rfl))
+    · obtain ⟨t, h⟩ := Option.isSome_iff_exists.mp h
+      exact reserved_silent sc _ (.inl (by unfold castTy?; rw [h]; rfl))
+    · exact reserved_silent sc _ (.inr (.inr h))
+    · have out : f ∉ callValueName :: CallCodings.coders := fun hf => by rw [enums f hf] at h; cases h
+      simp only [List.mem_cons, not_or] at out
+      exact (if_neg out.1).trans (LeadingCount.lead_other out.2)
+  rw [one, zero]; exact Nat.zero_lt_one
+
+/-- The decoder writes no call statement. -/
+private theorem no_roots {args : List RawExpr} {s : RawStmt}
+    (g : DecodeGenerated C R (.call abiDecodeName args) s) :
+    s.flatMapDeep DispatchReserve.roots = [] := by
+  have decoded {V : RawExpr → Prop} {s : RawStmt} (h : CallEntry.Decoded V s) :
+      s.flatMapDeep DispatchReserve.roots = [] := by
+    induction h with
+    | loop _ _ ih =>
+      rw [RawStmt.flatMapDeep_eq]; simpa [DispatchReserve.roots, RawStmt.blocks] using ih
+    | _ => rw [RawStmt.flatMapDeep_eq]; rfl
+  obtain ⟨_, _, _, _, _, ⟨_, _, _, rfl⟩ | h⟩ := DecodeCodings.generated_named g
+  · rw [RawStmt.flatMapDeep_eq]; rfl
+  · exact decoded h
+
+/-- **The hypothesis `outside` of the two results below, under conditions on `C` and `R`**: no enum of
+`C` is named `#callValue` or like a name of `CallCodings.coders`, and `R` does not raise the reserved
+count. The leading component drops, so the loops of a block are paid for. -/
+theorem landed_statements
+    (enums : ∀ f ∈ callValueName :: CallCodings.coders, lookupBy f C.enums = none)
+    (keep : ∀ sc e a, R e a →
+      OutputCodings.count (reserved sc) a ≤ OutputCodings.count (reserved sc) e) :
+    Statements (¬ DeclaresSlice ·) C R (landed C) := by
+  have drop {sc : ElabScope} {args : List RawExpr} {s : RawStmt} (slice : ¬ DeclaresSlice sc)
+      (free : Undeclared sc abiDecodeName) (g : DecodeGenerated C R (.call abiDecodeName args) s) :
+      WellFoundedRelation.rel (landed C (.stmt s) sc)
+        (landed C (.hoist (.call abiDecodeName args)) sc) := by
+    refine rel_iff.mpr (.first (rel_iff.mpr (.first ?_)))
+    have low := DecodeCodings.generated_lt (converts_lt enums slice free) (keep sc) g
+    have := LeadingCount.peak_le_stmtCount (reserved sc) s
+    change max (LoopCodings.peak (OutputCodings.count (reserved sc)) s)
+      (LoopCodings.most _ (s.flatMapDeep DispatchReserve.roots)) + 0 * _ <
+        OutputCodings.count (reserved sc) (.call abiDecodeName args)
+    rw [no_roots g, LoopCodings.most]
+    omega
+  exact ⟨fun _ _ _ T i n x slice free ordinary h => drop slice free (.copy T i n x ordinary h),
+    fun _ _ _ _ _ _ _ _ slice free input other h _ hs => drop slice free (.block input other h hs),
+    fun _ _ _ _ _ _ o L x j slice free input dyn _ hs =>
+      drop slice free (.bytes o L x j input dyn hs)⟩
+
 /-- **`DecodeBounds` at `rank A B C`**, from the comparisons that are left: the scopes that declare
 `#sliceDecode` are compared at `A` and `B`, the others at the landed schemes. -/
 theorem decode_bounds (same : LandedOutside A B)
@@ -293,6 +377,9 @@ theorem decode_field_landed (member : MemberScoped C R (landed C))
     (fun _ _ _ _ free h => (request_iff h).mpr (landed_request free h))
     (fun _ _ _ at_sc free g => outside.below at_sc free g) out
 
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.BuiltinDecodeClosed.landed_statements' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms landed_statements
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.BuiltinDecodeClosed.decode_field' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms decode_field
