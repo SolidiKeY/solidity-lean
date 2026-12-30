@@ -114,7 +114,7 @@ structure Extends (V : Call → ElabScope → Nat) (S : ElabScope → Scheme) : 
   least : ∀ i sc, value S i sc ≤ V i sc
   bare : ∀ i sc, Bare i → V i sc = value S i sc
 
-theorem extends_value (S : ElabScope → Scheme) : Extends (value S) S :=
+example (S : ElabScope → Scheme) : Extends (value S) S :=
   ⟨fun _ _ => Nat.le_refl _, fun _ _ _ => rfl⟩
 
 /-! ## Any scheme -/
@@ -445,15 +445,18 @@ private theorem zero_prepared (C : Contract) (sc : ElabScope) (Γ : ECtx) (T : O
       (narrowPure_other C sc.unchecked Γ).2.1, narrowPure_call, List.mapM_nil] <;> rfl
 
 /-- **`value` itself fails at the receive request**, at any raised form with a positive reserve: the
-send does not pay for the head `receive`. The request is listed, with its guards, at any `R` that
-relates `0` to itself. -/
+send does not pay for the head `receive`. So no order led by this component descends there. The request
+is listed, with its guards, at any `R` that relates `0` to itself. -/
 theorem landed_receive_rises (pos : 0 < r₀) (refl : R (.num 0) (.num 0)) {d : FunDecl}
     (found : sc.funs.find? (·.1 == "receive") = some ("receive", d))
     (plain : (d.params.isEmpty && d.rets.isEmpty && d.mods.isEmpty) = true) :
     ∃ i, Request C R T (.name "ok") (.num 0) (.num 0) sc i (receiveReader d sc) ∧
       value (raised K r₀ u p) (.stmt (.send T (.name "ok") (.num 0) (.num 0) true)) sc <
-        value (raised K r₀ u p) i (receiveReader d sc) := by
-  refine ⟨_, .receive (zero_prepared C sc [] T (.inl rfl)) refl found plain, ?_⟩
+        value (raised K r₀ u p) i (receiveReader d sc) ∧
+      ∀ V₂ q, ¬ WellFoundedRelation.rel (pair (pair (value (raised K r₀ u p)) V₂) q i (receiveReader d sc))
+        (pair (pair (value (raised K r₀ u p)) V₂) q (.stmt (.send T (.name "ok") (.num 0) (.num 0) true)) sc) := by
+  refine ⟨_, .receive (zero_prepared C sc [] T (.inl rfl)) refl found plain,
+    (fun rise => ⟨rise, fun _ _ => rise_fails rise⟩) ?_⟩
   rw [send_value, value]
   have : r₀ ≤ (raised K r₀ u p (receiveReader d sc)).head "receive" := by
     simp only [raised, DispatchReserve.scheme_call]; omega
