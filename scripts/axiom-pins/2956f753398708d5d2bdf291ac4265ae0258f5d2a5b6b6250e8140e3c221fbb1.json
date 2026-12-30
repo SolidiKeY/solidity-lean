@@ -4,32 +4,18 @@
   "Quot.sound",
   "propext"
  ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementTry.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementTry.final_tryCall": [
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementTry.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementTry.external_rises": [
   "Classical.choice",
   "Quot.sound",
   "propext"
  ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementTry.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementTry.last_lt": [
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementTry.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementTry.final_tryCall": [
   "Classical.choice",
   "Quot.sound",
   "propext"
  ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementTry.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementTry.refined_fails": [
   "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementTry.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementTry.request_le": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementTry.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementTry.tryBounds": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementTry.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementTry.value_fails": [
   "Quot.sound",
   "propext"
  ]
