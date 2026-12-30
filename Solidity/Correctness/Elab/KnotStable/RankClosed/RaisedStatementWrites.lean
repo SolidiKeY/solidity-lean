@@ -59,7 +59,7 @@ theorem quiet_roots {s : RawStmt} (h : Quiet s) : s.flatMapDeep roots = [] := by
   generalize hn : CalleeKernel.stmtWeight s = k
   induction k using Nat.strongRecOn generalizing s with
   | ind k ih =>
-    obtain ⟨own, blocks⟩ := quiet_iff.mp h
+    obtain ⟨own, blocks⟩ := quiet_iff.1 h
     rw [RawStmt.flatMapDeep_eq]
     simp only [List.append_eq_nil_iff, List.flatMap_eq_nil_iff]
     refine ⟨?_, fun b hb t ht => ih _ ?_ (blocks b hb t ht) rfl⟩
@@ -78,7 +78,7 @@ variable {C : Contract} {Rel : RawExpr → RawExpr → Prop} {K : String → Pro
   {S : ElabScope → Scheme} {sc : ElabScope} {s : RawStmt} {i : Call}
 local macro "still" : tactic => `(tactic| repeat' first
   | exact rfl | exact trivial | apply And.intro
-  | (refine quiet_iff.mpr ⟨rfl, ?_⟩
+  | (refine quiet_iff.2 ⟨rfl, ?_⟩
      simp only [RawStmt.blocks, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]))
 /-- What hoisting an expression requests is a hoist or a quiet statement. -/
 theorem requests_quiet {e : RawExpr} (h : Requests C Rel e i) :
@@ -98,7 +98,7 @@ private theorem chain_quiet (tag : RawExpr) (dst : String) (as : List RawExpr) {
   induction cands with
   | nil => exact h
   | cons c cs ih =>
-    refine quiet_iff.mpr ⟨rfl, List.forall_mem_cons.mpr ⟨List.forall_mem_cons.mpr ⟨by still, nofun⟩, ?_⟩⟩
+    refine quiet_iff.2 ⟨rfl, List.forall_mem_cons.mpr ⟨List.forall_mem_cons.mpr ⟨by still, nofun⟩, ?_⟩⟩
     exact List.forall_mem_cons.mpr ⟨List.forall_mem_cons.mpr ⟨ih, nofun⟩, nofun⟩
 private theorem requests_plain {e : RawExpr} (h : Requests C Rel e i) : Plain i := by
   rcases requests_quiet h with ⟨_, rfl⟩ | ⟨_, rfl, quiet⟩ <;> first | trivial | exact quiet
@@ -389,7 +389,7 @@ theorem raised_falling {A B q : Call → ElabScope → Nat} (hu : Charged K 1 u)
     (last : ∀ i, Site C Rel sc s i → A i sc = A (.stmt s) sc → B i sc = B (.stmt s) sc →
       q i sc < q (.stmt s) sc) : Falling C Rel (pair (pair A B) q) s sc := fun i h => by
   have t₁ := site_transfer a₁ h; have t₂ := site_transfer a₂ h
-  refine rel_nested.mpr ⟨?_, fun tie => ⟨?_, last i h tie⟩⟩
+  refine rel_nested.2 ⟨?_, fun tie => ⟨?_, last i h tie⟩⟩
   · exact t₁.1 ▸ t₁.2 ▸ site_le (raised_meets hu _ k₁) (fun _ _ _ _ _ _ _ _ h out => (raised_enter _).2.mpr
       (.inr (entry _ _ _ _ _ _ _ _ h out).1)) (fun b r eq => absurd eq (power b r)) h
   · exact t₂.1 ▸ t₂.2 ▸ site_le (raised_meets hv _ k₂) (fun _ _ _ _ _ _ _ _ h out => (raised_enter _).2.mpr
@@ -404,7 +404,7 @@ theorem push_power_rises (wraps : sc.unchecked = true) (q : Call → ElabScope �
     ¬ Falling C Rel (pair (pair (value (leadingR K u)) (value (paymentR K v))) q) powPush sc := fun h => by
   have bytes : bytesStmt C [] powPush = .ok powPush := by simp only [bytesStmt, RawStmt.mapExprsM, bytesPure_other]; rfl
   have fn : powPush.mapExprsM (fnPure C []) = .ok powPush := by simp only [RawStmt.mapExprsM, fnPure_other]; rfl
-  have low := rel_nested.mp <| h _ (.push (Γ := []) (b' := .name "a") (r' := .name "r") wraps
+  have low := rel_nested.1 <| h _ (.push (Γ := []) (b' := .name "a") (r' := .name "r") wraps
     ⟨_, _, rfl, fn, bytes⟩ (.push (.other ⟨nofun, nofun, nofun⟩)))
   simp only [value_quiet (s := powPush) (by still), value_quiet (s := .call (.field (.name "a") "push")
     [.binop .pow (.num 0) (.name "r")]) (by still)] at low
@@ -434,7 +434,7 @@ theorem cast_rises (hu : Charged K 1 u) (B q : Call → ElabScope → Nat)
       ⟨_, (Nat.sub_add_cancel (m := 2) (by unfold RawExpr.mapMSlack; omega)).symm⟩
     rw [RawExpr.orderNamed, RawExpr.mapM, fuel, RawExpr.mapMFuel_succ]
     simp only [show ModOp.ofName? "uint8" = none by decide, ite_self]; rfl
-  have low := (rel_nested.mp <| h _ (.declCalled (Γ := []) (f := "uint8") (as := [.name "y"]) none 0
+  have low := (rel_nested.1 <| h _ (.declCalled (Γ := []) (f := "uint8") (as := [.name "y"]) none 0
     ⟨castDecl, castDecl, _, by simp only [RawStmt.mapExprsM, Option.mapM, order]; rfl,
       by simp only [RawStmt.mapExprsM, Option.mapM, fn]; rfl, bytes, narrow⟩
     (.inr (.inr ⟨_, _, _, rfl, rfl, fun _ h => .inl h, Nat.le_refl _⟩)))).1
