@@ -23,5 +23,10 @@
   "Classical.choice",
   "Quot.sound",
   "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementErrorReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementErrorReserve.reason_free_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
  ]
 }

@@ -1,4 +1,4 @@
-import Solidity.Correctness.Elab.KnotStable.RankClosed.DispatchReserve
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementOwnReserve
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.CustomError
 import Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws
 
@@ -35,12 +35,7 @@ open SlicePayment (sliced)
 variable {S : ElabScope → Scheme} {sc sc' : ElabScope} {s : RawStmt} {n : Nat}
   {c m : RawExpr} {f e : String} {as : List RawExpr}
 
-/-! ## The value of a statement that makes no call of its own -/
-
-/-- **Without a call statement in it a statement costs its largest expression and its loops.** -/
-theorem value_plain (none : s.flatMapDeep roots = []) : value S (.stmt s) sc =
-    peak (exprPotential (S sc).w) s + (S sc).unit * stmtCount s := by
-  simp only [value, Scheme.weight, none, most, Nat.max_zero]
+/-! ## The values of the two statements -/
 
 /-- The two error statements cost their own expressions. -/
 theorem error_value : value S (.stmt (.revertErr e as)) sc = exprPotentials (S sc).w as ∧
@@ -48,7 +43,7 @@ theorem error_value : value S (.stmt (.revertErr e as)) sc = exprPotentials (S s
       max (exprPotential (S sc).w c) (exprPotentials (S sc).w as) := by
   have args (es : List RawExpr) : most (exprPotential (S sc).w) es = exprPotentials (S sc).w es := by
     induction es <;> simp_all [exprPotentials, most]
-  constructor <;> rw [value_plain (by rw [RawStmt.flatMapDeep_eq]; rfl)] <;>
+  constructor <;> rw [StatementOwnReserve.value_rootless (by rw [RawStmt.flatMapDeep_eq]; rfl)] <;>
     simp only [peak, RawStmt.exprs, args, exprPotentials, stmtCount, Nat.mul_zero, Nat.add_zero]
 
 /-! ## A reason that is a call -/
@@ -319,6 +314,11 @@ private def bare : Contract := { vars := [], funs := [] }
 #guard run (stopping bare) (.requireErr (.bool true) "string.concat" []) { funs := [] } [] == "reached string.concat"
 #guard run (stopping bare) (.requireErr (.bool true) "#sliceCopy" [concat]) { funs := [] } [] == "reached #sliceCopy"
 end Rises
+
+/--
+info: 'Solidity.ElabKnotLaws.RankClosed.StatementErrorReserve.reason_free_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in #print axioms reason_free_iff
 
 /--
 info: 'Solidity.ElabKnotLaws.RankClosed.StatementErrorReserve.concat_rises' depends on axioms: [propext, Classical.choice, Quot.sound]
