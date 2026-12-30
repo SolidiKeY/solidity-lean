@@ -10,8 +10,8 @@ the payment, does not rise from a statement to the children of the fields `block
 * `fields`: the five comparisons at any scheme that reads the functions of the scope only
   (`ReadsFuns`) and meets `Keeps`, for any root function that meets `Rewritten` and any `q` that is
   `charge rs` at statements. The first four are `nested_charge`, that is
-  `DispatchReserve.nested_le` for any root function, at the same scheme (`ReadsFuns.readers`). The overflow guard of `checked`
-  is kept in the statement and not needed.
+  `DispatchReserve.nested_le` for any root function, at the same scheme (`ReadsFuns.readers`).
+  The overflow guard of `checked` is kept in the statement and not needed.
 * `unchecked_charge`: a successful `uncheckStmts` does not raise what a statement is charged: its
   expressions, its call roots and its source loops. For the roots, `uncheck_roots` takes any
   function `rs` from statements to lists of calls that meets `KeepsRoots`, at one measure.
