@@ -1,5 +1,6 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DispatchReserve
-import Solidity.Correctness.Elab.KnotStable.RankClosed.OutputsPaymentCharges
+import Solidity.Correctness.Elab.KnotStable.RankClosed.LoopPaymentV2
+import Solidity.Correctness.Elab.KnotStable.RankClosed.OutputRelation
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RefinedPotential
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailAlignedRoute
 
@@ -15,21 +16,23 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.TailAlignedRoute
 For outputs `R` that raise neither charge nor the weight (`Outputs`), each comparison holds at the
 rank under the guards of its constructor of `TailLexLift.TailRequest`: `conversion`, `argument`,
 `lateCopy`, `valueResult`, `base`, `structCapture`, `structWrite`, `push`, `redirect`,
-`dispatchCapture`, `dispatchTree`, and `declaredResult` with `Aligned` as a further guard. The first
-two components do not rise and `refined C` drops. `alignedTailBounds` puts the twelve together.
+`dispatchCapture`, `dispatchTree`, and `declaredResult` with `Aligned` as a further guard, which its
+proof does not use. The first two components do not rise and `refined C` drops. `request` puts the
+twelve together, for one request. `outputs` gives an `R` with `Outputs` at every measured knot.
 
 `valueResult`, `declaredResult` and `dispatchTree` also assume `Entry K u sc f`: at both schemes the
 head of `f` costs no more than its call. `entry_mem` proves it for `f` in `K`, and `entry_iff` says
-when it holds. A result request on the source arguments lowers the rank only under it
-(`entry_of_result`), so at `Callable` these fail, at requests of `TailRequest`:
+when it holds; at `LeadingCount.lead` that is for no other name (`entry_lead`).
 
-* `declaredResult_fails`: at `sha256()` where the contract declares a function `sha256`;
-* `valueResult_fails` and `dispatchTree_fails`: at a function value named `#foo`, the second with a
-  candidate named `#callValue`. No source can write these names.
+**Some requests of `TailRequest` do not meet it, and there these three fail**, for every `K` and `u`
+that are `Admissible`, so at `Callable` too:
 
-`Entry` at the names outside `K` is left to `et3r-rank-closed-raised-entry`. `outputs` gives an `R`
-with `Outputs` at every measured knot, if hoisting does not raise `LoopPayment.hoistLoops` there;
-that premise is not proved here, and neither is `Solidity.Goals.elabKernelTotal`.
+* `declaredResult_fails`: at `keccak256()` where the contract declares a function `keccak256`;
+* `valueResult_fails` and `dispatchTree_fails`: at a function value named `#bytesIndex`, which no
+  source can write.
+
+The residual is `K f`: for `et3r-rank-closed-raised-entry` it is not provable at every guarded name,
+so these names need a guard or another charge. `Solidity.Goals.elabKernelTotal` is not proved.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.RaisedTail
 open Semantics ElabV2 ElabV3 ElabV3.StructLiterals ElabAgree HoistCallTailDecreases CallArm
@@ -41,7 +44,7 @@ open OutputCodings (count Silent)
 open RankPotential (Within)
 open RefinedPotential (refined_tailBoundsV2)
 open FreshCallValue (refined)
-open SlicePayment (cost sliced)
+open SlicePayment (sliced)
 open TailCodings (Aligned Declared)
 open TailLexLift (TailRequest pair pays_iff requests_mono prepared_mono)
 open TryPushCodings (Written)
@@ -51,7 +54,7 @@ open TryPushCodings (Written)
 variable {K : String → Prop} {u : ElabScope → String → Nat} {C : Contract}
   {R : RawExpr → RawExpr → Prop} {sc : ElabScope} {f : String} {args : List RawExpr} {i : Call}
 
-/-- The leading scheme: the charge `u` with a reserve of one. -/
+/-- The leading scheme. -/
 noncomputable abbrev leadingScheme (K : String → Prop) (u : ElabScope → String → Nat) :
     ElabScope → Scheme := raised K 1 u .leading
 
@@ -93,8 +96,15 @@ theorem entry_iff : Entry K u sc f ↔ K f ∨ 1 ≤ u sc f ∧ 3 ≤ sliced hoi
   rw [Entry, (raised_enter f).2, (raised_enter f).2]
   by_cases h : K f <;> simp [h]
 
-/-- **`Entry` for the names in `K`.** -/
 theorem entry_mem (h : K f) : Entry K u sc f := entry_iff.mpr (.inl h)
+
+/-- At `LeadingCount.lead` it holds for no other name. -/
+theorem entry_lead : Entry K LeadingCount.lead sc f ↔ K f := by
+  refine ⟨fun h => (entry_iff.mp h).elim id fun ⟨one, three⟩ => ?_, entry_mem⟩
+  rw [← LoopPaymentV2.charges, LoopPaymentV2.charges_eq] at three
+  split at three
+  next h => rcases h with rfl | rfl <;> rw [LeadingCount.lead_other (by decide)] at one <;> omega
+  next => omega
 
 /-! ## One component -/
 
@@ -350,61 +360,55 @@ theorem declaredResult {args' : List RawExpr} (res : Option (Var × PrimTy)) (w 
     ((refined_tailBoundsV2 C).declaredResult _ _ _ _ _ _ _ d ordinary declared
       (prepared_mono O.within prepared) length shape)
 
-/-- **`TailAlignedRoute.AlignedTailBounds` at the rank**, if `Entry` holds at the calls of a
-function value and at the declared calls. -/
-theorem alignedTailBounds
-    (value : ∀ sc f args h rest, ValueCall C sc f args h rest → Entry K u sc f)
-    (declared : ∀ sc f args, Dispatched C sc f args → f ≠ callValueName → Declared sc f →
-      Entry K u sc f) : TailAlignedRoute.AlignedTailBounds C R (rank K u C) := by
-  intro sc f args i r placed
+/-- **The twelve together**, for one request with the premises of `TailAlignedRoute.AlignedTailBounds`:
+`Entry` is asked only where the request is a result or a chain of tests. -/
+theorem request (r : TailRequest C R sc f args i) (placed : TailAlignedRoute.Placed R args i)
+    (enter : (∃ as res w t c₀ rn sf, i = .callRet f as res w t c₀ rn sf) ∨
+      (∃ tag dst as fail cands, i = .stmt (CallArm.memoryChain tag dst as fail cands)) →
+      Entry K u sc f) : Lowers (rank K u C) sc f args i := by
   cases r with
   | conversion e s r => exact conversion A O e s r
   | argument d n m r => exact argument A O d n m r
   | lateCopy T y x d n o k => exact lateCopy A O T y x d n o k
   | declaredResult d n k a l s =>
-    exact declaredResult A O _ _ _ d n k placed a l s (declared _ _ _ d n k)
-  | valueResult x w v => exact valueResult A O x w v (value _ _ _ _ _ v)
+    exact declaredResult A O _ _ _ d n k placed a l s (enter (.inl ⟨_, _, _, _, _, _, _, rfl⟩))
+  | valueResult x w v => exact valueResult A O x w v (enter (.inl ⟨_, _, _, _, _, _, _, rfl⟩))
   | structCapture y l o n m => exact structCapture A O y l o n m
   | structWrite l o m => exact structWrite A O l o m
   | base d r => exact base A O d r
   | push T x d r => exact push A O T x d r
   | redirect d k => exact redirect A O d k
   | dispatchCapture v e m => exact dispatchCapture A O v e m
-  | dispatchTree dst v t n c k => exact dispatchTree A O dst v t n c k (value _ _ _ _ _ v)
+  | dispatchTree dst v t n c k =>
+    exact dispatchTree A O dst v t n c k (enter (.inr ⟨_, _, _, _, _, rfl⟩))
 
 end Rank
 
-/-- **`Outputs` at every measured knot**, if hoisting does not raise `hoistLoops` there (`out`, not
-proved here). -/
+/-- **`Outputs` at every measured knot**, from `OutputRelation.outputsWithin_scoped`. -/
 theorem outputs [FreshNames] {α : Type} [WellFoundedRelation α]
     [DecidableRel (WellFoundedRelation.rel (α := α))] (μ : Call → ElabScope → α) (C : Contract)
-    (A : Admissible K u) (out : HoistBuiltinDecreases.OutputsWithin
-      (fun e a => LoopPayment.hoistLoops a ≤ LoopPayment.hoistLoops e) (knotWith μ C)) :
+    (A : Admissible K u) :
     ∃ R, HoistBuiltinDecreases.OutputsWithin R (knotWith μ C) ∧ Outputs K u C R := by
   have written {f} (h : Silent f) : Written f :=
     h.elim (.primitive <| .inr <| .inl ·) (·.elim (.fixed <| · ▸ by decide) (.primitive <| .inl ·))
   have silent (r c f) (h : Silent f) : charge K r c f = c f := if_neg (A.unwritten f (written h))
-  have a := SliceCodings.outputsWithin_count μ C (w := fun sc => charge K 1 (u sc))
-    fun sc f h => (silent 1 _ f h).trans (A.free sc f (written h))
-  have b := OutputsPaymentCharges.outputsWithin_cost (u := charge K 3 (sliced hoistWeights.call))
-    (fun f h => (silent 3 _ f h).trans (OutputsPaymentCharges.sliced_silent f h))
-    (fun f => Nat.le_trans (OutputsPaymentCharges.sliced_landed f) (charge_le _ f).1) out
-  exact ⟨fun e a => ((∀ sc, count (charge K 1 (u sc)) a ≤ count (charge K 1 (u sc)) e) ∧
-      Within C e a) ∧ cost (charge K 3 (sliced hoistWeights.call)) a ≤
-        cost (charge K 3 (sliced hoistWeights.call)) e,
-    fun e sc v run => ⟨a e sc v run, b e sc v run⟩,
-    ⟨fun _ _ h => h.1.1, fun _ _ h => h.2, fun _ _ h => h.1.2⟩⟩
+  have landed := OutputsPaymentCharges.sliced_landed
+  exact ⟨_, OutputRelation.outputsWithin_scoped μ C (fun sc => charge K 1 (u sc))
+      (fun _ => charge K 3 (sliced hoistWeights.call))
+      (fun sc f h => (silent 1 _ f h).trans (A.free sc f (written h)))
+      (fun _ f h => (silent 3 _ f h).trans (by
+        have := OutputsPaymentCharges.sliced_silent f h; have := landed f; omega))
+      (fun _ f => Nat.le_trans (landed f) (charge_le _ f).1),
+    ⟨fun _ _ h sc => (h.2 sc).1, fun _ _ h => (h.2 { funs := [] }).2, fun _ _ h => h.1⟩⟩
 
 /-! ## `Entry` is needed -/
 
-/-- The first component does not rise where the rank drops, -/
 private theorem leading_le (low : Lowers (rank K u C) sc f args i) :
     value (leadingScheme K u) i sc ≤ value (leadingScheme K u) (.hoist (.call f args)) sc := by
   rcases pays_iff.mpr low with low | ⟨tie, _⟩
   · exact (pays_iff.mpr low).elim Nat.le_of_lt fun h => Nat.le_of_eq h.1
   · exact Nat.le_of_eq (congrArg Prod.fst tie)
 
-/-- nor does the second where the first does not drop. -/
 private theorem payment_le (low : Lowers (rank K u C) sc f args i)
     (keep : value (leadingScheme K u) (.hoist (.call f args)) sc ≤ value (leadingScheme K u) i sc) :
     value (paymentScheme K) i sc ≤ value (paymentScheme K) (.hoist (.call f args)) sc := by
@@ -419,7 +423,7 @@ theorem entry_of_result {res : Option (Var × PrimTy)} {w : Nat} {t c₀ rn sf :
     (payment_le low (Nat.add_le_add_right (raised_enter f).1 _))⟩
 
 /-- A call `f()` of one of the two names below is a function call. -/
-private theorem plain_call (hf : f = "sha256" ∨ f = "#foo") {funs : List (Name × FunDecl)}
+private theorem plain_call (hf : f = "keccak256" ∨ f = "#bytesIndex") {funs : List (Name × FunDecl)}
     (later : (sc.funs.all (·.1 != f) && Conversion.earlierBuiltin f) = false) :
     Dispatched { vars := [], funs := funs } sc f [] := by
   have cast : castTy? f = none := by
@@ -429,62 +433,61 @@ private theorem plain_call (hf : f = "sha256" ∨ f = "#foo") {funs : List (Name
       rw [first (by decide) (by decide), first (by decide) (by decide)] <;> rfl
   have shape : Conversion.dedicated f [] = false ∧ (RawExpr.call f []).bytesLit? = none ∧
       (f == "address") = false := by rcases hf with rfl | rfl <;> exact ⟨rfl, rfl, rfl⟩
-  refine ⟨⟨shape.1, shape.2.1, later⟩,
-    by simp [Conversion.select, shape, later, cast, lookupBy], Bool.and_eq_false_imp.mpr fun _ => ?_⟩
-  rcases hf with rfl | rfl <;> rfl
+  exact ⟨⟨shape.1, shape.2.1, later⟩, by simp [Conversion.select, shape, later, cast, lookupBy],
+    Bool.and_eq_false_imp.mpr fun _ => by rcases hf with rfl | rfl <;> rfl⟩
 
-/-- Neither name is `Callable`, and neither meets the other case of `entry_iff`. -/
-private theorem no_entry (hf : f = "sha256" ∨ f = "#foo") : ¬ Entry Callable u sc f := by
-  have out : f ≠ callValueName ∧ (f.get 0 = '#' ∨ byteBuiltin f = true) ∧
-      sliced hoistWeights.call f = 0 := by rcases hf with rfl | rfl <;> decide
-  intro enter
-  rcases entry_iff.mp enter with (eq | ⟨hash, plain, _⟩) | ⟨_, h⟩ <;> first | omega | simp_all
+/-- Both names are in `Written`, so neither meets `Entry`, at any `K` and `u` that are admissible. -/
+private theorem no_entry (A : Admissible K u) (hf : f = "keccak256" ∨ f = "#bytesIndex") :
+    ¬ Entry K u sc f := fun enter => by
+  have w : Written f := .fixed (by rcases hf with rfl | rfl <;> decide)
+  have := A.free sc f w
+  exact (entry_iff.mp enter).elim (A.unwritten f w) (by omega)
 
-/-- **`declaredResult` fails at `Callable`** for a contract that declares a function `sha256`: the
-result request of `sha256()`, under every guard of `declaredResult`. -/
-theorem declaredResult_fails : ∃ (C : Contract) (sc : ElabScope),
-    TailRequest C R sc "sha256" [] (.callRet "sha256" [] none 256 false false false false) ∧
-    Aligned R [] [] ∧ ¬ Entry Callable u sc "sha256" ∧
-    ¬ Lowers (rank Callable u C) sc "sha256" []
-      (.callRet "sha256" [] none 256 false false false false) :=
-  ⟨{ vars := [], funs := (LeadingCount.declares "sha256").funs }, LeadingCount.declares "sha256",
+/-- **`declaredResult` fails** for a contract that declares a function `keccak256`: the
+result request of `keccak256()`, under every guard of `declaredResult`. -/
+theorem declaredResult_fails (A : Admissible K u) : ∃ (C : Contract) (sc : ElabScope),
+    TailRequest C R sc "keccak256" [] (.callRet "keccak256" [] none 256 false false false false) ∧
+    Aligned R [] [] ∧ ¬ Entry K u sc "keccak256" ∧
+    ¬ Lowers (rank K u C) sc "keccak256" []
+      (.callRet "keccak256" [] none 256 false false false false) :=
+  ⟨{ vars := [], funs := (LeadingCount.declares "keccak256").funs }, LeadingCount.declares "keccak256",
     .declaredResult (plain_call (.inl rfl) rfl) (by decide) rfl nofun (Nat.le_refl _)
       (.inr ⟨rfl, rfl, rfl⟩),
-    .nil, no_entry (.inl rfl), fun low => no_entry (.inl rfl) (entry_of_result low)⟩
+    .nil, no_entry A (.inl rfl), fun low => no_entry A (.inl rfl) (entry_of_result low)⟩
 
-/-- **`valueResult` fails at `Callable`** for a function value with an internal name, `#foo`. -/
-theorem valueResult_fails (x : Var × PrimTy) (w : Nat) : ∃ (C : Contract) (sc : ElabScope),
-    TailRequest C R sc "#foo" [] (.callRet "#foo" [] (some x) w false false true false) ∧
-    ¬ Entry Callable u sc "#foo" ∧
-    ¬ Lowers (rank Callable u C) sc "#foo" []
-      (.callRet "#foo" [] (some x) w false false true false) :=
+/-- **`valueResult` fails** for a function value with an internal name, `#bytesIndex`. -/
+theorem valueResult_fails (A : Admissible K u) (x : Var × PrimTy) (w : Nat) : ∃ (C : Contract) (sc : ElabScope),
+    TailRequest C R sc "#bytesIndex" [] (.callRet "#bytesIndex" [] (some x) w false false true false) ∧
+    ¬ Entry K u sc "#bytesIndex" ∧
+    ¬ Lowers (rank K u C) sc "#bytesIndex" []
+      (.callRet "#bytesIndex" [] (some x) w false false true false) :=
   ⟨{ vars := [] }, { funs := [] },
     .valueResult x w ⟨plain_call (.inr rfl) rfl, .inr ⟨rfl, rfl, rfl⟩, fun _ _ => rfl⟩,
-    no_entry (.inr rfl), fun low => no_entry (.inr rfl) (entry_of_result low)⟩
+    no_entry A (.inr rfl), fun low => no_entry A (.inr rfl) (entry_of_result low)⟩
 
-/-- **`dispatchTree` fails at `Callable`** there too, with one candidate in scope, a function named
-`#callValue`, at every charge that is free on `#foo`, such as `LeadingCount.lead`. -/
-theorem dispatchTree_fails (free : ∀ sc, u sc "#foo" = 0) :
+/-- **`dispatchTree` fails** there too, with one candidate in scope. It is named
+`#callValue` because every admissible `K` holds that name. -/
+theorem dispatchTree_fails (A : Admissible K u) :
     ∃ (C : Contract) (sc : ElabScope) (s : RawStmt),
-    s = CallArm.memoryChain (.name "#foo") "x" [] .revert [(callValueName, 1)] ∧
-    TailRequest C R sc "#foo" [] (.stmt s) ∧ ¬ Entry Callable u sc "#foo" ∧
-    ¬ Lowers (rank Callable u C) sc "#foo" [] (.stmt s) := by
+    s = CallArm.memoryChain (.name "#bytesIndex") "x" [] .revert [(callValueName, 1)] ∧
+    TailRequest C R sc "#bytesIndex" [] (.stmt s) ∧ ¬ Entry K u sc "#bytesIndex" ∧
+    ¬ Lowers (rank K u C) sc "#bytesIndex" [] (.stmt s) := by
   refine ⟨{ vars := [], funs := (LeadingCount.declares callValueName).funs },
     LeadingCount.declares callValueName, _, rfl,
-    .dispatchTree "x" (ys := []) (rest := []) (h := .name "#foo")
+    .dispatchTree "x" (ys := []) (rest := []) (h := .name "#bytesIndex")
       ⟨plain_call (.inr rfl) rfl, .inr ⟨rfl, rfl, rfl⟩, fun g h => by cases h; rfl⟩
       (.inl rfl) rfl (Nat.le_refl _) (by decide),
-    no_entry (.inr rfl), fun low => ?_⟩
-  have out : ¬ Callable "#foo" := fun h => h.elim (by decide) fun h => h.1 rfl
+    no_entry A (.inr rfl), fun low => ?_⟩
+  have w : Written "#bytesIndex" := .fixed (by decide)
   have low := Nat.le_trans (Nat.le_trans (statement_call (f := callValueName) (as := [])
     (.tail _ (.head _))) (nested_le (t := .assign (.name "x") (.call callValueName []))
       (.head _) (.head _) rfl)) (leading_le low)
-  change charge Callable 1 (u _) callValueName + 0 ≤ charge Callable 1 (u _) "#foo" + 0 at low
-  rw [charge, charge, if_pos (.inl rfl), if_neg out, free] at low
+  change charge K 1 (u _) callValueName + 0 ≤ charge K 1 (u _) "#bytesIndex" + 0 at low
+  rw [charge, charge, if_pos A.callValue, if_neg (A.unwritten _ w), A.free _ _ w] at low
   omega
 
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedTail.alignedTailBounds' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms alignedTailBounds
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedTail.request' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms request
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedTail.outputs' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms outputs
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedTail.declaredResult_fails' depends on axioms: [propext, Classical.choice, Quot.sound] -/
