@@ -28,8 +28,9 @@ The hypotheses of `slices`, none of which is proved here:
 * `Meets C k guard`: each reached opening of a raw view meets the guard. The field ranges over every
   scope, state and memo, so this does too: it is not limited to the openings of an accepted program.
 
-`prelude_of_nodes` checks that the two groups of prelude comparisons follow from the landed results, at
-any charges that meet `NodeCharges` and the guard `SliceRawBoundsReserved.Guard` at these charges.
+`prelude_of_nodes` checks that the two groups of prelude comparisons follow from the landed results and
+the hypotheses `RawOpenAgrees` and `Keeps C q`, at any charges that meet `NodeCharges`, where the guard is
+`SliceRawBoundsReserved.Guard` at these charges.
 `Solidity.Goals.elabKernelTotal` is not proved here.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.EntrySlicesField
@@ -128,12 +129,21 @@ theorem sliceEntry_guarded (trans : Transitive α) (members : MemberScoped C R p
   · exact ⟨opened rfl rfl, resume .length⟩
   · exact ⟨opened rfl rfl, resume (.decode _)⟩
   · refine ⟨opened rfl rfl, ?_⟩
-    intro o Γ n m1 run _ _ _ _ L j r copy _ _ hc T s _ _ h
+    intro o Γ n m1 run _ _ _ _ _ L j r copy _ _ hc T s _ _ h
     obtain ⟨_, _, ho⟩ := prefix_shape _ _ _ _ _ _ _ _ run
     exact lowerV2_stmt (E.statement _ _ _ (.copy T L j r ho
       (elementCopy_shape _ _ _ _ _ _ _ _ _ _ hc) (decodeStmt_mem h)))
-  · unfold Conversion.dedicated at dedicated
-    split at dedicated <;> simp_all
+  · rename_i h₁ h₂ h₃ h₄ h₅ h₆
+    unfold Conversion.dedicated at dedicated
+    split at dedicated <;> first
+      | exact h₁ _ _ _ rfl rfl
+      | exact h₂ _ _ _ _ rfl rfl
+      | exact h₃ _ _ rfl rfl
+      | exact h₄ _ rfl rfl
+      | exact h₅ _ _ rfl rfl
+      | exact h₆ _ rfl rfl
+      | exact selected rfl
+      | cases dedicated
 
 end Route
 
