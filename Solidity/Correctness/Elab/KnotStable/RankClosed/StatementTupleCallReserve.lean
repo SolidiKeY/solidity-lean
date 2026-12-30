@@ -1,14 +1,13 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DispatchReserve
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementTupleDispatch
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Assign
-import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Tuple
 
 /-!
 # Tuple statements without a decode, at the reserved rank
 
 The value of a tuple statement against that of each request of its arms, for the components `leading` and
 `payment` of `DispatchReserve`, at the original reader and after the original passes (`Prepared`). The
-lemmas hold for every reserve `r` and scope-dependent charge `u` with `Charges r u`; the instances are
-`leading_charges` and `payment_charges`.
+lemmas hold for every reserve and scope-dependent charge with `Charges` (`leading_charges`, `payment_charges`).
 
 | Request of a tuple statement | Comparison |
 |---|---|
@@ -32,7 +31,7 @@ comparison is false (`dispatch_rises`, given that `canonFnTy` keeps `pairTy`): b
 dispatch at a name hold, it writes the chain, and both components rise. The checks of the targets are
 not run there. Its contract is raw syntax; that a parsed source can name a function so is not claimed.
 
-Not here: `Solidity.Goals.elabKernelTotal` is not proved. `Asks` and `dispatchChain` list the shapes of
+Not here: `Solidity.Goals.elabKernelTotal` is not proved. `Asks` and the landed `tree` give the shapes of
 the requests; that a run makes no other is left to the family theorems. The decoding forms are left out,
 and so is a last component where both components tie. No strict drop here comes from a loop unit.
 -/
@@ -45,12 +44,14 @@ open LoopCodings (most peak peak_le most_le)
 open OutputCodings (count)
 open LoopPayment (hoistWeights)
 open SlicePayment (sliced)
+open StatementTupleDispatch (tree)
 open StatementLexLift (Stays pair stays_nat_iff)
 open TryPushCodings (Written asked)
 
 variable {C : Contract} {R : RawExpr → RawExpr → Prop} {S : ElabScope → Scheme} {sc : ElabScope}
   {r n : Nat} {u : ElabScope → String → Nat} {p : Part} {ts : List (Option RawExpr)}
-  {rhs : RawExpr} {direct : Bool} {i : Call} {f : String} {args : List RawExpr}
+  {rhs : RawExpr} {direct : Bool} {i : Call} {f z : String}
+  {args as : List RawExpr} {fail : RawStmt} {cands : List (String × Nat)}
 
 /-- The targets and the right side that `elabTuple` gets from a tuple statement: an assignment passes
 its targets, a declaration its names, assigned directly. -/
@@ -73,12 +74,6 @@ inductive Asks (C : Contract) (R : RawExpr → RawExpr → Prop) (direct : Bool)
       Asks C R direct ts (.call f args) (.callRet f args' none 256 true false false false)
   | write {f args t} (x : String) : some t ∈ ts →
       Asks C R direct ts (.call f args) (.stmt (.assign t (.name x)))
-
-/-- The chain of `fnTupleDispatchWith`: one tuple assignment for each candidate. -/
-abbrev dispatchChain (tag : RawExpr) (ts : List (Option RawExpr)) (as : List RawExpr)
-    (fail : RawStmt) (cands : List (String × Nat)) : RawStmt :=
-  cands.foldr (fun (g, t) rest =>
-    .ite (.binop .eqB tag (.num t)) [.tupleAssign ts (.call g as)] [rest]) fail
 
 /-- **A run of `dispatchCaptures` at a name** writes captures of the arguments and of names, tests a
 name, and passes names on: the premises of `Asks.capture` and of the bounds of the chain. -/
@@ -116,18 +111,14 @@ every scope. -/
 abbrev OutputsKeep (S : ElabScope → Scheme) (R : RawExpr → RawExpr → Prop) : Prop :=
   ∀ sc e v, R e v → exprPotential (S sc).w v ≤ exprPotential (S sc).w e
 
-namespace Charges
-variable (H : Charges r u)
-include H
-
 /-- The reserve leaves the names that the passes write free. -/
-theorem reserved_free (sc : ElabScope) {f : String} (h : Written f) :
+theorem Charges.reserved_free (H : Charges r u) (sc : ElabScope) {f : String} (h : Written f) :
     charge (· = callValueName) r (u sc) f = 0 :=
   (if_neg fun eq => callable_written f h (.inl eq)).trans (H.free sc f h)
 
 /-- **Preprocessing**: a prepared expression costs at most the source statement. -/
-theorem prepared_le [FreshNames] {Γ : ECtx} {s s' : RawStmt} (prep : Prepared C sc Γ s s')
-    {e : RawExpr} (he : e ∈ s'.exprs) :
+theorem Charges.prepared_le [FreshNames] (H : Charges r u) {Γ : ECtx} {s s' : RawStmt}
+    (prep : Prepared C sc Γ s s') {e : RawExpr} (he : e ∈ s'.exprs) :
     exprPotential (held r u p sc).w e ≤ value (held r u p) (.stmt s) sc := by
   have keep : peak (exprPotential (held r u p sc).w) s' ≤ peak (exprPotential (held r u p sc).w) s :=
     match p with
@@ -137,8 +128,6 @@ theorem prepared_le [FreshNames] {Γ : ECtx} {s s' : RawStmt} (prep : Prepared C
         ⟨fun f h _ => H.reserved_free sc h⟩ prep
   exact Nat.le_trans ((peak_le.mp keep).1 e he)
     (Nat.le_trans (Nat.le_max_left _ _) (Nat.le_add_right _ _))
-
-end Charges
 
 private theorem requests_shape (q : Requests C R rhs i) :
     (∃ e, i = .hoist e) ∨ ∃ s, i = .stmt s ∧ s.flatMapDeep roots = [] := by
@@ -308,13 +297,11 @@ theorem result_drops (keep : OutputsKeep (held r u p) R) (form : Form s' ts (.ca
   change (held r u p sc).head f + exprPotentials (held r u p sc).w args' < _
   omega
 
-variable {z : String} {as : List RawExpr} {fail : RawStmt} {cands : List (String × Nat)}
-
 /-- **From a tuple statement to the chain of a dispatch**, for any name: the value does not rise
 exactly if there is `Room` for the candidates. -/
 theorem chain_iff (form : Form s' ts rhs direct) (prep : Prepared C sc Γ s s')
     (names : DispatchNames as) (h : fail = .revert ∨ fail = panicRevert) :
-    value (held r u p) (.stmt (dispatchChain (.name z) ts as fail cands)) sc ≤
+    value (held r u p) (.stmt (tree ts (.name z) as cands fail)) sc ≤
         value (held r u p) (.stmt s) sc ↔
       Room (held r u p) sc cands (value (held r u p) (.stmt s) sc) := by
   have targets := (form_le (p := p) H form prep).1
@@ -343,7 +330,7 @@ theorem chain_iff (form : Form s' ts rhs direct) (prep : Prepared C sc Γ s s')
 /-- **From a tuple statement of `#callValue` to the chain** the value does not rise. -/
 theorem callValue_chain (form : Form s' ts (.call callValueName args) direct)
     (prep : Prepared C sc Γ s s') (names : DispatchNames as) (h : fail = .revert ∨ fail = panicRevert) :
-    value (held r u p) (.stmt (dispatchChain (.name z) ts as fail cands)) sc ≤
+    value (held r u p) (.stmt (tree ts (.name z) as cands fail)) sc ≤
       value (held r u p) (.stmt s) sc :=
   (chain_iff H form prep names h).mpr fun c _ => by
     have := held_declared (p := p) (H.low sc c.1)
@@ -352,23 +339,19 @@ theorem callValue_chain (form : Form s' ts (.call callValueName args) direct)
 
 end Statement
 
-/-! ## At the two components -/
-
-variable {cands : List (String × Nat)}
-
 /-- **`Room` at the leading component**: candidates in scope cost nothing if none is `#callValue`. -/
 theorem room_leading (scope : ∀ c ∈ cands, sc.funs.any (·.1 == c.1) = true)
     (free : ∀ c ∈ cands, c.1 ≠ callValueName) : Room leading sc cands n := fun c hc => by
-  simp only [held, scheme_call, charge, if_neg (free c hc), LeadingCount.lead_declared (scope c hc)]
-  exact Nat.zero_le _
+  simp only [held, scheme_call, charge, if_neg (free c hc), LeadingCount.lead_declared (scope c hc),
+    Nat.zero_le]
 
 /-- **`Room` at the payment**: a candidate costs nothing unless it has one of these three names. -/
 theorem room_payment
     (free : ∀ c ∈ cands, c.1 ≠ callValueName ∧ c.1 ≠ "#slice" ∧ c.1 ≠ "#sliceCopy") :
     Room payment sc cands n := fun c hc => by
   obtain ⟨a, b, d⟩ := free c hc
-  simp only [held, scheme_call, charge, if_neg a, sliced, if_neg b, hoistWeights, if_neg d]
-  exact Nat.zero_le _
+  simp only [held, scheme_call, charge, if_neg a, sliced, if_neg b, hoistWeights, if_neg d,
+    Nat.zero_le]
 
 variable [FreshNames] {Γ : ECtx} {s s' : RawStmt}
 
@@ -381,13 +364,12 @@ theorem rank_stays (first : OutputsKeep leading R) (second : OutputsKeep payment
     ⟨request_le leading_charges first form prep ask, request_le payment_charges second form prep ask⟩)
 
 /-- **The pair at the chain of a dispatch** through any name, under the condition on the candidates. -/
-theorem rank_chain {z : String} {as : List RawExpr} {fail : RawStmt}
-    (form : Form s' ts rhs direct) (prep : Prepared C sc Γ s s') (names : DispatchNames as)
+theorem rank_chain (form : Form s' ts rhs direct) (prep : Prepared C sc Γ s s') (names : DispatchNames as)
     (h : fail = .revert ∨ fail = panicRevert)
     (scope : ∀ c ∈ cands, sc.funs.any (·.1 == c.1) = true)
     (free : ∀ c ∈ cands, c.1 ≠ callValueName ∧ c.1 ≠ "#slice" ∧ c.1 ≠ "#sliceCopy") :
     Stays (pair (value leading) (value payment))
-      (.stmt (dispatchChain (.name z) ts as fail cands)) sc
+      (.stmt (tree ts (.name z) as cands fail)) sc
       (value leading (.stmt s) sc, value payment (.stmt s) sc) :=
   NestedOrdinaryOutside.stays_pair_iff.mpr (.inr
     ⟨(chain_iff leading_charges form prep names h).mpr (room_leading scope fun c hc => (free c hc).1),
@@ -424,7 +406,7 @@ omit [FreshNames] in private theorem typed (canon : canonFnTy [] pairTy = pairTy
 private theorem run (canon : canonFnTy [] pairTy = pairTy) (n : Nat) (memo : CallMemo)
     (rc : PanicProducerRec dispatcher) {ts : List (Option RawExpr)} (two : ts.length = 2) :
     fnTupleDispatchWith dispatcher rc ts "f" pairTy [] here (pointers, n) memo =
-      rc.elabStmtsP [dispatchChain (.name "f") ts [] .revert [(callValueName, 1)]] here
+      rc.elabStmtsP [tree ts (.name "f") [] [(callValueName, 1)] .revert] here
         (pointers, n) memo := by
   have parts : fnParts? pairTy = some ([], ["uint", "uint"], false) :=
     Correctness.Lowering.Total.FunctionTypeParserLaws.fnParts?_fnTyStr false (by simp) (by decide)
@@ -454,8 +436,8 @@ private theorem prep (Γ : ECtx) : Prepared dispatcher here Γ source source := 
 
 private theorem rises (H : Charges r u) (free : u here "f" = 0) (pos : 0 < r) :
     value (held r u p) (.stmt source) here < value (held r u p) (.stmt
-      (dispatchChain (.name "f") [some (.name "x"), some (.name "y")] [] .revert
-        [(callValueName, 1)])) here := by
+      (tree [some (.name "x"), some (.name "y")] (.name "f") []
+        [(callValueName, 1)] .revert)) here := by
   have zero : value (held r u p) (.stmt source) here = 0 := Nat.le_zero.mp <|
     (flat_le rfl rfl rfl).mpr fun e he => by
       have at_f : (held r u p here).w.call "f" = 0 := by
@@ -476,7 +458,7 @@ chain with the candidate `#callValue`, and that chain costs more than the statem
 theorem dispatch_rises (canon : canonFnTy [] pairTy = pairTy)
     (rc : PanicProducerRec dispatcher) (k : Nat) (memo : CallMemo) :
     let ts := [some (RawExpr.name "x"), some (.name "y")]
-    let chain := dispatchChain (.name "f") ts [] .revert [(callValueName, 1)]
+    let chain := tree ts (.name "f") [] [(callValueName, 1)] .revert
     here.funs.all (·.1 != "f") = true ∧ fnTyOf? dispatcher pointers "f" = some pairTy ∧
       Prepared dispatcher here pointers source source ∧
       fnTupleDispatchWith dispatcher rc ts "f" pairTy [] here (pointers, k) memo =
@@ -488,9 +470,27 @@ theorem dispatch_rises (canon : canonFnTy [] pairTy = pairTy)
 
 #guard canonFnTy [] pairTy == pairTy
 
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementTupleCallReserve.dispatch_captured' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms dispatch_captured
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementTupleCallReserve.declared_free' depends on
+  axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms declared_free
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementTupleCallReserve.operand_drops' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms operand_drops
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementTupleCallReserve.result_drops' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms result_drops
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementTupleCallReserve.callValue_chain' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms callValue_chain
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementTupleCallReserve.rank_stays' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms rank_stays
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementTupleCallReserve.rank_chain' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms rank_chain
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementTupleCallReserve.dispatch_rises' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms dispatch_rises
