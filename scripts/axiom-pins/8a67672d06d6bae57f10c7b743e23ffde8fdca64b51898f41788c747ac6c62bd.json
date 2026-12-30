@@ -1,0 +1,28 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceRawOpenTransfer.lean:Solidity.ElabKnotLaws.RankClosed.SliceRawOpenTransfer.leading_nodes": [
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceRawOpenTransfer.lean:Solidity.ElabKnotLaws.RankClosed.SliceRawOpenTransfer.leading_rawOpens": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceRawOpenTransfer.lean:Solidity.ElabKnotLaws.RankClosed.SliceRawOpenTransfer.not_sliced_rawOpens_of_malformed": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceRawOpenTransfer.lean:Solidity.ElabKnotLaws.RankClosed.SliceRawOpenTransfer.not_sliced_rawOpens_of_preserved": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceRawOpenTransfer.lean:Solidity.ElabKnotLaws.RankClosed.SliceRawOpenTransfer.settled_rawOpens": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceRawOpenTransfer.lean:Solidity.ElabKnotLaws.RankClosed.SliceRawOpenTransfer.statement_payment": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

@@ -1,0 +1,17 @@
+{
+ "Solidity/Examples/RedTeam/Statements/SessionLiftAddress.lean:Solidity.Examples.RedTeam.Statements.SessionLiftAddress.loweringBySimulation_refuted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Statements/SessionLiftAddress.lean:Solidity.Examples.RedTeam.Statements.SessionLiftAddress.loweringBySimulationV2_refuted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Statements/SessionLiftAddress.lean:Solidity.Examples.RedTeam.Statements.SessionLiftAddress.sessionLift_refuted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
