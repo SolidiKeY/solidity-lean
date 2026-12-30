@@ -34,12 +34,11 @@ parts of the view (`parts_writes`), so it is below every call with the view as f
 * Added to the leading component, it gives `SliceNested.RawBounds` for every payment and last component
   (`rawBounds_added`), and a drop of the three in one scope carries over where the count does not rise
   (`Drops.added`). This needs leading charges that meet `NodeCharges` and `Plain`, as `leadV2` with a
-  reserve outside `nodeNames` does (`leadV2_nodes`). A reserve on `#sliceAt` breaks `NodeCharges`; then
-  only the first way is proved.
+  reserve outside `nodeNames` does (`leadV2_nodes`, `rawBounds_leadV2`). A reserve on `#sliceAt` breaks
+  `NodeCharges`; then only the first way is proved.
 
-`Opens.charge` allows such a reserve in `d`. `nesting_routes` has four facts on `nesting` for other
-routes. That the count does not rise at their edges is not proved, for instance at a dispatch to a
-declared function named `#slice` or `#sliceRaw`. `Solidity.Goals.elabKernelTotal` stays open.
+`nesting_routes` has four facts on `nesting` for other routes. That the count does not rise there is not
+proved, for instance at a dispatch to a function named `#slice`. `Solidity.Goals.elabKernelTotal` stays open.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.EntryRawPrelude
 open Semantics ElabV2 ElabV3 ElabAgree ElabAgree.HoistBuiltinDecreases
@@ -65,7 +64,6 @@ structure Opens (d : String → Nat) : Prop where
   plain : Plain d
   positive : 0 < d "#sliceRaw"
 
-/-- No view is open, and what was written is charged at most `m`. -/
 private def Opened (w : ExprWeights) (m : Nat) (s : SliceSt) : Prop :=
   s.1 = [] ∧ ∀ r ∈ s.2.2.2, Writes w m r
 
@@ -147,8 +145,7 @@ private theorem parts_runs (flat : Flat w) (c : NodeCharges w.call) (plain : Pla
       · have := le.1; simp only [exprPotential] at this; omega
       · cases o <;> first | exact .pure nofun | exact hbody _ (ho _ rfl).1 (ho _ rfl).2
 
-/-- **What `inlineSliceOpenV2` writes** at a raw slice, at `Plain` charges: declarations and
-`require`s, each of an expression charged at most a part of the view. -/
+/-- **What `inlineSliceOpenV2` writes** at `Plain` charges costs at most a part of the view. -/
 theorem parts_writes (flat : Flat w) (c : NodeCharges w.call) (plain : Plain w.call)
     (h : inlineSliceOpenV2 t (raw b i j) = .ok (v, pre)) :
     ∀ s ∈ pre, Writes w (exprPotentials w [b, i, j]) s := by
@@ -185,8 +182,7 @@ abbrev depth (d h : ElabScope → String → Nat) : Call → ElabScope → Nat :
 
 variable {d h : ElabScope → String → Nat}
 
-/-- **A strict drop at every opening call of the production opener**, for any name around the view and
-any other arguments. No guard on the view is needed. -/
+/-- **A strict drop at every opening call of the production opener**, for any name and other arguments. -/
 theorem depth_hoist (o : Opens (d sc)) (agrees : RawOpenAgrees)
     (run : inlineSliceOpen t (raw b i j) = .ok (v, pre)) (hs : s ∈ pre) :
     depth d h (.stmt s) sc < depth d h (.hoist (.call f (raw b i j :: rest))) sc := by
@@ -241,8 +237,7 @@ private theorem reached_raw {view : RawExpr} {st : ECtx × Nat} {memo : CallMemo
 
 /-- **The prelude of every opening call drops**, whatever `p`, the knot and the state are. -/
 theorem prelude_below (o : ∀ sc, Opens (d sc)) (agrees : RawOpenAgrees) (k : DecodeKnot C)
-    (f : String) (view : RawExpr) (rest : List RawExpr) (sc : ElabScope) (st : ECtx × Nat)
-    (memo : CallMemo) : let μ := weightedRank C (ahead (depth d h) p)
+    (f : String) (view : RawExpr) (rest : List RawExpr) (sc : ElabScope) (st) (memo : CallMemo) : let μ := weightedRank C (ahead (depth d h) p)
     SlicePreludeBelow μ (μ (.hoist (.call f (view :: rest))) sc) k view sc st memo :=
   fun _ _ _ run _ _ _ reached => by
     obtain ⟨_, _, _, _, rfl, ho, mem⟩ := reached_raw run reached
@@ -251,8 +246,7 @@ theorem prelude_below (o : ∀ sc, Opens (d sc)) (agrees : RawOpenAgrees) (k : D
 /-- The same below a statement that holds the call, as the tuple forms of `#sliceDecode` do. -/
 theorem prelude_statement [DecidableRel (WellFoundedRelation.rel (α := α))]
     (o : ∀ sc, Opens (d sc)) (agrees : RawOpenAgrees) {parent : RawStmt} {view : RawExpr}
-    (hp : .call f (view :: rest) ∈ parent.exprs) (sc : ElabScope) (st : ECtx × Nat)
-    (memo : CallMemo) :
+    (hp : .call f (view :: rest) ∈ parent.exprs) (sc : ElabScope) (st) (memo : CallMemo) :
     StatementSliceTuplesGeneralOrder.PreludeDecrease C (ahead (depth d h) p) parent view sc st memo :=
   fun _ _ _ run _ _ _ reached => by
     obtain ⟨_, _, _, _, rfl, ho, mem⟩ := reached_raw run reached
@@ -300,8 +294,7 @@ end Ahead
 theorem Drops.added {a q t' D : Call → ElabScope → Nat} {i e : Call} (stays : D i sc ≤ D e sc) (low : Drops a q t' sc i e) :
     Drops (fun i sc => a i sc + D i sc) q t' sc i e := by dsimp only [Drops] at *; omega
 
-/-- **`SliceNested.RawBounds` with the count added**, for every payment and every last component, if
-the leading component is a reserved value whose charges meet the conditions of the opener. -/
+/-- **`SliceNested.RawBounds` with the count added**, for every payment and every last component. -/
 theorem rawBounds_added {c k : ElabScope → String → Nat} (o : ∀ sc, Opens (d sc))
     (agrees : RawOpenAgrees) (nodes : ∀ sc, NodeCharges (c sc) ∧ Plain (c sc))
     (q t' : Call → ElabScope → Nat) :
@@ -326,6 +319,13 @@ theorem leadV2_nodes (sc : ElabScope) {K : String → Prop} {r : Nat} (out : ∀
   obtain ⟨refused, copy, view, element, length⟩ := free
   exact ⟨charge_nodes out ⟨refused, by omega, element, by omega, Nat.le_refl _⟩,
     (if_neg (out _ (by decide))).trans copy, (if_neg (out _ (by decide))).trans length⟩
+
+/-- **At the leading scheme `leadingV2`**, with the same reserve on both counts. -/
+theorem rawBounds_leadV2 (agrees : RawOpenAgrees) (q t' : Call → ElabScope → Nat) :
+    SliceNested.RawBounds (fun i sc => value DecodeDeclaredSlice.leadingV2 i sc +
+      value (held 1 (fun _ => nesting) .leading) i sc) q t' :=
+  have out : ∀ f ∈ nodeNames, ¬ f = callValueName := by decide
+  rawBounds_added (fun _ => nesting_opens.charge out) agrees (fun sc => leadV2_nodes sc out) q t'
 
 /-! ## The other routes -/
 
@@ -424,15 +424,13 @@ theorem first_reached {view : RawExpr} {first : String → RawStmt}
 def viewNames : List String :=
   ["#sliceLength", "#sliceCopy", "#sliceRaw", "#slice", "#sliceAt", "#sliceDesc", "#sliceEnd"]
 
-/-- **The current charges at these names**: the leading ones are zero, the payment is that of
-`sliced hoistWeights.call`. A reserve at other names keeps this. -/
+/-- **The current charges there**: zero, and `sliced hoistWeights.call` for the payment. -/
 structure Current (a c : ElabScope → String → Nat) (sc : ElabScope) : Prop where
   first : ∀ f ∈ viewNames, a sc f = 0
   second : ∀ f ∈ viewNames, c sc f = SlicePayment.sliced LoopPayment.hoistWeights.call f
 
-/-- **A request at an unsettled view that needs the repair**: at the current charges, any heads and
-the last component `refined C`, the prelude of `#sliceLength(crossed)` does not drop, in every contract
-and scope, at every knot and state. -/
+/-- **A request that needs the repair**: at the current charges, any heads and the last component
+`refined C`, the prelude of `#sliceLength(crossed)` does not drop, at every knot and state. -/
 theorem crossed_fails {a c ha hc : ElabScope → String → Nat} (agrees : RawOpenAgrees)
     (now : Current a c sc) (k : DecodeKnot C) (st : ECtx × Nat) (memo : CallMemo) :
     let A := fun sc => scheme (a sc) (ha sc) .leading
@@ -483,16 +481,20 @@ theorem slices_fail (agrees : RawOpenAgrees) (k : DecodeKnot C) :
   crossed_fails agrees (landed_current { funs := [] }).1 k ([], 0) default
     (all "#sliceLength" [crossed] _ ([], 0) default (by decide) rfl).1
 
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryRawPrelude.depth_hoist' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms depth_hoist
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryRawPrelude.prelude_below' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms prelude_below
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryRawPrelude.prelude_statement' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms prelude_statement
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryRawPrelude.ahead_bounds' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms ahead_bounds
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryRawPrelude.rawBounds_added' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms rawBounds_added
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryRawPrelude.rawBounds_leadV2' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms rawBounds_leadV2
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryRawPrelude.Drops.added' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Drops.added
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryRawPrelude.nesting_routes' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms nesting_routes
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryRawPrelude.malformed_first' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms malformed_first
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryRawPrelude.slices_fail' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms slices_fail
 

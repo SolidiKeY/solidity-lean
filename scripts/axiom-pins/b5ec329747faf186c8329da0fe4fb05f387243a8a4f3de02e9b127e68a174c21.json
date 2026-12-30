@@ -4,8 +4,12 @@
   "Quot.sound",
   "propext"
  ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryRawPrelude.lean:Solidity.ElabKnotLaws.RankClosed.EntryRawPrelude.depth_hoist": [
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryRawPrelude.lean:Solidity.ElabKnotLaws.RankClosed.EntryRawPrelude.Drops.added": [
   "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryRawPrelude.lean:Solidity.ElabKnotLaws.RankClosed.EntryRawPrelude.malformed_first": [
   "Quot.sound",
   "propext"
  ],
@@ -18,7 +22,12 @@
   "Quot.sound",
   "propext"
  ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryRawPrelude.lean:Solidity.ElabKnotLaws.RankClosed.EntryRawPrelude.rawBounds_added": [
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryRawPrelude.lean:Solidity.ElabKnotLaws.RankClosed.EntryRawPrelude.prelude_statement": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryRawPrelude.lean:Solidity.ElabKnotLaws.RankClosed.EntryRawPrelude.rawBounds_leadV2": [
   "Classical.choice",
   "Quot.sound",
   "propext"
