@@ -2395,6 +2395,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStorageInitGener
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStructural
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStructuralCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStructuralNested
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStructuralReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementTupleAbi
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementTupleDispatch
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementTupleEntry
