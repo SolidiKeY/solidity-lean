@@ -4,25 +4,25 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.ReservedOutputCharges
 /-!
 # Laws of reserved schemes at the second leading charge
 
-`Reserved K r u c h` collects what is used here of the charges `c` of calls and `h` of heads: they are
+`Reserved K r u c h` collects the conditions on the charges `c` of calls and `h` of heads: they are
 equal, they are `r` at the names raised by `K` and `u` at the others, `u` is at most `r`, `K` raises no
 name of `TryPushCodings.Written`, and it raises `#callValue`. `K` may read the scope. The charges are then
-`DispatchReserve.charge` (`Reserved.call_eq`), and every `K` that raises `#callValue` and no written name
-has such charges (`Reserved.of_charge`).
+`DispatchReserve.charge` (`Reserved.call_eq`). If `u` is at most `r`, every `K` that raises `#callValue`
+and no written name has such charges (`Reserved.of_charge`).
 
 The leading charges are over `leadV2` with reserve 1 and the payment over `sliced hoistWeights.call`
 with reserve 3.
 
 * `leading_silent`, `payment_charges`, `outputsWithin`: the charge premises of
-  `OutputRelation.outputsWithin_scoped` and its conclusion. Of the raised names they use that none is
-  silent, which follows from `written` (`Reserved.disjoint`).
+  `OutputRelation.outputsWithin_scoped` and its conclusion. Of the raised names they use `written`: so
+  none is silent (`Reserved.disjoint`).
 * `slices_iff`: `SliceCodings.Charges` at the leading charge holds in a scope exactly if the raised names
   are `Tied` there. The conditions of `Reserved` do not give it: `untied_fails` raises `abi.decode`
   without `#sliceDecode`, in the scope that declares `abi.decode`.
 * `leading_outside`: where `#sliceDecode` is not declared, the leading value is the one over
   `LeadingCount.lead` with the same raised names.
-* `callValue_leading`, `callValue_payment`, `callValue_tied`: the conditions are met if only `#callValue`
-  is raised.
+* `callValue_leading`, `callValue_lead`, `callValue_payment`, `callValue_tied`: the conditions
+  are met if only `#callValue` is raised.
 
 `CallCodings.Uncounted` is not claimed: `DecodeDeclaredSlice.uncounted_iff` says where it fails. The raised
 entry scheme is not treated here, and `Solidity.Goals.elabKernelTotal` is not proved.
@@ -30,7 +30,7 @@ entry scheme is not treated here, and `Solidity.Goals.elabKernelTotal` is not pr
 namespace Solidity.ElabKnotLaws.RankClosed.EntrySchemeLaws
 open Semantics ElabV2 ElabV3 ElabControlProof ElabAgree.HoistBuiltinDecreases RankPotential
 open LoopPayment (hoistWeights)
-open OutputCodings (Silent count coders)
+open OutputCodings (Silent count)
 open SlicePayment (cost sliced)
 open TryPushCodings (Written)
 open DispatchReserve (charge scheme value charges_low)
@@ -84,7 +84,8 @@ theorem le_callValue (R : Reserved K r u c h) (sc : ElabScope) (f : String) :
   have := R.low sc f
   rw [R.call_eq]; omega
 
-/-- **Every such `K` has charges that meet the conditions**: `charge`, for calls and heads alike. -/
+/-- **Every such `K` has charges that meet the conditions**, if `u` is at most `r`:
+`charge`, for calls and heads alike. -/
 theorem of_charge (low : ∀ sc f, u sc f ≤ r) (written : ∀ sc f, Written f → ¬ K sc f)
     (callValue : ∀ sc, K sc callValueName) :
     Reserved K r u (fun sc => charge (K sc) r (u sc)) (fun sc => charge (K sc) r (u sc)) where
@@ -100,10 +101,10 @@ end Reserved
 /-! ## The output relation -/
 
 private theorem leadV2_written (h : Written f) : leadV2 sc f = 0 := by
-  have out := TryPushCodings.written_free h
-  have decoder : ∀ g ∈ ["abi.decode", abiDecodeName, "#sliceDecode"], g ∈ coders := by decide
-  exact (DecodeDeclaredSlice.leadV2_other fun hf => out (decoder f hf)).trans
-    (LeadingCount.lead_other out)
+  have decoder : ∀ g ∈ ["abi.decode", abiDecodeName, "#sliceDecode"], g ∈ OutputCodings.coders := by
+    decide
+  exact (DecodeDeclaredSlice.leadV2_other fun hf => TryPushCodings.written_free h (decoder f hf)).trans
+    (LeadingCount.lead_uncoded (PassCodings.coding_unwritten h))
 
 /-- **A written name keeps the leading charge zero**, in every scope. -/
 theorem leading_written (L : Reserved K 1 leadV2 c h) (sc : ElabScope) (f : String)
@@ -145,7 +146,8 @@ structure Tied (K : String → Prop) (sc : ElabScope) : Prop where
 
 private theorem decode_free : leadV2 sc "abi.decode" = 0 ↔ ¬ Undeclared sc "abi.decode" := by
   rw [show leadV2 sc "abi.decode" = (CallCodings.coding sc "abi.decode").toNat from rfl,
-    CallCodings.coding, show coders.contains "abi.decode" = true by decide, Bool.true_and, Undeclared]
+    CallCodings.coding, show CallCodings.coders.contains "abi.decode" = true by decide,
+    Bool.true_and, Undeclared]
   cases sc.funs.all (·.1 != "abi.decode") <;> simp
 
 /-- **`SliceCodings.Charges` holds at the leading charge exactly where the raised names are tied.** The
@@ -154,12 +156,13 @@ theorem slices_iff (L : Reserved K 1 leadV2 c h) (sc : ElabScope) :
     SliceCodings.Charges (c sc) ↔ Tied (K sc) sc := by
   have base := DecodeDeclaredSlice.slice_charges sc
   have plain (f) (ne : f ≠ callValueName) : reservedV2 sc f = leadV2 sc f := if_neg ne
+  have element := base.element
   have decode := base.decode
+  rw [plain _ (by decide), plain _ (by decide)] at element
   rw [plain _ (by decide), plain _ (by decide), plain _ (by decide)] at decode
   have same : leadV2 sc "#sliceDecode" = leadV2 sc "abi.decode" := rfl
-  have index : leadV2 sc "#sliceIndex" = 0 ∧ leadV2 sc "#sliceAt" = 0 := by
-    constructor <;> exact (DecodeDeclaredSlice.leadV2_other (by decide)).trans
-      (LeadingCount.lead_other (by decide))
+  have index : leadV2 sc "#sliceAt" = 0 :=
+    (DecodeDeclaredSlice.leadV2_other (by decide)).trans (LeadingCount.lead_other (by decide))
   have low := leadV2_le_one sc "abi.decode"
   have free := decode_free (sc := sc)
   have at_ (f) : K sc f ∧ c sc f = 1 ∨ ¬ K sc f ∧ c sc f = leadV2 sc f :=
@@ -170,9 +173,9 @@ theorem slices_iff (L : Reserved K 1 leadV2 c h) (sc : ElabScope) :
   have s := at_ "#sliceDecode"
   have v := at_ sliceViewName
   constructor
-  · rintro ⟨element, decode'⟩
+  · rintro ⟨element', decode'⟩
     refine ⟨fun k => ?_, fun k n => ?_, fun k => ⟨?_, ?_, ?_⟩⟩ <;> grind
-  · rintro ⟨element, decode', view⟩
+  · rintro ⟨element', decode', view⟩
     constructor <;> grind
 
 /-- **So it holds in every scope** if a view is never raised, `#sliceAt` is raised with `#sliceIndex` and
