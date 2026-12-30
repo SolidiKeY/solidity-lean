@@ -1,4 +1,4 @@
-import Solidity.Correctness.Elab.KnotStable.RankClosed.SlicePayment
+import Solidity.Correctness.Elab.KnotStable.RankClosed.LoopPaymentCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDeclaredReached
 
 /-!
@@ -13,14 +13,13 @@ outputs `R` that do not raise `cost u` (`keep`, a hypothesis):
 * `result_reached`: at every `u`, for each `callRet` that a run of the arm reaches.
 
 The arm also requests its arguments and a late copy. `bounds` states the three together, in the form
-of the premise `chargeBounds` of `TailDeclaredReached.lexBelow`. Only its field `argument` needs
-more: byte literals are free (`u bytesLitName = 0`), and `RequestsStay C R u`, the general form of
-`LoopPayment.requests_stays`, which is a hypothesis.
+of the premise `chargeBounds` of `TailDeclaredReached.lexBelow`. Only its field `argument` needs a
+condition on `u`: byte literals are free (`u bytesLitName = 0`), as in
+`LoopPaymentCharges.requests_stays`, which proves it.
 
 `sliced_declaredResult` and `sliced_bounds` are the instances at `sliced hoistWeights.call`, which
-also charges `#slice`: the condition on `u` is discharged, `RequestsStay` and `keep` are not.
-`landed_declaredResult` and `landed_bounds` bound `LoopPayment.payment`; there `RequestsStay` is the
-landed theorem. `Solidity.Goals.elabKernelTotal` stays open.
+also charges `#slice`: the condition on `u` is discharged, `keep` stays a hypothesis.
+`landed_declaredResult` and `landed_bounds` bound `LoopPayment.payment`. `Solidity.Goals.elabKernelTotal` stays open.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.TailDeclaredReachedPaymentCharges
 open Semantics ElabV2 ElabV3 ElabAgree ElabControlProof HoistSlice HoistConditional
@@ -58,27 +57,13 @@ theorem declaredResult (keep : ∀ e a, R e a → cost u a ≤ cost u e) (res : 
 
 /-! ## The three requests of the arm -/
 
-/-- **The general form of `LoopPayment.requests_stays`**, at one contract and output relation: where
-byte literals are free, no request of an expression is charged more than the expression, for outputs
-that do not raise `cost u`. A hypothesis, proved here at the landed charges only. -/
-def RequestsStay (C : Contract) (R : RawExpr → RawExpr → Prop) (u : String → Nat) : Prop :=
-  u bytesLitName = 0 → (∀ e a, R e a → cost u a ≤ cost u e) →
-    ∀ (sc sc' : ElabScope) (e : RawExpr) (i : Call), Requests C R e i →
-      Stays (paymentAt u) i sc' (paymentAt u (.hoist e) sc)
-
-/-- At the landed charges it is the landed theorem. -/
-theorem requestsStay_landed : RequestsStay C R hoistWeights.call := by
-  intro _ keep sc sc' e i r
-  rw [paymentAt_landed]
-  exact LoopPayment.requests_stays keep r
-
-/-- **The premise `chargeBounds` of `TailDeclaredReached.lexBelow` at `paymentAt u`.** The hypotheses
-`requests` and `literal` serve the field `argument` alone. -/
-theorem bounds (requests : RequestsStay C R u) (literal : u bytesLitName = 0)
-    (keep : ∀ e a, R e a → cost u a ≤ cost u e) :
+/-- **The premise `chargeBounds` of `TailDeclaredReached.lexBelow` at `paymentAt u`.** The hypothesis
+`literal` serves the field `argument` alone. -/
+theorem bounds (literal : u bytesLitName = 0) (keep : ∀ e a, R e a → cost u a ≤ cost u e) :
     Bounds C R sc f args
       (fun i => paymentAt u i sc ≤ paymentAt u (.hoist (.call f args)) sc) where
-  argument a i _ _ ha r := Nat.le_trans (stays_nat_iff.mp (requests literal keep sc sc a i r))
+  argument a _ _ _ ha r := Nat.le_trans
+    (stays_nat_iff.mp (LoopPaymentCharges.requests_stays (sc := sc) (sc' := sc) literal keep r))
     (part_potential_le (withCalls u) (.call f args) a ha)
   lateCopy _ _ _ _ _ _ _ := Nat.zero_le (cost u (.call f args))
   declaredResult _ res w resNew := declaredResult keep res w resNew
@@ -100,9 +85,7 @@ private theorem calls_le {a : RawExpr} {i : Call} (h : Requests C R a i) :
     have atom : (withCalls u).atom = 0 := rfl
     simp only [calls, paymentAt, cost, exprPotential]
     omega
-  | @operand e a _ ha _ ih =>
-    exact Nat.le_trans ih (part_potential_le (withCalls u) e a (by
-      cases e <;> first | exact ha | exact List.Mem.tail _ ha | cases ha))
+  | operand ha _ ih => exact Nat.le_trans ih (LoopPaymentCharges.operand_cost ha)
   | generated => exact Nat.zero_le _
 
 private theorem zero_total : ∀ es : List RawExpr, total (fun _ => 0) es = 0
@@ -151,17 +134,16 @@ theorem sliced_declaredResult
   declaredResult keep res w resNew call ordinary known aligned prepared length shape
 
 /-- `bounds` at these charges, where byte literals are free. -/
-theorem sliced_bounds (requests : RequestsStay C R (sliced hoistWeights.call))
+theorem sliced_bounds
     (keep : ∀ e a, R e a → cost (sliced hoistWeights.call) a ≤ cost (sliced hoistWeights.call) e) :
     Bounds C R sc f args (fun i => paymentAt (sliced hoistWeights.call) i sc ≤
       paymentAt (sliced hoistWeights.call) (.hoist (.call f args)) sc) :=
-  bounds requests (by decide) keep
+  bounds LoopPaymentCharges.charges_sliced.literal keep
 
 /-- `TailDeclaredReached.lexBelow` takes `sliced_bounds` as it stands. -/
 example [FreshNames] {k : DecodeKnot C} {st : ECtx × Nat} {memo : CallMemo} {β : Type}
     [WellFoundedRelation β] {p : Call → ElabScope → β} {g : ElabScope → RawExpr → Nat}
     (count : TailCount (Declared sc) (g sc)) (keeps : Keeps (g sc) R)
-    (requests : RequestsStay C R (sliced hoistWeights.call))
     (keep : ∀ e a, R e a → cost (sliced hoistWeights.call) a ≤ cost (sliced hoistWeights.call) e)
     (trailing : Bounds C R sc f args (Lowers p sc f args))
     (outputs : ∀ e, Obs ((callBodyRec C k).hoist e) (fun out => R e out.2))
@@ -171,7 +153,7 @@ example [FreshNames] {k : DecodeKnot C} {st : ECtx × Nat} {memo : CallMemo} {β
     HoistBuiltinDecreases.LowerV2 C (TailLexLift.pair
       (fun i s => value (g s) i + paymentAt (sliced hoistWeights.call) i s) p)
       (.call f args) sc site.entry site.scope :=
-  TailDeclaredReached.lexBelow count keeps (sliced_bounds requests keep) trailing outputs call
+  TailDeclaredReached.lexBelow count keeps (sliced_bounds keep) trailing outputs call
     ordinary site reached
 
 /-! ## The landed charges -/
@@ -190,7 +172,7 @@ theorem landed_declaredResult (keep : OutputsKeep R) (res : Option (Var × PrimT
 /-- `bounds` for `LoopPayment.payment`, with no hypothesis but `keep`. -/
 theorem landed_bounds (keep : OutputsKeep R) :
     Bounds C R sc f args (fun i => payment i sc ≤ payment (.hoist (.call f args)) sc) :=
-  paymentAt_landed ▸ bounds requestsStay_landed (by decide) keep
+  paymentAt_landed ▸ bounds LoopPaymentCharges.charges_landed.literal keep
 
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.TailDeclaredReachedPaymentCharges.declaredResult' depends on
   axioms: [propext, Quot.sound] -/

@@ -1,0 +1,14 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementTupleTail.lean:Solidity.ElabKnotLaws.RankClosed.StatementTupleTail.call": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementTupleTail.lean:Solidity.ElabKnotLaws.RankClosed.StatementTupleTail.callOrdinary": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementTupleTail.lean:Solidity.ElabKnotLaws.RankClosed.StatementTupleTail.ternary": [
+  "Quot.sound",
+  "propext"
+ ]
+}

@@ -1,0 +1,42 @@
+{
+ "Solidity/Examples/TotalSpecs/WETH9.lean:Solidity.Examples.TotalSpecs.WETH9.approve_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/WETH9.lean:Solidity.Examples.TotalSpecs.WETH9.transfer_exact": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/WETH9.lean:Solidity.Examples.TotalSpecs.WETH9.transferFrom_exact": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/WETH9.lean:Solidity.Examples.TotalSpecs.WETH9.transferFrom_limited": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/WETH9.lean:Solidity.Examples.TotalSpecs.WETH9.transferFrom_own": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/WETH9.lean:Solidity.Examples.TotalSpecs.WETH9.transferFrom_self": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/WETH9.lean:Solidity.Examples.TotalSpecs.WETH9.transferFrom_unlimited": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/WETH9.lean:Solidity.Examples.TotalSpecs.WETH9.unlimited_kept": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
