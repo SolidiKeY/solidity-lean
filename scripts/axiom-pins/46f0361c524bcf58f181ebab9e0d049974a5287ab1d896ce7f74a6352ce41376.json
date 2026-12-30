@@ -1,0 +1,32 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntrySlicesField.lean:Solidity.ElabKnotLaws.RankClosed.EntrySlicesField.bounds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntrySlicesField.lean:Solidity.ElabKnotLaws.RankClosed.EntrySlicesField.prelude_of_nodes": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntrySlicesField.lean:Solidity.ElabKnotLaws.RankClosed.EntrySlicesField.rewritten_of_agrees": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntrySlicesField.lean:Solidity.ElabKnotLaws.RankClosed.EntrySlicesField.sliceEntry_guarded": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntrySlicesField.lean:Solidity.ElabKnotLaws.RankClosed.EntrySlicesField.slices": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntrySlicesField.lean:Solidity.ElabKnotLaws.RankClosed.EntrySlicesField.slices_of_agrees": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
