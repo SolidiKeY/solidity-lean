@@ -1,4 +1,9 @@
 {
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/BuiltinTailClosed.lean:Solidity.ElabKnotLaws.RankClosed.BuiltinTailClosed.reserved_unmet": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/BuiltinTailClosed.lean:Solidity.ElabKnotLaws.RankClosed.BuiltinTailClosed.reservedTail": [
   "Classical.choice",
   "Quot.sound",

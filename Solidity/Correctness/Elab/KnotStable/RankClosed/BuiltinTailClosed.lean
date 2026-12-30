@@ -18,10 +18,13 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.TailAlignedRoute
   leading and payment schemes and `FreshCallValue.refined C`.
 
 The comparisons and `OutputsWithin R` are hypotheses, also at `reservedRank C`: no field is proved
-here for any rank, and `Solidity.Goals.elabKernelTotal` is not proved. The steps
-`et3r-rank-closed-tail-preparation-reserve`, `et3r-rank-closed-tail-dispatch-reserve` and
-`et3r-rank-closed-tail-declared-reserve` are to prove the three groups at `reservedRank C`, and
-`et3r-rank-open-discharge` is to discharge what remains. -/
+here for any rank, and `Solidity.Goals.elabKernelTotal` is not proved.
+
+**The comparisons fail at `reservedRank C` for some contracts** (`reserved_unmet`), whatever `R` is
+and whatever follows the first two components. `held` leaves the head of `h()` free unless `h` is
+`#callValue`, so where `h` is undeclared and the one candidate is a function named `#sliceCopy`, the
+payment rises from zero to at least three in `dispatchTree`, and the leading count cannot drop from
+zero. For such a contract `reservedTail` has no use. `aligned` and `tail` hold for any components. -/
 namespace Solidity.ElabKnotLaws.RankClosed.BuiltinTailClosed
 open Semantics ElabV2 ElabV3 ElabV3.StructLiterals CallArm ElabAgree ElabAgree.HoistCallTailDecreases
   ElabAgree.HoistConditional TailCodings TailLexLift TailAlignedRoute
@@ -142,8 +145,46 @@ example : DispatchReserve.payment =
     DispatchReserve.held 3 (fun _ => LoopPaymentV2.charges) .payment := rfl
 end Route
 
+/-- **For some contract the comparisons fail at the reserved components**, at `dispatchTree`: its one
+function is named `#sliceCopy`, and an undeclared `h()` is dispatched to it. The request is that of
+`TailDispatchPayment.dispatchTree_raised`. -/
+theorem reserved_unmet : ∃ C : Contract, ∀ (R : RawExpr → RawExpr → Prop) {γ : Type}
+    [WellFoundedRelation γ] (q : Call → ElabScope → γ),
+    ¬ TailComparisons C R (DispatchReserve.value DispatchReserve.leading)
+      (DispatchReserve.value DispatchReserve.payment) q := by
+  let funs : List (Name × FunDecl) := [("#sliceCopy", { params := [], body := [] })]
+  refine ⟨{ vars := [], funs := funs }, fun R γ _ q b => ?_⟩
+  have drop := b.dispatchTree (sc := { funs := funs }) (f := "h") (args := []) (ys := [])
+    (cands := [("#sliceCopy", 1)]) "x"
+    ⟨⟨⟨rfl, rfl, rfl⟩, rfl, rfl⟩, .inr ⟨rfl, rfl, rfl⟩, fun _ h => by cases h; rfl⟩
+    (.inl rfl) rfl (Nat.le_refl _) (by simp [funs])
+  have free (r : Nat) (u : String → Nat) (none : u "h" = 0) :
+      DispatchReserve.charge (· = callValueName) r u "h" = 0 := by
+    rw [DispatchReserve.charge, if_neg (by decide), none]
+  have leads : DispatchReserve.value DispatchReserve.leading (.hoist (.call "h" []))
+      { funs := funs } = 0 := free 1 _ rfl
+  have pays : DispatchReserve.value DispatchReserve.payment (.hoist (.call "h" []))
+      { funs := funs } = 0 := free 3 _ rfl
+  rcases Prod.lex_def.mp drop with drop | ⟨tie, _⟩
+  · rcases Prod.lex_def.mp drop with drop | ⟨_, drop⟩
+    · exact Nat.not_lt_zero _ (Nat.lt_of_lt_of_eq drop leads)
+    · exact Nat.not_lt_zero _ (Nat.lt_of_lt_of_eq drop pays)
+  · have none := (congrArg Prod.snd tie).trans pays
+    have call := (DispatchReserve.weight_le.mp
+      (Nat.le_of_eq (Nat.eq_zero_of_add_eq_zero_right none))).2.2
+      [.assign (.name "x") (.call "#sliceCopy" [])] (by simp [CallArm.memoryChain, RawStmt.blocks])
+      _ (.head _)
+    have cost := (DispatchReserve.weight_le.mp call).1 (.call "#sliceCopy" [])
+      (by simp [RawStmt.exprs])
+    have charge : DispatchReserve.charge (· = callValueName) 3
+        (SlicePayment.sliced LoopPayment.hoistWeights.call) "#sliceCopy" = 3 := by
+      rw [DispatchReserve.charge, if_neg (by decide)]; rfl
+    exact absurd (Nat.le_trans (Nat.le_of_eq charge.symm) cost) (by decide)
+
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.BuiltinTailClosed.TailComparisons.aligned' depends on axioms: [propext] -/
 #guard_msgs (whitespace := lax) in #print axioms TailComparisons.aligned
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.BuiltinTailClosed.reservedTail' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms reservedTail
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.BuiltinTailClosed.reserved_unmet' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms reserved_unmet
 end Solidity.ElabKnotLaws.RankClosed.BuiltinTailClosed
