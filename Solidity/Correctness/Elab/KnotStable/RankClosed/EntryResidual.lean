@@ -24,7 +24,7 @@ at the end show by example, for a scalar result and a value local `y`:
 | `bool8`, `#abiBytes8` | yes | yes | yes | yes |
 | `#sliceV`, `#slice` | yes | by the hoist | by the hoist | yes |
 | `uint8`, `address` | no | yes | by the hoist: no | yes |
-| `#array` | no | yes | yes | yes |
+| `#array`, a struct name | no | yes | yes | yes |
 | `keccak256`, `abi.encode` | no | by the hoist: no | by the hoist: no | yes |
 
 `tail_enters` is the general fact behind each `no`: the call tail asks for a `.callRet` only where the call is
@@ -48,8 +48,9 @@ two steps from a hoist to its `.callRet`, for calls with a result below the top 
 measure with the landed conditions that charges the coder on free arguments, and values an assignment at least
 as its right side.
 
-So the case needs a component that breaks those conditions. `front (arity C)` counts the arguments that dispatches
-can still capture: a call of a value costs one per argument (`full`), also at names that the passes write. Each
+So the case needs a component that breaks those conditions. `front (arity C)` bounds the arguments that dispatches
+can still capture: a call of a value costs one per argument (`full`), also at names that the passes write, and so
+do named calls and, where they are assigned, literals and dedicated names (`Routed`). Each
 capture takes one argument away, so the component drops at the captured call whatever the fresh name spells
 (`front_captured`); the count behind it may rise there. An encoder with an argument costs one, to cover the
 unary calls that it writes, such as `#abiBytes8(b)`. `Front` names what is needed of the measure, `arity_front`
@@ -57,21 +58,22 @@ proves it in every scope, `front_final` gives `CallValueBounds` over any later c
 `declaredCallValue` is the agreement at a declared `#callValue`, with no condition on names.
 
 ## What is left
-The component does not rise from a statement to its parts (`front_parts`), at a step to a `.callRet`
-(`front_enters`), or at a clause of `LeadingBounds` or `CallValueBounds` (`front_dispatch`, `front_callValue`).
+The component does not rise from a statement to its parts (`front_parts`), from a call that is
+`Dispatched` or `Routed` to its `.callRet` (`front_enters`), or at a clause of `LeadingBounds` or `CallValueBounds` (`front_dispatch`, `front_callValue`).
 The landed comparisons for the other steps do not apply to it, since `Conditions` makes the calls of written names
 free. That it does not rise is still to be proved, before it can stand in front of a rank, for
 * the passes: `b[i]`, `bytesN(b)`, hashes, narrowing, slices, and `.call e as` made `#callValue(e, as…)`;
-* the arms of the hoist, with ordered named arguments and struct literals;
+* the arms of the hoist, with `#array`, ordered named arguments and struct literals, and an assignment that asks
+  for the `.callRet` of a call that is neither `Dispatched` nor `Routed`, if there is one;
 * the statements that the encoders, decoders, `ecrecover`, `erc7201`, slice copies, `**` and loops write;
-* statements that become statements: `require` and `revert` with errors, tuples and their dispatch, pushes, sends,
+* statements that become statements: `require` and `revert` with errors, tuples and their dispatch, dispatches with memory results outside a `.callRet`, pushes, sends,
   `try`, compound assignments;
 * the redirect of `#callValue(g, …)` at a declared `g`, and external calls.
 Also not treated: the assembly of the four components into a rank, and the steps at which one has to drop.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.EntryResidual
 open Semantics ElabV2 ElabV3 ElabAgree ElabAgree.CallDispatchConditional CallArm
-open ElabAgree.HoistCallTailDecreases (Dispatched Requests)
+open ElabAgree.HoistCallTailDecreases (Dispatched Enters Requests)
 open LoopCodings (most peak most_le peaks_le peak_le)
 open OutsideOrdinary (LeadingBounds)
 open RankPotential.LexLift (CallValueNoRise)
@@ -543,16 +545,21 @@ def front (A : ElabScope → Bool → RawExpr → Nat) : Call → ElabScope → 
   | .hoist e, sc => A sc false e
   | .callRet f as .., sc => head (A sc true) sc f as
   | .stmt s, sc => spread (A sc) sc s
-/-- The names that an assignment passes on to the `.callRet` though their hoist does not dispatch them. -/
-def Routed (f : String) (as : List RawExpr) : Prop :=
-  Conversion.dedicated f as = true ∨ (RawExpr.call f as).bytesLit?.isSome = true
-/-- **What the component needs of `A`.** Unlike `Conditions`, no field mentions the names that the passes write. -/
+/-- `f(as)` is hoisted as a struct literal, of any number of arguments. -/
+def Struct (C : Contract) (sc : ElabScope) (f : String) (as : List RawExpr) : Prop :=
+  Enters sc f as ∧ Conversion.select C sc f as = none ∧ ¬ Declared sc f ∧ (C.structFields f).isEmpty = false
+/-- The calls that an assignment passes on to the `.callRet` though their hoist does not dispatch them: a
+dedicated name, a literal, a struct literal. -/
+def Routed (C : Contract) (sc : ElabScope) (f : String) (as : List RawExpr) : Prop :=
+  Conversion.dedicated f as = true ∨ (RawExpr.call f as).bytesLit?.isSome = true ∨ Struct C sc f as
+/-- **What the component needs of `A`.** Unlike `Conditions`, it does not ask that the calls of
+written names are free, but for `address` on a name and the literal of a panic. -/
 structure Front (C : Contract) (sc : ElabScope) (A : Bool → RawExpr → Nat) : Prop where
   plain : ∀ e, TryPushCodings.plain e = true → A true e = most (A true) e.parts
   below : ∀ e, A false e ≤ A true e
   call : ∀ f as, A true (.call f as) ≤ full as.length (most (A true) as)
   enters : ∀ f as, Dispatched C sc f as → head (A true) sc f as ≤ A false (.call f as)
-  routed : ∀ f as, Routed f as → head (A true) sc f as ≤ A true (.call f as)
+  routed : ∀ f as, Routed C sc f as → head (A true) sc f as ≤ A true (.call f as)
   address : ∀ z, A true (.call "address" [.name z]) = 0
   panic : ∀ e ∈ panicRevert.exprs, A false e = 0
 
@@ -572,7 +579,8 @@ theorem spread_le {s : RawStmt} : spread A sc s ≤ n ↔ (∀ e ∈ s.exprs, A 
   simp only [shares, List.mem_append, List.mem_map, List.mem_flatMap]
   constructor
   · exact fun h => ⟨fun e he => h _ (.inl (.inl (.inl ⟨e, he, rfl⟩))),
-      fun e he => h _ (.inl (.inl (.inr ⟨e, he, rfl⟩))), fun e he => h _ (.inl (.inr ⟨e, he, rfl⟩)), fun b hb t ht c hc => h c (.inr ⟨b, hb, t, ht, hc⟩)⟩
+      fun e he => h _ (.inl (.inl (.inr ⟨e, he, rfl⟩))), fun e he => h _ (.inl (.inr ⟨e, he, rfl⟩)),
+      fun b hb t ht c hc => h c (.inr ⟨b, hb, t, ht, hc⟩)⟩
   · rintro ⟨own, right, root, all⟩ c (((⟨e, he, rfl⟩ | ⟨e, he, rfl⟩) | ⟨e, he, rfl⟩) | ⟨b, hb, t, ht, hc⟩)
     · exact own e he
     · exact right e he
@@ -618,11 +626,11 @@ theorem front_parts {s : RawStmt} : (∀ e ∈ s.exprs, front A (.hoist e) sc �
   ⟨low.1, low.2.2.2⟩
 variable (L : Front C sc (A sc))
 include L
-/-- **No step to a `.callRet` rises**: from the hoist of a call that is dispatched, or from a statement that
-assigns or makes the call. -/
+/-- **The steps to a `.callRet` do not rise** from the hoist of a `Dispatched` call, from a statement that makes
+the call, or from one that assigns a `Dispatched` or `Routed` call. -/
 theorem front_enters : (Dispatched C sc f as →
       front A (.callRet f as res w t c₀ rn sf) sc ≤ front A (.hoist (.call f as)) sc) ∧
-    ∀ s, (.call f as ∈ made s ∨ .call f as ∈ direct s ∧ (Dispatched C sc f as ∨ Routed f as)) →
+    ∀ s, (.call f as ∈ made s ∨ .call f as ∈ direct s ∧ (Dispatched C sc f as ∨ Routed C sc f as)) →
       front A (.callRet f as res w t c₀ rn sf) sc ≤ front A (.stmt s) sc := by
   refine ⟨L.enters f as, fun s h => ?_⟩
   have low := spread_le.mp (Nat.le_refl (spread (A sc) sc s))
@@ -682,8 +690,8 @@ noncomputable def arity (C : Contract) (sc : ElabScope) : Bool → RawExpr → N
   | v, .call f as =>
     if Dispatched C sc f as then
       if Declared sc f ∧ f ≠ callValueName then arities C sc true as else full as.length (arities C sc true as)
-    else if v = true ∧ Routed f as then full as.length (arities C sc true as)
-    else held f as.length (arities C sc false as)
+    else if v = true ∧ Routed C sc f as then full as.length (arities C sc true as)
+    else held f as.length (if f = "#array" ∨ Struct C sc f as then arities C sc true as else arities C sc false as)
   | _, .named _ _ as => full as.length (arities C sc true as)
   | _, .tuple as => arities C sc true as
   | _, .num _ | _, .name _ | _, .bool _ | _, .env _ => 0
@@ -704,7 +712,7 @@ theorem hoisted_le : ∀ e, arity C sc false e ≤ arity C sc true e
   | .call f as => by
     have := hoisted_all as
     rw [arity, arity]; repeat' split
-    all_goals first | exact Nat.le_refl _ | exact held_le this | simp_all
+    all_goals first | exact Nat.le_refl _ | exact held_le this | exact held_le (Nat.le_refl _) | simp_all
   | .field .. | .unop .. | .incDec .. | .newArr .. | .index .. | .assign .. | .opAssign .. | .binop ..
   | .ternary .. | .modular .. | .named .. | .tuple .. | .num .. | .name .. | .bool .. | .env .. => by
     simp only [arity]; exact Nat.le_refl _
@@ -721,29 +729,34 @@ theorem arity_front : Front C sc (arity C sc) where
   below := hoisted_le
   call f as := by
     rw [arity, ← arities_most]; repeat' split
-    all_goals first | exact full_le | exact Nat.le_refl _ | exact held_le (hoisted_all as)
+    all_goals first | exact full_le | exact Nat.le_refl _ | exact held_le (hoisted_all as) |
+      exact held_le (Nat.le_refl _)
   enters f as d := by rw [arity, if_pos d, head, arities_most]; exact Nat.le_refl _
   routed f as r := by
     rw [arity, arities_most]; split
     · exact Nat.le_refl _
     · rw [if_pos ⟨rfl, r⟩]; exact head_le
   address z := by
-    have none : ¬ Routed "address" [.name z] := by simp [Routed, Conversion.dedicated, RawExpr.bytesLit?]
     have zero v : arities C sc v [.name z] = 0 := by simp [arities, arity]
+    have sel (e : Enters sc "address" [.name z]) (undeclared : ¬ Declared sc "address") :
+        Conversion.select C sc "address" [.name z] ≠ none := by
+      have free : sc.funs.all (·.1 != "address") = true := by
+        cases all : sc.funs.all (·.1 != "address")
+        · exact absurd (by simpa [Declared] using all) undeclared
+        · rfl
+      have later := e.later
+      rw [free] at later
+      simp [Conversion.select, e.generic, e.literal, free, later]
+    have none : ¬ Routed C sc "address" [.name z] := by
+      rintro (h | h | ⟨e, s, u, _⟩)
+      · simp [Conversion.dedicated] at h
+      · simp [RawExpr.bytesLit?] at h
+      · exact sel e u s
     rw [arity, zero, zero]; split
     · next d =>
       split
       · rfl
-      · next k =>
-        have undeclared : sc.funs.all (·.1 != "address") = true := by
-          cases all : sc.funs.all (·.1 != "address")
-          · exact absurd ⟨by simpa [Declared] using all, by decide⟩ k
-          · rfl
-        have := d.unselected
-        have later := d.enters.later
-        rw [undeclared] at later
-        simp only [Conversion.select, d.enters.generic, d.enters.literal, undeclared, later] at this
-        simp at this
+      · next k => exact absurd d.unselected (sel d.enters fun h => k ⟨h, by decide⟩)
     · rw [if_neg (none ·.2)]; simp [held, show holder "address" = false by decide]
   panic e he := by
     cases List.mem_singleton.mp he
@@ -751,7 +764,8 @@ theorem arity_front : Front C sc (arity C sc) where
       rw [arities_most]
       exact Nat.le_zero.mp (most_le.mpr fun a ha => by
         obtain ⟨n, _, rfl⟩ := List.mem_map.mp ha; simp [arity])
-    rw [RawExpr.bytesLit, arity, if_neg fun d => absurd d.enters.literal (by decide), if_neg nofun, zero]
+    rw [RawExpr.bytesLit, arity, if_neg fun d => absurd d.enters.literal (by decide), if_neg nofun, zero,
+      if_neg fun h => h.elim (by decide) fun s => absurd s.1.literal (by decide)]
     simp [held, show holder bytesLitName = false by decide]
 end Measure
 
@@ -796,9 +810,9 @@ theorem declaredCallValue (C : Contract) : RankCompose.DeclaredCallValue C
 end Final
 
 /-! ## Runs -/
-/-- One function `name`, from a `uint` to a `uint`. -/
+/-- One function `name`, from a `uint` to a `uint`, and a struct `S`. -/
 private def world (name : String) : Contract :=
-  { vars := [], funs := [(name, { params := [("uint", .prim .uint)], rets := [("uint", .prim .uint)], body := [] })] }
+  { vars := [], structs := [("S", "S")], funs := [(name, { params := [("uint", .prim .uint)], rets := [("uint", .prim .uint)], body := [] })] }
 private def later (name : String) : ElabScope := { funs := (world name).funs, top := false }
 /-- Callbacks that stop at the first call asked for. -/
 private def spy (C : Contract) : DecodeKnot C
@@ -837,7 +851,7 @@ private def entries (f : String) : List String :=
 #guard [(["bool8", "#abiBytes8"], ["callRet ", "callRet ", "callRet ", "callRet "]),
     (["#sliceV", "#slice"], ["callRet ", "hoist ", "hoist ", "callRet "]),
     (["uint8", "address"], ["", "callRet ", "hoist ", "callRet "]),
-    (["#array"], ["", "callRet ", "callRet ", "callRet "]),
+    (["#array", "S"], ["", "callRet ", "callRet ", "callRet "]),
     (["keccak256", "abi.encode"], ["", "hoist ", "hoist ", "callRet "])].all fun (fs, row) =>
   fs.all fun f => entries f == row.map (fun x => if x == "" then "" else x ++ f) ++ ["calls #sliceCopy"]
 
