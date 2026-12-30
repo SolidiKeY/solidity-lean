@@ -1,4 +1,5 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DecodeDeclaredSlice
+import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedEntry
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ReceiverPush
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceGeneratedReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCasesV2
@@ -13,8 +14,8 @@ The fields `declStorageInit`, `declMemoryInit` and `sliceBase` of `StatementCase
 `rank`: two components at `even`, for charges that meet `Charges`, before `refined C`. Assumed: `WithinV2`
 at this rank, and that hoisted values raise neither charge nor the weight. The first two fields are for one
 statement, scope and state.
-`final_charges` has `Charges` for `leadV2` raised to one and the landed payment charge raised to three,
-on any names that meet `Reserves`; no such names are chosen here. Still asked of each statement:
+At `RaisedEntry.entry`, with `leadV2` for its leading charge (`even_entry`), `final_charges` has `Charges`
+if hoisted values do not cost more. Still asked of each statement:
 * `ExemptPay`: a declared function costs no more than a callee that is undeclared and in `Written` or is
   `#sliceV`. `quiet_pays` has it in some scopes; `exempt_rises` has a listed request that rises without it.
 * `TieLe`: where both components tie, the prepared initializer weighs no more than the hoist of the
@@ -33,6 +34,7 @@ open ElabAgree.StmtDecreases (Prepared Left)
 open ElabAgree.StmtArmConditional (StmtSelectedDecreasesAt)
 open ElabAgree.HoistCallTailDecreases (Requests Generated Callee)
 open TryPushCodings (Written)
+open RaisedEntry (Raised)
 open LoopCodings (most peak)
 open SlicePayment (sliced)
 open StatementLexLift (rel_iff)
@@ -380,23 +382,21 @@ end Together
 
 /-! ## At the reserved charges of the two decoders and of the payment -/
 section Final
-variable {cL cP : ElabScope → String → Nat} {K : ElabScope → String → Prop}
+variable {cL cP : ElabScope → String → Nat}
+/-- `leadV2`, at least one on `Raised`. -/
+noncomputable abbrev leadingAt (sc : ElabScope) : String → Nat :=
+  charge (Raised sc) 1 (DecodeDeclaredSlice.leadV2 sc)
+/-- The landed payment charge, at least three on `Raised`. -/
+noncomputable abbrev paymentAt (sc : ElabScope) : String → Nat :=
+  charge (Raised sc) 3 (sliced LoopPayment.hoistWeights.call)
 
-/-- `leadV2`, at least one on `K`. -/
-noncomputable abbrev leadingAt (K : ElabScope → String → Prop) (sc : ElabScope) : String → Nat :=
-  charge (K sc) 1 (DecodeDeclaredSlice.leadV2 sc)
-/-- The landed payment charge, at least three on `K`. -/
-noncomputable abbrev paymentAt (K : ElabScope → String → Prop) (sc : ElabScope) : String → Nat :=
-  charge (K sc) 3 (sliced LoopPayment.hoistWeights.call)
+/-- `even` at these charges is `RaisedEntry.entry`, with `leadV2` for its leading charge. -/
+theorem even_entry : even leadingAt .leading = RaisedEntry.entry 1 DecodeDeclaredSlice.leadV2 .leading ∧
+    even paymentAt .payment = RaisedEntry.payment := ⟨rfl, rfl⟩
 
-/-- The names to raise: `#callValue` and the undeclared ones but `Exempt`, and none of `Written`. -/
-structure Reserves (K : ElabScope → String → Prop) : Prop where
-  raised : ∀ sc f, f = callValueName ∨ Undeclared sc f → ¬ Exempt sc f → K sc f
-  written : ∀ sc f, Written f → ¬ K sc f
-
-private theorem final_free (H : Reserves K) (h : Written f) :
-    leadingAt K sc f = 0 ∧ paymentAt K sc f = 0 := by
-  constructor <;> refine (if_neg (H.written sc f h)).trans ?_
+private theorem final_free (h : Written f) :
+    leadingAt sc f = 0 ∧ paymentAt sc f = 0 := by
+  constructor <;> refine (if_neg (RaisedEntry.raised_written h)).trans ?_
   · have out := PassCodings.coding_unwritten h
     exact (DecodeDeclaredSlice.leadV2_other fun hf => out <| (by decide : ∀ g ∈ ["abi.decode",
       abiDecodeName, "#sliceDecode"], g ∈ CallCodings.coders) f hf).trans (LeadingCount.lead_other out)
@@ -405,24 +405,24 @@ private theorem final_free (H : Reserves K) (h : Written f) :
     · exact PassPaymentCharges.sliced_free.free f h lit
 
 /-- **Both charges meet the conditions** where hoisted values keep them. -/
-theorem final_charges (H : Reserves K) (sc : ElabScope) :
-    ((∀ e a, R e a → exprPotential (even (leadingAt K) .leading sc).w a ≤
-        exprPotential (even (leadingAt K) .leading sc).w e) → Charges R (leadingAt K sc) .leading sc) ∧
-    ((∀ e a, R e a → exprPotential (even (paymentAt K) .payment sc).w a ≤
-        exprPotential (even (paymentAt K) .payment sc).w e) → Charges R (paymentAt K sc) .payment sc) := by
-  have pays {u : String → Nat} {n} (low : ∀ g, u g ≤ n) (f) (hf : f = callValueName ∨ Undeclared sc f)
-      (no : ¬ Exempt sc f) (g) (_ : sc.funs.any (·.1 == g) = true) :
-      charge (K sc) n u g ≤ charge (K sc) n u f := by
-    have := (charge_le (K := K sc) (r := n) u g).2; have := low g
-    rw [show charge (K sc) n u f = max (u f) n from if_pos (H.raised sc f hf no)]; omega
-  exact ⟨(⟨fun _ h => (final_free H h).1, (pays (DecodeDeclaredSlice.leadV2_le_one sc) · · · · ·), ·⟩),
-    (⟨fun _ h => (final_free H h).2, (pays (fun f => (charges_low (sc := sc) f).2) · · · · ·), ·⟩)⟩
+theorem final_charges (sc : ElabScope) :
+    ((∀ e a, R e a → exprPotential (even leadingAt .leading sc).w a ≤
+        exprPotential (even leadingAt .leading sc).w e) → Charges R (leadingAt sc) .leading sc) ∧
+    ((∀ e a, R e a → exprPotential (even paymentAt .payment sc).w a ≤
+        exprPotential (even paymentAt .payment sc).w e) → Charges R (paymentAt sc) .payment sc) := by
+  have pays {u n} (low : ∀ g, u g ≤ n) (f) (hf : f = callValueName ∨ Undeclared sc f) (no : ¬ Exempt sc f)
+      (g) (_ : sc.funs.any (·.1 == g) = true) : charge (Raised sc) n u g ≤ charge (Raised sc) n u f := by
+    have := (charge_le (K := Raised sc) (r := n) u g).2; have := low g
+    rw [show charge (Raised sc) n u f = max (u f) n from if_pos (hf.elim .inl fun h =>
+      (RaisedEntry.raised_undeclared h).resolve_right fun k => no ⟨h, k⟩)]; omega
+  exact ⟨(⟨fun _ h => (final_free h).1, (pays (DecodeDeclaredSlice.leadV2_le_one sc) · · · · ·), ·⟩),
+    (⟨fun _ h => (final_free h).2, (pays (fun f => (charges_low (sc := sc) f).2) · · · · ·), ·⟩)⟩
 
-/-- **`ExemptPay` holds for both charges** in a scope that declares no name of `K` and none of the five
+/-- **`ExemptPay` holds for both charges** in a scope that declares no name of `Raised` and none of the five
 listed names, whatever the initializer is. -/
-theorem quiet_pays (quiet : ∀ g, sc.funs.any (·.1 == g) = true → ¬ K sc g ∧
+theorem quiet_pays (quiet : ∀ g, sc.funs.any (·.1 == g) = true → ¬ Raised sc g ∧
       g ∉ ["abi.decode", abiDecodeName, "#sliceDecode", "#slice", "#sliceCopy"]) :
-    ExemptPay R (leadingAt K sc) (paymentAt K sc) sc r := fun f as _ _ g hg => by
+    ExemptPay R (leadingAt sc) (paymentAt sc) sc r := fun f as _ _ g hg => by
   obtain ⟨out, other⟩ := quiet g hg
   simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at other
   constructor <;> refine Nat.le_trans (Nat.le_of_eq ((if_neg out).trans ?_)) (Nat.zero_le _)
@@ -446,20 +446,20 @@ private theorem zero {n} (h : c sc f = 0) (T : RawTy) (x : String) :
 /-- **The dispatch of an `Exempt` name can rise.** For `T memory x = f();` with `f` undeclared and in
 `Written`, such as `bool8`, the listed chain of tests costs more than the statement where `sc` declares a
 function `#sliceCopy`, whatever `q` is: the leading component does not drop and the payment rises. -/
-theorem exempt_rises (H : Reserves K) (written : Written f) (undeclared : Undeclared sc f)
+theorem exempt_rises (written : Written f) (undeclared : Undeclared sc f)
     (declared : sc.funs.any (·.1 == "#sliceCopy") = true) (room : 0 < C.funs.length) (T : RawTy)
     (x : String) (q : Call → ElabScope → Nat) :
     let rank := StatementLexLift.pair (StatementLexLift.pair
-      (value (even (leadingAt K) .leading)) (value (even (paymentAt K) .payment))) q
+      (value (even leadingAt .leading)) (value (even paymentAt .payment))) q
     Left R (.call f []) (.call f []) ∧ ¬ MemoryCallBounds C sc f [] fun i =>
       WellFoundedRelation.rel (rank i sc) (rank (.stmt (.declMemory T x (some (.call f [])))) sc) := by
   refine ⟨.inr (.inr ⟨_, [], [], rfl, rfl, nofun, Nat.le_refl _⟩), fun bounds => ?_⟩
   have low := bounds.tree (.name f) [] (.inr ⟨undeclared, rfl, rfl⟩) (.name f) x .revert []
     [("#sliceCopy", 0)] (.inl rfl) rfl room (by simpa using declared) (.head _)
-  have ⟨freeL, freeP⟩ := final_free (sc := sc) H written
-  have high : 0 < value (even (paymentAt K) .payment)
+  have ⟨freeL, freeP⟩ := final_free (sc := sc) written
+  have high : 0 < value (even paymentAt .payment)
       (.stmt (CallArm.memoryChain (.name f) x [] .revert [("#sliceCopy", 0)])) sc := by
-    refine Nat.lt_of_lt_of_le ?_ (nested_le (S := even (paymentAt K) .payment) (sc := sc) (sc' := sc)
+    refine Nat.lt_of_lt_of_le ?_ (nested_le (S := even (paymentAt) .payment) (sc := sc) (sc' := sc)
       (t := .assign (.name x) (.call "#sliceCopy" [])) (b := [_]) (.head _) (.head _) rfl)
     refine Nat.lt_of_lt_of_le ?_ (statement_call (f := "#sliceCopy") (as := []) (.tail _ (.head _)))
     exact Nat.lt_of_lt_of_le (by decide) (Nat.le_trans (charge_le _ _).1 (Nat.le_add_right _ _))
