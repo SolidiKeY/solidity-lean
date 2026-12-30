@@ -336,6 +336,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/OutputCodings.lean` | [et3r-rank-closed-output-codings.md](language.d/et3r-rank-closed-output-codings.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/OutputRelation.lean` | [et3r-rank-closed-outputs-assembly.md](language.d/et3r-rank-closed-outputs-assembly.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/OutputsPayment.lean` | [et3r-rank-closed-outputs-payment.md](language.d/et3r-rank-closed-outputs-payment.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/OutsideClosed.lean` | [et3r-rank-closed-outside-field.md](language.d/et3r-rank-closed-outside-field.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/OutsidePayment.lean` | [et3r-rank-closed-outside-payment.md](language.d/et3r-rank-closed-outside-payment.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/PassCodings.lean` | [et3r-rank-closed-pass-codings-rest.md](language.d/et3r-rank-closed-pass-codings-rest.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/PassPayment.lean` | [et3r-rank-closed-pass-payment.md](language.d/et3r-rank-closed-pass-payment.md) |  |
@@ -380,6 +381,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/TryPushFamilies.lean` | [et3r-rank-closed-try-push-families.md](language.d/et3r-rank-closed-try-push-families.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/TryPushNested.lean` | [et3r-rank-closed-try-push-nested.md](language.d/et3r-rank-closed-try-push-nested.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/TryPushPayment.lean` | [et3r-rank-closed-try-push-payment.md](language.d/et3r-rank-closed-try-push-payment.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/TryPushReserve.lean` | [et3r-rank-closed-try-push-reserve.md](language.d/et3r-rank-closed-try-push-reserve.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/Try.lean` | [et3r-rank-closed-try.md](language.d/et3r-rank-closed-try.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/StatementTupleAbi.lean` | [et3r-rank-closed-tuple-abi.md](language.d/et3r-rank-closed-tuple-abi.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/StatementTupleDispatch.lean` | [et3r-rank-closed-tuple-dispatch.md](language.d/et3r-rank-closed-tuple-dispatch.md) |  |

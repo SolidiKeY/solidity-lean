@@ -437,7 +437,7 @@ theorem leading_rises [FreshNames] {C : Contract} {x : Var × PrimTy} {i : Nat} 
     leading_calm.toConditions (fun _ => rfl)
     (fun _ _ => Nat.sub_le_sub_right ((weigh_le.mp (Nat.le_refl _)).1 _ (.tail _ (.head _))) _)
     (.fixed (by decide)) nofun rfl rfl (by
-      rw [due, owed, if_neg fun h => absurd (LeadingCount.lead_other (PassCodings.coding_unwritten h)) 
+      rw [due, owed, if_neg fun h => absurd (LeadingCount.lead_other (PassCodings.coding_unwritten h))
           (Nat.ne_of_gt coder), if_neg (·.2)]
       simp only [coders, charge]; split <;> omega) top declared
     (hoist_enters leading_calm (Nat.le_refl _)) (hoist_enters leading_calm (Nat.le_refl _)) final_dispatch.1
