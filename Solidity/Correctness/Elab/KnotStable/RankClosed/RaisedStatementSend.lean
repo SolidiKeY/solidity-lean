@@ -9,34 +9,28 @@ with the guards of `StatementAllGasSendGeneralOrder.anyValueSendV2`. `leads K` a
 leading count and the payment at `DispatchReserve.raised`, with the reserves 1 and 3.
 
 * `request_le`: no request costs more than `n`, at any scheme with `Fit` and any component `V` with
-  `Extends V S`, if `n` is at least the value of the send and at least the charge of the receive request
-  (`SelfCovered`). `raised_fit` gives `Fit` at every raised form whose `K` and `u` meet `Admits`.
-* `final_descends_iff`: at `leads K` and `pays K` neither component rises, so before any last component
-  `q` the rank descends at a request exactly if `q` drops where both tie. That `q` drops is not treated
-  here. An example has the two conditions on `K` at `DispatchReserve.Callable`.
+  `Extends V S`, if `n` is at least the value of the send and the charge of the receive request
+  (`SelfCovered`). It rests on `prepared_le` for the passes, `Fit.requests` for the hoists, `receive_value`
+  for `receive` at `receiveReader`, and `write_value` for the write here and the false write in a branch.
+* `raised_fit`: `Fit` at a raised form whose `K` and `u` meet `Admits`, from `OutputsKeep`.
+* `final_descends_iff`: at `leads K` and `pays K`, if `K` has no name in `TryPushCodings.Written` and the
+  named inputs hold, neither component rises, so before any last component `q` the rank descends at a
+  request exactly if `q` drops where both tie. That `q` drops is not treated here.
 * `always`: the field `StatementCasesV2.StatementFamilies.sendAllGas` from a descent at every `Request`, in
   any decidable well-founded order. A declared target that is not a name is refused (`refused`).
-
-| request | bound of its cost | lemma |
-|---|---|---|
-| what hoisting the prepared receiver or amount asks | that expression | `Fit.requests`, `prepared_le` |
-| `receive` on the hoisted amount, at `receiveReader` | the head `receive` and the amount, at the reader of the statement | `receive_value` |
-| the outcome write, and the false write in a branch | the target | `write_value`, `prepared_le` |
 
 **The named inputs.**
 
 * `OutputsKeep`, that a hoisted value costs no more than its source at each component, and `WithinV2` in
   `always`: for `et3r-rank-open-discharge`.
-* `SelfCovered`: `DispatchReserve.roots` does not list the receive request, so it fails at `value`
-  (`landed_receive_rises`). A version of the statement value from `et3r-rank-closed-self-call-heads` is
-  to give it, and `et3r-rank-closed-raised-stmt-effects` to discharge it.
+* `SelfCovered`: `DispatchReserve.roots` does not list the receive request, so it can fail at `value`
+  (`landed_receive_rises`). `et3r-rank-closed-self-call-heads` is to give it by a version of the value.
 * The entry inequality of `DispatchReserve.hoist_callRet_iff` is not needed: hoisting requests no
   `.callRet` (`request_callRet`).
 
-**Other versions of the value.** `roots` is used only through `roots_callsOnly`, in `send_value`,
-`write_value` and `raised_fit`. All requests but the receive one are `Bare`: they have no call, `try` or
-send at any depth, so a version that adds charges only at these statements keeps their value. That is
-`Extends`; `extends_value` has it for `value`.
+**Other versions of the value.** `roots` is read only through `unrooted_value`; the list is empty by
+`roots_callsOnly` at a `Bare` entry, and by computation in `send_value`. Every request is `Bare`: it holds
+no call, `try` or send statement, so a version that charges only these more meets `Extends`.
 
 **What fails.** At `value` with a positive reserve the receive request rises (`landed_receive_rises`),
 and, with `#callValue` in `K`, so does the write to a declared target that is not a name
@@ -73,13 +67,15 @@ inductive Request [FreshNames] (C : Contract) (R : RawExpr → RawExpr → Prop)
 
 /-! ## The calls that a statement makes -/
 
-/-- `f` lists something only at a call, a `try` or a send. -/
-def CallsOnly (f : RawStmt → List RawExpr) : Prop :=
-  ∀ s, f s ≠ [] → (∃ e as, s = .call e as) ∨ (∃ e g as rs ok err c p o, s = .tryCall e g as rs ok err c p o) ∨
-    ∃ T x r a g, s = .send T x r a g
+/-- A call, a `try` or a send. -/
+def calling : RawStmt → Bool
+  | .call .. | .tryCall .. | .send .. => true
+  | _ => false
 
-theorem roots_callsOnly : CallsOnly roots := fun s h => by
-  cases s <;> first | exact .inl ⟨_, _, rfl⟩ | exact absurd rfl h
+/-- `f` lists something only at a call, a `try` or a send. -/
+def CallsOnly (f : RawStmt → List RawExpr) : Prop := ∀ s, calling s = false → f s = []
+
+theorem roots_callsOnly : CallsOnly roots := fun s h => by cases s <;> first | rfl | cases h
 
 /-- No statement in the entry is a call, a `try` or a send, read off any such list. -/
 def Bare (i : Call) : Prop := ∀ f, CallsOnly f → ∀ s, i = .stmt s → s.flatMapDeep f = []
@@ -93,15 +89,13 @@ theorem request_bare (q : Requests C R e i) : Bare i := by
   | call | named => exact fun _ _ _ eq => nomatch eq
   | operand _ _ ih => exact ih
   | generated g =>
-    rintro f only _ ⟨⟩
-    have none (s) (h : ¬ ((∃ e as, s = .call e as) ∨
-        (∃ e g as rs ok err c p o, s = .tryCall e g as rs ok err c p o) ∨
-        ∃ T x r a g, s = .send T x r a g)) : f s = [] := Classical.byContradiction fun h' => h (only s h')
+    rintro f (only : ∀ s, calling s = false → f s = []) _ ⟨⟩
     cases g with
-    | assign | opAssign => simp [RawStmt.flatMapDeep, none]
+    | assign | opAssign => simp [RawStmt.flatMapDeep, only, calling]
     | power _ _ _ _ _ hs | shortCircuit _ _ _ hs | ternary _ _ _ hs =>
       simp only [powerBlock, List.mem_cons, List.not_mem_nil, or_false] at hs
-      rcases hs with rfl | rfl | rfl <;> simp [RawStmt.flatMapDeep, none]
+      rcases hs with rfl | rfl | rfl <;>
+        simp [RawStmt.flatMapDeep, only, calling]
 
 /-- Hoisting requests no `.callRet`, so the entry inequality of `DispatchReserve.hoist_callRet_iff` is
 not needed for a send. -/
@@ -112,9 +106,8 @@ theorem request_callRet {f : String} {as : List RawExpr} {res : Option (Var × P
 
 /-- An outcome write is bare. -/
 theorem write_bare (x : RawExpr) (b : Bool) : Bare (.stmt (.assign x (.bool b))) := by
-  rintro f only _ ⟨⟩
-  have : f (.assign x (.bool b)) = [] := Classical.byContradiction fun h => by simpa using only _ h
-  simp [RawStmt.flatMapDeep, this]
+  rintro f (only : ∀ s, calling s = false → f s = []) _ ⟨⟩
+  simp [RawStmt.flatMapDeep, only, calling]
 
 /-- `DispatchReserve.value` and any version of it that charges more, but not at a bare entry. -/
 structure Extends (V : Call → ElabScope → Nat) (S : ElabScope → Scheme) : Prop where
@@ -143,10 +136,13 @@ structure Fit [FreshNames] (C : Contract) (R : RawExpr → RawExpr → Prop) (S 
   bool : ∀ b, exprPotential (S sc).w (.bool b) = 0
   name : ∀ n, exprPotential (S sc).w (.name n) = 0
 
-/-- **The charge of the receive request to the send**: the head `receive` and the amount. The landed
+/-- **The charge of the receive request to the send**: the head `receive` and the amount,
+asked only where production makes the request. The landed
 `value` of the send does not cover it (`landed_receive_rises`). -/
 abbrev SelfCovered (S : ElabScope → Scheme) (sc : ElabScope) (a : RawExpr) (n : Nat) : Prop :=
-  (S sc).root (.call "receive" [a]) ≤ n
+  ∀ d, sc.funs.find? (·.1 == "receive") = some ("receive", d) →
+    (d.params.isEmpty && d.rets.isEmpty && d.mods.isEmpty) = true →
+      (S sc).root (.call "receive" [a]) ≤ n
 
 /-- The passes treat each operand of a send on its own. -/
 private theorem prepared_each [FreshNames]
@@ -174,11 +170,17 @@ private theorem prepared_each [FreshNames]
     exact ⟨rfl, rfl, rfl, rfl⟩
   exact ⟨all ox fx bx nx, all or fr br nr, all oa fa ba na⟩
 
+/-- **A statement whose `roots` are empty costs its expressions and its loops**: the one place that
+reads `roots` off a value. -/
+theorem unrooted_value {s : RawStmt} (none : s.flatMapDeep roots = []) : value S (.stmt s) sc =
+    peak (exprPotential (S sc).w) s + (S sc).unit * ElabLoopMeasure.stmtCount s := by
+  simp only [value, Scheme.weight, none, most, Nat.max_zero]
+
 /-- **The send as `value` reads it**: its own expressions, without the target in a declaration. -/
 theorem send_value (g : Bool) : value S (.stmt (.send T x r a g)) sc =
     most (exprPotential (S sc).w) (RawStmt.send T x r a g).exprs := by
-  simp [value, Scheme.weight, RawStmt.flatMapDeep, peak, roots,
-    ElabLoopMeasure.stmtCount, most]
+  rw [unrooted_value (by rw [RawStmt.flatMapDeep_eq]; rfl)]
+  simp [peak, ElabLoopMeasure.stmtCount]
 
 section Bounds
 variable [FreshNames] (fit : Fit C R S sc)
@@ -188,9 +190,10 @@ include fit
 theorem write_value (ext : Extends V S) (x : RawExpr) (b : Bool) :
     V (.stmt (.assign x (.bool b))) sc = exprPotential (S sc).w x ∧
     V (.stmt (.assign x (.bool b))) {sc with top := false} = exprPotential (S sc).w x := by
-  rw [ext.bare _ _ (write_bare x b), ext.bare _ _ (write_bare x b)]
-  simp [value, fit.branch, Scheme.weight, RawStmt.flatMapDeep, peak, roots,
-    ElabLoopMeasure.stmtCount, RawStmt.exprs, most, fit.bool]
+  have none := write_bare x b roots roots_callsOnly _ rfl
+  rw [ext.bare _ _ (write_bare x b), ext.bare _ _ (write_bare x b), unrooted_value none,
+    unrooted_value none, fit.branch]
+  simp [peak, ElabLoopMeasure.stmtCount, RawStmt.exprs, most, fit.bool]
 
 /-- **The passes raise neither the target, the receiver nor the amount.** -/
 theorem prepared_le (prep : Prepared C sc Γ (.send T x r a true) (.send T x' r' a' true)) :
@@ -231,11 +234,12 @@ theorem request_le (ext : Extends V S) (keep : OutputsKeep S R sc)
     have ⟨_, lr, la⟩ := prepared_le fit prep
     refine Nat.le_trans (fit.requests _ _ q) ?_
     rcases mem with rfl | rfl <;> omega
-  | receive prep out _ _ =>
+  | receive prep out found plain =>
     rw [receive_value fit ext]
     have := keep _ _ out
     have := (prepared_le fit prep).2.2
-    simp only [SelfCovered, Scheme.root, exprPotentials] at self ⊢; omega
+    have := self _ found plain
+    simp only [Scheme.root, exprPotentials] at this ⊢; omega
   | write b prep known => rw [(write_value fit ext _ b).1]; exact target prep known
   | nested prep known => rw [(write_value fit ext _ false).2]; exact target prep known
 
@@ -281,10 +285,6 @@ theorem raised_fit [FreshNames] (h : Admits K u) (keep : OutputsKeep (raised K r
     Fit C R (raised K r₀ u p) sc := by
   have zero (f) (w : TryPushCodings.Written f) : charge K r₀ (u sc) f = 0 :=
     (if_neg (h.out f w)).trans (h.free sc f w)
-  have plain (s : RawStmt) (none : s.flatMapDeep roots = []) :
-      value (raised K r₀ u p) (.stmt s) sc = peak (exprPotential (raised K r₀ u p sc).w) s +
-        (raised K r₀ u p sc).unit * ElabLoopMeasure.stmtCount s := by
-    simp only [value, Scheme.weight, none, most, Nat.max_zero]
   refine ⟨fun Γ s s' prep => ?_, fun e i q => ?_, fun d => ?_, ?_, fun b => ?_, fun n => ?_⟩
   · cases p with
     | payment => exact PassPaymentCharges.prepared_peak ⟨fun f w _ => zero f w⟩ prep
@@ -296,7 +296,7 @@ theorem raised_fit [FreshNames] (h : Admits K u) (keep : OutputsKeep (raised K r
         (u := charge K r₀ (u sc)) (sc := sc) (sc' := sc) (zero _ (.fixed (by decide))) keep q)
       cases i with
       | stmt s =>
-        rw [plain s (bare _ roots_callsOnly s rfl)]
+        rw [unrooted_value (bare _ roots_callsOnly s rfl)]
         exact Nat.le_trans (Nat.le_of_eq (congrArg _ (Nat.one_mul _))) low
       | hoist => exact low
       | callRet => exact (request_callRet q).elim
@@ -305,7 +305,7 @@ theorem raised_fit [FreshNames] (h : Admits K u) (keep : OutputsKeep (raised K r
         (TryPushCodings.count_conditions (c := charge K r₀ (u sc)) zero) keep q
       cases i with
       | stmt s =>
-        rw [plain s (bare _ roots_callsOnly s rfl)]
+        rw [unrooted_value (bare _ roots_callsOnly s rfl)]
         exact Nat.le_trans (Nat.le_of_eq (congrArg _ (Nat.zero_mul _))) low
       | hoist => exact low
       | callRet => exact (request_callRet q).elim
