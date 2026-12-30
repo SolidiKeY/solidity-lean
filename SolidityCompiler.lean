@@ -310,6 +310,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.FreshOutsideReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.OrdinaryOutsideRefined
 import Solidity.Correctness.Elab.KnotStable.RankClosed.OutsidePaymentCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.PassPayment
+import Solidity.Correctness.Elab.KnotStable.RankClosed.ReservedOutputCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedEntryAssembly
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedReservedRequests
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceGeneratedReserve
@@ -335,6 +336,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementSliceBaseGeneral
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementSliceTuplesGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStorageInitGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStructuralNested
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStructuralReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementTupleAbi
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementTupleDispatch
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementTupleEntry

@@ -1,0 +1,22 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementStructuralReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementStructuralReserve.raised_reserved": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementStructuralReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementStructuralReserve.reserved": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementStructuralReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementStructuralReserve.unchecked": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementStructuralReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementStructuralReserve.uncheckStmts_roots": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
