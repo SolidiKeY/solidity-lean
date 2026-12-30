@@ -137,8 +137,8 @@ structure Fit [FreshNames] (C : Contract) (R : RawExpr → RawExpr → Prop) (S 
   name : ∀ n, exprPotential (S sc).w (.name n) = 0
 
 /-- **The charge of the receive request to the send**: the head `receive` and the amount,
-asked only where production makes the request. The landed
-`value` of the send does not cover it (`landed_receive_rises`). -/
+asked only where `receive` passes the guards. The landed `value` of the send need not cover it
+(`landed_receive_rises`). -/
 abbrev SelfCovered (S : ElabScope → Scheme) (sc : ElabScope) (a : RawExpr) (n : Nat) : Prop :=
   ∀ d, sc.funs.find? (·.1 == "receive") = some ("receive", d) →
     (d.params.isEmpty && d.rets.isEmpty && d.mods.isEmpty) = true →
