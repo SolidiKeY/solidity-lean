@@ -9,20 +9,20 @@ At `DispatchReserve.raised Callable` the hoist of `f(as)` rises to its `.callRet
 only for the callee itself, once the guards before it have passed (`hoist_callRet`). At an undeclared
 name, unless it is of function type, the arm that is left asks for none (`untyped_silent`):
 
-| `f` outside `Callable` | the step from the hoist of `f(…)` |
+| `f` | the step from the hoist of `f(…)` |
 |---|---|
-| a type that is a cast, `#array` | none: `Reaches.cast`, `Reaches.array` |
-| `address`, a name of `Conversion.earlierBuiltin` such as `keccak256` | if `f` is declared: `Reaches.undeclared` |
-| other names: `bool8`, `bytes`, `#abiBytes8`, `#sliceV`, a fresh name | if declared, or of function type |
+| a type that is a cast, an enum, `#array` | none: `Reaches` |
+| `address`, a name of `Conversion.earlierBuiltin` such as `keccak256`, a struct | none if `f` is undeclared: `Reaches.undeclared` |
+| other names, such as `bool8`, `bytes`, `#abiBytes8`, `#sliceV` | possible if `f` is declared or of function type |
 
-Runs below make the step at function-typed locals `bool8`, `bytes`, `#abiBytes8` and `#sliceV`; at
-`uint8`, `address` and `keccak256` they reach the `.callRet` only from that of `#callValue(f, …)`.
+Runs below make the step at function-typed locals of the last row. The hoists at `uint8`, `address` and
+`keccak256` ask for none there, but the `.callRet` of `#callValue(f, …)` does.
 
 `entry r u` charges a name of `Raised sc` at least `r`, and any other what `u sc` says, for a call and for
-a head alike. So the step is no rise at any name, from a hoist (`hoist_enters`), from a statement with
-the call in it (`statement_enters`) or from a call statement (`call_hoists`). `Raised sc` has `#callValue`
-and the names that `sc` does not declare, except those of `Written` and `#sliceV`; `partners` adds a
-declared name where `SliceCodings.Charges` ties it to a raised one.
+a head alike. So for arguments that cost no more the step is no rise at any name, from a hoist
+(`hoist_enters`), from a statement with the call in it (`statement_enters`) or from a call statement
+(`call_hoists`). `Raised sc` has `#callValue` and the names that `sc` does not declare, except those of
+`Written` and `#sliceV`; `partners` adds a declared name that `SliceCodings.Charges` ties to a raised one.
 
 * Every raised name pays where `r` bounds the charges (`entry_pays`). Only `#callValue` and undeclared
   names may dispatch (`CallArm.elabCallRetCore_no_dispatch`), so `raised_undeclared` names the rest.
@@ -32,11 +32,12 @@ declared name where `SliceCodings.Charges` ties it to a raised one.
   is raised (`raised_callable`), a declared one only if it is `#callValue`.
 
 **What is left**: a dispatch through an undeclared name of function type that is in `Written` or is
-`#sliceV`. It does not rise in a scope that declares no raised and no charged name (`calm_dispatch`), so
-in none whose names are Solidity identifiers (`source_dispatch`); names made by a front end are not
-examined. In another scope the landed conditions can exclude it: `bool8_conflict` for any two light
-components, at a function `#sliceCopy`, and `view_conflict` for one that charges `abi.decode`, at a
-function `#callValue`. `OutputsKeep`, `RawOpens` and the step of `.requireErr` are not treated here, and
+`#sliceV`. If names of `Written` are free, it does not rise in a scope that declares no raised and no
+charged name (`calm_dispatch`), so not where these are Solidity identifiers (`source_dispatch`); names
+made by a front end are not examined. In another scope the landed conditions can exclude it:
+`bool8_conflict` for any two light components, at a function `#sliceCopy`, and `view_conflict` for one
+component, such as `leading`, at a function `#callValue`. The other steps that `DispatchReserve` lists
+as missing, its `OutputsKeep` and `RawOpens` are not treated here, and
 **`Solidity.Goals.elabKernelTotal` is not proved here**.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.RaisedEntry
@@ -136,8 +137,6 @@ theorem unwritten {c d : Char} {cs : List Char} (eq : f.data = c :: d :: cs)
   | bytePrefix n => simp at eq; simp [← eq.1, ← eq.2.1] at other
   | mark n => simp [abiBytesMark, toString] at eq; simp [← eq.1, ← eq.2.1] at other
 
-/-! ## The scheme -/
-
 /-- The name whose charge `SliceCodings.Charges` ties to that of `f`: `f` is raised with it. -/
 def partners (f : String) : List String :=
   if f = "#sliceAt" then ["#sliceIndex"] else if f = "#sliceDecode" then ["abi.decode"]
@@ -175,10 +174,9 @@ theorem raised_written (h : Written f) : ¬ Raised sc f := fun k => k.elim
   (fun e => callable_written f h (.inl e)) (·.2.1 h)
 
 /-- The head and the call cost the same: both directions, at every name. -/
-theorem enter (f : String) : (entry r u p sc).head f = (entry r u p sc).w.call f := by
-  simp only [entry, scheme_call]
+theorem enter (f) : (entry r u p sc).head f = (entry r u p sc).w.call f := by simp only [entry, scheme_call]
 
-/-- **The hoist of a call does not rise to its `.callRet`**, at any name. -/
+/-- **The hoist of a call does not rise to its `.callRet`**, at any name, if the arguments cost no more. -/
 theorem hoist_enters
     (args' : exprPotentials (entry r u p sc).w as' ≤ exprPotentials (entry r u p sc).w as) : value (entry r u p) (.callRet f as' res w t c₀ rn sf) sc ≤
       value (entry r u p) (.hoist (.call f as)) sc := by
@@ -268,7 +266,8 @@ theorem free_dispatch [FreshNames] (L : Light (S sc))
     exact fun _ => by intros; exact plain (by
       simp [exprPotential, L.atom, L.binary .div nofun, L.binary .sub nofun, L.binary .mul nofun])
 
-/-- In a scope that declares neither a raised nor a charged name, no dispatch rises, whatever `f` is. -/
+/-- In a scope that declares neither a raised nor a charged name, no dispatch rises, whatever `f` is,
+if the names of `Written` are free. -/
 theorem calm_dispatch [FreshNames] (free : ∀ g, Written g → u sc g = 0)
     (calm : ∀ g, sc.funs.any (·.1 == g) = true → ¬ Raised sc g ∧ u sc g = 0) :
     OutsideOrdinary.LeadingBounds C (value (entry r u p)) sc f args res
@@ -381,8 +380,6 @@ theorem source_dispatch [FreshNames]
     · exact PassPaymentCharges.sliced_free.free g h e
   · simp [sliced, hoistWeights, ne g hg]
 
-/-! ## What no scheme covers -/
-
 /-- **A name that the passes write cannot pay for a candidate `#sliceCopy`** under the landed
 conditions, if its `.callRet` does not rise from its hoist. -/
 theorem written_conflict [FreshNames] {A B : ElabScope → Scheme} (LA : Light (A sc))
@@ -398,10 +395,8 @@ theorem written_conflict [FreshNames] {A B : ElabScope → Scheme} (LA : Light (
     by_cases e : f = bytesLitName; · subst e; exact loops.literal
     · exact writes.free f h e
   have copy := loops.copy
-  rw [NestedOrdinaryOutside.stays_pair_iff, NestedOrdinaryOutside.NestedLow] at enters low
-  rw [candidate_value LA, candidate_value LB] at low
-  simp only [value, exprPotential, exprPotentials, Option.isSome_some, if_true, none] at enters low
-  omega
+  rw [NestedOrdinaryOutside.stays_pair_iff, NestedOrdinaryOutside.NestedLow] at enters low; rw [candidate_value LA, candidate_value LB] at low
+  simp only [value, exprPotential, exprPotentials, Option.isSome_some, if_true, none] at enters low; omega
 
 def copier : FunDecl := { params := [], rets := [("uint", .prim .uint)], body := [] }
 /-- One function `#sliceCopy`, which returns a `uint`. -/
@@ -440,8 +435,8 @@ theorem bool8_conflict [FreshNames] {R : RawExpr → RawExpr → Prop} (x : Var 
       written_conflict LA LB passes writes loops (.type .bool 8) x enters
         (all.candidate rfl "#sliceCopy" [] (by decide) (fun _ h => nomatch h) rfl)
 
-/-- **Nor can `#sliceV` for a candidate `#callValue`** where that name pays, `abi.decode` is charged
-and the slice conditions hold. -/
+/-- **Nor can `#sliceV` for a candidate `#callValue`** where that name pays, `abi.decode` is charged,
+the slice conditions hold and the entries do not rise. -/
 theorem view_conflict [FreshNames] {R : ElabScope → Scheme}
     (slices : SliceCodings.Charges (R sc).w.call) (P : Pays (R sc) sc callValueName)
     (enters : ∀ f ∈ [callValueName, sliceViewName], (R sc).head f ≤ (R sc).w.call f)
@@ -451,12 +446,18 @@ theorem view_conflict [FreshNames] {R : ElabScope → Scheme}
       value R (.callRet sliceViewName [] res w t c₀ rn sf) sc := fun low => by
   have none : DispatchNames [] := fun _ h => nomatch h
   have := (dispatch_iff P.light none none x _).mp low
-  have := slices.decode; have := P.head "#sliceDecode"
-  have := enters _ (.head _); have := enters _ (.tail _ (.head _))
+  have := slices.decode; have := P.head "#sliceDecode"; have := enters _ (.head _); have := enters _ (.tail _ (.head _))
   omega
 
-/-! ## Production, run with callbacks that stop at the first call they are asked for -/
+example [FreshNames] (free : Undeclared sc "abi.decode") (x : Var × PrimTy) :
+    ¬ value leading (.stmt (candidateCall (some x) [] callValueName)) sc ≤
+      value leading (.callRet sliceViewName [] res w t c₀ rn sf) sc :=
+  view_conflict (final_conditions sc).2.2.2.2 (final_pays (.inl rfl)).1
+    (fun _ _ => Nat.le_of_eq (enter _)) (Nat.le_of_eq (enter _).symm)
+    (by have h := (raised_undeclared free).resolve_right (·.elim (unwritten rfl (by decide)) (by decide))
+        simp only [entry, scheme_call]; rw [charge, if_pos h]; omega) x
 
+/-- Callbacks that stop at the first call they are asked for, to run production. -/
 private def spy : DecodeKnot world
   | .hoist _ => pure ([], .num 0)
   | .stmt (.assign _ (.call g _)) => throw s!"calls {g}"
