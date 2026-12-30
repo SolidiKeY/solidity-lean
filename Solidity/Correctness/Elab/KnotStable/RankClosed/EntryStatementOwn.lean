@@ -26,16 +26,12 @@ an expression as written is charged at least what hoisting the prepared one cost
 namespace Solidity.ElabKnotLaws.RankClosed.EntryStatementOwn
 open Semantics ElabV2 ElabV3 ElabAgree StmtDecreases
 open RankPotential hiding charge roots Within
-open HoistCallTailDecreases (Requests Generated powerBlock)
-open LoopCodings (most peak peak_le)
-open LoopPayment (hoistWeights)
-open OutputCodings (count)
-open SlicePayment (cost paymentAt sliced)
+open HoistCallTailDecreases (Requests)
+open LoopCodings (peak)
 open StatementLexLift (Falls rel_iff stays_nat_iff)
-open TryPushCodings (asked Written)
-open DispatchReserve (Scheme Light scheme scheme_light value roots charge)
+open DispatchReserve (Scheme Light value roots)
 open FreshCallValue (refined selfCall?)
-open RefinedPotential (transfer_stmt refined_eq slack_hoist_le)
+open RefinedPotential (transfer_stmt)
 open StmtArmConditional (StmtSelectedDecreasesAt)
 open AnyHoistV2 (BranchBoundsV2 HoistBoundsV2)
 
@@ -50,7 +46,8 @@ abbrev rank (A B : ElabScope → Scheme) (q : Call → ElabScope → Nat) : Call
   StatementLexLift.pair (StatementLexLift.pair (value A) (value B)) q
 
 /-- What a scheme has to meet at the sites: names are free, `top` is not read, and the passes raise no
-own expression above the costliest one of the statement. -/
+own expression above the costliest one of the statement. With `Keeps` it asks at all scopes what
+`TryPushReserve.Keeps` asks at one, `passes` for each own expression only, and `light` besides. -/
 structure Steady [FreshNames] (C : Contract) (A : ElabScope → Scheme) : Prop where
   light : ∀ sc, Light (A sc)
   top : ∀ sc, A {sc with top := false} = A sc
