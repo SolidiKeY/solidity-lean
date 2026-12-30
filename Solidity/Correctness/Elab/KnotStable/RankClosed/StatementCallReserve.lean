@@ -1,5 +1,6 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.AnyHoistV2
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DispatchReserve
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementNamedCallGeneralOrder
 import Solidity.Correctness.Elab.UncheckedNegationEntryV2
 
 /-!
@@ -18,16 +19,19 @@ proved here.
   contract that declares no `abi.encode`, the types of `callName` and `callMember` are false
   (`call_fields_fail`). The payment has the same defect at `#slice` and `#sliceCopy` as far as the
   values go; that production reaches it there is not shown. At `raised` the hoist is covered for every
-  `f` (`raised_discarded`). The smallest repair, which is not applied here: let the head of a discarded
-  built-in cost in `held` what its call costs.
-* **A dispatch through another name than `#callValue`: only without a result.** The recorded failure
-  `held_dispatch_rises` is at a call with a result. The bounds of a dispatch without one hold at `held`
-  if no function in scope is `#callValue` or charged, and at `f()` below the top level this condition is
-  exact (`held_dispatch`; `discarded_dispatch` for any scheme).
+  `f` (`raised_discarded`). `LeadingCount.discarded_raises` has the same rise
+  without a reserve. A repair, not applied here: let the head of a discarded built-in cost in `held` what
+  its call costs; by `discarded_iff` less does not cover the hoist.
+* **A dispatch through another name than `#callValue`: only without a result**, as in the fields
+  `ordinary` and `constructor` of `StatementNamedCallGeneralOrder.Comparisons`. The recorded failure
+  `held_dispatch_rises` is at a call with a result. If byte literals and `address` are free, the bounds
+  of a dispatch without one hold at `held` if no function in scope is `#callValue` or charged; at `f()`
+  below the top level, in a contract with a function, this condition is exact (`held_dispatch`;
+  `discarded_dispatch` for any scheme).
 
-The passes before `hoistStmt` keep what an expression costs if the names in `TryPushCodings.Written`
+The passes before `hoistStmt` do not raise what an expression costs if the names in `TryPushCodings.Written`
 are free (`passes_keep`); then a request of hoisting an expression costs no more than the expression, if
-the output relation keeps that cost too (`request_le`).
+the output relation does not raise that cost either (`request_le`).
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.StatementCallReserve
 open Semantics ElabV2 ElabAgree ElabAgree.CallDispatchConditional CallArm
@@ -80,14 +84,6 @@ private theorem pass {β γ : Type} {F : ElabM β} {G : β → ElabM γ} {sc st 
 omit [FreshNames] in
 private theorem lifted {β : Type} {x : Except String β} {v : β} (h : x = .ok v) (sc st memo) :
     ElabM.lift x sc st memo = .ok ((v, st), memo) := by rw [h]; rfl
-
-omit [FreshNames] in
-private theorem order_encode (fs : List (Name × FunDecl)) :
-    RawExpr.orderNamed fs (.call "abi.encode" []) = pure (.call "abi.encode" []) := by
-  unfold RawExpr.orderNamed RawExpr.mapM
-  cases h : RawExpr.mapMSlack + _ with
-  | zero => simp [RawExpr.mapMSlack] at h
-  | succ fuel => simp [RawExpr.mapMFuel, ModOp.ofName?]
 
 omit [FreshNames] in
 private theorem order_member (fs : List (Name × FunDecl)) (n g : String) :
@@ -198,7 +194,7 @@ theorem member_value {n m : String} (built : builtinMember n m = true) :
     have := (weight_le.mp (Nat.le_refl ((scheme (c sc) (h sc) p).weight (.call (.field (.name n) m) as)))).2.1
     rw [shape] at this; exact Nat.le_trans (Nat.le_max_left _ _) this
 
-/-- **A dispatch without a result**, which is all that a call statement reaches: at most the call of
+/-- **A dispatch without a result**: at most the call of
 `f` if the head of `f` covers the calls and the heads of the functions in scope. -/
 theorem discarded_dispatch [FreshNames] {C : Contract} {w : Nat} {t rn sf : Bool}
     (literal : c sc bytesLitName = 0) (address : c sc "address" = 0)
@@ -321,7 +317,8 @@ theorem call_fields_fail [FreshNames] {C : Contract} (undeclared : lookupBy "abi
 
 /-- **Gap 2 at the reserved form**, where `r` is positive and `f` another name than `#callValue`: the
 dispatch of a discarded call is covered if no function in scope is `#callValue` or charged. The
-condition is exact at `f()`, below the top level, in a contract with a function. -/
+condition is exact at `f()`, below the top level, in a contract with a function. Byte literals and `address` are
+free. -/
 theorem held_dispatch [FreshNames] {C : Contract} {w : Nat} {t rn sf : Bool} (hf : f ≠ callValueName)
     (pos : 0 < r) (literal : u sc bytesLitName = 0) (address : u sc "address" = 0) :
     ((∀ g, sc.funs.any (·.1 == g) = true → g ≠ callValueName ∧ u sc g = 0) →
@@ -355,26 +352,15 @@ theorem prices_eq (es : List RawExpr) :
     exprPotentials (scheme c h p).w es = most (price c p) es := by
   induction es <;> simp_all [exprPotentials, most, price_eq]
 
-/-- A pass keeps the price. -/
-def Kept (g : RawExpr → Nat) (F : RawExpr → Except String RawExpr) : Prop :=
-  ∀ e out, F e = .ok out → g out ≤ g e
+theorem list_keep {g : RawExpr → Nat} {F} (keep : LoopPreparationPeak.Keeps g F) {as bs : List RawExpr}
+    (run : as.mapM F = .ok bs) : most g bs ≤ most g as :=
+  (PassCodings.mapExprsM_kept (s := .eval as) (s' := .eval bs) keep
+    (by simp only [RawStmt.mapExprsM, run]; rfl)).2
 
-theorem Kept.list {g : RawExpr → Nat} {F} (keep : Kept g F) {as bs : List RawExpr}
-    (run : as.mapM F = .ok bs) : most g bs ≤ most g as := by
-  induction as generalizing bs with
-  | nil => cases run; exact Nat.le_refl _
-  | cons a as ih =>
-    rw [List.mapM_cons] at run
-    obtain ⟨b, hb, run⟩ := StmtDecreases.bind_ok run
-    obtain ⟨bs, hs, run⟩ := StmtDecreases.bind_ok run
-    cases run
-    have := keep a b hb; have := ih hs
-    simp only [most]; omega
-
-/-- **The four passes keep the price** if the names that they write are free. -/
+/-- **None of the four passes raises the price** if the names that they write are free. -/
 theorem passes_keep [FreshNames] (free : ∀ f, TryPushCodings.Written f → c f = 0) (C : Contract) :
-    (∀ fs, Kept (price c p) (RawExpr.orderNamed fs)) ∧ (∀ Γ, Kept (price c p) (fnPure C Γ)) ∧
-    (∀ Γ, Kept (price c p) (bytesPure C Γ)) ∧ ∀ unc Γ, Kept (price c p) (narrowPure C unc Γ) := by
+    (∀ fs, LoopPreparationPeak.Keeps (price c p) (RawExpr.orderNamed fs)) ∧ (∀ Γ, LoopPreparationPeak.Keeps (price c p) (fnPure C Γ)) ∧
+    (∀ Γ, LoopPreparationPeak.Keeps (price c p) (bytesPure C Γ)) ∧ ∀ unc Γ, LoopPreparationPeak.Keeps (price c p) (narrowPure C unc Γ) := by
   cases p with
   | leading =>
     have K := TryPushCodings.count_conditions free
@@ -428,6 +414,59 @@ theorem request_le {C : Contract} {R : RawExpr → RawExpr → Prop} {S : ElabSc
     simp only [value, Scheme.weight, none, most, at_sc]
     cases p <;> exact Nat.le_refl _
 end Requests
+
+/-! ## The prepared statement -/
+
+section Prepared
+open LoopCodings (most)
+variable [FreshNames] {C : Contract} {sc : ElabScope} {Γ : ECtx} {c h : String → Nat} {p : Part}
+  {S : ElabScope → Scheme} {e : RawExpr} {as : List RawExpr}
+
+/-- **The passes of production before `hoistStmt`**, at the reader and the context of the statement:
+`entryPrefix`, which orders named arguments, routes the callee and reads function values, then bytes
+and narrow types. -/
+def Prepares (C : Contract) (sc : ElabScope) (Γ : ECtx) (s s' : RawStmt) : Prop :=
+  ∃ s₂ s₃ n m, ∃ r : (ECtx × Nat) × CallMemo, entryPrefix C s sc (Γ, n) m = .ok ((s₂, r.1), r.2) ∧
+    bytesStmt C Γ s₂ = .ok s₃ ∧ s₃.mapExprsM (narrowPure C sc.unchecked Γ) = .ok s'
+
+omit [FreshNames] in
+private theorem fuel_shape {F : RawExpr → Except String RawExpr}
+    (own : ∀ e a, F e = .ok a → (∀ x, a = .name x → e = a) ∧ ∀ b m, a = .field b m → e = a)
+    (k : Nat) {e w : RawExpr} (run : e.mapMFuel F k = .ok w) : (∀ x, w = .name x → e = .name x) ∧
+      ∀ b m, w = .field b m → ∃ b₀, e = .field b₀ m ∧ ∀ n, b = .name n → b₀ = .name n := by
+  induction k generalizing e w with
+  | zero => cases run
+  | succ k ih =>
+    rw [RawExpr.mapMFuel_succ] at run
+    obtain ⟨a, first, run⟩ := StmtDecreases.bind_ok run
+    obtain ⟨name, field⟩ := own e a first
+    cases a <;> dsimp only at run
+    case name x => cases run; exact ⟨fun _ eq => (name x rfl).trans eq, nofun⟩
+    case field b m =>
+      obtain ⟨b', hb, eq⟩ := StmtDecreases.bind_ok run
+      cases eq
+      exact ⟨nofun, fun _ _ eq => by cases eq; exact ⟨b, field _ _ rfl, (ih hb).1⟩⟩
+    all_goals
+      repeat (obtain ⟨_, _, run⟩ := StmtDecreases.bind_ok run)
+      cases run; exact ⟨nofun, nofun⟩
+
+omit [FreshNames] in
+/-- **Ordering named arguments makes neither a name nor a member.** -/
+theorem ordered_shape {funs : List (Name × FunDecl)} {e w : RawExpr}
+    (run : RawExpr.orderNamed funs e = .ok w) : (∀ x, w = .name x → e = .name x) ∧
+      ∀ b m, w = .field b m → ∃ b₀, e = .field b₀ m ∧ ∀ n, b = .name n → b₀ = .name n := by
+  unfold RawExpr.orderNamed RawExpr.mapM at run
+  refine fuel_shape (fun e a first => ?_) _ run
+  cases e <;> dsimp only at first
+  case call | named =>
+    refine ⟨fun x eq => ?_, fun b m eq => ?_⟩ <;> subst eq <;> repeat' split at first
+    all_goals first
+      | cases first
+      | (repeat (obtain ⟨_, _, first⟩ := StmtDecreases.bind_ok first)
+         cases first)
+  all_goals cases first; exact ⟨fun _ _ => rfl, fun _ _ _ => rfl⟩
+
+end Prepared
 
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementCallReserve.call_fields_fail' depends on axioms: [propext,
  Classical.choice,
