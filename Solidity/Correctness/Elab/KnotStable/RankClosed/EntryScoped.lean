@@ -9,11 +9,10 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedEntryRoute
 the scope, so the payment does too. `rank_member` and `rank_early` are the two scoped fields of
 `ScopedEntryRoute` there, for a `K` that meets `Names` and outputs that keep three named bounds.
 
-* `Meets A sc` is all that one scheme `A` is asked for: free atoms, operators other than a power and names
-  of `Written`; a power that pays for the source loop in its body; and `ecrecover` and `erc7201` that pay
+* `Meets A sc` is all that one scheme `A` is asked for: free atoms, conditionals, operators other than a
+  power and names of `Written`; a power that pays for the source loop in its body; and `ecrecover` and `erc7201` that pay
   for `abi.encode`, each only where `sc` does not declare it. Nothing is asked of heads.
-* **Requests**, `member_le` and `early_le`: an operand needs no condition, named arguments need free atoms,
-  neither with a guard on the scope. Where one built-in replaces another, `recover_iff` and `slot_value`
+* **Requests**, `member_le` and `early_le`: operands and named arguments have no guard on the scope. Where one built-in replaces another, `recover_iff` and `slot_value`
   compare the charges. The word of a byte prefix has width at most 32 in `EarlyRequest`.
 * **Statements**, `statement_le`: every constructor of `ScopedGenerated R` and `EarlyGenerated R`. By
   `rootless` no such statement has a dispatch root, nested blocks included, so it costs its expressions
@@ -39,7 +38,9 @@ open RankPotential (Within)
 open RankPotential.LexLift (bounds_narrow early_narrow)
 open ScopedEntryRoute (EarlyScoped MemberScoped ScopedGenerated ScopedRequest Undeclared)
 open SlicePayment (sliced)
-open StatementLexLift (pair rel_iff)
+open StatementLexLift (rel_iff)
+
+local notation "pair" => StatementLexLift.pair
 open TryPushCodings (Written)
 
 variable {C : Contract} {R : RawExpr → RawExpr → Prop} {sc : ElabScope} {e a : RawExpr}
@@ -50,6 +51,7 @@ are the comparisons of two built-ins that a request replaces by one another. -/
 structure Meets (A : Scheme) (sc : ElabScope) : Prop where
   light : Light A
   unary : A.w.unary = 0
+  ternary : A.w.ternary = 0
   power : A.unit ≤ A.w.binary .pow
   free : ∀ f, Written f → A.w.call f = 0
   recover : sc.funs.all (·.1 != "ecrecover") = true → A.w.call "abi.encode" ≤ A.w.call "ecrecover"
@@ -74,7 +76,7 @@ theorem slot_value (L : Light (S sc)) (a : RawExpr) : value S (.hoist (erc7201Sy
     L.binary .subW nofun]
   omega
 
-/-- **A member request does not rise.** Operands ask for nothing, named arguments for free atoms. -/
+/-- **A member request does not rise.** Only `ecrecover` has a guard on the scope. -/
 theorem member_le (L : Light (S sc)) (recover : sc.funs.all (·.1 != "ecrecover") = true →
       (S sc).w.call "abi.encode" ≤ (S sc).w.call "ecrecover") (h : ScopedRequest C sc e a) :
     value S (.hoist a) sc ≤ value S (.hoist e) sc := by
@@ -129,9 +131,10 @@ private theorem atom_free (M : Meets (S sc) sc) {x : RawExpr} (h : CaptureAtom x
 local macro "cost" M:ident : tactic => `(tactic| (
   simp only [peak, peaks, most, RawStmt.exprs, RawLoopSpec.exprs, Option.toList, stmtCount,
     listCount, exprPotential, exprPotentials, List.nil_append, List.flatMap_nil, ($M).light.atom,
-    ($M).unary, ($M).light.binary .le nofun, ($M).light.binary .lt nofun,
+    ($M).unary, ($M).ternary, ($M).light.binary .le nofun, ($M).light.binary .lt nofun,
     ($M).light.binary .eqB nofun, ($M).light.binary .mul nofun, ($M).light.binary .add nofun,
-    ($M).free "uint8" (.fixed (by decide))] at *
+    ($M).free "uint8" (.fixed (by decide)), Nat.zero_add, Nat.add_zero, Nat.zero_max, Nat.max_zero,
+    Nat.max_self] at *
   try omega))
 
 /-- **A generated statement does not rise**, whatever heads cost. -/
@@ -146,8 +149,10 @@ theorem statement_le (M : Meets (S sc) sc)
     | power hx hy body hs =>
       have hx := atom_free M hx
       have hy := atom_free M hy
-      have lit := bytesLit_potential_le (S sc).w ((encodePanic 0x11).map UInt8.toNat)
-      have := M.free bytesLitName (.fixed (by decide)); have := M.power
+      have lit : exprPotential (S sc).w (.bytesLit ((encodePanic 0x11).map UInt8.toNat)) = 0 :=
+        Nat.le_zero.mp <| Nat.le_trans (bytesLit_potential_le _ _) <| Nat.le_of_eq (by
+          rw [M.free _ (.fixed (by decide)), M.light.atom])
+      have := M.power
       cases body
       generalize RawExpr.bytesLit ((encodePanic 0x11).map UInt8.toNat) = panic at hs lit
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hs
@@ -256,7 +261,8 @@ theorem Names.meets (names : Names K) (free : ∀ f, Written f → u sc f = 0)
   have mono {f g} (low : u sc f ≤ u sc g) (mem : K sc f → K sc g) :
       charge (K sc) r (u sc) f ≤ charge (K sc) r (u sc) g := by
     unfold charge; split <;> split <;> first | omega | (rename_i hf hg; exact (hg (mem hf)).elim)
-  refine ⟨scheme_light .., by cases p <;> rfl, by cases p <;> decide, fun f h => ?_,
+  refine ⟨scheme_light .., by cases p <;> rfl, by cases p <;> rfl,
+    by cases p <;> first | exact Nat.le_refl 1 | exact Nat.le_refl 0, fun f h => ?_,
     fun h => ?_, fun h => ?_⟩ <;> simp only [scheme_call]
   · exact (if_neg fun k => names.written sc f k h).trans (free f h)
   · exact mono (recover h) (names.recover sc h)
@@ -333,7 +339,7 @@ theorem guard_needed {G : RawExpr → RawStmt → Prop} (encode : K sc "abi.enco
     unfold NestedOrdinaryOutside.NestedLow at low; omega
   have := (recover_iff []).mp first
   simp only [scheme_call] at this
-  rw [charge, if_pos encode, charge, if_neg out, leadV2_other (by decide),
+  rw [charge, if_pos encode, charge, if_neg out, leadV2_other (f := "ecrecover") (by decide),
     LeadingCount.lead_declared declared] at this
   omega
 
@@ -343,16 +349,16 @@ example : let sc : ElabScope := { funs := [("ecrecover", { params := [], body :=
     K sc "abi.encode" ∧ ¬ K sc "ecrecover" ∧ sc.funs.any (·.1 == "ecrecover") = true := by decide
 
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryScoped.rootless' depends on
-  axioms: [propext, Classical.choice, Quot.sound] -/
+  axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms rootless
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryScoped.member_le' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms member_le
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryScoped.early_le' depends on
-  axioms: [propext, Classical.choice, Quot.sound] -/
+  axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms early_le
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryScoped.statement_le' depends on
-  axioms: [propext, Classical.choice, Quot.sound] -/
+  axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms statement_le
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryScoped.member' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
