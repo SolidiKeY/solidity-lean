@@ -5,24 +5,25 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementAllGasSendGenera
 # The all-gas send at the reserved components of the rank
 
 `Sites` lists what the arm of `(x, ) = r.call{value: a}("");` and of its declaration requests, with the
-guards and the preprocessing of `StatementAllGasSendGeneralOrder.anyValueSendV2`. `component_le` shows
-that `DispatchReserve.leading` and `DispatchReserve.payment` do not rise there from the send, and
-`sites_le` the same at any charges of calls and heads that may read the scope. They drop strictly:
+guards and preprocessing of `StatementAllGasSendGeneralOrder.anyValueSendV2`. By `component_le`,
+`DispatchReserve.leading` and `DispatchReserve.payment` do not rise there from the send, if hoisted values
+cost no more than their sources (`OutputsKeep`, which the bounds on operands and `receive` all assume).
+`sites_le` is the same at any charges that meet its premises. Strict drops:
 
 | request | field | strict where |
 |---|---|---|
-| what hoisting the receiver or the amount asks | `operands` | `operand_drops`: the operand costs less than the send; `power_drops`: below a power |
+| what hoisting the receiver or the amount asks | `operands` | `operand_drops`: the operand costs less than the send; `power_drops`: in `payment`, below a power that has the operand |
 | `receive` on the hoisted amount, at `receiveReader` | `body` | `body_drops`: the amount costs less than the send |
-| the outcome writes, here and in a branch | `write`, `nested` | `write_drops`: the target costs less than the send; `name_drops`: a name, and the receiver or the amount costs a unit (`encoder_pays`, `callValue_pays`) |
+| the outcome writes, here and in a branch | `write`, `nested` | `write_drops`: the target costs less than the send; `name_drops`: a name, and the receiver or the amount costs a unit (`callValue_pays`; `encoder_pays` in `leading`) |
 
 * **The two scopes.** `receiveReader` replaces the declaration of `receive` and keeps the declared
   names, so the charges of calls agree (`reader_lead`, `reader_price`). The head `receive` is free at
   these components; at `DispatchReserve.raised` it is not, and that form is not treated.
 * **The residual.** A declaration does not pay for its target. Where that is not a name, the write can
   cost more than the send in both components (`odd_rises`), so the premise `write` of `anyValueSendV2`
-  fails at the reserved rank, whatever its last component is (`odd_write_fails`). Production refuses
-  these declarations (`refused`), so `Sites` asks for the writes only at a `Target`.
-* `sendAllGas_at` closes the statement from `Sites` in any order, and `sendAllGas` is the field
+  fails there at the reserved rank, whatever its last component is (`odd_write_fails`). After the hoists
+  the arm requests nothing for these declarations (`refused`), so `Sites` asks for writes only at a `Target`.
+* `sendAllGas_at` closes the statement from `Sites` and `WithinV2` in any order; `sendAllGas` is the field
   `StatementCasesV2.StatementFamilies.sendAllGas` at `pair (pair leading payment) q`, from three
   hypotheses: `keep` and `out`, that hoisted values cost no more than their sources and that the outputs
   of the measured knot are within `R`, which `et3r-rank-open-discharge` is to supply; and `tie`, that `q`
@@ -42,7 +43,7 @@ open StatementLexLift (pair)
 
 /-! ## The requests of the arm -/
 
-/-- The targets that the arm can write: any target of an assignment, a name in a declaration. -/
+/-- Where `Sites` asks for the writes: any target of an assignment, a name in a declaration. -/
 def Target (T : Option RawTy) (x : RawExpr) : Prop := T = none ∨ ∃ n, x = .name n
 
 /-- **The requests of `.send T x r a true`**, with the guards and the preprocessing of
@@ -167,7 +168,7 @@ private theorem request_plain {e : RawExpr} {i : Call} (q : Requests C R e i) :
       simp only [powerBlock, List.mem_cons, List.not_mem_nil, or_false] at hs
       rcases hs with rfl | rfl | rfl <;> simp [RawStmt.flatMapDeep, roots]
 
-/-- **A request of hoisting `e` costs no more than `e`**, whatever the heads cost. -/
+/-- **A request of hoisting `e` costs no more than `e`**, whatever the heads cost, given `ok` and `keep`. -/
 theorem request_le (ok : Passes (c sc) p) (keep : OutputsKeep R c p) {e : RawExpr} {i : Call}
     (q : Requests C R e i) : part c h p i sc ≤ price (c sc) p e := by
   have same : part c h p i sc = bare (c sc) sc i p := by
@@ -195,8 +196,8 @@ theorem write_eq (b : Bool) : part c h p (.stmt (.assign x (.bool b))) sc = pric
   rw [part_plain (by rw [RawStmt.flatMapDeep_eq]; rfl)]
   cases p <;> exact Nat.max_zero _
 
-/-- **No request of the arm costs more than the send**, at any charge. `scopes` compares the
-amount at the reader of `receive` with the amount at the reader of the statement. -/
+/-- **No request of the arm costs more than the send**, at charges that meet `ok` and `keep`, where the head
+`receive` is free and a branch charges alike; `scopes` compares the reader of `receive` with the statement's. -/
 theorem sites_le [FreshNames] (ok : Passes (c sc) p) (keep : OutputsKeep R c p)
     (free : ∀ d, h (receiveReader d sc) "receive" = 0)
     (scopes : ∀ d e, price (c (receiveReader d sc)) p e ≤ price (c sc) p e)
@@ -279,7 +280,7 @@ theorem name_drops (p : Part) (n : String) (top b : Bool)
   rw [write_eq, name_free]
   omega
 
-/-- **A loop unit**: what hoisting an operand of a power requests drops below the power. -/
+/-- **A loop unit**: what hoisting an operand of a power requests drops below the power, given `keep`. -/
 theorem power_drops (keep : OutputsKeep R (reserved .payment) .payment) {b e o : RawExpr} {i : Call}
     (operand : o = b ∨ o = e) (q : Requests C R o i) :
     value payment i sc < price (reserved .payment sc) .payment (.binop .pow b e) := by
@@ -317,13 +318,12 @@ section Reserved
 variable [FreshNames]
 
 /-- **No request of the arm raises `DispatchReserve.leading` or `DispatchReserve.payment`**
-(`component_eq`), the receive request at `receiveReader`. -/
+(`component_eq`), the receive request at `receiveReader`, if hoisted values keep their cost bound (`keep`). -/
 theorem component_le (p : Part) (keep : OutputsKeep R (reserved p) p) :
     Sites C R T x r a sc fun i sc' =>
       value (component p) i sc' ≤ value (component p) (.stmt (.send T x r a true)) sc :=
   sites_le (reserved_ok p sc) keep (fun _ => if_neg (by decide))
     (fun d e => Nat.le_of_eq (congrFun (reader_price p d sc) e)) (by cases p <;> rfl)
-
 section Strict
 variable (p : Part) (keep : OutputsKeep R (reserved p) p)
   (prep : Prepared C sc Γ (.send T x r a true) (.send T x' r' a' true))
@@ -331,16 +331,14 @@ variable (p : Part) (keep : OutputsKeep R (reserved p) p)
 local notation "cost" => price (reserved p sc) p
 local notation "whole" => value (component p) (Call.stmt (RawStmt.send T x r a true)) sc
 include prep
-
 /-- **An outcome write drops** where the target costs less than the send. -/
 theorem write_drops (low : cost x < whole) (top b : Bool) :
     value (component p) (.stmt (.assign x' (.bool b))) {sc with top} < whole := by
   cases p <;> exact Nat.lt_of_le_of_lt (Nat.le_of_eq (write_eq (c := reserved _) (h := heads _) b))
     (Nat.lt_of_le_of_lt (prepared_le (reserved_ok _ sc) prep).1 low)
-
 include keep
 
-/-- **A request of an operand drops** where that operand costs less than the send. -/
+/-- **A request of an operand drops** where that operand costs less than the send, given `keep`. -/
 theorem operand_drops {e : RawExpr} {i : Call}
     (low : e = r' ∧ cost r < whole ∨ e = a' ∧ cost a < whole) (q : Requests C R e i) :
     value (component p) i sc < whole := by
@@ -349,7 +347,7 @@ theorem operand_drops {e : RawExpr} {i : Call}
   rcases low with ⟨rfl, low⟩ | ⟨rfl, low⟩ <;>
     exact Nat.lt_of_le_of_lt (Nat.le_trans low' ‹_›) low
 
-/-- **The receive request drops** where the amount costs less than the send. -/
+/-- **The receive request drops** where the amount costs less than the send, given `keep`. -/
 theorem body_drops {v : RawExpr} (out : R a' v) (d : FunDecl) (low : cost a < whole) :
     value (component p) (.callRet "receive" [v] none 256 true false false true)
       (receiveReader d sc) < whole :=
@@ -373,7 +371,7 @@ abbrev TieDrops (C : Contract) (R : RawExpr → RawExpr → Prop) (q : Call → 
     value payment i sc' = value payment (.stmt (.send T x r a true)) sc →
     q i sc' < q (.stmt (.send T x r a true)) sc
 
-/-- **Every request of the arm descends at the reserved rank** if `q` drops at the ties. -/
+/-- **Every request of the arm descends at the reserved rank** if `q` drops at the ties, given `keep`. -/
 theorem descends (keep : ∀ p, OutputsKeep R (reserved p) p) (tie : TieDrops C R q T x r a sc) :
     Sites C R T x r a sc fun i sc' =>
       WellFoundedRelation.rel (rank q i sc') (rank q (.stmt (.send T x r a true)) sc) := by
@@ -387,7 +385,7 @@ theorem descends (keep : ∀ p, OutputsKeep R (reserved p) p) (tie : TieDrops C 
 
 /-! ## The residual: a declaration whose target is not a name -/
 
-/-- `T #callValue() = 0.call{value: 0}("")`, which production refuses (`refused`). -/
+/-- `T #callValue() = 0.call{value: 0}("")`, for which the final arm requests nothing (`refused`). -/
 def odd (T : RawTy) : RawStmt := .send (some T) (.call callValueName []) (.num 0) (.num 0) true
 
 private theorem odd_prepared (C : Contract) (sc : ElabScope) (Γ : ECtx) (T : RawTy) :
@@ -430,7 +428,7 @@ theorem odd_rises (C : Contract) (sc sc' : ElabScope) (Γ : ECtx) (T : RawTy) (b
     cases p <;> rfl
   exact ⟨odd_prepared C sc Γ T, by simp [Target], both .leading, both .payment⟩
 
-/-- **So the premise `write` of `anyValueSendV2` is false at the reserved rank**, whatever `q` is. -/
+/-- **So the premise `write` of `anyValueSendV2` is false at `odd T` and the reserved rank**, whatever `q` is. -/
 theorem odd_write_fails (C : Contract) (sc : ElabScope) (T : RawTy) (q : Call → ElabScope → Nat) :
     ¬ ∀ Γ x' r' a', Prepared C sc Γ (odd T) (.send (some T) x' r' a' true) → ∀ b,
       WellFoundedRelation.rel (rank q (.stmt (.assign x' (.bool b))) sc) (rank q (.stmt (odd T)) sc) := by
@@ -441,7 +439,7 @@ theorem odd_write_fails (C : Contract) (sc : ElabScope) (T : RawTy) (q : Call �
   · exact Nat.not_lt.mpr (StatementLexLift.stays_nat_iff.mp (StatementLexLift.rel_iff.mp fall).stays) rise
   · exact Nat.ne_of_gt rise (congrArg Prod.fst same)
 
-/-- **The arm refuses a declaration whose target is not a name** before it asks the knot. -/
+/-- **After the hoists the arm asks the knot nothing where a declared target is not a name.** -/
 theorem refused {k : DecodeKnot C} {B : DecodeSite → Prop} (U : RawTy) (odd : ∀ n, x ≠ .name n)
     (e v : RawExpr) (sc st memo) :
     Below C k B (fun K => (callBodyRec C K).elabStmt1 (.send (some U) x e v true)) sc st memo := by
@@ -456,7 +454,7 @@ theorem refused {k : DecodeKnot C} {B : DecodeSite → Prop} (U : RawTy) (odd : 
     | split
 
 /-- **The field `sendAllGas` at one entry**, in any order, from the bounds in `Sites`. It asks less
-than `anyValueSendV2`: no write of a target that the arm refuses. -/
+than `anyValueSendV2`: a write only at a `Target`. -/
 theorem sendAllGas_at {α : Type} [WellFoundedRelation α]
     [DecidableRel (WellFoundedRelation.rel (α := α))] {m : Call → ElabScope → α}
     (out : WithinV2 C R m) (T : Option RawTy) (x r a : RawExpr) (sc st memo)
