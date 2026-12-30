@@ -54,8 +54,8 @@ def Exempt (sc : ElabScope) (f : String) : Prop :=
   Undeclared sc f ∧ (Written f ∨ f = sliceViewName)
 
 /-- **What the comparisons use of the charges `c`** at a scope: the names that the passes write are
-free, `#callValue` and the undeclared names but the `Exempt` ones cost what every declared function
-does, and a hoisted value costs no more than its source. -/
+free, `#callValue` and the undeclared names but the `Exempt` ones cost at least what each declared
+function does, and a hoisted value costs no more than its source. -/
 structure Charges (R : RawExpr → RawExpr → Prop) (c : String → Nat) (p : Part) (sc : ElabScope) :
     Prop where
   free : ∀ f, Written f → c f = 0
