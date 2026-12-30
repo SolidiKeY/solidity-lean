@@ -192,6 +192,10 @@ local elab "#rank_potential_axioms" canonical:("compare_canonical")? "{" pins:ra
   Solidity.ElabKnotLaws.RankPotential.field_pass : [propext, Classical.choice, Quot.sound]
   Solidity.ElabKnotLaws.RankPotential.fnPure_pass : [propext, Classical.choice, Quot.sound]
   Solidity.ElabKnotLaws.RankPotential.index_pass : [propext, Classical.choice, Quot.sound]
+  Solidity.ElabKnotLaws.RankPotential.near_binop : [propext, Classical.choice, Quot.sound]
+  Solidity.ElabKnotLaws.RankPotential.near_assign : [propext, Classical.choice, Quot.sound]
+  Solidity.ElabKnotLaws.RankPotential.near_opAssign : [propext, Classical.choice, Quot.sound]
+  Solidity.ElabKnotLaws.RankPotential.near_ternary : [propext, Classical.choice, Quot.sound]
 }
 
 
