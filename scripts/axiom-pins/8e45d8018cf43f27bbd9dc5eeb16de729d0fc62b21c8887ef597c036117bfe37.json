@@ -1,0 +1,32 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/OutsideClosed.lean:Solidity.ElabKnotLaws.RankClosed.OutsideClosed.callValue_outside": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/OutsideClosed.lean:Solidity.ElabKnotLaws.RankClosed.OutsideClosed.held_outsideAgree_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/OutsideClosed.lean:Solidity.ElabKnotLaws.RankClosed.OutsideClosed.held_shapes_fail": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/OutsideClosed.lean:Solidity.ElabKnotLaws.RankClosed.OutsideClosed.outsideAgree_of_pays": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/OutsideClosed.lean:Solidity.ElabKnotLaws.RankClosed.OutsideClosed.outsideAgree_of_shapes": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/OutsideClosed.lean:Solidity.ElabKnotLaws.RankClosed.OutsideClosed.outsideAgree_raised": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
