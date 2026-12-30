@@ -1,4 +1,5 @@
-import Solidity.Correctness.Elab.KnotStable.RankClosed.DispatchReserve
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementLoopPrepareReserve
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementLoopLowerReserve
 
 /-!
 # Source loops at the raised rank, with the calls that statements make as a parameter
@@ -20,11 +21,13 @@ proves them for `roots`, `LoopRoots.append` for two functions side by side.
   `rewrite_roots` treats a condition moved into the body, and `finish_roots` the initialisation and
   the update of `for` and the flag of `do … while`, whose body is emitted once. The component drops
   at least by the charge `unit` of a source loop (`value_lowers`), under `LoweringTerms`.
-* **Both.** `value_loop` puts them together, under both premises. At the raised form, `raised_loop`:
-  the leading count with a reserve of one does not rise, the payment with a reserve of three drops
-  strictly. The names `K` whose calls are raised must include none of `TryPushCodings.Written`; that
-  `K` holds `#callValue` is not needed. `callable_loop` is the case of `value` and `Callable`, and
-  `raised_rank` has any last component.
+* **Both.** `raised_loop` puts them together at the raised form: the leading count with a reserve of
+  one does not rise, the payment with a reserve of three drops strictly. The names `K` whose calls are
+  raised must include none of `TryPushCodings.Written`; that `K` holds `#callValue` is not needed.
+  `callable_loop` is the case of `value` and `Callable`, and `raised_rank` has any last component.
+
+At `rt = roots` the two steps are those of `StatementLoopPrepareReserve` and
+`StatementLoopLowerReserve`, which this file generalises; their count of loops and guard are used here.
 
 No bound here assumes `OutputsKeep` or `RawOpens`. `Solidity.Goals.elabKernelTotal` stays open.
 -/
@@ -35,6 +38,8 @@ open LoopPayment (hoistWeights)
 open SlicePayment (sliced)
 open StatementLexLift (pair rel_iff stays_nat_iff)
 open PassPaymentCharges (passes_keep)
+open StatementLoopPrepareReserve (count_prepared)
+open StatementLoopLowerReserve (prepared_loop)
 open DispatchReserve
 
 /-! ## The component at a reading of calls -/
@@ -104,24 +109,10 @@ theorem LoopRoots.append (h : LoopRoots rt) (h' : LoopRoots rt') :
 section Passes
 variable [FreshNames] {C : Contract} {Γ : ECtx} {sc : ElabScope} {s s' : RawStmt}
 
-private theorem control_prepared (prep : LoopPrepared C sc Γ s s') : s'.control = s.control := by
-  obtain ⟨_, _, named, fns, bytes⟩ := prep
-  exact (bytes_control bytes).trans ((mapExprs_control fns).trans (mapExprs_control named))
-
-/-- The passes keep the count of source loops. -/
-theorem count_prepared (prep : LoopPrepared C sc Γ s s') : stmtCount s' = stmtCount s := by
-  rw [← controlCount_eq, control_prepared prep, controlCount_eq]
-
-/-- The passes keep a source loop one. -/
-theorem source_prepared (source : sourceLoop s = true) (prep : LoopPrepared C sc Γ s s') :
-    sourceLoop s' = true := by
-  have control := control_prepared prep
-  cases s <;> cases s' <;> first | rfl | (cases control; done) | (cases source; done)
-
 /-- **The passes keep the calls read off a source loop**, those of nested statements included. -/
 theorem roots_prepared (none : ∀ s, sourceLoop s = true → rt s = []) (source : sourceLoop s = true)
     (prep : LoopPrepared C sc Γ s s') : s'.flatMapDeep rt = s.flatMapDeep rt := by
-  have own := (none s' (source_prepared source prep)).trans (none s source).symm
+  have own := (none s' (prepared_loop source prep)).trans (none s source).symm
   obtain ⟨_, _, named, fns, bytes⟩ := prep
   have blocks : s'.blocks = s.blocks := (RawStmt.bytesStmt_blocks C Γ _ _ bytes).trans
     ((RawStmt.mapExprsM_blocks _ _ _ fns).trans (RawStmt.mapExprsM_blocks _ _ _ named))
@@ -215,16 +206,15 @@ private theorem keep_try {r g as rets ok err code pnc other ok' err' pnc' other'
   try_blocks.mpr ⟨fun _ hx => (try_blocks.mp h).1 _ (E.tryCall _ _ _ _ _ _ _ _ _ _ _ _ _ hx),
     h₁, h₂, h₃, h₄⟩
 
-set_option hygiene false in
 /-- A generated statement keeps the calls: it is made of flags and of parts of the loop. -/
-local macro "fits" : tactic => `(tactic| simp only [keeps_append, keeps_cons, keeps_nil, keep_block E,
-  keep_unchecked E, keep_checked E, keep_loop E, keep_ite E, keep_brk E, keep_ret E, keep_decl E,
-  keep_set E, and_true, *])
+local macro "fits " E:term:max : tactic => `(tactic| simp only [keeps_append, keeps_cons, keeps_nil,
+  keep_block $E, keep_unchecked $E, keep_checked $E, keep_loop $E, keep_ite $E, keep_brk $E,
+  keep_ret $E, keep_decl $E, keep_set $E, and_true, *])
 set_option hygiene false in
 /-- Follow a continuation to calls of the one that `h` treats. -/
 local macro "follow " h:ident : tactic => `(tactic| repeat' first
-  | (with_reducible apply $h <;> fits)
-  | (with_reducible apply obs_pure; fits)
+  | (with_reducible apply $h <;> fits E)
+  | (with_reducible apply obs_pure; fits E)
   | (with_reducible apply obs_any; intro x)
   | split
   | extract_lets)
@@ -262,7 +252,7 @@ private theorem finish_roots [FreshNames] {spec : RawLoopSpec} {c : RawExpr} {in
           simp -zeta only [j7]
           with_reducible refine obs_any fun unused => ?_
           extract_lets j9 j8
-          have h9 : ∀ y, Fit rt xs (j9 y) := fun y => obs_pure (by fits)
+          have h9 : ∀ y, Fit rt xs (j9 y) := fun y => obs_pure (by fits E)
           clear_value j9
           have h8 : ∀ y, Fit rt xs (j8 y) := by
             intros; simp -zeta only [j8]; follow h9
@@ -324,7 +314,7 @@ private theorem kernel_roots [FreshNames] (m : Nat) :
         simp only [LowerKernel.listStep]
         refine obs_bind ((ih _ (LowerKernel.list_head_lt s ss)).2.1 s rfl h₁) fun out h => ?_
         repeat' first
-          | (with_reducible apply obs_pure; fits)
+          | (with_reducible apply obs_pure; fits E)
           | (with_reducible refine obs_bind ht fun out' h' => ?_)
           | (with_reducible apply obs_any; intro x)
           | split
@@ -348,7 +338,7 @@ private theorem kernel_roots [FreshNames] (m : Nat) :
         | with_reducible exact obs_throw
         | with_reducible exact obs_any fun _ => obs_throw
         | (with_reducible apply obs_pure; refine keep_try E whole ?_ ?_ ?_ ?_ <;> assumption; done)
-        | (with_reducible apply obs_pure; fits; done)
+        | (with_reducible apply obs_pure; fits E; done)
         | (with_reducible refine obs_bind (recL _ (by
              simp only [LowerKernel.listMeasure, LowerKernel.stmtMeasure, LowerKernel.stmtWeight]
              omega) (by simp only [hn])) fun out h => ?_)
@@ -396,15 +386,6 @@ theorem value_lowers (L : LoweringTerms (exprPotential (S sc).w)) (source : sour
   simp only [valueOn]
   omega
 
-/-- **From a source loop to every statement that its prepared loop is lowered to**, under the
-premises of the two steps. -/
-theorem value_loop (L : LoweringTerms (exprPotential (S sc).w))
-    (keep : PassesKeep C (exprPotential (S sc).w) sc Γ s) (source : sourceLoop s = true)
-    (prep : LoopPrepared C sc Γ s s') (low : Lowers sc s' ss) : ∀ t ∈ ss,
-      valueOn rt S (.stmt t) sc + (S sc).unit ≤ valueOn rt S (.stmt s) sc := fun t ht =>
-  Nat.le_trans (value_lowers E L (source_prepared source prep) low t ht)
-    (value_prepared E.source keep source prep)
-
 /-! ## At the raised form -/
 
 /-- **Preparation at the raised rank**: neither component rises. -/
@@ -417,7 +398,8 @@ theorem raised_prepared (out : ∀ f, TryPushCodings.Written f → ¬ K f) (sour
 
 /-- **Lowering at the raised rank**, at any names `K`: the leading component does not rise, and the
 payment drops strictly. -/
-theorem raised_lowers (source : sourceLoop s = true) (low : Lowers sc s ss) : ∀ t ∈ ss, RaisedDrop rt K sc t s := fun t ht =>
+theorem raised_lowers (source : sourceLoop s = true) (low : Lowers sc s ss) :
+    ∀ t ∈ ss, RaisedDrop rt K sc t s := fun t ht =>
   ⟨value_lowers E (S := raisedLeading K) (exprPotential_terms rfl rfl rfl rfl) source low t ht,
     value_lowers E (S := raisedPayment K) (exprPotential_terms rfl rfl rfl rfl) source low t ht⟩
 
@@ -425,8 +407,9 @@ theorem raised_lowers (source : sourceLoop s = true) (low : Lowers sc s ss) : �
 statement that its prepared loop is lowered to, the leading component does not rise and the payment
 drops strictly. -/
 theorem raised_loop (out : ∀ f, TryPushCodings.Written f → ¬ K f) (source : sourceLoop s = true)
-    (prep : LoopPrepared C sc Γ s s') (low : Lowers sc s' ss) : ∀ t ∈ ss, RaisedDrop rt K sc t s := fun t ht =>
-  have after := raised_lowers E (K := K) (source_prepared source prep) low t ht
+    (prep : LoopPrepared C sc Γ s s') (low : Lowers sc s' ss) :
+    ∀ t ∈ ss, RaisedDrop rt K sc t s := fun t ht =>
+  have after := raised_lowers E (K := K) (prepared_loop source prep) low t ht
   have before := raised_prepared E out source prep
   ⟨Nat.le_trans after.1 before.1, Nat.lt_of_lt_of_le after.2 before.2⟩
 
