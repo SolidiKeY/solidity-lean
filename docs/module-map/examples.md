@@ -421,6 +421,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/LinkedList.lean` | [linked-list-total.md](examples.d/linked-list-total.md) |  |
 | `Correctness/Lowering/Loops/Refusals.lean` | [lower-loops-refusals.md](examples.d/lower-loops-refusals.md) |  |
 | `Examples/Lowering/Loops/Refusals.lean` | [lower-loops-refusals.md](examples.d/lower-loops-refusals.md) |  |
+| `Examples/RedTeam/Statements/SessionLiftAddress.lean` | [ls1-session-lift-address-witness.md](examples.d/ls1-session-lift-address-witness.md) |  |
 | `Examples/BenchmarkCorpus/MachineSpec/PurchaseTransitions.lean`, `Examples/BenchmarkCorpus/MachineSpec/SimpleAuctionTransitions.lean`, `Examples/BenchmarkCorpus/MachineSpec/OzTransitions.lean` | [machine-port-transition-facts.md](examples.d/machine-port-transition-facts.md) |  |
 | `Examples/TotalSpecs/MinMax.lean` | [min-max-clamp-total.md](examples.d/min-max-clamp-total.md) |  |
 | `Examples/MachineSpec/PiggyBankProofs.lean` | [ms1b-piggybank-machine-obligations.md](examples.d/ms1b-piggybank-machine-obligations.md) |  |
@@ -590,6 +591,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/RedTeam/Statements/InFragmentNames.lean` | [rt-statements.md](examples.d/rt-statements.md) |  |
 | `Examples/RedTeam/Statements/BackendTotalZeroBound.lean` | [rt-statements.md](examples.d/rt-statements.md) |  |
 | `Examples/RedTeam/Statements/GoalPinsUnsat.lean` | [rt-statements.md](examples.d/rt-statements.md) |  |
+| `Examples/RedTeam/Statements/SessionLiftPanic.lean` | [rt-statements.md](examples.d/rt-statements.md) |  |
 | `Examples/RedTeam/Syntax/LiteralFolding.lean` | [rt-syntax.md](examples.d/rt-syntax.md) |  |
 | `Examples/RedTeam/Syntax/NegNegPrinter.lean` | [rt-syntax.md](examples.d/rt-syntax.md) |  |
 | `Examples/RedTeam/Trust/ExternBoundary.lean` | [rt-trust.md](examples.d/rt-trust.md) |  |
