@@ -320,6 +320,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/LexLift.lean` | [et3r-rank-closed-lex-lift.md](language.d/et3r-rank-closed-lex-lift.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/StatementLiteralTuples.lean` | [et3r-rank-closed-literal-tuple-statement.md](language.d/et3r-rank-closed-literal-tuple-statement.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/LoopCodings.lean` | [et3r-rank-closed-loop-codings.md](language.d/et3r-rank-closed-loop-codings.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/StatementLoopLowerReserve.lean` | [et3r-rank-closed-loop-lower-reserve.md](language.d/et3r-rank-closed-loop-lower-reserve.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/LoopPayment.lean` | [et3r-rank-closed-loop-payment-rest.md](language.d/et3r-rank-closed-loop-payment-rest.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/LoopPreparationPeak.lean` | [et3r-rank-closed-loop-preparation-peak.md](language.d/et3r-rank-closed-loop-preparation-peak.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/StatementLoopPrepareReserve.lean` | [et3r-rank-closed-loop-prepare-reserve.md](language.d/et3r-rank-closed-loop-prepare-reserve.md) |  |
