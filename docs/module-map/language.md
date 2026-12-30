@@ -343,6 +343,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/PassCodings.lean` | [et3r-rank-closed-pass-codings-rest.md](language.d/et3r-rank-closed-pass-codings-rest.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/PassPayment.lean` | [et3r-rank-closed-pass-payment.md](language.d/et3r-rank-closed-pass-payment.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/StatementPushManyGeneralOrder.lean` | [et3r-rank-closed-push-many-general-order.md](language.d/et3r-rank-closed-push-many-general-order.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/StatementPushPopReserve.lean` | [et3r-rank-closed-push-pop-reserve.md](language.d/et3r-rank-closed-push-pop-reserve.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/RaisedEntry.lean` | [et3r-rank-closed-raised-entry.md](language.d/et3r-rank-closed-raised-entry.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/RaisedStatementTupleDecode.lean` | [et3r-rank-closed-raised-stmt-tuple-decod.md](language.d/et3r-rank-closed-raised-stmt-tuple-decod.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/ReasonTrailing.lean` | [et3r-rank-closed-reason-trailing.md](language.d/et3r-rank-closed-reason-trailing.md) |  |

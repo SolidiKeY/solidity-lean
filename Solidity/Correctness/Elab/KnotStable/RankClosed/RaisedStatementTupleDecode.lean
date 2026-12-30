@@ -152,16 +152,6 @@ theorem Emitted.le (D : Decodes w) (h : Emitted C x d ts ls t) : most (exprPoten
     · exact low _ (List.mem_append_left _ mem)
     · exact Nat.le_trans (component_le D i) decode
 
-/-- The capture drops where the decoder is charged. -/
-theorem capture_lt (pos : 0 < w.call "abi.decode") : most (exprPotential w)
-      (RawStmt.declMemory (.named "bytes") x (some d)).exprs <
-    most (exprPotential w) (ls ++ [.call "abi.decode" [d, .tuple ts]]) := by
-  have decode := most_le.mp (Nat.le_refl
-    (most (exprPotential w) (ls ++ [.call "abi.decode" [d, .tuple ts]]))) _
-    (List.mem_append_right _ (List.mem_singleton.mpr rfl))
-  simp only [RawStmt.exprs, Option.toList, most, exprPotential, exprPotentials] at decode ⊢
-  omega
-
 /-! ## The comparison at the rank, up to its last component -/
 
 variable {F G q : Call → ElabScope → Nat} {A B : ElabScope → ExprWeights} {s : RawStmt} {sc : ElabScope}
@@ -197,15 +187,6 @@ theorem emitted_stays (read : Reads F A) (D : Decodes (A sc)) (keep : Kept C (A 
     F (.stmt t) sc ≤ F (.stmt s) sc := by
   rw [read _ _ h.isFlat, read _ _ hs]
   exact Nat.le_trans (h.le D) (rhs ▸ keep _ _ _ one two)
-
-/-- **The capture drops** at a component that charges the decoder. -/
-theorem capture_drops (read : Reads F A) (pos : 0 < (A sc).call "abi.decode")
-    (keep : Kept C (A sc) sc s) (hs : flat s = true)
-    (one : s.mapExprsM (·.orderNamed sc.funs) = .ok s₁) (two : s₁.mapExprsM (fnPure C Γ) = .ok s₂)
-    (rhs : s₂.exprs = ls ++ [.call "abi.decode" [d, .tuple ts]]) :
-    F (.stmt (.declMemory (.named "bytes") x (some d))) sc < F (.stmt s) sc := by
-  rw [read _ _ rfl, read _ _ hs]
-  exact Nat.lt_of_lt_of_le (capture_lt pos) (rhs ▸ keep _ _ _ one two)
 
 /-- What the first two components need at the scope `sc` and the statement `s`. -/
 structure Fits (C : Contract) (F G : Call → ElabScope → Nat) (A B : ElabScope → ExprWeights)
@@ -338,31 +319,6 @@ theorem decode_shape [FreshNames] {Γ : ECtx} {funs : List (Name × FunDecl)} {d
 
 section Potential
 
-private theorem type_weight (C : Contract) (ts : List RawExpr) (i : Nat) :
-    weight C ts[i]! ≤ max 1 (weights C ts) := by
-  by_cases h : i < ts.length
-  · rw [getElem!_pos ts i h]
-    exact Nat.le_trans (weight_le_weights (List.getElem_mem h)) (Nat.le_max_right _ _)
-  · rw [getElem!_neg ts i h]; exact Nat.le_max_left _ _
-
-/-- A component request weighs less than the decoding. -/
-theorem component_weight (C : Contract) (x : String) (d : RawExpr) (ts : List RawExpr) (i : Nat) :
-    hoistCost C (component C x d ts i) < hoistCost C (.call "abi.decode" [d, .tuple ts]) := by
-  have type := type_weight C ts i
-  have := weight_pos (C := C) d
-  simp only [component, abiDecodeHeads]
-  rw [SliceDecodeCosts.call_cost (k := 1) rfl (by decide) (by decide) (by decide),
-    SliceDecodeCosts.call_cost (k := 2) rfl (by decide) (by decide) (by decide)]
-  split <;> simp only [weights, weight, unit] <;> omega
-
-/-- Where the data is held, only the types weigh on a component request. -/
-theorem held_component (ts : List RawExpr) (i : Nat) (view : d.isSliceView = false) :
-    hoistCost C (component C x d ts i) ≤ unit C + max 1 (weights C ts) := by
-  have type := type_weight C ts i
-  simp only [component, abiDecodeHeads, view, Bool.false_eq_true, if_false]
-  rw [SliceDecodeCosts.call_cost (k := 1) rfl (by decide) (by decide) (by decide)]
-  simp only [weights, weight]; omega
-
 /-- **The exact drop of `refined C`** at a statement `t` that is not a captured `#callValue` and holds
 no block, below a statement `s` of that kind. -/
 private theorem refined_iff (ht : selfCall? t = none) (hs : selfCall? s = none)
@@ -428,5 +384,11 @@ end Potential
 
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementTupleDecode.emitted_refined_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms emitted_refined_iff
+
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementTupleDecode.value_reads' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms value_reads
+
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementTupleDecode.decode_shape' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms decode_shape
 
 end Solidity.ElabKnotLaws.RankClosed.RaisedStatementTupleDecode
