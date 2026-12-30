@@ -23,9 +23,9 @@ and a function of `K` is in scope (`dispatch_rises`), and else to its `.callRet`
 makes a call of its own, so a component that differs only at entries with a call statement, a `try` or
 a value send meets the same comparisons.
 
-Not proved here: that `elabTupleWith` requests nothing else, which `StmtDecreases.tuple_literal` gives
-for a literal tuple only; the decoding right sides; the inputs. **`Solidity.Goals.elabKernelTotal` is
-not proved** and stays open.
+Not proved here: that `elabTupleWith` requests nothing else (`StmtDecreases.tuple_literal` certifies a
+literal tuple, `StatementTupleTail` a ternary and a call that is no dispatch); the decoding right
+sides; the inputs. **`Solidity.Goals.elabKernelTotal` is not proved** and stays open.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.RaisedStatementTuples
 open Semantics ElabV2 ElabV3 ElabAgree ElabAgree.CallDispatchConditional CallArm DispatchReserve
