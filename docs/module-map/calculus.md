@@ -273,6 +273,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Calculus/LeafExport/State.lean` | [leaf-export.md](calculus.d/leaf-export.md) |  |
 | `Calculus/LeafExport/Tactic.lean` | [leaf-export.md](calculus.d/leaf-export.md) |  |
 | `Calculus/LifetimeMachine.lean` | [lifetime-machine.md](calculus.d/lifetime-machine.md) |  |
+| `MachineSpec/ObligationRun/Call.lean` | [machine-call-holds.md](calculus.d/machine-call-holds.md) |  |
 | `MachineSpec/LifetimeCompose.lean` | [machine-lifetime-composition.md](calculus.d/machine-lifetime-composition.md) |  |
 | `MachineSpec/ObligationRun/Place.lean` | [machine-obligation-run.md](calculus.d/machine-obligation-run.md) |  |
 | `MachineSpec/ObligationRun/Pieces.lean` | [machine-obligation-run.md](calculus.d/machine-obligation-run.md) |  |
