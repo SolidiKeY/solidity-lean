@@ -223,11 +223,10 @@ theorem checked_below (k : DecodeKnot C) (B : DecodeSite → Prop) (o : OFMode) 
     Below C k B (fun K => knotF C K (.stmt (.checked o ss))) sc st memo := by
   cases mode : sc.overflow with
   | none =>
-    refine .transfer (G := fun K => withReader (fun sc : ElabScope => {sc with overflow := some o})
-        (elabBranchWith C (fun t => K (.stmt t)) ss) >>= fun P =>
-          (pure (P.flatMap (SStmt.withOF o (sc.selfFrame || sc.retainFailureData))) : ElabM (SProg C)))
-      (fun K => by rw [StmtConditional.knotF_checked, mode]; rfl) ?_
-    exact .bind (.reader _ (branch_below ss _ st memo (h (.inl mode)))) fun _ _ _ _ => .const ..
+    have entered := branch_below (k := k) (B := B) ss {sc with overflow := some o} st memo (h (.inl mode))
+    have wrapped := Below.bind (.reader (fun sc => {sc with overflow := some o}) entered) fun P _ _ _ =>
+      .const (pure (P.flatMap (SStmt.withOF o (sc.selfFrame || sc.retainFailureData)))) ..
+    exact .transfer (fun K => by rw [StmtConditional.knotF_checked, mode]; rfl) wrapped
   | some o' =>
     refine .transfer (fun K => by rw [StmtConditional.knotF_checked, mode]) ?_
     dsimp only
