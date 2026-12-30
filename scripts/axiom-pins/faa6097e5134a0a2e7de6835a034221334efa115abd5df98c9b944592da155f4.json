@@ -1,0 +1,7 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementTupleAbi.lean:Solidity.ElabKnotLaws.RankClosed.StatementTupleAbi.selected": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
