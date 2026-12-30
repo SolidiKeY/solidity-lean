@@ -459,7 +459,7 @@ Goals.Taclets	57
 Goals.Total	5901
 Goals.TotalSpecs	46853	c06a57018b78f631
 Goals.Verifier	52240
-Goals.VerifierPackageIndependent	14176	c06a57018b78f631
+Goals.VerifierPackageIndependent	14219	c06a57018b78f631
 Goals.WordLevel	2345	c06a57018b78f631
 GovernanceLeaves.ModelLeaves	760857	c06a57018b78f631
 InputReduction	146472
@@ -1320,6 +1320,7 @@ TotalSpecs.UniswapV2Library	465945	c06a57018b78f631
 TotalSpecs.VestingSchedule	96014	c06a57018b78f631
 TotalSpecs.VestingWalletRelease	50064	c06a57018b78f631
 TotalSpecs.Voting	397823	c06a57018b78f631
+TotalSpecs.WETH9	113096	c06a57018b78f631
 TotalSpecs.WadMath	706007	c06a57018b78f631
 TotalSpecs.Withdrawal	226274	c06a57018b78f631
 TotalSpecs.WithdrawalContract	569509	c06a57018b78f631
