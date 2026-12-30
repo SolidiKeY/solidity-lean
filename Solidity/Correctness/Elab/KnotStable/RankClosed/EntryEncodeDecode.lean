@@ -147,14 +147,12 @@ theorem enum_fails [FreshNames] {A : ElabScope → Scheme} (atom : (A sc).w.atom
         value S (.stmt (.decl (.named E) x (some (.call E [.name w])))) sc :=
     Nat.le_trans (Nat.le_of_eq (atoms_cost atom ..)) <| Nat.le_trans le <|
       Nat.le_trans (Nat.le_add_right _ _) (DispatchReserve.statement_call (.head _))
-  have one := below atom.1 first
-  have two := below atom.2 pay
   have three := SliceDecodeCosts.conversion_fails (C := C) (sc := sc) "b" E E w x 0 1 address literal _
     (Nat.le_refl _)
   rcases rel_iff.mp (bounds.statement sc _ _ free g) with low | ⟨_, low⟩
   · rcases rel_iff.mp low with low | ⟨_, low⟩
-    · exact Nat.not_lt.mpr one low
-    · exact Nat.not_lt.mpr two low
+    · exact Nat.not_lt.mpr (below atom.1 first) low
+    · exact Nat.not_lt.mpr (below atom.2 pay) low
   · simp only [refined, FreshCallValue.selfCall?, show abiDecodeName ≠ callValueName by decide,
       false_and, if_false] at low
     exact three (Nat.lt_of_mul_lt_mul_left low)
@@ -177,8 +175,7 @@ theorem uncharged_drops [FreshNames] (pos : 0 < c sc abiDecodeName)
   let c' := fun f => if bad f then 0 else c sc f
   have at_ : c' abiDecodeName = c sc abiDecodeName := by simp [c', bad, own]
   have low := generated_drops (S := fun _ => scheme c' (h sc) .leading) (sc := sc) rfl (fun f hf => by
-    rw [at_]
-    by_cases hb : bad f = true
+    rw [at_]; by_cases hb : bad f = true
     · simpa [c', hb] using pos
     · simp only [c', if_neg hb]
       refine (names f hf).elim id fun enum => ?_
@@ -308,8 +305,7 @@ private theorem refined_request (sc : ElabScope) (e a : RawExpr) (r : DecodeRequ
 theorem entry_request (N : Names K) (U : Counts u) (free : Undeclared sc "abi.decode")
     {e a : RawExpr} (r : DecodeRequest C e a) : WellFoundedRelation.rel
       (entryRank C K u h h' (.hoist a) sc) (entryRank C K u h h' (.hoist e) sc) :=
-  have low := decoder_le U (N.decode sc free)
-  request_drops rfl low.1 low.2 (refined_request sc e a r) r
+  have ⟨low, paid⟩ := decoder_le U (N.decode sc free); request_drops rfl low paid (refined_request sc e a r) r
 
 /-- **The decoder bounds in every raw scope**, where the enums are free (`enums_iff`). -/
 theorem entry_bounds [FreshNames] (N : Names K) (U : Counts u)
@@ -440,9 +436,7 @@ theorem color_unwritten : ¬ Written "Color" := by
     unfold narrowTy?
     rw [first (p := "uint") (by decide) (by decide), first (p := "int") (by decide) (by decide)]; rfl
   have none : castTy? "Color" = none ∧ bytesTy? "Color" = none := by
-    constructor
-    · unfold castTy?; rw [narrow]; rfl
-    · unfold bytesTy?; rw [first (p := "bytes") (by decide) (by decide)]; rfl
+    unfold castTy? bytesTy?; rw [narrow, first (p := "bytes") (by decide) (by decide)]; exact ⟨rfl, rfl⟩
   generalize eq : "Color" = f at none
   intro hf
   cases hf with
