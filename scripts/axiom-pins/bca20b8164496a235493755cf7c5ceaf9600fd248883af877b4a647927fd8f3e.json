@@ -1,0 +1,12 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementTupleCallReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementTupleCallReserve.dispatch_rises": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementTupleCallReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementTupleCallReserve.rank_stays": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
