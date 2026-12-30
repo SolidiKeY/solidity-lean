@@ -14,14 +14,16 @@ the requests that the general-order theorems compare.
   that the statement holds pays for the head of a `.callRet` left on the right.
 * `raised_meets`, `raised_falling`: `raised K r u` meets them for `Charged` `u`, and `charged_callable`
   has the charges at `Callable`. The rank is `pair (pair leading payment) q`.
-* `site_transfer`: no site reads `roots`, so the bounds hold at all components that `Agrees` allows.
+* `site_transfer`: no site has a root, so the bounds hold at all components that `Agrees` allows.
 
 Open hypotheses: `WithinV2`; that the output relation `Keeps` both charges; the entry inequality for
-names outside `K` (`Entry`); and `last`: `q` drops where both components tie, which `rel_nested` shows
-necessary. Two cases are false. `push_power_rises`: the raw `b.push() **= r;`, which `raised_falling`
-excludes. `cast_rises`: `uint8 x = uint8(y);`, as `Left` allows a cast that the hoister hoists whole. So
-the entry inequality fails at casts, until a general-order theorem keeps the hoister's test.
-Nothing here proves `Solidity.Goals.elabKernelTotal`.
+names outside `K` (`Entry`); and `last`: `q` drops where both components tie, which `Falling` needs by
+`rel_nested`. **The entry inequality for both components holds at no name** (`entry_none`), so at the
+charges of `charged` that input says that no result of a name outside `K` is requested. `Left` allows
+such requests, also at the names that the passes write, which are never in `K`: `cast_rises` is
+`uint8 x = uint8(y);`, a call that the hoister hoists whole. So the input needs at least a general-order theorem
+that keeps the hoister's test. `push_power_rises`: `b.push() **= r;`, excluded in `raised_falling`, rises
+as in `LoopPayment.push_power_raises`. Nothing here proves `Solidity.Goals.elabKernelTotal`.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.RaisedStatementWrites
 open Semantics ElabV2 ElabV3 ElabAgree ElabAgree.CallDispatchConditional CallArm DispatchReserve
@@ -70,11 +72,10 @@ theorem quiet_roots {s : RawStmt} (h : Quiet s) : s.flatMapDeep roots = [] := by
 theorem value_quiet {S : ElabScope → Scheme} {s : RawStmt} (h : Quiet s) (sc : ElabScope) :
     value S (.stmt s) sc = peak (exprPotential (S sc).w) s + (S sc).unit * stmtCount s := by
   rw [value, Scheme.weight, quiet_roots h, most, Nat.max_zero]
-/-- `V` is `value S` at every `Plain` call. -/
+/-- `V` is `value S` at every `Plain` call, so at each `.hoist` and `.callRet`. -/
 def Agrees (S : ElabScope → Scheme) (V : Call → ElabScope → Nat) := ∀ i sc, Plain i → V i sc = value S i sc
 variable {C : Contract} {Rel : RawExpr → RawExpr → Prop} {K : String → Prop}
   {S : ElabScope → Scheme} {sc : ElabScope} {s : RawStmt} {i : Call}
-/-- Read off that concrete statements are quiet. -/
 local macro "still" : tactic => `(tactic| repeat' first
   | exact rfl | exact trivial | apply And.intro
   | (refine quiet_iff.mpr ⟨rfl, ?_⟩
@@ -87,11 +88,11 @@ theorem requests_quiet {e : RawExpr} (h : Requests C Rel e i) :
   | operand _ _ ih => exact ih
   | generated g =>
     refine .inr ⟨_, rfl, ?_⟩
-    cases g with
-    | power T r i _ _ hs | shortCircuit _ _ _ hs | ternary _ _ _ hs =>
+    cases g <;> try still
+    all_goals
+      rename_i hs
       simp only [HoistCallTailDecreases.powerBlock, List.mem_cons, List.not_mem_nil, or_false] at hs
       rcases hs with rfl | rfl | rfl <;> still
-    | assign | opAssign => still
 private theorem chain_quiet (tag : RawExpr) (dst : String) (as : List RawExpr) {fail : RawStmt}
     (h : Quiet fail) (cands : List (String × Nat)) : Quiet (CallArm.memoryChain tag dst as fail cands) := by
   induction cands with
@@ -107,21 +108,25 @@ private theorem reaches_plain {r : RawExpr} (h : Reaches C Rel r i) : Plain i :=
 private theorem pushes_quiet {op : BinOp} {b r : RawExpr} {t : RawStmt} (h : Pushes op b r t) :
     Quiet t := by cases h <;> still
 /-! ## The charges -/
-/-- `K` holds `#callValue` and no name that the passes write, `u` is zero at those and `r` bounds it. -/
+/-- `K` holds no name that the passes write, `u` is zero at those and `r` bounds it. -/
 structure Charged (K : String → Prop) (r : Nat) (u : ElabScope → String → Nat) : Prop where
-  callValue : K callValueName
   outside : ∀ f, Written f → ¬ K f
   written : ∀ sc f, Written f → u sc f = 0
   low : ∀ sc f, u sc f ≤ r
 /-- **The charges of the raised rank**: the reserves are 1 and 3. `Callable` is such a `K`. -/
-theorem charged (mem : K callValueName) (out : ∀ f, Written f → ¬ K f) :
+theorem charged (out : ∀ f, Written f → ¬ K f) :
     Charged K 1 LeadingCount.lead ∧ Charged K 3 fun _ => sliced hoistWeights.call :=
-  ⟨⟨mem, out, fun _ _ h => LeadingCount.lead_other (PassCodings.coding_unwritten h),
-    fun _ f => (charges_low f).1⟩, ⟨mem, out, fun _ f h => (Classical.em (f = bytesLitName)).elim
+  ⟨⟨out, fun _ _ h => LeadingCount.lead_other (PassCodings.coding_unwritten h),
+    fun _ f => (charges_low f).1⟩, ⟨out, fun _ f h => (Classical.em (f = bytesLitName)).elim
       (fun eq => eq ▸ LoopPaymentCharges.charges_sliced.literal) (PassPaymentCharges.sliced_free.free f h),
     fun sc f => (charges_low (sc := sc) f).2⟩⟩
 theorem charged_callable : Charged Callable 1 LeadingCount.lead ∧
-    Charged Callable 3 fun _ => sliced hoistWeights.call := charged (.inl rfl) callable_written
+    Charged Callable 3 fun _ => sliced hoistWeights.call := charged callable_written
+/-- **At these charges no name meets the entry inequality at both components.** -/
+theorem entry_none (f : String) : ¬ (1 ≤ LeadingCount.lead sc f ∧ 3 ≤ sliced hoistWeights.call f) := by
+  intro ⟨one, three⟩
+  have : f = "#slice" ∨ f = "#sliceCopy" := Decidable.byContradiction fun _ => by simp_all [sliced, hoistWeights]
+  rcases this with rfl | rfl <;> rw [LeadingCount.lead_other (by decide)] at one <;> omega
 variable {r : Nat} {u v : ElabScope → String → Nat}
 theorem Charged.free (h : Charged K r u) (sc : ElabScope) (f : String) (w : Written f) :
     charge K r (u sc) f = 0 := (if_neg (h.outside f w)).trans (h.written sc f w)
@@ -167,7 +172,7 @@ def Entry (C : Contract) (Rel : RawExpr → RawExpr → Prop) (K : String → Pr
     (S : ElabScope → Scheme) (sc : ElabScope) (s : RawStmt) : Prop :=
   ∀ f as res w t c rn sf, Site C Rel sc s (.callRet f as res w t c rn sf) → ¬ K f →
     (S sc).head f ≤ (S sc).w.call f
-/-- **Both ends of every site are `Plain`**, so no site reads `roots`. -/
+/-- **Both ends of every site are `Plain`**, so none has a root. -/
 theorem site_plain (h : Site C Rel sc s i) : Plain i ∧ Quiet s := by
   cases h with
   | declLow _ h => exact ⟨reaches_plain h, by still⟩
@@ -179,11 +184,9 @@ theorem site_plain (h : Site C Rel sc s i) : Plain i ∧ Quiet s := by
   | assignCalled _ _ h =>
     refine ⟨h Plain ⟨fun _ _ => trivial, fun _ _ _ T y e s _ hs => ?_,
       fun _ _ _ tag dst fail ys cands _ _ _ _ hf => ?_⟩, by still⟩
-    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hs
-      rcases hs with rfl | rfl | rfl | rfl <;> (change Quiet _; still)
-    · refine chain_quiet _ _ _ ?_ _
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
-      rcases hf with rfl | rfl <;> still
+    all_goals simp only [List.mem_cons, List.not_mem_nil, or_false] at *
+    · rcases hs with rfl | rfl | rfl | rfl <;> (change Quiet _; still)
+    · exact chain_quiet _ _ _ (by rcases hf with rfl | rfl <;> still) _
 /-- **Transfer to any `V` that agrees with `value S`**: a comparison at a site is the same for both. -/
 theorem site_transfer {V} (a : Agrees S V) (h : Site C Rel sc s i) :
     V i sc = value S i sc ∧ V (.stmt s) sc = value S (.stmt s) sc :=
@@ -226,7 +229,6 @@ private theorem name_le (x : String) : cost (.name x) ≤ n :=
   Nat.le_trans (Nat.le_of_eq (M.pays sc x).light.atom) (Nat.zero_le _)
 private theorem output_le {a b : RawExpr} (h : Output Rel a b) : cost b ≤ cost a := by
   rcases h with ⟨x, rfl⟩ | h <;> first | exact name_le M x | exact M.keep sc _ _ h
-/-- Hoisting the right-hand side, or the arguments of a call that stays there. -/
 private theorem reaches_le {r : RawExpr} (h : Reaches C Rel r i) : value S i sc ≤ cost r := by
   rcases h with h | ⟨f, args, rfl, ⟨a, ha, h⟩ | ⟨T, y, x, rfl⟩⟩
   · exact M.request sc _ _ h
@@ -235,16 +237,13 @@ private theorem reaches_le {r : RawExpr} (h : Reaches C Rel r i) : value S i sc 
 /-- **What a call left on the right costs**: the statement holds a call of the same name. -/
 private theorem left_le {r : RawExpr} {f : String} {as : List RawExpr} (h : Left Rel r (.call f as)) :
     (S sc).w.call f + exprPotentials (S sc).w as ≤ cost r := by
-  rcases h with ⟨_, h⟩ | h | ⟨g, args, _, rfl, same, prep, _⟩
+  rcases h with ⟨_, h⟩ | ⟨⟨⟩⟩ | ⟨g, args, _, rfl, ⟨⟩, prep, _⟩
   · exact M.keep sc _ _ h
-  · cases h
-  · cases same
-    refine Nat.add_le_add_left (potentials_le _ _ _ fun b hb => ?_) _
+  · refine Nat.add_le_add_left (potentials_le _ _ _ fun b hb => ?_) _
     rcases prep b hb with hb | ⟨a, ha, h⟩
     · exact argument_le _ hb
     · exact Nat.le_trans (output_le M h) (argument_le _ ha)
-/-- **Every request of binding the result of `f(as)`**, below an expression that holds the call, if
-the call costs at least its head. -/
+/-- **Every request of binding the result of `f(as)`**, if the call costs at least its head. -/
 theorem called_le {f : String} {as : List RawExpr} (enter : (S sc).head f ≤ (S sc).w.call f)
     (parent : (S sc).w.call f + exprPotentials (S sc).w as ≤ n) :
     CallBelow C sc f as fun i => value S i sc ≤ n := by
@@ -316,15 +315,14 @@ theorem site_le (entry : Entry C Rel K S sc s)
     exact flat (by still) rfl rfl (List.forall_mem_cons.mpr ⟨left,
       List.forall_mem_cons.mpr ⟨Nat.le_trans node (Nat.max_le.mpr ⟨left, right⟩), nofun⟩⟩)
   | push _ prep h =>
-    have own {e} := own (e := e) (M.passed sc _ _ _ prep)
-    exact pushes_le M h (fun eq => power _ _ (by rw [eq])) (own (.head _)) (own (.tail _ (.head _)))
+    exact pushes_le M h (fun eq => power _ _ (by rw [eq])) (own (M.passed _ _ _ _ prep) (.head _))
+      (own (M.passed _ _ _ _ prep) (.tail _ (.head _)))
   | @step _ op _ _ _ _ prep h =>
     refine pushes_le M h (fun eq => by cases op <;> cases eq) (own (M.passed _ _ _ _ prep) (.head _)) ?_
     rw [exprPotential, (M.pays sc "").light.atom]; exact Nat.zero_le _
 end Comparisons
 /-! ## The raised scheme meets the premises -/
 open ElabNarrowBounds (Obs obs_pure obs_any) in
-/-- Narrowing one node does not raise the count. -/
 private theorem narrow_count {c : String → Nat} (free : ∀ f, Written f → c f = 0) (unc : Bool)
     (Γ : ECtx) (e : RawExpr) : Obs (narrowWrapNode C unc Γ e) (count c · ≤ count c e) := by
   have type (p n) : c (tyName p n) = 0 := free _ (.type p n)
@@ -495,6 +493,7 @@ theorem cast_rises (hu : Charged K 1 u) (B q : Call → ElabScope → Nat)
   have zero : charge K 1 (u sc) "uint8" = 0 := hu.free sc "uint8" (.type .uint 8)
   rw [value_quiet (s := castDecl) (by still)] at low
   simp [value, peak, most, RawStmt.exprs, exprPotential, exprPotentials, stmtCount, raised, scheme,
-    callWeights, zero] at low/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementWrites.raised_falling' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+    callWeights, zero] at low
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementWrites.raised_falling' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms raised_falling
 end Solidity.ElabKnotLaws.RankClosed.RaisedStatementWrites
