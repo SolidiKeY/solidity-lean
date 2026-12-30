@@ -14,11 +14,14 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.TailAlignedRoute
 * `TailComparisons.aligned`: they give `TailAlignedRoute.AlignedTailBounds`.
 * `TailComparisons.tail`: with `OutputsWithin R` at the measured knot, they give the statement of
   `RankCompose.OpenRoutes.tail` there.
-* `reservedTail`: the same at `reservedRank C`, whose components are `DispatchReserve.value` at the
-  leading and payment schemes and `FreshCallValue.refined C`.
+* `raisedTail`: the same at `raisedRank K C`, **the common rank**: `DispatchReserve.value` at the
+  leading and payment schemes in the form `raised K`, then `FreshCallValue.refined C`. `K` is any set
+  of names; the instance in use is `DispatchReserve.Callable`.
+* `reservedTail`: the same at `reservedRank C`, with the form `held` in place of `raised K`.
 
-The comparisons and `OutputsWithin R` are hypotheses, also at `reservedRank C`: no field is proved
-here for any rank, and `Solidity.Goals.elabKernelTotal` is not proved.
+The comparisons and `OutputsWithin R` are hypotheses, also at `raisedRank K C`: no field is proved
+here for any rank, and `Solidity.Goals.elabKernelTotal` is not proved. Whether the comparisons hold at
+`raisedRank K C` is not shown either.
 
 **The comparisons fail at `reservedRank C` for some contracts** (`reserved_unmet`), whatever `R` is
 and whatever follows the first two components. `held` leaves the head of `h()` free unless `h` is
@@ -114,15 +117,38 @@ theorem TailComparisons.tail [DecidableRel (WellFoundedRelation.rel (α := (α �
       (knotWith (ElabV3.weightedRank C (pair (pair leading payment) q)) C) :=
   alignedCallTailBelow b.aligned _ (HoistBuiltinDecreases.Encodings.outputs_obs outputs)
 
-/-! ## At the common reserved rank -/
+/-! ## At the common rank -/
 
-/-- **The common reserved rank**: the leading count and the loop payment that also charges a slice,
+/-- **The common rank**: the leading count and the loop payment that also charges a slice, each in the
+form that charges every head at least its reserve, and the calls of the names in `K`; then the refined
+potential. -/
+noncomputable abbrev raisedRank (K : String → Prop) (C : Contract) :
+    Call → ElabScope → (Nat × Nat) × Nat :=
+  pair (pair (DispatchReserve.value (DispatchReserve.raised K 1 LeadingCount.lead .leading))
+    (DispatchReserve.value (DispatchReserve.raised K 3
+      (fun _ => SlicePayment.sliced LoopPayment.hoistWeights.call) .payment)))
+    (FreshCallValue.refined C)
+
+/-- **The field `OpenRoutes.tail` at the common rank and its measured knot**, for any `K`. -/
+theorem raisedTail {K : String → Prop}
+    (b : TailComparisons C R
+      (DispatchReserve.value (DispatchReserve.raised K 1 LeadingCount.lead .leading))
+      (DispatchReserve.value (DispatchReserve.raised K 3
+        (fun _ => SlicePayment.sliced LoopPayment.hoistWeights.call) .payment))
+      (FreshCallValue.refined C))
+    (outputs : OutputsWithin R (knotWith (ElabV3.weightedRank C (raisedRank K C)) C)) :
+    TailRoute C (raisedRank K C) (knotWith (ElabV3.weightedRank C (raisedRank K C)) C) :=
+  b.tail outputs
+
+/-! ## At the form `held` -/
+
+/-- **The rank at the form `held`**: the leading count and the loop payment that also charges a slice,
 each with its reserve at `#callValue`, then the refined potential. -/
 noncomputable abbrev reservedRank (C : Contract) : Call → ElabScope → (Nat × Nat) × Nat :=
   pair (pair (DispatchReserve.value DispatchReserve.leading)
     (DispatchReserve.value DispatchReserve.payment)) (FreshCallValue.refined C)
 
-/-- **The field `OpenRoutes.tail` at the common reserved rank and its measured knot.** -/
+/-- **The field `OpenRoutes.tail` at the form `held` and its measured knot.** -/
 theorem reservedTail
     (b : TailComparisons C R (DispatchReserve.value DispatchReserve.leading)
       (DispatchReserve.value DispatchReserve.payment) (FreshCallValue.refined C))
@@ -185,6 +211,8 @@ theorem reserved_unmet : ∃ C : Contract, ∀ (R : RawExpr → RawExpr → Prop
 #guard_msgs (whitespace := lax) in #print axioms TailComparisons.aligned
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.BuiltinTailClosed.reservedTail' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms reservedTail
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.BuiltinTailClosed.raisedTail' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms raisedTail
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.BuiltinTailClosed.reserved_unmet' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms reserved_unmet
 end Solidity.ElabKnotLaws.RankClosed.BuiltinTailClosed
