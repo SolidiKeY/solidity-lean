@@ -1,0 +1,7 @@
+{
+ "Solidity/MachineSpec/ObligationRun/Call.lean:Solidity.MachineSpec.callHolds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
