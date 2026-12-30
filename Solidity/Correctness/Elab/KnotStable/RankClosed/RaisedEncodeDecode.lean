@@ -36,7 +36,10 @@ of `K` (`enumless_statement`). An enum that `u` charges, at `LeadingCount.lead` 
 encoder or decoder, is excluded by the block comparisons and **left open** here;
 `DecodeCodings.coder_enum_stays` has its tie in the unraised count.
 
-Not treated: scopes that declare `#sliceDecode`, and the structural bounds of the two routes.
+`DecoderReservedComparisons` has the decoder with a reserve at the heads only, no call charge raised.
+Its `bytes_loop_counterexample` is a failure there in a scope that declares `#sliceDecode`.
+
+Not treated: such scopes at the raised rank, and the structural bounds of the two routes.
 `Solidity.Goals.elabKernelTotal` is not proved here.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.RaisedEncodeDecode
