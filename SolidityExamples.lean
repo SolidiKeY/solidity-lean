@@ -1172,6 +1172,7 @@ import Solidity.Examples.RedTeam.Statements.BackendTotalZeroBound
 import Solidity.Examples.RedTeam.Statements.GoalPinsUnsat
 import Solidity.Examples.RedTeam.Statements.InFragmentNames
 import Solidity.Examples.RedTeam.Statements.SessionLiftAddress
+import Solidity.Examples.RedTeam.Statements.SessionLiftPanic
 import Solidity.Examples.RedTeam.StorageLayout.BoolPacking
 import Solidity.Examples.RedTeam.StorageLayout.ReferenceChecks
 import Solidity.Examples.RedTeam.Syntax.LiteralFolding
