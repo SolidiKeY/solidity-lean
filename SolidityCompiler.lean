@@ -309,6 +309,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.OrdinaryOutsideRefined
 import Solidity.Correctness.Elab.KnotStable.RankClosed.OutputRelation
 import Solidity.Correctness.Elab.KnotStable.RankClosed.OutsidePaymentCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.PassPayment
+import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedTail
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedEntryAssembly
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceNested
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceOpenBounds
@@ -330,7 +331,6 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStorageInitGener
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStructuralNested
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementTupleFallback
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementUncheckedPushGeneralOrder
-import Solidity.Correctness.Elab.KnotStable.RankClosed.TailAlignedRoute
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDeclaredNested
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDeclaredReachedPayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDispatchAssembly
