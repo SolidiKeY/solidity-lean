@@ -9,35 +9,37 @@ of the raised rank, `DispatchReserve.value` at `leading K` and at `payment K`. `
 that holds none of `TryPushCodings.Written`; the working instance is `DispatchReserve.Callable`.
 
 `valueAt ρ S` is `value S` with a list `ρ` of the calls that a statement is charged for, in place of
-`roots` (`valueAt_roots`). All that is asked of `ρ` is `Quiet`: only call statements, `try` and sends
-are charged for a call. So a version that also lists the self call of a `try` is another instance.
+`roots` (`valueAt_roots`). The comparisons ask `Quiet` of `ρ`: only call statements, `try` and sends
+are charged for a call. So they also hold where `ρ` lists the self call of a `try` as well.
 
 | request of `TryRequest` | why it costs at most `n` | lemma |
 |---|---|---|
 | `operand` | the passes and hoisting raise nothing (`Meets`), and it makes no call of its own | `request_quiet`, `expr_le` |
 | `attempt` | the condition `SelfCovered` at `n`, which is this comparison itself | `selfCovered_iff` |
 | `check`, `binder` | they cost nothing | `check_zero`, `binder_zero` |
-| `own`, `clause`, at the reader of each | a statement of a block, with the calls nested in it | `nested_le`, `nested_call_le` |
+| `own`, `clause`, at the reader of each | a statement of a block, with the calls that `ρ` lists in it | `nested_le` |
 
-Here `n` is any bound that is at least the value of the statement. `try_le` is the result at any
-scheme that meets `Meets`, `raised_meets` gives `Meets` at any reserve and any charge `u` that is free on
+Here `n` is any bound that is at least the value of the statement. `nested_call_le` compares a call
+that `ρ` lists in a nested statement, on its source arguments. `try_le` is the result at any scheme
+that meets `Meets`, `raised_meets` gives `Meets` at any reserve and any charge `u` that is free on
 `Written` and does not read `top`, and `final_le` is the result at the two components.
-`tryBounds_iff` and `tryCall` carry it to the rank with a last component `q`.
+`tryBounds_iff` and `tryCall` carry it to a rank with a last component `q`; `final_bounds_iff` is
+`tryBounds_iff` at the two raised components.
 
-**The self call.** `SelfCovered C S sc g args n` says that, where production attempts `this.g(args)`,
-`n` is at least the head of `g` plus the largest cost of its converted arguments. `value` does not
-meet it: `landed_fails` refutes it, and the bounds, at `try this.g() {} catch {}`. It holds
-where `ρ` lists the self call (`selfCovered_of_root`).
+**The self call.** `SelfCovered C S sc g args n` says that, where `TryRequest.attempt` calls
+`this.g(args)`, `n` is at least the head of `g` plus the largest cost of its converted arguments.
+`value` does not meet it: `landed_fails` refutes it, and the bounds, at `try this.g() {} catch {}`.
+It holds where `ρ` lists the self call (`selfCovered_of_root`).
 
 **The last component.** By `tryBounds_iff` what is left is that `q` drops at each request where both
 components tie. `potential C` does not: `potential_fails` refutes the bounds at
 `try this.g(1) {} catch {}` with it, also where `ρ` lists the self call. There the attempt
 has to drop at another component, or the statement has to cost more than the call.
 
-Named inputs, not proved here: `SelfCovered`; the drop of `q` on a tie; that hoisted values keep the
-count and the payment at the raised charges (`count`, `pay`), and `outputs`. The inequality of
-`DispatchReserve.hoist_callRet_iff` for a name outside `K` is not used: no request of an expression is
-a `.callRet` (`request_quiet`). `Solidity.Goals.elabKernelTotal` stays open.
+Named inputs, not proved here: `SelfCovered`, the drop of `q` on a tie, `OutputsLow` and `outputs`.
+The guards of `TryRequest.attempt` are fewer than those of production, which also compares types. The
+inequality of `DispatchReserve.hoist_callRet_iff` for a name outside `K` is not used: no request of an
+expression is a `.callRet` (`request_quiet`). `Solidity.Goals.elabKernelTotal` stays open.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.RaisedStatementTry
 
@@ -96,7 +98,7 @@ theorem root_le {s : RawStmt} {f : String} {as : List RawExpr} (h : .call f as �
     (Nat.le_trans (Nat.le_max_right _ _) (Nat.le_add_right _ _))
 
 /-- **To a statement of a block**, with the calls that `ρ` lists in it, where both scopes have the
-same scheme. -/
+same scheme: `DispatchReserve.nested_le` for any `ρ`. -/
 theorem nested_le {s t : RawStmt} {b : List RawStmt} (hb : b ∈ s.blocks) (ht : t ∈ b)
     (same : S sc' = S sc) : valueAt ρ S (.stmt t) sc' ≤ valueAt ρ S (.stmt s) sc := by
   simp only [valueAt, same]
@@ -155,9 +157,10 @@ structure Meets [FreshNames] (C : Contract) (R : RawExpr → RawExpr → Prop) (
     valueAt (fun _ => []) S i sc ≤ exprPotential (S sc).w a
   below : S {sc with top := false} = S sc
 
-/-- **The condition on the self call** `this.g(args)` of a `try`, at a bound `n`: where production
-attempts it, `n` is at least the head of `g` plus the largest cost of the converted arguments, which
-are simple values, as many as `args`. `roots` does not give it (`landed_fails`). -/
+/-- **The condition on the self call** `this.g(args)` of a `try`, at a bound `n`: where the
+guards of `TryBoundsV2.attempt` hold, `n` is at least the head of `g` plus the largest cost of the
+converted arguments, which are simple values, as many as `args`. `roots` does not give it
+(`landed_fails`). -/
 def SelfCovered (C : Contract) (S : ElabScope → Scheme) (sc : ElabScope) (g : String)
     (args : List RawExpr) (n : Nat) : Prop :=
   sc.funs.any (·.1 == g) = true → fnExternalEntry C g = true → ∀ raw : List RawExpr,
@@ -183,12 +186,10 @@ omit [FreshNames] in
 theorem selfCovered_iff (L : Light (S sc)) (unary : (S sc).w.unary = 0) :
     SelfCovered C S sc g args n ↔
       (sc.funs.any (·.1 == g) = true → fnExternalEntry C g = true → (S sc).head g ≤ n) := by
-  constructor
-  · intro h declared entry
-    exact Nat.le_trans (Nat.le_add_right _ _) (h declared entry (args.map fun _ => .num 0) (by simp)
+  refine ⟨fun h declared entry => ?_, fun h declared entry raw _ simple => ?_⟩
+  · exact Nat.le_trans (Nat.le_add_right _ _) (h declared entry (args.map fun _ => .num 0) (by simp)
       (by simp [SimpleRaw]))
-  · intro h declared entry raw _ simple
-    rw [simple_zero L unary simple]; exact h declared entry
+  · rw [simple_zero L unary simple]; exact h declared entry
 
 omit [FreshNames] in
 /-- **Where `ρ` lists the self call at the `try`, the value of the `try` meets the condition.** -/
@@ -230,7 +231,8 @@ theorem try_le (quiet : Quiet ρ) (M : Meets C R S sc)
 
 omit [FreshNames] in
 /-- **A call that `ρ` lists in the success block or in a clause**, at any depth, costs no more than
-the `try`, at every reader with the same scheme: the `.callRet` of a call statement nested there. -/
+the `try`, at every reader with the same scheme. At `roots` it is the call that a nested call
+statement makes, on its source arguments. -/
 theorem nested_call_le {f : String} {as : List RawExpr} {t : RawStmt}
     (ht : t ∈ ok ∨ t ∈ err ∨ t ∈ pnc ∨ t ∈ other) (h : .call f as ∈ t.flatMapDeep ρ)
     (same : S sc' = S sc) (res w targets c₀ rn sf) :
@@ -248,41 +250,26 @@ theorem bounds_iff_requests {α : Type} [WellFoundedRelation α] {p : Call → E
     TryBoundsV2 C R p e g args rets ok err code pnc other sc m ↔
       ∀ i sc', TryRequest C R e g args rets ok err code pnc other sc i sc' →
         WellFoundedRelation.rel (p i sc') m := by
-  constructor
-  · intro h i sc' r
-    cases r with
+  refine ⟨fun h i sc' r => ?_, fun h => ?_⟩
+  · cases r with
     | operand prep ha hi => exact h.operand _ _ prep _ ha _ hi
     | attempt targets declared entry len simple => exact h.attempt declared entry _ targets len simple
     | check ht => exact h.check _ ht
     | own ht => exact h.own _ ht
     | clause ht => exact h.clause _ ht
     | binder hk => exact h.binder _ _ _ hk
-  · intro h
-    exact
-      { operand := fun _ _ prep _ ha _ hi => h _ _ (.operand prep ha hi)
-        attempt := fun declared entry _ targets len simple =>
-          h _ _ (.attempt targets declared entry len simple)
-        check := fun _ ht => h _ _ (.check ht)
-        own := fun _ ht => h _ _ (.own ht)
-        clause := fun _ ht => h _ _ (.clause ht)
-        binder := fun _ _ _ hk => h _ _ (.binder hk) }
+  · exact ⟨fun _ _ prep _ ha _ hi => h _ _ (.operand prep ha hi), fun declared entry _ targets len
+      simple => h _ _ (.attempt targets declared entry len simple), fun _ ht => h _ _ (.check ht),
+      fun _ ht => h _ _ (.own ht), fun _ ht => h _ _ (.clause ht), fun _ _ _ hk => h _ _ (.binder hk)⟩
 
 omit [FreshNames] in
 /-- A drop at the nested rank. -/
 private theorem drop_iff {A B : Call → ElabScope → Nat} {i : Call} :
     WellFoundedRelation.rel (pair (pair A B) q i sc) ((a, b), c) ↔
       A i sc < a ∨ A i sc = a ∧ (B i sc < b ∨ B i sc = b ∧ q i sc < c) := by
-  rw [rel_iff, Falls, rel_iff, Falls]
-  simp only [pair, Prod.mk.injEq]
-  constructor
-  · rintro ((h | ⟨h, h'⟩) | ⟨⟨h, h'⟩, h''⟩)
-    · exact .inl h
-    · exact .inr ⟨h, .inl h'⟩
-    · exact .inr ⟨h, .inr ⟨h', h''⟩⟩
-  · rintro (h | ⟨h, h' | ⟨h', h''⟩⟩)
-    · exact .inl (.inl h)
-    · exact .inl (.inr ⟨h, h'⟩)
-    · exact .inr ⟨⟨h, h'⟩, h''⟩
+  rw [rel_iff, Falls, rel_iff, Falls]; simp only [pair, Prod.mk.injEq]
+  change (A i sc < a ∨ _ ∧ B i sc < b) ∨ _ ∧ q i sc < c ↔ _
+  omega
 
 /-- **The bounds of a `try` at two components and a last one**: with the comparisons above, they say
 exactly that the last component drops at each request where both others tie. -/
@@ -300,9 +287,11 @@ theorem tryBounds_iff (quiet : Quiet ρ) (M₁ : Meets C R S₁ sc) (M₂ : Meet
   have := try_le quiet M₂ statement₂ self₂ h
   rw [drop_iff]; omega
 
-/-- **The field `tryCall` of `StatementFamilies`** at two components and a last one `q`. Besides
-the output relation (`M₁`, `M₂`, `outputs`) it asks for the condition on the self call at both
-components and that `q` drops at each request where both tie. -/
+/-- **The field `tryCall` of `StatementFamilies`** at two components and a last one `q`. It asks
+for `Meets` at both (`final_meets` gives it at the raised ones), for `outputs`, for the condition on
+the self call at the value of every `try`, and that `q` drops at each request where both tie. For
+`ρ = roots`, at a raised component with a positive reserve, that condition fails at some scope as soon
+as `fnExternalEntry C` admits a name (`landed_fails`). -/
 theorem tryCall [DecidableRel (WellFoundedRelation.rel (α := (Nat × Nat) × Nat))] (quiet : Quiet ρ)
     (M₁ : ∀ sc, Meets C R S₁ sc) (M₂ : ∀ sc, Meets C R S₂ sc)
     (self : ∀ e g args rets ok err code pnc other sc,
@@ -368,48 +357,65 @@ noncomputable abbrev leading (K : String → Prop) : ElabScope → Scheme :=
 noncomputable abbrev payment (K : String → Prop) : ElabScope → Scheme :=
   raised K 3 (fun _ => sliced hoistWeights.call) .payment
 
+/-- **What is assumed of the output relation**: what hoisting returns keeps the count and the
+payment, at the raised charges. -/
+def OutputsLow (K : String → Prop) (R : RawExpr → RawExpr → Prop) (sc : ElabScope) : Prop :=
+  (∀ x y, R x y → OutputCodings.count (charge K 1 (LeadingCount.lead sc)) y ≤
+    OutputCodings.count (charge K 1 (LeadingCount.lead sc)) x) ∧
+  LoopPaymentCharges.OutputsKeep (charge K 3 (sliced hoistWeights.call)) R
+
 /-- **Both components of the raised rank meet the conditions**, where no name in `K` is written by a
-pass, and what hoisting returns keeps the count and the payment at the raised charges. -/
+pass, given `OutputsLow`. -/
 theorem final_meets (written : ∀ f, Written f → ¬ K f)
-    (count : ∀ x y, R x y → OutputCodings.count (charge K 1 (LeadingCount.lead sc)) y ≤
-      OutputCodings.count (charge K 1 (LeadingCount.lead sc)) x)
-    (pay : LoopPaymentCharges.OutputsKeep (charge K 3 (sliced hoistWeights.call)) R) :
+    (out : OutputsLow K R sc) :
     Meets C R (leading K) sc ∧ Meets C R (payment K) sc := by
   refine ⟨raised_meets (fun f h => ⟨written f h, LeadingCount.lead_other
-    (PassCodings.coding_unwritten h)⟩) rfl count, raised_meets (fun f h => ⟨written f h, ?_⟩) rfl pay⟩
+    (PassCodings.coding_unwritten h)⟩) rfl out.1,
+    raised_meets (fun f h => ⟨written f h, ?_⟩) rfl out.2⟩
   by_cases lit : f = bytesLitName
   · subst lit; exact TryPushPaymentCharges.sliced_literal
   · exact PassPaymentCharges.sliced_free.free f h lit
 
-/-- **No request of a `try` rises at the raised rank**: both components of `DispatchReserve.value`,
-at any bounds that cover the statement and the self call. -/
+/-- **A request of a `try` costs at most `a` and `b` at the two raised components** of
+`DispatchReserve.value`, given `OutputsLow`, if these cover the statement and the self call. The value
+of the statement does not always cover the self call (`landed_fails`). -/
 theorem final_le {e g args rets ok err code pnc other} {a b : Nat}
     (written : ∀ f, Written f → ¬ K f)
-    (count : ∀ x y, R x y → OutputCodings.count (charge K 1 (LeadingCount.lead sc)) y ≤
-      OutputCodings.count (charge K 1 (LeadingCount.lead sc)) x)
-    (pay : LoopPaymentCharges.OutputsKeep (charge K 3 (sliced hoistWeights.call)) R)
+    (out : OutputsLow K R sc)
     (statement₁ : value (leading K) (.stmt (.tryCall e g args rets ok err code pnc other)) sc ≤ a)
     (statement₂ : value (payment K) (.stmt (.tryCall e g args rets ok err code pnc other)) sc ≤ b)
     (self₁ : SelfCovered C (leading K) sc g args a) (self₂ : SelfCovered C (payment K) sc g args b)
     {i : Call} (h : TryRequest C R e g args rets ok err code pnc other sc i sc') :
     value (leading K) i sc' ≤ a ∧ value (payment K) i sc' ≤ b := by
-  obtain ⟨M₁, M₂⟩ := final_meets (C := C) written count pay
+  obtain ⟨M₁, M₂⟩ := final_meets (C := C) written out
   simp only [← valueAt_roots] at *
   exact ⟨try_le roots_quiet M₁ statement₁ self₁ h, try_le roots_quiet M₂ statement₂ self₂ h⟩
 
+/-- **`tryBounds_iff` at the two raised components**, for any quiet `ρ`. -/
+theorem final_bounds_iff {e g args rets ok err code pnc other} {a b c : Nat}
+    {q : Call → ElabScope → Nat} (quiet : Quiet ρ) (written : ∀ f, Written f → ¬ K f)
+    (out : OutputsLow K R sc)
+    (statement₁ : valueAt ρ (leading K) (.stmt (.tryCall e g args rets ok err code pnc other)) sc ≤ a)
+    (statement₂ : valueAt ρ (payment K) (.stmt (.tryCall e g args rets ok err code pnc other)) sc ≤ b)
+    (self₁ : SelfCovered C (leading K) sc g args a) (self₂ : SelfCovered C (payment K) sc g args b) :
+    TryBoundsV2 C R (pair (pair (valueAt ρ (leading K)) (valueAt ρ (payment K))) q) e g args rets ok
+        err code pnc other sc ((a, b), c) ↔
+      ∀ i sc', TryRequest C R e g args rets ok err code pnc other sc i sc' →
+        valueAt ρ (leading K) i sc' = a → valueAt ρ (payment K) i sc' = b → q i sc' < c :=
+  have ⟨M₁, M₂⟩ := final_meets written out
+  tryBounds_iff quiet M₁ M₂ statement₁ statement₂ self₁ self₂
+
 /-- The working instance: `Callable` contains `#callValue` and no name that a pass writes. -/
-example (count : ∀ x y, R x y → OutputCodings.count (charge Callable 1 (LeadingCount.lead sc)) y ≤
-      OutputCodings.count (charge Callable 1 (LeadingCount.lead sc)) x)
-    (pay : LoopPaymentCharges.OutputsKeep (charge Callable 3 (sliced hoistWeights.call)) R) :
+example (out : OutputsLow Callable R sc) :
     Callable callValueName ∧ Meets C R (leading Callable) sc ∧ Meets C R (payment Callable) sc :=
-  ⟨.inl rfl, final_meets DispatchReserve.callable_written count pay⟩
+  ⟨.inl rfl, final_meets DispatchReserve.callable_written out⟩
 
 /-! ## Where the comparisons fail -/
 
 /-- **The value of `DispatchReserve` does not meet the condition on the self call**: at
-`try this.g() {} catch {}`, with a positive reserve and a `g` that production attempts, the call costs
-at least the reserve and the statement nothing. So the bounds fail there, whatever the other
-components are. -/
+`try this.g() {} catch {}`, with a positive reserve and a `g` that passes the two guards of
+`TryBoundsV2.attempt`, the call costs at least the reserve and the statement nothing. So the bounds
+fail with this component first, whatever follows it. -/
 theorem landed_fails {g : String} (pos : 0 < r) (declared : sc.funs.any (·.1 == g) = true)
     (entry : fnExternalEntry C g = true) (B q : Call → ElabScope → Nat) :
     let rank := pair (pair (value (raised K r u p)) B) q
@@ -429,8 +435,9 @@ theorem landed_fails {g : String} (pos : 0 < r) (declared : sc.funs.any (·.1 ==
     omega
 
 /-- **With the landed `potential` as the last component the field fails** at
-`try this.g(1) {} catch {}` for every list `ρ` that charges this statement for its self call only, or for nothing: the two raised
-components of the statement are at most those of the call, and `potential` does not drop. -/
+`try this.g(1) {} catch {}` for every list `ρ` that charges this statement for its self call
+only, or for nothing: the first two components of the statement are at most those of the call, and
+`potential` does not drop. -/
 theorem potential_fails {g : String} {S₁ S₂ : ElabScope → Scheme} (L₁ : Light (S₁ sc))
     (L₂ : Light (S₂ sc))
     (own : ∀ c ∈ ρ (Try.bare (.env .selfAddress) g [.num 1] []), c = .call g [.num 1])
@@ -456,7 +463,7 @@ theorem potential_fails {g : String} {S₁ S₂ : ElabScope → Scheme} (L₁ : 
   have := low L₂ raw targets
   omega
 
-/-- Production attempts such a `g`: one that is declared, with one `uint` parameter. -/
+/-- Some `g` with one `uint` parameter passes the two guards of `TryBoundsV2.attempt`. -/
 example : let g : String × FunDecl := ("g", { params := [("a", .prim .uint)], body := [] })
     ([g].any (·.1 == "g")) = true ∧
       fnExternalEntry { vars := [], funs := [g] } "g" = true := by decide
@@ -469,9 +476,6 @@ end Raised
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementTry.nested_call_le' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms nested_call_le
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementTry.tryBounds_iff' depends on
-  axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms tryBounds_iff
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementTry.tryCall' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms tryCall
@@ -481,11 +485,14 @@ end Raised
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementTry.final_le' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms final_le
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementTry.final_bounds_iff' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms final_bounds_iff
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementTry.landed_fails' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms landed_fails
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementTry.potential_fails' depends on
-  axioms: [propext, Quot.sound] -/
+  axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms potential_fails
 
 end Solidity.ElabKnotLaws.RankClosed.RaisedStatementTry
