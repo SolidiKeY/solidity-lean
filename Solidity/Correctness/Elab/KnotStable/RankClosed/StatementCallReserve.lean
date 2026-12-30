@@ -422,13 +422,6 @@ open LoopCodings (most)
 variable [FreshNames] {C : Contract} {sc : ElabScope} {Γ : ECtx} {c h : String → Nat} {p : Part}
   {S : ElabScope → Scheme} {e : RawExpr} {as : List RawExpr}
 
-/-- **The passes of production before `hoistStmt`**, at the reader and the context of the statement:
-`entryPrefix`, which orders named arguments, routes the callee and reads function values, then bytes
-and narrow types. -/
-def Prepares (C : Contract) (sc : ElabScope) (Γ : ECtx) (s s' : RawStmt) : Prop :=
-  ∃ s₂ s₃ n m, ∃ r : (ECtx × Nat) × CallMemo, entryPrefix C s sc (Γ, n) m = .ok ((s₂, r.1), r.2) ∧
-    bytesStmt C Γ s₂ = .ok s₃ ∧ s₃.mapExprsM (narrowPure C sc.unchecked Γ) = .ok s'
-
 omit [FreshNames] in
 private theorem fuel_shape {F : RawExpr → Except String RawExpr}
     (own : ∀ e a, F e = .ok a → (∀ x, a = .name x → e = a) ∧ ∀ b m, a = .field b m → e = a)
