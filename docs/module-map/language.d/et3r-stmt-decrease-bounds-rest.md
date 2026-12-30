@@ -21,3 +21,4 @@
 | `Correctness/Elab/KnotStable/StmtDecreases/PushPop.lean` | `anyMember`: `e.push();`, `e.push(a);` and `e.pop();` on every receiver, at any number of arguments. |
 | `Correctness/Elab/KnotStable/StmtDecreases/RequireError.lean` | `anyRequireErr`, `anyRequireCall` and `anyRevertErr`: `require(c, E(args));` at a declared and an undeclared error, and `revert E(args);` where no reference is encoded. |
 | `Correctness/Elab/KnotStable/StmtDecreases/Encoded.lean` | The statements that the encoder of `Encode` issues are declarations, assignments and loops (`Issues`, `written`). |
+| `Correctness/Elab/KnotStable/StmtDecreases/Families.lean` | `openFamilies`: the structure `RankClosed.StatementCases.OpenFamilies` at a potential in `Nat`, from `BranchBounds`, `HoistBounds`, `FormBounds`, outputs of the measured knot `Within` a relation and a set `S` that admits its calls. |
