@@ -8,24 +8,23 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementUncheckedPushGen
 
 /-!
 # Assignments and push updates where a head costs what its call does
-`rank c q` is the leading count, the payment, then a last component `q`; in both schemes the head of a
-name costs what its call does (`headed`), at charges `c` that may read the scope. `Suits` lists what is
-used of `c`; `reserved_suits` has it at `leadV2` with reserve 1 and `sliced hoistWeights.call` with reserve 3,
-if `#callValue` is reserved, no name that the passes write is, and `keep` holds, which stays a hypothesis.
-* **Neither charge rises** at an operand or right-hand side (`requests_low`, `reaches_low`), at a call left
-  of it (`called_low`), at the rewritten assignment of a wrapping operator (`rewritten_low`) and at an
-  unchecked push but for `**` (`pushes_low`). `called_low` needs `Covers`: a callee with no declaration
-  costs as much as each function in scope. A reserved name does (`reserved_most`). `covers_needed`: without
-  it a dispatch can rise. Casts are free, so they fail it where a function in scope costs anything.
+`rank c q` is the leading count, the payment, then a last component `q`; in both schemes the head of a name costs what
+its call does (`headed`), at charges `c` that may read the scope. `Suits` lists what is used of `c`; `reserved_suits`
+has it at `leadV2` with reserve 1 and `sliced hoistWeights.call` with reserve 3, if `#callValue` is reserved, no name
+that the passes write is, and `keep` holds, which stays a hypothesis.
+* **Neither charge rises** at an operand or right-hand side (`requests_low`, `reaches_low`), at a call left of it
+  (`called_low`), at the rewritten assignment of a wrapping operator (`rewritten_low`) and at an unchecked push but for
+  `**` (`pushes_low`). `called_low` needs `Covers`: a callee with no declaration costs as much as each function in
+  scope, as a reserved name does (`reserved_most`). Without it a dispatch can rise (`covers_needed`), as at casts.
 * **The fields** `declInit`, `assign`, `opAssignOther` and, in unchecked scopes only, `pushOpAssignUnchecked` (not
   `**`) and `pushIncDecUnchecked` need `Suits`, `WithinV2` and `Last` (`q` drops at ties), `assign` also `Covers`.
-* **At `q = refined C`**, with outputs `Within C`, all that `declInit` and `assign` may request for a
-  right-hand side costs no more than its hoist (`reaches_refined`, `called_refined`), the second not for a
-  call of `address` or a byte literal. That this hoist drops below the statement is not proved here.
+* **At `q = refined C`**, with outputs `Within C`, all that `declInit` and `assign` may request for a right-hand side
+  costs no more than its hoist (`reaches_refined`, `called_refined`), the second not for a call of `address` or a byte
+  literal. That this hoist drops below the statement is not proved here.
 * **`refined C` does not drop**, and a premise of the general order is false, at `z = f(…);`, `f` declared but not
-  `#callValue`, `address` or a byte literal (`assign_fails`), at `u addW= v;` on `int8` if a name is an output of itself
-  (`rewritten_fails`), and at `b.push()++`, `b.push()--` and `b.push() op= k`, `k` a literal (`pushIncDec_fails`,
-  `pushOpAssign_fails`); the call and the updates where the passes keep the statement, as at `a.push()++` (`push_kept`).
+  `#callValue`, `address` or a byte literal (`assign_fails`), at `u addW= v;` on `int8` if a name is an output of
+  itself (`rewritten_fails`), and at `b.push()++`, `b.push()--` and `b.push() op= k`, `k` a literal
+  (`pushIncDec_fails`, `pushOpAssign_fails`), each push and call if the passes keep it, as `a.push()++` (`push_kept`).
 The fields themselves are not refuted, and `Solidity.Goals.elabKernelTotal` is not proved.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.EntryStatementWrites
@@ -163,9 +162,7 @@ theorem requests_low {e : RawExpr} (h : Requests C R e i) : value (headed c p) i
   have count := TryPushCodings.requests_le (conditions H sc) (H.keep .leading sc) h
   have pay := StatementLexLift.stays_nat_iff.mp (LoopPaymentCharges.requests_stays (sc := sc) (sc' := sc)
     (H.written .payment sc _ (.fixed (by decide))) (H.keep .payment sc) h)
-  rcases requests_shape h with ⟨a, rfl⟩ | ⟨t, rfl, none⟩ <;> cases p
-  · exact pay
-  · exact count
+  rcases requests_shape h with ⟨a, rfl⟩ | ⟨t, rfl, none⟩ <;> cases p <;> first | exact pay | exact count | skip
   · exact Nat.le_trans (Nat.le_of_eq (SliceGeneratedReserve.payment_eq none)) pay
   · exact Nat.le_trans (Nat.le_of_eq (SliceGeneratedReserve.leading_eq none)) count
 theorem reaches_low {r : RawExpr} (h : Reaches C R r i) : value (headed c p) i sc ≤ cost r := by
@@ -486,14 +483,18 @@ theorem covers_needed {f g : String} (x : String) (ys : List String) (free : sc.
   · exact (StatementLexLift.rel_iff.mp h).elim (fun h => short (Nat.le_of_lt h)) fun h => short (Nat.le_of_eq h.1)
   · exact short (Nat.le_of_eq (congrArg Prod.fst h))
 end Rises
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryStatementWrites.declInit' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms declInit
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryStatementWrites.assign' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms assign
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryStatementWrites.opAssignOther' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms opAssignOther
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryStatementWrites.pushOpAssignUnchecked' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms pushOpAssignUnchecked
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryStatementWrites.rewritten_fails' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms rewritten_fails
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryStatementWrites.reserved_suits' depends on axioms: [propext, Classical.choice, Quot.sound] -/ #guard_msgs (whitespace := lax) in #print axioms reserved_suits
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryStatementWrites.reaches_refined' depends on axioms: [propext, Classical.choice, Quot.sound] -/ #guard_msgs (whitespace := lax) in #print axioms reaches_refined
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryStatementWrites.called_refined' depends on axioms: [propext, Classical.choice, Quot.sound] -/ #guard_msgs (whitespace := lax) in #print axioms called_refined
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryStatementWrites.declInit' depends on axioms: [propext, Classical.choice, Quot.sound] -/ #guard_msgs (whitespace := lax) in #print axioms declInit
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryStatementWrites.assign' depends on axioms: [propext, Classical.choice, Quot.sound] -/ #guard_msgs (whitespace := lax) in #print axioms assign
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryStatementWrites.opAssignOther' depends on axioms: [propext, Classical.choice, Quot.sound] -/ #guard_msgs (whitespace := lax) in #print axioms opAssignOther
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryStatementWrites.pushOpAssignUnchecked' depends on axioms: [propext, Classical.choice, Quot.sound] -/ #guard_msgs (whitespace := lax) in #print axioms pushOpAssignUnchecked
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryStatementWrites.pushIncDecUnchecked' depends on axioms: [propext, Classical.choice, Quot.sound] -/ #guard_msgs (whitespace := lax) in #print axioms pushIncDecUnchecked
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryStatementWrites.assign_fails' depends on axioms: [propext, Classical.choice, Quot.sound] -/ #guard_msgs (whitespace := lax) in #print axioms assign_fails
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryStatementWrites.rewritten_fails' depends on axioms: [propext, Classical.choice, Quot.sound] -/ #guard_msgs (whitespace := lax) in #print axioms rewritten_fails
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryStatementWrites.pushIncDec_fails' depends on axioms: [propext, Classical.choice, Quot.sound] -/ #guard_msgs (whitespace := lax) in #print axioms pushIncDec_fails
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryStatementWrites.pushOpAssign_fails' depends on axioms: [propext, Classical.choice, Quot.sound] -/ #guard_msgs (whitespace := lax) in #print axioms pushOpAssign_fails
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryStatementWrites.push_kept' depends on axioms: [propext, Quot.sound] -/ #guard_msgs (whitespace := lax) in #print axioms push_kept
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryStatementWrites.covers_needed' depends on axioms: [propext, Classical.choice, Quot.sound] -/ #guard_msgs (whitespace := lax) in #print axioms covers_needed
 end Solidity.ElabKnotLaws.RankClosed.EntryStatementWrites
