@@ -5,14 +5,13 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedEntry
 /-!
 # The decoder drop for an enum named like a coder
 
-An enum block of the decoder ends with `E x = E(w);`. The bounds of `DecodeDeclaredSlice` ask that no enum
-`E` is named `#callValue` or like a coder. This file drops that condition.
+An enum block of the decoder ends with `E x = E(w);`. This file drops the condition of `DecodeDeclaredSlice`
+that no enum `E` is named `#callValue` or like a coder.
 
 * **Reached**, for each of the 13 names (`enum_reached`, two `#guard`s): the type is read before `E(w)` is hoisted.
-* **At the old rank it fails** (`rankV2_fails`) where `E` is charged (`charged_one`): neither the payment nor
-  `refined C` drops if `#abiDecode` is not declared. The other statements of the block drop (`others_drop`), and a loop that holds the
-  conversion, as for an array of enums, rises (`loop_rises`). At an enum named `abi.decode` or `#abiDecode`
-  no two charges by name do better (`decoders_fail`).
+* **At the old rank it fails** (`rankV2_fails`) where `E` is charged (`charged_one`) and `#abiDecode` undeclared.
+  The rest of the block drops (`others_drop`); a loop with the conversion, as for an array, rises (`loop_rises`).
+  At an enum named `abi.decode` or `#abiDecode` no two charges by name do better (`decoders_fail`).
 * **The repair** (`repaired`): between the leading count and the payment stands `spread`, a count of calls with
   two arguments or more. A conversion has one, `#abiDecode` four. The leading charge changes at no name.
   `reserved_bounds` is `DecodeBounds` there in every contract and scope and at every charge of heads, with
@@ -362,7 +361,8 @@ theorem others_drop [FreshNames] {b T : RawExpr} {src : ByteSrc} (input : Decode
     rcases h with rfl | h | h | h
     · exact .inl (by unfold castTy?; split <;> rfl)
     · exact .inl (by unfold castTy?; split <;> simp_all)
-    all_goals first | exact .inr (.inr h) | cases h
+    · exact .inr (.inr h)
+    · cases h
   have one := charged_one (f := abiDecodeName) (by decide) free
   have low := DecodeCodings.decoded_le (u := reservedV2 sc) (n := count (reservedV2 sc) b) (fun v hv => by
     rcases hv with ⟨base, o, L, rfl, hv⟩ | ⟨f, x, hf, rfl⟩
