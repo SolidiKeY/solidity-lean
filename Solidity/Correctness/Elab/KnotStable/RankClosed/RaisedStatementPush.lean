@@ -1,4 +1,4 @@
-import Solidity.Correctness.Elab.KnotStable.RankClosed.DispatchReserve
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementOwnReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementPushManyGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementPushValueGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TryPushNested
@@ -24,7 +24,7 @@ namespace Solidity.ElabKnotLaws.RankClosed.RaisedStatementPush
 
 open Semantics ElabV2 ElabV3 ElabAgree StatementLexLift
 open ElabAgree.StmtDecreases (Prepared)
-open ElabAgree.HoistCallTailDecreases (Requests Generated powerBlock)
+open ElabAgree.HoistCallTailDecreases (Requests)
 open ElabAgree.ReceiverPushDecreases (pushOn getterCall hoistedFirst Received)
 open LoopCodings (most peak peak_le)
 open LoopPayment (hoistWeights)
@@ -59,8 +59,8 @@ variable [FreshNames] (C : Contract) (R : RawExpr → RawExpr → Prop) (m : Str
 def Reached (g : String) (as : List RawExpr) : Prop := Calls m args ∧
   ∃ Γ r args', Prepared C sc Γ (own m b args) (own m r args') ∧ Getter R r g as
 
-/-- **A list that covers what production requests at `b.m(args);`**, at the reader of the statement: the late copy of a
-storage argument of a getter, at every type and name; what is hoisted before the final arm; the
+/-- **A list that covers what production requests at `b.m(args);`**, at the reader of the statement: the
+late copy of a storage argument of a getter, at every type and name; what is hoisted before the final arm; the
 getter call; and the pushed argument, hoisted after that call. -/
 inductive Asked : Call → Prop
   | late (T y x) : Asked (.stmt (.declMemory T y (some (.name x))))
@@ -143,15 +143,8 @@ theorem asked_le [FreshNames] {V w} (P : Reads C R V w sc)
 
 /-! ## The uses of `roots`
 
-A version of `value` with more roots needs these two lemmas again, and `raised_reads`. -/
-
-/-- The statements that hoisting writes make no call. -/
-theorem generated_roots {e : RawExpr} {s : RawStmt} (h : Generated R e s) :
-    s.flatMapDeep roots = [] := by
-  cases h <;> (try rename_i hs) <;>
-    (try simp only [powerBlock, List.mem_cons, List.not_mem_nil, or_false] at hs) <;>
-    (try rcases hs with rfl | rfl | rfl | rfl) <;> (try rcases hs with rfl | rfl) <;>
-    simp [RawStmt.flatMapDeep_eq, RawStmt.blocks, roots]
+A version of `value` with more roots needs `own_roots` and `raised_reads` again, and
+`StatementOwnReserve.requests_roots`, which the latter uses. -/
 
 /-- **`b.push(…);` and `b.pop(…);` charge no head.** -/
 theorem own_roots (hm : m = "push" ∨ m = "pop") : (own m b args).flatMapDeep roots = [] := by
@@ -165,11 +158,6 @@ at `.leading`, the payment at `.payment`. -/
 def OutputsKeep (R : RawExpr → RawExpr → Prop) (K : String → Prop) (r : Nat)
     (u : ElabScope → String → Nat) (p : Part) : Prop :=
   ∀ sc a a', R a a' → exprPotential (raised K r u p sc).w a' ≤ exprPotential (raised K r u p sc).w a
-
-/-- A statement without a call of its own has the value without heads. -/
-theorem rootless_value {s : RawStmt} (none : s.flatMapDeep roots = []) :
-    value (raised K r u p) (.stmt s) sc = base (fun sc => charge K r (u sc)) p (.stmt s) sc := by
-  cases p <;> simp [value, Scheme.weight, none, most, raised, scheme]
 
 /-- **The raised form meets what the comparisons use**, if the passes write no name in `K` and no
 charged name. No bound of `u` by `r` is needed. -/
@@ -189,11 +177,9 @@ theorem raised_reads [FreshNames] (out : ∀ f, Written f → ¬ K f)
     | leading => exact PassCodings.prepared_peak conditions prep
     | payment => exact PassPaymentCharges.prepared_peak ⟨fun f h _ => written f h⟩ prep
   · have same : value (raised K r u p) i sc = base (fun sc => charge K r (u sc)) p i sc := by
-      clear keep
-      induction q with
-      | call | named => cases p <;> rfl
-      | operand _ _ ih => exact ih
-      | generated g => exact rootless_value (generated_roots g)
+      rcases StatementOwnReserve.requests_roots q with ⟨_, rfl⟩ | ⟨_, rfl, none⟩
+      · cases p <;> rfl
+      · cases p <;> simp [value, Scheme.weight, none, most, raised, scheme]
     rw [same]
     cases p with
     | leading =>
@@ -495,5 +481,11 @@ theorem families_fail [FreshNames] (C : Contract) (out : ¬ K "uint") (q : Call 
 
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementPush.families_fail' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms families_fail
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementPush.receiverPush_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms receiverPush_rel
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementPush.pushValue_bounds' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms pushValue_bounds
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementPush.pushMany_always' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms pushMany_always
 
 end Solidity.ElabKnotLaws.RankClosed.RaisedStatementPush
