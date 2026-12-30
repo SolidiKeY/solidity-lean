@@ -6,10 +6,11 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementOwnCharges
 # Non-loop statement requests at the nested rank
 
 `pathBounds` uses the scoped path count of H14364. `paymentBounds` uses the sitewise
-bounds at `LoopPaymentV2.paymentV2`. `decreases` combines them using a named transfer
-at each site and a strict last-component comparison when the first two components tie.
-The empty literal reason is a tie in both unreserved components (`emptyReason_iff`);
-`emptyReason_fails` exhibits the failure at the landed potential.
+bounds at `LoopPaymentV2.paymentV2`. `decreases` transfers these bounds to the reserved
+leading and payment components at each site. A strict last-component comparison
+is required when both reserved components tie (`emptyReason_iff` for the empty
+literal reason). `emptyReason_fails` exhibits the failure at the unreserved
+components and the landed potential.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.StatementOwnNested
 
@@ -20,7 +21,7 @@ open LoopPaymentV2 (paymentV2)
 open TryPushCodings (asked)
 
 variable {C : Contract} {R : RawExpr → RawExpr → Prop} {S : RawStmt → Prop}
-variable {leading q : Call → ElabScope → Nat}
+variable {leading payment q : Call → ElabScope → Nat}
 
 /-- The approved scoped path count before dispatch reserves. -/
 abbrev pathCharge (i : Call) (sc : ElabScope) : Nat :=
@@ -51,11 +52,17 @@ abbrev Transfers [FreshNames] (C : Contract) (R : RawExpr → RawExpr → Prop) 
   Sites C R S fun i sc s parent => pathCharge i sc ≤ pathCharge (.stmt s) parent →
     leading i sc ≤ leading (.stmt s) parent
 
-/-- On a tie in both earlier components, the last component must strictly decrease. -/
-abbrev TieDrops [FreshNames] (C : Contract) (R : RawExpr → RawExpr → Prop) (S : RawStmt → Prop)
-    (leading q : Call → ElabScope → Nat) : Prop :=
+/-- On a reserved leading tie, each site transfers its landed payment bound to the reserved payment. -/
+abbrev PaymentTransfers [FreshNames] (C : Contract) (R : RawExpr → RawExpr → Prop)
+    (S : RawStmt → Prop) (leading payment : Call → ElabScope → Nat) : Prop :=
   Sites C R S fun i sc s parent => leading i sc = leading (.stmt s) parent →
-    paymentV2 i sc = paymentV2 (.stmt s) parent → q i sc < q (.stmt s) parent
+    paymentV2 i sc ≤ paymentV2 (.stmt s) parent → payment i sc ≤ payment (.stmt s) parent
+
+/-- On a tie in both reserved components, the last component must strictly decrease. -/
+abbrev TieDrops [FreshNames] (C : Contract) (R : RawExpr → RawExpr → Prop) (S : RawStmt → Prop)
+    (leading payment q : Call → ElabScope → Nat) : Prop :=
+  Sites C R S fun i sc s parent => leading i sc = leading (.stmt s) parent →
+    payment i sc = payment (.stmt s) parent → q i sc < q (.stmt s) parent
 
 private theorem pathReads :
     StatementCodings.Reads pathCharge (fun sc => OutputCodings.count (PassCodings.codingIn sc)) :=
@@ -123,71 +130,81 @@ theorem paymentBounds (keep : LoopPaymentV2.OutputsKeep R) :
     read := fun c m x sc chosen => stays_nat_iff.mp (holders.read c m x sc chosen) }
 
 /-- The nested rank comparison at a statement request. -/
-abbrev Descends (leading q : Call → ElabScope → Nat)
+abbrev Descends (leading payment q : Call → ElabScope → Nat)
     (i : Call) (sc : ElabScope) (s : RawStmt) (parent : ElabScope) : Prop :=
-  WellFoundedRelation.rel (pair (pair leading paymentV2) q i sc)
-    (pair (pair leading paymentV2) q (.stmt s) parent)
+  WellFoundedRelation.rel (pair (pair leading payment) q i sc)
+    (pair (pair leading payment) q (.stmt s) parent)
 
 omit [FreshNames] in
 private theorem lift {i : Call} {sc parent : ElabScope} {s : RawStmt}
     (first : leading i sc ≤ leading (.stmt s) parent)
-    (second : paymentV2 i sc ≤ paymentV2 (.stmt s) parent)
+    (second : leading i sc = leading (.stmt s) parent → payment i sc ≤ payment (.stmt s) parent)
     (tie : leading i sc = leading (.stmt s) parent →
-      paymentV2 i sc = paymentV2 (.stmt s) parent → q i sc < q (.stmt s) parent) :
-    Descends leading q i sc s parent := by
+      payment i sc = payment (.stmt s) parent → q i sc < q (.stmt s) parent) :
+    Descends leading payment q i sc s parent := by
   apply rel_iff.mpr
   rcases Nat.lt_or_eq_of_le first with first | first
   · exact .first (rel_iff.mpr (.first first))
-  rcases Nat.lt_or_eq_of_le second with second | second
-  · exact .first (LoopPaymentV2.middle_drops (.inr first) second)
+  rcases Nat.lt_or_eq_of_le (second first) with second | second
+  · exact .first (rel_iff.mpr (.inr ⟨first, second⟩))
   · exact .inr ⟨Prod.ext first second, tie first second⟩
 
-/-- Non-loop statement requests descend at `pair (pair leading paymentV2) q`
-using the transfer and, on ties, the strict comparison at the same site. -/
+/-- Non-loop statement requests descend at `pair (pair leading payment) q`
+using the sitewise transfers and the strict comparison at a tie. -/
 theorem decreases
     (keepPath : ∀ sc e v, R e v → OutputCodings.count (PassCodings.codingIn sc) v ≤
       OutputCodings.count (PassCodings.codingIn sc) e)
     (keepPayment : LoopPaymentV2.OutputsKeep R)
-    (transfer : Transfers C R S leading) (tie : TieDrops C R S leading q) :
-    Sites C R S (Descends leading q) := by
+    (transfer : Transfers C R S leading) (transferPayment : PaymentTransfers C R S leading payment)
+    (tie : TieDrops C R S leading payment q) : Sites C R S (Descends leading payment q) := by
   have path := pathBounds (C := C) (S := S) keepPath
   have pay := paymentBounds (C := C) (S := S) keepPayment
   exact
     { own := fun s s' Γ sc one prep e he quiet r hr =>
         lift (transfer.own s s' Γ sc one prep e he quiet r hr (path.own s s' Γ sc one prep e he quiet r hr))
-          (pay.own s s' Γ sc one prep e he quiet r hr) (tie.own s s' Γ sc one prep e he quiet r hr)
+          (fun eq => transferPayment.own s s' Γ sc one prep e he quiet r hr eq
+            (pay.own s s' Γ sc one prep e he quiet r hr))
+          (tie.own s s' Γ sc one prep e he quiet r hr)
       hoistOwn := fun s s' Γ sc chosen one prep e he i req =>
         lift (transfer.hoistOwn s s' Γ sc chosen one prep e he i req
           (path.hoistOwn s s' Γ sc chosen one prep e he i req))
-          (pay.hoistOwn s s' Γ sc chosen one prep e he i req) (tie.hoistOwn s s' Γ sc chosen one prep e he i req)
+          (fun eq => transferPayment.hoistOwn s s' Γ sc chosen one prep e he i req eq
+            (pay.hoistOwn s s' Γ sc chosen one prep e he i req))
+          (tie.hoistOwn s s' Γ sc chosen one prep e he i req)
       message := fun c m sc => lift (transfer.message c m sc (path.message c m sc))
-        (pay.message c m sc) (tie.message c m sc)
+        (fun eq => transferPayment.message c m sc eq (pay.message c m sc)) (tie.message c m sc)
       reason := fun c c' m m' Γ sc prep lit =>
         lift (transfer.reason c c' m m' Γ sc prep lit (path.reason c c' m m' Γ sc prep lit))
-          (pay.reason c c' m m' Γ sc prep lit) (tie.reason c c' m m' Γ sc prep lit)
+          (fun eq => transferPayment.reason c c' m m' Γ sc prep lit eq (pay.reason c c' m m' Γ sc prep lit))
+          (tie.reason c c' m m' Γ sc prep lit)
       data := fun w form m m' v x Γ sc chosen prep out =>
         lift (transfer.data w form m m' v x Γ sc chosen prep out
           (path.data w form m m' v x Γ sc chosen prep out))
-          (pay.data w form m m' v x Γ sc chosen prep out) (tie.data w form m m' v x Γ sc chosen prep out)
+          (fun eq => transferPayment.data w form m m' v x Γ sc chosen prep out eq
+            (pay.data w form m m' v x Γ sc chosen prep out))
+          (tie.data w form m m' v x Γ sc chosen prep out)
       held := fun c c' m m' v x Γ sc chosen prep out =>
         lift (transfer.held c c' m m' v x Γ sc chosen prep out (path.held c c' m m' v x Γ sc chosen prep out))
-          (pay.held c c' m m' v x Γ sc chosen prep out) (tie.held c c' m m' v x Γ sc chosen prep out)
+          (fun eq => transferPayment.held c c' m m' v x Γ sc chosen prep out eq
+            (pay.held c c' m m' v x Γ sc chosen prep out))
+          (tie.held c c' m m' v x Γ sc chosen prep out)
       read := fun c m x sc chosen => lift (transfer.read c m x sc chosen (path.read c m x sc chosen))
-        (pay.read c m x sc chosen) (tie.read c m x sc chosen) }
+        (fun eq => transferPayment.read c m x sc chosen eq (pay.read c m x sc chosen))
+        (tie.read c m x sc chosen) }
 
 end Sites
 
-/-- On the empty literal reason, a tied reserved leading component leaves exactly the strict
-comparison of the last component, since the payment is equal. -/
+/-- On the empty literal reason, ties in both reserved components leave exactly the strict
+comparison of the last component. -/
 theorem emptyReason_iff (sc : ElabScope)
     (tie : leading (.stmt (.revertReason (.bytesLit []))) {sc with top := false} =
-      leading (.stmt (.requireReason (.bool true) (.bytesLit []))) sc) :
-    Descends leading q (.stmt (.revertReason (.bytesLit []))) {sc with top := false}
+      leading (.stmt (.requireReason (.bool true) (.bytesLit []))) sc)
+    (pay : payment (.stmt (.revertReason (.bytesLit []))) {sc with top := false} =
+      payment (.stmt (.requireReason (.bool true) (.bytesLit []))) sc) :
+    Descends leading payment q (.stmt (.revertReason (.bytesLit []))) {sc with top := false}
         (.requireReason (.bool true) (.bytesLit [])) sc ↔
       q (.stmt (.revertReason (.bytesLit []))) {sc with top := false} <
         q (.stmt (.requireReason (.bool true) (.bytesLit []))) sc := by
-  have pay : paymentV2 (.stmt (.revertReason (.bytesLit []))) {sc with top := false} =
-      paymentV2 (.stmt (.requireReason (.bool true) (.bytesLit []))) sc := rfl
   unfold Descends
   rw [rel_iff]
   unfold StatementLexLift.Falls
@@ -195,19 +212,19 @@ theorem emptyReason_iff (sc : ElabScope)
   have irrefl : ∀ n : Nat, ¬ WellFoundedRelation.rel n n := Nat.lt_irrefl
   simp [StatementLexLift.Falls, pair, tie, pay, irrefl]
 
-/-- The empty literal satisfies preparation and the literal guard. At the scoped path count
-and the landed potential, the revert request fails to descend. -/
+/-- The empty literal satisfies preparation and the literal guard. At the unreserved scoped path
+count, `paymentV2` and the landed potential, the revert request fails to descend. -/
 theorem emptyReason_fails [FreshNames] (C : Contract) (Γ : ECtx) (sc : ElabScope) :
     let s := RawStmt.requireReason (.bool true) (.bytesLit [])
     let t := RawStmt.revertReason (.bytesLit [])
     Prepared C sc Γ s s ∧ (RawExpr.bytesLit []).bytesLit?.isSome = true ∧
-      ¬ Descends pathCharge (potential C) (.stmt t) {sc with top := false} s sc := by
+      ¬ Descends pathCharge paymentV2 (potential C) (.stmt t) {sc with top := false} s sc := by
   obtain ⟨prep, lit, fail⟩ := StatementOwnCharges.reason_fails (α := Nat) C LoopPaymentV2.charges Γ sc
   exact ⟨prep, lit, fail pathCharge (by change ¬ (0 : Nat) < 0; exact Nat.lt_irrefl _)⟩
 
 /-- The corresponding regression at the landed coding count. -/
 example (C : Contract) [FreshNames] (sc : ElabScope) :
-    ¬ Descends (fun i sc => asked (OutputCodings.codings sc) i) (potential C)
+    ¬ Descends (fun i sc => asked (OutputCodings.codings sc) i) paymentV2 (potential C)
       (.stmt (.revertReason (.bytesLit []))) {sc with top := false}
       (.requireReason (.bool true) (.bytesLit [])) sc :=
   StatementOwnCharges.reason_fails_codings C LoopPaymentV2.charges sc

@@ -25,6 +25,7 @@ import Solidity.Examples.CallFrames.SameRuns
 import Solidity.Examples.CallFrames.Steps
 import Solidity.Examples.CallFrames.Views
 import Solidity.Examples.CallPatternClients.Approve
+import Solidity.Examples.CallPatternClients.BalanceRead
 import Solidity.Examples.CallPatternClients.Exchange
 import Solidity.Examples.CallPatternClients.SplitPayout
 import Solidity.Examples.CallPatternClients.Sweep
@@ -251,7 +252,9 @@ import Solidity.Examples.IntrinsicStorage.Accounting
 import Solidity.Examples.IntrinsicStorage.Preimages.Frames
 import Solidity.Examples.IntrinsicStorage.Preimages.Ops
 import Solidity.Examples.InvariantCandidates.Collapse
+import Solidity.Examples.InvariantCandidates.CountingLoop
 import Solidity.Examples.InvariantCandidates.InitFlag
+import Solidity.Examples.InvariantCandidates.Reserve
 import Solidity.Examples.LabelledOld.Entries
 import Solidity.Examples.LabelledOld.Entry
 import Solidity.Examples.LabelledOld.Exchange
@@ -259,6 +262,7 @@ import Solidity.Examples.LabelledOld.Ledger
 import Solidity.Examples.LabelledOld.Lookup
 import Solidity.Examples.LabelledOld.Phases
 import Solidity.Examples.LabelledOld.Refusals
+import Solidity.Examples.LabelledOld.Restore
 import Solidity.Examples.LabelledOld.Rules
 import Solidity.Examples.LabelledOld.Run
 import Solidity.Examples.LeanInventory.Sound
@@ -274,6 +278,7 @@ import Solidity.Examples.LoopFrames.Runs
 import Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerQuotRem
 import Solidity.Examples.Lowering.Total.CaptureRationalExecution
 import Solidity.Examples.MachineSpec.EnglishAuction
+import Solidity.Examples.MachineSpec.FundingRound
 import Solidity.Examples.MachineSpec.Order
 import Solidity.Examples.MachineSpec.PiggyBankProofs
 import Solidity.Examples.MachineSpec.Purchase
@@ -355,6 +360,7 @@ import Solidity.Examples.PartialVerification.AssemblyLocal
 import Solidity.Examples.PartialVerification.Branches
 import Solidity.Examples.PartialVerification.ExternalCall
 import Solidity.Examples.PartialVerification.Sequence
+import Solidity.Examples.PrecompileSpec.Blake2f
 import Solidity.Examples.Preconditions
 import Solidity.Examples.PredicateSpec.Declarations
 import Solidity.Examples.ProgramReduction
@@ -454,6 +460,7 @@ import Solidity.Examples.RedTeam.Typing.EnumConversions
 import Solidity.Examples.RedTeam.Typing.Mutability
 import Solidity.Examples.RedTeam.Typing.NarrowRootWrite
 import Solidity.Examples.Reentrancy.CrossFunction
+import Solidity.Examples.Reentrancy.MintLimit
 import Solidity.Examples.Reentrancy.PushPull
 import Solidity.Examples.Reentrancy.ReadOnly
 import Solidity.Examples.Reentrancy.Vault
@@ -514,6 +521,7 @@ import Solidity.Examples.Stress.PaymentChannel
 import Solidity.Examples.Stress.RebasingToken
 import Solidity.Examples.StringLaws
 import Solidity.Examples.SumInvariants.Coin
+import Solidity.Examples.SumInvariants.DocsBallot
 import Solidity.Examples.SumInvariants.ERC1155Supply
 import Solidity.Examples.SumInvariants.Escrow
 import Solidity.Examples.SumInvariants.EtherStore
@@ -598,7 +606,6 @@ import Solidity.Examples.Tactics.FilteredSets
 import Solidity.Examples.Tactics.FiniteSets
 import Solidity.Examples.Tactics.FunctionTypes
 import Solidity.Examples.Tactics.Hashing
-import Solidity.Examples.Tactics.Houdini
 import Solidity.Examples.Tactics.Inheritance
 import Solidity.Examples.Tactics.InheritedSelectorsImport
 import Solidity.Examples.Tactics.Join
@@ -741,7 +748,6 @@ import Solidity.Examples.TotalSpecs.FeeOnTransfer
 import Solidity.Examples.TotalSpecs.FeeSplit
 import Solidity.Examples.TotalSpecs.Fibonacci
 import Solidity.Examples.TotalSpecs.FixedRateVault
-import Solidity.Examples.TotalSpecs.Fund
 import Solidity.Examples.TotalSpecs.HardhatToken
 import Solidity.Examples.TotalSpecs.HexDigit
 import Solidity.Examples.TotalSpecs.InsertionSort
@@ -790,6 +796,7 @@ import Solidity.Examples.TotalSpecs.TokenERC20
 import Solidity.Examples.TotalSpecs.TwoStepOwnership
 import Solidity.Examples.TotalSpecs.VestingWalletRelease
 import Solidity.Examples.TotalSpecs.Voting
+import Solidity.Examples.TotalSpecs.WETH9
 import Solidity.Examples.TotalSpecs.WrappedEther
 import Solidity.Examples.TypedLinear
 import Solidity.Examples.Verify
