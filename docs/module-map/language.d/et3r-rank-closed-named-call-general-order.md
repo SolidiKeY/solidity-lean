@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/StatementNamedCallGeneralOrder.lean` | `callName` supplies the named call statement certificate in any decidable well-founded order from `WithinV2` and `Comparisons`. It covers argument preparation and late copies, ordinary and constructor dispatch, and undeclared builtin expansion and refusals at the production readers |
