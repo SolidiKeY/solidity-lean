@@ -44,15 +44,19 @@ open Semantics ElabV2 ElabAgree ElabAgree.HoistBuiltinDecreases ElabAgree.HoistB
 open DecodeLexLift (DecodeBounds Undeclared)
 open DispatchReserve (Scheme Light value)
 open ScopedEntryRoute (MemberScoped)
-open StatementLexLift (pair Stays Falls rel_iff)
+open StatementLexLift (Stays rel_iff)
 
 /-- `sc` declares a function named `#sliceDecode`. -/
 abbrev DeclaresSlice (sc : ElabScope) : Prop := sc.funs.any (·.1 == "#sliceDecode") = true
 
+/-- The two components in front, at a leading scheme `A` and a payment scheme `B`. -/
+noncomputable abbrev front (A B : ElabScope → Scheme) : Call → ElabScope → Nat × Nat :=
+  StatementLexLift.pair (value A) (value B)
+
 /-- The nested rank at a leading scheme `A` and a payment scheme `B`. -/
 noncomputable abbrev rank (A B : ElabScope → Scheme) (C : Contract) :
     Call → ElabScope → (Nat × Nat) × Nat :=
-  pair (pair (value A) (value B)) (FreshCallValue.refined C)
+  StatementLexLift.pair (front A B) (FreshCallValue.refined C)
 
 /-- The common reserved rank at the landed schemes. -/
 noncomputable abbrev landed (C : Contract) : Call → ElabScope → (Nat × Nat) × Nat :=
@@ -70,7 +74,8 @@ theorem rank_congr {A' B' : ElabScope → Scheme} (first : A sc = A' sc) (second
     (i : Call) : rank A B C i sc = rank A' B' C i sc := by
   have eq {S S' : ElabScope → Scheme} (h : S sc = S' sc) : value S i sc = value S' i sc := by
     cases i <;> simp only [value, h]
-  simp only [pair, eq first, eq second]
+  unfold rank front StatementLexLift.pair
+  rw [eq first, eq second]
 
 /-! ## The request of `abi.decode` -/
 
@@ -78,7 +83,7 @@ theorem rank_congr {A' B' : ElabScope → Scheme} (first : A sc = A' sc) (second
 `refined C` drops, in every contract and scope. -/
 theorem request_iff (h : DecodeRequest C e a) :
     WellFoundedRelation.rel (rank A B C (.hoist a) sc) (rank A B C (.hoist e) sc) ↔
-      Stays (pair (value A) (value B)) (.hoist a) sc (pair (value A) (value B) (.hoist e) sc) :=
+      Stays (front A B) (.hoist a) sc (front A B (.hoist e) sc) :=
   ⟨fun low => (rel_iff.mp low).stays, fun stays => rel_iff.mpr (.of_stays stays
     (RefinedPotential.transfer_hoist (DecodeCodings.request_potential h sc)))⟩
 
@@ -94,21 +99,21 @@ theorem request_value (light : Light (A sc)) (h : DecodeRequest C e a) :
 frees both. -/
 private theorem lead_decode (free : Undeclared sc "abi.decode") :
     LeadingCount.lead sc abiDecodeName ≤ LeadingCount.lead sc "abi.decode" := by
-  have public : CallCodings.coding sc "abi.decode" = true := by
+  have undeclared : CallCodings.coding sc "abi.decode" = true := by
     rw [CallCodings.coding, show sc.funs.all (·.1 != "abi.decode") = true from free]; decide
-  rw [LeadingCount.lead, LeadingCount.lead, LeadingCount.counted, LeadingCount.counted, public,
+  rw [LeadingCount.lead, LeadingCount.lead, LeadingCount.counted, LeadingCount.counted, undeclared,
     show LeadingCount.shares abiDecodeName = LeadingCount.shares "abi.decode" by decide]
   cases CallCodings.coding sc abiDecodeName <;> simp
 
 /-- **At the landed schemes neither component rises at the request**, in every scope that does not
 declare `abi.decode`, whichever of `#abiDecode` and `#sliceDecode` it declares. -/
 theorem landed_request (free : Undeclared sc "abi.decode") (h : DecodeRequest C e a) :
-    Stays (pair (value DispatchReserve.leading) (value DispatchReserve.payment)) (.hoist a) sc
-      (pair (value DispatchReserve.leading) (value DispatchReserve.payment) (.hoist e) sc) := by
-  have named : abiDecodeName ≠ CallArm.callValueName ∧ "abi.decode" ≠ CallArm.callValueName := by decide
+    Stays (front DispatchReserve.leading DispatchReserve.payment) (.hoist a) sc
+      (front DispatchReserve.leading DispatchReserve.payment (.hoist e) sc) := by
+  have named : abiDecodeName ≠ callValueName ∧ "abi.decode" ≠ callValueName := by decide
   refine NestedOrdinaryOutside.stays_pair_iff.mpr (.inr
-    ⟨(request_value (DispatchReserve.scheme_light ..) h).mpr ?_,
-      (request_value (DispatchReserve.scheme_light ..) h).mpr ?_⟩) <;>
+    ⟨(request_value (A := DispatchReserve.leading) (DispatchReserve.scheme_light ..) h).mpr ?_,
+      (request_value (A := DispatchReserve.payment) (DispatchReserve.scheme_light ..) h).mpr ?_⟩) <;>
     simp only [DispatchReserve.held, DispatchReserve.scheme_call, DispatchReserve.charge,
       if_neg named.1, if_neg named.2]
   · exact lead_decode free
@@ -164,7 +169,7 @@ theorem Statements.below {P : ElabScope → Prop} {p : Call → ElabScope → (N
 theorem decode_bounds (same : LandedOutside A B)
     (outside : Statements (¬ DeclaresSlice ·) C R (landed C))
     (sliceRequest : ∀ sc e a, DeclaresSlice sc → Undeclared sc "abi.decode" → DecodeRequest C e a →
-      Stays (pair (value A) (value B)) (.hoist a) sc (pair (value A) (value B) (.hoist e) sc))
+      Stays (front A B) (.hoist a) sc (front A B (.hoist e) sc))
     (sliceStatements : Statements DeclaresSlice C R (rank A B C)) :
     DecodeBounds C R (rank A B C) where
   request sc e a free h := by
@@ -189,7 +194,7 @@ schemes. -/
 theorem decode_field (same : LandedOutside A B) (member : MemberScoped C R (rank A B C))
     (outside : Statements (¬ DeclaresSlice ·) C R (landed C))
     (sliceRequest : ∀ sc e a, DeclaresSlice sc → Undeclared sc "abi.decode" → DecodeRequest C e a →
-      Stays (pair (value A) (value B)) (.hoist a) sc (pair (value A) (value B) (.hoist e) sc))
+      Stays (front A B) (.hoist a) sc (front A B (.hoist e) sc))
     (sliceStatements : Statements DeclaresSlice C R (rank A B C))
     {k : DecodeKnot C} (out : OutputsWithin R k) :
     ∀ f args sc st memo, sc.funs.all (·.1 != f) = true →
@@ -203,7 +208,7 @@ theorem decode_field (same : LandedOutside A B) (member : MemberScoped C R (rank
 example (same : LandedOutside A B) (member : MemberScoped C R (rank A B C))
     (outside : Statements (¬ DeclaresSlice ·) C R (landed C))
     (sliceRequest : ∀ sc e a, DeclaresSlice sc → Undeclared sc "abi.decode" → DecodeRequest C e a →
-      Stays (pair (value A) (value B)) (.hoist a) sc (pair (value A) (value B) (.hoist e) sc))
+      Stays (front A B) (.hoist a) sc (front A B (.hoist e) sc))
     (sliceStatements : Statements DeclaresSlice C R (rank A B C))
     {k : DecodeKnot C} (out : OutputsWithin R k) (routes : RankCompose.OpenRoutes C (rank A B C) k) :
     RankCompose.OpenRoutes C (rank A B C) k :=
@@ -224,7 +229,9 @@ omit [FreshNames] in
 private theorem restrict_iff {i j : Call} {sc' : ElabScope} (h : P sc) :
     WellFoundedRelation.rel (restrict P p i sc') (restrict P p j sc) ↔
       P sc' ∧ WellFoundedRelation.rel (p i sc') (p j sc) := by
-  by_cases h' : P sc' <;> simp [restrict, h, h', WellFoundedRelation.rel, Prod.lex_def]
+  by_cases h' : P sc' <;> simp [restrict, h, h', WellFoundedRelation.rel, Prod.lex_def, InvImage]
+  · exact fun low => (Nat.lt_irrefl 0 low).elim
+  · exact Nat.not_lt_zero 1
 
 omit [FreshNames] in
 private theorem restrict_above {i j : Call} (h : ¬ P sc)
@@ -234,8 +241,8 @@ private theorem restrict_above {i j : Call} (h : ¬ P sc)
   simp only [restrict, if_neg h]
   exact .left _ _ (.right _ low)
 
-/-- **`DecodeScopedRoute.decode_route` for the scopes in `P`**: the inequalities of the decoder are asked
-there only. -/
+/-- **`DecodeScopedRoute.decode_route` for the scopes in `P`**: the inequalities of the
+decoder are asked there only. -/
 theorem decode_route_on (trans : Transitive α) (member : MemberScoped C R p)
     (request : ∀ sc e a, P sc → Undeclared sc "abi.decode" → DecodeRequest C e a →
       WellFoundedRelation.rel (p (.hoist a) sc) (p (.hoist e) sc))
@@ -250,7 +257,7 @@ theorem decode_route_on (trans : Transitive α) (member : MemberScoped C R p)
   obtain ⟨structural, decode⟩ := height_bounds C R
   have high := MemberScoped.of_bounds structural
   have low := DecodeScopedRoute.decode_route (p := restrict P p)
-    (LexLift.lex_trans LexLift.pair_trans trans)
+    (RankPotential.LexLift.lex_trans RankPotential.LexLift.pair_trans trans)
     { request := fun sc e a h => by
         by_cases at_sc : P sc
         · exact (restrict_iff at_sc).mpr ⟨at_sc, member.request sc e a h⟩
@@ -286,7 +293,11 @@ theorem decode_field_landed (member : MemberScoped C R (landed C))
     (fun _ _ _ _ free h => (request_iff h).mpr (landed_request free h))
     (fun _ _ _ at_sc free g => outside.below at_sc free g) out
 
-#print axioms decode_field
-#print axioms decode_field_landed
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.BuiltinDecodeClosed.decode_field' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms decode_field
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.BuiltinDecodeClosed.decode_field_landed' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms decode_field_landed
 
 end Solidity.ElabKnotLaws.RankClosed.BuiltinDecodeClosed
