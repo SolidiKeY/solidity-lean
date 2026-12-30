@@ -1,36 +1,32 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DispatchReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.LoopPaymentV2
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementMemoryInitGeneralOrder
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementSliceBaseGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStorageInitGeneralOrder
-import Solidity.Correctness.Elab.StmtClosureCongruence
 
 /-!
 # Initialized storage, memory and slice-base declarations at the reserved components
 
-Three fields of `StatementCasesV2.StatementFamilies` are initialized declarations: `declStorageInit`,
-`declMemoryInit` and `sliceBase`. The families follow from comparisons between the statement and what its
-arm requests. Here `DispatchReserve.value`, at `DispatchReserve.leading` and at `DispatchReserve.payment`,
-does not rise there, at the reader of the statement and for the initializer that the passes leave.
+The fields `declStorageInit`, `declMemoryInit` and `sliceBase` of `StatementCasesV2.StatementFamilies` follow
+from comparisons between the statement and what its arm requests. Here `DispatchReserve.value`, at `leading`
+and at `payment`, does not rise there, for the initializer that the passes leave.
 
 * `storage_reserved`: the four inputs of `declStorageInit`, collected in `StorageBounds`
   (`declStorageInit_of_bounds` is that theorem from them).
-* `memory_reserved`: `InitializerBounds` and `MemoryCallBounds`, the inputs of `declMemoryInit`, the second
-  under `Covered`.
-* `sliceBase_reserved`: there is no general family theorem to match here. Production's arm
-  (`elabStmtPClosedWith_sliceBase`) hoists the initializer before any pass, then elaborates in place `T
-  memory x = e'` at the hoisted `e'`. The bounds are for the requests of that hoist and for the memory
-  inputs at `e'`, each against the slice base. `sliceBase_out` reads `R e e'` off the arm.
+* `memory_reserved`: the inputs of `declMemoryInit`, `MemoryCallBounds` only under `Covered`.
+* `sliceBase_reserved`: the inputs of `sliceBase`. Its arm hoists the initializer before any pass, then
+  elaborates in place `T memory x = v` at the hoisted `v`. So these are the requests of that hoist and the
+  memory inputs at `v`, `Covered` as before (`sliceBase_of_bounds` is that theorem from them).
 
-The initializer is arbitrary: a call kept for its result or hoisted whole, a member chain or a slice. The
-statements that opening a slice writes are requests of the hoist of its call, not of these arms.
+The initializer is arbitrary. The statements that opening a slice writes are requests of the hoist of its
+call, not of these arms.
 
 **Residual.** `MemoryCallBounds` has a chain of tests that calls the candidates of a dispatch. `Covered`
 asks that the call is one of `#callValue`, or that no declared function costs more as a call than the
-statement. `covered_plain` gives it in each scope that declares no function named `#callValue`, `#slice` or
-`#sliceCopy`. Outside it the memory input can fail: `called_fails` refutes it, for every last component in
-`Nat`, at `T memory x = f()` with one such function declared. No Solidity source declares these names, but
-the raw scopes of the family admit them. For the slice base `Covered` is assumed too; whether its input can
-fail is not decided here. Storage has no residual.
+statement. `covered_plain` gives it unless the scope declares `#callValue`, `#slice` or `#sliceCopy`. Outside
+it the memory input can fail: `called_fails` refutes it, for every last component in `Nat`, at
+`T memory x = f()` with one of them declared. No Solidity source does so, but the raw scopes of the family
+may. Whether the input of the slice base can fail is not decided here. Storage has no residual.
 
 **Strict drops**, below a bound that `prepared_le` and `left_le` give at the statement: `power_drops`, for
 the operands of `**` in the payment, by the unit of a loop; `argument_drops`, for the argument of a charged
@@ -40,10 +36,9 @@ call. There, and at a call hoisted whole, both components can tie; the last one 
 `et3r-rank-closed-stmt`.
 
 **Hypotheses.** `LeadingKeeps` and `PaymentKeeps`, that a hoisted value costs no more than its source,
-depend on the final `R`, which `et3r-rank-open-discharge` chooses. The general forms (`request_le`,
-`initializer_le`, `memoryCall_le`, `storage_le`) hold for both parts of `DispatchReserve.held` at any `r`
-and any charge `u` that may read the scope, if outputs keep it (`Keeps`) and the names that the passes write
-are free (`Unwritten`); `memoryCall_le` also needs `Covered` and that `r` bounds `u`.
+depend on the final `R`, which `et3r-rank-open-discharge` chooses. The general forms hold for both parts of
+`DispatchReserve.held` at any `r` and any charge `u` that may read the scope, under `Keeps` and `Unwritten`;
+`memoryCall_le` also needs `Covered` and that `r` bounds `u`.
 
 `Solidity.Goals.elabKernelTotal` is not proved here and stays open.
 -/
@@ -53,7 +48,6 @@ open CallArm (panicRevert)
 open HoistCallTailDecreases (Requests powerBlock)
 open LoopCodings (most peak peak_le)
 open LoopPayment (hoistWeights)
-open OutputCodings (count)
 open SlicePayment (withCalls sliced)
 open StatementLexLift (pair stays_nat_iff)
 open StatementMemoryInitGeneralOrder (InitializerBounds MemoryCallBounds retainsCall)
@@ -81,7 +75,7 @@ theorem leading_unwritten : Unwritten LeadingCount.lead := fun _ _ h =>
 
 theorem payment_unwritten : Unwritten fun _ => sliced hoistWeights.call := fun _ f h => by
   by_cases lit : f = bytesLitName
-  · subst lit; exact LoopPaymentCharges.charges_sliced.literal
+  · exact lit ▸ LoopPaymentCharges.charges_sliced.literal
   · exact PassPaymentCharges.sliced_free.free f h lit
 
 private theorem reserved_unwritten (free : Unwritten u) (sc : ElabScope) (f : String) (h : Written f) :
@@ -145,8 +139,7 @@ theorem init_value (e : Option RawExpr) :
     value (held r u p) (.stmt (.declMemory T x e)) sc = most (cost r u p sc) e.toList ∧
     value (held r u p) (.stmt (.declStorage T x e)) sc = most (cost r u p sc) e.toList := by
   constructor <;> rw [value, Scheme.weight, RawStmt.flatMapDeep_eq] <;>
-    simp [RawStmt.exprs, RawStmt.blocks, roots, peak, most,
-      ElabLoopMeasure.stmtCount]
+    simp [RawStmt.exprs, RawStmt.blocks, roots, peak, most, ElabLoopMeasure.stmtCount]
 
 /-- The copy of a name costs nothing. -/
 private theorem copy_value (T : RawTy) (y z : String) :
@@ -209,12 +202,10 @@ theorem memoryCall_le [FreshNames] (free : Unwritten u) (keep : Keeps r u p R)
   case capture =>
     intro h rest callee U y a s ha hs
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hs
-    have capture (hs : s = .decl U y (some a) ∨ s = .declMemory U y (some a) ∨
-        s = .declStorage U y (some a)) : value (held r u p) (.stmt s) sc ≤ n :=
-      Nat.le_trans (capture_le (S := held r u p) light ⟨a, U, y, operand callee ha, hs⟩) args
     rcases hs with hs | hs | hs | rfl <;> first
       | exact Nat.le_trans (Nat.le_of_eq (init_value none).1) (Nat.zero_le _)
-      | exact capture (by simp [hs])
+      | exact Nat.le_trans (capture_le (S := held r u p) light
+        ⟨a, U, y, operand callee ha, by simp [hs]⟩) args
   case tree =>
     intro h rest callee tag dst fail ys cands ht _ _ declared hf
     have tagged : exprPotential (held r u p sc).w tag ≤ n := by
@@ -236,9 +227,8 @@ theorem memoryCall_le [FreshNames] (free : Unwritten u) (keep : Keeps r u p R)
         tagged cands (fun c hc => ⟨rfl, weight_le.mpr ⟨?_, Nat.zero_le _, nofun⟩⟩)
         (fail_le light (lit ▸ Nat.zero_le _) stops)
       have := covered c.1 (declared c hc)
-      have : exprPotentials (held r u p sc).w (ys.map .name) = 0 :=
-        Nat.le_zero.mp (potentials_le _ _ _ fun e he => by
-          obtain ⟨_, rfl⟩ := names e he; exact Nat.le_of_eq light.atom)
+      have := potentials_le (held r u p sc).w (ys.map .name) 0 fun e he => by
+        obtain ⟨_, rfl⟩ := names e he; exact Nat.le_of_eq light.atom
       simp only [RawStmt.exprs, List.forall_mem_cons, List.not_mem_nil, false_implies,
         implies_true, and_true, exprPotential, light.atom]
       omega
@@ -254,7 +244,7 @@ private theorem memory_le [FreshNames] (free : Unwritten u) (keep : Keeps r u p 
     (reserve : ∀ g, u sc g ≤ r) (low : cost r u p sc e ≤ n) : MemoryInputs C R sc e r u p n :=
   ⟨initializer_le free keep low, fun _ _ => memoryCall_le free keep reserve low⟩
 
-/-! ## Initialized storage declarations -/
+/-! ## Initialized storage declarations, and the family theorems -/
 
 /-- The four inputs of `declStorageInit` at a prepared initializer `e`, with fewer guards on the last two. -/
 structure StorageBounds (C : Contract) (R : RawExpr → RawExpr → Prop) (sc : ElabScope) (e : RawExpr)
@@ -281,10 +271,13 @@ theorem storage_le (free : Unwritten u) (keep : Keeps r u p R) (low : cost r u p
     | ordinary _ out => exact keep sc _ _ out
     | retained _ _ prep _ => exact Nat.add_le_add_left (prepared_args keep prep) _
 
+section Families
+variable [FreshNames] {α : Type} [WellFoundedRelation α] {q : Call → ElabScope → α}
+  [DecidableRel (WellFoundedRelation.rel (α := α))] (out : AnyHoistV2.WithinV2 C R q)
+include out
+
 /-- The family theorem from these inputs. -/
-theorem declStorageInit_of_bounds [FreshNames] {α : Type} [WellFoundedRelation α]
-    [DecidableRel (WellFoundedRelation.rel (α := α))] {q : Call → ElabScope → α}
-    (out : AnyHoistV2.WithinV2 C R q) (T : RawTy) (x : String) (e : RawExpr) (sc st memo)
+theorem declStorageInit_of_bounds (T : RawTy) (x : String) (e : RawExpr) (sc st memo)
     (bounds : ∀ e', Prepared C sc st.1 (.declStorage T x (some e)) (.declStorage T x (some e')) →
       StorageBounds C R sc e' fun i =>
         WellFoundedRelation.rel (q i sc) (q (.stmt (.declStorage T x (some e))) sc)) :
@@ -295,15 +288,30 @@ theorem declStorageInit_of_bounds [FreshNames] {α : Type} [WellFoundedRelation 
     (fun _ _ prep _ _ => (bounds _ prep).lateCopy)
     (fun e' prep f args call _ _ _ _ _ => (bounds e' prep).result f args call)
 
-/-! ## The slice base -/
+/-- The family theorem from the bounds that `sliceBase_reserved` states with `≤`. -/
+theorem sliceBase_of_bounds (bounds : ∀ x e sc,
+      let P i := WellFoundedRelation.rel (q i sc)
+        (q (.stmt (.declMemory (.named "#sliceBase") x (some e))) sc)
+      (∀ i, Requests C R e i → P i) ∧ ∀ v, R e v → ∀ T Γ e',
+        Prepared C sc Γ (.declMemory T x (some v)) (.declMemory T x (some e')) →
+        InitializerBounds C R sc e' P ∧
+          ∀ f as, Left R e' (.call f as) → MemoryCallBounds C sc f as P) (x : String) (e : RawExpr) :
+    StatementCasesV2.Always C q (.declMemory (.named "#sliceBase") x (some e)) := by
+  refine StatementSliceBaseGeneralOrder.sliceBase out ⟨fun x e sc => (bounds x e sc).1,
+    fun x e sc Γ v hv _ _ _ r prep => ?_⟩ x e
+  obtain ⟨init, call⟩ := (bounds x e sc).2 v hv _ Γ r prep
+  refine ⟨fun a ha i req => ?_, init.argument, init.lateCopy, fun f as left => ?_⟩
+  · unfold StatementSliceBaseGeneralOrder.initializerHoist at ha
+    split at ha <;> (try split at ha) <;> cases ha
+    · exact init.size _ _ rfl i req
+    · exact init.whole (Bool.eq_false_iff.mpr ‹_›) i req
+    · exact init.whole (by unfold StatementMemoryInitGeneralOrder.hoistsWhole; split <;> simp_all) i req
+  · obtain ⟨result, capture, tree⟩ := call f as left
+    exact ⟨fun _ _ h => by rcases h with h | ⟨_, h⟩ <;> cases h; exact result none 256 rfl rfl,
+      fun h rest c U y a s ha hs _ => capture h rest c U y a s ha hs,
+      fun h rest c tag dst fail ys cands ht n k d hf _ => tree h rest c tag dst fail ys cands ht n k d hf⟩
 
-/-- What the slice-base arm hoists first is within the output relation of its source. -/
-theorem sliceBase_out [FreshNames] {k : DecodeKnot C} (out : HoistBuiltinDecreases.OutputsWithin R k)
-    {o : (SProg C × RawExpr) × ECtx} (h : ElabAgree.Out sc (sliceBasePrefix C (callBodyRec C k) e) o) :
-    R e o.1.2 := by
-  obtain ⟨st, m, st', m', run⟩ := h
-  obtain ⟨⟨⟨w, st₁⟩, m₁⟩, one, rest⟩ := bind_ok (x := (callBodyRec C k).hoist e sc st m) run
-  cases rest; exact out e sc w ⟨_, _, _, _, one⟩
+end Families
 
 /-! ## Strict drops -/
 
@@ -327,8 +335,7 @@ theorem power_drops (free : Unwritten u) (keep : Keeps r u .payment R) {a b c : 
     (hc : c = a ∨ c = b) (h : Requests C R c i) :
     value (held r u .payment) i sc < cost r u .payment sc (.binop .pow a b) := by
   have low := request_le (sc := sc) free keep h
-  have one : (held r u .payment sc).w.binary .pow = 1 := rfl
-  simp only [cost, exprPotential, one] at low ⊢
+  simp only [cost, exprPotential, show (held r u .payment sc).w.binary .pow = 1 from rfl] at low ⊢
   rcases hc with rfl | rfl <;> omega
 
 /-- No declared function has a name that a component charges when declared. -/
@@ -401,27 +408,24 @@ theorem sliceBase_reserved :
     memory_le payment_unwritten pay (fun g => (charges_low (sc := sc) g).2) (low payment_unwritten pay)⟩
 
 omit pay in
-/-- A member chain and a slice as initializers: the call inside is requested, and does not cost more. -/
+/-- In a member chain and in a slice, the call inside is requested and does not cost more. -/
 example (f : String) (as : List RawExpr) (m m' : String) (b i j : RawExpr) :
-    value leading (.hoist (.call f as)) sc ≤ cost 1 LeadingCount.lead .leading sc
-      (.field (.field (.call f as) m) m') ∧
-    value leading (.hoist (.call "#slice" [b, i, j])) sc ≤ value leading (.stmt
-      (.declMemory T x (some (.call "#slice" [b, i, j])))) sc :=
+    let P e a := value leading (.hoist a) sc ≤ cost 1 LeadingCount.lead .leading sc e
+    P (.field (.field (.call f as) m) m') (.call f as) ∧
+      P (.call "#slice" [b, i, j]) (.call "#slice" [b, i, j]) :=
   ⟨request_le (C := C) leading_unwritten count (.operand (.head _) (.operand (.head _) (.call f as))),
-    Nat.le_trans (request_le (C := C) leading_unwritten count (.call _ _))
-      (by rw [(init_value _).1]; exact Nat.le_max_left _ _)⟩
+    request_le (C := C) leading_unwritten count (.call _ _)⟩
 
 end Reserved
 
-/-- No last component helps where the first is zero and the second rises. -/
+/-- No last component helps here. -/
 private theorem not_below {a b q : Call → ElabScope → Nat} {i j : Call} (zero : a j sc = 0)
     (rise : b j sc < b i sc) :
     ¬ WellFoundedRelation.rel (pair (pair a b) q i sc) (pair (pair a b) q j sc) := by
   intro h
   rcases StatementLexLift.rel_iff.mp h with h | ⟨h, _⟩
-  · rcases StatementLexLift.rel_iff.mp h with h | ⟨_, h⟩
-    · exact Nat.not_lt_zero _ (zero ▸ h)
-    · exact Nat.lt_asymm rise h
+  · exact (StatementLexLift.rel_iff.mp h).elim (fun h => Nat.not_lt_zero _ (zero ▸ h))
+      fun h => Nat.lt_asymm rise h.2
   · exact Nat.ne_of_lt rise (congrArg Prod.snd h).symm
 
 /-- **The memory call input can fail outside `Covered`**: here at one contract for each `g`. This refutes an
@@ -470,12 +474,11 @@ theorem called_fails [FreshNames] {g : String} (hg : g ∈ [callValueName, "#sli
   have pay : value payment (.stmt s) sc = 0 := source (by decide)
   have chain : 3 ≤ value payment (.stmt (CallArm.memoryChain (.name "f") "m" ([].map .name) .revert
       [(g, 1)])) sc := by
-    refine Nat.le_trans ?_ (Nat.le_trans (statement_call (S := payment) (sc := sc) (f := g) (as := [])
+    refine Nat.le_trans (Nat.le_trans ?_ (Nat.le_add_right ..)) (Nat.le_trans
+      (statement_call (S := payment) (sc := sc) (f := g) (as := [])
       (s := .assign (.name "m") (.call g [])) (by simp [RawStmt.exprs]))
       (nested_le (b := [.assign (.name "m") (.call g [])]) (.head _) (.head _) rfl))
-    refine Nat.le_trans ?_ (Nat.le_add_right _ _)
-    simp only [held, scheme_call]
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hg
+    simp only [held, scheme_call, List.mem_cons, List.not_mem_nil, or_false] at hg ⊢
     rcases hg with rfl | rfl | rfl
     · simp only [charge, if_true]; omega
     all_goals exact Nat.le_trans (by decide) (charge_le _ _).1
