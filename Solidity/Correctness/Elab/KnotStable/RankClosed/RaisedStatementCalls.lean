@@ -17,7 +17,7 @@ are equivalent to the latter. **`Solidity.Goals.elabKernelTotal` is not proved h
 
 | step of the statement | first two components | lemma |
 |---|---|---|
-| a built-in read as `.eval [f(as)]`, or hoisted whole by the later dispatch | do not rise; tie only at a `Held` name | `discard_stays`, `builtin_stays`, `builtin_tie` |
+| a built-in read as `.eval [f(as)]`, or hoisted whole by the later dispatch | do not rise; tie only at a `Held` name | `discard_stays`, `builtin_stays`, `builtin_tie`; on the same arguments `DispatchReserve.statement_hoist` with `raised_enter` |
 | an argument, the captured callee, a modular operation, a late copy | the first drops | `argument_drops`, `modular_drops`, `Reads.copy` in `named_iff`, `computed_iff` |
 | the `.callRet` of a name, the constructor included | do not rise | `callRet_stays` |
 | a member `n.m` that is a built-in | do not rise; tie only at a `Held` name, so never at `Callable` and `LeadingCount.lead` | `Meets.computed`, `member_tie`, `member_last` |
@@ -82,15 +82,12 @@ def Rewritten (e : RawExpr) : Prop := (∀ x, e ≠ .name x) ∧
   (∀ b m, e = .field b m → ["push", "pop", "transfer"].contains m = false) ∧
   ∀ n m, e = .field (.name n) m → builtinMember n m = false
 
-/-- **A statement `f(as);` covers the head of `f` and `as`.** -/
-theorem named_covers : (S sc).head f + exprPotentials (S sc).w as ≤
-    value S (.stmt (.call (.name f) as)) sc := by
-  rw [call_statement]; exact Nat.le_max_right _ _
-
 /-- **A statement `e(as);` with a rewritten callee covers the head of `#callValue`, `e` and `as`.** -/
 theorem computed_covers (L : Light (S sc)) (h : Rewritten e) :
     (S sc).head callValueName + exprPotentials (S sc).w (e :: as) ≤ value S (.stmt (.call e as)) sc := by
-  rw [← rewrite_eq L h.1 h.2.1 h.2.2]; exact named_covers
+  rw [← rewrite_eq L h.1 h.2.1 h.2.2]
+  exact statement_callRet (res := none) (w := 256) (t := false) (c₀ := false)
+    (rn := false) (sf := false)
 
 /-- **A built-in member statement `n.m(as);` covers the head of the built-in and `as`.** -/
 theorem member_covers {n : String} (h : builtinMember n m = true) :
@@ -176,7 +173,8 @@ theorem reads_value {S : ElabScope → Scheme} (L : Light (S sc))
     (request : ∀ e i, Requests C R e i → value S i sc ≤ exprPotential (S sc).w e) :
     Reads C R (S sc) (value S) sc where
   callRet _ _ _ _ _ _ _ _ := rfl
-  named _ _ := named_covers
+  named _ _ :=
+    statement_callRet (res := none) (w := 256) (t := false) (c₀ := false) (rn := false) (sf := false)
   computed _ _ := computed_covers L
   member _ _ _ := member_covers
   copy := copy_free L
@@ -576,6 +574,30 @@ theorem callRet_stays {actuals prepared : List RawExpr} (prep : NamedPrepared C 
     V (.callRet f prepared res w t c rn sf) sc ≤ V (.stmt (.call (.name f) args)) sc := by
   have := M.hoisted hoisted; have := M.named prep; have := Q.named f args
   rw [Q.callRet]; omega
+
+variable (name : ∀ x, e ≠ .name x)
+  (kept : ∀ b m, e = .field b m → ["push", "pop", "transfer"].contains m = false)
+include name kept
+
+/-- **A computed callee on the evaluation route is a built-in member**, whose hoist costs no more than
+the statement. -/
+theorem member_stays {es es' : List RawExpr} {x : RawExpr}
+    (p : PreparedCall C sc Γ (.call e args) (.eval es) (.eval es')) (hx : x ∈ es')
+    (h : Requests C R x i) : ∃ n m, e = .field (.name n) m ∧ builtinMember n m = true ∧
+      V i sc + A.head (n ++ "." ++ m) ≤ V (.stmt (.call e args)) sc + A.w.call (n ++ "." ++ m) := by
+  obtain ⟨n, m, y, rfl, b, eq, low⟩ | ⟨_, eq, _⟩ := M.computed name kept p <;> cases eq
+  cases List.mem_singleton.mp hx
+  have := Q.request _ _ h; have := Q.member n m args b
+  exact ⟨n, m, rfl, b, by omega⟩
+
+/-- **On the other route it is `Rewritten`**, and the statement covers the head of `#callValue` with the
+prepared arguments, the captured callee among them. -/
+theorem computed_stays {as as' : List RawExpr} (p : PreparedCall C sc Γ (.call e args)
+    (.call (.name callValueName) as) (.call (.name callValueName) as')) : Rewritten e ∧
+      A.head callValueName + exprPotentials A.w as' ≤ V (.stmt (.call e args)) sc := by
+  obtain ⟨_, _, _, _, _, eq, _⟩ | ⟨_, eq, rw, low⟩ := M.computed name kept p <;> cases eq
+  have := Q.computed e args rw
+  exact ⟨rw, by omega⟩
 end One
 
 variable (M : Meets C R A sc) (N : Meets C R B sc) (P : Reads C R A V sc) (Q : Reads C R B W sc)
@@ -647,22 +669,14 @@ theorem computed_iff (out : AnyHoistV2.WithinV2 C R (rank V W q)) (name : ∀ x,
       (hx : x ∈ es') (h : Requests C R x i) :
       WellFoundedRelation.rel (rank V W q i sc) (rank V W q (.stmt (.call e args)) sc) ↔
         (Tie V W i (.stmt (.call e args)) sc → q i sc < q (.stmt (.call e args)) sc) := by
-    refine rank_iff ?_ ?_
-    · obtain ⟨n, m, y, rfl, b, eq, low⟩ | ⟨_, eq, _⟩ := M.computed name kept p <;> cases eq
-      cases List.mem_singleton.mp hx
-      have := P.request _ _ h; have := P.member n m args b; have := M.enter (n ++ "." ++ m); omega
-    · obtain ⟨n, m, y, rfl, b, eq, low⟩ | ⟨_, eq, _⟩ := N.computed name kept p <;> cases eq
-      cases List.mem_singleton.mp hx
-      have := Q.request _ _ h; have := Q.member n m args b; have := N.enter (n ++ "." ++ m); omega
+    obtain ⟨n, m, same, _, a⟩ := member_stays M P name kept p hx h
+    obtain ⟨_, _, same', _, b⟩ := member_stays N Q name kept p hx h
+    cases same.symm.trans same'
+    have := M.enter (n ++ "." ++ m); have := N.enter (n ++ "." ++ m)
+    exact rank_iff (by omega) (by omega)
   have low {as as'} (p : PreparedCall C sc Γ (.call e args) (.call (.name callValueName) as)
-      (.call (.name callValueName) as')) :
-      A.head callValueName + exprPotentials A.w as' ≤ V (.stmt (.call e args)) sc ∧
-      B.head callValueName + exprPotentials B.w as' ≤ W (.stmt (.call e args)) sc := by
-    constructor
-    · obtain ⟨_, _, _, _, _, eq, _⟩ | ⟨_, eq, rw, low⟩ := M.computed name kept p <;> cases eq
-      have := P.computed e args rw; omega
-    · obtain ⟨_, _, _, _, _, eq, _⟩ | ⟨_, eq, rw, low⟩ := N.computed name kept p <;> cases eq
-      have := Q.computed e args rw; omega
+      (.call (.name callValueName) as')) :=
+    And.intro (computed_stays M P name kept p).2 (computed_stays N Q name kept p).2
   have dispatch {as as'} (p : PreparedCall C sc Γ (.call e args) (.call (.name callValueName) as)
       (.call (.name callValueName) as')) {st memo P' actual next nextMemo}
       (run : (callBodyRec C (knotWith (weightedRank C (rank V W q)) C)).hoistCallArgs callValueName as'
@@ -810,6 +824,11 @@ theorem builtin_tie (H : Premises R K u sc) {Γ : ECtx}
   · have := builtin_stays a.1 a.2 p h; have := builtin_stays b.1 b.2 p h
     exact held_of (by omega) (by omega)
 
+omit [FreshNames] in
+private theorem kept_field {n : String} (kept : ["push", "pop", "transfer"].contains m = false) (b : RawExpr)
+    (m' : String) (h : RawExpr.field (.name n) m = .field b m') :
+    ["push", "pop", "transfer"].contains m' = false := by cases h; exact kept
+
 /-- The same for a built-in member. -/
 theorem member_tie (H : Premises R K u sc) {Γ : ECtx} {n : String} {es : List RawExpr} {x : RawExpr}
     (prep : PreparedCall C sc Γ (.call (.field (.name n) m) args) (.eval es) (.eval [x]))
@@ -820,15 +839,11 @@ theorem member_tie (H : Premises R K u sc) {Γ : ECtx} {n : String} {es : List R
   have b := payment_meets (C := C) (sc := sc) H.out sliced_written H.payment
   obtain ⟨l, r⟩ := tie
   change value _ _ _ = value _ _ _ at l r
-  have keep : ∀ b m', RawExpr.field (.name n) m = .field b m' →
-      ["push", "pop", "transfer"].contains m' = false := fun _ _ h => by cases h; exact kept
-  refine held_of ?_ ?_
-  · obtain ⟨_, _, _, same, bi, eq, low⟩ | ⟨_, eq, _⟩ := a.1.computed (fun _ h => by cases h) keep prep <;> cases eq
-    cases same
-    have := a.2.request _ _ h; have := a.2.member n m args bi; omega
-  · obtain ⟨_, _, _, same, bi, eq, low⟩ | ⟨_, eq, _⟩ := b.1.computed (fun _ h => by cases h) keep prep <;> cases eq
-    cases same
-    have := b.2.request _ _ h; have := b.2.member n m args bi; omega
+  have keep := kept_field (n := n) kept
+  obtain ⟨_, _, same, _, a⟩ := member_stays a.1 a.2 (fun _ h => by cases h) keep prep (.head _) h
+  obtain ⟨_, _, same', _, b⟩ := member_stays b.1 b.2 (fun _ h => by cases h) keep prep (.head _) h
+  cases same; cases same'
+  exact held_of (by omega) (by omega)
 
 /-- **At `Callable` no built-in on bytes and no slice is `Held`**, so among the discarded built-ins
 only `erc7201` can tie. -/
@@ -857,15 +872,12 @@ theorem member_last (H : Premises R Callable LeadingCount.lead sc) {Γ : ECtx} {
       List.mem_cons, List.not_mem_nil, or_false] at builtin
     rcases builtin with ⟨rfl, rfl | rfl | rfl | rfl | rfl | rfl⟩ | ⟨rfl | rfl, rfl⟩ <;> decide
   have a := leading_meets (C := C) H.out H.free H.count
-  have keep : ∀ b m', RawExpr.field (.name n) m = .field b m' →
-      ["push", "pop", "transfer"].contains m' = false := fun _ _ h => by cases h; exact kept
+  have keep := kept_field (n := n) kept
   refine ⟨fun es es' p x hx i h _ _ _ _ _ tie => ?_, fun as as' p _ _ _ _ _ _ _ _ => ?_⟩
   · obtain ⟨_, _, y, _, _, eq, _⟩ | ⟨_, eq, _⟩ := a.1.computed (fun _ h => by cases h) keep p <;> cases eq
     cases List.mem_singleton.mp hx
     exact absurd (member_tie H p kept h tie) (callable_builtin (.inl bytes))
-  · obtain ⟨_, _, _, _, _, eq, _⟩ | ⟨_, _, rw, _⟩ := a.1.computed (fun _ h => by cases h) keep p
-    · cases eq
-    · rw [rw.2.2 n m rfl] at builtin; cases builtin
+  · rw [(computed_stays a.1 a.2 (fun _ h => by cases h) keep p).1.2.2 n m rfl] at builtin; cases builtin
 
 /-! ### What the call reaches from there -/
 
@@ -898,11 +910,6 @@ theorem statement_callValue {r : Nat} {v : ElabScope → String → Nat} {p : Pa
       (value (raised K r v p) (.stmt (.call e args)) sc) :=
   callValue_noRise (raised_pays low _) (computed_covers (scheme_light ..) h)
 
-omit [FreshNames] in
-/-- **`f(args);` read as the discarded operand `f(args)`** costs no more to hoist. -/
-theorem statement_discard {r : Nat} {v : ElabScope → String → Nat} {p : Part} :
-    value (raised K r v p) (.hoist (.call f args)) sc ≤
-      value (raised K r v p) (.stmt (.call (.name f) args)) sc := statement_hoist (raised_enter f).1
 end Fields
 
 /-! ## The last component `refined C` -/
