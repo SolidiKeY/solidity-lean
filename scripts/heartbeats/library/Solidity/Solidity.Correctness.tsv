@@ -102,6 +102,7 @@ Elab.KnotStable.RankClosed.EncoderCosts	142255	c06a57018b78f631
 Elab.KnotStable.RankClosed.EncoderGeneratedLeading	5314	c06a57018b78f631
 Elab.KnotStable.RankClosed.EncoderReservedInputs	2655	c06a57018b78f631
 Elab.KnotStable.RankClosed.EncodingRoute	39149	c06a57018b78f631
+Elab.KnotStable.RankClosed.EntryTail	23404	c06a57018b78f631
 Elab.KnotStable.RankClosed.FreshCallValue	74156	c06a57018b78f631
 Elab.KnotStable.RankClosed.FreshCallValuePayment	2745	c06a57018b78f631
 Elab.KnotStable.RankClosed.FreshCallValuePaymentCharges	2938	c06a57018b78f631
@@ -210,6 +211,7 @@ Elab.KnotStable.RankClosed.TailLexLift	10960	c06a57018b78f631
 Elab.KnotStable.RankClosed.TailPreparationAssembly	3645	c06a57018b78f631
 Elab.KnotStable.RankClosed.TailPreparationPayment	842	c06a57018b78f631
 Elab.KnotStable.RankClosed.TailPreparationPaymentCharges	9036	c06a57018b78f631
+Elab.KnotStable.RankClosed.TailPreparationReserve	12357	c06a57018b78f631
 Elab.KnotStable.RankClosed.Try	133277	c06a57018b78f631
 Elab.KnotStable.RankClosed.TryPushCodings	353364	c06a57018b78f631
 Elab.KnotStable.RankClosed.TryPushFamilies	24559	c06a57018b78f631
