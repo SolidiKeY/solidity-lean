@@ -1,1 +1,1 @@
-| `MachineSpec/ObligationRun/Call.lean` | A compiled clause says the same past more locals, and whatever addresses the ledger lists at `0` (`Call.alike`). |
+| `MachineSpec/ObligationRun/Call.lean` | A compiled clause says the same past more locals, and whatever addresses the ledger lists at `0` (`Call.alike`); a run ends alike from two such ledgers (`Call.prog_blind`). |
