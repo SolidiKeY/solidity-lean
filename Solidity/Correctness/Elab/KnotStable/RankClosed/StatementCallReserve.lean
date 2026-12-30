@@ -268,27 +268,16 @@ end Values
 
 /-! ## At the reserved form -/
 
-/-- The names that a call statement hands to `.eval` or to a hoist as a built-in: the guard of
-`entryBuiltin`, and that of `hoistStmtWith`, which is the first two alternatives. -/
-def builtinName (f : String) : Bool := byteBuiltin f || f == "erc7201" || f.startsWith "#slice"
-
-theorem builtin_other {f : String} (built : builtinName f = true) : f ≠ callValueName := by
-  rintro rfl
-  have slice : callValueName.startsWith "#slice" = false :=
-    Correctness.Lowering.Total.FunctionTypeParserLaws.Str.startsWith_mk _ _
-  simp only [builtinName, slice] at built
-  revert built; decide
-
 variable {r : Nat} {u : ElabScope → String → Nat} {p : Part} {sc : ElabScope} {f : String}
   {as : List RawExpr}
 
-/-- **Gap 1 at the reserved form**: a discarded built-in is covered if and only if it is free. -/
-theorem held_discarded_iff (built : builtinName f = true) :
+/-- **Gap 1 at the reserved form**: at another name than `#callValue`, so at every built-in, a discarded
+call is covered by its statement if and only if it is free. -/
+theorem held_discarded_iff (hf : f ≠ callValueName) :
     value (held r u p) (.hoist (.call f as)) sc ≤
       value (held r u p) (.stmt (.call (.name f) as)) sc ↔ u sc f = 0 := by
-  have := builtin_other built
   refine discarded_iff.trans ?_
-  simp [charge, this]
+  simp [charge, hf]
 
 /-- **At the raised form every discarded built-in is covered**, whatever it is charged. -/
 theorem raised_discarded {K : String → Prop} : value (raised K r u p) (.hoist (.call f as)) sc ≤
