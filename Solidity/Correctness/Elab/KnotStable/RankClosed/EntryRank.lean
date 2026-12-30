@@ -19,7 +19,7 @@ payment is `RaisedEntry.payment`. The names raised are those of `RaisedEntry.Rai
   `raised_pays`. `callValue_pays` is what `OutsideClosed.callValue_outside` takes, and an example applies
   it at `rank (refined C)`. `declared_noRise` is the step from `#callValue(g, …)` to `g(…)`.
 * `kept`: the readers of `StatementStructuralReserve`. `conditions`: those of the `try` and push files
-  for the leading scheme; `scoped`: those of `ScopedEntryAssembly.member_scoped` and `early_scoped`.
+  for the leading scheme; `entry_conditions`: those of `ScopedEntryAssembly.member_scoped` and `early_scoped`.
 
 `RaisedEntry.hoist_enters`, `.statement_enters`, `.call_hoists` and `.captured` hold at any charge, so at
 `leading` without an instance here; `RaisedEntry.final_conditions` has the loop, pass and slice
@@ -34,10 +34,10 @@ open Semantics ElabV2 ElabV3 ElabAgree
 open DecodeDeclaredSlice (leadV2 leadV2_le_one leadV2_other)
 open DispatchReserve (Light Pays Scheme charge charge_le scheme_call scheme_light value)
 open RaisedEntry (Raised entry payment)
-open StatementLexLift (Stays pair rel_iff)
+open StatementLexLift (Stays rel_iff)
 open TryPushCodings (Written)
 
-variable {C : Contract} {sc sc' : ElabScope} {f g : String} {as : List RawExpr} {i j : Call}
+variable {C : Contract} {sc sc' : ElabScope} {f : String} {i j : Call}
   {α : Type} [WellFoundedRelation α] {d : Call → ElabScope → α} {q : Call → ElabScope → Nat}
 
 /-! ## The schemes and the rank -/
@@ -47,12 +47,13 @@ noncomputable abbrev leading : ElabScope → Scheme := entry 1 leadV2 .leading
 
 /-- **The nested rank**: the leading count, the payment, then `q`. -/
 noncomputable abbrev rank (q : Call → ElabScope → Nat) : Call → ElabScope → (Nat × Nat) × Nat :=
-  pair (pair (value leading) (value payment)) q
+  StatementLexLift.pair (StatementLexLift.pair (value leading) (value payment)) q
 
 /-- **The nested rank behind a front component `d`**. -/
 noncomputable abbrev frontRank (d : Call → ElabScope → α) (q : Call → ElabScope → Nat) :
     Call → ElabScope → ((α × Nat) × Nat) × Nat :=
-  pair (pair (pair d (value leading)) (value payment)) q
+  StatementLexLift.pair (StatementLexLift.pair (StatementLexLift.pair d (value leading))
+    (value payment)) q
 
 /-- **The order with `d`**: `d` drops, or it is equal and the rank without it drops. -/
 theorem front_iff : WellFoundedRelation.rel (frontRank d q i sc) (frontRank d q j sc') ↔
@@ -93,7 +94,7 @@ theorem head_call (sc : ElabScope) (f : String) :
 theorem written_free (sc : ElabScope) (h : Written f) :
     (leading sc).w.call f = 0 ∧ (payment sc).w.call f = 0 := by
   constructor
-  · have uncoded := TryPushCodings.written_free h
+  · have uncoded := PassCodings.coding_unwritten h
     simp only [entry, scheme_call, charge, if_neg (RaisedEntry.raised_written h)]
     exact (leadV2_other fun hf => uncoded <| (by decide : ∀ g ∈ ["abi.decode", abiDecodeName,
       "#sliceDecode"], g ∈ CallCodings.coders) f hf).trans (LeadingCount.lead_other uncoded)
@@ -141,7 +142,7 @@ theorem conditions (sc : ElabScope) : TryPushCodings.Conditions (exprPotential (
 
 /-- **The conditions of `ScopedEntryAssembly`** on the count that `leading` reads at a hoist. Its two
 built-in requests cost no more where the scope does not declare `ecrecover`, or `erc7201`. -/
-theorem scoped : ScopedEntryAssembly.Conditions fun sc => exprPotential (leading sc).w := by
+theorem entry_conditions : ScopedEntryAssembly.Conditions fun sc => exprPotential (leading sc).w := by
   have one {sc f} (hf : f ∈ CallCodings.coders) (free : sc.funs.all (·.1 != f) = true)
       (single : f ∉ ["abi.decode", abiDecodeName, "#sliceDecode"])
       (alone : LeadingCount.shares f = []) : (leading sc).w.call f = 1 := by
@@ -162,7 +163,8 @@ theorem scoped : ScopedEntryAssembly.Conditions fun sc => exprPotential (leading
   · exact Nat.le_zero.mp <| (conditions sc).node_le (by cases e <;> first | rfl | cases st)
       fun a ha => Nat.le_of_eq (zero a ha)
   · have := named_selection_potential (leading sc).w gs ns args
-    exact Nat.le_trans (Nat.add_le_add_left this _) (Nat.le_add_left _ _)
+    rw [(light sc).1.atom, Nat.zero_max] at this
+    simp only [exprPotential, BuiltinCodings.ordered]; omega
   · have paid := one (f := "ecrecover") (by decide) free (by decide) rfl
     have := (bounded sc "abi.encode").1
     simp only [exprPotential]; omega
@@ -171,8 +173,9 @@ theorem scoped : ScopedEntryAssembly.Conditions fun sc => exprPotential (leading
     have word := (written_free sc (.fixed (by decide)) (f := "keccak256")).1
     have cast : (leading sc).w.call "uint256" = 0 :=
       (written_free sc (.primitive (.inr (.inl (by unfold castTy?; split <;> rfl))))).1
-    simp only [HoistERC7201Conditional.erc7201Synth, exprPotential, exprPotentials]
-    trace_state
+    simp only [erc7201Synth, exprPotential, exprPotentials, (light sc).1.atom,
+      (light sc).1.binary _ (nofun : BinOp.band ≠ .pow),
+      (light sc).1.binary _ (nofun : BinOp.subW ≠ .pow)]
     omega
 
 section Fresh
@@ -203,9 +206,9 @@ end Fresh
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryRank.callValue_reserve' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms callValue_reserve
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryRank.scoped' depends on
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryRank.entry_conditions' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms scoped
+#guard_msgs (whitespace := lax) in #print axioms entry_conditions
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryRank.raised_pays' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms raised_pays
