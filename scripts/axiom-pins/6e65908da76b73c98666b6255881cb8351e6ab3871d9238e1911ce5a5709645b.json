@@ -5,7 +5,6 @@
   "propext"
  ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryScoped.lean:Solidity.ElabKnotLaws.RankClosed.EntryScoped.early_le": [
-  "Classical.choice",
   "Quot.sound",
   "propext"
  ],
@@ -35,12 +34,10 @@
   "propext"
  ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryScoped.lean:Solidity.ElabKnotLaws.RankClosed.EntryScoped.rootless": [
-  "Classical.choice",
   "Quot.sound",
   "propext"
  ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryScoped.lean:Solidity.ElabKnotLaws.RankClosed.EntryScoped.statement_le": [
-  "Classical.choice",
   "Quot.sound",
   "propext"
  ]

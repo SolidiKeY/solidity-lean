@@ -10,10 +10,10 @@ the scope, so the payment does too. `rank_member` and `rank_early` are the two s
 `ScopedEntryRoute` there, for a `K` that meets `Names` and outputs that keep three named bounds.
 
 * `Meets A sc` is all that one scheme `A` is asked for: free atoms, conditionals, operators other than a
-  power and names of `Written`; a power that pays for the source loop in its body; and `ecrecover` and `erc7201` that pay
-  for `abi.encode`, each only where `sc` does not declare it. Nothing is asked of heads.
-* **Requests**, `member_le` and `early_le`: operands and named arguments have no guard on the scope. Where one built-in replaces another, `recover_iff` and `slot_value`
-  compare the charges. The word of a byte prefix has width at most 32 in `EarlyRequest`.
+  power and names of `Written`; a power that pays for the source loop in its body; and `ecrecover` and
+  `erc7201` that pay for `abi.encode`, each only where `sc` does not declare it. Nothing is asked of heads.
+* **Requests**, `member_le` and `early_le`: operands and named arguments have no guard on the scope.
+  Where one built-in replaces another, `recover_iff` and `slot_value` compare the charges. The word of a byte prefix has width at most 32 in `EarlyRequest`.
 * **Statements**, `statement_le`: every constructor of `ScopedGenerated R` and `EarlyGenerated R`. By
   `rootless` no such statement has a dispatch root, nested blocks included, so it costs its expressions
   and its loops.
@@ -39,9 +39,9 @@ open RankPotential.LexLift (bounds_narrow early_narrow)
 open ScopedEntryRoute (EarlyScoped MemberScoped ScopedGenerated ScopedRequest Undeclared)
 open SlicePayment (sliced)
 open StatementLexLift (rel_iff)
+open TryPushCodings (Written)
 
 local notation "pair" => StatementLexLift.pair
-open TryPushCodings (Written)
 
 variable {C : Contract} {R : RawExpr → RawExpr → Prop} {sc : ElabScope} {e a : RawExpr}
   {s : RawStmt} {S T : ElabScope → Scheme} {q : Call → ElabScope → Nat}
