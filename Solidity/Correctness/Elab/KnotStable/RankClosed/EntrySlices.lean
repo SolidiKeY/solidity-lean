@@ -45,7 +45,7 @@ open OutputCodings (Silent count)
 open RankPotential (Within hoistCost stmtCost)
 open SliceCodings (Charges Transfers)
 open SlicePayment (cost sliced)
-open StatementLexLift (pair rel_iff)
+open StatementLexLift (rel_iff)
 
 variable {C : Contract} {R : RawExpr → RawExpr → Prop} {c h u k : ElabScope → String → Nat}
   {q : Call → ElabScope → Nat} {sc : ElabScope}
@@ -62,7 +62,8 @@ abbrev payment (u k : ElabScope → String → Nat) : Call → ElabScope → Nat
 
 /-- **The rank**: the two components, before a last component `q`. -/
 abbrev rank (c h u k : ElabScope → String → Nat) (q : Call → ElabScope → Nat) :
-    Call → ElabScope → (Nat × Nat) × Nat := pair (pair (leading c h) (payment u k)) q
+    Call → ElabScope → (Nat × Nat) × Nat :=
+  StatementLexLift.pair (StatementLexLift.pair (leading c h) (payment u k)) q
 
 /-- **The output relation raises neither charge**, in any scope. -/
 structure Keeps (c u : ElabScope → String → Nat) (R : RawExpr → RawExpr → Prop) : Prop where
@@ -105,13 +106,13 @@ theorem held (keep : Keeps c u R) (within : ∀ e a, R e a → Within C e a) (tr
 section Copy
 open scoped RankPotential
 open RankPotential
-variable {t L j r : String} {view : RawExpr} {v : SliceView} {pre copy : List RawStmt} {s : RawStmt}
+variable {t L j r : String} {view : RawExpr} {v : SliceView} {pre body : List RawStmt} {s : RawStmt}
 
 /-- The last component drops at the copy body, for both constructors of `ElementCopy`;
 `SliceDecodeCosts.sliceCopy_body` asks for a run of `sliceElementCopy`. -/
 theorem copy_last (tr : Transfers C R q) (T : RawTy) (run : inlineSliceOpen t view = .ok (v, pre))
     (hc : ElementCopy (.index (.name v.base) (sliceAdd v.off (.name j)))
-      (.index (.name r) (.name j)) copy) (mem : s ∈ sliceCopyBody v T L j r copy) :
+      (.index (.name r) (.name j)) body) (mem : s ∈ sliceCopyBody v T L j r body) :
     q (.stmt s) sc < q (.hoist (.call "#sliceCopy" [view])) sc := by
   refine tr.statement sc _ _ (.copy T L j r run hc mem) ?_
   have := slice_open_weight (C := C) run
@@ -128,7 +129,7 @@ theorem copy_last (tr : Transfers C R q) (T : RawTy) (run : inlineSliceOpen t vi
 theorem copy (copies : 2 ≤ u sc "#sliceCopy") (tr : Transfers C R q) (T : RawTy)
     (run : inlineSliceOpen t view = .ok (v, pre))
     (hc : ElementCopy (.index (.name v.base) (sliceAdd v.off (.name j)))
-      (.index (.name r) (.name j)) copy) (mem : s ∈ sliceCopyBody v T L j r copy) :
+      (.index (.name r) (.name j)) body) (mem : s ∈ sliceCopyBody v T L j r body) :
     WellFoundedRelation.rel (rank c h u k q (.stmt s) sc)
       (rank c h u k q (.hoist (.call "#sliceCopy" [view])) sc) :=
   have low := SliceGeneratedReserve.copy_le (c := c) (h := h) (k := k) copies run T L j r hc mem
@@ -246,7 +247,9 @@ example (keep : Keeps (lead fun _ => (· = callValueName)) (paid fun _ => (· = 
     (edge : SliceRequest R e a) :
     WellFoundedRelation.rel (DecodeDeclaredSlice.rankV2 (refined C) (.hoist a) sc)
       (DecodeDeclaredSlice.rankV2 (refined C) (.hoist e) sc) :=
-  reserved_request (fun _ => ⟨by decide, by decide, by decide⟩) keep within
+  reserved_request (h := fun sc f => if f = callValueName then max (leadV2 sc f) 1 else 0)
+    (k := fun _ f => if f = callValueName then max (sliced hoistWeights.call f) 3 else 0)
+    (fun _ => ⟨by decide, by decide, by decide⟩) keep within
     (transfers_of_refined fun _ _ _ low => low) sc e a edge
 
 /-- The request field where each head costs what the call does, for a set `K` that reads the scope. -/
