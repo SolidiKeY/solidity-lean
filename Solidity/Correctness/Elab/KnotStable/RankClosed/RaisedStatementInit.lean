@@ -22,9 +22,10 @@ The requests are those for which `StatementStorageInitGeneralOrder.declStorageIn
 `StatementMemoryInitGeneralOrder.declMemoryInit` and `StatementSliceBaseGeneralOrder.sliceBase` ask
 a comparison; that a run makes each of them is not claimed. The comparisons hold for any scheme that
 meets `Admits` and any component that meets `Reads`. `raised_admits` and `raised_reads` give both for
-`raised K r u p`, where `r` bounds `u` and `u` is free on the names of `TryPushCodings.Written`.
+`raised K r u p`, where `r` bounds `u`, `u` is free on the names of `TryPushCodings.Written` and the
+values that hoisting returns charge no more than their source.
 `DispatchReserve.roots` enters the comparisons only through `Reads`, proved in the section on `roots`
-(`reads`): a component with other roots needs that structure and nothing else from here.
+(`reads`): for a component with other roots, only that structure has to be proved again.
 
 ## Named inputs
 
@@ -41,9 +42,10 @@ meets `Admits` and any component that meets `Reads`. `raised_admits` and `raised
   `T memory x = keccak256();` (`memory_entry_fails`), and for `T storage x = keccak256();` where the
   scope declares the name and the shape is accepted (`storage_entry_fails`). So these two are stated
   one statement at a time. For `sliceBase`, no failure of its input and no proof of it is given.
-* For that memory declaration the result request rises (`result_rises`), and so does a chain with a
-  candidate in `K` (`tree_rises`). The general theorem asks about both, so its premises fail there.
-  Neither is a request of an exhibited run, so the field itself is not refuted.
+* For that memory declaration the result request does not descend (`result_rises`). Nor does a chain
+  with a declared candidate in `K`, where the contract has a function and the scope does not declare
+  `keccak256` (`tree_rises`). The general theorem asks about both, so its premises fail there. Neither
+  is a request of an exhibited run, so the field itself is not refuted.
 * If the initializer is the call itself, its result request is covered exactly if the entry inequality
   holds (`result_iff`).
 * Outside `K` the two entry inequalities at the raised rank never hold together (`enter_both_iff`). So
@@ -418,7 +420,7 @@ private theorem charge_free (out : ∀ f, TryPushCodings.Written f → ¬ K f)
   (if_neg (out f h)).trans (free f h)
 
 /-- **The premises hold at the raised form** of either part, for any `K` without a name that the
-passes write and any `u` that the reserve bounds and that is free on those names. -/
+passes write and any `u` that the reserve bounds and that is free on those names, where `R` keeps the charge. -/
 theorem raised_admits (out : ∀ f, TryPushCodings.Written f → ¬ K f)
     (free : ∀ f, TryPushCodings.Written f → u sc f = 0) (low : ∀ g, u sc g ≤ r)
     (keep : ∀ e a, R e a → exprPotential (raised K r u p sc).w a ≤ exprPotential (raised K r u p sc).w e) :
@@ -432,7 +434,7 @@ theorem raised_admits (out : ∀ f, TryPushCodings.Written f → ¬ K f)
     | leading => exact PassCodings.prepared_peak (TryPushCodings.count_conditions none) prep
   keep := keep
 
-/-- **`value` has the readings at the raised form**, under the same premises. -/
+/-- **`value` has the readings at the raised form**, under these premises but the bound on `u`. -/
 theorem raised_reads (out : ∀ f, TryPushCodings.Written f → ¬ K f)
     (free : ∀ f, TryPushCodings.Written f → u sc f = 0)
     (keep : ∀ e a, R e a → exprPotential (raised K r u p sc).w a ≤ exprPotential (raised K r u p sc).w e) :
@@ -760,8 +762,8 @@ private theorem left_shadowed : Left R shadowed shadowed :=
   .inr (.inr ⟨_, [], [], rfl, rfl, nofun, Nat.le_refl _⟩)
 
 /-- **The entry input fails for `T memory x = keccak256();`**, at the count alone and in every
-contract and scope. So `raised_fields` says nothing about this statement, and no `K` that the passes
-allow makes the input hold at all statements, as the field `declMemoryInit` would need. -/
+contract and scope. So `raised_fields` does not give the field `declMemoryInit` at this statement, for
+any `K` without a name that the passes write. -/
 theorem memory_entry_fails (outside : ∀ f, TryPushCodings.Written f → ¬ K f) (C : Contract)
     (sc : ElabScope) (T : RawTy) (x : String) :
     ¬ MemoryEntry C R K (leadingAt K sc) T x shadowed sc := fun entry => by
@@ -820,9 +822,8 @@ theorem result_rises (outside : ∀ f, TryPushCodings.Written f → ¬ K f)
   omega
 
 /-- **Nor does the test chain of its dispatch**, where the scope declares a candidate `g` in `K` and
-not `keccak256`: the call of `g` pays the reserve and the statement does not. So the reserve does
-not cover the candidate calls of a statement that holds the call only as an expression with a name
-outside `K`. -/
+not `keccak256`, and the contract has a function: the call of `g` pays the reserve and the statement,
+which holds its call only as an expression, does not. -/
 theorem tree_rises (outside : ∀ f, TryPushCodings.Written f → ¬ K f)
     (C : Contract) (room : 0 < C.funs.length) (sc : ElabScope)
     {g : String} (called : K g) (scope : sc.funs.any (·.1 == g) = true)
