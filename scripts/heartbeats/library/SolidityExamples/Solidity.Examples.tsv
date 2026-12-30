@@ -423,7 +423,7 @@ Goals.FailureReportsReadable	1404
 Goals.Finish	6288
 Goals.GhostErasure	10425	c06a57018b78f631
 Goals.GoalPinsObserved	9032
-Goals.GoalPinsSpec	9
+Goals.GoalPinsSpec	20
 Goals.Hash	11398
 Goals.Headline	7914
 Goals.InvariantCandidatesFiltered	1391	c06a57018b78f631
