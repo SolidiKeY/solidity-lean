@@ -1,4 +1,5 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DecodeDeclaredSlice
+import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedEntry
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RefinedPotential
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceGeneratedReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCasesV2
@@ -21,7 +22,7 @@ name, and the drop of a last component `q` at the tied sites (`Drops`, `Last`). 
 | the `.callRet` | it ties on the same arguments | `callRet_value` |
 
 A name of `TryPushCodings.Written` is free, so only its arguments count (`Suits.free`, `statement_value`).
-`entry_suits` meets `Suits` at `entry`, with `DecodeDeclaredSlice.leadV2` for `LeadingCount.lead`, under its premises.
+`entry_suits` meets `Suits` at `RaisedEntry.entry`, with `leadV2` for `LeadingCount.lead`, if outputs keep both charges.
 
 **At `FreshCallValue.refined C`** the arguments and late copies of a named call drop, where outputs are `Within`
 and the passes make no argument heavier (`refined_argument`). The comparison fails at `abi.encode();`
@@ -30,7 +31,7 @@ and the `.callRet` are not treated at `refined C`, and `Solidity.Goals.elabKerne
 namespace Solidity.ElabKnotLaws.RankClosed.EntryStatementCalls
 open Semantics ElabV2 ElabV3 ElabAgree ElabAgree.StmtDecreases DispatchReserve
 open ElabAgree.HoistCallTailDecreases (Requests powerBlock)
-open LoopPreparationPeak (Keeps) open ElabLoopMeasure (stmtCount) open TryPushCodings (Written)
+open RaisedEntry (Raised) open LoopPreparationPeak (Keeps) open ElabLoopMeasure (stmtCount) open TryPushCodings (Written)
 open SlicePayment (sliced) open LoopPayment (hoistWeights)
 open StatementNamedCallGeneralOrder (NamedPrepared DiscardPrepared PreparesArgs undeclared wholeBuiltin fnArgs)
 open StatementComputedCallGeneralOrder (PreparedCall)
@@ -412,36 +413,35 @@ theorem refined_argument {as : List RawExpr} {a : RawExpr} (within : ∀ a b, R 
   have := hoistCost_le (C := C) a; have := weight_le_weights (C := C) m; omega
 end Refined
 
-/-! ## The entry charges -/
-/-- **The entry charges**: `leadV2` and the sliced payment, at least 1 and 3 at the names `K`. -/
-noncomputable abbrev entry (K : ElabScope → String → Prop) : Part → ElabScope → String → Nat
-  | .leading, sc => DispatchReserve.charge (K sc) 1 (DecodeDeclaredSlice.leadV2 sc)
-  | .payment, _sc => DispatchReserve.charge (K _sc) 3 (sliced hoistWeights.call)
+/-- **The entry charges**: `leadV2` and the sliced payment, at least 1 and 3 at the names of `Raised`. -/
+noncomputable abbrev entry : Part → ElabScope → String → Nat
+  | .leading, sc => charge (Raised sc) 1 (DecodeDeclaredSlice.leadV2 sc)
+  | .payment, sc => charge (Raised sc) 3 (sliced hoistWeights.call)
+
+/-- The schemes are those of `RaisedEntry.entry`. -/
+example : even (entry .leading) .leading sc = RaisedEntry.entry 1 DecodeDeclaredSlice.leadV2 .leading sc ∧
+    even (entry .payment) .payment sc = RaisedEntry.payment sc := ⟨rfl, rfl⟩
 
 omit [FreshNames] in
-/-- **They meet the conditions** where `K` holds `#callValue` and no name that the passes write, if
-outputs keep both. -/
-theorem entry_suits {K : ElabScope → String → Prop} (kept : ∀ f, Written f → ¬ K sc f)
-    (self : K sc callValueName) (p : Part)
-    (out : ∀ a a', R a a' → cost (entry K p) p sc a' ≤ cost (entry K p) p sc a) :
-    Suits R (entry K p) p sc := by
+/-- **They meet the conditions**, if outputs keep both. -/
+theorem entry_suits (p : Part) (out : ∀ a a', R a a' → cost (entry p) p sc a' ≤ cost (entry p) p sc a) :
+    Suits R (entry p) p sc := by
   have top {r : Nat} {u : String → Nat} (low : ∀ g, u g ≤ r) (f) :
-      DispatchReserve.charge (K sc) r u f ≤ DispatchReserve.charge (K sc) r u callValueName := by
-    have := (DispatchReserve.charge_le (K := K sc) (r := r) u f).2; have := low f
-    rw [show DispatchReserve.charge (K sc) r u callValueName = max (u callValueName) r from if_pos self]; omega
+      charge (Raised sc) r u f ≤ charge (Raised sc) r u callValueName := by
+    have := (DispatchReserve.charge_le (K := Raised sc) (r := r) u f).2; have := low f
+    rw [show charge (Raised sc) r u callValueName = max (u callValueName) r from if_pos (.inl rfl)]; omega
   cases p with
   | leading =>
-    refine ⟨fun f h => (if_neg (kept f h)).trans ?_, top (DecodeDeclaredSlice.leadV2_le_one sc), out⟩
+    refine ⟨fun f h => (if_neg (RaisedEntry.raised_written h)).trans ?_, top (DecodeDeclaredSlice.leadV2_le_one sc), out⟩
     have uncoded : f ∉ CallCodings.coders := PassCodings.coding_unwritten h
     exact (DecodeDeclaredSlice.leadV2_other fun hf => uncoded
       ((by decide : ∀ g ∈ ["abi.decode", abiDecodeName, "#sliceDecode"], g ∈ CallCodings.coders) f hf)).trans
       (LeadingCount.lead_other uncoded)
   | payment =>
-    refine ⟨fun f h => (if_neg (kept f h)).trans ?_, top fun f => (charges_low (sc := sc) f).2, out⟩
+    refine ⟨fun f h => (if_neg (RaisedEntry.raised_written h)).trans ?_, top fun f => (charges_low (sc := sc) f).2, out⟩
     by_cases lit : f = bytesLitName; subst lit; decide
     exact PassPaymentCharges.sliced_free.free f h lit
 
-/-! ## Where `refined C` does not drop -/
 omit [FreshNames] in
 /-- A request of the first hoist is reached whatever follows. -/
 theorem reached_bind {β γ : Type} {k : DecodeKnot C} {F : DecodeKnot C → ElabM β} {G : β → ElabM γ}
