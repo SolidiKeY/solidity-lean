@@ -104,6 +104,41 @@ def Paid (C : Contract) (A B : ElabScope → Scheme) (sc : ElabScope) (s : RawSt
 def Covered [FreshNames] (C : Contract) (A B : ElabScope → Scheme) (s : RawStmt) : Prop :=
   ∀ Γ sc s', Prepared C sc Γ s s' → ∀ e ∈ s'.exprs, Paid C A B sc s e
 
+/-- The receiver and the arguments of each prepared `transfer` are `Paid`. -/
+def OperandsPaid [FreshNames] (C : Contract) (A B : ElabScope → Scheme) : Prop :=
+  ∀ e as Γ e' as' sc,
+    Prepared C sc Γ (.call (.field e "transfer") as) (.call (.field e' "transfer") as') →
+    ∀ x, x = e' ∨ x ∈ as' → Paid C A B sc (.call (.field e "transfer") as) x
+
+/-- The condition and the clauses of each prepared lowered loop are `Paid`. -/
+def ClausesPaid [FreshNames] (C : Contract) (A B : ElabScope → Scheme) : Prop :=
+  ∀ i c ss Γ i' c' sc, Prepared C sc Γ (.loop i c ss) (.loop i' c' ss) →
+    ∀ e ∈ loopHoists i' c', Paid C A B sc (.loop i c ss) e
+
+section Low
+variable [FreshNames] {α : Type} [WellFoundedRelation α]
+
+/-- The hypothesis `low` of `AnyHoistV2.transfer`, word for word. -/
+def TransferLow (C : Contract) (R : RawExpr → RawExpr → Prop) (p : Call → ElabScope → α) : Prop :=
+  ∀ e as Γ e' as' sc,
+    Prepared C sc Γ (.call (.field e "transfer") as) (.call (.field e' "transfer") as') →
+    ∀ i, (Requests C R e' i ∨ ∃ a ∈ as', Requests C R a i) →
+      WellFoundedRelation.rel (p i sc) (p (.stmt (.call (.field e "transfer") as)) sc)
+
+/-- The hypothesis `low` of `AnyHoistV2.loweredLoop`, word for word. -/
+def LoopLow (C : Contract) (R : RawExpr → RawExpr → Prop) (p : Call → ElabScope → α) : Prop :=
+  ∀ a c ss Γ a' c' sc, Prepared C sc Γ (.loop a c ss) (.loop a' c' ss) → ∀ e ∈ loopHoists a' c',
+    ∀ i, Requests C R e i → WellFoundedRelation.rel (p i sc) (p (.stmt (.loop a c ss)) sc)
+
+/-- Both are what the two fields of `AnyHoistV2` take. -/
+example [DecidableRel (WellFoundedRelation.rel (α := α))] {p : Call → ElabScope → α}
+    (b : BranchBoundsV2 C p) (out : AnyHoistV2.WithinV2 C R p) (t : TransferLow C R p)
+    (l : LoopLow C R p) :
+    (∀ e as, StatementCasesV2.Always C p (.call (.field e "transfer") as)) ∧
+      ∀ a c ss, StatementCasesV2.Always C p (.loop a c ss) :=
+  ⟨AnyHoistV2.transfer out t, AnyHoistV2.loweredLoop b out l⟩
+end Low
+
 /-! ## One component -/
 
 /-- A statement of one expression, without a call statement. -/
@@ -120,7 +155,8 @@ private theorem own_le (h : exprPotential (A sc).w e ≤ peak (exprPotential (A 
     value A (.hoist e) sc ≤ value A (.stmt s) sc :=
   Nat.le_trans h (Nat.le_trans (Nat.le_max_left _ _) (Nat.le_add_right _ _))
 
-/-- **What a lowered loop hoists** costs at most its costliest own expression, at any light scheme. -/
+/-- **What a lowered loop hoists** costs at most its costliest own expression, at any light scheme;
+`StatementOwnCharges.loopHoists_cost` is this for the weights of the payment. -/
 theorem loopHoists_le (L : Light (A sc)) (a : RawLoopSpec) (c : RawExpr) (ss : List RawStmt)
     (all : ∀ e ∈ (RawStmt.loop a c ss).exprs, exprPotential (A sc).w e ≤ n) :
     ∀ e ∈ loopHoists a c, exprPotential (A sc).w e ≤ n := by
@@ -312,13 +348,8 @@ theorem hoistBounds (cheap : ∀ e v, R e v → hoistCost C v ≤ hoistCost C e)
       (stays_nat_iff.mp (b₃.read c m x sc hs)) fun _ _ => last.read c m x sc
 
 /-- **The input `low` of `AnyHoistV2.transfer`**, where the prepared receiver and arguments are `Paid`. -/
-theorem transfer_low (paid : ∀ e as Γ e' as' sc,
-      Prepared C sc Γ (.call (.field e "transfer") as) (.call (.field e' "transfer") as') →
-      ∀ x, x = e' ∨ x ∈ as' → Paid C A B sc (.call (.field e "transfer") as) x) :
-    ∀ e as Γ e' as' sc,
-      Prepared C sc Γ (.call (.field e "transfer") as) (.call (.field e' "transfer") as') →
-      ∀ i, (Requests C R e' i ∨ ∃ a ∈ as', Requests C R a i) → WellFoundedRelation.rel
-        (rank A B q i sc) (rank A B q (.stmt (.call (.field e "transfer") as)) sc) := by
+theorem transfer_low (paid : OperandsPaid C A B) :
+    TransferLow C R (rank A B q) := by
   intro e as Γ e' as' sc prep i req
   have go {x} (hx : x = e' ∨ x ∈ as') (req : Requests C R x i) := rel_iff.mpr
     (request_falls last.refined ka kb within rfl (a.transfer prep hx) (b.transfer prep hx) (paid e as Γ e' as' sc prep x hx) req)
@@ -327,11 +358,8 @@ theorem transfer_low (paid : ∀ e as Γ e' as' sc,
   · exact go (.inr hx) req
 
 /-- **The input `low` of `AnyHoistV2.loweredLoop`**, where the prepared condition and clauses are `Paid`. -/
-theorem loop_low (paid : ∀ i c ss Γ i' c' sc, Prepared C sc Γ (.loop i c ss) (.loop i' c' ss) →
-      ∀ e ∈ loopHoists i' c', Paid C A B sc (.loop i c ss) e) :
-    ∀ i c ss Γ i' c' sc, Prepared C sc Γ (.loop i c ss) (.loop i' c' ss) →
-      ∀ e ∈ loopHoists i' c', ∀ j, Requests C R e j →
-        WellFoundedRelation.rel (rank A B q j sc) (rank A B q (.stmt (.loop i c ss)) sc) := by
+theorem loop_low (paid : ClausesPaid C A B) :
+    LoopLow C R (rank A B q) := by
   intro i c ss Γ i' c' sc prep e he j req
   exact rel_iff.mpr (request_falls last.refined ka kb within rfl (a.loop prep he) (b.loop prep he)
     (paid i c ss Γ i' c' sc prep e he) req)
@@ -477,11 +505,7 @@ theorem own_fails (chosen : S (.ite (byteTest (.name "y")) [] [])) :
   omega
 
 /-- **The input `low` of `loweredLoop` is false** at the lowered `while (x[y] == b) {}`, likewise. -/
-theorem loop_fails : ¬ ∀ i c ss Γ i' c' sc, Prepared C sc Γ (.loop i c ss) (.loop i' c' ss) →
-      ∀ e ∈ loopHoists i' c', ∀ j, Requests C R e j → WellFoundedRelation.rel
-        (rank (fun sc => scheme (c₁ sc) (h₁ sc) p₁) (fun sc => scheme (c₂ sc) (h₂ sc) p₂) q j sc)
-        (rank (fun sc => scheme (c₁ sc) (h₁ sc) p₁) (fun sc => scheme (c₂ sc) (h₂ sc) p₂) q
-          (.stmt (.loop i c ss)) sc) := by
+theorem loop_fails : ¬ LoopLow C R (rank (fun sc => scheme (c₁ sc) (h₁ sc) p₁) (fun sc => scheme (c₂ sc) (h₂ sc) p₂) q) := by
   intro b
   let sc : ElabScope := { funs := [] }
   obtain ⟨i', c', prep, e, he, -, r, hr, high⟩ := Loops.clause_obstruction C sc
@@ -548,12 +572,7 @@ private theorem send_prepared (absent : lookupBy "transfer" C.funs = none) (sc :
 tie at the hoist of `f()`, and `refined C` charges the statement for the arguments of `f` alone. So
 `HoistBoundsV2` is false too for any `S` with this statement. -/
 theorem transfer_fails (absent : lookupBy "transfer" C.funs = none) :
-    (¬ ∀ e as Γ e' as' sc,
-      Prepared C sc Γ (.call (.field e "transfer") as) (.call (.field e' "transfer") as') →
-      ∀ i, (Requests C R e' i ∨ ∃ a ∈ as', Requests C R a i) → WellFoundedRelation.rel
-        (rank (fun sc => scheme (c₁ sc) (h₁ sc) p₁) (fun sc => scheme (c₂ sc) (h₂ sc) p₂) q i sc)
-        (rank (fun sc => scheme (c₁ sc) (h₁ sc) p₁) (fun sc => scheme (c₂ sc) (h₂ sc) p₂) q
-          (.stmt (.call (.field e "transfer") as)) sc)) ∧
+    (¬ TransferLow C R (rank (fun sc => scheme (c₁ sc) (h₁ sc) p₁) (fun sc => scheme (c₂ sc) (h₂ sc) p₂) q)) ∧
     (S (.call (.field (.env .msgSender) "transfer") [.call "f" []]) → ¬ HoistBoundsV2 C R
       (rank (fun sc => scheme (c₁ sc) (h₁ sc) p₁) (fun sc => scheme (c₂ sc) (h₂ sc) p₂) q) S) := by
   let sc : ElabScope := { funs := [("f", { params := [], body := [] })] }
@@ -650,24 +669,14 @@ theorem entry_hoist (covered : ∀ s, S s → Covered C (leading K) (payment K) 
     o.within o.cheap covered
 
 /-- **The input `low` of `transfer` at the final rank**, at `Paid` operands. -/
-theorem entry_transfer (paid : ∀ e as Γ e' as' sc,
-      Prepared C sc Γ (.call (.field e "transfer") as) (.call (.field e' "transfer") as') →
-      ∀ x, x = e' ∨ x ∈ as' → Paid C (leading K) (payment K) sc (.call (.field e "transfer") as) x) :
-    ∀ e as Γ e' as' sc,
-      Prepared C sc Γ (.call (.field e "transfer") as) (.call (.field e' "transfer") as') →
-      ∀ i, (Requests C R e' i ∨ ∃ a ∈ as', Requests C R a i) → WellFoundedRelation.rel
-        (rank (leading K) (payment K) q i sc)
-        (rank (leading K) (payment K) q (.stmt (.call (.field e "transfer") as)) sc) :=
+theorem entry_transfer (paid : OperandsPaid C (leading K) (payment K)) :
+    TransferLow C R (rank (leading K) (payment K) q) :=
   transfer_low (entry_steady out top).1 (entry_steady out top).2 last (o.keeps out).1 (o.keeps out).2
     o.within paid
 
 /-- **The input `low` of `loweredLoop` at the final rank**, at `Paid` clauses. -/
-theorem entry_loop (paid : ∀ i c ss Γ i' c' sc, Prepared C sc Γ (.loop i c ss) (.loop i' c' ss) →
-      ∀ e ∈ loopHoists i' c', Paid C (leading K) (payment K) sc (.loop i c ss) e) :
-    ∀ i c ss Γ i' c' sc, Prepared C sc Γ (.loop i c ss) (.loop i' c' ss) →
-      ∀ e ∈ loopHoists i' c', ∀ j, Requests C R e j → WellFoundedRelation.rel
-        (rank (leading K) (payment K) q j sc)
-        (rank (leading K) (payment K) q (.stmt (.loop i c ss)) sc) :=
+theorem entry_loop (paid : ClausesPaid C (leading K) (payment K)) :
+    LoopLow C R (rank (leading K) (payment K) q) :=
   loop_low (entry_steady out top).1 (entry_steady out top).2 last (o.keeps out).1 (o.keeps out).2
     o.within paid
 
@@ -676,15 +685,8 @@ omit top last o in
 drops of `refined C`. -/
 theorem entry_fails (last : ∀ {i j sc sc'}, refined C i sc < refined C j sc' → q i sc < q j sc') :
     (S (.ite (byteTest (.name "y")) [] []) → ¬ HoistBoundsV2 C R (rank (leading K) (payment K) q) S) ∧
-    (¬ ∀ i c ss Γ i' c' sc, Prepared C sc Γ (.loop i c ss) (.loop i' c' ss) →
-      ∀ e ∈ loopHoists i' c', ∀ j, Requests C R e j → WellFoundedRelation.rel
-        (rank (leading K) (payment K) q j sc)
-        (rank (leading K) (payment K) q (.stmt (.loop i c ss)) sc)) ∧
-    (lookupBy "transfer" C.funs = none → ¬ ∀ e as Γ e' as' sc,
-      Prepared C sc Γ (.call (.field e "transfer") as) (.call (.field e' "transfer") as') →
-      ∀ i, (Requests C R e' i ∨ ∃ a ∈ as', Requests C R a i) → WellFoundedRelation.rel
-        (rank (leading K) (payment K) q i sc)
-        (rank (leading K) (payment K) q (.stmt (.call (.field e "transfer") as)) sc)) :=
+    (¬ LoopLow C R (rank (leading K) (payment K) q)) ∧
+    (lookupBy "transfer" C.funs = none → ¬ TransferLow C R (rank (leading K) (payment K) q)) :=
   have free₁ := fun sc f hf => (entry_free out sc f hf).1
   have free₂ := fun sc f hf => (entry_free out sc f hf).2
   ⟨own_fails free₁ free₂ last, loop_fails free₁ free₂ last,
