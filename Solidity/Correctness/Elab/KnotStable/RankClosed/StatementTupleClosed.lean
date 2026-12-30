@@ -16,8 +16,8 @@ well-founded relation. A right side that is an early `#sliceDecode` call belongs
 the step `et3r-rank-closed-stmt-final-calls` is to discharge them at the final rank. None is proved
 at a concrete potential, their joint consistency is not claimed, and
 `Solidity.Goals.elabKernelTotal` is not proved here. `OrdinaryCall` is a further hypothesis: it is
-the statement of `StatementTupleTail.callOrdinary`, which the step
-`et3r-rank-closed-tuple-call-ternary` proves, at the measured knot and the weighted rank.
+the statement of `callOrdinary`, which the step `et3r-rank-closed-tuple-call-ternary` adds to
+`StatementTupleTail`, at the measured knot and the weighted rank. That theorem has not landed here.
 
 The split follows production:
 
@@ -50,7 +50,8 @@ open scoped ElabAgree.StmtDecreases
 section Hypotheses
 variable [FreshNames] (C : Contract) {α : Type} [WellFoundedRelation α]
 
-/-- The statement of `StatementTupleTail.callOrdinary` at the knot `k`, potential `q` and `bound`. -/
+/-- An ordinary call decreases once both function-value probes miss: the statement of the open
+`callOrdinary` (see the module header) at the knot `k`, potential `q` and `bound`. -/
 def OrdinaryCall (k : DecodeKnot C) (q : Call → ElabScope → α) (bound : α) : Prop :=
   ∀ (ts : List (Option RawExpr)) (f : String) (args : List RawExpr) (direct : Bool)
     (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo), FallThrough C sc st.1 f args →
@@ -69,7 +70,7 @@ variable [DecidableRel (WellFoundedRelation.rel (α := α))]
 abbrev measured : DecodeKnot C := knotWith (ElabV3.weightedRank C p) C
 
 /-- The comparisons at the final tuple `elabTuple ts rhs direct`, reached at `sc` and `st` from the
-statement `s`. Each has the guards of the certificate that the module's table names. -/
+statement `s`. Each has at least the guards of the certificate that the module's table names. -/
 structure TailComparisons (s : RawStmt) (ts : List (Option RawExpr)) (direct : Bool)
     (sc : ElabScope) (st : ECtx × Nat) (rhs : RawExpr) : Prop where
   /-- The captures, writes and dropped values of a literal tuple. -/
@@ -106,7 +107,7 @@ structure Comparisons : Prop where
     Prepared C sc Γ (.tupleDecl vs (.tuple es)) (.tupleDecl vs (.tuple es')) →
     (∀ v ∈ vs.filterMap id, (RawExpr.tuple es').mentions v.2 = false) →
     ∀ t ∈ (Targets.decl vs).declarations, Lower p t (.tupleDecl vs (.tuple es)) sc
-  /-- The writes of a literal of the source, once its declarations have succeeded. -/
+  /-- The writes and dropped values of a literal of the source, once its declarations have succeeded. -/
   declLiteral : ∀ vs es sc Γ es',
     Prepared C sc Γ (.tupleDecl vs (.tuple es)) (.tupleDecl vs (.tuple es')) →
     (∀ v ∈ vs.filterMap id, (RawExpr.tuple es').mentions v.2 = false) →
@@ -136,7 +137,7 @@ structure Comparisons : Prop where
       .ok (.tupleAssign ls₂ (.call "abi.decode" [d, .tuple ts])) → ls₂.length = ts.length →
     ∀ x, ∀ t ∈ StatementAbiDecodeTuples.decodeAssigns C x ls₂ d ts,
       Lower p t (.tupleAssign ls r) sc
-  /-- The captures and writes of a literal of the source. -/
+  /-- The captures, writes and dropped values of a literal of the source. -/
   assignLiteral : ∀ ls es sc Γ ls' es',
     Prepared C sc Γ (.tupleAssign ls (.tuple es)) (.tupleAssign ls' (.tuple es')) →
     es'.length = ls'.length → ∀ t, Component false ls' es' t →
@@ -155,7 +156,7 @@ variable [FreshNames] {C : Contract} {α : Type} [WellFoundedRelation α]
 /-! ## The final tuple -/
 
 /-- A literal tuple of another length and the forms of `IsFallback` request nothing. -/
-theorem refused {k : DecodeKnot C} {B : DecodeSite → Prop} (ts : List (Option RawExpr))
+private theorem refused {k : DecodeKnot C} {B : DecodeSite → Prop} (ts : List (Option RawExpr))
     (rhs : RawExpr) (direct : Bool) (sc st memo)
     (form : IsFallback rhs ∨ ∃ es, rhs = .tuple es ∧ es.length ≠ ts.length) :
     Below C k B (fun K => (callBodyRec C K).elabTuple ts rhs direct) sc st memo := by
