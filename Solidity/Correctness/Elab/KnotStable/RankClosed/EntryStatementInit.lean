@@ -10,11 +10,11 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStorageInitGener
 # Storage, memory and slice-base initializers, where a call and its head cost the same
 
 The fields `declStorageInit`, `declMemoryInit` and `sliceBase` of `StatementCasesV2.StatementFamilies` at
-`rank`: two components at `even`, for charges that meet `Charges`, before `refined C`. Assumed: hoisted
-values raise neither the charges nor the weight. The first two are proved for one statement and scope.
+`rank`: two components at `even`, for charges that meet `Charges`, before `refined C`. Assumed: `WithinV2`
+at this rank, and that hoisted values raise neither charge nor the weight. The first two fields are for one
+statement, scope and state.
 `final_charges` has `Charges` for `leadV2` raised to one and the landed payment charge raised to three,
 on any names that meet `Reserves`; no such names are chosen here. Still asked of each statement:
-
 * `ExemptPay`: a declared function costs no more than a callee that is undeclared and in `Written` or is
   `#sliceV`. `quiet_pays` has it in some scopes; `exempt_rises` has a listed request that rises without it.
 * `TieLe`: where both components tie, the prepared initializer weighs no more than the hoist of the
