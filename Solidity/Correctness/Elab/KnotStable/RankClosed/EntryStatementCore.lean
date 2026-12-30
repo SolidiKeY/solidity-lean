@@ -9,13 +9,14 @@ The comparisons of the fields `block`, `unchecked`, `checked` and `loop` of
 at `rank a b q`: the leading count at the charges `a`, then the payment at `b`, both by
 `DispatchReserve.value`, then `q`.
 
-**The charges.** `Charges` has a charge of calls and one of heads, which may read the scope. `Fit` is
-all that is used of them: they read only its functions, and the calls that the passes write
-(`TryPushCodings.Written`) are free. No comparison here uses that a head costs what the call costs, or
-that the reserve bounds a charge. `charged K r u` charges both alike: at least `r` at the names `K sc`,
-and `u sc` elsewhere. It fits if `K` reads only the functions and has no name in `Written`
-(`fit_charged`). `leading_fits` and `payment_fits` are the cases with reserve 1 over
-`DecodeDeclaredSlice.leadV2` and with reserve 3 over `sliced hoistWeights.call`.
+**The charges.** `Charges` has a charge of calls and one of heads, which may read the scope. The
+statements in a block use only that both read no more of it than its functions (`Reads`). The loops use
+only that the calls that the passes write (`TryPushCodings.Written`) are free in the scope at hand; for
+the payment, `PassPaymentCharges.FreeWrites`, which leaves out `bytesLitName`. No comparison here uses
+that a head costs what the call costs, or that the reserve bounds a charge. `charged K r u` charges both
+alike: at least `r` at the names `K sc`, and `u sc` elsewhere. If `K` reads only the functions and has no
+name in `Written`, it meets both conditions at reserve 1 over `DecodeDeclaredSlice.leadV2` (`leading_reads`,
+`leading_free`) and at reserve 3 over `sliced hoistWeights.call` (`payment_reads`, `payment_free`).
 
 **Children** (`block`, `body`, `checked`, `unchecked`). Neither component rises, by
 `StatementStructuralReserve.structural`, which holds at any charges that the readers keep and bounds
@@ -34,16 +35,17 @@ Conditions, clauses and other requests of a statement are not treated, and
 **`Solidity.Goals.elabKernelTotal` is not proved here**.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.EntryStatementCore
-open Semantics ElabV2 ElabV3 ElabAgree StmtDecreases
+open Semantics ElabV2 ElabAgree StmtDecreases
 open ElabLoopMeasure (stmtCount rootCount lowerLoops_single_count controlCount_eq)
 open LoopCodings (most_le exprPotential_terms lowers_peak)
 open LoopPayment (hoistWeights)
 open SlicePayment (sliced)
 open StatementLexLift (rel_iff)
 open TryPushCodings (Written count_conditions)
+open PassPaymentCharges (FreeWrites)
 open DecodeDeclaredSlice (leadV2)
 open FreshCallValue (refined)
-open StatementStructuralReserve (Kept Structural structural)
+open StatementStructuralReserve (Kept structural)
 open DispatchReserve
 
 /-! ## The charges -/
@@ -57,12 +59,9 @@ structure Charges where
 abbrev Charges.value (a : Charges) (p : Part) : Call → ElabScope → Nat :=
   DispatchReserve.value fun sc => scheme (a.call sc) (a.head sc) p
 
-/-- **What the comparisons use of the charges.** -/
-structure Charges.Fit (a : Charges) : Prop where
-  /-- They read only the functions of the scope. -/
-  reads : ∀ sc sc' : ElabScope, sc'.funs = sc.funs → a.call sc' = a.call sc ∧ a.head sc' = a.head sc
-  /-- The calls that the passes write are free. -/
-  free : ∀ sc f, Written f → a.call sc f = 0
+/-- The charges read only the functions of the scope. -/
+def Charges.Reads (a : Charges) : Prop := ∀ sc sc' : ElabScope, sc'.funs = sc.funs →
+  a.call sc' = a.call sc ∧ a.head sc' = a.head sc
 
 /-- **A head costs what the call costs**: at least `r` at the names `K sc`, and `u sc` elsewhere. -/
 noncomputable def charged (K : ElabScope → String → Prop) (r : Nat) (u : ElabScope → String → Nat) :
@@ -74,42 +73,39 @@ abbrev rank (a b : Charges) (q : Call → ElabScope → Nat) : Call → ElabScop
 
 variable {a b : Charges} {p : Part} {K : ElabScope → String → Prop}
 
-theorem Charges.Fit.kept (h : a.Fit) : Kept fun sc => scheme (a.call sc) (a.head sc) p :=
-  .of_funs fun sc sc' same => by simp only [h.reads sc sc' same]
+theorem Charges.Reads.kept (h : a.Reads) : Kept fun sc => scheme (a.call sc) (a.head sc) p :=
+  .of_funs fun sc sc' same => by simp only [h sc sc' same]
 
-/-- A reserve at names that the passes do not write keeps the conditions. -/
-theorem fit_charged {r : Nat} {u : ElabScope → String → Nat}
+theorem reads_charged {r : Nat} {u : ElabScope → String → Nat}
     (names : ∀ sc sc' : ElabScope, sc'.funs = sc.funs → K sc' = K sc)
-    (out : ∀ sc f, Written f → ¬ K sc f)
-    (reads : ∀ sc sc' : ElabScope, sc'.funs = sc.funs → u sc' = u sc)
-    (free : ∀ sc f, Written f → u sc f = 0) : (charged K r u).Fit where
-  reads sc sc' h := by simp only [charged, names sc sc' h, reads sc sc' h, and_self]
-  free sc f h := (if_neg (out sc f h)).trans (free sc f h)
+    (reads : ∀ sc sc' : ElabScope, sc'.funs = sc.funs → u sc' = u sc) : (charged K r u).Reads :=
+  fun sc sc' h => by simp only [charged, names sc sc' h, reads sc sc' h, and_self]
 
-/-- The leading charge `leadV2`, with a reserve of one. -/
-theorem leading_fits (names : ∀ sc sc' : ElabScope, sc'.funs = sc.funs → K sc' = K sc)
-    (out : ∀ sc f, Written f → ¬ K sc f) : (charged K 1 leadV2).Fit := by
-  refine fit_charged names out (fun sc sc' h => ?_) fun sc f h => ?_
-  · have : CallCodings.coding sc' = CallCodings.coding sc := by funext f; simp only [CallCodings.coding, h]
-    funext f; simp only [leadV2, SliceCodings.settled, PassCodings.codingIn, this]
-  · have uncoded := PassCodings.coding_unwritten h
-    exact (DecodeDeclaredSlice.leadV2_other fun hf => uncoded <| (by decide : ∀ g ∈
-      ["abi.decode", abiDecodeName, "#sliceDecode"], g ∈ CallCodings.coders) f hf).trans
-      (LeadingCount.lead_other uncoded)
+theorem leading_reads (names : ∀ sc sc' : ElabScope, sc'.funs = sc.funs → K sc' = K sc) :
+    (charged K 1 leadV2).Reads := reads_charged names fun sc sc' h => by
+  have : CallCodings.coding sc' = CallCodings.coding sc := by funext f; simp only [CallCodings.coding, h]
+  funext f; simp only [leadV2, SliceCodings.settled, PassCodings.codingIn, this]
 
-/-- The payment `sliced hoistWeights.call`, with a reserve of three. -/
-theorem payment_fits (names : ∀ sc sc' : ElabScope, sc'.funs = sc.funs → K sc' = K sc)
-    (out : ∀ sc f, Written f → ¬ K sc f) :
-    (charged K 3 fun _ => sliced hoistWeights.call).Fit :=
-  fit_charged names out (fun _ _ _ => rfl) fun _ f h => by
-    by_cases literal : f = bytesLitName
-    · subst literal; decide
-    · exact PassPaymentCharges.sliced_free.free f h literal
+theorem payment_reads (names : ∀ sc sc' : ElabScope, sc'.funs = sc.funs → K sc' = K sc) :
+    (charged K 3 fun _ => sliced hoistWeights.call).Reads := reads_charged names fun _ _ _ => rfl
+
+/-- In the leading count the calls that the passes write are free. -/
+theorem leading_free {sc : ElabScope} (out : ∀ f, Written f → ¬ K sc f) (f : String)
+    (h : Written f) : (charged K 1 leadV2).call sc f = 0 :=
+  have uncoded := PassCodings.coding_unwritten h
+  (if_neg (out f h)).trans <| (DecodeDeclaredSlice.leadV2_other fun hf => uncoded <|
+    (by decide : ∀ g ∈ ["abi.decode", abiDecodeName, "#sliceDecode"], g ∈ CallCodings.coders) f hf).trans
+    (LeadingCount.lead_other uncoded)
+
+/-- They are free in the payment. -/
+theorem payment_free {sc : ElabScope} (out : ∀ f, Written f → ¬ K sc f) :
+    FreeWrites ((charged K 3 fun _ => sliced hoistWeights.call).call sc) :=
+  ⟨fun f h other => (if_neg (out f h)).trans (PassPaymentCharges.sliced_free.free f h other)⟩
 
 /-! ## The statements in a block -/
 
 section Children
-variable (ha : a.Fit) (hb : b.Fit) (C : Contract)
+variable (ha : a.Reads) (hb : b.Reads) (C : Contract)
 
 /-- Neither component rises and the last one drops. -/
 private theorem falls {q : Call → ElabScope → Nat} {i j : Call} {sc sc' : ElabScope}
@@ -120,7 +116,7 @@ private theorem falls {q : Call → ElabScope → Nat} {i j : Call} {sc sc' : El
 
 include ha hb
 
-/-- **The field `block`.** -/
+/-- **The comparison of the field `block`.** -/
 theorem block (ss : List RawStmt) (sc : ElabScope) : ∀ t ∈ ss, WellFoundedRelation.rel
     (rank a b (refined C) (.stmt t) {sc with top := false})
     (rank a b (refined C) (.stmt (.block ss)) sc) := fun t ht =>
@@ -134,7 +130,7 @@ theorem body (x : RawLoopSpec) (c : RawExpr) (ss : List RawStmt) (sc : ElabScope
   falls ((structural ha.kept).body x c ss sc t ht) ((structural hb.kept).body x c ss sc t ht)
     ((RefinedPotential.refined_scopeBounds C).2.1 x c ss sc t ht)
 
-/-- **The field `checked`**, with its overflow guard. -/
+/-- **The comparison of the field `checked`**, with its overflow guard. -/
 theorem checked (o : OFMode) (ss : List RawStmt) (sc : ElabScope)
     (mode : sc.overflow = none ∨ sc.overflow = some o) : ∀ t ∈ ss, WellFoundedRelation.rel
       (rank a b (refined C) (.stmt t) {sc with overflow := some o, top := false})
@@ -142,7 +138,7 @@ theorem checked (o : OFMode) (ss : List RawStmt) (sc : ElabScope)
   falls ((structural ha.kept).checked o ss sc mode t ht) ((structural hb.kept).checked o ss sc mode t ht)
     ((RefinedPotential.refined_scopeBounds C).1.checked o ss sc mode t ht)
 
-/-- **The field `unchecked`**, at every statement of a successful rewrite. -/
+/-- **The comparison of the field `unchecked`**, at every statement of a successful rewrite. -/
 theorem unchecked (ss out : List RawStmt) (sc : ElabScope) (run : uncheckStmts ss = .ok out) :
     ∀ t ∈ out, WellFoundedRelation.rel
       (rank a b (refined C) (.stmt t) {sc with unchecked := true, top := false})
@@ -393,18 +389,19 @@ private theorem shape_prepared (source : sourceLoop s = true) (prep : LoopPrepar
     by rw [← controlCount_eq, control, controlCount_eq]⟩
 
 /-- **From a source loop to its prepared loop** neither component rises. -/
-theorem loop_prepared (ha : a.Fit) (hb : b.Fit) (source : sourceLoop s = true)
-    (prep : LoopPrepared C sc Γ s s') :
+theorem loop_prepared (ha : ∀ f, Written f → a.call sc f = 0) (hb : FreeWrites (b.call sc))
+    (source : sourceLoop s = true) (prep : LoopPrepared C sc Γ s s') :
     a.value .leading (.stmt s') sc ≤ a.value .leading (.stmt s) sc ∧
       b.value .payment (.stmt s') sc ≤ b.value .payment (.stmt s) sc := by
-  have first := PassCodings.passesKeep (count_conditions (ha.free sc)) sc s s' prep
-  have second := PassPaymentCharges.passes_keep ⟨fun f h _ => hb.free sc f h⟩ sc s s' prep
+  have first := PassCodings.passesKeep (count_conditions ha) sc s s' prep
+  have second := PassPaymentCharges.passes_keep hb sc s s' prep
   obtain ⟨-, calls, count⟩ := shape_prepared source prep
   simp only [Charges.value, DispatchReserve.value, Scheme.weight, calls, count]
   exact ⟨Nat.add_le_add_right (Nat.max_le.mpr ⟨Nat.le_trans first (Nat.le_max_left _ _),
       Nat.le_max_right _ _⟩) _,
     Nat.add_le_add_right (Nat.max_le.mpr ⟨Nat.le_trans second (Nat.le_max_left _ _),
       Nat.le_max_right _ _⟩) _⟩
+
 /-- **From a source loop to each statement that it is lowered to** the leading count does not rise and
 the payment drops, at any charges: the loop's own unit pays. -/
 theorem loop_lowered (source : sourceLoop s = true) (low : Lowers sc s ss) : ∀ t ∈ ss,
@@ -426,9 +423,10 @@ theorem loop_lowered (source : sourceLoop s = true) (low : Lowers sc s ss) : ∀
     Nat.one_mul] at first second ⊢
   exact ⟨first, by omega⟩
 
-/-- **The field `loop`**: every statement that the prepared loop is lowered to is below the source
-loop, whatever the last component `q` is. -/
-theorem loop (ha : a.Fit) (hb : b.Fit) (q : Call → ElabScope → Nat) (source : sourceLoop s = true)
+/-- **The comparison of the field `loop`**: every statement that the prepared loop is lowered to is
+below the source loop, whatever the last component `q` is. -/
+theorem loop (ha : ∀ f, Written f → a.call sc f = 0) (hb : FreeWrites (b.call sc))
+    (q : Call → ElabScope → Nat) (source : sourceLoop s = true)
     (prep : LoopPrepared C sc Γ s s') (low : Lowers sc s' ss) : ∀ t ∈ ss,
       WellFoundedRelation.rel (rank a b q (.stmt t) sc) (rank a b q (.stmt s) sc) := fun t ht =>
   have before := loop_prepared ha hb source prep
@@ -460,10 +458,10 @@ theorem entry_core [FreshNames] (names : ∀ sc sc' : ElabScope, sc'.funs = sc.f
     (∀ s s' Γ sc ss, sourceLoop s = true → LoopPrepared C sc Γ s s' → Lowers sc s' ss →
       ∀ t ∈ ss, WellFoundedRelation.rel (entryRank K (refined C) (.stmt t) sc)
         (entryRank K (refined C) (.stmt s) sc)) :=
-  have ha := leading_fits names out
-  have hb := payment_fits names out
+  have ha := leading_reads names
+  have hb := payment_reads names
   ⟨block ha hb C, unchecked ha hb C, checked ha hb C,
-    fun _ _ _ _ _ => loop ha hb (refined C)⟩
+    fun _ _ _ sc _ => loop (leading_free (out sc)) (payment_free (out sc)) (refined C)⟩
 
 /-- `entry_core` applies to names that depend on the scope: `#callValue`, and the names that the
 scope does not declare and the passes do not write. -/
