@@ -1,0 +1,12 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementValue.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementValue.requireErr_bounds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementValue.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementValue.revertErr_bounds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
