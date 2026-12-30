@@ -869,6 +869,7 @@ RedTeam.Statement	27380	c06a57018b78f631
 RedTeam.Statements.BackendTotalZeroBound	10420	c06a57018b78f631
 RedTeam.Statements.GoalPinsUnsat	16204	c06a57018b78f631
 RedTeam.Statements.InFragmentNames	6465	c06a57018b78f631
+RedTeam.Statements.SessionLiftAddress	68856	c06a57018b78f631
 RedTeam.StorageLayout.BoolPacking	2163	c06a57018b78f631
 RedTeam.Syntax.LiteralFolding	1869	c06a57018b78f631
 RedTeam.Syntax.NegNegPrinter	1578	c06a57018b78f631
