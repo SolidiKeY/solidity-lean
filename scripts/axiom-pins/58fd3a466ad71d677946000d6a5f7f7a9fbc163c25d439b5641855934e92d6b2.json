@@ -1,0 +1,7 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedStatementPush.lean:Solidity.ElabKnotLaws.RankClosed.RaisedStatementPush.families_fail": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
