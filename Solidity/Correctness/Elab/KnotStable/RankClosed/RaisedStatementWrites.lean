@@ -24,12 +24,11 @@ the entry inequality fails at casts, until a general-order theorem keeps the hoi
 Nothing here proves `Solidity.Goals.elabKernelTotal`.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.RaisedStatementWrites
-open Semantics ElabV2 ElabV3 ElabAgree ElabAgree.CallDispatchConditional CallArm
+open Semantics ElabV2 ElabV3 ElabAgree ElabAgree.CallDispatchConditional CallArm DispatchReserve
 open ElabAgree.StmtDecreases (Prepared Passed Pushes Left Reaches Rewrites isCall stepOp CallBelow)
 open HoistCallTailDecreases (Requests Output)
 open LoopCodings (most peak peak_le)
 open ElabLoopMeasure (stmtCount)
-open DispatchReserve
 open TryPushCodings (Written)
 open OutputCodings (count callWeights)
 open LoopPayment (hoistWeights)
@@ -37,7 +36,6 @@ open SlicePayment (withCalls sliced)
 open StatementLexLift (pair rel_iff stays_nat_iff)
 open AnyHoistV2 (WithinV2)
 open StmtArmConditional (StmtSelectedDecreasesAt)
-
 /-! ## The use of `roots` -/
 /-- The statements for which `roots`, or a version of it that also charges self calls, may list a
 call: `try`, a value send, and a call statement other than `b.push(…)`. -/
@@ -65,28 +63,20 @@ theorem quiet_roots {s : RawStmt} (h : Quiet s) : s.flatMapDeep roots = [] := by
     refine ⟨?_, fun b hb t ht => ih _ ?_ (blocks b hb t ht) rfl⟩
     · unfold loud at own
       split at own <;> try cases own
-      · rename_i e as
-        cases e <;> simp [roots, builtinMember]
+      · rename_i e as; cases e <;> simp [roots, builtinMember]
       · unfold roots; split <;> simp_all
-    · have := (mem_le ht).2.2
-      have := (block_le hb).2.2
-      omega
+    · have := (mem_le ht).2.2; have := (block_le hb).2.2; omega
 /-- **The value of a quiet statement**: its expressions and its source loops. -/
 theorem value_quiet {S : ElabScope → Scheme} {s : RawStmt} (h : Quiet s) (sc : ElabScope) :
     value S (.stmt s) sc = peak (exprPotential (S sc).w) s + (S sc).unit * stmtCount s := by
   rw [value, Scheme.weight, quiet_roots h, most, Nat.max_zero]
 /-- `V` is `value S` at every `Plain` call. -/
-def Agrees (S : ElabScope → Scheme) (V : Call → ElabScope → Nat) : Prop :=
-  ∀ i sc, Plain i → V i sc = value S i sc
-theorem agrees_value (S : ElabScope → Scheme) : Agrees S (value S) := fun _ _ _ => rfl
-
+def Agrees (S : ElabScope → Scheme) (V : Call → ElabScope → Nat) := ∀ i sc, Plain i → V i sc = value S i sc
 variable {C : Contract} {Rel : RawExpr → RawExpr → Prop} {K : String → Prop}
   {S : ElabScope → Scheme} {sc : ElabScope} {s : RawStmt} {i : Call}
 /-- Read off that concrete statements are quiet. -/
 local macro "still" : tactic => `(tactic| repeat' first
-  | exact rfl
-  | exact trivial
-  | apply And.intro
+  | exact rfl | exact trivial | apply And.intro
   | (refine quiet_iff.mpr ⟨rfl, ?_⟩
      simp only [RawStmt.blocks, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]))
 /-- What hoisting an expression requests is a hoist or a quiet statement. -/
@@ -116,7 +106,6 @@ private theorem reaches_plain {r : RawExpr} (h : Reaches C Rel r i) : Plain i :=
   change Quiet _; still
 private theorem pushes_quiet {op : BinOp} {b r : RawExpr} {t : RawStmt} (h : Pushes op b r t) :
     Quiet t := by cases h <;> still
-
 /-! ## The charges -/
 /-- **The charges**: `K` holds `#callValue` and no name that the passes write, `u` is zero at those
 and `r` bounds it. -/
@@ -125,26 +114,19 @@ structure Charged (K : String → Prop) (r : Nat) (u : ElabScope → String → 
   outside : ∀ f, Written f → ¬ K f
   written : ∀ sc f, Written f → u sc f = 0
   low : ∀ sc f, u sc f ≤ r
-theorem charged_leading (mem : K callValueName) (out : ∀ f, Written f → ¬ K f) :
-    Charged K 1 LeadingCount.lead :=
-  ⟨mem, out, fun _ _ h => LeadingCount.lead_other (PassCodings.coding_unwritten h),
-    fun _ f => (charges_low f).1⟩
-theorem charged_payment (mem : K callValueName) (out : ∀ f, Written f → ¬ K f) :
-    Charged K 3 fun _ => sliced hoistWeights.call :=
-  ⟨mem, out, fun _ f h => (Classical.em (f = bytesLitName)).elim
+/-- **The charges of the raised rank**: the reserves are 1 and 3. `Callable` is such a `K`. -/
+theorem charged (mem : K callValueName) (out : ∀ f, Written f → ¬ K f) :
+    Charged K 1 LeadingCount.lead ∧ Charged K 3 fun _ => sliced hoistWeights.call :=
+  ⟨⟨mem, out, fun _ _ h => LeadingCount.lead_other (PassCodings.coding_unwritten h),
+    fun _ f => (charges_low f).1⟩, ⟨mem, out, fun _ f h => (Classical.em (f = bytesLitName)).elim
       (fun eq => eq ▸ LoopPaymentCharges.charges_sliced.literal) (PassPaymentCharges.sliced_free.free f h),
-    fun sc f => (charges_low (sc := sc) f).2⟩
-
-variable {r : Nat} {u v : ElabScope → String → Nat}
-/-- **The working instance**: the reserves 1 and 3 at `Callable`. -/
+    fun sc f => (charges_low (sc := sc) f).2⟩⟩
 theorem charged_callable : Charged Callable 1 LeadingCount.lead ∧
-    Charged Callable 3 fun _ => sliced hoistWeights.call :=
-  ⟨charged_leading (.inl rfl) callable_written, charged_payment (.inl rfl) callable_written⟩
+    Charged Callable 3 fun _ => sliced hoistWeights.call := charged (.inl rfl) callable_written
+variable {r : Nat} {u v : ElabScope → String → Nat}
 theorem Charged.free (h : Charged K r u) (sc : ElabScope) (f : String) (w : Written f) :
     charge K r (u sc) f = 0 := (if_neg (h.outside f w)).trans (h.written sc f w)
-
 variable [FreshNames]
-
 /-! ## The sites -/
 /-- **The requests that the five statement forms are compared at**, under the premises of the
 general-order theorems. In `assignCalled`, `i` is any request of `CallBelow`. -/
@@ -198,7 +180,6 @@ theorem site_plain (h : Site C Rel sc s i) : Plain i ∧ Quiet s := by
 theorem site_transfer {V} (a : Agrees S V) (h : Site C Rel sc s i) :
     V i sc = value S i sc ∧ V (.stmt s) sc = value S (.stmt s) sc :=
   ⟨a _ _ (site_plain h).1, a (.stmt s) _ (site_plain h).2⟩
-
 /-! ## The comparisons at any scheme that meets the premises -/
 /-- The output relation keeps the charge of expressions: a named input. -/
 def Keeps (Rel : RawExpr → RawExpr → Prop) (S : ElabScope → Scheme) : Prop :=
@@ -209,8 +190,7 @@ structure Meets (C : Contract) (Rel : RawExpr → RawExpr → Prop) (K : String 
   pays : ∀ sc f, Pays (S sc) sc f
   enter : ∀ sc f, K f → (S sc).head f ≤ (S sc).w.call f
   written : ∀ sc f, Written f → (S sc).w.call f = 0
-  unary : ∀ sc, (S sc).w.unary = 0
-  ternary : ∀ sc, (S sc).w.ternary = 0
+  free : ∀ sc, (S sc).w.unary = 0 ∧ (S sc).w.ternary = 0
   keep : Keeps Rel S
   passed : ∀ sc Γ s s', Passed C sc Γ s s' →
     peak (exprPotential (S sc).w) s' ≤ peak (exprPotential (S sc).w) s
@@ -220,37 +200,34 @@ structure Meets (C : Contract) (Rel : RawExpr → RawExpr → Prop) (K : String 
     exprPotential (S sc).w e ≤ max (exprPotential (S sc).w l) (exprPotential (S sc).w r)
   request : ∀ sc e i, Requests C Rel e i → value S i sc ≤ exprPotential (S sc).w e
 
+/-- What an expression costs at the scheme `S` in the scope `sc`. -/
+local notation "cost" e:max => exprPotential (Scheme.w (S sc)) e
 section Comparisons
 variable (M : Meets C Rel K S) {n : Nat}
 include M
 omit [FreshNames] M in
 private theorem own {e : RawExpr} {s' : RawStmt}
     (low : peak (exprPotential (S sc).w) s' ≤ peak (exprPotential (S sc).w) s) (he : e ∈ s'.exprs) :
-    exprPotential (S sc).w e ≤ value S (.stmt s) sc :=
+    cost e ≤ value S (.stmt s) sc :=
   Nat.le_trans ((peak_le.mp low).1 e he) (Nat.le_trans (Nat.le_max_left _ _) (Nat.le_add_right _ _))
 omit [FreshNames] M in
 private theorem flat {t : RawStmt} (quiet : Quiet t) (count : stmtCount t = 0) (blocks : t.blocks = [])
-    (all : ∀ e ∈ t.exprs, exprPotential (S sc).w e ≤ n) : value S (.stmt t) sc ≤ n := by
+    (all : ∀ e ∈ t.exprs, cost e ≤ n) : value S (.stmt t) sc ≤ n := by
   rw [value_quiet quiet, count, Nat.mul_zero, Nat.add_zero]
   exact peak_le.mpr ⟨all, by rw [blocks]; exact nofun⟩
-private theorem name_free (x : String) : exprPotential (S sc).w (.name x) = 0 := (M.pays sc x).light.atom
-private theorem output_le {a b : RawExpr} (h : Output Rel a b) :
-    exprPotential (S sc).w b ≤ exprPotential (S sc).w a := by
-  rcases h with ⟨x, rfl⟩ | h
-  · rw [name_free M]; exact Nat.zero_le _
-  · exact M.keep sc _ _ h
+private theorem name_le (x : String) : cost (.name x) ≤ n :=
+  Nat.le_trans (Nat.le_of_eq (M.pays sc x).light.atom) (Nat.zero_le _)
+private theorem output_le {a b : RawExpr} (h : Output Rel a b) : cost b ≤ cost a := by
+  rcases h with ⟨x, rfl⟩ | h <;> first | exact name_le M x | exact M.keep sc _ _ h
 /-- Hoisting the right-hand side, or the arguments of a call that stays there. -/
-private theorem reaches_le {r : RawExpr} (h : Reaches C Rel r i) :
-    value S i sc ≤ exprPotential (S sc).w r := by
+private theorem reaches_le {r : RawExpr} (h : Reaches C Rel r i) : value S i sc ≤ cost r := by
   rcases h with h | ⟨f, args, rfl, ⟨a, ha, h⟩ | ⟨T, y, x, rfl⟩⟩
   · exact M.request sc _ _ h
   · exact Nat.le_trans (M.request sc _ _ h) (Nat.le_trans (argument_le _ ha) (Nat.le_add_left _ _))
-  · refine flat (by still) rfl rfl fun e he => ?_
-    cases List.mem_singleton.mp he
-    rw [name_free M]; exact Nat.zero_le _
+  · exact flat (by still) rfl rfl (List.forall_mem_cons.mpr ⟨name_le M x, nofun⟩)
 /-- **What a call left on the right costs**: the statement holds a call of the same name. -/
 private theorem left_le {r : RawExpr} {f : String} {as : List RawExpr} (h : Left Rel r (.call f as)) :
-    (S sc).w.call f + exprPotentials (S sc).w as ≤ exprPotential (S sc).w r := by
+    (S sc).w.call f + exprPotentials (S sc).w as ≤ cost r := by
   rcases h with ⟨_, h⟩ | h | ⟨g, args, _, rfl, same, prep, _⟩
   · exact M.keep sc _ _ h
   · cases h
@@ -266,49 +243,42 @@ theorem called_le {f : String} {as : List RawExpr} (enter : (S sc).head f ≤ (S
     CallBelow C sc f as fun i => value S i sc ≤ n := by
   have L := (M.pays sc f).light
   have operand {h : RawExpr} {rest : List RawExpr} (c : HoistCallTailDecreases.Callee sc f as h rest)
-      {e : RawExpr} (he : e = h ∨ e ∈ rest ∨ ∃ z, e = .name z) :
-      exprPotential (S sc).w e ≤ n := by
+      {e : RawExpr} (he : e = h ∨ e ∈ rest ∨ ∃ z, e = .name z) : cost e ≤ n := by
     have : CallArm.Operand as e := by
-      rcases c with ⟨rfl, rfl⟩ | ⟨_, rfl, rfl⟩ <;> rcases he with rfl | he | he <;>
-        simp_all [CallArm.Operand]
-    rcases this with he | ⟨z, rfl⟩
-    · have := argument_le (S sc).w he; omega
-    · rw [name_free M]; exact Nat.zero_le _
+      rcases c with ⟨rfl, rfl⟩ | ⟨_, rfl, rfl⟩ <;> rcases he with rfl | he | he <;> simp_all [CallArm.Operand]
+    exact this.elim (fun he => by have := argument_le (S sc).w he; omega) fun ⟨z, eq⟩ => eq ▸ name_le M z
   refine ⟨fun res w => by simp only [value]; omega, fun h rest c T y e s he hs => ?_,
     fun h rest c tag dst fail ys cands ht _ _ known hf => ?_⟩
   · have := operand c he
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hs
-    rcases hs with rfl | rfl | rfl | rfl <;>
-      exact flat (by still) rfl rfl (by simp [RawStmt.exprs, this])
+    rcases hs with rfl | rfl | rfl | rfl <;> exact flat (by still) rfl rfl (by simp [RawStmt.exprs, this])
   · refine memoryChain_le L (operand c ht) (fun a ha => ?_)
       (fun g hg => by have := (M.pays sc f).call g hg; omega) known (by simpa [panicRevert] using hf)
     obtain ⟨y, _, rfl⟩ := List.mem_map.mp ha; exact ⟨y, rfl⟩
 /-- **The statements that a wrapped push writes.** `0 ** r` costs what the scheme charges `**`. -/
 theorem pushes_le {op : BinOp} {b r : RawExpr} {t : RawStmt} (h : Pushes op b r t)
-    (power : op = .pow → (S sc).w.binary .pow = 0) (hb : exprPotential (S sc).w b ≤ n)
-    (hr : exprPotential (S sc).w r ≤ n) : value S (.stmt t) sc ≤ n := by
+    (power : op = .pow → (S sc).w.binary .pow = 0) (hb : cost b ≤ n)
+    (hr : cost r ≤ n) : value S (.stmt t) sc ≤ n := by
   have L := (M.pays sc "").light
   have binary : (S sc).w.binary op = 0 :=
     (Classical.em (op = .pow)).elim (fun eq => eq ▸ power eq) (L.binary op)
-  have arg {v : RawExpr} (h : StmtDecreases.Operand r v) : exprPotential (S sc).w v ≤ n := by
+  have arg {v : RawExpr} (h : StmtDecreases.Operand r v) : cost v ≤ n := by
     rcases h with ⟨q, m, rfl⟩ | ⟨y, rfl⟩
     · simp only [exprPotential, exprPotentials, M.written sc _ (.type q m)]; omega
-    · rw [name_free M]; exact Nat.zero_le _
+    · exact name_le M y
   cases h with
-  | capture => exact flat (by still) rfl rfl (by simpa [RawStmt.exprs] using hr)
+  | capture => exact flat (by still) rfl rfl (List.forall_mem_cons.mpr ⟨hr, nofun⟩)
   | push v =>
-    refine flat (by still) rfl rfl ?_
-    refine List.forall_mem_cons.mpr ⟨by simpa only [exprPotential, M.unary, Nat.zero_add] using hb,
-      List.forall_mem_cons.mpr ⟨?_, nofun⟩⟩
+    refine flat (by still) rfl rfl (List.forall_mem_cons.mpr
+      ⟨by simpa only [exprPotential, (M.free sc).1, Nat.zero_add] using hb, List.forall_mem_cons.mpr ⟨?_, nofun⟩⟩)
     cases v with
     | same h => exact arg h
-    | num | neg => simp only [exprPotential, L.atom, M.unary]; omega
+    | num | neg => simp only [exprPotential, L.atom, (M.free sc).1]; omega
     | other => simp only [exprPotential, binary, L.atom]; omega
     | zero h | signed _ h | unsigned _ h =>
       have := arg h
-      simp only [exprPotential, L.atom, M.unary, M.ternary, L.binary .mul nofun, L.binary .eqB nofun,
-        L.binary .add nofun, L.binary .sub nofun]
-      omega
+      simp only [exprPotential, L.atom, M.free, L.binary .mul nofun, L.binary .eqB nofun,
+        L.binary .add nofun, L.binary .sub nofun]; omega
 /-- **No site costs more than its statement**, given the entry inequality at the calls left there.
 Only `b.push() **= r;` needs `**` to be free. -/
 theorem site_le (entry : Entry C Rel K S sc s)
@@ -318,22 +288,19 @@ theorem site_le (entry : Entry C Rel K S sc s)
       (S sc).head f ≤ (S sc).w.call f :=
     (Classical.em (K f)).elim (M.enter sc f) (entry f as res w t c rn sf h)
   cases h with
-  | declLow prep h =>
-    exact Nat.le_trans (reaches_le M h) (own (M.prepared _ _ _ _ prep) (.head _))
+  | declLow prep h => exact Nat.le_trans (reaches_le M h) (own (M.prepared _ _ _ _ prep) (.head _))
   | declCalled res w prep left =>
     exact (called_le M (enter (.declCalled res w prep left)) (Nat.le_trans (left_le M left)
       (own (M.prepared _ _ _ _ prep) (.head _)))).result res w
   | assignLow prep h =>
-    have own {e} := own (e := e) (M.prepared sc _ _ _ prep)
-    exact h.elim (fun h => Nat.le_trans (M.request _ _ _ h) (own (.head _)))
-      fun h => Nat.le_trans (reaches_le M h) (own (.tail _ (.head _)))
+    exact h.elim (fun h => Nat.le_trans (M.request _ _ _ h) (own (M.prepared _ _ _ _ prep) (.head _)))
+      fun h => Nat.le_trans (reaches_le M h) (own (M.prepared _ _ _ _ prep) (.tail _ (.head _)))
   | assignCalled prep left h =>
     exact h _ (called_le M (enter (.assignCalled prep left fun _ c => c.result none 0)) (Nat.le_trans (left_le M left)
       (own (M.prepared _ _ _ _ prep) (.tail _ (.head _)))))
   | operand _ prep h =>
-    have own {e} := own (e := e) (M.prepared sc _ _ _ prep)
-    exact h.elim (fun h => Nat.le_trans (M.request _ _ _ h) (own (.head _)))
-      fun h => Nat.le_trans (M.request _ _ _ h) (own (.tail _ (.head _)))
+    exact h.elim (fun h => Nat.le_trans (M.request _ _ _ h) (own (M.prepared _ _ _ _ prep) (.head _)))
+      fun h => Nat.le_trans (M.request _ _ _ h) (own (M.prepared _ _ _ _ prep) (.tail _ (.head _)))
   | rewritten _ rewrites prep hl hr run _ =>
     have own {e} := own (e := e) (M.prepared sc _ _ _ prep)
     have left := Nat.le_trans (M.keep sc _ _ hl) (own (.head _))
@@ -347,25 +314,22 @@ theorem site_le (entry : Entry C Rel K S sc s)
   | @step _ op _ _ _ _ prep h =>
     refine pushes_le M h (fun eq => by cases op <;> cases eq) (own (M.passed _ _ _ _ prep) (.head _)) ?_
     rw [exprPotential, (M.pays sc "").light.atom]; exact Nat.zero_le _
-
 end Comparisons
-
 /-! ## The raised scheme meets the premises -/
 open ElabNarrowBounds (Obs obs_pure obs_any) in
 /-- Narrowing one node does not raise the count. -/
 private theorem narrow_count {c : String → Nat} (free : ∀ f, Written f → c f = 0) (unc : Bool)
     (Γ : ECtx) (e : RawExpr) : Obs (narrowWrapNode C unc Γ e) (count c · ≤ count c e) := by
   have type (p n) : c (tyName p n) = 0 := free _ (.type p n)
-  have uint : c "uint" = 0 := free _ (.fixed (by decide))
-  have int : c "int" = 0 := free _ (.fixed (by decide))
+  have word : c "uint" = 0 ∧ c "int" = 0 := ⟨free _ (.fixed (by decide)), free _ (.fixed (by decide))⟩
   unfold narrowWrapNode
   dsimp only
   repeat' first
     | cases ‹RawExpr.binop _ _ _ = .binop .shl _ _›
     | with_reducible exact obs_pure (Nat.le_refl _)
     | (with_reducible refine obs_pure ?_
-       (repeat' split) <;> simp only [count, exprPotential, exprPotentials, callWeights, type, uint, int] <;>
-         omega; done)
+       (repeat' split) <;> simp only [count, exprPotential, exprPotentials, callWeights, type, word] <;> omega
+       done)
     | (intro _ run; cases run; done)
     | rw [pure_bind]
     | with_reducible refine iteInduction (motive := (Obs · _)) (fun _ => ?_) fun _ => ?_
@@ -380,16 +344,14 @@ theorem raised_meets (h : Charged K r u) (p : Part) (keep : Keeps Rel (raised K 
       pays := fun sc f => raised_pays (h.low sc) f
       enter := fun sc f mem => (raised_enter f).2.mpr (.inl mem)
       written := fun sc f w => (scheme_call f).1.trans (h.free sc f w)
-      unary := fun _ => by cases p <;> rfl, ternary := fun _ => by cases p <;> rfl
+      free := fun _ => by cases p <;> exact ⟨rfl, rfl⟩
       keep, passed := ?_, prepared := ?_, narrow := ?_, request := ?_ }
-  · intro sc Γ s s' run
-    cases p <;> first
-      | exact PassPaymentCharges.passes_keep (paid sc) sc s s' run
-      | exact (PassCodings.loopPrepared_kept (counted sc) run).peak
-  · intro sc Γ s s' run
-    cases p <;> first
-      | exact PassPaymentCharges.prepared_peak (paid sc) run
-      | exact PassCodings.prepared_peak (counted sc) run
+  · cases p
+    · exact fun sc _ s s' run => PassPaymentCharges.passes_keep (paid sc) sc s s' run
+    · exact fun sc _ _ _ run => (PassCodings.loopPrepared_kept (counted sc) run).peak
+  · cases p
+    · exact fun sc _ _ _ run => PassPaymentCharges.prepared_peak (paid sc) run
+    · exact fun sc _ _ _ run => PassCodings.prepared_peak (counted sc) run
   · intro sc Γ op a b e other run
     refine Nat.le_trans (m := exprPotential (raised K r u p sc).w (.binop op a b)) ?_ (Nat.le_of_eq ?_)
     · cases p <;> first
@@ -398,8 +360,7 @@ theorem raised_meets (h : Charged K r u) (p : Part) (keep : Keeps Rel (raised K 
     · rw [exprPotential, (raised_pays (h.low sc) "").light.binary op other, Nat.zero_add]
   · intro sc e i req
     have pay := LoopPaymentCharges.requests_stays (C := C) (R := Rel) (u := charge K r (u sc))
-      (sc := sc) (sc' := sc)
-      (h.free sc _ (.fixed (by decide)))
+      (sc := sc) (sc' := sc) (h.free sc _ (.fixed (by decide)))
     rcases requests_quiet req with ⟨_, rfl⟩ | ⟨t, rfl, quiet⟩ <;> try rw [value_quiet quiet]
     all_goals cases p
     · exact stays_nat_iff.mp (pay (keep sc) req)
@@ -407,9 +368,7 @@ theorem raised_meets (h : Charged K r u) (p : Part) (keep : Keeps Rel (raised K 
     · exact Nat.le_trans (Nat.le_of_eq (congrArg _ (Nat.one_mul _))) (stays_nat_iff.mp (pay (keep sc) req))
     · exact Nat.le_trans (Nat.le_of_eq (congrArg (_ + ·) (Nat.zero_mul _)))
         (TryPushCodings.requests_le (counted sc) (keep sc) req)
-
 /-! ## The raised common rank -/
-
 section Rank
 variable {A B q : Call → ElabScope → Nat}
 omit [FreshNames] in
@@ -426,9 +385,8 @@ theorem rel_nested {j : Call} :
 def Falling {α : Type} [WellFoundedRelation α] (C : Contract) (Rel : RawExpr → RawExpr → Prop)
     (p : Call → ElabScope → α) (s : RawStmt) (sc : ElabScope) : Prop :=
   ∀ i, Site C Rel sc s i → WellFoundedRelation.rel (p i sc) (p (.stmt s) sc)
-/-- The leading component with the reserve. -/
+/-- The leading component with the reserve; `paymentR` is the payment component with its reserve. -/
 noncomputable abbrev leadingR (K : String → Prop) (u : ElabScope → String → Nat) := raised K 1 u .leading
-/-- The payment component with the reserve. -/
 noncomputable abbrev paymentR (K : String → Prop) (v : ElabScope → String → Nat) := raised K 3 v .payment
 /-- **The comparisons at the raised rank**, for charges `u` and `v` that the reserves bound and for any
 components that agree with it. `last` is what is left to the last component. -/
@@ -440,19 +398,14 @@ theorem raised_falling (hu : Charged K 1 u) (hv : Charged K 3 v)
     (power : ∀ b r, s ≠ .pushOpAssign .pow b r)
     (last : ∀ i, Site C Rel sc s i → A i sc = A (.stmt s) sc → B i sc = B (.stmt s) sc →
       q i sc < q (.stmt s) sc) : Falling C Rel (pair (pair A B) q) s sc := fun i h => by
-  have t₁ := site_transfer a₁ h
-  have t₂ := site_transfer a₂ h
+  have t₁ := site_transfer a₁ h; have t₂ := site_transfer a₂ h
   refine rel_nested.mpr ⟨?_, fun tie => ⟨?_, last i h tie⟩⟩
-  · rw [t₁.1, t₁.2]
-    exact site_le (raised_meets hu _ k₁) (fun f as res w t c rn sf h out => (raised_enter f).2.mpr
-      (.inr (entry f as res w t c rn sf h out).1)) (fun b r eq => absurd eq (power b r)) h
-  · rw [t₂.1, t₂.2]
-    exact site_le (raised_meets hv _ k₂) (fun f as res w t c rn sf h out => (raised_enter f).2.mpr
-      (.inr (entry f as res w t c rn sf h out).2)) (fun b r eq => absurd eq (power b r)) h
+  · exact t₁.1 ▸ t₁.2 ▸ site_le (raised_meets hu _ k₁) (fun _ _ _ _ _ _ _ _ h out => (raised_enter _).2.mpr
+      (.inr (entry _ _ _ _ _ _ _ _ h out).1)) (fun b r eq => absurd eq (power b r)) h
+  · exact t₂.1 ▸ t₂.2 ▸ site_le (raised_meets hv _ k₂) (fun _ _ _ _ _ _ _ _ h out => (raised_enter _).2.mpr
+      (.inr (entry _ _ _ _ _ _ _ _ h out).2)) (fun b r eq => absurd eq (power b r)) h
 end Rank
-
 /-! ## The fields -/
-
 section Fields
 variable {α : Type} [WellFoundedRelation α] [DecidableRel (WellFoundedRelation.rel (α := α))]
   {p : Call → ElabScope → α} (out : WithinV2 C Rel p)
@@ -469,11 +422,10 @@ theorem assign {l r} (h : Falling C Rel p (.assign l r) sc) (st memo) :
   StatementAssignGeneralOrder.assign out l r sc st memo
     (fun _ _ _ prep _ hi => h _ (.assignLow prep hi))
     fun _ _ _ prep _ _ left =>
-      { result := fun res w => h _ (.assignCalled prep left fun _ c => c.result res w)
-        capture := fun a b c d e f g i j =>
-          h _ (.assignCalled prep left fun _ k => k.capture a b c d e f g i j)
-        tree := fun a b c d e f g i j k l m n =>
-          h _ (.assignCalled prep left fun _ o => o.tree a b c d e f g i j k l m n) }
+      ⟨fun a b => h _ (.assignCalled prep left fun _ o => o.result a b),
+        fun a b c d e f g i j => h _ (.assignCalled prep left fun _ o => o.capture a b c d e f g i j),
+        fun a b c d e f g i j k l m n =>
+          h _ (.assignCalled prep left fun _ o => o.tree a b c d e f g i j k l m n)⟩
 /-- The field `opAssignOther`. -/
 theorem opAssignOther (h : ∀ (op : BinOp) l r, op.hasCompoundAssign = false → ∀ sc,
       Falling C Rel p (.opAssign op l r) sc) (op : BinOp) (l r : RawExpr)
@@ -496,9 +448,7 @@ theorem pushIncDec {op b} (wraps : sc.unchecked = true)
     StmtSelectedDecreasesAt C p (.pushIncDec op b) sc st memo :=
   StatementUncheckedPushGeneralOrder.pushIncDecUnchecked out op b sc st memo wraps
     fun _ _ prep _ ht => h _ (.step wraps prep ht)
-
 end Fields
-
 /-! ## Where a premise fails -/
 private abbrev powPush : RawStmt := .pushOpAssign .pow (.name "a") (.name "r")
 private abbrev castCall : RawExpr := .call "uint8" [.name "y"]
@@ -552,5 +502,4 @@ theorem cast_rises (hu : Charged K 1 u) (B q : Call → ElabScope → Nat)
   rw [value_quiet (s := castDecl) (by still)] at low
   simp [value, peak, most, RawStmt.exprs, exprPotential, exprPotentials, stmtCount, raised, scheme,
     callWeights, zero] at low
-
 end Solidity.ElabKnotLaws.RankClosed.RaisedStatementWrites
