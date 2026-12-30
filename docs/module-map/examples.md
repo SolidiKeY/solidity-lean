@@ -402,6 +402,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/PartialVerification/ExternalCall.lean` | [external-hole-client.md](examples.d/external-hole-client.md) |  |
 | `Examples/TotalSpecs/FeeOnTransfer.lean` | [fee-on-transfer-total.md](examples.d/fee-on-transfer-total.md) |  |
 | `Examples/TotalSpecs/FeeSplit.lean` | [fee-split-total.md](examples.d/fee-split-total.md) |  |
+| `Examples/RedTeam/Hunt/StipendCheckedCharge.lean` | [fix-world-checked-operator-charge.md](examples.d/fix-world-checked-operator-charge.md) |  |
 | `Examples/SumInvariants/FixedRateVault.lean` | [fixed-rate-vault-solvency.md](examples.d/fixed-rate-vault-solvency.md) |  |
 | `Examples/DecreasesSpec/Measures.lean` | [function-decreases-core.md](examples.d/function-decreases-core.md) |  |
 | `Examples/DecreasesSpec/Groups.lean` | [function-decreases-core.md](examples.d/function-decreases-core.md) |  |
@@ -411,7 +412,6 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/IterableMapping.lean` | [iterable-mapping-total.md](examples.d/iterable-mapping-total.md) |  |
 | `Examples/SumInvariants/KingOfEther.lean` | [king-of-ether-solvency.md](examples.d/king-of-ether-solvency.md) |  |
 | `Examples/TotalSpecs/KingOfEther.lean` | [king-of-ether-total.md](examples.d/king-of-ether-total.md) |  |
-| `Examples/RedTeam/Hunt/StipendCheckedCharge.lean` | [fix-world-checked-operator-charge.md](examples.d/fix-world-checked-operator-charge.md) |  |
 | `Examples/BenchmarkCorpus/LeafExport/WalletOk.lean` | [leaf-export-controls.md](examples.d/leaf-export-controls.md) |  |
 | `Examples/BenchmarkCorpus/LeafExport/WalletRefundNoSub.lean` | [leaf-export-controls.md](examples.d/leaf-export-controls.md) |  |
 | `Examples/BenchmarkCorpus/LeafExport/AccessRestriction.lean` | [leaf-export-controls.md](examples.d/leaf-export-controls.md) |  |
