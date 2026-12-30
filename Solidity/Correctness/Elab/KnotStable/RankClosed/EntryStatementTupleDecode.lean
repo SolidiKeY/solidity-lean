@@ -13,14 +13,15 @@ The last component is `refined C`. For types that are names:
 
 * `tupleDecl`, `tupleAssign`: the arm of `abi.decode` where the scope does not declare it. The capture drops in the
   leading count, a component in `refined C`. They ask `Steady` data, and `Light` targets (`names_light`: names).
-* `prelude`, `resume`, `tupleSlice`: the arm of `#sliceDecode`. The leading count drops at each statement of the
-  opener, and what the resumed statement asks for is below the slice form (`resumed_le`).
+* `prelude`, `resume`, `tupleSlice`: the arm of `#sliceDecode`. Under `Opens` the leading count drops at each
+  statement of the opener; what the resumed statement asks for is below the slice form (`resumed_le`).
 * `emitted_roots`, `prelude_roots`: no emitted statement makes a call of its own, so no head charge enters.
 
 **What is left**: `Opens` and `Steady` at the result of the opener, `RawOpenAgrees` for `prelude_roots`, scopes that
-declare `abi.decode`, other type expressions, and other targets. `Opens` and `Light` are needed: `prelude_rises`
-refutes the first for the total opener at a nested view, not known to be reached, and `write_ties` finds a tie
-without the second. `Solidity.Goals.elabKernelTotal` is not proved here.
+declare `abi.decode`, other type expressions, and other targets. Neither comparison holds without some premise:
+`prelude_rises` refutes the analogue of `Opens` for the total opener, at a nested view and a charge on `#slice`,
+`#sliceRaw` and `#sliceCopy`, and `write_ties` finds a tie at a heavy target. Neither shows a reached site.
+`Solidity.Goals.elabKernelTotal` is not proved here.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.EntryStatementTupleDecode
 open Semantics ElabV2 ElabV3 ElabAgree RankPotential
@@ -41,7 +42,7 @@ abbrev rank (a b : ElabScope → String → Nat) (q : Call → ElabScope → Nat
 /-- The component `p` of a statement at the charge `c`. -/
 abbrev val (c : ElabScope → String → Nat) (p : Part) (s : RawStmt) (sc : ElabScope) : Nat :=
   value (same c p) (.stmt s) sc
-/-- The statement `t` is below the statement `s` in the rank, before the refined count. -/
+/-- The statement `t` is below the statement `s` in the rank with `refined C` last. -/
 abbrev Below (C : Contract) (a b : ElabScope → String → Nat) (sc : ElabScope) (t s : RawStmt) : Prop :=
   WellFoundedRelation.rel (rank a b (refined C) (.stmt t) sc) (rank a b (refined C) (.stmt s) sc)
 
@@ -55,7 +56,7 @@ structure Ready (a b : ElabScope → String → Nat) (sc : ElabScope) : Prop whe
   lead : Meets (a sc)
   pay : Meets (b sc)
   pos : 0 < a sc "abi.decode"
-/-- What the two arms need of the names that a scope raises. -/
+/-- Sufficient conditions on the raised names `K`. `DispatchReserve.Callable` leaves out both decoders. -/
 structure Raises (K : String → Prop) : Prop where
   written : ∀ f, Written f → ¬ K f
   decode : K "abi.decode"
@@ -70,8 +71,8 @@ theorem Raises.meets {K : String → Prop} (h : Raises K) {r : Nat} {u : String 
     rw [top h.decode]; omega
   · rw [top h.decode, top h.slice, DispatchReserve.charge, if_neg h.view, view]; exact Nat.le_refl _
 
-/-- **The charges of the entry form are ready**, also where `sc` declares `#sliceDecode`: at the names `K`,
-`leadV2` is raised to one and the sliced loop payment to three. -/
+/-- **`leadV2` and the sliced loop payment, raised at `K` to one and to three, are ready**, also where `sc`
+declares `#sliceDecode`. -/
 theorem Raises.ready {K : ElabScope → String → Prop} (h : Raises (K sc)) :
     Ready (fun sc => DispatchReserve.charge (K sc) 1 (leadV2 sc))
       (fun sc => DispatchReserve.charge (K sc) 3 (sliced hoistWeights.call)) sc := by
@@ -258,7 +259,7 @@ def raised (fs : List String) : ElabScope → String → Nat :=
 def heavy : RawExpr := .index (.name "m") ((List.range 16).foldl (fun e _ => .binop .add e (.num 1)) (.name "i"))
 
 /-- **A write can tie with its assignment in all three components**: `refined` charges both for the target alone.
-Production writes it (`decodeAssigns`) in the arm of `abi.decode` for a `tupleAssign` in `elabStmtPWith`. -/
+`decodeAssigns` is what the `abi.decode` arm of `elabStmtPWith` elaborates, at the targets after both passes. -/
 theorem write_ties :
     let ls := [some heavy, some (.name "z")]
     let R := rank (raised []) (raised []) (refined { vars := [] })
@@ -272,8 +273,8 @@ theorem write_ties :
 def reads : RawExpr := (List.range 3).foldl (init := .num 1) fun e _ =>
   .call "uint" [.call "bytes32" [.call "#slice" [.name "d", .num 0, e]]]
 
-/-- **The prelude can rise in the leading count** where a bound of the view nests slices: `Opens` fails for
-the total opener, and no component behind the leading one can repair that. -/
+/-- **The prelude can rise in the leading count** where `#slice`, `#sliceRaw` and `#sliceCopy` are charged and a
+bound nests slices: the analogue of `Opens` for the total opener fails, whatever comes behind that count. -/
 theorem prelude_rises :
     let view := RawExpr.call "#sliceRaw" [.name "d", .num 0, reads]
     let u := raised ["#slice", "#sliceRaw", "#sliceCopy"]
@@ -409,7 +410,7 @@ def Light (C : Contract) (sc : ElabScope) (ls : List (Option RawExpr)) (r : RawE
     s₁.mapExprsM (fnPure C Γ) = .ok (.tupleAssign ls₂ r₂) →
     ∀ l, some l ∈ ls₂ → charge C sc true l < own C sc (.tupleAssign ls r)
 
-/-- **A tuple assignment that decodes**, at `Light` targets; `write_ties` shows that some such premise is needed. -/
+/-- **A tuple assignment that decodes**, at `Light` targets; `write_ties` shows that the comparison can fail at others. -/
 theorem tupleAssign (ls : List (Option RawExpr)) (r : Ready a b sc) (free : sc.funs.all (·.1 != "abi.decode") = true)
     (steady : Steady C sc Ts d₀) (light : Light C sc ls (decoding d₀ Ts)) (st : ECtx × Nat) (memo : CallMemo) :
     StmtSelectedDecreasesAt C (rank a b (refined C)) (.tupleAssign ls (decoding d₀ Ts)) sc st memo := by
