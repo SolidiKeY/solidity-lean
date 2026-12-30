@@ -1,0 +1,17 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementCallReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementCallReserve.call_fields_fail": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementCallReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementCallReserve.held_discarded_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementCallReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementCallReserve.held_dispatch": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

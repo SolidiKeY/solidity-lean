@@ -24,6 +24,10 @@ proved here.
   `held_dispatch_rises` is at a call with a result. The bounds of a dispatch without one hold at `held`
   if no function in scope is `#callValue` or charged, and at `f()` below the top level this condition is
   exact (`held_dispatch`; `discarded_dispatch` for any scheme).
+
+The passes before `hoistStmt` keep what an expression costs if the names in `TryPushCodings.Written`
+are free (`passes_keep`); then a request of hoisting an expression costs no more than the expression, if
+the output relation keeps that cost too (`request_le`).
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.StatementCallReserve
 open Semantics ElabV2 ElabAgree ElabAgree.CallDispatchConditional CallArm
@@ -335,6 +339,95 @@ theorem held_dispatch [FreshNames] {C : Contract} {w : Nat} {t rn sf : Bool} (hf
     by_cases hg : g = callValueName <;> simp [charge, hf, hg] <;> omega
   exact ⟨fun all => discarded_dispatch lit addr fun g hg => (same g).mpr (all g hg),
     fun top funs b g hg => (same g).mp ((discarded_dispatch_iff lit addr top funs).mp b g hg)⟩
+
+/-! ## From a call statement to its requests -/
+
+section Requests
+open LoopCodings (most)
+variable {c h : String → Nat} {p : Part}
+
+/-- What an expression costs at the charges `c`; the heads do not enter. -/
+abbrev price (c : String → Nat) (p : Part) : RawExpr → Nat :=
+  exprPotential (scheme c (fun _ => 0) p).w
+
+theorem price_eq (e : RawExpr) : exprPotential (scheme c h p).w e = price c p e := by cases p <;> rfl
+theorem prices_eq (es : List RawExpr) :
+    exprPotentials (scheme c h p).w es = most (price c p) es := by
+  induction es <;> simp_all [exprPotentials, most, price_eq]
+
+/-- A pass keeps the price. -/
+def Kept (g : RawExpr → Nat) (F : RawExpr → Except String RawExpr) : Prop :=
+  ∀ e out, F e = .ok out → g out ≤ g e
+
+theorem Kept.list {g : RawExpr → Nat} {F} (keep : Kept g F) {as bs : List RawExpr}
+    (run : as.mapM F = .ok bs) : most g bs ≤ most g as := by
+  induction as generalizing bs with
+  | nil => cases run; exact Nat.le_refl _
+  | cons a as ih =>
+    rw [List.mapM_cons] at run
+    obtain ⟨b, hb, run⟩ := StmtDecreases.bind_ok run
+    obtain ⟨bs, hs, run⟩ := StmtDecreases.bind_ok run
+    cases run
+    have := keep a b hb; have := ih hs
+    simp only [most]; omega
+
+/-- **The four passes keep the price** if the names that they write are free. -/
+theorem passes_keep [FreshNames] (free : ∀ f, TryPushCodings.Written f → c f = 0) (C : Contract) :
+    (∀ fs, Kept (price c p) (RawExpr.orderNamed fs)) ∧ (∀ Γ, Kept (price c p) (fnPure C Γ)) ∧
+    (∀ Γ, Kept (price c p) (bytesPure C Γ)) ∧ ∀ unc Γ, Kept (price c p) (narrowPure C unc Γ) := by
+  cases p with
+  | leading =>
+    have K := TryPushCodings.count_conditions free
+    exact ⟨fun _ e => TryPushCodings.orderNamed_le K _ e, fun _ e => TryPushCodings.fnPure_le K e,
+      fun _ e => TryPushCodings.bytesPure_le K e, fun _ _ e => TryPushCodings.narrowPure_le K e⟩
+  | payment =>
+    have F : PassPaymentCharges.FreeWrites c := ⟨fun f h _ => free f h⟩
+    have L := PassPaymentCharges.constructors (u := c)
+    have B := PassPaymentCharges.byteCasts F
+    exact ⟨LoopPreparationPeak.orderNamed_keep L PassPaymentCharges.orderTerms,
+      fun _ => LoopPreparationPeak.fnPure_keep L B (PassPaymentCharges.functionTerms F),
+      fun _ => LoopPreparationPeak.bytesPure_keep L B (PassPaymentCharges.byteTerms F),
+      fun unc _ => PassPaymentCharges.narrowPure_keep F unc⟩
+
+/-- The statements that a structural node writes hold no call statement. -/
+theorem generated_roots {R : RawExpr → RawExpr → Prop} {e : RawExpr} {s : RawStmt}
+    (q : HoistCallTailDecreases.Generated R e s) : s.flatMapDeep roots = [] := by
+  cases q with
+  | power _ _ _ _ _ hs =>
+    simp only [HoistCallTailDecreases.powerBlock, List.mem_cons, List.not_mem_nil, or_false] at hs
+    rcases hs with rfl | rfl <;> simp [RawStmt.flatMapDeep_eq, RawStmt.blocks, roots]
+  | shortCircuit _ _ _ hs | ternary _ _ _ hs =>
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hs
+    rcases hs with rfl | rfl | rfl <;> simp [RawStmt.flatMapDeep_eq, RawStmt.blocks, roots]
+  | assign | opAssign => simp [RawStmt.flatMapDeep_eq, RawStmt.blocks, roots]
+
+/-- **Every request of hoisting `e`** costs at most what `e` does, at any heads. -/
+theorem request_le {C : Contract} {R : RawExpr → RawExpr → Prop} {S : ElabScope → Scheme}
+    {sc : ElabScope} (at_sc : S sc = scheme c h p)
+    (free : ∀ f, TryPushCodings.Written f → c f = 0)
+    (out : ∀ a a', R a a' → price c p a' ≤ price c p a) {e : RawExpr} {i : Call}
+    (q : HoistCallTailDecreases.Requests C R e i) : value S i sc ≤ price c p e := by
+  have low : value (fun _ => scheme c (fun _ => 0) p) i sc ≤ price c p e := by
+    cases p with
+    | leading =>
+      rw [value_count (fun _ => c)]
+      exact TryPushCodings.requests_le (TryPushCodings.count_conditions free) out q
+    | payment =>
+      rw [value_payment]
+      exact StatementLexLift.stays_nat_iff.mp
+        (LoopPaymentCharges.requests_stays (sc := sc) (free _ (.fixed (by decide))) out q)
+  refine Nat.le_trans ?_ low
+  clear low
+  have hoisted (e) : value S (.hoist e) sc = value (fun _ => scheme c (fun _ => 0) p) (.hoist e) sc := by
+    simp only [value, at_sc, price_eq]
+  induction q with
+  | call | named => exact Nat.le_of_eq (hoisted _)
+  | operand _ _ ih => exact ih
+  | generated q =>
+    have none := generated_roots q
+    simp only [value, Scheme.weight, none, most, at_sc]
+    cases p <;> exact Nat.le_refl _
+end Requests
 
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementCallReserve.call_fields_fail' depends on axioms: [propext,
  Classical.choice,
