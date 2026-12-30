@@ -25,7 +25,7 @@ step that is to replace it by comparisons first.
 
 | input | fields of `StatementFamilies` | consumed by, or first proved by |
 |---|---|---|
-| `out : WithinV2 C R p` | all that hoist | comes from `et3r-rank-open-discharge` |
+| `out : WithinV2 C R p` | those of `branch`, `hoist` and `Own`, but for the slice tuples | comes from `et3r-rank-open-discharge` |
 | `branch : BranchBoundsV2` | `conditional`, `requireMsg`, `requireReason`, `requireReasonComputed`, `loweredLoop` | `AnyHoistV2` |
 | `hoist : HoistBoundsV2` at `Chosen` | the seventeen fields of `AnyHoistV2` with a selection; `pushIncDec`, `pushOpAssign` at checked scopes | `AnyHoistV2` |
 | `Nested.block`, `.unchecked`, `.checked`, `.loop` | the same names | `block_below`, `unchecked_below`, `checked_below`, `sourceLoop_below` |
@@ -55,14 +55,19 @@ lands, its comparisons are to take its place.
 **Known obstructions**, for the step that discharges:
 
 * `branch.reason` fails at `require(true, hex"")` for the landed count, payment and potential
-  (`StatementOwnCharges.reason_fails_codings`), and `Nested.loop` fails for `potential C` alone
-  (`Loops.loop_fails`). Both are comparisons production asks for, so an earlier component must pay.
+  (`StatementOwnCharges.reason_fails_codings`): the final rank must pay there in some component.
+* `Nested.loop` fails for `potential C` alone (`Loops.loop_fails`). The payment pays, where the passes
+  keep it (`StatementLoopNested.loop_field`).
+* `hoist.own` and `Own.loweredLoop` fail for `potential C` alone and for `refined C` alone, whatever
+  `R` is: `RefinedPotential.residuals_fail` refutes them at quiet conditions, whose requests are
+  `Requests C R` (`ReceiverPushDecreases.requests_mem`). An earlier component must pay.
 * `RankPotential.own_conflict` refutes `StmtBounds` beside `MemberBounds` at `Within C`, for every
-  potential in `Nat`, by a comparison that `hoist.own` asks for too; so `R` stays a parameter.
-  `Chosen` leaves out what another input covers or none is needed for: calls, `transfer` among them,
-  and `revert` of a bytes literal.
+  potential in `Nat`, by a comparison that `hoist.own` asks for too; so `R` also stays a parameter.
 * `Own.tryCall` and `Own.receiverPush` need an earlier component where `potential C` does not drop:
   the fields `…Unpaid` of `TryPushFamilies`.
+
+`Chosen` leaves out what another input covers or none is needed for: calls, `transfer` among them,
+and `revert` of a bytes literal.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.StatementClosed
 open Semantics ElabV2 ElabAgree
