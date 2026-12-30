@@ -1,1 +1,1 @@
-| `MachineSpec/ObligationRun/Deploy.lean` | An invariant that holds where an obligation reads it, past the parameters and the snapshots, holds of the same state without its locals, compiled alone (`satIn_of_reads`): the clause half of `DeployHolds`, which is not proved here. |
+| `MachineSpec/ObligationRun/Deploy.lean` | An invariant that holds where an obligation reads it, past the parameters and the snapshots, holds of the same state without its locals, compiled alone (`satIn_of_reads`): what `DeployHolds` needs of the invariants. `DeployHolds` is not proved here. |

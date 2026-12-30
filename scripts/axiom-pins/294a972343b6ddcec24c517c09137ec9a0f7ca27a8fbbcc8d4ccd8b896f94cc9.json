@@ -1,0 +1,7 @@
+{
+ "Solidity/MachineSpec/ObligationRun/Deploy.lean:Solidity.MachineSpec.satIn_of_reads": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

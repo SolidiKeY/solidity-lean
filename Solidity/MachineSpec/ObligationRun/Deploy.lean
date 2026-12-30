@@ -2,12 +2,12 @@ import Solidity.MachineSpec.LifetimeCompose
 import Solidity.MachineSpec.ObligationRun.Pieces
 
 /-!
-# What a valid obligation says of a deployment: the clause half
+# An invariant read in an obligation holds of the state without its locals
 
-The invariants a constructor establishes stand among the postconditions of its
-obligation, read past the parameters and the snapshots. `satIn_of_reads`: an
-invariant that holds there holds, compiled alone as `stateFml` does, of the same
-state without its locals (`SatIn`). `DeployHolds` itself is not proved here.
+The invariants stand among the postconditions of an obligation, read past the
+parameters and the snapshots. `satIn_of_reads`: an invariant that holds there
+holds, compiled alone as `stateFml` does, of the same state without its locals
+(`SatIn`). `DeployHolds` itself is not proved here.
 -/
 
 namespace Solidity.MachineSpec
@@ -179,7 +179,7 @@ private theorem placed_path {p : NPTerm C} (hp : Placed h p) :
     · dsimp only
       cases i.check (.val q) B <;> rfl
 
-/-- Where a clause without `\\old` is compiled, below the binders `L`. -/
+/-- Where a clause without `\old` is compiled, below the binders `L`. -/
 private abbrev underCtx (C : Contract) (L : List (String × PrimTy)) : SpecCtx C :=
   { storage := .storage, ensures := false, locals := L, result := none }
 
@@ -242,7 +242,7 @@ private theorem termPair_placed {h : Thin (binders L).ctx Γ.ctx} {a b : SpecExp
   cases hr
   exact ⟨iha hx, ihb hy⟩
 
-/-- **A path or a value of a clause without `\\old`** resolves in `Γ` to what it
+/-- **A path or a value of a clause without `\old`** resolves in `Γ` to what it
 resolves to below its own binders, weakened. -/
 private theorem term_placed {h : Thin (binders L).ctx Γ.ctx} (hs : Sees h) (e : SpecExpr) :
     PathPlaced C h e ∧ TermPlaced C h e := by
@@ -378,7 +378,7 @@ private theorem mapM_check {p : PrimTy} : {ts : List (NTerm C)} → (∀ t ∈ t
       mapM_check fun t m => ht t (List.mem_cons_of_mem _ m)]
     cases t.check (.val p) B <;> cases ts.mapM (fun t : NTerm C => t.check (.val p) B) <;> rfl
 
-/-- **A clause without `\\old`** means in `Γ` what it means below its own binders. -/
+/-- **A clause without `\old`** means in `Γ` what it means below its own binders. -/
 private theorem fml_reads (e : SpecExpr) {L : List (String × PrimTy)} {Γ : NCtx}
     {h : Thin (binders L).ctx Γ.ctx} (hs : Sees h) {φ : NRead C}
     (hφ : e.fml C (underCtx C L) = .ok φ) : Reads h φ := by
