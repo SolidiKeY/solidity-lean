@@ -17,8 +17,8 @@ The last component is `refined C`. For types that are `Typed`:
   statement of the opener; what the resumed statement asks for is below the slice form (`resumed_le`).
 * `emitted_roots`, `prelude_roots`: no emitted statement makes a call of its own, so no head charge enters.
 
-**What is left**: `Opens` and `Steady` at the result of the opener, `RawOpenAgrees` for `prelude_roots`, scopes that
-declare `abi.decode`, expressions that are no types, and targets that are not `Light` (`write_ties`, not shown reached).
+**What is left**: `Steady` data, also at the result of the opener, `Opens` there, `RawOpenAgrees` for `prelude_roots`,
+scopes that declare `abi.decode`, types not `Typed`, and targets not `Light` (`write_ties`), in the slice arm not names.
 `Solidity.Goals.elabKernelTotal` is not proved here.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.EntryStatementTupleDecode
@@ -102,7 +102,7 @@ private theorem name_free : Pot (.name x) = 0 ∧ Pot (.num n) = 0 := by cases p
 
 /-! ## What the ordinary arm emits -/
 
-/-- These cover the type expressions that `abiTyExpr?` reads, with an enum's keys and bounds: `uint[]` is a name. -/
+/-- Meant to cover what `abiTyExpr?` reads (not proved), with an enum's keys and bounds: `uint[]` is a name. -/
 inductive Typed : RawExpr → Prop
   | name (x) : Typed (.name x)
   | num (n) : Typed (.num n)
@@ -479,7 +479,7 @@ structure Reached (C : Contract) (a b : ElabScope → String → Nat) (view : Ra
   steady : ∀ x v pre, inlineSliceOpen x view = .ok (v, pre) →
     Steady C sc Ts (.call sliceViewName [.name v.base, v.off, v.len])
 
-/-- **The forms `… = #sliceDecode(view, (T, …))`**: the two premises that `tupleDeclSlice` and `tupleAssignSlice` of
+/-- **`… = #sliceDecode(view, (T, …))`, declared or assigned to names**: the two premises that `tupleDeclSlice` and `tupleAssignSlice` of
 `StatementSliceTuplesGeneralOrder` take at each scope, where the scope leaves `abi.decode` to production. -/
 theorem tupleSlice (F : Form tuple) (R : Reached C a b view Ts sc) (free : sc.funs.all (·.1 != "abi.decode") = true)
     (st : ECtx × Nat) (memo : CallMemo) :
