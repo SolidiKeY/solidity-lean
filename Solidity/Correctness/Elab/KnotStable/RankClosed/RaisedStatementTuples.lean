@@ -426,21 +426,25 @@ private theorem written_free (A : Admissible K u) (sc : ElabScope) (h : Written 
     (leadingS K u sc).w.call f = 0 ∧ (paymentS K sc).w.call f = 0 :=
   ⟨(if_neg (A.unwritten f h)).trans (A.free sc f h), (if_neg (A.unwritten f h)).trans zero⟩
 
+/-- `i` is a candidate request of `(a, b) = keccak256();`, and both components rise to it. -/
+def Rises [FreshNames] (C : Contract) (R : RawExpr → RawExpr → Prop) (K : String → Prop)
+    (u : ElabScope → String → Nat) (sc : ElabScope) (Γ : ECtx) (i : Call) : Prop :=
+  Reached C R sc Γ Γ keccakPair i ∧
+    value (leadingS K u) (.stmt keccakPair) sc < value (leadingS K u) i sc ∧
+    value (paymentS K) (.stmt keccakPair) sc < value (paymentS K) i sc
+
 /-- **The dispatch rises at a name outside `K`**: where no function `keccak256` is declared, the name has
 a function type at `Γ` (as at `pointerCtx`) and a function `g` of `K` is in scope, both components rise
 from `(a, b) = keccak256();` to the candidate chain with `g` alone. So `raised_le` needs an input there. -/
 theorem dispatch_rises [FreshNames] (A : Admissible K u) {g : String} (reserved : K g)
     (scope : sc.funs.any (·.1 == g) = true) (own : sc.funs.all (·.1 != "keccak256") = true)
     (typed : ∃ ty, fnTyOfExpr C Γ (.name "keccak256") = some ty) :
-    let i := Call.stmt (tree [some (.name "a"), some (.name "b")] (.name "keccak256") [] [(g, 1)]
-      .revert)
-    Reached C R sc Γ Γ keccakPair i ∧
-      value (leadingS K u) (.stmt keccakPair) sc < value (leadingS K u) i sc ∧
-      value (paymentS K) (.stmt keccakPair) sc < value (paymentS K) i sc := by
-  intro i
+    Rises C R K u sc Γ (Call.stmt (tree [some (.name "a"), some (.name "b")] (.name "keccak256") [] [(g, 1)]
+      .revert)) := by
   have key := written_free A sc (f := "keccak256") (.fixed (by decide)) (by decide)
   have rises {S : ElabScope → Scheme} (L : Light (S sc)) (free : (S sc).w.call "keccak256" = 0)
-      (pos : 0 < (S sc).w.call g) : value S (.stmt keccakPair) sc < value S i sc :=
+      (pos : 0 < (S sc).w.call g) : value S (.stmt keccakPair) sc < value S (.stmt (tree
+        [some (.name "a"), some (.name "b")] (.name "keccak256") [] [(g, 1)] .revert)) sc :=
     Nat.lt_of_le_of_lt (keccak_free L free) <| Nat.lt_of_not_le fun low =>
       Nat.not_le_of_lt pos (chain_call low (g, 1) (.head _))
   have charged {r c} (hr : 0 < r) : 0 < charge K r c g := by rw [charge, if_pos reserved]; omega
@@ -454,11 +458,7 @@ theorem dispatch_rises [FreshNames] (A : Admissible K u) {g : String} (reserved 
 both components rise from `(a, b) = keccak256();` to its `.callRet`, whether it is declared or not. -/
 theorem result_rises [FreshNames] (A : Admissible K u)
     (plain : sc.funs.all (·.1 != "keccak256") = true → fnTyOf? C Γ "keccak256" = none) :
-    let i := Call.callRet "keccak256" [] none 256 true false false false
-    Reached C R sc Γ Γ keccakPair i ∧
-      value (leadingS K u) (.stmt keccakPair) sc < value (leadingS K u) i sc ∧
-      value (paymentS K) (.stmt keccakPair) sc < value (paymentS K) i sc := by
-  intro i
+    Rises C R K u sc Γ (Call.callRet "keccak256" [] none 256 true false false false) := by
   have key := written_free A sc (f := "keccak256") (.fixed (by decide)) (by decide)
   have cast : castTy? "keccak256" = none := by
     unfold castTy? narrowTy?
