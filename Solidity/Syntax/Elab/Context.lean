@@ -335,6 +335,35 @@ partial def RawExpr.toStr (e : RawExpr) (top : Bool := true) : String :=
   | .assign l r => s!"({l.toStr} = {r.toStr})"
   | .opAssign op l r => s!"({l.toStr} {op.sym}= {r.toStr})"
 
+/-- The expressions directly inside an expression. -/
+def RawExpr.parts : RawExpr → List RawExpr
+  | .field a _ | .unop _ a | .incDec _ a | .newArr _ a => [a]
+  | .index a b | .binop _ a b | .assign a b | .opAssign _ a b => [a, b]
+  | .ternary c a b => [c, a, b]
+  | .modular _ a b k => [a, b, k]
+  | .call _ as | .named _ _ as | .tuple as => as
+  | .num _ | .name _ | .bool _ | .env _ => []
+
+/-- An expression's direct parts are smaller than it. -/
+private theorem RawExpr.sizeOf_lt_of_part {e a : RawExpr} (h : a ∈ e.parts) :
+    sizeOf a < sizeOf e := by
+  cases e <;> simp only [RawExpr.parts, List.mem_cons, List.not_mem_nil, or_false] at h
+  case call | named | tuple =>
+    have := List.sizeOf_lt_of_mem h
+    simp only [RawExpr.call.sizeOf_spec, RawExpr.named.sizeOf_spec, RawExpr.tuple.sizeOf_spec]
+    omega
+  case ternary | modular =>
+    rcases h with rfl | rfl | rfl <;>
+      simp only [RawExpr.ternary.sizeOf_spec, RawExpr.modular.sizeOf_spec] <;> omega
+  case index | binop | assign | opAssign =>
+    rcases h with rfl | rfl <;> simp only [RawExpr.index.sizeOf_spec, RawExpr.binop.sizeOf_spec,
+      RawExpr.assign.sizeOf_spec, RawExpr.opAssign.sizeOf_spec] <;> omega
+  all_goals
+    subst h
+    simp only [RawExpr.field.sizeOf_spec, RawExpr.unop.sizeOf_spec, RawExpr.incDec.sizeOf_spec,
+      RawExpr.newArr.sizeOf_spec]
+    omega
+
 /-- Whether `p` holds of the expression or of an expression inside it. -/
 def RawExpr.any (p : RawExpr → Bool) (e : RawExpr) : Bool :=
   p e || match e with
@@ -344,6 +373,13 @@ def RawExpr.any (p : RawExpr → Bool) (e : RawExpr) : Bool :=
     | .modular _ a b k => a.any p || b.any p || k.any p
     | .call _ as | .named _ _ as | .tuple as => as.attach.any fun ⟨a, _⟩ => a.any p
     | .num _ | .name _ | .bool _ | .env _ => false
+decreasing_by
+  all_goals exact RawExpr.sizeOf_lt_of_part (by
+    first
+      | exact .head _
+      | exact .tail _ (.head _)
+      | exact .tail _ (.tail _ (.head _))
+      | assumption)
 
 /-- An upper bound of `sizeOf s`, computed. -/
 def strFuel (s : String) : Nat :=
@@ -406,37 +442,40 @@ theorem sizeOf_le_strsFuel (ns : List String) :
 
 mutual
 theorem RawExpr.sizeOf_le_fuel : (e : RawExpr) → sizeOf e ≤ e.fuel
-  | .num n => by simp [RawExpr.fuel]
-  | .name x => by have := sizeOf_le_strFuel x; simp [RawExpr.fuel]; omega
-  | .bool b => by cases b <;> simp [RawExpr.fuel]
-  | .field e f => by
-    have := sizeOf_le_strFuel f; have := e.sizeOf_le_fuel; simp [RawExpr.fuel]; omega
-  | .index a b | .assign a b => by
-    have := a.sizeOf_le_fuel; have := b.sizeOf_le_fuel; simp [RawExpr.fuel]; omega
-  | .binop op a b | .opAssign op a b => by
-    have := a.sizeOf_le_fuel; have := b.sizeOf_le_fuel; cases op <;> simp [RawExpr.fuel] <;> omega
-  | .unop op a => by have := a.sizeOf_le_fuel; cases op <;> simp [RawExpr.fuel] <;> omega
-  | .incDec op a => by have := a.sizeOf_le_fuel; cases op <;> simp [RawExpr.fuel] <;> omega
-  | .ternary c a b => by
-    have := a.sizeOf_le_fuel; have := b.sizeOf_le_fuel; have := c.sizeOf_le_fuel
-    simp [RawExpr.fuel]; omega
-  | .newArr T n => by
-    have := T.sizeOf_le_fuel; have := n.sizeOf_le_fuel; simp [RawExpr.fuel]; omega
+  | .num _ => Nat.le_refl _
+  | .name x => Nat.add_le_add_left (sizeOf_le_strFuel x) 1
+  | .bool b => by cases b <;> exact Nat.le_refl _
+  | .field e f => Nat.add_le_add (Nat.add_le_add_left e.sizeOf_le_fuel 1) (sizeOf_le_strFuel f)
+  | .index a b | .assign a b =>
+    Nat.add_le_add (Nat.add_le_add_left a.sizeOf_le_fuel 1) b.sizeOf_le_fuel
+  | .binop op a b | .opAssign op a b =>
+    Nat.add_le_add (Nat.add_le_add (by cases op <;> exact Nat.le_refl _) a.sizeOf_le_fuel)
+      b.sizeOf_le_fuel
+  | .unop op a | .incDec op a =>
+    Nat.add_le_add (by cases op <;> exact Nat.le_refl _) a.sizeOf_le_fuel
+  | .ternary c a b => Nat.add_le_add (Nat.add_le_add (Nat.add_le_add_left c.sizeOf_le_fuel 1)
+      a.sizeOf_le_fuel) b.sizeOf_le_fuel
+  | .newArr T n => Nat.add_le_add (Nat.add_le_add_left T.sizeOf_le_fuel 1) n.sizeOf_le_fuel
   | .call f as => by
-    have := sizeOf_le_strFuel f; have := RawExpr.sizeOf_le_fuelList as; simp [RawExpr.fuel]; omega
-  | .modular op a b k => by
-    have := a.sizeOf_le_fuel; have := b.sizeOf_le_fuel; have := k.sizeOf_le_fuel
-    cases op <;> simp [RawExpr.fuel] <;> omega
+    rw [RawExpr.call.sizeOf_spec]
+    exact Nat.add_le_add (Nat.add_le_add_left (sizeOf_le_strFuel f) 1)
+      (RawExpr.sizeOf_le_fuelList as)
+  | .modular op a b k =>
+    Nat.add_le_add (Nat.add_le_add (Nat.add_le_add (by cases op <;> exact Nat.le_refl _)
+      a.sizeOf_le_fuel) b.sizeOf_le_fuel) k.sizeOf_le_fuel
   | .named f ns as => by
-    have := sizeOf_le_strFuel f; have := sizeOf_le_strsFuel ns
-    have := RawExpr.sizeOf_le_fuelList as; simp [RawExpr.fuel]; omega
-  | .env k => by cases k <;> simp [RawExpr.fuel]
-  | .tuple es => by have := RawExpr.sizeOf_le_fuelList es; simp [RawExpr.fuel]; omega
+    rw [RawExpr.named.sizeOf_spec]
+    exact Nat.add_le_add (Nat.add_le_add (Nat.add_le_add_left (sizeOf_le_strFuel f) 1)
+      (sizeOf_le_strsFuel ns)) (RawExpr.sizeOf_le_fuelList as)
+  | .env k => by cases k <;> exact Nat.le_refl _
+  | .tuple es => by
+    simp only [RawExpr.tuple.sizeOf_spec, RawExpr.fuel]
+    exact Nat.add_le_add_left (RawExpr.sizeOf_le_fuelList es) 1
 theorem RawExpr.sizeOf_le_fuelList : (es : List RawExpr) → sizeOf es ≤ RawExpr.fuelList es
-  | [] => by simp [RawExpr.fuelList]
+  | [] => Nat.le_refl _
   | e :: es => by
-    have := e.sizeOf_le_fuel; have := RawExpr.sizeOf_le_fuelList es
-    simp [RawExpr.fuelList]; omega
+    simp only [List.cons.sizeOf_spec, RawExpr.fuelList]
+    exact Nat.add_le_add (Nat.add_le_add_left e.sizeOf_le_fuel 1) (RawExpr.sizeOf_le_fuelList es)
 end
 
 /-- `RawExpr.mapM` to the depth `n`: `default` below it. -/
@@ -502,15 +541,6 @@ def RawExpr.mapM {m : Type → Type} [Monad m] [Inhabited (m RawExpr)]
     (f : RawExpr → m RawExpr) (e : RawExpr) : m RawExpr :=
   RawExpr.mapMFuel f (RawExpr.mapMSlack + e.fuel) e
 
-/-- The expressions directly inside an expression. -/
-def RawExpr.parts : RawExpr → List RawExpr
-  | .field a _ | .unop _ a | .incDec _ a | .newArr _ a => [a]
-  | .index a b | .binop _ a b | .assign a b | .opAssign _ a b => [a, b]
-  | .ternary c a b => [c, a, b]
-  | .modular _ a b k => [a, b, k]
-  | .call _ as | .named _ _ as | .tuple as => as
-  | .num _ | .name _ | .bool _ | .env _ => []
-
 /-- A measure for `RawExpr.mapM`: smaller on an expression's parts, and
 within the depth `RawExpr.mapM` runs to. -/
 structure RawExpr.Measure (μ : RawExpr → Nat) : Prop where
@@ -518,13 +548,7 @@ structure RawExpr.Measure (μ : RawExpr → Nat) : Prop where
   fuel : ∀ e, μ e < RawExpr.mapMSlack + e.fuel
 
 theorem RawExpr.measure_sizeOf : RawExpr.Measure sizeOf where
-  part e a h := by
-    cases e <;> simp [RawExpr.parts] at h <;>
-      first
-        | (have := List.sizeOf_lt_of_mem h; simp; omega)
-        | (rcases h with rfl | rfl | rfl <;> simp <;> omega)
-        | (rcases h with rfl | rfl <;> simp <;> omega)
-        | (subst h; simp <;> omega)
+  part _ _ h := RawExpr.sizeOf_lt_of_part h
   fuel e := by have := e.sizeOf_le_fuel; unfold RawExpr.mapMSlack; omega
 
 mutual
@@ -551,32 +575,34 @@ theorem RawExpr.nodes_lt_of_mem {a : RawExpr} :
 
 mutual
 theorem RawExpr.nodes_le_fuel : (e : RawExpr) → e.nodes ≤ e.fuel
-  | .field a _ | .unop _ a | .incDec _ a | .newArr _ a => by
-    have := a.nodes_le_fuel; simp [RawExpr.nodes, RawExpr.fuel]; omega
-  | .index a b | .binop _ a b | .assign a b | .opAssign _ a b => by
-    have := a.nodes_le_fuel; have := b.nodes_le_fuel; simp [RawExpr.nodes, RawExpr.fuel]; omega
-  | .ternary c a b | .modular _ c a b => by
-    have := a.nodes_le_fuel; have := b.nodes_le_fuel; have := c.nodes_le_fuel
-    simp [RawExpr.nodes, RawExpr.fuel]; omega
-  | .call _ as | .named _ _ as | .tuple as => by
-    have := RawExpr.nodesList_le_fuelList as; simp [RawExpr.nodes, RawExpr.fuel]; omega
-  | .num _ | .name _ | .bool _ | .env _ => by simp [RawExpr.nodes, RawExpr.fuel]
+  | .field a _ => Nat.le_add_right_of_le (Nat.add_le_add_left a.nodes_le_fuel 1)
+  | .unop _ a | .incDec _ a => Nat.add_le_add (by decide) a.nodes_le_fuel
+  | .newArr _ a => Nat.add_le_add (Nat.le_add_right 1 _) a.nodes_le_fuel
+  | .index a b | .assign a b | .binop _ a b | .opAssign _ a b =>
+    Nat.add_le_add (Nat.add_le_add (by decide) a.nodes_le_fuel) b.nodes_le_fuel
+  | .ternary c a b | .modular _ c a b => Nat.add_le_add
+    (Nat.add_le_add (Nat.add_le_add (by decide) c.nodes_le_fuel) a.nodes_le_fuel) b.nodes_le_fuel
+  | .call _ as => Nat.add_le_add (Nat.le_add_right 1 _) (RawExpr.nodesList_le_fuelList as)
+  | .named _ _ as => Nat.add_le_add
+    (Nat.le_trans (Nat.le_add_right 1 _) (Nat.le_add_right _ _)) (RawExpr.nodesList_le_fuelList as)
+  | .tuple as => Nat.add_le_add_left (RawExpr.nodesList_le_fuelList as) 1
+  | .num _ | .name _ => Nat.le_add_right 1 _
+  | .bool _ | .env _ => Nat.le_succ 1
 theorem RawExpr.nodesList_le_fuelList : (es : List RawExpr) →
     RawExpr.nodesList es ≤ RawExpr.fuelList es
-  | [] => by simp [RawExpr.nodesList]
-  | e :: es => by
-    have := e.nodes_le_fuel; have := RawExpr.nodesList_le_fuelList es
-    simp [RawExpr.nodesList, RawExpr.fuelList]; omega
+  | [] => Nat.zero_le _
+  | e :: es => Nat.add_le_add (Nat.le_trans e.nodes_le_fuel (Nat.le_add_left _ 1))
+    (RawExpr.nodesList_le_fuelList es)
 end
 
 theorem RawExpr.measure_nodes : RawExpr.Measure RawExpr.nodes where
   part e a h := by
     cases e <;> simp [RawExpr.parts] at h <;>
       first
-        | (have := RawExpr.nodes_lt_of_mem h; simp [RawExpr.nodes]; omega)
-        | (rcases h with rfl | rfl | rfl <;> simp [RawExpr.nodes] <;> omega)
-        | (rcases h with rfl | rfl <;> simp [RawExpr.nodes] <;> omega)
-        | (subst h; simp [RawExpr.nodes] <;> omega)
+        | (have := RawExpr.nodes_lt_of_mem h; simp only [RawExpr.nodes]; omega)
+        | (rcases h with rfl | rfl | rfl <;> simp only [RawExpr.nodes] <;> omega)
+        | (rcases h with rfl | rfl <;> simp only [RawExpr.nodes] <;> omega)
+        | (subst h; simp only [RawExpr.nodes]; omega)
   fuel e := by have := e.nodes_le_fuel; unfold RawExpr.mapMSlack; omega
 
 theorem List.mapM_congr_mem {m : Type → Type} [Monad m] [LawfulMonad m] {α β : Type}
@@ -740,6 +766,13 @@ def RawExpr.names : RawExpr → List String
   | .modular _ a b k => a.names ++ b.names ++ k.names
   | .named _ _ as | .tuple as => as.attach.flatMap fun ⟨a, _⟩ => a.names
   | .num _ | .bool _ | .env _ => []
+decreasing_by
+  all_goals exact RawExpr.sizeOf_lt_of_part (by
+    first
+      | exact .head _
+      | exact .tail _ (.head _)
+      | exact .tail _ (.tail _ (.head _))
+      | assumption)
 
 /-- Whether an index occurs in the expression: evaluating it may revert. -/
 def RawExpr.hasIndex : RawExpr → Bool :=
@@ -995,6 +1028,23 @@ def RawStmt.binds : RawStmt → List String
 partial def RawStmt.anyDeep (p : RawStmt → Bool) (s : RawStmt) : Bool :=
   p s || s.blocks.any (·.any (RawStmt.anyDeep p))
 
+/-- A statement in a block of another is smaller than it. -/
+private theorem RawStmt.sizeOf_lt_of_block {s t : RawStmt} {b : List RawStmt} (ht : t ∈ b)
+    (hb : b ∈ s.blocks) : sizeOf t < sizeOf s := by
+  refine Nat.lt_trans (List.sizeOf_lt_of_mem ht) ?_
+  cases s <;> simp only [RawStmt.blocks, List.mem_cons, List.not_mem_nil, or_false] at hb
+  case ite => rcases hb with rfl | rfl <;> simp only [RawStmt.ite.sizeOf_spec] <;> omega
+  case tryCall =>
+    rcases hb with rfl | rfl | rfl | rfl <;> simp only [RawStmt.tryCall.sizeOf_spec] <;> omega
+  case forLoop =>
+    rcases hb with rfl | rfl | rfl <;> simp only [RawStmt.forLoop.sizeOf_spec] <;> omega
+  all_goals
+    subst hb
+    simp only [RawStmt.unchecked.sizeOf_spec, RawStmt.checked.sizeOf_spec,
+      RawStmt.block.sizeOf_spec, RawStmt.whileLoop.sizeOf_spec, RawStmt.doWhile.sizeOf_spec,
+      RawStmt.loop.sizeOf_spec]
+    omega
+
 /-- `f` of the statement, then of each one in its blocks, at any depth. -/
 def RawStmt.flatMapDeep {α : Type} (f : RawStmt → List α) (s : RawStmt) : List α :=
   f s ++ match s with
@@ -1008,6 +1058,13 @@ def RawStmt.flatMapDeep {α : Type} (f : RawStmt → List α) (s : RawStmt) : Li
         (b.flatMap (RawStmt.flatMapDeep f) ++ u.flatMap (RawStmt.flatMapDeep f))
     | _ => []
 termination_by s
+decreasing_by
+  all_goals exact RawStmt.sizeOf_lt_of_block ‹_› (by
+    first
+      | exact .head _
+      | exact .tail _ (.head _)
+      | exact .tail _ (.tail _ (.head _))
+      | exact .tail _ (.tail _ (.tail _ (.head _))))
 
 /-- The total traversal has the original ordered block-traversal equation. -/
 theorem RawStmt.flatMapDeep_eq {α : Type} (f : RawStmt → List α) (s : RawStmt) :
@@ -1758,15 +1815,38 @@ def RawStmt.renameName (x y : String) (s : RawStmt) : RawStmt :=
       (b.map (renameName x y)))
   | s => head s
 termination_by s
+decreasing_by
+  all_goals exact RawStmt.sizeOf_lt_of_block ‹_› (by
+    first
+      | exact .head _
+      | exact .tail _ (.head _)
+      | exact .tail _ (.tail _ (.head _))
+      | exact .tail _ (.tail _ (.tail _ (.head _))))
 
 /-- Renaming retains the original expression, quantified-invariant and block traversal equation. -/
 theorem RawStmt.renameName_eq (x y : String) (s : RawStmt) :
     s.renameName x y =
       ((Id.run (s.mapExprsM (pure ∘ RawExpr.rename [(x, y)]))).renameQInv [(x, y)]).mapBlocks
         (·.map (RawStmt.renameName x y)) := by
-  cases s <;> (conv => lhs; delta RawStmt.renameName; rw [WellFounded.fix_eq])
-  all_goals simp only [List.attach_map_val]
-  all_goals with_unfolding_all rfl
+  conv => lhs; delta RawStmt.renameName; rw [WellFounded.fix_eq]
+  have h (b : List RawStmt) : b.attach.map (fun s => s.1.renameName x y) =
+    b.map (RawStmt.renameName x y) := List.attach_map_val
+  cases s
+  case ite c t e => with_unfolding_all exact congr (congrArg (RawStmt.ite _) (h t)) (h e)
+  case unchecked b => with_unfolding_all exact congrArg RawStmt.unchecked (h b)
+  case checked o b => with_unfolding_all exact congrArg (RawStmt.checked o) (h b)
+  case block b => with_unfolding_all exact congrArg RawStmt.block (h b)
+  case tryCall r g as rets ok err code pnc other =>
+    have hc {r as a a' b b' c c' d d'} (ha : a = a') (hb : b = b') (hc : c = c') (hd : d = d') :
+        RawStmt.tryCall r g as rets a b code c d = .tryCall r g as rets a' b' code c' d' := by
+      rw [ha, hb, hc, hd]
+    with_unfolding_all exact hc (h ok) (h err) (h pnc) (h other)
+  case whileLoop a c b => with_unfolding_all exact congrArg (RawStmt.whileLoop _ _) (h b)
+  case doWhile a b c => with_unfolding_all exact congrArg (RawStmt.doWhile _ · _) (h b)
+  case loop a c b => with_unfolding_all exact congrArg (RawStmt.loop _ _) (h b)
+  case forLoop a i c u b =>
+    with_unfolding_all exact congr (congr (congrArg (RawStmt.forLoop _ · _) (h i)) (h u)) (h b)
+  all_goals exact rfl
 
 /- A block-shape weight independent of expressions and identifier lengths.
 Initializers count twice to cover the freshener's loop-initialization expansion. -/
@@ -2074,6 +2154,13 @@ def RawExpr.callees (e : RawExpr) : List String :=
   | .modular _ a b k => a.callees ++ b.callees ++ k.callees
   | .tuple as => as.flatMap RawExpr.callees
   | .num _ | .name _ | .bool _ | .env _ => []
+decreasing_by
+  all_goals exact RawExpr.sizeOf_lt_of_part (by
+    first
+      | exact .head _
+      | exact .tail _ (.head _)
+      | exact .tail _ (.tail _ (.head _))
+      | assumption)
 
 /-- The total expression traversal retains every original branch and call order. -/
 theorem RawExpr.callees_eq (e : RawExpr) : e.callees =
