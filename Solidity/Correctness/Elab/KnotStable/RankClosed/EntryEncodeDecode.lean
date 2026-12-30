@@ -1,16 +1,16 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DecodeDeclaredSlice
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EncoderGeneratedLeading
+import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedEntry
 
 /-!
 # Encoder and decoder comparisons where a call costs what its head does
 
-The entry scheme of `et3r-rank-closed-raised-entry` charges `#callValue` and the undeclared names, except
-those of `TryPushCodings.Written` and `#sliceV`, at least a reserve, as a call and as a head. Unlike
-`DispatchReserve.Callable`, this includes `abi.decode` and `#abiDecode` where they are undeclared.
-It is not on this branch's base, so it enters by its conditions: `K sc` are the names raised in `sc`, any that
-meet `Names`, and `u` is a leading charge that meets `Counts`, as `leadV2` and `LeadingCount.lead` do (`leadV2_counts`, `lead_counts`).
-`Raised` is the entry's set, at any list of partners, and meets `Names` (`raised_names`). Heads are
-arbitrary here: each parent is a hoist, and no statement generated here makes a call statement.
+`RaisedEntry.entry` charges `#callValue` and the undeclared names, except those of `TryPushCodings.Written`
+and `#sliceV`, at least a reserve, as a call and as a head. Unlike `DispatchReserve.Callable`, this includes
+`abi.decode` and `#abiDecode` where they are undeclared. The results are for any raised names `K sc` that
+meet `Names`, as `RaisedEntry.Raised` does (`raised_names`), and any leading charge `u` that meets `Counts`,
+as `leadV2` and `LeadingCount.lead` do (`leadV2_counts`, `lead_counts`). Heads are arbitrary here: each parent
+is a hoist, and no statement generated here makes a call statement.
 
 `entryRank C K u h h'` is the count with a reserve of one, the payment with a reserve of three, then
 `FreshCallValue.refined C`.
@@ -25,7 +25,9 @@ arbitrary here: each parent is a hoist, and no statement generated here makes a 
 | a block or bytes statement that calls no charged enum, if none is named `#abiDecode` | `uncharged_drops` | `entry_statement` |
 
 The scopes include those that declare `#sliceDecode`. The output relation enters only by `keep`, that it
-does not raise the count; `entry_outputs` gives a relation that meets it at every measured knot.
+does not raise the count; `entry_outputs` gives a relation that meets it at every measured knot. `landed_bounds`
+has both at the landed `RaisedEntry.leading` and `RaisedEntry.payment`, with the enum premise in the terms of
+`enums_iff`.
 
 **The enum premise is not free at the entry scheme.** `enums_iff`: the enums of `C` are free exactly if
 none is in `K sc` and `u` charges none. `DecodeDeclaredSlice.enums_free` gives the second from the names;
@@ -55,6 +57,7 @@ open EncodingRoute (Paid)
 open FreshCallValue (refined)
 open LoopCodings (calls callsList)
 open LoopPayment (hoistWeights)
+open RaisedEntry (Raised)
 open OutputCodings (Silent count callWeights)
 open SliceDecodeCosts (Converts)
 open SlicePayment (sliced)
@@ -385,27 +388,26 @@ theorem entry_fails [FreshNames] (N : Names K) (U : Counts u) (free : Undeclared
 
 /-! ## The names of the entry scheme -/
 
-/-- **The names that the entry scheme raises in `sc`**, `partners f` being the names whose charge is tied to
-that of `f`; no result here depends on them. -/
-def Raised (partners : String → List String) (sc : ElabScope) (f : String) : Prop :=
-  f = callValueName ∨ (∃ g ∈ f :: partners f, Undeclared sc g) ∧ ¬ Written f ∧ f ≠ sliceViewName
-
 /-- **They meet `Names`.** -/
-theorem raised_names (partners : String → List String) : Names (Raised partners) where
-  written _ f hf k := k.elim (fun e => DispatchReserve.callable_written f hf (.inl e)) (·.2.1 hf)
+theorem raised_names : Names Raised where
+  written _ _ := RaisedEntry.raised_written
   decode _ free := .inr ⟨⟨_, .head _, free⟩,
     fun hf => PassCodings.coding_unwritten hf (by decide), by decide⟩
   internal _ free := .inr ⟨⟨_, .head _, free⟩,
     fun hf => PassCodings.coding_unwritten hf (by decide), by decide⟩
 
-/-- The rank with the heads of the entry scheme, which cost what the calls do. -/
-example (partners : String → List String) :
-    entryRank C (Raised partners) u (lead (Raised partners) u) (pay (Raised partners)) =
-      StatementLexLift.pair (StatementLexLift.pair
-        (value fun sc => scheme (charge (Raised partners sc) 1 (u sc)) (charge (Raised partners sc) 1 (u sc))
-          .leading)
-        (value fun sc => scheme (charge (Raised partners sc) 3 (sliced hoistWeights.call))
-          (charge (Raised partners sc) 3 (sliced hoistWeights.call)) .payment)) (refined C) := rfl
+/-- **The decoder bounds at the landed entry scheme**, with an output relation that every measured knot meets,
+if the scheme raises no enum of `C` and `LeadingCount.lead` charges none. The premise ranges over all scopes,
+so an enum of `C` must be in `Written` or be `#sliceV`: ordinary enums are out. -/
+theorem landed_bounds [FreshNames] {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))] (μ : Call → ElabScope → α) (C : Contract)
+    (enums : ∀ sc E, (lookupBy E C.enums).isSome = true → ¬ Raised sc E ∧ LeadingCount.lead sc E = 0) :
+    let R := fun e a => (∀ sc, count (RaisedEntry.leading sc).w.call a ≤
+      count (RaisedEntry.leading sc).w.call e) ∧ RankPotential.Within C e a
+    OutputsWithin R (knotWith μ C) ∧ DecodeBounds C R (StatementLexLift.pair (StatementLexLift.pair
+      (value RaisedEntry.leading) (value RaisedEntry.payment)) (refined C)) :=
+  ⟨entry_outputs μ C raised_names lead_counts,
+    entry_bounds raised_names lead_counts (fun sc => (enums_iff).mpr (enums sc)) fun _ _ r => r.1⟩
 
 /-- `K` without the enums of `C`. -/
 def Enumless (C : Contract) (K : ElabScope → String → Prop) (sc : ElabScope) (f : String) : Prop :=
@@ -420,41 +422,22 @@ theorem Names.enumless (N : Names K) (names : lookupBy "abi.decode" C.enums = no
 
 /-- **The decoder bounds at the entry scheme with the enums left out**, at `leadV2` and in every raw scope,
 if no enum is named `#callValue` or in `CallCodings.coders`. -/
-theorem enumless_bounds [FreshNames] (partners : String → List String)
+theorem enumless_bounds [FreshNames]
     (names : ∀ f ∈ callValueName :: CallCodings.coders, lookupBy f C.enums = none)
-    (keep : ∀ e a, R e a → ∀ sc, count (lead (Enumless C (Raised partners)) leadV2 sc) a ≤
-      count (lead (Enumless C (Raised partners)) leadV2 sc) e) :
-    DecodeBounds C R (entryRank C (Enumless C (Raised partners)) leadV2 h h') :=
-  entry_bounds ((raised_names partners).enumless (names _ (by decide)) (names _ (by decide))) leadV2_counts
+    (keep : ∀ e a, R e a → ∀ sc, count (lead (Enumless C Raised) leadV2 sc) a ≤
+      count (lead (Enumless C Raised) leadV2 sc) e) :
+    DecodeBounds C R (entryRank C (Enumless C Raised) leadV2 h h') :=
+  entry_bounds (raised_names.enumless (names _ (by decide)) (names _ (by decide))) leadV2_counts
     (fun _ => enums_supplied names fun E enum k => by rw [k.2] at enum; cases enum) keep
-
-/-- The passes do not write the name `Color`. -/
-theorem color_unwritten : ¬ Written "Color" := by
-  have first {p : String} (hp : 0 < p.endPos.byteIdx) (ne : 'C' ≠ p.get 0) :=
-    HoistConditional.prefix_first_ne_export "Color" p hp ne
-  have narrow : narrowTy? "Color" = none := by
-    unfold narrowTy?
-    rw [first (p := "uint") (by decide) (by decide), first (p := "int") (by decide) (by decide)]; rfl
-  have none : castTy? "Color" = none ∧ bytesTy? "Color" = none := by
-    unfold castTy? bytesTy?; rw [narrow, first (p := "bytes") (by decide) (by decide)]; exact ⟨rfl, rfl⟩
-  generalize eq : "Color" = f at none
-  intro hf
-  cases hf with
-  | type p n => cases p <;> (unfold tyName at eq; split at eq <;>
-      simp [String.ext_iff, toString, PrimTy.toStr] at eq)
-  | primitive prim => subst eq; simp [none] at prim
-  | fixed h => subst eq; exact absurd h (by decide)
-  | bytePrefix n => simp [String.ext_iff] at eq
-  | mark n => simp [String.ext_iff, abiBytesMark, toString] at eq
 
 /-- A contract with one enum. -/
 def painted : Contract := { vars := [], enums := [("Color", ["Red"])] }
 
-/-- **With the enums raised the bounds fail for `painted`**, at any partners, outputs and heads. -/
-theorem color_fails [FreshNames] (partners : String → List String) :
-    ¬ DecodeBounds painted R (entryRank painted (Raised partners) leadV2 h h') :=
-  entry_fails (raised_names partners) leadV2_counts (sc := { funs := [] }) (E := "Color") rfl rfl rfl
-    (.inr ⟨⟨_, .head _, rfl⟩, color_unwritten, by decide⟩)
+/-- **With the enums raised the bounds fail for `painted`**, at any outputs and heads. -/
+theorem color_fails [FreshNames] (U : Counts u) :
+    ¬ DecodeBounds painted R (entryRank painted Raised u h h') :=
+  entry_fails raised_names U (sc := { funs := [] }) (E := "Color") rfl rfl rfl
+    (.inr ⟨⟨_, .head _, rfl⟩, RaisedEntry.unwritten (c := 'C') (d := 'o') rfl (by decide), by decide⟩)
 
 /-- Callbacks that stop at the declaration of a converted value. -/
 private def spy : DecodeKnot painted
@@ -490,6 +473,8 @@ private def thrown (run : ElabM (SProg painted × RawExpr)) : Option String :=
 #guard_msgs (whitespace := lax) in #print axioms entry_bytes
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryEncodeDecode.entry_statement' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms entry_statement
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryEncodeDecode.landed_bounds' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms landed_bounds
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryEncodeDecode.enumless_bounds' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms enumless_bounds
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryEncodeDecode.color_fails' depends on axioms: [propext, Classical.choice, Quot.sound] -/

@@ -43,5 +43,10 @@
   "Classical.choice",
   "Quot.sound",
   "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryEncodeDecode.lean:Solidity.ElabKnotLaws.RankClosed.EntryEncodeDecode.landed_bounds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
  ]
 }
