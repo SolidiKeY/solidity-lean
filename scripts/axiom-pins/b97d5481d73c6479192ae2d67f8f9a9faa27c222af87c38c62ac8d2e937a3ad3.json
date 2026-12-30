@@ -49,6 +49,11 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedStatementCalls.lean:Solidity.ElabKnotLaws.RankClosed.RaisedStatementCalls.passes_fail_raised": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedStatementCalls.lean:Solidity.ElabKnotLaws.RankClosed.RaisedStatementCalls.payment_meets": [
   "Classical.choice",
   "Quot.sound",

@@ -21,8 +21,8 @@ are equivalent to the latter. **`Solidity.Goals.elabKernelTotal` is not proved h
 | an argument, the captured callee, a modular operation, a late copy | the first drops | `argument_drops`, `modular_drops`, `Reads.copy` in `named_iff`, `computed_iff` |
 | the `.callRet` of a name, the constructor included | do not rise | `callRet_stays` |
 | a member `n.m` that is a built-in | do not rise; tie only at a `Held` name, so never at `Callable` and `LeadingCount.lead` | `Meets.computed`, `member_tie`, `member_last` |
-| any other callee, read as `#callValue`, and its `.callRet` | do not rise | `Meets.computed`, `computed_iff` |
-| the dispatch behind the `.callRet` | below the statement as well | `statement_dispatch`, `statement_callValue` |
+| any other callee, read as `#callValue`, and its `.callRet` | do not rise | `computed_stays`, `computed_iff` |
+| the dispatch behind the `.callRet` | at most the statement, for charges within the reserve | `statement_dispatch`, `statement_callValue` |
 
 The guards, the four passes and the refusals are those of the two imported modules, which add no
 comparison at a refusal. The passes are followed by `Meets.named`, `Meets.discard` and `Meets.computed`.
@@ -35,27 +35,33 @@ outputs keep the two components; `callable_premises` leaves only the latter at `
 
 ## Other roots
 
-Only the section on `roots` and `reads_value` use the roots of a statement. `named_iff` and
-`computed_iff` hold for any two components with `Reads` and `Meets`, the first with positive heads, so
-for other roots or another `value` it is enough to prove `Reads`.
+`named_iff` and `computed_iff` hold for any two components with `Reads` and `Meets`, the first with
+positive heads, and do not look at the roots of a statement. For other roots or another `value` it is
+enough to prove `Reads`; `reads_value`, on the section `Roots`, does it here. `statement_dispatch`,
+`statement_callValue` and the failures below do use `value` and its roots.
 
 ## The last component `refined C`
 
-`refined_named` gives `NamedLast` for a `Paid` name, where the passes do not raise the weight;
-`callName_refined` is the field. An undeclared `#callValue`, the exceptional parent of
-`RefinedPotential`, is `Paid`. The rest fails, with both first components tied:
+`refined_named` gives `NamedLast` for a `Paid` name, where outputs are `Within` and the passes do not
+raise the weight; `callName_refined` gives the field from this, `Premises` and `WithinV2`, and at
+`erc7201` also needs that the reader does not declare it. An undeclared `#callValue`, the exceptional
+parent of `RefinedPotential`, is `Paid`. With both first components tied, `refined C` does not drop:
 
-* at a name that is not `Paid`: `address`, the byte literal, or a declared `#callValue`
-  (`refined_unpaid`, `unpaid_fails`);
-* at `f(x[y]);` with `x` a `bytes32` and `f` declared, which the byte pass makes heavier (`passes_fail`);
+* at a name that is not `Paid`, which is `address`, the byte literal, or a declared `#callValue`, on the
+  unchanged arguments (`refined_unpaid`); the comparison is refuted at `f();` (`unpaid_fails`);
+* at `f(x[y]);` with `x` a `bytes32` and `f` declared, which the byte pass makes heavier (`passes_fail`,
+  and `passes_fail_raised` at this rank);
 * **at a computed callee**, on the unchanged arguments: `refined C` does not charge `e(as);` for the call
-  (`refined_computed`, and `computed_fails` at `(true ? f : f)();`). It pays at the rewriting
-  `#callValue(e, as…);` where `#callValue` is undeclared (`refined_rewritten`), so a last component
-  that charges the statement at least what `refined C` charges its rewriting is enough there
-  (`rewritten_last`). Whether such a component keeps the other bounds of the rank is not treated.
+  (`refined_computed`); the comparison is refuted at `(true ? f : f)();` (`computed_fails`). It pays at
+  the rewriting `#callValue(e, as…);` where `#callValue` is undeclared (`refined_rewritten`), so it is
+  enough there that a last component charges the statement at least what `refined C` charges its
+  rewriting, and the `.callRet` the same, where the passes do not raise the weight (`rewritten_last`).
+  Whether such a component keeps the other bounds of the rank is not treated.
 
-The failures refute the comparisons, not a run of production: whether a preparer returns the arguments
-of `passes_fail` is not claimed. `computed_fails` does use a run of the preparer.
+Neither proved nor refuted: other statements that a pass makes heavier, a declared `erc7201`, and other
+computed callees on changed arguments. The failures refute the comparisons, not a run of production:
+whether a preparer returns the arguments of `passes_fail` is not claimed. `computed_fails` does use a
+run of the preparer.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.RaisedStatementCalls
 open Semantics ElabV2 ElabV3 ElabAgree ElabAgree.StmtDecreases
@@ -142,7 +148,8 @@ section Component
 
 /-- **What is read off a component `V`** with the charges `S`, at the scope `sc`: what a `.callRet`
 costs, what the parents cover, and that requests and late copies cost no more than what is hoisted.
-Only the proof of `reads_value` uses `roots`; a component with other roots has to prove these fields. -/
+`named_iff` and `computed_iff` know a component by these fields and `Meets` alone; `reads_value` proves
+them for `value`. -/
 structure Reads (C : Contract) (R : RawExpr → RawExpr → Prop) (S : Scheme)
     (V : Call → ElabScope → Nat) (sc : ElabScope) : Prop where
   callRet : ∀ f as res w t c rn sf,
@@ -296,6 +303,20 @@ theorem fnPure_head {f : String} {as : List RawExpr} {e : RawExpr}
           obtain ⟨_, _, run⟩ := bind_ok run
           cases run; exact ⟨_, rfl, fun h => absurd (beq_iff_eq.mpr h) h₃⟩
 
+/-- **The passes keep the number of arguments** of a named call. -/
+theorem named_length {actuals : List RawExpr} (prep : NamedPrepared C sc Γ f args actuals) :
+    actuals.length = args.length := by
+  obtain ⟨ordered, typed, _, _, h₁, h₂, h₃, h₄⟩ := prep
+  have fn : typed.length = ordered.length := by
+    unfold fnArgs at h₂
+    split at h₂
+    · rename_i self
+      obtain ⟨v, hv, run⟩ := bind_ok h₂
+      obtain ⟨xs, rfl, len⟩ := fnPure_head hv
+      cases run; exact len (beq_iff_eq.mp self)
+    · exact mapM_length h₂
+  rw [mapM_length h₄, mapM_length h₃, fn, mapM_length h₁]
+
 variable (M : Meets C R S sc)
 include M
 
@@ -421,7 +442,7 @@ theorem Meets.computed {S : Scheme} (M : Meets C R S sc) (name : ∀ x, e ≠ .n
     (∃ n m x, e = .field (.name n) m ∧ builtinMember n m = true ∧ ready = .eval [x] ∧
       exprPotential S.w x ≤ S.w.call (n ++ "." ++ m) + exprPotentials S.w args) ∨
     (∃ as', ready = .call (.name callValueName) as' ∧ Rewritten e ∧
-      exprPotentials S.w as' ≤ exprPotentials S.w (e :: args)) := by
+      exprPotentials S.w as' ≤ exprPotentials S.w (e :: args) ∧ as'.length = args.length + 1) := by
   obtain ⟨_, _, _, _, _, _, h₁, path, h₂, h₃, h₄⟩ := prep
   obtain ⟨e', he, h₁⟩ := bind_ok h₁
   obtain ⟨args', ha, h₁⟩ := bind_ok h₁
@@ -432,7 +453,7 @@ theorem Meets.computed {S : Scheme} (M : Meets C R S sc) (name : ∀ x, e ≠ .n
   have indirect (rw : Rewritten e)
       (path : routed = .call (.name callValueName) (e' :: args')) :
       ∃ as', ready = .call (.name callValueName) as' ∧ Rewritten e ∧
-        exprPotentials S.w as' ≤ exprPotentials S.w (e :: args) := by
+        exprPotentials S.w as' ≤ exprPotentials S.w (e :: args) ∧ as'.length = args.length + 1 := by
     subst path
     unfold entryFn at h₂
     simp only [beq_self_eq_true, if_true] at h₂
@@ -443,7 +464,7 @@ theorem Meets.computed {S : Scheme} (M : Meets C R S sc) (name : ∀ x, e ≠ .n
     cases hv : fnPure C Γ (.call callValueName (e' :: args')) with
     | error _ => rw [hv] at h₂; cases h₂
     | ok v =>
-      obtain ⟨xs, rfl, _⟩ := fnPure_head hv
+      obtain ⟨xs, rfl, len⟩ := fnPure_head hv
       have fn := M.fn Γ _ _ hv
       rw [hv] at h₂; cases h₂
       obtain ⟨bs, rfl, hb⟩ := call_bytes h₃
@@ -451,7 +472,8 @@ theorem Meets.computed {S : Scheme} (M : Meets C R S sc) (name : ∀ x, e ≠ .n
       obtain ⟨cs, hc, h₄⟩ := bind_ok h₄
       cases h₄
       have := maps_le (M.bytes Γ) hb; have := maps_le (M.narrow Γ) hc
-      refine ⟨cs, rfl, rw, ?_⟩
+      refine ⟨cs, rfl, rw, ?_, by
+        rw [mapM_length hc, mapM_length hb, len rfl, List.length_cons, mapM_length ha]⟩
       simp only [exprPotential, exprPotentials] at *; omega
   by_cases member : ∃ n m, e' = .field (.name n) m ∧ builtinMember n m = true
   · obtain ⟨n, m, rfl, builtin⟩ := member
@@ -595,7 +617,7 @@ prepared arguments, the captured callee among them. -/
 theorem computed_stays {as as' : List RawExpr} (p : PreparedCall C sc Γ (.call e args)
     (.call (.name callValueName) as) (.call (.name callValueName) as')) : Rewritten e ∧
       A.head callValueName + exprPotentials A.w as' ≤ V (.stmt (.call e args)) sc := by
-  obtain ⟨_, _, _, _, _, eq, _⟩ | ⟨_, eq, rw, low⟩ := M.computed name kept p <;> cases eq
+  obtain ⟨_, _, _, _, _, eq, _⟩ | ⟨_, eq, rw, low, _⟩ := M.computed name kept p <;> cases eq
   have := Q.computed e args rw
   exact ⟨rw, by omega⟩
 end One
@@ -1006,39 +1028,12 @@ theorem refined_builtin (absent : undeclared sc f = true) (self : f ≠ callValu
   have := weight_lt (C := C) (args := args) known address literal
   change potential C i sc < stmtCost C sc _; omega
 
-/-- A larger output relation requests no less. -/
-theorem requests_mono {R' : RawExpr → RawExpr → Prop} (sub : ∀ a b, R a b → R' a b)
-    (h : Requests C R e i) : Requests C R' e i := by
-  induction h with
-  | call => exact .call ..
-  | named => exact .named ..
-  | operand ha _ ih => exact .operand ha ih
-  | generated g =>
-    refine .generated ?_
-    cases g with
-    | power T r i a b hs => exact .power T r i (a.imp_right (sub _ _)) (b.imp_right (sub _ _)) hs
-    | shortCircuit x o a hs => exact .shortCircuit x o (sub _ _ a) hs
-    | ternary T x a hs => exact .ternary T x (sub _ _ a) hs
-    | assign a => exact .assign (a.imp_right (sub _ _))
-    | opAssign => exact .opAssign ..
-
-/-- What a preparer returns is no heavier where its outputs are `Within`. -/
-private theorem hoisted_weights (within : ∀ a b, R a b → Within C a b) {as bs : List RawExpr}
-    (h : HoistCallTailDecreases.Prepared R as bs) : weights C bs ≤ weights C as :=
-  weights_le.mpr fun b hb => by
-    rcases h b hb with h | ⟨a, ha, ⟨x, rfl⟩ | h⟩
-    · exact weight_le_weights h
-    · have := weight_pos (C := C) a; have := weight_le_weights (C := C) ha
-      simp only [weight]; omega
-    · exact Nat.le_trans (within _ _ h) (weight_le_weights ha)
-
 /-- **`NamedLast` holds at `refined C`**, behind any two components, for a `Paid` name, where outputs
 are `Within`, the passes do not raise the weight, and a discarded built-in that ties is not declared by
 the reader. -/
 theorem refined_named [FreshNames] {Γ : ECtx} {V W : Call → ElabScope → Nat}
     (within : ∀ a b, R a b → Within C a b) (paid : Paid sc f)
-    (light : ∀ as, NamedPrepared C sc Γ f args as →
-      weights C as ≤ weights C args ∧ as.length ≤ args.length)
+    (light : ∀ as, NamedPrepared C sc Γ f args as → weights C as ≤ weights C args)
     (whole : ∀ e i, DiscardPrepared C sc Γ f args e → Requests C R e i →
       Tie V W i (.stmt (.call (.name f) args)) sc →
       undeclared sc f = true ∧ weight C e ≤ weight C (.call f args)) :
@@ -1054,18 +1049,18 @@ theorem refined_named [FreshNames] {Γ : ECtx} {V W : Call → ElabScope → Nat
       simp only [discardedBuiltin, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq, or_assoc] at d
       exact d.1)
     exact refined_builtin (whole e i p h tie).1 self address literal (whole e i p h tie).2
-      (requests_mono within h)
+      (TailLexLift.requests_mono within h)
   · obtain ⟨self, address, literal⟩ := plain (by
       simp only [wholeBuiltin, Bool.or_eq_true, beq_iff_eq] at w
       exact w.elim .inl (.inr ∘ .inl))
-    refine refined_builtin absent self address literal ?_ (requests_mono within h)
-    have := (light as p).1
+    refine refined_builtin absent self address literal ?_ (TailLexLift.requests_mono within h)
+    have := (light as p)
     simp only [call_weight, callReserve, self, if_false]; omega
-  · exact refined_callRet paid (Nat.le_trans (hoisted_weights within h) (light as p).1)
-      (Nat.le_trans len (light as p).2) ..
+  · exact refined_callRet paid (Nat.le_trans (ReceiverPush.prepared_weights (TailLexLift.prepared_mono within h)) (light as p))
+      (named_length p ▸ len) ..
   · subst eq
-    exact refined_callRet paid (Nat.le_trans (hoisted_weights within h) (light as p).1)
-      (Nat.le_trans len (light as p).2) ..
+    exact refined_callRet paid (Nat.le_trans (ReceiverPush.prepared_weights (TailLexLift.prepared_mono within h)) (light as p))
+      (named_length p ▸ len) ..
 
 /-- **`StatementFamilies.callName` at `Callable`, `LeadingCount.lead` and `refined C`**, at one scope and
 state. Besides the outputs, a `Paid` name and passes that do not raise the weight are assumed; that the
@@ -1074,8 +1069,7 @@ theorem callName_refined [FreshNames] {st : ECtx × Nat} {memo : CallMemo}
     (H : Premises R Callable LeadingCount.lead sc)
     (out : AnyHoistV2.WithinV2 C R (rank (first Callable LeadingCount.lead) (second Callable) (refined C)))
     (within : ∀ a b, R a b → Within C a b) (paid : Paid sc f)
-    (light : ∀ as, NamedPrepared C sc st.1 f args as →
-      weights C as ≤ weights C args ∧ as.length ≤ args.length)
+    (light : ∀ as, NamedPrepared C sc st.1 f args as → weights C as ≤ weights C args)
     (whole : f = "erc7201" → undeclared sc f = true ∧
       ∀ e, DiscardPrepared C sc st.1 f args e → weight C e ≤ weight C (.call f args)) :
     StmtArmConditional.StmtSelectedDecreasesAt C
@@ -1108,7 +1102,7 @@ theorem rewritten_last [FreshNames] {Γ : ECtx} {V W q : Call → ElabScope → 
     (within : ∀ a b, R a b → Within C a b) (fresh : Undeclared sc) (h : Rewritten e)
     (light : ∀ as as', PreparedCall C sc Γ (.call e args) (.call (.name callValueName) as)
       (.call (.name callValueName) as') →
-        weights C as' ≤ weights C (e :: args) ∧ as'.length ≤ args.length + 1)
+        weights C as' ≤ weights C (e :: args))
     (reads : refined C (.stmt (.call (.name callValueName) (e :: args))) sc ≤ q (.stmt (.call e args)) sc)
     (same : ∀ as, q (.callRet callValueName as none 256 false false false false) sc =
       refined C (.callRet callValueName as none 256 false false false false) sc) :
@@ -1121,10 +1115,12 @@ theorem rewritten_last [FreshNames] {Γ : ECtx} {V W q : Call → ElabScope → 
       (fun e sc st m o st' m' run => out e sc o ⟨st, m, st', m', run⟩) _ _ as' _ _ _ _ _ _ run
     have count : actual.length ≤ as'.length :=
       HoistCallTailDecreases.prepared_length _ _ _ as' _ _ _ _ _ _ run
-    have ⟨low, len⟩ := light as as' p
+    have len : as'.length = args.length + 1 := by
+      obtain ⟨_, _, _, _, _, eq, _⟩ | ⟨_, eq, _, _, len⟩ := M.computed h.1 h.2.1 p <;> cases eq
+      exact len
     rw [same]
-    exact Nat.lt_of_lt_of_le (refined_rewritten fresh (Nat.le_trans (hoisted_weights within prep) low)
-      (Nat.le_trans count len)) reads
+    exact Nat.lt_of_lt_of_le (refined_rewritten fresh (Nat.le_trans (ReceiverPush.prepared_weights (TailLexLift.prepared_mono within prep)) (light as as' p))
+      (len ▸ count)) reads
 
 /-- **The statement as written does not pay**, whatever is declared: `statementCallExprs` charges
 `e(as);` for `e` and `as`, and not for the call. -/
@@ -1228,14 +1224,23 @@ theorem passes_fail (L : Light (S sc)) (M : Light (T sc)) (declared : sc.funs.an
     show "f" ≠ bytesLitName by decide, ne_eq, not_false_eq_true, and_self, or_true, or_self, if_true, if_false] at low
   omega
 
+/-- **It fails so at the raised rank**, under the premises of the fields. -/
+theorem passes_fail_raised {K : String → Prop} {u : ElabScope → String → Nat} (H : Premises R K u sc)
+    (declared : sc.funs.any (·.1 == "f") = true) : ¬ NamedLast C R (first K u) (second K) (refined C) "f"
+      [.index (.name "x") (.name "y")] sc byteCtx :=
+  passes_fail (scheme_light ..) (scheme_light ..) declared
+    (fun g h => by
+      have wr : TryPushCodings.Written g := .fixed (by rcases h with rfl | rfl <;> decide)
+      exact ⟨(if_neg (H.out g wr)).trans (H.free g wr), (if_neg (H.out g wr)).trans (sliced_written g wr)⟩)
+    ⟨rfl, rfl⟩
+
 /-- A callee that is no name, and a local of function type. -/
 private def pointer : RawExpr := .ternary (.bool true) (.name "f") (.name "f")
 private def pointerCtx : ECtx := [("f", .val .uint 256 [("#function()", 1)])]
 
 /-- **`(true ? f : f)();` through a function value**: the run of the preparer returns the captured call
 `#callValue(true ? f : f)`, both first components tie, and `refined C` does not drop, whatever the
-reader declares. So the comparison `dispatch` fails, and with it both computed families' at this
-statement. -/
+reader declares. So the comparison `dispatch`, which `callValue` uses, fails at this statement. -/
 theorem computed_fails (L : Light (S sc)) (M : Light (T sc)) :
     ¬ ComputedLast C R (value S) (value T) (refined C) (.call pointer []) sc pointerCtx := fun last => by
   have typed : (fnTyOfExpr C pointerCtx pointer).isSome = true := by
@@ -1333,6 +1338,9 @@ end Failures
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementCalls.passes_fail' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms passes_fail
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementCalls.passes_fail_raised' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms passes_fail_raised
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementCalls.computed_fails' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms computed_fails
