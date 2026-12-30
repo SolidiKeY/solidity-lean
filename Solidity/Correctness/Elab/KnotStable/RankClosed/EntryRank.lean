@@ -7,9 +7,10 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStructuralReserv
 /-!
 # The entry schemes of the common rank, at the second leading charge
 
-`RaisedEntry.leading` reserves at `LeadingCount.lead`, where `DecodeDeclaredSlice.landed_fails` refutes
-the decoder bounds. `leading` is the same entry form at the charge `DecodeDeclaredSlice.leadV2`; the
-payment is `RaisedEntry.payment`. The names raised are those of `RaisedEntry.Raised` in both.
+`leading` is the entry form of `RaisedEntry` with reserve 1 at the charge `DecodeDeclaredSlice.leadV2`,
+where `RaisedEntry.leading` has `LeadingCount.lead`. (`DecodeDeclaredSlice.landed_fails` refutes the
+decoder bounds over the latter at the form that reserves at `#callValue` only.) The payment is
+`RaisedEntry.payment`. The names raised are those of `RaisedEntry.Raised` in both.
 
 * `rank q` is the nested rank of the two before a last component `q`, and `frontRank d q` the same with
   a component `d`, in any well-founded relation, before the leading count. `front_iff` reads the order
@@ -19,7 +20,8 @@ payment is `RaisedEntry.payment`. The names raised are those of `RaisedEntry.Rai
   `raised_pays`. `callValue_pays` is what `OutsideClosed.callValue_outside` takes, and an example applies
   it at `rank (refined C)`. `declared_noRise` is the step from `#callValue(g, …)` to `g(…)`.
 * `kept`: the readers of `StatementStructuralReserve`. `conditions`: those of the `try` and push files
-  for the leading scheme; `entry_conditions`: those of `ScopedEntryAssembly.member_scoped` and `early_scoped`.
+  for the leading scheme; `entry_conditions`: `ScopedEntryAssembly.Conditions`, the first
+  hypothesis of `member_scoped` and `early_scoped` there.
 
 `RaisedEntry.hoist_enters`, `.statement_enters`, `.call_hoists` and `.captured` hold at any charge, so at
 `leading` without an instance here; `RaisedEntry.final_conditions` has the loop, pass and slice
