@@ -1,0 +1,16 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementLoopPrepareReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementLoopPrepareReserve.held_prepared": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementLoopPrepareReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementLoopPrepareReserve.raised_prepared": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementLoopPrepareReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementLoopPrepareReserve.value_prepared": [
+  "Quot.sound",
+  "propext"
+ ]
+}

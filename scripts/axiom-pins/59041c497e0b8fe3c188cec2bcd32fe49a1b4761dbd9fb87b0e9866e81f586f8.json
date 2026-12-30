@@ -1,0 +1,11 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceGeneratedReserve.lean:Solidity.ElabKnotLaws.RankClosed.SliceGeneratedReserve.copy_le": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceGeneratedReserve.lean:Solidity.ElabKnotLaws.RankClosed.SliceGeneratedReserve.held_le": [
+  "Quot.sound",
+  "propext"
+ ]
+}
