@@ -17,7 +17,8 @@ has the schemes `leading` (reserve 1 over `DecodeDeclaredSlice.leadV2`) and `pay
 | `low` at one lowered loop | `hoist_stays` | `loop_low`, `entry_loop`: if its clauses are `Paid` |
 
 The last two are what `AnyHoistV2.anyTransferArgsV2` and `anyLoopV2` take at one statement. The fields
-`transfer` and `loweredLoop` take them at every statement, which is false (below).
+`transfer` and `loweredLoop` take them at every statement, which fails for the `q` below; for `transfer`, in a
+contract without a function of that name.
 
 **Conditions.** `Steady` and `Keeps` say what a scheme has to meet. For charges that may read the scope but
 not `top`, where a call of a name that the passes write is free, `steady` gives the first, and `keeps` the
@@ -26,7 +27,7 @@ holds no name of `TryPushCodings.Written` and does not read `top`.
 
 **Hypotheses.** `Outputs` holds the facts about the output relation, which `et3r-rank-open-discharge` is
 to supply. `LastDrops` lists the drops of `q`: every strict drop of `refined C`, and four more, from
-`requireReason` to its two reverts and to a holder of thrown data. Those are apart because `refined C` can
+`requireReason` to its two reverts and to a holder, and from `revertReason` or `revertRaw` to a holder. Those are apart because `refined C` can
 tie there (`holder_ties`; `StatementOwnCharges.reason_fails` has the tie of the part that it refines). No
 `q` with these drops is given here.
 
@@ -45,8 +46,8 @@ of `refined C`, whatever the output relation:
 `entry_fails` has these at the final rank. They refute statements about the rank, not a run of the
 elaborator. What is left are the statements outside `Covered` and `Paid`. At the three examples a
 last component has to give up some strict drops of `refined C`, so `LastDrops.refined` has to be weakened
-with it: it has to charge what the passes write, and a declared call in `transfer` for more than its
-arguments. Whether that is enough is not shown.
+with it, for example by charging what the passes write, and a declared call in `transfer` for more than
+its arguments. Whether that is enough is not shown.
 **`Solidity.Goals.elabKernelTotal` is not proved here.**
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.EntryStatementOwn
@@ -507,7 +508,8 @@ include free₁ free₂
 
 /-- **`own` is false** at `if (x[y] == b) {}` with `x` a `bytes32`, for any charges where a call of a name that the
 passes write is free, and any last component that keeps the drops of `refined C`: the passes write `uint8(#bytesIndex(x, y, 32))`, which is free at
-both parts and dearer than the statement at `refined C`. -/
+both parts and dearer than the statement at `refined C`. `RefinedPotential.residuals_fail` has the rise of
+`refined C` alone at this statement; here the two schemes tie as well. -/
 theorem own_fails (chosen : S (.ite (byteTest (.name "y")) [] [])) :
     ¬ HoistBoundsV2 C R (rank (fun sc => scheme (c₁ sc) (h₁ sc) p₁) (fun sc => scheme (c₂ sc) (h₂ sc) p₂) q) S := by
   intro b
@@ -726,8 +728,9 @@ theorem entry_loop {i : RawLoopSpec} {c : RawExpr} {ss : List RawStmt}
 
 omit top last o in
 /-- **Without `Covered` and `Paid` these fail at the final rank**, for any `q` that keeps the strict drops
-of `refined C`: `HoistBoundsV2` for any selection with `if (x[y] == b) {}`; `low` at every loop; and `low`
-at every `transfer`, in a contract without a function `transfer`. -/
+of `refined C`: `HoistBoundsV2` for any selection with `if (x[y] == b) {}`. `low` does not hold at all
+loops (`loop_fails` has the one), nor, in a contract without a function `transfer`, at all `transfer`s
+(`transfer_fails`). -/
 theorem entry_fails (last : ∀ {i j sc sc'}, refined C i sc < refined C j sc' → q i sc < q j sc') :
     (S (.ite (byteTest (.name "y")) [] []) → ¬ HoistBoundsV2 C R (rank (leading K) (payment K) q) S) ∧
     (¬ ∀ a c ss sc, LoopLow C R (rank (leading K) (payment K) q) a c ss sc) ∧
