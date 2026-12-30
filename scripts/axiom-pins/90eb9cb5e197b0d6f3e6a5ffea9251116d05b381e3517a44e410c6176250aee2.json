@@ -1,0 +1,17 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementSendReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementSendReserve.component_le": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementSendReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementSendReserve.odd_write_fails": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementSendReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementSendReserve.sendAllGas": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
