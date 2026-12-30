@@ -13,9 +13,5 @@
   "Classical.choice",
   "Quot.sound",
   "propext"
- ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryPushLast.lean:Solidity.ElabKnotLaws.RankClosed.EntryPushLast.light_kept": [
-  "Quot.sound",
-  "propext"
  ]
 }
