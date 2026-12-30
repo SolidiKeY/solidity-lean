@@ -24,7 +24,7 @@
   "Quot.sound",
   "propext"
  ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedSlices.lean:Solidity.ElabKnotLaws.RankClosed.RaisedSlices.outputsWithin_callable": [
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedSlices.lean:Solidity.ElabKnotLaws.RankClosed.RaisedSlices.outputsWithin_kept": [
   "Classical.choice",
   "Quot.sound",
   "propext"
