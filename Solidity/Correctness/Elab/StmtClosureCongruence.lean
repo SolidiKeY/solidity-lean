@@ -4,7 +4,8 @@ import Solidity.Syntax.Elab.MeasureV3.Preprocessing
 import Solidity.Syntax.Elab.StatementPreprocessingControl
 
 /-! Slice agreement and the exact callback-free statement entry prefix.
-The continuation premises describe the actual prefix, rather than `StmtPSite`.
+The decomposition follows production, including quotation admission. The
+height and loop-count lemmas measure the existing preprocessing passes.
 No measure or equation for the knot is assumed. -/
 namespace Solidity.ElabAgree
 open Solidity Semantics
@@ -274,7 +275,7 @@ def entryFn (s : RawStmt) : ElabM RawStmt := do
       else ElabM.lift (s.mapExprsM (fnPure C (← ctx)))
     | s => ElabM.lift (s.mapExprsM (fnPure C (← ctx)))
 
-/-- Entry after slice and literal-target guards, stopping before tuple decoding. -/
+/-- Statement preprocessing with named-argument ordering, stopping before tuple decoding. -/
 def entryPrefix (s : RawStmt) : ElabM RawStmt := do
   let s ← ElabM.lift (s.mapExprsM (RawExpr.orderNamed (← read).funs))
   let sc ← read
@@ -282,9 +283,8 @@ def entryPrefix (s : RawStmt) : ElabM RawStmt := do
   entryReasonCheck C s
   entryFn C (entryValue (entryBuiltin C s))
 
-/-- The production prefix with an abstract continuation at the tuple boundary. -/
-def entryPrefixK {α : Type} (s : RawStmt) (next : RawStmt → ElabM α) : ElabM α := do
-  let s ← ElabM.lift (s.mapExprsM (RawExpr.orderNamed (← read).funs))
+/-- The continuation prefix after argument ordering and quotation admission. -/
+private def entryAfterOrderingK {α : Type} (s : RawStmt) (next : RawStmt → ElabM α) : ElabM α := do
   let sc ← read
   let self := sc.selfFrame || sc.retainFailureData
   let errorArgs (e : String) (args : List RawExpr) : ElabM (List RawExpr) := do
@@ -342,10 +342,15 @@ def entryPrefixK {α : Type} (s : RawStmt) (next : RawStmt → ElabM α) : ElabM
     | s => ElabM.lift (s.mapExprsM (fnPure C (← ctx)))
   next s
 
+/-- The preprocessing prefix with an abstract continuation at the tuple boundary. -/
+def entryPrefixK {α : Type} (s : RawStmt) (next : RawStmt → ElabM α) : ElabM α := do
+  let s ← ElabM.lift (s.mapExprsM (RawExpr.orderNamed (← read).funs))
+  entryAfterOrderingK C s next
+
 /-- Continuation passing is exactly the state-threaded prefix bind. -/
 theorem entryPrefixK_eq {α : Type} (s : RawStmt) (next : RawStmt → ElabM α) :
     entryPrefixK C s next = (entryPrefix C s >>= next) := by
-  unfold entryPrefixK entryPrefix entryCustomErrors entryErrorArgs entryReasonCheck
+  unfold entryPrefixK entryAfterOrderingK entryPrefix entryCustomErrors entryErrorArgs entryReasonCheck
     entryBuiltin entryValue entryFn
   simp only [bind_assoc, pure_bind, bind_pure]
   congr 1
@@ -426,7 +431,9 @@ def entryGuarded (rc : ElabRec C) (s : RawStmt)
   | .assign l _ | .opAssign _ l _ | .incDec _ l | .delete l =>
     if literalTarget l then throw "an inline array literal is not an assignment or delete target"
   | _ => pure ()
-  entryPrefixK C s next
+  let s ← ElabM.lift (s.mapExprsM (RawExpr.orderNamed (← read).funs))
+  let s ← admitQuotedHexWithContext C s
+  entryAfterOrderingK C s next
 
 omit [FreshNames] in
 private theorem entry_map_count (f : RawExpr → Except String RawExpr) (s out : RawStmt)
@@ -625,8 +632,8 @@ private theorem entryFn_height (s : RawStmt) :
     intro Γ
     exact mapped Γ _
 
-/-- The actual callback-free prefix bounds the full statement, including
-nested blocks and direct-call height, and preserves its source loop count. -/
+/-- The preprocessing passes bound the full statement, including nested
+blocks and direct-call height, and preserve its source loop count. -/
 theorem entryPrefix_bounds (s : RawStmt) :
     ElabControlProof.Obs (entryPrefix C s) (fun out =>
       ElabV2.stmtHeight out ≤ 12 * ElabV2.stmtHeight s + 561 ∧
@@ -652,8 +659,8 @@ theorem entryPrefix_bounds (s : RawStmt) :
   intro sc st memo out st' memo' run
   exact ⟨height sc st memo out st' memo' run, entryPrefix_count C s sc st memo out st' memo' run⟩
 
-/-- The production continuation sees the same bounded statement at the tuple
-boundary, with its normal guards and state threading. -/
+/-- The continuation form of measured preprocessing preserves the height
+and loop-count bounds of `entryPrefix`. -/
 theorem entryPrefixK_bounds (s : RawStmt) :
     ElabControlProof.Obs (entryPrefixK C s (pure : RawStmt → ElabM RawStmt)) (fun out =>
       ElabV2.stmtHeight out ≤ 12 * ElabV2.stmtHeight s + 561 ∧
@@ -671,7 +678,7 @@ theorem elabStmtPWith_entry_decomposition (rc : ElabRec C) :
   case proof => rfl
 
 /-- Check the production decomposition and successful-run bounds together,
-including the context and memo arguments of the actual continuation prefix. -/
+including the context and memo arguments of the measured preprocessing prefix. -/
 example (rc : ElabRec C) :
     ∃ next : RawStmt → ElabM (SProg C), ∀ s,
       elabStmtPWith C rc s = entryGuarded C rc s next ∧

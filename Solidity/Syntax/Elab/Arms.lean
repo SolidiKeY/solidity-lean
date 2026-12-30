@@ -1339,7 +1339,8 @@ def hoistStmtWith (rc : ElabRec C) : RawStmt → ElabM (SProg C × RawStmt) := f
     pure (P, .eval [])
   | s => pure ([], s)
 
-private abbrev admitQuotedHexWithContext (s : RawStmt) : ElabM RawStmt := do
+/-- Check quoted hexadecimal spelling in the current statement context. -/
+abbrev admitQuotedHexWithContext (s : RawStmt) : ElabM RawStmt := do
   if s.exprs.any (·.any (·.quotedHex?.isSome)) then
     ElabM.lift (admitQuotedHexStmt C (← ctx) (← read).funs s)
   else pure s
