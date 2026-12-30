@@ -1,4 +1,6 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DispatchReserve
+import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Assign
+import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Tuple
 
 namespace Solidity.ElabKnotLaws.RankClosed.StatementTupleCallReserve
 open Semantics ElabV2 ElabV3 ElabAgree ElabAgree.CallDispatchConditional CallArm
@@ -51,7 +53,7 @@ abbrev dispatchChain (tag : RawExpr) (ts : List (Option RawExpr)) (as : List Raw
 name, and passes names on: the premises of `Asks.capture` and of the bounds of the chain. -/
 theorem dispatch_captured [FreshNames] {ty : String} {ps : List String}
     {out : List RawStmt × RawExpr × List RawExpr}
-    (run : Out sc (dispatchCaptures C (.name f) ty ps args) out) :
+    (run : ElabAgree.Out sc (dispatchCaptures C (.name f) ty ps args) out) :
     (∀ s ∈ out.1, Capture (Operand args) s) ∧ (∃ z, out.2.1 = .name z) ∧ DispatchNames out.2.2 := by
   have shape := dispatchCaptures_shape C sc _ ty ps args out run
   refine ⟨(shape_captures shape (Operand args) (.inr ⟨f, rfl⟩) (fun a h => .inl h)
@@ -103,9 +105,12 @@ theorem prepared_le [FreshNames] {Γ : ECtx} {s s' : RawStmt} (prep : Prepared C
     exprPotential (held r u p sc).w e ≤ value (held r u p) (.stmt s) sc := by
   have keep : peak (exprPotential (held r u p sc).w) s' ≤ peak (exprPotential (held r u p sc).w) s := by
     cases p with
-    | leading => exact PassCodings.prepared_peak
+    | leading =>
+      exact PassCodings.prepared_peak (g := count (charge (· = callValueName) r (u sc)))
         (TryPushCodings.count_conditions fun f h => H.reserved_free sc h) prep
-    | payment => exact PassPaymentCharges.prepared_peak ⟨fun f h _ => H.reserved_free sc h⟩ prep
+    | payment =>
+      exact PassPaymentCharges.prepared_peak (u := charge (· = callValueName) r (u sc))
+        ⟨fun f h _ => H.reserved_free sc h⟩ prep
   exact Nat.le_trans ((peak_le.mp keep).1 e he)
     (Nat.le_trans (Nat.le_max_left _ _) (Nat.le_add_right _ _))
 
@@ -121,8 +126,8 @@ private theorem requests_shape (q : Requests C R rhs i) :
     cases g
     case power hs | shortCircuit hs | ternary hs =>
       simp only [powerBlock, List.mem_cons, List.not_mem_nil, or_false] at hs
-      rcases hs with rfl | rfl | rfl | rfl <;> rfl
-    all_goals rfl
+      rcases hs with rfl | rfl | rfl <;> simp [RawStmt.flatMapDeep, roots]
+    all_goals simp [RawStmt.flatMapDeep, roots]
 
 /-- **What hoisting an expression requests** costs no more than it, at the reserved form. -/
 theorem requests_le (H : Charges r u) (keep : OutputsKeep (held r u p) R)
@@ -138,7 +143,6 @@ theorem requests_le (H : Charges r u) (keep : OutputsKeep (held r u p) R)
     · rfl
     · simp only [value, Scheme.weight, none, most, held, scheme, Nat.zero_mul, Nat.add_zero,
         Nat.max_zero, asked]
-      rfl
   | payment =>
     have same : value (held r u .payment) i sc = value (held r (fun _ => u sc) .payment) i sc := by
       cases i <;> rfl
@@ -192,12 +196,13 @@ theorem asks_le (targets : ∀ t, some t ∈ ts → exprPotential (held r u p sc
       value (held r u p) (.stmt (.assign t (.name x))) sc ≤ n :=
     (flat_le rfl rfl rfl).mpr (by simpa [RawStmt.exprs] using ⟨targets t h, atom x⟩)
   cases ask with
-  | component part =>
-    have own {t e} (m : (t, e) ∈ ts.zip _) : exprPotential (held r u p sc).w e ≤ n :=
+  | @component es _ part =>
+    have own {t e} (m : (t, e) ∈ ts.zip es) : exprPotential (held r u p sc).w e ≤ n :=
       Nat.le_trans (argument_le _ (List.of_mem_zip m).2)
         (Nat.le_trans (by simp only [exprPotential]; omega) source)
     cases part with
-    | direct m => exact (flat_le rfl rfl rfl).mpr
+    | direct m =>
+      exact (flat_le rfl rfl rfl).mpr
         (by simpa [RawStmt.exprs] using ⟨targets _ (List.of_mem_zip m).1, own m⟩)
     | write x m => exact write _ x (List.of_mem_zip m).1
     | value _ _ m | memory _ _ m | storage _ _ m | drop m =>
@@ -325,7 +330,9 @@ theorem result_drops (keep : OutputsKeep (held r u p) R) (form : Form s' ts (.ca
   have := prepared_args (sc := sc) (p := p) (u := u) (r := r) keep given
   have := (form_le (p := p) H form prep).2
   have head : (held r u p sc).head f = 0 := by simp only [held, scheme_call, if_neg other]
-  simp only [exprPotential] at this; simp only [value, head]; omega
+  simp only [exprPotential] at this
+  change (held r u p sc).head f + exprPotentials (held r u p sc).w args' < _
+  omega
 
 variable {z : String} {as : List RawExpr} {fail : RawStmt} {cands : List (String × Nat)}
 
