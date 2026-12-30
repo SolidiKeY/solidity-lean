@@ -298,6 +298,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/DecodeCodings.lean` | [et3r-rank-closed-decode-codings.md](language.d/et3r-rank-closed-decode-codings.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/DecodeLexLift.lean` | [et3r-rank-closed-decode-lex-lift.md](language.d/et3r-rank-closed-decode-lex-lift.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/DecodeScopedRoute.lean` | [et3r-rank-closed-decode-scoped-route.md](language.d/et3r-rank-closed-decode-scoped-route.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/DecoderReservedComparisons.lean` | [et3r-rank-closed-decoder-reserved-compar.md](language.d/et3r-rank-closed-decoder-reserved-compar.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/DispatchReserve.lean` | [et3r-rank-closed-dispatch-reserve.md](language.d/et3r-rank-closed-dispatch-reserve.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/Dispatch.lean` | [et3r-rank-closed-dispatch.md](language.d/et3r-rank-closed-dispatch.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EncoderCodings.lean` | [et3r-rank-closed-encoder-codings.md](language.d/et3r-rank-closed-encoder-codings.md) |  |
