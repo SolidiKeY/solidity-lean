@@ -1,0 +1,47 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TryPushReserve.lean:Solidity.ElabKnotLaws.RankClosed.TryPushReserve.attempt_payment_rises": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TryPushReserve.lean:Solidity.ElabKnotLaws.RankClosed.TryPushReserve.attempt_rises": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TryPushReserve.lean:Solidity.ElabKnotLaws.RankClosed.TryPushReserve.attempt_scope_fails": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TryPushReserve.lean:Solidity.ElabKnotLaws.RankClosed.TryPushReserve.pushTransfers": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TryPushReserve.lean:Solidity.ElabKnotLaws.RankClosed.TryPushReserve.receiverPush": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TryPushReserve.lean:Solidity.ElabKnotLaws.RankClosed.TryPushReserve.tryBounds_fails": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TryPushReserve.lean:Solidity.ElabKnotLaws.RankClosed.TryPushReserve.tryCall": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TryPushReserve.lean:Solidity.ElabKnotLaws.RankClosed.TryPushReserve.tryCallAt": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TryPushReserve.lean:Solidity.ElabKnotLaws.RankClosed.TryPushReserve.tryTransfers": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
