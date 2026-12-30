@@ -278,6 +278,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `MachineSpec/ObligationRun/Pieces.lean` | [machine-obligation-run.md](calculus.d/machine-obligation-run.md) |  |
 | `MachineSpec/ClauseMeaning.lean` | [ms3c-machine-clause-meaning.md](calculus.d/ms3c-machine-clause-meaning.md) |  |
 | `MachineSpec/ClauseMeaning/Range.lean` | [ms3c-machine-clause-meaning.md](calculus.d/ms3c-machine-clause-meaning.md) |  |
+| `MachineSpec/ObligationRun/Deploy.lean` | [ms3e-machine-deploy-holds.md](calculus.d/ms3e-machine-deploy-holds.md) |  |
 | `Calculus/PortedMemory.lean` | [ported-memory-taclets.md](calculus.d/ported-memory-taclets.md) |  |
 | `Calculus/PortedMemory/Delab.lean` | [ported-memory-taclets.md](calculus.d/ported-memory-taclets.md) |  |
 | `Calculus/PortedStorage.lean` | [ported-storage-taclets.md](calculus.d/ported-storage-taclets.md) |  |
