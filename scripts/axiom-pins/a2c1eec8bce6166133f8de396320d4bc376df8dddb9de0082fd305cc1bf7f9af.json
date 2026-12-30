@@ -1,6 +1,38 @@
 {
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/PassCostTrailing.lean:Solidity.ElabKnotLaws.RankClosed.PassCostTrailing.callRet_stays": [
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/PassCostTrailing.lean:Solidity.ElabKnotLaws.RankClosed.PassCostTrailing.nested_stays": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/PassCostTrailing.lean:Solidity.ElabKnotLaws.RankClosed.PassCostTrailing.prefix_rises": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/PassCostTrailing.lean:Solidity.ElabKnotLaws.RankClosed.PassCostTrailing.refined_rises": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/PassCostTrailing.lean:Solidity.ElabKnotLaws.RankClosed.PassCostTrailing.repaired_first": [
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/PassCostTrailing.lean:Solidity.ElabKnotLaws.RankClosed.PassCostTrailing.repaired_iff": [
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/PassCostTrailing.lean:Solidity.ElabKnotLaws.RankClosed.PassCostTrailing.requests_stay": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/PassCostTrailing.lean:Solidity.ElabKnotLaws.RankClosed.PassCostTrailing.sites_fall": [
   "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/PassCostTrailing.lean:Solidity.ElabKnotLaws.RankClosed.PassCostTrailing.tied": [
   "Quot.sound",
   "propext"
  ]

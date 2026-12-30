@@ -77,7 +77,6 @@ def Loose (C : Contract) (a v : RawExpr) : Prop :=
   nest v ≤ nest a ∧ ∀ N, nest a ≤ N → layer C N v ≤ 8 * layer C N a + 2
 theorem Wide.loose (w : Wide C v e) (h : Pass C 8 a v) : Loose C a e :=
   ⟨Nat.le_trans w.1 (h _ (Nat.le_refl _)).1, fun N low => by have := w.2 N; have := (h N low).2.2; omega⟩
-
 theorem obs_throw {α : Type} {Q : α → Prop} {m : String} : NarrowObs (throw m) Q := nofun
 theorem obs_throw_bind {α β : Type} {m : String} {f : α → Except String β} {Q : β → Prop} :
     NarrowObs (throw m >>= f) Q := nofun
@@ -114,7 +113,6 @@ theorem mapped {s s' : RawStmt} {F : RawExpr → Except String RawExpr} (hP : 1 
   obtain ⟨e, he, rfl | step⟩ := RawStmt.mapExprsM_origin F s s' run v hv
   · exact ⟨_, he, (Pass.refl _).mono hP⟩
   · exact ⟨e, he, hF e v step⟩
-
 section
 variable [FreshNames] {Γ : ECtx} {sc : ElabScope} {s s' : RawStmt}
 theorem bytesStmt_from (passes : Passes C) (run : bytesStmt C Γ s = .ok s') : From C 10 s s' := by
@@ -200,7 +198,6 @@ theorem part_le {a e : RawExpr} (h : a ∈ e.parts) :
   cases e <;> simp only [RawExpr.parts, nests, layers, nest] at hN ⊢ <;> intro m f <;>
     simp only [layer, gate] <;> repeat' split
   all_goals omega
-
 /-- Compare a generated statement with its hoist: first the levels, then the weights at the top one. -/
 local macro "settle" : tactic => `(tactic|
   (simp only [data, alarm, alarms, turn, load, peak, peaks, most, RawStmt.exprs, RawLoopSpec.exprs,
@@ -242,8 +239,7 @@ theorem generated_falls (keep : ∀ e v, R e v → Pass C 1 e v) {s : RawStmt} (
     rcases hs with rfl | rfl <;> settle
     · refine ⟨by simp [z], or_tie (by omega) fun tie => ?_⟩
       rw [show 1 + max (nest a) (nest b) = 1 by omega]
-      simp [layer, outer, nest, gate, y, show nest a' = 0 by omega, show nest b' = 0 by omega]
-      omega
+      simp [layer, outer, nest, gate, y, show nest a' = 0 by omega, show nest b' = 0 by omega]; omega
   | @shortCircuit op a b a' s x short ha hs =>
     have := (keep _ _ ha _ (Nat.le_refl _)).1
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hs
@@ -299,7 +295,6 @@ theorem requests_under (keep : ∀ e v, R e v → Pass C 1 e v) {i : Call}
     have := pending_iff.mp (generated_falls keep g { funs := [] } { funs := [] })
     simp only [data, turn, load] at this
     exact ⟨by simp only [data]; omega, by simp only [turn]; omega, fun t => by simp only [turn, load] at *; omega⟩
-
 variable {sc sc' : ElabScope} {i j : Call}
 /-- **The `Requests` of a hoist** do not rise. Those of the call arms are not among them (`prefix_rises`). -/
 theorem requests_stay (keep : ∀ e v, R e v → Pass C 1 e v) {i : Call} (q : Requests C R e i) :
@@ -336,19 +331,14 @@ theorem repaired_iff {α : Type} [WellFoundedRelation α] {d : Call → ElabScop
     (tie : d i sc = d j sc') (low : refined C i sc < refined C j sc') :
     WellFoundedRelation.rel (repaired C d i sc) (repaired C d j sc') ↔
       Stays (pending C) i sc (pending C j sc') := by
-  refine rel_iff.trans ⟨?_, ?_⟩
-  · rintro (h | ⟨h, -⟩)
-    · rcases Prod.lex_def.mp h with h | ⟨-, h⟩
-      · exact absurd (show WellFoundedRelation.rel (d i sc) (d j sc') from h) (tie ▸ irrefl _)
-      · exact .inl h
-    · exact .inr (congrArg Prod.snd h)
-  · rintro (h | h)
-    · exact .inl (Prod.lex_def.mpr (.inr ⟨tie, h⟩))
-    · exact .inr ⟨Prod.ext tie h, low⟩
-
+  refine rel_iff.trans ⟨?_, fun h => h.elim (fun h => .inl (Prod.lex_def.mpr (.inr ⟨tie, h⟩)))
+    fun h => .inr ⟨Prod.ext tie h, low⟩⟩
+  rintro (h | ⟨h, -⟩)
+  · exact (Prod.lex_def.mp h).elim (fun h : WellFoundedRelation.rel (d i sc) (d j sc') =>
+      absurd h (tie ▸ irrefl _)) fun h => .inl h.2
+  · exact .inr (congrArg Prod.snd h)
 section
 variable [FreshNames] {Γ : ECtx} {s s' : RawStmt} {S : RawStmt → Prop}
-
 /-- What an expression of the prepared statement requests is strictly below the statement. -/
 theorem under_falls (passes : Passes C) (prep : Prepared C sc Γ s s') (he : e ∈ s'.exprs) {i : Call}
     (h : Under C i e) : WellFoundedRelation.rel (pending C i sc) (pending C (.stmt s) sc) := by
@@ -388,8 +378,7 @@ theorem sites_fall (passes : Passes C) (keep : ∀ e v, R e v → Pass C 1 e v)
           all_goals cases lit
         show peak nest (holder "bytes" x v) < _
         simp [turn, peak, most, RawStmt.exprs, z, nest, builtin_plain (f := bytesLitName) (by decide),
-          builtin_open (f := bytesLitName) (by decide)]
-        omega
+          builtin_open (f := bytesLitName) (by decide)]; omega
       · exact .inl (by simp [data, alarm, lit]))
   held _ _ _ _ _ _ _ _ _ _ _ := pending_iff.mpr (.inl (Nat.zero_lt_two))
   read _ _ _ _ _ := pending_iff.mpr (.inl (Nat.lt_succ_self 1))
@@ -441,7 +430,6 @@ theorem refined_rises (x : String) :
     omega
   · rintro w (rfl | rfl) <;> cost
   · cost
-
 /-- The first conditional that the `#bytesPrefix` arm generates for the bytes `b`, with the result in `w`. -/
 def prefixStep (b w : String) : RawStmt := .ite (.binop .lt (.num 0) (.field (.name b) "length"))
   [.assign (.name w) (.binop .add (.binop .mul (.name w) (.num 256)) (.call "uint8" [.index (.name b) (.num 0)]))]
@@ -485,7 +473,6 @@ private def locals : ECtx := byteCtx ++ [("arr", .mem (.array (.ref (.array (.pr
 private def asks (stop : Bool) (i : Call) : String :=
   match knotF world (spy stop) i { funs := [], unchecked := true, top := false } (locals, 0) {} with
   | .ok _ => "" | .error e => e
-
 #guard ownHoisted test && hoistOnly { funs := [] } test && quiet (.binop .eqB (byteAt (.name "y")) (.name "b"))
 #guard asks true (.stmt test) == "hoist " ++ (byteAt (.name "y")).toStr
 #guard [RawStmt.revertReason, .revertRaw].all fun w => asks false (.stmt (w element)) == "bytes " ++ wrapped.toStr
@@ -493,7 +480,22 @@ private def asks (stop : Bool) (i : Call) : String :=
 #guard asks false (.stmt (.revertRaw (.bytesLit [1, 2]))) == ""  -- no holder at a literal
 #guard asks false (.hoist prefixed) == "if 0 < d.length"
 
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.PassCostTrailing.sites_fall' depends on
-  axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.PassCostTrailing.sites_fall' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms sites_fall
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.PassCostTrailing.requests_stay' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms requests_stay
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.PassCostTrailing.callRet_stays' depends on axioms: [propext] -/
+#guard_msgs (whitespace := lax) in #print axioms callRet_stays
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.PassCostTrailing.nested_stays' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms nested_stays
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.PassCostTrailing.repaired_first' depends on axioms: [propext] -/
+#guard_msgs (whitespace := lax) in #print axioms repaired_first
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.PassCostTrailing.repaired_iff' depends on axioms: [propext] -/
+#guard_msgs (whitespace := lax) in #print axioms repaired_iff
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.PassCostTrailing.tied' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms tied
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.PassCostTrailing.refined_rises' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms refined_rises
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.PassCostTrailing.prefix_rises' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms prefix_rises
 end Solidity.ElabKnotLaws.RankClosed.PassCostTrailing
