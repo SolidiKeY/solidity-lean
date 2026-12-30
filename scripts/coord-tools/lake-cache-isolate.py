@@ -560,7 +560,15 @@ class PrivateCache:
             self.stats["seed_s"] += time.monotonic() - start
 
     def probe(self, targets):
-        """The artifact hashes Lake resolves the targets to, and the missing shared libraries.
+        """The artifact hashes Lake resolves the targets to, and the missing shared libraries."""
+        traces, done = self.resolved(targets)
+        dirs = source_dirs(self.root)
+        return set().union(*traces.values()), [
+            ("+" if source_file(m, dirs) else "") + f"{m}:{facet}"
+            for m, facet in dict.fromkeys(NATIVE.findall(done.stdout))]
+
+    def resolved(self, targets):
+        """The artifact hashes Lake resolves the targets to, by trace below .lake/build, and the finished Lake.
 
         The scratch workspace has no build products, and with --no-build Lake stops where it
         would run anything, so no artifact is saved through the link to the shared folder."""
@@ -577,12 +585,8 @@ class PrivateCache:
             done = subprocess.run(["lake", "build", "--no-build", "--no-ansi", *targets], cwd=tmp, text=True,
                                   errors="replace", stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                   env={**os.environ, "LAKE_CACHE_DIR": str(cache)})
-            wanted = set()
-            for trace in (tmp / ".lake/build").rglob("*.trace"):
-                wanted |= self.trace_hashes(trace)
-        dirs = source_dirs(self.root)
-        return wanted, [("+" if source_file(m, dirs) else "") + f"{m}:{facet}"
-                        for m, facet in dict.fromkeys(NATIVE.findall(done.stdout))]
+            build = tmp / ".lake/build"
+            return {t.relative_to(build).as_posix(): self.trace_hashes(t) for t in build.rglob("*.trace")}, done
 
     @staticmethod
     def trace_hashes(trace):

@@ -207,6 +207,7 @@ import Solidity.Examples.CallFrames.SameRuns
 import Solidity.Examples.CallFrames.Steps
 import Solidity.Examples.CallFrames.Views
 import Solidity.Examples.CallPatternClients.Approve
+import Solidity.Examples.CallPatternClients.BalanceRead
 import Solidity.Examples.CallPatternClients.Exchange
 import Solidity.Examples.CallPatternClients.SplitPayout
 import Solidity.Examples.CallPatternClients.Sweep
@@ -590,9 +591,12 @@ import Solidity.Examples.IntrinsicStorage.Accounting
 import Solidity.Examples.IntrinsicStorage.Preimages.Frames
 import Solidity.Examples.IntrinsicStorage.Preimages.Ops
 import Solidity.Examples.InvariantCandidates.Collapse
+import Solidity.Examples.InvariantCandidates.CountingLoop
 import Solidity.Examples.InvariantCandidates.InitFlag
+import Solidity.Examples.InvariantCandidates.Reserve
 import Solidity.Examples.LabelledOld.Entries
 import Solidity.Examples.LabelledOld.Entry
+import Solidity.Examples.LabelledOld.Exchange
 import Solidity.Examples.LabelledOld.Ledger
 import Solidity.Examples.LabelledOld.Lookup
 import Solidity.Examples.LabelledOld.Loop
@@ -600,6 +604,7 @@ import Solidity.Examples.LabelledOld.Meaning
 import Solidity.Examples.LabelledOld.Phases
 import Solidity.Examples.LabelledOld.Programs
 import Solidity.Examples.LabelledOld.Refusals
+import Solidity.Examples.LabelledOld.Restore
 import Solidity.Examples.LabelledOld.Rules
 import Solidity.Examples.LabelledOld.Run
 import Solidity.Examples.LeanInventory.Sound
@@ -923,6 +928,7 @@ import Solidity.Examples.Lowering.Total.SuccessfulStmt.Steps.LibraryCatch
 import Solidity.Examples.Lowering.Total.TransientDecode
 import Solidity.Examples.MachineSpec.EnglishAuction
 import Solidity.Examples.MachineSpec.Enum
+import Solidity.Examples.MachineSpec.FundingRound
 import Solidity.Examples.MachineSpec.Order
 import Solidity.Examples.MachineSpec.PiggyBank
 import Solidity.Examples.MachineSpec.PiggyBankProofs
@@ -1040,6 +1046,7 @@ import Solidity.Examples.ParameterReduction
 import Solidity.Examples.PartialVerification.AssemblyLocal
 import Solidity.Examples.PartialVerification.Branches
 import Solidity.Examples.PartialVerification.ExternalCall
+import Solidity.Examples.PartialVerification.Sequence
 import Solidity.Examples.Preconditions
 import Solidity.Examples.PredicateSpec.Declarations
 import Solidity.Examples.ProgramReduction
@@ -1164,6 +1171,7 @@ import Solidity.Examples.RedTeam.Statement
 import Solidity.Examples.RedTeam.Statements.BackendTotalZeroBound
 import Solidity.Examples.RedTeam.Statements.GoalPinsUnsat
 import Solidity.Examples.RedTeam.Statements.InFragmentNames
+import Solidity.Examples.RedTeam.Statements.SessionLiftAddress
 import Solidity.Examples.RedTeam.StorageLayout.BoolPacking
 import Solidity.Examples.RedTeam.StorageLayout.ReferenceChecks
 import Solidity.Examples.RedTeam.Syntax.LiteralFolding
@@ -1179,6 +1187,7 @@ import Solidity.Examples.RedTeam.Typing.Mutability
 import Solidity.Examples.RedTeam.Typing.NarrowRootWrite
 import Solidity.Examples.Reentrancy.CrossFunction
 import Solidity.Examples.Reentrancy.Locked
+import Solidity.Examples.Reentrancy.MintLimit
 import Solidity.Examples.Reentrancy.NoLock
 import Solidity.Examples.Reentrancy.Position
 import Solidity.Examples.Reentrancy.PushPull
@@ -1252,6 +1261,7 @@ import Solidity.Examples.Source.TraceClosure
 import Solidity.Examples.SourceCounterexample
 import Solidity.Examples.SpecCollections.Definedness
 import Solidity.Examples.SpecCollections.Eval
+import Solidity.Examples.SpecCollections.Laws
 import Solidity.Examples.SpecCollections.Notation
 import Solidity.Examples.SpecCollections.Print
 import Solidity.Examples.SpecCollections.Symbols
@@ -1287,6 +1297,7 @@ import Solidity.Examples.SumInvariants.Burnable
 import Solidity.Examples.SumInvariants.Capped
 import Solidity.Examples.SumInvariants.CappedSupply
 import Solidity.Examples.SumInvariants.Coin
+import Solidity.Examples.SumInvariants.DocsBallot
 import Solidity.Examples.SumInvariants.ERC1155Supply
 import Solidity.Examples.SumInvariants.ERC721Ownership
 import Solidity.Examples.SumInvariants.EnglishAuction
@@ -1300,11 +1311,13 @@ import Solidity.Examples.SumInvariants.HardhatToken
 import Solidity.Examples.SumInvariants.KingOfEther
 import Solidity.Examples.SumInvariants.Multisig
 import Solidity.Examples.SumInvariants.Operations
+import Solidity.Examples.SumInvariants.Pausable
 import Solidity.Examples.SumInvariants.PaymentSplitter
 import Solidity.Examples.SumInvariants.RefundEscrow
 import Solidity.Examples.SumInvariants.RoleMint
 import Solidity.Examples.SumInvariants.SimpleAuction
 import Solidity.Examples.SumInvariants.StakingPool
+import Solidity.Examples.SumInvariants.StakingRewards
 import Solidity.Examples.SumInvariants.SwcWallet
 import Solidity.Examples.SumInvariants.Tokens
 import Solidity.Examples.SumInvariants.TwoPools
@@ -1636,6 +1649,7 @@ import Solidity.Examples.TotalSpecs.UniswapV2Library
 import Solidity.Examples.TotalSpecs.VestingSchedule
 import Solidity.Examples.TotalSpecs.VestingWalletRelease
 import Solidity.Examples.TotalSpecs.Voting
+import Solidity.Examples.TotalSpecs.WETH9
 import Solidity.Examples.TotalSpecs.WadMath
 import Solidity.Examples.TotalSpecs.Withdrawal
 import Solidity.Examples.TotalSpecs.WithdrawalContract
