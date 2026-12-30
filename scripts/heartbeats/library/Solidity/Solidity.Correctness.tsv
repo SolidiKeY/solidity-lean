@@ -95,6 +95,7 @@ Elab.KnotStable.RankClosed.DecoderReservedComparisons	27818	c06a57018b78f631
 Elab.KnotStable.RankClosed.Dispatch	93008	c06a57018b78f631
 Elab.KnotStable.RankClosed.DispatchReserve	75870	c06a57018b78f631
 Elab.KnotStable.RankClosed.Early	31366	c06a57018b78f631
+Elab.KnotStable.RankClosed.EarlyGeneratedReserve	4296	c06a57018b78f631
 Elab.KnotStable.RankClosed.EncoderCodings	133766	c06a57018b78f631
 Elab.KnotStable.RankClosed.EncoderCosts	142255	c06a57018b78f631
 Elab.KnotStable.RankClosed.EncoderGeneratedLeading	5314	c06a57018b78f631
@@ -137,6 +138,7 @@ Elab.KnotStable.RankClosed.RefinedPotential	60759	c06a57018b78f631
 Elab.KnotStable.RankClosed.ReservedOutputCharges	1414	c06a57018b78f631
 Elab.KnotStable.RankClosed.ScopedEntryAssembly	22165	c06a57018b78f631
 Elab.KnotStable.RankClosed.ScopedEntryRoute	56163	c06a57018b78f631
+Elab.KnotStable.RankClosed.ScopedGeneratedReserve	6871	c06a57018b78f631
 Elab.KnotStable.RankClosed.ScopedReservedRequests	4796	c06a57018b78f631
 Elab.KnotStable.RankClosed.SliceCodings	164134	c06a57018b78f631
 Elab.KnotStable.RankClosed.SliceDecodeCosts	95665	c06a57018b78f631
