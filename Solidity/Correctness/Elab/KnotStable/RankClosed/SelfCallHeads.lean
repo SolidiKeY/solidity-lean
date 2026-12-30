@@ -158,7 +158,7 @@ private theorem own_step {F : RawExpr → Except String RawExpr}
   cases s <;> simp only [RawStmt.mapExprsM] at run
   all_goals
     repeat' (obtain ⟨_, _, next⟩ := RankPotential.bind_ok run; clear run
-            have run := next; clear next)
+             have run := next; clear next)
     cases run
   case tryCall args _ _ _ _ _ _ _ _ args' hs =>
     have := mapM_potentials R.w F keep args args' hs
@@ -294,8 +294,8 @@ theorem raised_try (C : Contract) (e g args rets ok err code pnc other) :
   have := self_le (S := raised K r u p) (sc := sc) (f := g) (as := args)
     (s := .tryCall e g args rets ok err code pnc other) (.head _)
   simp only [valueV2, value, zero] at this ⊢; omega
-/-- **The call of `receive` does not rise at `raised`**, at the reader at which production elaborates
-its body and with its guards: the premise `body` of `anyValueSend`, where `u` charges both readers
+/-- **The call of `receive` does not rise at `raised`**, at the reader at which production
+elaborates its body and with its guards: the premise `body` of `anyValueSend`, where `u` charges both readers
 alike and the value `v` costs no more than the amount. -/
 theorem raised_receive (d : FunDecl) (same : u (receiveReader d sc) = u sc) (T : Option RawTy)
     (x e a v : RawExpr)
