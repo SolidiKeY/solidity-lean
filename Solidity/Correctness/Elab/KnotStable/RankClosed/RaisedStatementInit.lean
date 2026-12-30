@@ -6,16 +6,16 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStorageInitGener
 /-!
 # Initialized storage, memory and slice-base declarations at the raised rank
 
-The fields `declStorageInit`, `declMemoryInit` (at every type but `#sliceBase`) and `sliceBase` of
-`StatementCasesV2.StatementFamilies`, from named inputs, at the rank whose leading and payment
-components are `DispatchReserve.value` at `raised K 1 LeadingCount.lead .leading` and at
+The comparisons for the fields `declStorageInit`, `declMemoryInit` (at types other than `#sliceBase`)
+and `sliceBase` of `StatementCasesV2.StatementFamilies`, from named inputs, at the rank whose leading
+and payment components are `DispatchReserve.value` at `raised K 1 LeadingCount.lead .leading` and at
 `raised K 3 (fun _ => sliced hoistWeights.call) .payment` (`raised_fields`). `K` is any set of names
 without those of `TryPushCodings.Written`; `DispatchReserve.Callable` is one and contains `#callValue`.
 
 | field | requests | no component rises | field, for any two components |
 |---|---|---|---|
-| `declStorageInit` | `StorageRequest` | `storage_le` | `declStorageInit` |
-| `declMemoryInit` | `MemoryRequest` | `memory_le`, from `initializer_le` | `declMemoryInit` |
+| `declStorageInit`, at one statement | `StorageRequest` | `storage_le` | `declStorageInit` |
+| `declMemoryInit`, at one statement | `MemoryRequest` | `memory_le`, from `initializer_le` | `declMemoryInit` |
 | `sliceBase` | `SliceBaseRequest` | `sliceBase_le`, from `initializer_le` | `sliceBase` |
 
 The requests are those for which `StatementStorageInitGeneralOrder.declStorageInit`,
@@ -35,16 +35,19 @@ meets `Admits` and any component that meets `Reads`. `raised_admits` and `raised
   of the values that hoisting it returns.
 * **The last component** drops where both others tie. No last component is given here.
 
-## What fails without the entry inequality
+## Where the entry inequality fails
 
+* **The first two fields do not follow for all statements.** The entry input of the count fails for
+  `T memory x = keccak256();` (`memory_entry_fails`), and for `T storage x = keccak256();` where the
+  scope declares the name and the shape is accepted (`storage_entry_fails`). So these two are stated
+  one statement at a time. For `sliceBase`, no failure of its input and no proof of it is given.
+* For that memory declaration the result request rises (`result_rises`), and so does a chain with a
+  candidate in `K` (`tree_rises`). The general theorem asks about both, so its premises fail there.
+  Neither is a request of an exhibited run, so the field itself is not refuted.
 * If the initializer is the call itself, its result request is covered exactly if the entry inequality
   holds (`result_iff`).
 * Outside `K` the two entry inequalities at the raised rank never hold together (`enter_both_iff`). So
-  to assume both at a call is to assume that its name is in `K`, and a retained call of a name outside
-  `K` is not covered by `raised_fields`.
-* For `T memory x = keccak256();`, where hoisting may return the call, the result request rises
-  (`result_rises`), and so does a chain with a candidate in `K` (`tree_rises`). Both are requests that
-  the general theorem asks about, not requests of an exhibited run.
+  to assume both at a call is to assume that its name is in `K`.
 
 **`Solidity.Goals.elabKernelTotal` is not proved here** and stays open.
 -/
@@ -172,8 +175,8 @@ structure Admits [FreshNames] (C : Contract) (R : RawExpr → RawExpr → Prop) 
     peak (exprPotential S.w) s' ≤ peak (exprPotential S.w) s
   keep : ∀ e a, R e a → exprPotential S.w a ≤ exprPotential S.w e
 
-/-- **What the comparisons read off a component `v`**. Every use of `DispatchReserve.roots` is in
-the proof of this structure (`reads`), so a component with other roots needs only its own proof. -/
+/-- **What the comparisons read off a component `v`**. They use `DispatchReserve.roots` only through
+this structure, proved by `reads`; a component with other roots needs only its own proof. -/
 structure Reads [FreshNames] (C : Contract) (R : RawExpr → RawExpr → Prop)
     (v : Call → ElabScope → Nat) (S : Scheme) (sc : ElabScope) : Prop where
   request : ∀ e i, Requests C R e i → v i sc ≤ exprPotential S.w e
@@ -351,15 +354,12 @@ theorem initializer_le (V : Reads C R v (S sc) sc) {r : RawExpr}
       have := (A.pays f).call g hg
       omega
 
-private theorem prepared_memory {Γ : ECtx} {T : RawTy} {x : String} {e r : RawExpr}
-    (prep : Prepared C sc Γ (.declMemory T x (some e)) (.declMemory T x (some r))) :
+private theorem prepared_init {d : RawTy → String → Option RawExpr → RawStmt}
+    (init : d = .declMemory ∨ d = .declStorage) {Γ : ECtx} {T : RawTy} {x : String}
+    {e r : RawExpr} (prep : Prepared C sc Γ (d T x (some e)) (d T x (some r))) :
     exprPotential (S sc).w r ≤ exprPotential (S sc).w e := by
-  simpa [peak, RawStmt.exprs, most] using A.passes Γ _ _ prep
-
-private theorem prepared_storage {Γ : ECtx} {T : RawTy} {x : String} {e r : RawExpr}
-    (prep : Prepared C sc Γ (.declStorage T x (some e)) (.declStorage T x (some r))) :
-    exprPotential (S sc).w r ≤ exprPotential (S sc).w e := by
-  simpa [peak, RawStmt.exprs, most] using A.passes Γ _ _ prep
+  rcases init with rfl | rfl <;>
+    simpa [peak, RawStmt.exprs, most] using A.passes Γ _ _ prep
 
 /-- **`T memory x = e;`**: no request costs more than the statement. -/
 theorem memory_le (V : Reads C R v (S sc) sc) {T : RawTy} {x : String} {e : RawExpr}
@@ -367,7 +367,7 @@ theorem memory_le (V : Reads C R v (S sc) sc) {T : RawTy} {x : String} {e : RawE
     v i sc ≤ v (.stmt (.declMemory T x (some e))) sc := by
   obtain ⟨Γ, r, prep, q⟩ := h
   exact Nat.le_trans (initializer_le A V (entry Γ r prep) q)
-    (Nat.le_trans (prepared_memory A prep) (V.memory T x e))
+    (Nat.le_trans (prepared_init A (.inl rfl) prep) (V.memory T x e))
 
 /-- **The slice base**: neither the first hoist nor the declaration at the resolved type requests
 more than the statement. -/
@@ -379,7 +379,7 @@ theorem sliceBase_le (V : Reads C R v (S sc) sc) {x : String} {e : RawExpr}
   | base q => exact V.request _ _ q
   | @declared Γ b E r _ path out typed prep q =>
     exact Nat.le_trans (initializer_le A V (entry Γ b E path r out typed prep) q)
-      (Nat.le_trans (prepared_memory A prep) (A.keep e b out))
+      (Nat.le_trans (prepared_init A (.inl rfl) prep) (A.keep e b out))
 
 /-- **`T storage x = e;`**: no request costs more than the statement. -/
 theorem storage_le (V : Reads C R v (S sc) sc) {T : RawTy} {x : String} {e : RawExpr}
@@ -387,10 +387,10 @@ theorem storage_le (V : Reads C R v (S sc) sc) {T : RawTy} {x : String} {e : Raw
     v i sc ≤ v (.stmt (.declStorage T x (some e))) sc := by
   refine Nat.le_trans ?_ (V.storage T x e)
   cases h with
-  | whole prep _ q => exact Nat.le_trans (V.request _ _ q) (prepared_storage A prep)
+  | whole prep _ q => exact Nat.le_trans (V.request _ _ q) (prepared_init A (.inr rfl) prep)
   | argument prep _ ha q =>
     exact Nat.le_trans (V.request _ _ q) (Nat.le_trans
-      (Nat.le_trans (argument_le _ ha) (Nat.le_add_left _ _)) (prepared_storage A prep))
+      (Nat.le_trans (argument_le _ ha) (Nat.le_add_left _ _)) (prepared_init A (.inr rfl) prep))
   | lateCopy U y z =>
     refine Nat.le_trans (V.capture [] _ ⟨.name z, U, y, .inr ⟨z, rfl⟩, .inr (.inl rfl)⟩) ?_
     exact Nat.zero_le _
@@ -402,7 +402,7 @@ theorem storage_le (V : Reads C R v (S sc) sc) {T : RawTy} {x : String} {e : Raw
       | retained _ _ prepared _ =>
         have := prepared_args A prepared
         simp only [exprPotential]; omega
-    have := prepared_storage A prep
+    have := prepared_init A (.inr rfl) prep
     exact Nat.le_trans (V.result f args) (by omega)
 
 end Comparisons
@@ -527,37 +527,37 @@ variable (AL : ∀ sc, Admits C R KL (SL sc) sc) (VL : ∀ sc, Reads C R vL (SL 
   (out : WithinV2 C R (pair (pair vL vP) q))
 include AL VL AP VP out
 
-/-- **The field `declStorageInit`** for any two components with these premises, before a last
-component that drops where both tie. -/
-theorem declStorageInit
-    (entryL : ∀ T x e sc, StorageEntry C R KL (SL sc) T x e sc)
-    (entryP : ∀ T x e sc, StorageEntry C R KP (SP sc) T x e sc)
-    (last : ∀ T x e sc i, StorageRequest C R T x e sc i →
+/-- **The field `declStorageInit` at one statement**, for any two components with these premises,
+before a last component that drops where both tie. -/
+theorem declStorageInit (T : RawTy) (x : String) (e : RawExpr)
+    (entryL : ∀ sc, StorageEntry C R KL (SL sc) T x e sc)
+    (entryP : ∀ sc, StorageEntry C R KP (SP sc) T x e sc)
+    (last : ∀ sc i, StorageRequest C R T x e sc i →
       vL i sc = vL (.stmt (.declStorage T x (some e))) sc →
       vP i sc = vP (.stmt (.declStorage T x (some e))) sc →
         q i sc < q (.stmt (.declStorage T x (some e))) sc) :
-    ∀ T x e, Always C (pair (pair vL vP) q) (.declStorage T x (some e)) := fun T x e sc st memo => by
-  have low i (h : StorageRequest C R T x e sc i) := descends (storage_le (AL sc) (VL sc) (entryL _ _ _ _) h)
-    (storage_le (AP sc) (VP sc) (entryP _ _ _ _) h) (last _ _ _ _ _ h)
+    Always C (pair (pair vL vP) q) (.declStorage T x (some e)) := fun sc st memo => by
+  have low i (h : StorageRequest C R T x e sc i) := descends
+    (storage_le (AL sc) (VL sc) (entryL sc) h) (storage_le (AP sc) (VP sc) (entryP sc) h)
+    (last _ _ h)
   exact StatementStorageInitGeneralOrder.declStorageInit out T x e sc st memo
     (fun _ prep no i q => low i (.whole prep no q))
     (fun _ _ prep known _ ha i q => low i (.argument prep known ha q))
     (fun _ _ prep known order U y z => low _ (.lateCopy U y z prep known order))
     (fun _ prep _ _ call _ _ _ typed shape => low _ (.result prep call typed shape))
 
-/-- **The field `declMemoryInit`**, at every type but `#sliceBase`, in the same order. -/
-theorem declMemoryInit
-    (entryL : ∀ T x e sc, T ≠ .named "#sliceBase" → MemoryEntry C R KL (SL sc) T x e sc)
-    (entryP : ∀ T x e sc, T ≠ .named "#sliceBase" → MemoryEntry C R KP (SP sc) T x e sc)
-    (last : ∀ T x e sc i, T ≠ .named "#sliceBase" → MemoryRequest C R T x e sc i →
+/-- **The field `declMemoryInit` at one statement**, of any type but `#sliceBase`. -/
+theorem declMemoryInit (T : RawTy) (x : String) (e : RawExpr) (guard : T ≠ .named "#sliceBase")
+    (entryL : ∀ sc, MemoryEntry C R KL (SL sc) T x e sc)
+    (entryP : ∀ sc, MemoryEntry C R KP (SP sc) T x e sc)
+    (last : ∀ sc i, MemoryRequest C R T x e sc i →
       vL i sc = vL (.stmt (.declMemory T x (some e))) sc →
       vP i sc = vP (.stmt (.declMemory T x (some e))) sc →
         q i sc < q (.stmt (.declMemory T x (some e))) sc) :
-    ∀ T x e, T ≠ .named "#sliceBase" →
-      Always C (pair (pair vL vP) q) (.declMemory T x (some e)) := fun T x e guard sc st memo => by
+    Always C (pair (pair vL vP) q) (.declMemory T x (some e)) := fun sc st memo => by
   have low i (h : MemoryRequest C R T x e sc i) := descends
-    (memory_le (AL sc) (VL sc) (entryL _ _ _ _ guard) h)
-    (memory_le (AP sc) (VP sc) (entryP _ _ _ _ guard) h) (last _ _ _ _ _ guard h)
+    (memory_le (AL sc) (VL sc) (entryL sc) h)
+    (memory_le (AP sc) (VP sc) (entryP sc) h) (last _ _ h)
   exact StatementMemoryInitGeneralOrder.declMemoryInit out T x e guard sc st memo
     (fun Γ r prep => initializer_bounds fun i h => low i ⟨Γ, r, prep, h⟩)
     (fun Γ r prep _ _ left => called_bounds (fun i h => low i ⟨Γ, r, prep, h⟩) left)
@@ -616,27 +616,28 @@ theorem payment_premises (keep : ∀ sc e a, R e a →
   ⟨raised_admits outside free (fun f => (charges_low (sc := sc) f).2) (keep sc),
     raised_reads outside free (keep sc)⟩
 
-/-- **The three fields at `rank K q`**, each from the entry inequality of both components at the
-calls that it reaches and from the drop of `q` where both components tie. -/
+/-- **The three fields at `rank K q`**, the first two at one statement each, from the entry inequality
+of both components at the calls that it reaches and from the drop of `q` where both tie. -/
 theorem raised_fields {q : Call → ElabScope → Nat} (within : WithinV2 C R (rank K q))
     (count : ∀ sc e a, R e a →
       exprPotential (leadingAt K sc).w a ≤ exprPotential (leadingAt K sc).w e)
     (pay : ∀ sc e a, R e a →
       exprPotential (paymentAt K sc).w a ≤ exprPotential (paymentAt K sc).w e) :
-    ((∀ T x e sc, StorageEntry C R K (leadingAt K sc) T x e sc) →
-      (∀ T x e sc, StorageEntry C R K (paymentAt K sc) T x e sc) →
-      (∀ T x e sc i, StorageRequest C R T x e sc i →
+    (∀ T x e, (∀ sc, StorageEntry C R K (leadingAt K sc) T x e sc) →
+      (∀ sc, StorageEntry C R K (paymentAt K sc) T x e sc) →
+      (∀ sc i, StorageRequest C R T x e sc i →
         value (leadingAt K) i sc = value (leadingAt K) (.stmt (.declStorage T x (some e))) sc →
         value (paymentAt K) i sc = value (paymentAt K) (.stmt (.declStorage T x (some e))) sc →
           q i sc < q (.stmt (.declStorage T x (some e))) sc) →
-      ∀ T x e, Always C (rank K q) (.declStorage T x (some e))) ∧
-    ((∀ T x e sc, T ≠ .named "#sliceBase" → MemoryEntry C R K (leadingAt K sc) T x e sc) →
-      (∀ T x e sc, T ≠ .named "#sliceBase" → MemoryEntry C R K (paymentAt K sc) T x e sc) →
-      (∀ T x e sc i, T ≠ .named "#sliceBase" → MemoryRequest C R T x e sc i →
+      Always C (rank K q) (.declStorage T x (some e))) ∧
+    (∀ T x e, T ≠ .named "#sliceBase" →
+      (∀ sc, MemoryEntry C R K (leadingAt K sc) T x e sc) →
+      (∀ sc, MemoryEntry C R K (paymentAt K sc) T x e sc) →
+      (∀ sc i, MemoryRequest C R T x e sc i →
         value (leadingAt K) i sc = value (leadingAt K) (.stmt (.declMemory T x (some e))) sc →
         value (paymentAt K) i sc = value (paymentAt K) (.stmt (.declMemory T x (some e))) sc →
           q i sc < q (.stmt (.declMemory T x (some e))) sc) →
-      ∀ T x e, T ≠ .named "#sliceBase" → Always C (rank K q) (.declMemory T x (some e))) ∧
+      Always C (rank K q) (.declMemory T x (some e))) ∧
     ((∀ x e sc, SliceBaseEntry C R K (leadingAt K sc) x e sc) →
       (∀ x e sc, SliceBaseEntry C R K (paymentAt K sc) x e sc) →
       (∀ x e sc i, SliceBaseRequest C R x e sc i →
@@ -703,9 +704,10 @@ abbrev shadowed : RawExpr := .call "keccak256" []
 
 variable [FreshNames]
 
-/-- The passes keep `T memory x = keccak256();`. -/
-theorem shadowed_prepared (C : Contract) (sc : ElabScope) (Γ : ECtx) (T : RawTy) (x : String) :
-    Prepared C sc Γ (.declMemory T x (some shadowed)) (.declMemory T x (some shadowed)) := by
+/-- The passes keep `T memory x = keccak256();` and `T storage x = keccak256();`. -/
+theorem shadowed_prepared (C : Contract) (sc : ElabScope) (Γ : ECtx) (T : RawTy) (x : String)
+    {d : RawTy → String → Option RawExpr → RawStmt} (init : d = .declMemory ∨ d = .declStorage) :
+    Prepared C sc Γ (d T x (some shadowed)) (d T x (some shadowed)) := by
   have order : shadowed.orderNamed sc.funs = .ok shadowed := by
     obtain ⟨n, fuel⟩ : ∃ n, RawExpr.mapMSlack + shadowed.fuel = n + 1 :=
       ⟨_, (Nat.sub_add_cancel (m := 1) (by unfold RawExpr.mapMSlack; omega)).symm⟩
@@ -727,12 +729,10 @@ theorem shadowed_prepared (C : Contract) (sc : ElabScope) (Γ : ECtx) (T : RawTy
     cases lookupBy "keccak256" C.funs with
     | none => rfl
     | some d => cases h : d.params <;> simp [h, pure, Except.pure, bind, Except.bind]
-  let s := RawStmt.declMemory T x (some shadowed)
-  refine ⟨s, s, s, ?_, ?_, ?_, ?_⟩ <;> dsimp only [s]
-  · simp only [RawStmt.mapExprsM, Option.mapM, order]; rfl
-  · simp only [RawStmt.mapExprsM, Option.mapM, fnPure_call_nil]; rfl
-  · simp only [bytesStmt, RawStmt.mapExprsM, Option.mapM, bytes]; rfl
-  · simp only [RawStmt.mapExprsM, Option.mapM, narrowPure_call, List.mapM_nil]; rfl
+  refine ⟨d T x (some shadowed), d T x (some shadowed), d T x (some shadowed), ?_, ?_, ?_, ?_⟩ <;>
+    rcases init with rfl | rfl <;>
+    simp only [bytesStmt, RawStmt.mapExprsM, Option.mapM, order, fnPure_call_nil, bytes,
+      narrowPure_call, List.mapM_nil] <;> rfl
 
 omit [FreshNames] in
 private theorem not_lower {vL vP q : Call → ElabScope → Nat} {i j : Call}
@@ -754,18 +754,67 @@ private theorem shadowed_free (outside : ∀ f, TryPushCodings.Written f → ¬ 
   rw [charge, if_neg out, free]
   rfl
 
+omit [FreshNames] in
+/-- `Left` keeps a call without arguments at any output relation and in any scope. -/
+private theorem left_shadowed : Left R shadowed shadowed :=
+  .inr (.inr ⟨_, [], [], rfl, rfl, nofun, Nat.le_refl _⟩)
+
+/-- **The entry input fails for `T memory x = keccak256();`**, at the count alone and in every
+contract and scope. So `raised_fields` says nothing about this statement, and no `K` that the passes
+allow makes the input hold at all statements, as the field `declMemoryInit` would need. -/
+theorem memory_entry_fails (outside : ∀ f, TryPushCodings.Written f → ¬ K f) (C : Contract)
+    (sc : ElabScope) (T : RawTy) (x : String) :
+    ¬ MemoryEntry C R K (leadingAt K sc) T x shadowed sc := fun entry => by
+  have free := shadowed_free (sc := sc) outside T x
+  rcases (raised_enter _).2.mp
+    (entry [] _ (shadowed_prepared C sc [] T x (.inl rfl)) _ _ left_shadowed free.1) with h | h
+  · exact free.1 h
+  · omega
+
+/-- **It fails for `T storage x = keccak256();` too**, in a scope that declares the name and where the
+declaration passes the check of its shape. -/
+theorem storage_entry_fails (outside : ∀ f, TryPushCodings.Written f → ¬ K f)
+    (known : sc.funs.any (·.1 == "keccak256") = true) {T : RawTy} {Γ : ECtx} {ref widths}
+    (typed : elabTyW C T = .ok (.ref ref, widths)) (shape : shapeCheck C Γ widths shadowed = .ok ())
+    (x : String) : ¬ StorageEntry C R K (leadingAt K sc) T x shadowed sc := fun entry => by
+  have free := shadowed_free (sc := sc) outside T x
+  rcases (raised_enter _).2.mp (entry [] _ _ _ Γ ref widths
+    (shadowed_prepared C sc [] T x (.inr rfl)) (.retained known .nil nofun (Nat.le_refl _))
+    typed shape free.1) with h | h
+  · exact free.1 h
+  · omega
+
+/-- The premises of `storage_entry_fails` on the type and the shape hold for `int[]` in the empty
+contract. -/
+example : ∃ (ref : RefTy) (widths : List (String × Nat)),
+    elabTyW ({ vars := [] } : Contract) (.array (.named "int")) = .ok (.ref ref, widths) ∧
+      shapeCheck ({ vars := [] } : Contract) [] widths shadowed = .ok () := by
+  have differs (p : String) (h : 0 < p.endPos.byteIdx) (ne : "int".get 0 ≠ p.get 0) :=
+    HoistConditional.prefix_first_ne_export "int" p h ne
+  have narrow : narrowTy? "int" = none := by
+    unfold narrowTy?
+    rw [differs "uint" (by decide) (by decide)]
+    cases "int".startsWith "int" <;> rfl
+  have bytes : bytesTy? "int" = none := by
+    unfold bytesTy?
+    rw [differs "bytes" (by decide) (by decide)]; rfl
+  refine ⟨.array (.prim .int), [], ?_, ?_⟩
+  · simp only [elabTyW, valueRows?, differs "function(" (by decide) (by decide), narrow, bytes]
+    rfl
+  · simp [shapeCheck, exprShape]; rfl
+
 /-- **Without the entry inequality the result request of `T memory x = keccak256();` does not
-descend**, in every contract and scope and whatever the last component is, if hoisting may return
-the call. Every premise of `StatementMemoryInitGeneralOrder.declMemoryInit` on that request is met;
-no run that reaches it is claimed. -/
+descend**, in every contract and scope and whatever the last component is.
+`StatementMemoryInitGeneralOrder.declMemoryInit` asks for a comparison on that request, so its
+premises fail here; no run that makes the request is claimed. -/
 theorem result_rises (outside : ∀ f, TryPushCodings.Written f → ¬ K f)
-    (stays : R shadowed shadowed) (C : Contract) (sc : ElabScope) (T : RawTy) (x : String)
+    (C : Contract) (sc : ElabScope) (T : RawTy) (x : String)
     (q : Call → ElabScope → Nat) :
     MemoryRequest C R T x shadowed sc (.callRet "keccak256" [] none 256 false false false false) ∧
       ¬ WellFoundedRelation.rel
         (rank K q (.callRet "keccak256" [] none 256 false false false false) sc)
         (rank K q (.stmt (.declMemory T x (some shadowed))) sc) := by
-  refine ⟨⟨[], _, shadowed_prepared C sc [] T x, .result (.inl ⟨rfl, stays⟩)⟩, not_lower ?_⟩
+  refine ⟨⟨[], _, shadowed_prepared C sc [] T x (.inl rfl), .result (left_shadowed)⟩, not_lower ?_⟩
   rw [(shadowed_free (sc := sc) outside T x).2.2]
   simp only [value, raised, scheme_call]
   omega
@@ -775,7 +824,7 @@ not `keccak256`: the call of `g` pays the reserve and the statement does not. So
 not cover the candidate calls of a statement that holds the call only as an expression with a name
 outside `K`. -/
 theorem tree_rises (outside : ∀ f, TryPushCodings.Written f → ¬ K f)
-    (stays : R shadowed shadowed) (C : Contract) (room : 0 < C.funs.length) (sc : ElabScope)
+    (C : Contract) (room : 0 < C.funs.length) (sc : ElabScope)
     {g : String} (called : K g) (scope : sc.funs.any (·.1 == g) = true)
     (free : sc.funs.all (·.1 != "keccak256") = true) (T : RawTy) (x dst : String)
     (q : Call → ElabScope → Nat) :
@@ -783,8 +832,8 @@ theorem tree_rises (outside : ∀ f, TryPushCodings.Written f → ¬ K f)
     MemoryRequest C R T x shadowed sc (.stmt chain) ∧
       ¬ WellFoundedRelation.rel (rank K q (.stmt chain) sc)
         (rank K q (.stmt (.declMemory T x (some shadowed))) sc) := by
-  refine ⟨⟨[], _, shadowed_prepared C sc [] T x,
-    .tree (ys := []) (.inl ⟨rfl, stays⟩) (.inr ⟨free, rfl, rfl⟩) (.inl rfl) rfl room
+  refine ⟨⟨[], _, shadowed_prepared C sc [] T x (.inl rfl),
+    .tree (ys := []) (left_shadowed) (.inr ⟨free, rfl, rfl⟩) (.inl rfl) rfl room
       (by simpa using scope) (by simp)⟩, not_lower ?_⟩
   rw [(shadowed_free (sc := sc) outside T x).2.2]
   refine Nat.lt_of_lt_of_le ?_ (nested_le (S := leadingAt K) (sc := sc) (sc' := sc)
@@ -807,6 +856,10 @@ end Residual
 #guard_msgs (whitespace := lax) in #print axioms sliceBase
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementInit.raised_fields' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms raised_fields
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementInit.memory_entry_fails' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms memory_entry_fails
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementInit.storage_entry_fails' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms storage_entry_fails
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementInit.result_rises' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms result_rises
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementInit.tree_rises' depends on axioms: [propext, Classical.choice, Quot.sound] -/
