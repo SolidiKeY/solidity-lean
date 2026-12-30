@@ -326,7 +326,6 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementLoopLowerReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementLoopNested
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementLoopPrepareReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementOwnReserve
-import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementPushPopReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStructuralNested
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStructuralReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementTupleAbi
