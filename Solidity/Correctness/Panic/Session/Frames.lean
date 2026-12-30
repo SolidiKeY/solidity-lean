@@ -10,10 +10,11 @@ and `deploys`, over the panic-carrying one: `SessionLaw.transact`, `call` and `c
 `view P F` at every `P`.
 
 The premises are those of the current fields; the proof does not use those on `callsBack`, the
-response table, the sender's funds and `this ≠ e.deployer`. `covered` is a further premise of one clause only,
-that a completed transaction is observed: a completed uncovered one has no outcome. By the second
-clause of `transacts`, a result without an outcome adds nothing to the history at any bound
-without resource failure. `deploys` needs no such premise, since every creation is covered.
+response table, the sender's funds and `this ≠ e.deployer`. `covered` is a further premise of one
+clause only, that a completed transaction is observed: a completed uncovered one has no outcome.
+By the second clause of `transacts`, a result without an outcome adds nothing to the history at
+any bound without resource failure. `deploys` needs no such premise, since every creation is
+covered.
 
 Beyond these, the new relations fix the bytes of every failure that has an outcome. A creation
 that succeeds shows `[]`, not some data, and the address of the handle it returns, where the

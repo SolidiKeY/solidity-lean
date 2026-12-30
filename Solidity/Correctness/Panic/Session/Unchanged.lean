@@ -174,8 +174,8 @@ theorem shared_laws (P : Preimages) (F : Fixed) : SharedLaws F (spec P F) (view 
     · have := pre.length_le
       simp only [reach, none, List.length_append, List.length_singleton] at this
       omega
-    obtain ⟨out, evs⟩ := ((step_request (r := .upto 0) (e := en) (n := n) (w := w) funded).resolve_left
-      fun stop => nomatch go.symm.trans stop.1).2
+    obtain ⟨out, evs⟩ := ((step_request (r := .upto 0) (e := en) (n := n) (w := w)
+      funded).resolve_left fun stop => nomatch go.symm.trans stop.1).2
     have nb := (b.next next go).1
     rw [evs] at shown nb
     -- Both the transaction and `seg ++ [ev]` follow `h`, so `ev` is the transaction.
