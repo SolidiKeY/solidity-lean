@@ -2352,6 +2352,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.OutsidePaymentCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.PassCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.PassPayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.PassPaymentCharges
+import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementWrites
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ReceiverPush
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RefinedPotential
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedEntryAssembly
