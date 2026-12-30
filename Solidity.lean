@@ -2383,6 +2383,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementAllGasSendGenera
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementAssignGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCases
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCasesV2
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementClosed
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementComputedCallGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementEmptyPushPopGeneralOrder
