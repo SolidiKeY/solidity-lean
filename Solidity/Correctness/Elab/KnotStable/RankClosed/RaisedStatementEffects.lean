@@ -14,25 +14,27 @@ request to that of the statement:
 * `own`, `clause`: a statement of a block, with the heads of the call statements in it, which the
   whole statement is charged for too.
 
-**The self call.** `attempt` asks for the `.callRet` of `g`. Its arguments are names and literals and
-cost nothing (`attempt_value`), so it stays below the statement exactly if the head of `g` does,
-wherever the guards of production hold (`attempt_iff`). That is the hypothesis `SelfPaid`.
-`DispatchReserve.value` does not charge the statement for `g`, and `attempt_rises` is a `try` where
-the hypothesis fails at every positive reserve. A component that charges the self call has to
-settle it.
+**The self call.** `attempt` asks for the `.callRet` of `g`, whatever the receiver of the `try` is. Its
+arguments are names and literals and cost nothing (`attempt_value`). So under the premises of that
+request it stays below the statement exactly if the head of `g` does (`attempt_iff`). That is the
+hypothesis `SelfPaid`. `DispatchReserve.value` does not charge the statement for `g`, and
+`attempt_rises` is a `try` where the hypothesis fails at every positive reserve. A component that
+charges `g` at every `tryCall`, for any receiver, would settle it.
 
 **What is used of the component.** The theorems hold for any `V` with `Reads S V`, and of the scheme
-they use `Meets`. `value_reads` gives `Reads` for the landed `value`; it, `plain_rootless` and
-`attempt_rises` are the only places here that look at `roots`. For another component that charges
-more calls of a statement, only `Reads` has to be proved again.
+they use `Meets`. `value_reads` gives `Reads` for the landed `value`. What the comparisons need of
+`roots` is in `plain_rootless`, `plain_value` and `value_reads`; the counterexample `attempt_rises`
+also evaluates it. For another component of the same scheme that charges more calls of a statement,
+only `Reads` and `SelfPaid` have to be proved again; `plain_none` serves any list of such calls.
 
-**At `raised`.** `payment_meets` and `leading_meets` give `Meets` at any reserve and any charge `u`
-that is free on `TryPushCodings.Written`, for a `K` without such names. The passes are proved to
-raise nothing there. `fields` has the fields `leading_le` and `payment_le` of
-`TryPushNested.Transfers` at the reserves 1 and 3. Assumed there: that hoisting raises neither
-charge (`leadingOut`, `paymentOut`) and `SelfPaid` for both components.
+**At a scheme.** `payment_meets` and `leading_meets` give `Meets` for any heads and any charges that
+are free on `TryPushCodings.Written`; the passes are proved to raise nothing there. `raised_payment`
+and `raised_leading` are the instances at `raised`, for any reserve, any such `u` and a `K` without
+such names. `fields` has the fields `leading_le` and `payment_le` of `TryPushNested.Transfers` at the
+reserves 1 and 3. Assumed there: that hoisting raises neither charge (`leadingOut`, `paymentOut`) and
+`SelfPaid` for both components.
 
-All bounds are `≤`. The field `last_lt`, a strict drop where both components tie, is not treated.
+The comparisons are `≤`. The field `last_lt`, a strict drop where both components tie, is not treated.
 `Solidity.Goals.elabKernelTotal` stays open.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.RaisedStatementEffects
@@ -71,7 +73,8 @@ structure Reads (R : RawExpr → RawExpr → Prop) (S : ElabScope → Scheme)
   callRet : ∀ f as res w t c rn sf sc,
     V (.callRet f as res w t c rn sf) sc = (S sc).head f + exprPotentials (S sc).w as
   /-- Heads do not count at a plain statement. -/
-  plain : ∀ s sc, Plain R s → V (.stmt s) sc = value (freed S) (.stmt s) sc
+  plain : ∀ s sc, Plain R s → V (.stmt s) sc =
+    LoopCodings.peak (exprPotential (S sc).w) s + (S sc).unit * ElabLoopMeasure.stmtCount s
   peak : ∀ s sc, peak (exprPotential (S sc).w) s ≤ V (.stmt s) sc
   /-- A statement in a block is covered, the heads of its call statements included. -/
   nested : ∀ s b t sc sc', b ∈ s.blocks → t ∈ b → S sc' = S sc → V (.stmt t) sc' ≤ V (.stmt s) sc
@@ -115,13 +118,18 @@ theorem plain_none {α : Type} {f : RawStmt → List α} (none : ∀ s, ¬ Calli
 theorem plain_rootless (h : Plain R s) : s.flatMapDeep roots = [] :=
   plain_none (fun s h => by cases s <;> first | rfl | exact absurd trivial h) h
 
+/-- **A plain statement costs its expressions and its loops**, whatever the heads cost. -/
+theorem plain_value (h : Plain R s) : value S (.stmt s) sc =
+    peak (exprPotential (S sc).w) s + (S sc).unit * ElabLoopMeasure.stmtCount s := by
+  simp only [value, Scheme.weight, plain_rootless h, most, Nat.max_zero]
+
 /-- **The landed component** of any scheme. -/
 theorem value_reads (R : RawExpr → RawExpr → Prop) (S : ElabScope → Scheme) :
     Reads R S (value S) where
   hoist _ _ := rfl
   callRet _ _ _ _ _ _ _ _ _ := rfl
-  plain s sc h := by simp only [value, Scheme.weight, plain_rootless h, most, freed]
-  peak s sc := Nat.le_trans (Nat.le_max_left _ _) (Nat.le_add_right _ _)
+  plain _ _ := plain_value
+  peak _ _ := Nat.le_trans (Nat.le_max_left _ _) (Nat.le_add_right _ _)
   nested _ _ _ _ _ hb ht same := nested_le hb ht same
 
 /-! ## The comparisons, for any component -/
@@ -132,12 +140,13 @@ variable [FreshNames] {e : RawExpr} {g : String} {args : List RawExpr}
   {pnc other : List RawStmt}
 
 omit [FreshNames] in
-/-- What an expression requests is a hoist or a plain statement: never a `.callRet`. -/
+/-- What an expression requests, a hoist or a plain statement, costs the same with free heads
+(`TailAlignedRoute.requests_no_result`: it is no `.callRet`). -/
 private theorem request_value (r : Reads R S V) {a : RawExpr} (h : Requests C R a i) :
     V i sc = value (freed S) i sc := by
   induction h with
   | operand _ _ ih => exact ih
-  | generated g => exact r.plain _ _ (.generated g)
+  | generated g => exact (r.plain _ _ (.generated g)).trans (plain_value (S := freed S) (.generated g)).symm
   | _ => exact r.hoist _ _
 
 omit [FreshNames] in
@@ -149,11 +158,9 @@ private theorem simple_free (L : Light (S sc)) (unary : (S sc).w.unary = 0) {a :
 
 omit [FreshNames] in
 /-- Decode checks are worth nothing. -/
-private theorem check_free (r : Reads R S V) (L : Light (S sc)) (unary : (S sc).w.unary = 0)
+private theorem check_value (r : Reads R S V) (L : Light (S sc)) (unary : (S sc).w.unary = 0)
     {t : RawStmt} (h : DecodeCheck rets t) : V (.stmt t) sc = 0 := by
   rw [r.plain _ _ (.check h)]
-  have rootless := plain_rootless (R := R) (.check h)
-  simp only [value, Scheme.weight, rootless, most, freed]
   cases h <;> try unfold inTyCond
   all_goals
     try split
@@ -177,7 +184,7 @@ private theorem self_or_le (r : Reads R S V)
     rw [request_value r hi]
     exact .inr <| Nat.le_trans (m.requests _ _ hi) <| Nat.le_trans
       ((peak_le.mp (m.passes _ _ prep)).1 _ ha) (r.peak _ _)
-  | check ht => exact .inr (check_free r m.light m.unary ht ▸ Nat.zero_le _)
+  | check ht => exact .inr (check_value r m.light m.unary ht ▸ Nat.zero_le _)
   | own ht =>
     rcases ht with ht | ⟨_, ht⟩ <;>
       exact .inr (r.nested _ _ _ _ _ (by simp [RawStmt.blocks]) ht rfl)
@@ -186,8 +193,7 @@ private theorem self_or_le (r : Reads R S V)
       exact .inr (r.nested _ _ _ _ _ (by simp [RawStmt.blocks]) ht same)
   | binder =>
     rw [r.plain _ _ (.binder _ _)]
-    simp [value, Scheme.weight, RawStmt.flatMapDeep, roots, LoopCodings.peak, most, RawStmt.exprs,
-      ElabLoopMeasure.stmtCount]
+    simp [LoopCodings.peak, most, RawStmt.exprs, ElabLoopMeasure.stmtCount]
 
 /-- **Every request of a `try` but its self call does not rise**, from the reader of the request to
 that of the statement. -/
@@ -209,8 +215,9 @@ theorem attempt_value (r : Reads R S V) (L : Light (S sc)) (unary : (S sc).w.una
   rw [r.callRet, Nat.le_zero.mp (potentials_le (S sc).w raw 0 fun a ha =>
     Nat.le_of_eq (simple_free L unary (simple a ha))), Nat.add_zero]
 
-/-- **The one hypothesis on the self call** `try this.g(…)`: where production makes it, the head of
-`g` costs no more than the statement. -/
+/-- **The one hypothesis on the self call** of `g`: where `g` is in scope and an external entry, its
+head costs no more than the statement `s`. Production makes the call under further guards, and at
+any receiver of the `try`. -/
 def SelfPaid (C : Contract) (S : ElabScope → Scheme) (V : Call → ElabScope → Nat) (g : String)
     (s : RawStmt) (sc : ElabScope) : Prop :=
   sc.funs.any (·.1 == g) = true → fnExternalEntry C g = true → (S sc).head g ≤ V (.stmt s) sc
@@ -297,7 +304,8 @@ theorem charge_free (out : ∀ f, Written f → ¬ K f) {c : String → Nat}
     (free : ∀ f, Written f → c f = 0) (f : String) (h : Written f) : charge K r c f = 0 :=
   (if_neg (out f h)).trans (free f h)
 
-/-- `sliced hoistWeights.call` is free on every name in `Written`. -/
+/-- `sliced hoistWeights.call` is free on every name in `Written`; `sliced_free` leaves out
+`bytesLitName`. -/
 private theorem sliced_written (f : String) (h : Written f) : sliced hoistWeights.call f = 0 :=
   if eq : f = bytesLitName then eq ▸ TryPushPaymentCharges.sliced_literal
   else PassPaymentCharges.sliced_free.free f h eq
@@ -311,16 +319,18 @@ noncomputable abbrev raisedPayment (K : String → Prop) : ElabScope → Scheme 
 
 variable [FreshNames]
 
-/-- **The two components meet the premises**, where `K` has no name that the passes write and
-hoisting raises neither charge. -/
-theorem raised_meets (out : ∀ f, Written f → ¬ K f)
-    (leadingOut : ∀ e a, R e a → count (charge K 1 (LeadingCount.lead sc)) a ≤
-      count (charge K 1 (LeadingCount.lead sc)) e)
-    (paymentOut : OutputsKeep (charge K 3 (sliced hoistWeights.call)) R) (s : RawStmt) :
-    Meets C R (raisedLeading K) sc s ∧ Meets C R (raisedPayment K) sc s :=
-  ⟨leading_meets rfl (charge_free out fun _ h =>
-      LeadingCount.lead_other (PassCodings.coding_unwritten h)) leadingOut s,
-    payment_meets rfl (charge_free out sliced_written) paymentOut s⟩
+/-- **The raised count meets the premises**, at any reserve `r` and any `u` that is free on
+`Written`, where `K` has no name in it and hoisting does not raise the charge. -/
+theorem raised_leading (out : ∀ f, Written f → ¬ K f) (free : ∀ f, Written f → u sc f = 0)
+    (keep : ∀ e a, R e a → count (charge K r (u sc)) a ≤ count (charge K r (u sc)) e)
+    (s : RawStmt) : Meets C R (raised K r u .leading) sc s :=
+  leading_meets rfl (charge_free out free) keep s
+
+/-- **The raised payment**, likewise. -/
+theorem raised_payment (out : ∀ f, Written f → ¬ K f) (free : ∀ f, Written f → u sc f = 0)
+    (keep : OutputsKeep (charge K r (u sc)) R) (s : RawStmt) :
+    Meets C R (raised K r u .payment) sc s :=
+  payment_meets rfl (charge_free out free) keep s
 
 variable {e : RawExpr} {g : String} {args : List RawExpr} {rets : List (RawTy × String)}
   {ok err : List RawStmt} {code : Option String} {pnc other : List RawStmt}
@@ -342,8 +352,9 @@ theorem fields {A B : Call → ElabScope → Nat} (a : Reads R (raisedLeading K)
     ∀ i sc', Asked i sc' → A i sc' = A (.stmt s) sc →
       paymentAt v i sc' ≤ paymentAt v (.stmt s) sc → B i sc' ≤ B (.stmt s) sc :=
   fun paidA paidB =>
-    have m := raised_meets (C := C) out leadingOut paymentOut _
-    ⟨fun _ _ h _ => request_le a m.1 rfl paidA h, fun _ _ h _ _ => request_le b m.2 rfl paidB h⟩
+    ⟨fun _ _ h _ => request_le a (raised_leading out (fun _ w =>
+        LeadingCount.lead_other (PassCodings.coding_unwritten w)) leadingOut _) rfl paidA h,
+      fun _ _ h _ _ => request_le b (raised_payment out sliced_written paymentOut _) rfl paidB h⟩
 
 /-- `fields` at the landed components and the working `K`, in the form that `Transfers` takes; the
 field `last_lt` is left as it is there. -/
