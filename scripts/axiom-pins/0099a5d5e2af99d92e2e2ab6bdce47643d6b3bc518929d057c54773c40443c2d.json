@@ -1,0 +1,12 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementErrors.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementErrors.fields": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementErrors.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementErrors.rises": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
