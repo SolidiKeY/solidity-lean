@@ -897,15 +897,20 @@ theorem entry_le (written : Unwritten K sc) (O : Outputs K R sc)
     reached_le (weighs_payment written O) (covers_reserved (weighs_payment written O) (fun g => (charges_low (sc := sc) g).2)
       fun ts f args cands d h c m => (calm ts f args cands d h c m).imp_right And.right) q⟩
 
-/-- **The entry rank falls at every request**, with room for the last component, and where each dispatch
-with a candidate is of a raised name, over candidates and targets that the leading count leaves free. -/
+/-- Each dispatch with a candidate is of a raised name, over candidates and targets that the leading count
+leaves free. -/
+def Paid (C : Contract) (K : ElabScope → String → Prop) (sc : ElabScope) (Γ : ECtx) (s : RawStmt) : Prop :=
+  ∀ ts f args c cs, Dispatched C sc Γ s ts f args (c :: cs) → K sc f ∧
+    (∀ t, some t ∈ ts → exprPotential (leadingE K sc).w t = 0) ∧
+    ∀ d ∈ c :: cs, ¬ K sc d.1 ∧ DecodeDeclaredSlice.leadV2 sc d.1 = 0
+
+/-- **The entry rank falls at every request**, with room for the last component and where dispatches
+are `Paid`. -/
 theorem entry_falls (written : Unwritten K sc) (O : Outputs K R sc)
     (within : ∀ e e', R e e' → Within C e e')
     (room : ∀ s' direct ts r, Prepared C sc Γ s s' → Assigns s' direct ts r →
       Room C direct ts r (stmtCost C sc s))
-    (dispatch : ∀ ts f args c cs, Dispatched C sc Γ s ts f args (c :: cs) → K sc f ∧
-      (∀ t, some t ∈ ts → exprPotential (leadingE K sc).w t = 0) ∧
-      ∀ d ∈ c :: cs, ¬ K sc d.1 ∧ DecodeDeclaredSlice.leadV2 sc d.1 = 0)
+    (dispatch : Paid C K sc Γ s)
     (tuple : Assigns s direct ts r) (q : Reached C R sc Γ s i) :
     WellFoundedRelation.rel (rank C (leadingE K) (paymentE K) i sc)
       (rank C (leadingE K) (paymentE K) (.stmt s) sc) := by
@@ -957,9 +962,7 @@ with nothing asked of outputs. -/
 theorem entry_selected {st : ECtx × Nat} (written : ∀ sc, Unwritten K sc)
     (room : ∀ s' direct ts r, Prepared C sc st.1 s s' → Assigns s' direct ts r →
       Room C direct ts r (stmtCost C sc s))
-    (dispatch : ∀ ts f args c cs, Dispatched C sc st.1 s ts f args (c :: cs) → K sc f ∧
-      (∀ t, some t ∈ ts → exprPotential (leadingE K sc).w t = 0) ∧
-      ∀ d ∈ c :: cs, ¬ K sc d.1 ∧ DecodeDeclaredSlice.leadV2 sc d.1 = 0)
+    (dispatch : Paid C K sc st.1 s)
     (tuple : Assigns s direct ts r) (slice : ∀ view rest, r ≠ .call "#sliceDecode" (view :: rest))
     (decode : StatementTupleFallback.Undecoded C sc st.1 r) (memo : CallMemo) :
     StmtSelectedDecreasesAt C (rank C (leadingE K) (paymentE K)) s sc st memo :=
