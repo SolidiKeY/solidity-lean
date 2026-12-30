@@ -300,11 +300,13 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/DeclaredCallValueReserved.lean` | [et3r-rank-closed-declared-reserved.md](language.d/et3r-rank-closed-declared-reserved.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/DecodeCodings.lean` | [et3r-rank-closed-decode-codings.md](language.d/et3r-rank-closed-decode-codings.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/DecodeDeclaredSlice.lean` | [et3r-rank-closed-decode-declared-slice.md](language.d/et3r-rank-closed-decode-declared-slice.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/BuiltinDecodeClosed.lean` | [et3r-rank-closed-decode-field.md](language.d/et3r-rank-closed-decode-field.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/DecodeLexLift.lean` | [et3r-rank-closed-decode-lex-lift.md](language.d/et3r-rank-closed-decode-lex-lift.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/DecodeScopedRoute.lean` | [et3r-rank-closed-decode-scoped-route.md](language.d/et3r-rank-closed-decode-scoped-route.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/DecoderReservedComparisons.lean` | [et3r-rank-closed-decoder-reserved-compar.md](language.d/et3r-rank-closed-decoder-reserved-compar.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/DispatchReserve.lean` | [et3r-rank-closed-dispatch-reserve.md](language.d/et3r-rank-closed-dispatch-reserve.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/Dispatch.lean` | [et3r-rank-closed-dispatch.md](language.d/et3r-rank-closed-dispatch.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/StatementEmptyPushPopGeneralOrder.lean` | [et3r-rank-closed-empty-push-pop-general-order.md](language.d/et3r-rank-closed-empty-push-pop-general-order.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EncoderCodings.lean` | [et3r-rank-closed-encoder-codings.md](language.d/et3r-rank-closed-encoder-codings.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EncoderCosts.lean` | [et3r-rank-closed-encoder-costs.md](language.d/et3r-rank-closed-encoder-costs.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EncoderGeneratedLeading.lean` | [et3r-rank-closed-encoder-generated-leadi.md](language.d/et3r-rank-closed-encoder-generated-leadi.md) |  |
@@ -319,6 +321,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/LexLift.lean` | [et3r-rank-closed-lex-lift.md](language.d/et3r-rank-closed-lex-lift.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/StatementLiteralTuples.lean` | [et3r-rank-closed-literal-tuple-statement.md](language.d/et3r-rank-closed-literal-tuple-statement.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/LoopCodings.lean` | [et3r-rank-closed-loop-codings.md](language.d/et3r-rank-closed-loop-codings.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/StatementLoopLowerReserve.lean` | [et3r-rank-closed-loop-lower-reserve.md](language.d/et3r-rank-closed-loop-lower-reserve.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/LoopPayment.lean` | [et3r-rank-closed-loop-payment-rest.md](language.d/et3r-rank-closed-loop-payment-rest.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/LoopPreparationPeak.lean` | [et3r-rank-closed-loop-preparation-peak.md](language.d/et3r-rank-closed-loop-preparation-peak.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/StatementLoopPrepareReserve.lean` | [et3r-rank-closed-loop-prepare-reserve.md](language.d/et3r-rank-closed-loop-prepare-reserve.md) |  |
@@ -335,11 +338,14 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/OutputCodings.lean` | [et3r-rank-closed-output-codings.md](language.d/et3r-rank-closed-output-codings.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/OutputRelation.lean` | [et3r-rank-closed-outputs-assembly.md](language.d/et3r-rank-closed-outputs-assembly.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/OutputsPayment.lean` | [et3r-rank-closed-outputs-payment.md](language.d/et3r-rank-closed-outputs-payment.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/OutsideClosed.lean` | [et3r-rank-closed-outside-field.md](language.d/et3r-rank-closed-outside-field.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/OutsidePayment.lean` | [et3r-rank-closed-outside-payment.md](language.d/et3r-rank-closed-outside-payment.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/PassCodings.lean` | [et3r-rank-closed-pass-codings-rest.md](language.d/et3r-rank-closed-pass-codings-rest.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/PassPayment.lean` | [et3r-rank-closed-pass-payment.md](language.d/et3r-rank-closed-pass-payment.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/StatementPushManyGeneralOrder.lean` | [et3r-rank-closed-push-many-general-order.md](language.d/et3r-rank-closed-push-many-general-order.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/RaisedEntry.lean` | [et3r-rank-closed-raised-entry.md](language.d/et3r-rank-closed-raised-entry.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/RaisedStatementCalls.lean` | [et3r-rank-closed-raised-stmt-calls.md](language.d/et3r-rank-closed-raised-stmt-calls.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/ReasonTrailing.lean` | [et3r-rank-closed-reason-trailing.md](language.d/et3r-rank-closed-reason-trailing.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/RefinedPotential.lean` | [et3r-rank-closed-refined-potential.md](language.d/et3r-rank-closed-refined-potential.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/StatementRequireErrorGeneralOrder.lean` | [et3r-rank-closed-require-error-general-o.md](language.d/et3r-rank-closed-require-error-general-o.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/StatementRevertErrorGeneralOrder.lean` | [et3r-rank-closed-revert-error-general-order.md](language.d/et3r-rank-closed-revert-error-general-order.md) |  |
@@ -353,6 +359,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/SliceNested.lean` | [et3r-rank-closed-slice-nested.md](language.d/et3r-rank-closed-slice-nested.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/SliceReservedRequests.lean` | [et3r-rank-closed-slice-reserved-requests.md](language.d/et3r-rank-closed-slice-reserved-requests.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/StatementSliceTuplesGeneralOrder.lean` | [et3r-rank-closed-slice-tuples-general-or.md](language.d/et3r-rank-closed-slice-tuples-general-or.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/BuiltinSlicesClosed.lean` | [et3r-rank-closed-slices-field.md](language.d/et3r-rank-closed-slices-field.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/StatementCasesV2.lean` | [et3r-rank-closed-stmt-cases-general-order.md](language.d/et3r-rank-closed-stmt-cases-general-order.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/StatementCases.lean` | [et3r-rank-closed-stmt-cases.md](language.d/et3r-rank-closed-stmt-cases.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/StatementCodings.lean` | [et3r-rank-closed-stmt-codings.md](language.d/et3r-rank-closed-stmt-codings.md) |  |
@@ -379,6 +386,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/TryPushFamilies.lean` | [et3r-rank-closed-try-push-families.md](language.d/et3r-rank-closed-try-push-families.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/TryPushNested.lean` | [et3r-rank-closed-try-push-nested.md](language.d/et3r-rank-closed-try-push-nested.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/TryPushPayment.lean` | [et3r-rank-closed-try-push-payment.md](language.d/et3r-rank-closed-try-push-payment.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/TryPushReserve.lean` | [et3r-rank-closed-try-push-reserve.md](language.d/et3r-rank-closed-try-push-reserve.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/Try.lean` | [et3r-rank-closed-try.md](language.d/et3r-rank-closed-try.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/StatementTupleAbi.lean` | [et3r-rank-closed-tuple-abi.md](language.d/et3r-rank-closed-tuple-abi.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/StatementTupleDispatch.lean` | [et3r-rank-closed-tuple-dispatch.md](language.d/et3r-rank-closed-tuple-dispatch.md) |  |
