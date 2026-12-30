@@ -1,17 +1,15 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DispatchReserve
 
 /-!
-# Source loops at the raised rank, for any reading of the calls that statements make
+# Source loops at the raised rank, with the calls that statements make as a parameter
 
-`DispatchReserve.value` charges a statement for its expressions and for the calls that `roots` reads
-off call statements in it. This file compares a source loop with its prepared loop (`LoopPrepared`)
-and with each statement that this is lowered to (`Lowers`), at the loop's own reader, for a function
-`rt` in place of `roots`: `valueOn rt`, which is `value` at `roots` (`valueOn_roots`).
+`DispatchReserve.value` charges a statement for its expressions, for its source loops and for the
+calls that `roots` reads off call statements in it. `valueOn rt` has a function `rt` in place of
+`roots`. This file compares, at one reader, a source loop with its prepared loop (`LoopPrepared`) and
+with each statement that the prepared loop is lowered to (`Lowers`).
 
-`LoopRoots` is all that is used of `rt`: it reads nothing off a source loop, nor off the other forms
-that lowering writes, and what it reads off a `try` does not depend on the clauses. No condition is
-shown to be necessary. `roots_loops` proves them for `roots`, `LoopRoots.append` for two functions
-side by side.
+`LoopRoots` is all that is used of `rt`; its conditions are not shown to be necessary. `roots_loops`
+proves them for `roots`, `LoopRoots.append` for two functions side by side.
 
 * **Preparation.** The passes rewrite only the loop's own expressions and no nested statement, so they
   keep the calls read off it (`roots_prepared`). The component does not rise if they do not raise the
@@ -22,10 +20,11 @@ side by side.
   `rewrite_roots` treats a condition moved into the body, and `finish_roots` the initialisation and
   the update of `for` and the flag of `do … while`, whose body is emitted once. The component drops
   at least by the charge `unit` of a source loop (`value_lowers`), under `LoweringTerms`.
-* **Both.** `value_loop` at a scheme; at the raised form `raised_loop`: the leading count with a
-  reserve of one does not rise, the payment with a reserve of three drops strictly. The names `K` of
-  the reserve must hold none of `TryPushCodings.Written`; that `K` holds `#callValue` is not needed.
-  `callable_loop` is the case of `value` and `Callable`, and `raised_rank` has any last component.
+* **Both.** `value_loop` puts them together, under both premises. At the raised form, `raised_loop`:
+  the leading count with a reserve of one does not rise, the payment with a reserve of three drops
+  strictly. The names `K` whose calls are raised must include none of `TryPushCodings.Written`; that
+  `K` holds `#callValue` is not needed. `callable_loop` is the case of `value` and `Callable`, and
+  `raised_rank` has any last component.
 
 No bound here assumes `OutputsKeep` or `RawOpens`. `Solidity.Goals.elabKernelTotal` stays open.
 -/
@@ -48,18 +47,23 @@ def valueOn (rt : RawStmt → List RawExpr) (S : ElabScope → Scheme) : Call �
       (S sc).unit * stmtCount s
   | i, sc => value S i sc
 
-/-- The leading component of the raised rank: a reserve of one at the names in `K`. -/
+/-- The leading component of the raised rank: every head, and each call of a name in `K`, costs at
+least one. -/
 noncomputable abbrev raisedLeading (K : String → Prop) := raised K 1 LeadingCount.lead .leading
-/-- The payment of the raised rank: a reserve of three at the names in `K`. -/
+/-- The payment of the raised rank: they cost at least three. -/
 noncomputable abbrev raisedPayment (K : String → Prop) :=
   raised K 3 (fun _ => sliced hoistWeights.call) .payment
+
+/-- From `s` to `t`, the leading component does not rise and the payment drops strictly. -/
+abbrev RaisedDrop (rt : RawStmt → List RawExpr) (K : String → Prop) (sc : ElabScope) (t s : RawStmt) :=
+  valueOn rt (raisedLeading K) (.stmt t) sc ≤ valueOn rt (raisedLeading K) (.stmt s) sc ∧
+    valueOn rt (raisedPayment K) (.stmt t) sc < valueOn rt (raisedPayment K) (.stmt s) sc
 
 theorem valueOn_roots : valueOn roots S = value S := by funext i sc; cases i <;> rfl
 
 /-- **What is used of `rt`** at the statements that the passes and the lowering of a loop write. -/
 structure LoopRoots (rt : RawStmt → List RawExpr) : Prop where
-  /-- The passes rewrite the expressions of a source loop; a condition moved into the body leaves
-  a `while`. -/
+  /-- Before and after the passes, and where a condition moves into the body. -/
   source : ∀ s, sourceLoop s = true → rt s = []
   loop : ∀ a c b, rt (.loop a c b) = []
   block : ∀ b, rt (.block b) = []
@@ -67,7 +71,8 @@ structure LoopRoots (rt : RawStmt → List RawExpr) : Prop where
   checked : ∀ o b, rt (.checked o b) = []
   ite : ∀ c t e, rt (.ite c t e) = []
   brk : rt .brk = []
-  ret : ∀ e, rt (.ret e) = []
+  /-- Lowering writes no `return` with a value here; a source one is kept or refused. -/
+  ret : rt (.ret none) = []
   /-- The declaration of a flag. -/
   decl : ∀ x b, rt (.declBool x b) = []
   /-- The assignment to a flag. -/
@@ -197,7 +202,7 @@ private theorem keep_loop {a c b} : Keep rt xs (.loop a c b) ↔ Keeps rt xs b :
 private theorem keep_ite {c t e} : Keep rt xs (.ite c t e) ↔ Keeps rt xs t ∧ Keeps rt xs e := by
   shape E.ite
 private theorem keep_brk : Keep rt xs .brk := by shape E.brk
-private theorem keep_ret {e : Option RawExpr} : Keep rt xs (.ret e) := by shape E.ret
+private theorem keep_ret : Keep rt xs (.ret none) := by shape E.ret
 private theorem keep_decl {x b} : Keep rt xs (.declBool x b) := by
   rw [keep_iff, E.decl]; exact ⟨nofun, nofun⟩
 private theorem keep_set {x b} : Keep rt xs (.setBool x b) := by
@@ -391,7 +396,8 @@ theorem value_lowers (L : LoweringTerms (exprPotential (S sc).w)) (source : sour
   simp only [valueOn]
   omega
 
-/-- **From a source loop to every statement that its prepared loop is lowered to**, at any scheme. -/
+/-- **From a source loop to every statement that its prepared loop is lowered to**, under the
+premises of the two steps. -/
 theorem value_loop (L : LoweringTerms (exprPotential (S sc).w))
     (keep : PassesKeep C (exprPotential (S sc).w) sc Γ s) (source : sourceLoop s = true)
     (prep : LoopPrepared C sc Γ s s') (low : Lowers sc s' ss) : ∀ t ∈ ss,
@@ -411,9 +417,7 @@ theorem raised_prepared (out : ∀ f, TryPushCodings.Written f → ¬ K f) (sour
 
 /-- **Lowering at the raised rank**, at any names `K`: the leading component does not rise, and the
 payment drops strictly. -/
-theorem raised_lowers (source : sourceLoop s = true) (low : Lowers sc s ss) : ∀ t ∈ ss,
-    valueOn rt (raisedLeading K) (.stmt t) sc ≤ valueOn rt (raisedLeading K) (.stmt s) sc ∧
-      valueOn rt (raisedPayment K) (.stmt t) sc < valueOn rt (raisedPayment K) (.stmt s) sc := fun t ht =>
+theorem raised_lowers (source : sourceLoop s = true) (low : Lowers sc s ss) : ∀ t ∈ ss, RaisedDrop rt K sc t s := fun t ht =>
   ⟨value_lowers E (S := raisedLeading K) (exprPotential_terms rfl rfl rfl rfl) source low t ht,
     value_lowers E (S := raisedPayment K) (exprPotential_terms rfl rfl rfl rfl) source low t ht⟩
 
@@ -421,9 +425,7 @@ theorem raised_lowers (source : sourceLoop s = true) (low : Lowers sc s ss) : �
 statement that its prepared loop is lowered to, the leading component does not rise and the payment
 drops strictly. -/
 theorem raised_loop (out : ∀ f, TryPushCodings.Written f → ¬ K f) (source : sourceLoop s = true)
-    (prep : LoopPrepared C sc Γ s s') (low : Lowers sc s' ss) : ∀ t ∈ ss,
-    valueOn rt (raisedLeading K) (.stmt t) sc ≤ valueOn rt (raisedLeading K) (.stmt s) sc ∧
-      valueOn rt (raisedPayment K) (.stmt t) sc < valueOn rt (raisedPayment K) (.stmt s) sc := fun t ht =>
+    (prep : LoopPrepared C sc Γ s s') (low : Lowers sc s' ss) : ∀ t ∈ ss, RaisedDrop rt K sc t s := fun t ht =>
   have after := raised_lowers E (K := K) (source_prepared source prep) low t ht
   have before := raised_prepared E out source prep
   ⟨Nat.le_trans after.1 before.1, Nat.lt_of_lt_of_le after.2 before.2⟩
@@ -459,7 +461,7 @@ example : LoopRoots fun s => roots s ++ selfCalls s := by
   constructor <;> intros <;> first | rfl | exact List.Subset.refl _ | skip
   rename_i s h; cases s <;> first | rfl | cases h
 
-/-- `for (i(); ; u()) { do { if (b) { a(); break; } p.g(); } while (d); while (x++) { w(); }
+/-- `for (i(); ; u()) { do { if (b) { a(); break; } p().g(); } while (d); while (x++) { w(); }
 if (e) break; try this.t() { v(); } catch {} }`: the update runs behind a guard. -/
 private def sample : RawStmt :=
   let f (x : String) : RawStmt := .call (.name x) []
