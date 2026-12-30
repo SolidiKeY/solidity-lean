@@ -22,8 +22,8 @@ or `#sliceV`, charges as those of `RaisedEntry.entry` can leave `f` free, and th
   example after it has such charges. The runs at the end, with callbacks that only return, not at a measured knot,
   make that chain at `bool8` and `#sliceV`, with a function `#callValue` in scope. They also test the typing of
   `f`, a premise because `canonFnTy` is `partial`.
-* **The repair** is that of `EntryResidual.lean` (step `et3r-rank-closed-entry-residual`), repeated here because it
-  has not landed: each candidate costs the floor. `comp_stays`: a component of a measure that `Covers` rises at no
+* **The repair** is that of the step `et3r-rank-closed-entry-residual`, repeated here because that step has not
+  landed: each candidate costs the floor. `comp_stays`: a component of a measure that `Covers` rises at no
   constructor of `TailRequest`, for outputs that it does not charge more. `entry_covering` gives `Covers` for the
   entry charges, names of `K` at least `r` and others `u`, if `#callValue` is in `K`, `r` bounds `u` and the
   functions in scope are in `D`. `leading_covers`, `calls_covers` and `loops_stays` are for the three components.
