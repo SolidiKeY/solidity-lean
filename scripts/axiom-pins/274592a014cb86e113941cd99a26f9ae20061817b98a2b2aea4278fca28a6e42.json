@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/SumInvariants/DocsBallot.lean:Solidity.Examples.SumInvariants.DocsBallot.results": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
