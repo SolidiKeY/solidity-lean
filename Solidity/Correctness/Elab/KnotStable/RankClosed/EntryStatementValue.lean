@@ -13,15 +13,19 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementRevertErrorGener
   payment counts the source loops of the statements that the ABI encoder requests, so where `as` is free and one has a loop, neither part
   drops (`revert_unpaid`). Production requests such a statement for a declared `error E(uint[][] a)` where failure data is retained: the
   `#guard` runs it, which is evidence, no proof. A free call of `e` adds nothing; around `#callValue` it costs more (`error_call`).
-* **The new value** is the value at `r` without an error statement and never smaller (`entryValue_eq`, `valueAt_le`). A comparison carries
-  over if the parent pays the added calls of the child (`transfer`). It does for a statement in its blocks (`nested`), one that a dispatch
-  writes (`dispatch_none`) and one of a rewritten `unchecked` block (`unchecked_paid`). The passes do not raise them (`prepared_within`).
+* **The new value** is the value at `r` without an error statement and never smaller (`entryValue_eq`, `valueAt_le`). A comparison `≤`
+  carries over if the parent pays the added calls of the child, and `<` if it pays them with one to spare (`transfer`). Where both scopes
+  have the same scheme, the parent pays for a statement in its blocks (`nested`) and one of a rewritten `unchecked` block
+  (`unchecked_paid`), at its own value, so for `≤`. A child without an error statement, such as one that a dispatch writes
+  (`dispatch_none`), adds nothing to pay (`paid_of_none`), so both carry over. The passes do not raise the added calls (`prepared_within`).
 * **The requests** of `require(c, e(as));` and `revert e(as);` cost less than the statement in a leading part that meets `Meets`, so they
-  give the premises of the two families (`requireErr_bounds`, `revertErr_bounds`). Nothing is claimed of the payment, which can still rise
-  there. That outputs of the hoister count no more than their source is a premise. `charged_entry` and `charged_raised` give the charges.
+  give the premises of the two families (`requireErr_bounds`, `revertErr_bounds`). Nothing is claimed of the payment there. That outputs
+  of the hoister count no more than their source is a premise. `charged_entry` and `charged_raised` give the charges; the form
+  `DispatchReserve.held` is not covered, as its other heads are free.
 
 **Left open**: a source loop with an error statement in it, the field `StmtBoundsV2.loop`. That the loop pays the added calls of what it
-is lowered to (`Paid` at the statements of `Lowers`) is not proved. **`Solidity.Goals.elabKernelTotal` is not proved here** and stays open.
+is lowered to (`Paid` at the statements of `Lowers`) is not proved. By reading `Arms.lean`, without a proof, only `require(c, e(as));`
+writes a new error statement; other children get one from a block, the `unchecked` rewrite or the loop lowering. **`Solidity.Goals.elabKernelTotal` is not proved here** and stays open.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.EntryStatementValue
 open Semantics ElabV2 ElabV3 ElabAgree DispatchReserve ElabAgree.CallDispatchConditional CallArm
@@ -237,13 +241,8 @@ theorem encoded_quiet {V : RawExpr → Prop} (h : Encoded V s) : Quiet s := by
   | _ => quiet
 /-- **An encoder statement counts at most what its inputs do**, also where it holds source loops. -/
 theorem encoded_low (free : ∀ f, Written f → u f = 0) {V : RawExpr → Prop} (low : ∀ e, V e → count u e ≤ n)
-    (h : Encoded V s) : peak (count u) s ≤ n := by
-  have le := EncoderCodings.encoded_le (free _ (.fixed (by decide))) low h
-  induction h with
-  | loop _ _ ih =>
-    have ⟨own, deep⟩ := EncoderCodings.stmtCount_le.mp le
-    exact peak_le.mpr ⟨own, List.forall_mem_singleton.mpr (LoopCodings.peaks_le.mpr fun t ht => ih t ht (deep _ (.head _) t ht))⟩
-  | _ => exact peak_le.mpr ⟨(EncoderCodings.stmtCount_le.mp le).1, nofun⟩
+    (h : Encoded V s) : peak (count u) s ≤ n :=
+  Nat.le_trans (LeadingCount.peak_le_stmtCount u s) (EncoderCodings.encoded_le (free _ (.fixed (by decide))) low h)
 
 section Requests
 variable {C : Contract} {O : RawExpr → RawExpr → Prop} {Γ : ECtx}
