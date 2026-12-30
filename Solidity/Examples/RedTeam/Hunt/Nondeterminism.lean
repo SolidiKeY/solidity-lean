@@ -32,11 +32,11 @@ the area: the defects are in the definitions the theorems speak of, and in what 
    "reads no block field yet". It reads `Request.timestamp`, which `EnvChoice.Chain` does not bound,
    so time can run backwards in an allowed session. That the two times are unrelated is recorded in
    `docs/feature-work/semantics-extensions.md`; the consequence is new. *Fix:* read the block's.
-5. **The rule admits a body above the stipend (`Gas`).** `Stipend.valCost` counts a checked `-x` as one
-   node of 50 gas. Expected, for 34 signs: 4248 gas (legacy), 2368 (legacy, optimized), 3451 (via-IR)
-   and 1921 (via-IR, optimized), so the first three run out at 2300. The rule is owed by this
-   repository's compiler (`StipendRule.Fitted`), so this refutes only its use for solc's code.
-   *Fix:* weigh the checked operators.
+5. **The original rule admitted a body above the stipend (`Gas`).** It counted a checked `-x`
+   as one unit. For 34 signs, the solc runs measured 4248 gas (legacy), 2368 (legacy, optimized),
+   3451 (via-IR) and 1921 (via-IR, optimized). The first three exceed 2300. `Gas.rejected` pins
+   the revised three-unit charge's rejection at 108 units. The repository compiler still owes
+   `StipendRule.Fitted` for the bodies the rule admits.
 6. **Block environments that no chain gives (`Blocks`).** `coinbase` and `origin` may exceed 160 bits,
    and two actions in one block may disagree on `coinbase`, `prevrandao` and a past `blockhash`. A
    universal statement stays sound and is stronger than needed. The same gap for timestamps is
@@ -327,10 +327,11 @@ def body (C : Contract) : Stipend.Body C :=
     (.cons (.require (.binop .eqB rfl rfl (neg (.simple (.local .here)) 34)
       (.simple (.local .here)))) .nil)⟩
 
-/-- Actual: the rule admits it, at its limit of 40 nodes. -/
-theorem admitted (C : Contract) :
-    Stipend.progCost (body C).prog = some 40 ∧ (ForkSpec.osaka.stipendRule C).fits (body C) :=
-  ⟨rfl, rfl⟩
+/-- The Osaka rule rejects the checked negation receiver at 108 units. -/
+theorem rejected (C : Contract) :
+    Stipend.progCost (body C).prog = some 108 ∧ ¬(ForkSpec.osaka.stipendRule C).fits (body C) := by
+  rw [ForkSpec.osaka_stipendRule]
+  exact ⟨rfl, of_decide_eq_true rfl⟩
 
 /-- Actual: the rule reads none of the fork's gas constants but the stipend. -/
 theorem ignores_schedule (F : ForkSpec) (g : GasConstants) (h : g.callStipend = F.gas.callStipend)

@@ -411,6 +411,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/IterableMapping.lean` | [iterable-mapping-total.md](examples.d/iterable-mapping-total.md) |  |
 | `Examples/SumInvariants/KingOfEther.lean` | [king-of-ether-solvency.md](examples.d/king-of-ether-solvency.md) |  |
 | `Examples/TotalSpecs/KingOfEther.lean` | [king-of-ether-total.md](examples.d/king-of-ether-total.md) |  |
+| `Examples/RedTeam/Hunt/StipendCheckedCharge.lean` | [fix-world-checked-operator-charge.md](examples.d/fix-world-checked-operator-charge.md) |  |
 | `Examples/BenchmarkCorpus/LeafExport/WalletOk.lean` | [leaf-export-controls.md](examples.d/leaf-export-controls.md) |  |
 | `Examples/BenchmarkCorpus/LeafExport/WalletRefundNoSub.lean` | [leaf-export-controls.md](examples.d/leaf-export-controls.md) |  |
 | `Examples/BenchmarkCorpus/LeafExport/AccessRestriction.lean` | [leaf-export-controls.md](examples.d/leaf-export-controls.md) |  |
