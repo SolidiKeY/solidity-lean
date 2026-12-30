@@ -11,7 +11,7 @@ statement is one level above the hoist of its call, and so pays for unpaid names
 
 * `transfer`: a drop of `t` is one of `last C t` where neither `refined C` nor the level rises. The level does
   not rise to a request of an expression, if outputs do not raise the tally (`requests_level`), nor to an own
-  expression, a nested statement or a candidate call (`own_level`, `nested_level`, `candidate_level`).
+  expression, a nested statement or a candidate call (`statement_level`, `candidate_level`).
 * `named_last` and `computed_last` are strict drops for the fields `discard`, `builtin`, `ordinary`,
   `constructor` and `dispatch` of the two `Comparisons`, without their guards. They assume `Outputs`.
 * `trailing_meets`: `ReasonTrailing.trailing C` qualifies as `t`, with the drop at a prepared literal reason.
@@ -52,7 +52,7 @@ noncomputable def tallies (C : Contract) (M : Nat) : List RawExpr → Nat
 end
 private theorem tallies_le {n : Nat} : tallies C M as ≤ n ↔ ∀ a ∈ as, tally C M a ≤ n := by
   induction as <;> simp_all [tallies, Nat.max_le]
-private theorem tally_mem (h : x ∈ as) : tally C M x ≤ tallies C M as := tallies_le.mp (Nat.le_refl _) x h
+private theorem tally_mem (h : x ∈ as) : tally C M x ≤ tallies C M as := tallies_le.1 (Nat.le_refl _) x h
 private theorem written (h : TryPushCodings.Written f) (n : Nat) : count f n = 0 := if_pos h
 theorem count_mono {m n : Nat} (h : m ≤ n) : count f m ≤ count f n := by unfold count; split <;> omega
 theorem count_self (n : Nat) : count callValueName n = n + 1 :=
@@ -62,7 +62,7 @@ private theorem fold_le {l : List Nat} {n : Nat} : l.foldr max 0 ≤ n ↔ ∀ x
   induction l <;> simp_all [Nat.max_le]
 /-- Named arguments put in order. -/
 private theorem selected (ps ns : List String) : tallies C M (ps.map fun p =>
-    (lookupBy p (ns.zip as)).getD (.num 0)) ≤ tallies C M as := tallies_le.mpr fun a ha => by
+    (lookupBy p (ns.zip as)).getD (.num 0)) ≤ tallies C M as := tallies_le.2 fun a ha => by
   obtain ⟨p, _, rfl⟩ := List.mem_map.mp ha
   cases hl : lookupBy p (ns.zip as)
   · exact Nat.zero_le _
@@ -110,7 +110,7 @@ private theorem order_keep : Keeps (tally C (params sc)) (RawExpr.orderNamed sc.
   case named f ns as =>
     split at hb
     · rename_i d hd
-      have few : d.params.length ≤ params sc := fold_le.mp (Nat.le_refl _) _
+      have few : d.params.length ≤ params sc := fold_le.1 (Nat.le_refl _) _
         (List.mem_map_of_mem (List.mem_of_find?_eq_some hd))
       (repeat' first | simp only [pure_bind] at hb | split at hb) <;> cases hb
       have := selected (C := C) (M := params sc) (as := as) (d.params.map (·.1)) ns
@@ -235,12 +235,11 @@ theorem falls (base : Follows C t) (img : Image C (params sc) 2112 (called e as)
 /-- `last C t` at a computed call statement is above the base at the hoist of `#callValue(e, as)`. -/
 theorem charges_rewriting (base : Follows C t) (name : ∀ x, e ≠ .name x) :
     t (.hoist (.call callValueName (e :: as))) sc < last C t (.stmt (.call e as)) sc := by
-  have eq : called e as = .call callValueName (e :: as) := by cases e <;> first | rfl | exact absurd rfl (name _)
-  exact Nat.lt_of_le_of_lt (Nat.le_add_right _ _) (falls (i := .hoist (.call callValueName (e :: as)))
-    (x := .call callValueName (e :: as)) base ⟨by rw [eq]; omega, by rw [eq]; exact Nat.le_refl _⟩
-    (Nat.le_refl _) (by simp only [potential]; exact hoistCost_le _))
-/-- **What is asked of the output relation**, at the scope `sc`: an output weighs no more, and its
-tally is no larger. -/
+  have low : Below C t e as sc (.hoist (called e as)) := falls base (x := called e as)
+    ⟨by omega, Nat.le_refl _⟩ (Nat.le_refl _) (hoistCost_le _)
+  cases e; case name => exact absurd rfl (name _)
+  all_goals exact Nat.lt_of_le_of_lt (Nat.le_add_right _ _) low
+/-- **What is asked of the output relation** at `sc`: an output weighs no more, and its tally is no larger. -/
 structure Outputs (C : Contract) (R : RawExpr → RawExpr → Prop) (sc : ElabScope) : Prop where
   within : ∀ a b, R a b → Within C a b
   tally : ∀ a b, R a b → tally C (params sc) b ≤ tally C (params sc) a
@@ -248,7 +247,7 @@ structure Outputs (C : Contract) (R : RawExpr → RawExpr → Prop) (sc : ElabSc
 local macro "written" : tactic => `(tactic| (simp [level, RawStmt.flatMapDeep_eq, top, called, RawStmt.blocks,
   RawStmt.exprs, RawLoopSpec.exprs, tally, tallies, count_self, *] <;> omega))
 private theorem literal_tally (bs : List Nat) : tally C M (.bytesLit bs) = 0 := by
-  have : tallies C M (bs.map .num) = 0 := Nat.le_zero.mp (tallies_le.mpr (by simp [tally]))
+  have : tallies C M (bs.map .num) = 0 := Nat.le_zero.mp (tallies_le.2 (by simp [tally]))
   simp only [RawExpr.bytesLit, tally, this, written (.fixed (by decide : bytesLitName ∈ TryPushCodings.fixedNames))]
 /-- **No request of an expression is above it**, if outputs do not raise the tally. -/
 theorem requests_level (out : ∀ a b, R a b → tally C M b ≤ tally C M a) (h : Requests C R e i) :
@@ -281,7 +280,7 @@ theorem result (base : Follows C t) (out : Outputs C R sc) {prepared : List RawE
     (few : prepared.length ≤ bs.length) (res : Option (Var × PrimTy)) (w : Nat) (u c rn sf : Bool) :
     Below C t e as sc (.callRet f prepared res w u c rn sf) := by
   have all : tallies C (params sc) prepared ≤ tallies C (params sc) bs ∧ weights C prepared ≤ weights C bs := by
-    refine (fun h => ⟨tallies_le.mpr fun b hb => (h b hb).1, weights_le.mpr fun b hb => (h b hb).2⟩ :
+    refine (fun h => ⟨tallies_le.2 fun b hb => (h b hb).1, weights_le.mpr fun b hb => (h b hb).2⟩ :
       (∀ b ∈ prepared, _ ∧ _) → _) fun b hb => ?_
     rcases prep b hb with h | ⟨a, ha, ⟨x, rfl⟩ | h⟩
     · exact ⟨tally_mem h, weight_le_weights h⟩
@@ -290,17 +289,17 @@ theorem result (base : Follows C t) (out : Outputs C R sc) {prepared : List RawE
   refine falls base img ?_ (Nat.le_trans (Nat.le_of_lt (ReceiverPush.callCost_lt_weight f prepared)) ?_)
   · have := count_mono (f := f) few; simp only [level, tally]; omega
   · simp only [weight, callReserve]; split <;> omega
-/-- A statement is no lower than its own expressions, -/
-theorem own_level (h : x ∈ s.exprs) : 2 * tally C M x ≤ level C M (.stmt s) := by
-  refine Nat.le_trans ?_ (fold_le.mp (Nat.le_refl _) (top C M s)
-    (by rw [RawStmt.flatMapDeep_eq]; exact List.mem_append_left _ (.head _)))
+/-- **A statement is no lower than its own expressions** and than the statements nested in it. -/
+theorem statement_level (s : RawStmt) : (∀ x ∈ s.exprs, 2 * tally C M x ≤ level C M (.stmt s)) ∧
+    ∀ b ∈ s.blocks, ∀ u ∈ b, level C M (.stmt u) ≤ level C M (.stmt s) := by
+  refine ⟨fun x h => Nat.le_trans ?_ (fold_le.1 (Nat.le_refl _) (top C M s)
+    (by rw [RawStmt.flatMapDeep_eq]; exact List.mem_append_left _ (.head _))), fun b hb u hu =>
+    fold_le.2 fun x hx => fold_le.1 (Nat.le_refl _) x (by
+      rw [RawStmt.flatMapDeep_eq _ s]
+      exact List.mem_append_right _ (List.mem_flatMap.mpr ⟨b, hb, List.mem_flatMap.mpr ⟨u, hu, hx⟩⟩))⟩
   have := tally_mem (C := C) (M := M) h
   cases s; case call e as => cases e <;> simp only [RawStmt.exprs, top, called, tally, tallies] at * <;> omega
   all_goals exact Nat.mul_le_mul_left 2 this
-/-- and than the statements nested in it. -/
-theorem nested_level {u : RawStmt} {b : List RawStmt} (hb : b ∈ s.blocks) (hu : u ∈ b) :
-    level C M (.stmt u) ≤ level C M (.stmt s) := fold_le.mpr fun x hx => fold_le.mp (Nat.le_refl _) x (by
-  rw [RawStmt.flatMapDeep_eq _ s]; exact List.mem_append_right _ (List.mem_flatMap.mpr ⟨b, hb, List.mem_flatMap.mpr ⟨u, hu, hx⟩⟩))
 /-- **From `requireReason` to its revert**, where the base drops and `refined C` does not rise. -/
 theorem last_reason (base : Follows C t) {c m m' : RawExpr} (same : sc'.funs = sc.funs)
     (tal : tally C (params sc) m' ≤ tally C (params sc) m)
@@ -351,8 +350,7 @@ private theorem functions : FunctionTerms C Γ (tally C M) := by
 private theorem bytesTerms : ByteTerms C Γ (tally C M) := by
   constructor
   case fixed =>
-    intro f n o a out _ run
-    cases lit : o.bytesLit? <;> simp only [lit, pure_bind] at run
+    intro f n o a out _ run; cases lit : o.bytesLit? <;> simp only [lit, pure_bind] at run
     case some => obtain ⟨_, _, run⟩ := RankPotential.bind_ok run; cases run; exact Nat.zero_le _
     split at run <;> cases run <;> (repeat' split) <;> first | (unfold widenBytes; tallied; done) | tallied
   case byteIndex => intro n b i y run; unfold bytesAt at run; (repeat' split at run) <;> cases run <;> tallied
@@ -398,8 +396,7 @@ private theorem fn_head (run : fnPure C Γ (.call callValueName as) = .ok x) : �
   | nil => rw [fnPure_call_nil] at run; cases run; exact ⟨_, rfl⟩
   | cons h as =>
     rw [fnPure_callValue C Γ _ h as (by decide) (by simp [show encodeBuiltin callValueName = false by decide])
-      (by decide)] at run
-    dsimp only at run
+      (by decide)] at run; dsimp only at run
     repeat' first | (cases run; exact ⟨_, rfl⟩) | split at run | obtain ⟨_, _, run⟩ := RankPotential.bind_ok run
 /-- The arguments of a named call after its passes. -/
 theorem named_image (prep : NamedPrepared C sc Γ f as bs) : Image C (params sc) 2112 (.call f as) (.call f bs) := by
@@ -454,8 +451,8 @@ private theorem computed_image {routed ready : RawStmt} (name : ∀ x, e ≠ .na
     simp only [RawStmt.mapExprsM, (narrowPure_other C _ Γ).2.1, pure_bind] at h₄
     obtain ⟨vs, hw, same⟩ := RankPotential.bind_ok h₄; cases same
     exact ((start.trans (fns _ _ hv)).trans (images bytes hu _)).trans (images (narrows _) hw _)
-/-- **The fields `discard`, `builtin`, `ordinary` and `constructor`**: below a named call statement drop the requests of a discarded
-built-in, those of a built-in hoisted whole, and every `.callRet` on the prepared arguments. -/
+/-- **The fields `discard`, `builtin`, `ordinary` and `constructor`**: below a named call statement drop the
+requests of a discarded built-in and of one hoisted whole, and every `.callRet` on the prepared arguments. -/
 theorem named_last (base : Follows C t) (out : Outputs C R sc) :
     (∀ e, DiscardPrepared C sc Γ f as e → ∀ i, Requests C R e i → Below C t (.name f) as sc i) ∧
     ∀ actuals, NamedPrepared C sc Γ f as actuals →
@@ -488,10 +485,16 @@ theorem last_pays (base : Follows C t) : CapturePays C (last C t) := fun sc e as
   transfer base (base _ _ _ _ low) (Nat.le_of_lt low)
     (candidate_level _ e as as (Nat.le_refl _) (Nat.le_refl _) _ _ _ _ _ _ _)
 
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.CallTrailing.named_last' depends on
-  axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.CallTrailing.charges_rewriting' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms charges_rewriting
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.CallTrailing.statement_level' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms statement_level
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.CallTrailing.trailing_meets' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms trailing_meets
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.CallTrailing.named_last' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms named_last
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.CallTrailing.computed_last' depends on
-  axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.CallTrailing.computed_last' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms computed_last
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.CallTrailing.last_pays' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms last_pays
 end Solidity.ElabKnotLaws.RankClosed.CallTrailing
