@@ -9,7 +9,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementSliceTuplesGener
 
 `Meets` and `Ready` list all that the comparisons use of a leading and a payment charge, which may read the scope;
 `Raises.ready` gives them for `DecodeDeclaredSlice.leadV2` and the sliced loop payment, raised at the names `K`.
-The last component is `refined C`:
+The last component is `refined C`. For types that are `Typed`:
 
 * `tupleDecl`, `tupleAssign`: the arm of `abi.decode` where the scope does not declare it. The capture drops in the
   leading count, a component in `refined C`. They ask `Steady` data, and `Light` targets (`names_light`: names).
@@ -18,7 +18,7 @@ The last component is `refined C`:
 * `emitted_roots`, `prelude_roots`: no emitted statement makes a call of its own, so no head charge enters.
 
 **What is left**: `Opens` and `Steady` at the result of the opener, `RawOpenAgrees` for `prelude_roots`, scopes that
-declare `abi.decode`, and targets that are not `Light`: `write_ties` finds a tie at one, not shown reached.
+declare `abi.decode`, expressions that are no types, and targets that are not `Light` (`write_ties`, not shown reached).
 `Solidity.Goals.elabKernelTotal` is not proved here.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.EntryStatementTupleDecode
@@ -102,7 +102,7 @@ private theorem name_free : Pot (.name x) = 0 ∧ Pot (.num n) = 0 := by cases p
 
 /-! ## What the ordinary arm emits -/
 
-/-- The type expressions that `abiTyExpr?` reads, with the keys and bounds of an enum: `uint[]` is a name. -/
+/-- These cover the type expressions that `abiTyExpr?` reads, with an enum's keys and bounds: `uint[]` is a name. -/
 inductive Typed : RawExpr → Prop
   | name (x) : Typed (.name x)
   | num (n) : Typed (.num n)
