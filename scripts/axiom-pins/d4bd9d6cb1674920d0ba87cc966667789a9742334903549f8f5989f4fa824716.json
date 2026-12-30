@@ -1,0 +1,54 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedScopedEntry.lean:Solidity.ElabKnotLaws.RankClosed.RaisedScopedEntry.callable_early": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedScopedEntry.lean:Solidity.ElabKnotLaws.RankClosed.RaisedScopedEntry.callable_member": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedScopedEntry.lean:Solidity.ElabKnotLaws.RankClosed.RaisedScopedEntry.early": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedScopedEntry.lean:Solidity.ElabKnotLaws.RankClosed.RaisedScopedEntry.early_requests": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedScopedEntry.lean:Solidity.ElabKnotLaws.RankClosed.RaisedScopedEntry.early_rootless": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedScopedEntry.lean:Solidity.ElabKnotLaws.RankClosed.RaisedScopedEntry.generated_rootless": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedScopedEntry.lean:Solidity.ElabKnotLaws.RankClosed.RaisedScopedEntry.member": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedScopedEntry.lean:Solidity.ElabKnotLaws.RankClosed.RaisedScopedEntry.member_requests": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedScopedEntry.lean:Solidity.ElabKnotLaws.RankClosed.RaisedScopedEntry.named_below": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedScopedEntry.lean:Solidity.ElabKnotLaws.RankClosed.RaisedScopedEntry.operand_below": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedScopedEntry.lean:Solidity.ElabKnotLaws.RankClosed.RaisedScopedEntry.raised_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
