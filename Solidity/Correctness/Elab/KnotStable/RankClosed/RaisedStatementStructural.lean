@@ -18,8 +18,7 @@ components.
   `Rewritten` gives this where the rewrite raises no expression (`Rewritten.keeps`), and names no
   charge: each root of a rewritten statement calls the same name as a root of the statement, on
   rewritten arguments. So the head is the same, and no reserve is used.
-* `roots_rewritten`: `DispatchReserve.roots` meets `Rewritten`. `Rewritten.append` joins two such
-  functions, for a component that charges more calls.
+* `roots_rewritten`: `DispatchReserve.roots` meets `Rewritten`.
 * `raised_rank`: the pair of the two components, for every `K`. The proof uses no premise on `K`;
   `DispatchReserve.Callable` is the instance checked below.
 
@@ -38,7 +37,7 @@ open DispatchReserve
 open StatementStructuralReserve (Kept kept_funs lead_funs Structural raised_reserved uncheck_scheme)
 
 variable {S : ElabScope → Scheme} {R : Scheme} {n : Nat} {p : Part}
-  {rs rs' : RawStmt → List RawExpr} {q : Call → ElabScope → Nat}
+  {rs : RawStmt → List RawExpr} {q : Call → ElabScope → Nat}
 
 /-! ## One statement under the wrapping rewrite -/
 
@@ -108,15 +107,6 @@ do not count, the rewrite does not raise the largest root. -/
 def KeepsRoots (g : RawExpr → Nat) (rs : RawStmt → List RawExpr) : Prop :=
   ∀ s s', Unchecks s s' → most g (rs s') ≤ most g (rs s)
 
-/-- Two root functions that meet the condition meet it together. -/
-theorem Rewritten.append (a : Rewritten rs) (b : Rewritten rs') :
-    Rewritten fun s => rs s ++ rs' s := fun s s' h x hx =>
-  (List.mem_append.mp hx).elim
-    (fun hx => have ⟨f, as, as', mem, eq⟩ := a s s' h x hx
-      ⟨f, as, as', List.mem_append_left _ mem, eq⟩)
-    (fun hx => have ⟨f, as, as', mem, eq⟩ := b s s' h x hx
-      ⟨f, as, as', List.mem_append_right _ mem, eq⟩)
-
 /-- **A root costs its head and its arguments, and only the arguments are rewritten.** -/
 theorem Rewritten.keeps (cond : Rewritten rs)
     (expr : ∀ a b, a.uncheck = .ok b → exprPotential R.w b ≤ exprPotential R.w a) :
@@ -142,7 +132,8 @@ theorem uncheck_roots {g : RawExpr → Nat} (keeps : KeepsRoots g rs) {ss body :
     intro t ht
     obtain ⟨s, hs, h⟩ := uncheck_origin run t ht
     obtain ⟨own, blocks⟩ := deep_le.mp (low s hs)
-    refine deep_le.mpr ⟨Nat.le_trans (keeps s t h) own, fun b' hb' => ?_⟩
+    rw [deep_le]
+    refine ⟨Nat.le_trans (keeps s t h) own, fun b' hb' => ?_⟩
     obtain ⟨b, hb, run'⟩ := uncheck_blocks h b' hb'
     have := (mem_le hs).2.2
     have := (block_le hb).2.2
