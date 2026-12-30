@@ -107,8 +107,7 @@ private theorem reaches_plain {r : RawExpr} (h : Reaches C Rel r i) : Plain i :=
 private theorem pushes_quiet {op : BinOp} {b r : RawExpr} {t : RawStmt} (h : Pushes op b r t) :
     Quiet t := by cases h <;> still
 /-! ## The charges -/
-/-- **The charges**: `K` holds `#callValue` and no name that the passes write, `u` is zero at those
-and `r` bounds it. -/
+/-- `K` holds `#callValue` and no name that the passes write, `u` is zero at those and `r` bounds it. -/
 structure Charged (K : String → Prop) (r : Nat) (u : ElabScope → String → Nat) : Prop where
   callValue : K callValueName
   outside : ∀ f, Written f → ¬ K f
@@ -126,6 +125,15 @@ theorem charged_callable : Charged Callable 1 LeadingCount.lead ∧
 variable {r : Nat} {u v : ElabScope → String → Nat}
 theorem Charged.free (h : Charged K r u) (sc : ElabScope) (f : String) (w : Written f) :
     charge K r (u sc) f = 0 := (if_neg (h.outside f w)).trans (h.written sc f w)
+/-- **The order of the rank**: no component rises where those before it tie, and `q` drops at last. -/
+theorem rel_nested {A B q : Call → ElabScope → Nat} {j : Call} :
+    WellFoundedRelation.rel (pair (pair A B) q i sc) (pair (pair A B) q j sc) ↔
+      A i sc ≤ A j sc ∧ (A i sc = A j sc → B i sc ≤ B j sc ∧ (B i sc = B j sc → q i sc < q j sc)) := by
+  rw [rel_iff, StatementLexLift.Falls, rel_iff]
+  simp only [StatementLexLift.Falls, pair, Prod.mk.injEq]
+  change (A i sc < A j sc ∨ A i sc = A j sc ∧ B i sc < B j sc) ∨
+    (A i sc = A j sc ∧ B i sc = B j sc) ∧ q i sc < q j sc ↔ _
+  omega
 variable [FreshNames]
 /-! ## The sites -/
 /-- **The requests that the five statement forms are compared at**, under the premises of the
@@ -200,7 +208,6 @@ structure Meets (C : Contract) (Rel : RawExpr → RawExpr → Prop) (K : String 
     exprPotential (S sc).w e ≤ max (exprPotential (S sc).w l) (exprPotential (S sc).w r)
   request : ∀ sc e i, Requests C Rel e i → value S i sc ≤ exprPotential (S sc).w e
 
-/-- What an expression costs at the scheme `S` in the scope `sc`. -/
 local notation "cost" e:max => exprPotential (Scheme.w (S sc)) e
 section Comparisons
 variable (M : Meets C Rel K S) {n : Nat}
@@ -369,18 +376,6 @@ theorem raised_meets (h : Charged K r u) (p : Part) (keep : Keeps Rel (raised K 
     · exact Nat.le_trans (Nat.le_of_eq (congrArg (_ + ·) (Nat.zero_mul _)))
         (TryPushCodings.requests_le (counted sc) (keep sc) req)
 /-! ## The raised common rank -/
-section Rank
-variable {A B q : Call → ElabScope → Nat}
-omit [FreshNames] in
-/-- **The order of the rank**: no component rises where those before it tie, and `q` drops at last. -/
-theorem rel_nested {j : Call} :
-    WellFoundedRelation.rel (pair (pair A B) q i sc) (pair (pair A B) q j sc) ↔
-      A i sc ≤ A j sc ∧ (A i sc = A j sc → B i sc ≤ B j sc ∧ (B i sc = B j sc → q i sc < q j sc)) := by
-  rw [rel_iff, StatementLexLift.Falls, rel_iff]
-  simp only [StatementLexLift.Falls, pair, Prod.mk.injEq]
-  change (A i sc < A j sc ∨ A i sc = A j sc ∧ B i sc < B j sc) ∨
-    (A i sc = A j sc ∧ B i sc = B j sc) ∧ q i sc < q j sc ↔ _
-  omega
 /-- Every site of `s` falls at the rank `p`. -/
 def Falling {α : Type} [WellFoundedRelation α] (C : Contract) (Rel : RawExpr → RawExpr → Prop)
     (p : Call → ElabScope → α) (s : RawStmt) (sc : ElabScope) : Prop :=
@@ -390,7 +385,7 @@ noncomputable abbrev leadingR (K : String → Prop) (u : ElabScope → String �
 noncomputable abbrev paymentR (K : String → Prop) (v : ElabScope → String → Nat) := raised K 3 v .payment
 /-- **The comparisons at the raised rank**, for charges `u` and `v` that the reserves bound and for any
 components that agree with it. `last` is what is left to the last component. -/
-theorem raised_falling (hu : Charged K 1 u) (hv : Charged K 3 v)
+theorem raised_falling {A B q : Call → ElabScope → Nat} (hu : Charged K 1 u) (hv : Charged K 3 v)
     (a₁ : Agrees (leadingR K u) A) (a₂ : Agrees (paymentR K v) B)
     (k₁ : Keeps Rel (leadingR K u)) (k₂ : Keeps Rel (paymentR K v))
     (entry : ∀ f as res w t c rn sf, Site C Rel sc s (.callRet f as res w t c rn sf) → ¬ K f →
@@ -404,7 +399,6 @@ theorem raised_falling (hu : Charged K 1 u) (hv : Charged K 3 v)
       (.inr (entry _ _ _ _ _ _ _ _ h out).1)) (fun b r eq => absurd eq (power b r)) h
   · exact t₂.1 ▸ t₂.2 ▸ site_le (raised_meets hv _ k₂) (fun _ _ _ _ _ _ _ _ h out => (raised_enter _).2.mpr
       (.inr (entry _ _ _ _ _ _ _ _ h out).2)) (fun b r eq => absurd eq (power b r)) h
-end Rank
 /-! ## The fields -/
 section Fields
 variable {α : Type} [WellFoundedRelation α] [DecidableRel (WellFoundedRelation.rel (α := α))]
@@ -432,10 +426,10 @@ theorem opAssignOther (h : ∀ (op : BinOp) l r, op.hasCompoundAssign = false �
     (other : op.hasCompoundAssign = false) (sc st memo) :
     StmtSelectedDecreasesAt C p (.opAssign op l r) sc st memo :=
   StatementOpAssignGeneralOrder.opAssignOther out
-    { left := fun op l r sc _ _ _ other prep _ hi => h op l r other sc _ (.operand other prep (.inl hi))
-      right := fun op l r sc _ _ _ other prep _ hi => h op l r other sc _ (.operand other prep (.inr hi))
-      rewritten := fun op l r sc _ _ _ other rw prep _ _ _ _ hl hr run called =>
-        h op l r other sc _ (.rewritten other rw prep hl hr run called) } op l r other sc st memo
+    ⟨fun _ _ _ _ _ _ _ other prep _ hi => h _ _ _ other _ _ (.operand other prep (.inl hi)),
+      fun _ _ _ _ _ _ _ other prep _ hi => h _ _ _ other _ _ (.operand other prep (.inr hi)),
+      fun _ _ _ _ _ _ _ other rw prep _ _ _ _ hl hr run called =>
+        h _ _ _ other _ _ (.rewritten other rw prep hl hr run called)⟩ op l r other sc st memo
 /-- The field `pushOpAssign`, at one statement and reader in an unchecked scope. -/
 theorem pushOpAssign {op b r} (wraps : sc.unchecked = true)
     (h : Falling C Rel p (.pushOpAssign op b r) sc) (st memo) :
@@ -501,5 +495,6 @@ theorem cast_rises (hu : Charged K 1 u) (B q : Call → ElabScope → Nat)
   have zero : charge K 1 (u sc) "uint8" = 0 := hu.free sc "uint8" (.type .uint 8)
   rw [value_quiet (s := castDecl) (by still)] at low
   simp [value, peak, most, RawStmt.exprs, exprPotential, exprPotentials, stmtCount, raised, scheme,
-    callWeights, zero] at low
+    callWeights, zero] at low/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementWrites.raised_falling' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms raised_falling
 end Solidity.ElabKnotLaws.RankClosed.RaisedStatementWrites
