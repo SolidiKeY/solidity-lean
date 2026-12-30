@@ -20,3 +20,4 @@
 | `Correctness/Elab/KnotStable/StmtDecreases/Encode.lean` | `anyRevertData`: `revert E(args);`, also where a reference is encoded, from inequalities at the statements that runs of the encoder issue (`ErrorData`), at outputs of the measured knot `Within` a relation and a set `S` that admits its calls. |
 | `Correctness/Elab/KnotStable/StmtDecreases/PushPop.lean` | `anyMember`: `e.push();`, `e.push(a);` and `e.pop();` on every receiver, at any number of arguments. |
 | `Correctness/Elab/KnotStable/StmtDecreases/RequireError.lean` | `anyRequireErr`, `anyRequireCall` and `anyRevertErr`: `require(c, E(args));` at a declared and an undeclared error, and `revert E(args);` where no reference is encoded. |
+| `Correctness/Elab/KnotStable/StmtDecreases/Encoded.lean` | The statements that the encoder of `Encode` issues are declarations, assignments and loops (`Issues`, `written`). |
