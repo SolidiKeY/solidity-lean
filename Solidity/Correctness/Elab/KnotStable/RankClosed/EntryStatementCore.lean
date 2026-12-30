@@ -1,4 +1,5 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DecodeDeclaredSlice
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementLoopPrepareReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStructuralReserve
 
 /-!
@@ -24,11 +25,10 @@ the expressions, the calls of nested call statements and the loop units of a rew
 both tie, `RefinedPotential.refined_scopeBounds` gives the strict drop of `refined C`. `body` is about
 the body of a lowered loop, not its condition or clauses.
 
-**Source loops.** `loop_prepared`: the passes raise neither component. They keep the calls of nested
-call statements, since they rewrite only the loop's own expressions. `loop_lowered`: from the prepared
-loop to a lowered statement the leading count does not rise and the payment drops, by the unit of the
-loop. Lowering adds no call of a call statement (`lowers_roots`). `loop` puts them together, before any
-last component.
+**Source loops.** The passes raise neither component, by `StatementLoopPrepareReserve.value_prepared`.
+`loop_lowered`: from the prepared loop to a lowered statement the leading count does not rise and the
+payment drops, by the unit of the loop. Lowering adds no call of a call statement (`lowers_roots`).
+`loop` puts them together, before any last component.
 
 `entry_core` has the four at these reserves, for any such `K`; an example has a `K` that reads the scope.
 Conditions, clauses and other requests of a statement are not treated, and
@@ -36,7 +36,7 @@ Conditions, clauses and other requests of a statement are not treated, and
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.EntryStatementCore
 open Semantics ElabV2 ElabAgree StmtDecreases
-open ElabLoopMeasure (stmtCount rootCount lowerLoops_single_count controlCount_eq)
+open ElabLoopMeasure (rootCount lowerLoops_single_count)
 open LoopCodings (most_le exprPotential_terms lowers_peak)
 open LoopPayment (hoistWeights)
 open SlicePayment (sliced)
@@ -45,6 +45,7 @@ open TryPushCodings (Written count_conditions)
 open PassPaymentCharges (FreeWrites)
 open DecodeDeclaredSlice (leadV2)
 open FreshCallValue (refined)
+open StatementLoopPrepareReserve (value_prepared)
 open StatementStructuralReserve (Kept structural)
 open DispatchReserve
 
@@ -376,31 +377,11 @@ private theorem lowers_roots [FreshNames] {sc : ElabScope} {s : RawStmt} {ss : L
 section Loops
 variable [FreshNames] {C : Contract} {Γ : ECtx} {sc : ElabScope} {s s' : RawStmt} {ss : List RawStmt}
 
-/-- The passes keep the constructor of a loop, its nested statements and the count of source loops. -/
-private theorem shape_prepared (source : sourceLoop s = true) (prep : LoopPrepared C sc Γ s s') :
-    sourceLoop s' = true ∧ s'.flatMapDeep roots = s.flatMapDeep roots ∧ stmtCount s' = stmtCount s := by
+private theorem source_prepared (source : sourceLoop s = true) (prep : LoopPrepared C sc Γ s s') :
+    sourceLoop s' = true := by
   obtain ⟨_, _, named, fns, bytes⟩ := prep
   have control := (bytes_control bytes).trans ((mapExprs_control fns).trans (mapExprs_control named))
-  have blocks : s'.blocks = s.blocks := (RawStmt.bytesStmt_blocks C Γ _ _ bytes).trans
-    ((RawStmt.mapExprsM_blocks _ _ _ fns).trans (RawStmt.mapExprsM_blocks _ _ _ named))
-  have own : sourceLoop s' = true ∧ roots s' = roots s := by
-    cases s <;> cases s' <;> first | exact ⟨rfl, rfl⟩ | (cases control; done) | (cases source; done)
-  exact ⟨own.1, by rw [RawStmt.flatMapDeep_eq, RawStmt.flatMapDeep_eq, own.2, blocks],
-    by rw [← controlCount_eq, control, controlCount_eq]⟩
-
-/-- **From a source loop to its prepared loop** neither component rises. -/
-theorem loop_prepared (ha : ∀ f, Written f → a.call sc f = 0) (hb : FreeWrites (b.call sc))
-    (source : sourceLoop s = true) (prep : LoopPrepared C sc Γ s s') :
-    a.value .leading (.stmt s') sc ≤ a.value .leading (.stmt s) sc ∧
-      b.value .payment (.stmt s') sc ≤ b.value .payment (.stmt s) sc := by
-  have first := PassCodings.passesKeep (count_conditions ha) sc s s' prep
-  have second := PassPaymentCharges.passes_keep hb sc s s' prep
-  obtain ⟨-, calls, count⟩ := shape_prepared source prep
-  simp only [Charges.value, DispatchReserve.value, Scheme.weight, calls, count]
-  exact ⟨Nat.add_le_add_right (Nat.max_le.mpr ⟨Nat.le_trans first (Nat.le_max_left _ _),
-      Nat.le_max_right _ _⟩) _,
-    Nat.add_le_add_right (Nat.max_le.mpr ⟨Nat.le_trans second (Nat.le_max_left _ _),
-      Nat.le_max_right _ _⟩) _⟩
+  cases s <;> cases s' <;> first | rfl | (cases control; done) | (cases source; done)
 
 /-- **From a source loop to each statement that it is lowered to** the leading count does not rise and
 the payment drops, at any charges: the loop's own unit pays. -/
@@ -429,10 +410,10 @@ theorem loop (ha : ∀ f, Written f → a.call sc f = 0) (hb : FreeWrites (b.cal
     (q : Call → ElabScope → Nat) (source : sourceLoop s = true)
     (prep : LoopPrepared C sc Γ s s') (low : Lowers sc s' ss) : ∀ t ∈ ss,
       WellFoundedRelation.rel (rank a b q (.stmt t) sc) (rank a b q (.stmt s) sc) := fun t ht =>
-  have before := loop_prepared ha hb source prep
-  have after := loop_lowered (a := a) (b := b) (shape_prepared source prep).1 low t ht
-  rel_iff.mpr (.first (rel_iff.mpr (.of_le (Nat.le_trans after.1 before.1)
-    (Nat.lt_of_lt_of_le after.2 before.2))))
+  have after := loop_lowered (a := a) (b := b) (source_prepared source prep) low t ht
+  rel_iff.mpr (.first (rel_iff.mpr (.of_le
+    (Nat.le_trans after.1 (value_prepared source (PassCodings.passesKeep (count_conditions ha) sc s) prep))
+    (Nat.lt_of_lt_of_le after.2 (value_prepared source (PassPaymentCharges.passes_keep hb sc s) prep)))))
 end Loops
 
 /-! ## At the entry reserves -/
