@@ -18,3 +18,5 @@
 | `Correctness/Elab/KnotStable/StmtDecreases/CallStmt.lean` | `anyNamedCall` and `anyValueCall`: `f(as);` through a name or a function value, from the inequalities of `CallStmtBelow`, at outputs of the measured knot `Within` a relation. |
 | `Correctness/Elab/KnotStable/StmtDecreases/Evaluated.lean` | `anyEvaluated`: a builtin called as a statement; `callee_cases` splits the callees of a call statement by their treatment. |
 | `Correctness/Elab/KnotStable/StmtDecreases/Encode.lean` | `anyRevertData`: `revert E(args);`, also where a reference is encoded, from inequalities at the statements that runs of the encoder issue (`ErrorData`), at outputs of the measured knot `Within` a relation and a set `S` that admits its calls. |
+| `Correctness/Elab/KnotStable/StmtDecreases/PushPop.lean` | `anyMember`: `e.push();`, `e.push(a);` and `e.pop();` on every receiver, at any number of arguments. |
+| `Correctness/Elab/KnotStable/StmtDecreases/RequireError.lean` | `anyRequireErr`, `anyRequireCall` and `anyRevertErr`: `require(c, E(args));` at a declared and an undeclared error, and `revert E(args);` where no reference is encoded. |
