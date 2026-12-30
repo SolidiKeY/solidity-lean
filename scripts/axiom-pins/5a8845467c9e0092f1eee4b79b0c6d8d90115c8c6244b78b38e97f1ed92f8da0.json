@@ -1,0 +1,16 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedStatementEffects.lean:Solidity.ElabKnotLaws.RankClosed.RaisedStatementEffects.attempt_rises": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedStatementEffects.lean:Solidity.ElabKnotLaws.RankClosed.RaisedStatementEffects.fields": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedStatementEffects.lean:Solidity.ElabKnotLaws.RankClosed.RaisedStatementEffects.request_le": [
+  "Quot.sound",
+  "propext"
+ ]
+}
