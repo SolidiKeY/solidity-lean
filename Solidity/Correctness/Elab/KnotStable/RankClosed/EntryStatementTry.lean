@@ -16,16 +16,17 @@ The rank is `rank C A B`: a leading and a payment component, which may read the 
   and the component `Covers`. The latter asks a statement to pay `due`, the head of `g` where
   `try this.g(…)` can run `g`. `paid`, which is `DispatchReserve.value` raised to that, meets it.
 * `last_lt`: `tried C` drops at every request. It is `refined C`, which can fail to drop where both
-  earlier components tie (`refined_fails`), plus the largest `room` of a `try` in the statement. A drop
-  of `refined C` carries over if that addition does not rise (`carries`).
+  earlier components are `value` and tie (`refined_fails`), plus the largest `room` of a `try` in the
+  statement. A drop of `refined C` carries over if that addition does not rise (`carries`).
 * `external_rises`: `tried C` rises from `x.g()`, as a `.callRet` of `#callValue`, to the `try` that
-  `callValueWith` writes for it. An earlier component has to drop there; `paid` does if `due` is less
-  than the head of `#callValue` (`external_drops`). Where both tie, `tried C` is no last component.
+  `callValueWith` writes for it without a result. An earlier component has to drop there, or `tried C` is
+  no last component; `paid` does if `due` is less than the head of `#callValue` (`external_drops`). So
+  `final_tryCall` alone does not make `A`, `B` and `K` fit the other arms.
 
 Assumed, and not proved: `ArityKept`, that the passes return no call of `#callValue` with more arguments
 than the largest one in the source operands. `arity_kept` proves it where these make no such call.
 Not shown: that the other arms decrease at `tried C`, among them `unchecked` blocks and loops around a
-`try`. `refined_fails` refutes a comparison over `TryRequest`; that a run of production makes the request
+`try` and selector chains. `refined_fails` refutes a comparison over `TryRequest`; that a run of production makes the request
 is not proved. `Solidity.Goals.elabKernelTotal` stays open.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.EntryStatementTry
