@@ -128,6 +128,7 @@ Elab.KnotStable.RankClosed.ScopedEntryAssembly	22165	c06a57018b78f631
 Elab.KnotStable.RankClosed.ScopedEntryRoute	56163	c06a57018b78f631
 Elab.KnotStable.RankClosed.SliceCodings	164134	c06a57018b78f631
 Elab.KnotStable.RankClosed.SliceDecodeCosts	95665	c06a57018b78f631
+Elab.KnotStable.RankClosed.SliceGeneratedReserve	7244	c06a57018b78f631
 Elab.KnotStable.RankClosed.SliceNested	29809	c06a57018b78f631
 Elab.KnotStable.RankClosed.SliceOpenBounds	264408	c06a57018b78f631
 Elab.KnotStable.RankClosed.SliceOpenBoundsV2	125428	c06a57018b78f631
