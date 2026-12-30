@@ -1,6 +1,8 @@
+import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Decode
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.LoopWeight
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.PushWrap
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.RefDecl
+import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Slice
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.ValueCall
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.WrapAssign
 import Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws

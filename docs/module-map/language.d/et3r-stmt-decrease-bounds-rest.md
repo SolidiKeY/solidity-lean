@@ -12,3 +12,6 @@
 | `Correctness/Elab/KnotStable/StmtDecreases/WrapAssign.lean` | Reduces compound-assignment decreases to hoist inequalities and the assignment bound for the selected rewrite, under `Within`. |
 | `Correctness/Elab/KnotStable/StmtDecreases/RefDecl.lean` | `anyMemoryDecl` and `anyStorageDecl`: `T memory x = r;` but at the type `#sliceBase`, and `T storage x = r;`, from inequalities at the prepared right-hand side and at the calls that hoisting may leave. |
 | `Correctness/Elab/KnotStable/StmtDecreases/TupleCall.lean` | Certificates of the tuple arm at a call or a conditional: the requests that `TupleCallBelow` and `TupleDispatch` list. |
+| `Correctness/Elab/KnotStable/StmtDecreases/TupleAssign.lean` | `anyTupleAssign` and `anyTupleDecl`: a tuple assigned or declared from a right-hand side that production does not decode, from the inequalities of `TupleBelow`. |
+| `Correctness/Elab/KnotStable/StmtDecreases/Decode.lean` | `anyTupleDecodeAssign` and `anyTupleDecodeDecl`: a tuple assigned or declared from `abi.decode(d, (T, U))`, from inequalities at the statements written for it. |
+| `Correctness/Elab/KnotStable/StmtDecreases/Slice.lean` | `anySliceBase`, `anySliceDecodeAssign` and `anySliceDecodeDecl`: the base of a calldata slice, and a tuple from `abi.decode(b[i:j], (T, U))`. |
