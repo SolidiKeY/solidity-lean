@@ -1,4 +1,5 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DecodeDeclaredSlice
+import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedEntry
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedEntryRoute
 
 /-!
@@ -22,6 +23,8 @@ the scope, so the payment does too. `rank_member` and `rank_early` are the two s
   decides a double tie.
 * `guard_needed`: the guard on `ecrecover` cannot be dropped where `K sc` holds `abi.encode` and leaves
   out a declared `ecrecover`.
+* `raised_names` and `entry_fields`: `RaisedEntry.Raised` meets `Names`, so both fields hold at
+  `RaisedEntry.entry`, for the same outputs.
 
 The leading charge is `leadV2`, not `LeadingCount.lead`, at which the decoder bounds can fail
 (`DecodeDeclaredSlice.landed_fails`); the two agree where the scope does not declare `#sliceDecode` (`leadV2_outside`).
@@ -346,14 +349,35 @@ theorem guard_needed {G : RawExpr → RawStmt → Prop} (encode : K sc "abi.enco
     LeadingCount.lead_declared declared] at this
   omega
 
-/-- Some `K` meets `Names` and, in a scope that declares `ecrecover` alone, the premises of
-`guard_needed`: the names that are neither declared nor in `Written`. -/
-example : let K := fun (sc : ElabScope) f => sc.funs.all (·.1 != f) = true ∧ ¬ Written f
-    let sc : ElabScope := { funs := [("ecrecover", { params := [], body := [] })] }
-    Names K ∧ K sc "abi.encode" ∧ ¬ K sc "ecrecover" ∧ sc.funs.any (·.1 == "ecrecover") = true :=
-  have out {f} (h : f ∈ CallCodings.coders) : ¬ Written f := fun w => PassCodings.coding_unwritten w h
-  ⟨⟨fun _ _ h => h.2, fun _ free _ => ⟨free, out (by decide)⟩, fun _ free _ => ⟨free, out (by decide)⟩⟩,
-    ⟨by decide, out (by decide)⟩, fun h => absurd h.1 (by decide), by decide⟩
+/-! ## At `RaisedEntry.entry` -/
+
+/-- The names raised by `RaisedEntry` meet `Names`. -/
+theorem raised_names : Names RaisedEntry.Raised where
+  written _ _ h w := RaisedEntry.raised_written w h
+  recover _ free _ := (RaisedEntry.raised_undeclared free).resolve_right
+    (·.elim (RaisedEntry.unwritten rfl (by decide)) (by decide))
+  slot _ free _ := (RaisedEntry.raised_undeclared free).resolve_right
+    (·.elim (RaisedEntry.unwritten rfl (by decide)) (by decide))
+
+/-- **Both scoped fields at `RaisedEntry.entry`**, for outputs that keep the weight, the count and the
+payment. -/
+theorem entry_fields (within : ∀ e a, R e a → Within C e a)
+    (count : ∀ sc e a, R e a → exprPotential (RaisedEntry.entry 1 leadV2 .leading sc).w a ≤
+      exprPotential (RaisedEntry.entry 1 leadV2 .leading sc).w e)
+    (payment : ∀ sc e a, R e a →
+      exprPotential (RaisedEntry.payment sc).w a ≤ exprPotential (RaisedEntry.payment sc).w e) :
+    let p := pair (pair (value (RaisedEntry.entry 1 leadV2 .leading)) (value RaisedEntry.payment))
+      (FreshCallValue.refined C)
+    MemberScoped C R p ∧ EarlyScoped R p :=
+  ⟨rank_member raised_names within count payment, rank_early raised_names within count payment⟩
+
+/-- The unscoped bounds fail at that rank: a scope that declares `ecrecover` alone. -/
+example {G : RawExpr → RawStmt → Prop} :
+    ¬ BuiltinBoundsV2 (MemberRequest C) G (rank RaisedEntry.Raised C) :=
+  guard_needed (sc := { funs := [("ecrecover", { params := [], body := [] })] })
+    ((RaisedEntry.raised_undeclared (by decide)).resolve_right
+      (·.elim (RaisedEntry.unwritten rfl (by decide)) (by decide)))
+    (fun h => h.elim (by decide) fun h => absurd h.1 (by simp [RaisedEntry.partners, RaisedEntry.Undeclared])) rfl
 
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryScoped.member_le' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
@@ -379,5 +403,11 @@ example : let K := fun (sc : ElabScope) f => sc.funs.all (·.1 != f) = true ∧ 
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryScoped.guard_needed' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms guard_needed
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryScoped.raised_names' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms raised_names
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryScoped.entry_fields' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms entry_fields
 
 end Solidity.ElabKnotLaws.RankClosed.EntryScoped

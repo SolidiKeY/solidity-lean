@@ -8,6 +8,11 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryScoped.lean:Solidity.ElabKnotLaws.RankClosed.EntryScoped.entry_fields": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryScoped.lean:Solidity.ElabKnotLaws.RankClosed.EntryScoped.guard_needed": [
   "Classical.choice",
   "Quot.sound",
@@ -19,6 +24,11 @@
   "propext"
  ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryScoped.lean:Solidity.ElabKnotLaws.RankClosed.EntryScoped.member_le": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryScoped.lean:Solidity.ElabKnotLaws.RankClosed.EntryScoped.raised_names": [
   "Classical.choice",
   "Quot.sound",
   "propext"
