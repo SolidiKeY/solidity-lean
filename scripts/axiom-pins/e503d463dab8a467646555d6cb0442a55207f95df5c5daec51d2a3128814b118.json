@@ -4,12 +4,22 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementCallReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementCallReserve.computed_comparisons": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementCallReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementCallReserve.held_discarded_iff": [
   "Classical.choice",
   "Quot.sound",
   "propext"
  ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementCallReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementCallReserve.held_dispatch": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementCallReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementCallReserve.named_comparisons": [
   "Classical.choice",
   "Quot.sound",
   "propext"
