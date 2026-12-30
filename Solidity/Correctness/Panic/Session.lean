@@ -4,10 +4,10 @@ import Solidity.Correctness.Panic.Session.Unchanged
 /-!
 # The panic-carrying session and its laws
 
-The counterpart of the session of `Correctness/IntrinsicSession` in which every request runs
-through `SessionLaw.transact` and `SessionLaw.call`, and the deployment through
-`SessionLaw.create`. The current session, its law and its lifts are unchanged, and nothing here
-is a registered goal or a lift.
+The counterpart of the session of `Correctness/IntrinsicSession` in which a request whose body
+runs does so through `SessionLaw.transact` and `SessionLaw.call`, and a deployment whose
+constructor runs through `SessionLaw.transact` and `SessionLaw.create`. The current session, its
+law and its lifts are unchanged, and nothing here is a registered goal or a lift.
 
 * `Session/Step.lean`: the step and the deployment. `Session/Iterate.lean`: their iteration.
 * `Session/Machine.lean`: the session `spec P F` and its view `view P F`.

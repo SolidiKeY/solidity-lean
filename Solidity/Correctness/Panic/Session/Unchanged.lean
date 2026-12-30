@@ -6,7 +6,8 @@ import Solidity.Correctness.IntrinsicSession.Laws.Boundary
 
 `SharedLaws` has the 18 fields of `Goals.IntrinsicSession.Laws` whose statements name neither a
 frame nor its preimages, word for word. `shared_laws` proves them for `spec P F` and `view P F`
-at every `P`; none needed another premise.
+at every `P`; none needed another premise. No session shows a call, so `precompiles` and
+`answered` hold with no call to speak of.
 -/
 
 namespace Solidity.Correctness.Panic.Session
@@ -19,7 +20,8 @@ open Solidity.Goals.IntrinsicSession (Code TypedWorld View Good Observed Funded 
 open Solidity.ContractWorld (World)
 open Solidity.Lowering.V08.EnvironmentProjection (liftWord liftAddress)
 
-/-- **The laws of a session that read no frame**, as `Goals.IntrinsicSession.Laws` states them. -/
+/-- **The laws of a session that name neither a frame nor its preimages**, as
+`Goals.IntrinsicSession.Laws` states them. -/
 structure SharedLaws (F : Fixed) (I : IntrinsicSpec) (V : View I) : Prop where
   fixed : I.fixed = F
   precompiles : I.lang.PrecompilesFixed

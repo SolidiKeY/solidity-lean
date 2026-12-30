@@ -9,14 +9,16 @@ and `deploys`, over the panic-carrying one: `SessionLaw.transact`, `call` and `c
 `MatchesCreation` for the current outcome relations. `frame_laws` proves them for `spec P F` and
 `view P F` at every `P`.
 
-The premises are those of the current fields. `covered` is a further premise of one clause only,
+The premises are those of the current fields; the proof does not use those on `callsBack`, the
+response table, the sender's funds and `this ≠ e.deployer`. `covered` is a further premise of one clause only,
 that a completed transaction is observed: a completed uncovered one has no outcome. By the second
 clause of `transacts`, a result without an outcome adds nothing to the history at any bound
 without resource failure. `deploys` needs no such premise, since every creation is covered.
 
-`deploys` differs from the current field in two ways. A success shows `[]`, not some data
-(`MatchesCreation`). The first boundary is the frame's world after a failure too, not only after
-a success; the current field leaves that world open.
+Beyond these, the new relations fix the bytes of every failure that has an outcome. A creation
+that succeeds shows `[]`, not some data, and the address of the handle it returns, where the
+current field names `this`. The world of the first boundary `Shows` the frame's world after a
+failure too, not only after a success; the current field leaves that world open.
 -/
 
 namespace Solidity.Correctness.Panic.Session
@@ -31,9 +33,10 @@ open Solidity.Lowering.V08.EnvironmentProjection
 
 /-- **The laws of a session that read a frame**, over the panic-carrying frames. -/
 structure FrameLaws (F : Fixed) (I : IntrinsicSpec) (V : View I) : Prop where
-  /-- **A transaction that never leaves its contract is the actual panic-carrying frame**, with
-  the outcome it `Matches`; the world it reaches is listed and is the next boundary. As the first
-  event of a session, at any admissible bound, its outcome is that one or an empty revert. -/
+  /-- **A transaction that never leaves its contract is the actual panic-carrying frame**, under
+  the premises below. Shown without resource failure, it has the outcome the frame `Matches`, and
+  a listed world that `Shows` the frame's is the next boundary. As the first event of a session,
+  at any admissible bound, its outcome is that one or an empty revert. -/
   transacts : ∀ x en h n (code : Code) (cw : World code.catalog) (q : Request)
       (k : Fin code.contracts.length) (st : Storage (code.catalog k))
       (entry : Entry (code.catalog k) Bytes),
@@ -56,9 +59,10 @@ structure FrameLaws (F : Fixed) (I : IntrinsicSpec) (V : View I) : Prop where
           V.Boundary x en (h ++ [done out]) (n + 1) (V.typed ω)) ∧
     ∀ r, I.lang.Admissible r → h = [] → ∀ out, [done out] <+: (I.lang.sem p en r).events →
       Matches res.2 out ∨ out = .revert []
-  /-- **A deployment that never leaves its contract is the actual panic-carrying creation**, with
-  the outcome and address it `MatchesCreation`; its world is the first boundary. At any admissible
-  bound its outcome is that one or an empty revert without an address. -/
+  /-- **A deployment that never leaves its contract is the actual panic-carrying creation**, under
+  the premises below. Shown without resource failure, it has the outcome and address the creation
+  `MatchesCreation`, and a world that `Shows` the creation's is the first boundary. At any
+  admissible bound its outcome is that one or an empty revert without an address. -/
   deploys : ∀ (code : Code) (en : I.lang.Env) (k : Fin code.contracts.length)
       (body : Prog (code.catalog k) [] []),
     I.lang.Allowed en → k.val = code.main →
