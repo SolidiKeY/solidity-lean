@@ -15,18 +15,16 @@ at those requests, at the reader, guards and preprocessing of the two theorems.
 * No rise: `Carries.low` at `Requests` and `Reaches`; `Carries.callRet` at the result of a call that is
   left on the right; `Carries.capture` and, given `CandidatesLow`, `Carries.tree` at its memory dispatch.
   `Carries.called` collects the last three in `CallBelow`.
-* Strict drops: `callRet_drops` where a call costs more than its head, `argument_drops` and
-  `capture_drops` where it is charged, `power_drops` at the operands of `**` where that is charged, as
-  in the payment. `leading_charged`, `payment_charged` and `callValue_charged` name such calls.
+* Strict drops: `call_drops` where a call is charged, `power_drops` at the operands of `**` where that
+  is charged. `charged_calls` and `callValue_charged` name such calls.
 
 **The residual is `CandidatesLow`**: each function in scope costs, as a call, at most the statement. It
 is asked only for a call of a name that is neither declared nor `#callValue`. For one component it is
 there equivalent to `CallBelow` without a rise, if the contract has a function (`called_iff`); that
 `assign` needs it for both is not claimed. It holds where the scope declares no `#callValue` and, for
-the payment, no `#slice` or `#sliceCopy` (`leading_candidates`, `payment_candidates`). Without it
-`CallBelow` can fail for both, by its field `tree`: `tree_rises` has `m = f();` in a scope that
-declares `#callValue`. That refutes the comparison under its guards, at an empty typing context; no run
-that requests the chain is shown.
+the payment, no `#slice` or `#sliceCopy` (`candidates_low`). Without it `CallBelow` can fail for both, by its
+field `tree`: `tree_rises` has `m = f();` in a scope that declares `#callValue`. That refutes the
+comparison under its guards, at an empty typing context; no run that requests the chain is shown.
 
 `declInit` and `assign` put the comparisons in the general theorems, before any last component `q`.
 Hypotheses: `WithinV2`, and `OutputKeeps` for each component, that an output costs no more than its source
@@ -46,8 +44,6 @@ open DispatchReserve
 variable [FreshNames] {C : Contract} {R : RawExpr → RawExpr → Prop} {S : ElabScope → Scheme}
   {sc : ElabScope} {Γ : ECtx} {s s' : RawStmt} {e r : RawExpr} {f : String} {as args : List RawExpr}
   {i : Call} {n : Nat}
-
-/-! ## What the comparisons use -/
 
 /-- **The hypothesis on the output relation**: an output costs no more than its source, as
 `LoopPaymentCharges.OutputsKeep` has it for the payment. -/
@@ -129,8 +125,6 @@ theorem carries_scheme {c h : String → Nat} {p : Part} (same : S sc = scheme c
         simp only [scheme, Nat.zero_mul, Nat.add_zero]
         exact ⟨low, Nat.zero_le _⟩
 
-/-! ## The comparisons -/
-
 omit [FreshNames] in
 /-- The operands of a dispatch are those of the call. -/
 private theorem callee_operand {h : RawExpr} {rest : List RawExpr} (callee : Callee sc f as h rest)
@@ -193,25 +187,22 @@ theorem callRet {res : Option (Var × PrimTy)} {w : Nat} {t ctor rn sf : Bool} :
     value S (.callRet f as res w t ctor rn sf) sc ≤ value S (.stmt s) sc :=
   Nat.le_trans (Nat.add_le_add_right (K.enter f) _) (K.room prep hr h)
 
-/-- **It drops** where the call costs more than its head. -/
-theorem callRet_drops {res : Option (Var × PrimTy)} {w : Nat} {t ctor rn sf : Bool}
-    (charged : (S sc).head f < (S sc).w.call f) :
-    value S (.callRet f as res w t ctor rn sf) sc < value S (.stmt s) sc :=
-  Nat.lt_of_lt_of_le (Nat.add_lt_add_right charged _) (K.room prep hr h)
-
-/-- **A capture of an operand of the call drops** where the call is charged. -/
-theorem capture_drops (charged : 0 < (S sc).w.call f) {c : RawStmt} (hc : Capture (Operand as) c) :
-    value S (.stmt c) sc < value S (.stmt s) sc := by
-  have := capture_le K.light hc; have := K.room prep hr h; omega
+/-- **Strict drops at a charged call**: the `.callRet` where the call costs more than its head, the
+captures of its operands, and, where the call is the prepared right-hand side, its arguments' requests. -/
+theorem call_drops (charged : 0 < (S sc).w.call f) :
+    ((S sc).head f < (S sc).w.call f → ∀ res w t ctor rn sf,
+      value S (.callRet f as res w t ctor rn sf) sc < value S (.stmt s) sc) ∧
+    (∀ c, Capture (Operand as) c → value S (.stmt c) sc < value S (.stmt s) sc) ∧
+    ∀ i, r = .call f args → ArgReaches C R args i → value S i sc < value S (.stmt s) sc := by
+  have room := K.room prep hr h
+  refine ⟨fun less _ _ _ _ _ _ => Nat.lt_of_lt_of_le (Nat.add_lt_add_right less _) room,
+    fun c hc => ?_, fun i eq a => ?_⟩
+  · have := capture_le K.light hc; omega
+  · subst eq
+    have := K.arguments a; have : (S sc).w.call f + exprPotentials (S sc).w args ≤ _ := K.own prep hr
+    omega
 
 end Called
-
-/-- **What preparing the arguments requests drops** where the call is charged. -/
-theorem argument_drops (prep : Prepared C sc Γ s s') (he : .call f args ∈ s'.exprs)
-    (charged : 0 < (S sc).w.call f) (h : ArgReaches C R args i) :
-    value S i sc < value S (.stmt s) sc := by
-  have := K.arguments h; have : (S sc).w.call f + exprPotentials (S sc).w args ≤ _ := K.own prep he
-  omega
 
 /-- **What an operand of `a ** b` requests drops** where `**` is charged. -/
 theorem power_drops {a b x : RawExpr} (prep : Prepared C sc Γ s s') (he : .binop .pow a b ∈ s'.exprs)
@@ -287,8 +278,6 @@ theorem called_iff (some : C.funs ≠ []) (unpaid : Unpaid sc f)
 
 end Carries
 
-/-! ## The two components -/
-
 section Held
 variable {b : Nat} {u : ElabScope → String → Nat} {p : Part}
 
@@ -319,46 +308,40 @@ theorem leading_carries (keep : OutputKeeps leading R sc) : Carries C R leading 
 
 /-- **The payment carries the comparisons.** -/
 theorem payment_carries (keep : OutputKeeps payment R sc) : Carries C R payment sc :=
-  held_carries (fun f hf => by
-      by_cases h : f = bytesLitName
-      · subst h; decide
-      · exact PassPaymentCharges.sliced_free.free f hf h)
+  held_carries (fun f hf => if h : f = bytesLitName then by subst h; decide else
+      PassPaymentCharges.sliced_free.free f hf h)
     (fun f => (charges_low (sc := sc) f).2) keep
 
 section Charged
 omit [FreshNames]
 
-/-- The residual of the count, where no function is named `#callValue`. -/
-theorem leading_candidates (none : sc.funs.any (·.1 == callValueName) = false) :
-    CandidatesLow leading sc n := held_candidates none fun _ => LeadingCount.lead_declared
+/-- **The residual holds** where no function is named `#callValue` and, for the payment, none is named
+`#slice` or `#sliceCopy`. -/
+theorem candidates_low (none : sc.funs.any (·.1 == callValueName) = false) :
+    CandidatesLow leading sc n ∧ (sc.funs.any (·.1 == "#slice") = false →
+      sc.funs.any (·.1 == "#sliceCopy") = false → CandidatesLow payment sc n) :=
+  ⟨held_candidates none fun _ => LeadingCount.lead_declared, fun slice copy =>
+    held_candidates none fun g hg => (LoopPaymentV2.charges_eq g).trans <| if_neg <| by
+      rintro (rfl | rfl) <;> simp_all⟩
 
-/-- The residual of the payment, where also none is named `#slice` or `#sliceCopy`. -/
-theorem payment_candidates (none : sc.funs.any (·.1 == callValueName) = false)
-    (slice : sc.funs.any (·.1 == "#slice") = false) (copy : sc.funs.any (·.1 == "#sliceCopy") = false) :
-    CandidatesLow payment sc n := held_candidates none fun g hg => by
-  refine (LoopPaymentV2.charges_eq g).trans (if_neg ?_)
-  rintro (rfl | rfl) <;> simp_all
+/-- **Which calls are charged with a free head**, so that all of `call_drops` applies: a counted encoder
+or decoder in the count; a slice and its copy in the payment. The payment also charges `**`, for the
+loop that it writes, so `power_drops` applies. -/
+theorem charged_calls : (LeadingCount.counted sc f = true →
+      (leading sc).head f < (leading sc).w.call f) ∧
+    (f = "#slice" ∨ f = "#sliceCopy" → (payment sc).head f < (payment sc).w.call f) ∧
+    0 < (payment sc).w.binary .pow := by
+  refine ⟨fun h => ?_, fun h => ?_, Nat.one_pos⟩
+  · have one : LeadingCount.lead sc f = 1 := by rw [LeadingCount.lead, h]; rfl
+    have name : f ≠ callValueName := by
+      rintro rfl; rw [LeadingCount.lead_other (by decide)] at one; cases one
+    simp only [held, scheme_call, charge, if_neg name, one, Nat.one_pos]
+  · have name : f ≠ callValueName := by rcases h with rfl | rfl <;> decide
+    simp only [held, scheme_call, charge, if_neg name, LoopPaymentV2.charges_eq, if_pos h]
+    decide
 
-/-- **A counted encoder or decoder is charged and its head is free**, so that `callRet_drops`,
-`argument_drops` and `capture_drops` apply to the count. -/
-theorem leading_charged (h : LeadingCount.counted sc f = true) :
-    (leading sc).head f < (leading sc).w.call f := by
-  have one : LeadingCount.lead sc f = 1 := by rw [LeadingCount.lead, h]; rfl
-  have name : f ≠ callValueName := by
-    rintro rfl; rw [LeadingCount.lead_other (by decide)] at one; cases one
-  simp only [held, scheme_call, charge, if_neg name, one, Nat.one_pos]
-
-/-- **A slice and its copy are charged and their heads are free**: the same for the payment. The
-operator `**` is charged too, for the loop that it writes, so `power_drops` applies. -/
-theorem payment_charged : (∀ f, f = "#slice" ∨ f = "#sliceCopy" →
-    (payment sc).head f < (payment sc).w.call f) ∧ 0 < (payment sc).w.binary .pow := by
-  refine ⟨fun f h => ?_, Nat.one_pos⟩
-  have name : f ≠ callValueName := by rcases h with rfl | rfl <;> decide
-  simp only [held, scheme_call, charge, if_neg name, LoopPaymentV2.charges_eq, if_pos h]
-  decide
-
-/-- `#callValue` is charged by both, as a call and as a head: `argument_drops` and `capture_drops`
-apply to it, and `callRet_drops` does not. -/
+/-- `#callValue` is charged by both, as a call and as a head: of `call_drops`, all but the
+first part applies to it. -/
 theorem callValue_charged : 0 < (leading sc).w.call callValueName ∧
     0 < (payment sc).w.call callValueName := by
   simp only [held, scheme_call, charge, if_true]; omega
@@ -487,6 +470,21 @@ theorem assign (l r : RawExpr) (st memo)
 
 end Rank
 
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementAssignReserve.Carries.call_drops' depends on
+  axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Carries.call_drops
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementAssignReserve.Carries.power_drops' depends on
+  axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Carries.power_drops
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementAssignReserve.Carries.called_iff' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Carries.called_iff
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementAssignReserve.candidates_low' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms candidates_low
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementAssignReserve.charged_calls' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms charged_calls
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementAssignReserve.tree_rises' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms tree_rises

@@ -4,6 +4,29 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementAssignReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementAssignReserve.candidates_low": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementAssignReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementAssignReserve.Carries.call_drops": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementAssignReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementAssignReserve.Carries.called_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementAssignReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementAssignReserve.Carries.power_drops": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementAssignReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementAssignReserve.charged_calls": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementAssignReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementAssignReserve.declInit": [
   "Classical.choice",
   "Quot.sound",
