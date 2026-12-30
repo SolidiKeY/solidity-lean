@@ -867,5 +867,23 @@ private def entries (f : String) : List String :=
 #guard_msgs (whitespace := lax) in #print axioms front_dispatch
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryResidual.declaredCallValue' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms declaredCallValue
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryResidual.tail_enters' depends on axioms: [propext] -/
+#guard_msgs (whitespace := lax) in #print axioms tail_enters
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryResidual.statement_hoists' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms statement_hoists
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryResidual.Calm.inherits' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Calm.inherits
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryResidual.copy_pays' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms copy_pays
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryResidual.loops_pay' depends on axioms: [propext] -/
+#guard_msgs (whitespace := lax) in #print axioms loops_pay
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryResidual.default_quiet' depends on axioms: [propext] -/
+#guard_msgs (whitespace := lax) in #print axioms default_quiet
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryResidual.Front.inherits' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Front.inherits
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryResidual.front_parts' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms front_parts
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryResidual.front_enters' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms front_enters
 
 end Solidity.ElabKnotLaws.RankClosed.EntryResidual
