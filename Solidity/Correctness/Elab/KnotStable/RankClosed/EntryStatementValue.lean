@@ -24,7 +24,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementRevertErrorGener
   `DispatchReserve.held` is not covered, as its other heads are free.
 
 **Left open**: a source loop with an error statement in it, the field `StmtBoundsV2.loop`. That the loop pays the added calls of what it
-is lowered to (`Paid` at the statements of `Lowers`) is not proved. By reading `Arms.lean`, without a proof, only `require(c, e(as));`
+is lowered to (`Paid` at the statements of `Lowers`) is not proved: `StatementLoopLowerReserve.lowers_roots` is for `roots` only. By reading `Arms.lean`, without a proof, only `require(c, e(as));`
 writes a new error statement; other children get one from a block, the `unchecked` rewrite or the loop lowering. **`Solidity.Goals.elabKernelTotal` is not proved here** and stays open.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.EntryStatementValue
