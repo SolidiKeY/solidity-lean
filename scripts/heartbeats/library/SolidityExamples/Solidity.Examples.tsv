@@ -870,6 +870,7 @@ RedTeam.Statements.BackendTotalZeroBound	10420	c06a57018b78f631
 RedTeam.Statements.GoalPinsUnsat	16204	c06a57018b78f631
 RedTeam.Statements.InFragmentNames	6465	c06a57018b78f631
 RedTeam.Statements.SessionLiftAddress	68856	c06a57018b78f631
+RedTeam.Statements.SessionLiftPanic	239167	c06a57018b78f631
 RedTeam.StorageLayout.BoolPacking	2163	c06a57018b78f631
 RedTeam.Syntax.LiteralFolding	1869	c06a57018b78f631
 RedTeam.Syntax.NegNegPrinter	1578	c06a57018b78f631
@@ -1252,7 +1253,7 @@ TotalSpecs.ERC721	1214787	c06a57018b78f631
 TotalSpecs.ERC721Burnable	154347	c06a57018b78f631
 TotalSpecs.EnglishAuction	116349	c06a57018b78f631
 TotalSpecs.EnumStatus	189822	c06a57018b78f631
-TotalSpecs.EnumerableSet	57297	c06a57018b78f631
+TotalSpecs.EnumerableSet	151840	c06a57018b78f631
 TotalSpecs.Escrow	95586	c06a57018b78f631
 TotalSpecs.EtherGame	466787	c06a57018b78f631
 TotalSpecs.EtherWallet	100092	c06a57018b78f631
