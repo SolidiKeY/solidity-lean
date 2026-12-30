@@ -19,11 +19,11 @@ calls (`uncheck_head`), so no head is compared with that of another name: neithe
 `K` nor any inequality between a head and a call is a premise. `UncheckedStays` is none either:
 `rewrites_scheme` uses `LoopPaymentCharges.unchecked_stays`, which has it for every charge.
 
-**Any list of roots.** `DispatchReserve.roots` is read only in `roots_call` and `keeps_roots`.
-`uncheck_deep` and `nested_deep` hold for any list `x` of the calls that a statement makes, the
+**Any list of roots.** `DispatchReserve.roots` is unfolded only in `roots_call` and
+`keeps_roots`. `uncheck_deep` and `nested_deep` hold for any list `x` of the calls that a statement makes, the
 first where the rewrite of one statement does not raise the charge of its own list (`Keeps`).
 `Adds q S x` says that `q` is `value S` with the roots `x` added, and `adds_noRise` is `NoRise` for
-such a `q`. `keeps_self` is `Keeps` for the list with the call of a `tryCall` and the `receive` call
+such a `q`, given `Keeps`; the list `x` does not read the scope. `keeps_self` is `Keeps` for the list with the call of a `tryCall` and the `receive` call
 of a send of all the gas. No component with that list is defined here.
 
 Loops as sources, the requests of own expressions and the arms of `try` are not treated, and
@@ -350,8 +350,8 @@ theorem unchecked_le (low : ∀ sc, Rewrites (S sc)) {ss body : List RawStmt}
       (fun s hs => nested_deep (s := .unchecked ss) (.head _) hs) t ht)
       (Nat.mul_le_mul_left _ (uncheck_count run ht))) root⟩
 
-/-- **No structural child has a larger value, whatever roots are added**, where the scheme reads
-only the functions of the scope and the rewrite raises neither its weights nor the added roots. -/
+/-- **No structural child has a larger value with roots added**, where the scheme reads only the
+functions of the scope and the rewrite raises neither its weights nor the added roots. -/
 theorem adds_noRise (adds : Adds q S x) (funs : FunsOnly S) (low : ∀ sc, Rewrites (S sc))
     (keep : ∀ sc, Keeps (S sc).root x) : NoRise q := by
   intro t sc' s sc h
