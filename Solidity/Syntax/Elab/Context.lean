@@ -344,6 +344,14 @@ def RawExpr.parts : RawExpr → List RawExpr
   | .call _ as | .named _ _ as | .tuple as => as
   | .num _ | .name _ | .bool _ | .env _ => []
 
+/-- Membership in a list written out (its first four places), or assumed. -/
+local macro "direct_mem" : tactic => `(tactic| first
+  | exact .head _
+  | exact .tail _ (.head _)
+  | exact .tail _ (.tail _ (.head _))
+  | exact .tail _ (.tail _ (.tail _ (.head _)))
+  | assumption)
+
 /-- An expression's direct parts are smaller than it. -/
 private theorem RawExpr.sizeOf_lt_of_part {e a : RawExpr} (h : a ∈ e.parts) :
     sizeOf a < sizeOf e := by
@@ -373,13 +381,7 @@ def RawExpr.any (p : RawExpr → Bool) (e : RawExpr) : Bool :=
     | .modular _ a b k => a.any p || b.any p || k.any p
     | .call _ as | .named _ _ as | .tuple as => as.attach.any fun ⟨a, _⟩ => a.any p
     | .num _ | .name _ | .bool _ | .env _ => false
-decreasing_by
-  all_goals exact RawExpr.sizeOf_lt_of_part (by
-    first
-      | exact .head _
-      | exact .tail _ (.head _)
-      | exact .tail _ (.tail _ (.head _))
-      | assumption)
+decreasing_by all_goals exact RawExpr.sizeOf_lt_of_part (by direct_mem)
 
 /-- An upper bound of `sizeOf s`, computed. -/
 def strFuel (s : String) : Nat :=
@@ -766,13 +768,7 @@ def RawExpr.names : RawExpr → List String
   | .modular _ a b k => a.names ++ b.names ++ k.names
   | .named _ _ as | .tuple as => as.attach.flatMap fun ⟨a, _⟩ => a.names
   | .num _ | .bool _ | .env _ => []
-decreasing_by
-  all_goals exact RawExpr.sizeOf_lt_of_part (by
-    first
-      | exact .head _
-      | exact .tail _ (.head _)
-      | exact .tail _ (.tail _ (.head _))
-      | assumption)
+decreasing_by all_goals exact RawExpr.sizeOf_lt_of_part (by direct_mem)
 
 /-- Whether an index occurs in the expression: evaluating it may revert. -/
 def RawExpr.hasIndex : RawExpr → Bool :=
@@ -1028,10 +1024,9 @@ def RawStmt.binds : RawStmt → List String
 partial def RawStmt.anyDeep (p : RawStmt → Bool) (s : RawStmt) : Bool :=
   p s || s.blocks.any (·.any (RawStmt.anyDeep p))
 
-/-- A statement in a block of another is smaller than it. -/
-private theorem RawStmt.sizeOf_lt_of_block {s t : RawStmt} {b : List RawStmt} (ht : t ∈ b)
-    (hb : b ∈ s.blocks) : sizeOf t < sizeOf s := by
-  refine Nat.lt_trans (List.sizeOf_lt_of_mem ht) ?_
+/-- A statement's blocks are smaller than it. -/
+private theorem RawStmt.sizeOf_block_lt {s : RawStmt} {b : List RawStmt} (hb : b ∈ s.blocks) :
+    sizeOf b < sizeOf s := by
   cases s <;> simp only [RawStmt.blocks, List.mem_cons, List.not_mem_nil, or_false] at hb
   case ite => rcases hb with rfl | rfl <;> simp only [RawStmt.ite.sizeOf_spec] <;> omega
   case tryCall =>
@@ -1059,12 +1054,7 @@ def RawStmt.flatMapDeep {α : Type} (f : RawStmt → List α) (s : RawStmt) : Li
     | _ => []
 termination_by s
 decreasing_by
-  all_goals exact RawStmt.sizeOf_lt_of_block ‹_› (by
-    first
-      | exact .head _
-      | exact .tail _ (.head _)
-      | exact .tail _ (.tail _ (.head _))
-      | exact .tail _ (.tail _ (.tail _ (.head _))))
+  all_goals exact Nat.lt_trans (List.sizeOf_lt_of_mem ‹_›) (RawStmt.sizeOf_block_lt (by direct_mem))
 
 /-- The total traversal has the original ordered block-traversal equation. -/
 theorem RawStmt.flatMapDeep_eq {α : Type} (f : RawStmt → List α) (s : RawStmt) :
@@ -1816,12 +1806,7 @@ def RawStmt.renameName (x y : String) (s : RawStmt) : RawStmt :=
   | s => head s
 termination_by s
 decreasing_by
-  all_goals exact RawStmt.sizeOf_lt_of_block ‹_› (by
-    first
-      | exact .head _
-      | exact .tail _ (.head _)
-      | exact .tail _ (.tail _ (.head _))
-      | exact .tail _ (.tail _ (.tail _ (.head _))))
+  all_goals exact Nat.lt_trans (List.sizeOf_lt_of_mem ‹_›) (RawStmt.sizeOf_block_lt (by direct_mem))
 
 /-- Renaming retains the original expression, quantified-invariant and block traversal equation. -/
 theorem RawStmt.renameName_eq (x y : String) (s : RawStmt) :
@@ -2154,13 +2139,7 @@ def RawExpr.callees (e : RawExpr) : List String :=
   | .modular _ a b k => a.callees ++ b.callees ++ k.callees
   | .tuple as => as.flatMap RawExpr.callees
   | .num _ | .name _ | .bool _ | .env _ => []
-decreasing_by
-  all_goals exact RawExpr.sizeOf_lt_of_part (by
-    first
-      | exact .head _
-      | exact .tail _ (.head _)
-      | exact .tail _ (.tail _ (.head _))
-      | assumption)
+decreasing_by all_goals exact RawExpr.sizeOf_lt_of_part (by direct_mem)
 
 /-- The total expression traversal retains every original branch and call order. -/
 theorem RawExpr.callees_eq (e : RawExpr) : e.callees =
