@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/StatementUncheckedPushGeneralOrder.lean` | `pushOpAssignUnchecked` and `pushIncDecUnchecked` give selected-site decreases in any well-founded order under the prepared push comparisons, at a reader with `unchecked = true`. The step uses `stepOp` and the literal one. |
