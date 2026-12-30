@@ -34,16 +34,18 @@ The passes before `hoistStmt` do not raise what an expression costs if the names
 are free (`passes_keep`); then a request of hoisting an expression costs no more than the expression, if
 the output relation does not raise that cost either (`request_le`).
 
-Under that assumption (`Outputs`), and if the call of a built-in that is hoisted whole is free (`Free`),
+Under that assumption (`Outputs`), and if a built-in that is discarded or hoisted whole is free (`Free`),
 `value` does not rise at `leading` and `payment` from the statement to its requests:
 
 * for a call of a name at every field of `StatementNamedCallGeneralOrder.Comparisons`
   (`named_comparisons`, where a last component has to drop if both tie);
 * for any other callee but the members `push`, `pop` and `transfer`, at every field of
-  `StatementComputedCallGeneralOrder.Comparisons` (`computed_comparisons`, likewise).
+  `StatementComputedCallGeneralOrder.Comparisons` (`computed_comparisons`, likewise; it also assumes the bound
+  `WithinV2` on the outputs, as `callMember` and `callValue` do).
 
-`Free` fails at every encoder that is not declared (`encoder_charged`), so at those built-ins, members
-included, the last two theorems give nothing: this is the first gap again.
+`Free` fails at every name in `CallCodings.coders`, so at every built-in member, unless the scope declares
+it or a name that shares its count (`coder_charged`); there both theorems give nothing for the built-in.
+This is the first gap again. The payment also charges `#slice` and `#sliceCopy`.
 Both values drop from a call of `#callValue` to its arguments (`named_drops`, `computed_stays`).
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.StatementCallReserve
@@ -566,7 +568,7 @@ theorem value_passes (free : ∀ f, TryPushCodings.Written f → c f = 0) {n m}
 
 /-- **What `hoistStmt` receives of a call statement whose callee is not a name**, and what that costs:
 a discarded built-in member, or a call of `#callValue`. The receivers' members `push`, `pop` and
-`transfer` belong to other families. -/
+`transfer` belong to other families. A built-in member may cost no more than its head. -/
 theorem prepared_call (at_sc : S sc = scheme c h p)
     (free : ∀ f, TryPushCodings.Written f → c f = 0) (other : ∀ x, e ≠ .name x)
     (kept : ∀ b m, e = .field b m → ["push", "pop", "transfer"].contains m = false)
@@ -777,12 +779,13 @@ theorem Free.enter {f : String} (free : Free sc f) :
   · by_cases hf : f = callValueName <;> simp [leadCharge, payCharge, charge, hf, a, b]
 
 omit [FreshNames] in
-/-- **No encoder is free** unless a function of its name is declared. -/
-theorem encoder_charged {f : String} (enc : encodeBuiltin f = true)
-    (builtin : sc.funs.all (·.1 != f) = true) : ¬ Free sc f := by
+/-- **No coding built-in is free** where neither it nor a name that it shares its count with is declared. -/
+theorem coder_charged {f : String} (coder : f ∈ CallCodings.coders)
+    (builtin : sc.funs.all (·.1 != f) = true)
+    (partners : (LeadingCount.shares f).all (CallCodings.coding sc) = true) : ¬ Free sc f := by
   rintro (rfl | ⟨free, -⟩)
-  · exact absurd enc (by decide)
-  · rw [LeadingCount.lead_encoder enc builtin] at free; cases free
+  · exact absurd coder (by decide)
+  · rw [LeadingCount.lead_one coder builtin partners] at free; cases free
 
 omit [FreshNames] in
 private theorem lead_free (f : String) (hf : TryPushCodings.Written f) : leadCharge sc f = 0 :=
@@ -885,7 +888,7 @@ theorem named_comparisons {q : Call → ElabScope → Nat} (out : Outputs R sc) 
 inductive Indirect (C : Contract) (R : RawExpr → RawExpr → Prop) : RawStmt → Call → Prop
   | builtin {es e i} : e ∈ es → Requests C R e i → Indirect C R (.eval es) i
   | argument {as i} : Argument C R as i → Indirect C R (.call (.name callValueName) as) i
-  | dispatch {as as'} : HoistCallTailDecreases.Prepared R as as' → Indirect C R
+  | dispatch {as as'} : HoistCallTailDecreases.Prepared R as as' → as'.length ≤ as.length → Indirect C R
       (.call (.name callValueName) as) (.callRet callValueName as' none 256 false false false false)
 
 /-- **A call through another callee than a name, `push`, `pop` or `transfer`**, under `Outputs`, and
@@ -913,7 +916,7 @@ theorem computed_stays (out : Outputs R sc) {e : RawExpr} {args : List RawExpr} 
     refine ⟨fun i q => ?_, fun _ eq i q => by cases eq; exact drops q⟩
     cases q with
     | argument q => exact ⟨Nat.le_of_lt (drops q).1, Nat.le_of_lt (drops q).2⟩
-    | dispatch q => exact ⟨Nat.le_trans (dispatch_le (at_leading sc) out.leading q ..) a,
+    | dispatch q _ => exact ⟨Nat.le_trans (dispatch_le (at_leading sc) out.leading q ..) a,
         Nat.le_trans (dispatch_le (at_payment sc) out.payment q ..) b⟩
 
 /-- **The comparisons of `StatementComputedCallGeneralOrder.callMember` and `callValue`** at the two
@@ -938,7 +941,8 @@ theorem computed_comparisons {q : Call → ElabScope → Nat} (out : Outputs R s
     lateCopy := fun _ _ prep T y x _ _ _ _ _ => fall prep (.argument (.copy T y x))
     dispatch := fun _ _ prep _ _ _ _ _ _ run => fall prep (.dispatch
       (HoistCallTailDecreases.prepared_of_outputs
-        (fun e sc st m o st' m' run => within e sc o ⟨st, m, st', m', run⟩) _ _ _ _ _ _ _ _ _ run)) }
+        (fun e sc st m o st' m' run => within e sc o ⟨st, m, st', m', run⟩) _ _ _ _ _ _ _ _ _ run)
+      (HoistCallTailDecreases.prepared_length _ _ _ _ _ _ _ _ _ _ run)) }
 end Comparisons
 
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementCallReserve.call_fields_fail' depends on axioms: [propext,
