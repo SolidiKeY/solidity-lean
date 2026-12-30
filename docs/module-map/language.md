@@ -300,6 +300,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/DeclaredCallValueReserved.lean` | [et3r-rank-closed-declared-reserved.md](language.d/et3r-rank-closed-declared-reserved.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/DecodeCodings.lean` | [et3r-rank-closed-decode-codings.md](language.d/et3r-rank-closed-decode-codings.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/DecodeDeclaredSlice.lean` | [et3r-rank-closed-decode-declared-slice.md](language.d/et3r-rank-closed-decode-declared-slice.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/BuiltinDecodeClosed.lean` | [et3r-rank-closed-decode-field.md](language.d/et3r-rank-closed-decode-field.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/DecodeLexLift.lean` | [et3r-rank-closed-decode-lex-lift.md](language.d/et3r-rank-closed-decode-lex-lift.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/DecodeScopedRoute.lean` | [et3r-rank-closed-decode-scoped-route.md](language.d/et3r-rank-closed-decode-scoped-route.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/DecoderReservedComparisons.lean` | [et3r-rank-closed-decoder-reserved-compar.md](language.d/et3r-rank-closed-decoder-reserved-compar.md) |  |
