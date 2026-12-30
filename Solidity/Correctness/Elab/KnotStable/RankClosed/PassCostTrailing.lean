@@ -188,7 +188,7 @@ theorem stays_of {i j : Call} {sc sc' : ElabScope} (d : data i ≤ data j)
     Stays (pending C) i sc (pending C j sc') := by
   by_cases e : data i = data j ∧ turn i = turn j ∧ load C (turn j) i = load C (turn j) j
   · exact .inr (by simp only [pending, e])
-  · exact .inl (pending_iff.mpr (by omega))
+  · exact .inl (by rw [pending_iff]; omega)
 theorem part_le {a e : RawExpr} (h : a ∈ e.parts) :
     nest a ≤ nest e ∧ layer C (nest e) a ≤ layer C (nest e) e := by
   have many (as : List RawExpr) (h : a ∈ as) (N) : nest a ≤ nests as ∧ layer C N a ≤ layers C N as :=
