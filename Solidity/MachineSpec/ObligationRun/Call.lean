@@ -3,15 +3,17 @@ import Solidity.MachineSpec.ObligationRun.Pieces
 import Solidity.Semantics.Surface.LowerCorrect.TurnMatch
 
 /-!
-# A run and a term do not see how the ledger lists a `0`
+# A clause and a run do not see how the ledger lists a `0`
 
-For a payable function called with no value the update of an obligation adds a ledger
-entry `0` for an unlisted sender where `World.enter` adds none.
+For a payable function called with no value the update of the obligation adds a ledger
+entry `0` for an unlisted sender where `World.enter` adds none, and its clauses are
+read past the snapshots it declares.
 
+* `alike`: a compiled clause says the same of two states that differ in more locals
+  and in which addresses the ledger lists at `0`; where its context has no memory
+  reference, in the memory too.
 * `prog_blind`: a program ends alike from two ledgers that differ in which addresses
   they list at `0`.
-* `Good`: a term a clause is compiled to reads the same past more locals and from
-  either ledger.
 -/
 
 namespace Solidity.MachineSpec.Call
@@ -924,6 +926,215 @@ theorem compiled : ∀ (n : Nat) (e : SpecExpr), sizeOf e < n → ∀ {ctx : Spe
 /-- info: 'Solidity.MachineSpec.Call.compiled' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms compiled
 
+/-! ### A clause's formula past more locals -/
+
+section Terms
+variable {Γ : Ctx} {σ τ : State C Γ}
+
+/-- The states differ in how the ledger lists a `0`, and in the memory if `D`. -/
+structure Near (D : Prop) (σ τ : State C Γ) : Prop where
+  storage : σ.storage = τ.storage
+  net : Booked σ.net τ.net
+  balance : σ.selfBalance = τ.selfBalance
+  tx : σ.tx = τ.tx
+  locals : ∀ {t} (i : Idx Γ t), σ.getV i = τ.getV i
+  mem : D ∨ ∃ N, τ = swap σ N
+
+theorem Near.denote (n : Near D σ τ) : {s : Srt} → (x : Tm C Γ s) → (D → Dry x) →
+    x.denote σ = x.denote τ
+  | _, .pvV i, _ | _, .pvZ i, _ => congrArg some (n.locals i)
+  | _, .pvP i, _ => by
+    have e : (TEnv.get i σ.env : Option (SRef C _)) = TEnv.get i τ.env := n.locals i
+    simp only [Tm.denote, e]; split <;> rfl
+  | _, .pvS i, _ => congrArg Storage.obs (n.locals i)
+  | _, .pvI _, _ => rfl
+  | _, .netOf i a, d => by
+    have e : (TEnv.get i σ.env : Ledger) = TEnv.get i τ.env := n.locals i
+    simp only [Tm.denote, e, n.denote a d]
+  | _, .app0 o, d => by
+    clear d
+    show o.denote σ.glob = o.denote τ.glob
+    cases o <;> first | rfl | exact congrArg Storage.obs n.storage | skip
+    rename_i k
+    cases k <;> first
+      | exact congrArg some n.balance
+      | exact congrArg (fun t => some (TTx.msgSender t)) n.tx
+      | exact congrArg (fun t => some (TTx.msgValue t)) n.tx
+      | exact congrArg (fun t => some (TTx.timestamp t)) n.tx
+      | exact congrArg (fun t => some (TTx.selfAddress t)) n.tx
+  | _, .app1 o a, d => by
+    show o.denote σ.glob _ = o.denote τ.glob _
+    rw [n.denote a d]
+    cases o <;> first
+      | rfl
+      | exact congrArg (Option.map · (a.denote τ)) (funext n.net)
+      | exact congrArg (fun st : Storage C =>
+          ObsLoc.app (a.denote τ) (.at (uintOfNat (st.obs.len (a.denote τ))) .nil)) n.storage
+  | _, .app2 o a b, d => by
+    show o.denote σ.glob _ _ _ _ = o.denote τ.glob _ _ _ _
+    rw [n.denote a fun h => (d h).2.1, n.denote b fun h => (d h).2.2]
+    rcases n.mem with h | ⟨N, rfl⟩
+    · have := (d h).1
+      cases o <;> first | rfl | exact this.elim
+    · rw [eval_swap σ n.net a, eval_swap σ n.net b]
+      clear d
+      cases o <;> first | rfl | skip
+      · simp only [Op2.denote]
+        have e : Op2.eval (swap σ N).glob .copyMem (a.eval σ) (b.eval σ) =
+          Op2.eval σ.glob .copyMem (a.eval σ) (b.eval σ) := rfl
+        cases c : Op2.eval σ.glob .copyMem (a.eval σ) (b.eval σ) <;> rw [e.trans c]
+      · rename_i L; cases a.eval σ <;> cases b.eval σ <;> rfl
+  | _, .app3 o a b c, d => by
+    show o.denote _ _ _ = o.denote _ _ _
+    rw [n.denote a fun h => (d h).1, n.denote b fun h => (d h).2.1, n.denote c fun h => (d h).2.2]
+
+theorem Near.push (n : Near D σ τ) {p : PrimTy} (v : p.Denote) :
+    Near D (σ.push (t := .val p) v) (τ.push (t := .val p) v) where
+  storage := n.storage
+  net := n.net
+  balance := n.balance
+  tx := n.tx
+  locals i := by cases i with
+    | here => rfl
+    | there i => exact n.locals i
+  mem := n.mem.imp id fun ⟨N, h⟩ => ⟨N, by subst h; rfl⟩
+
+end Terms
+
+/-- The clause's formula says the same past more locals, of states that differ
+as `Near` allows. -/
+def Alike (D : Prop) (φ : NRead C) : Prop :=
+  ∀ {Γ Δ h}, Into Γ Δ h → Lift (fun ψ ψ' => ∀ (σ : State C Γ.ctx) (τ : State C Δ.ctx),
+    Near D σ (τ.thin h) → (holds σ ψ ↔ holds τ ψ')) (φ Γ) (φ Δ)
+
+section Formulas
+
+variable {φ ψ : NRead C}
+
+theorem Wk.denote {Γ Δ : NCtx} {h : Thin Γ.ctx Δ.ctx} {s : Srt} {x : Tm C Γ.ctx s} {y}
+    (w : Wk D h s x y) {σ : State C Γ.ctx} {τ : State C Δ.ctx} (n : Near D σ (τ.thin h)) :
+    x.denote σ = y.denote τ := by
+  rw [w.1, Tm.denote_wk, n.denote x w.2]
+
+theorem alike_not (a : Alike D φ) : Alike D φ.not := fun i =>
+  (a i).bind fun _ _ r => .ok fun σ τ n => not_congr (r σ τ n)
+theorem alike_and (a : Alike D φ) (b : Alike D ψ) : Alike D (φ.and ψ) := fun i =>
+  (a i).bind fun _ _ r => (b i).bind fun _ _ r' => .ok fun σ τ n => and_congr (r σ τ n) (r' σ τ n)
+theorem alike_imp (a : Alike D φ) (b : Alike D ψ) : Alike D (φ.imp ψ) := fun i =>
+  (a i).bind fun _ _ r => (b i).bind fun _ _ r' => .ok fun σ τ n => imp_congr (r σ τ n) (r' σ τ n)
+theorem alike_all (a : Alike D φ) (x : Var) (p : PrimTy) : Alike D (.all x p φ) := fun i =>
+  (a (i.cons x (.val p))).bind fun _ _ r => .ok fun σ τ n => forall_congr' fun v =>
+    r (σ.push (t := .val p) v) (τ.push (t := .val p) v) (n.push v)
+theorem alike_eq {a b : NTerm C} (ga : Good D a) (gb : Good D b) : Alike D (NRead.eq a b) := fun i =>
+  (ga.pair gb i).both fun v ⟨x, x'⟩ ⟨_, _⟩ w => by
+    cases v
+    · exact .ok fun σ τ n => by rw [holds_eq, holds_eq, w.1.denote n, w.2.denote n]
+    · dsimp only at w
+      obtain ⟨⟨rfl, d⟩, ⟨rfl, d'⟩⟩ := w
+      refine .ok fun σ τ n => ?_
+      unfold NRead.eqK
+      rw [holds_eq, holds_eq]
+      rw [Wk.denote (x := .app2 (.zcmp .eqB rfl) x x') ⟨rfl, fun h => ⟨trivial, d h, d' h⟩⟩ n]
+      rfl
+
+theorem check_mapM {p : PrimTy} {Γ Δ : NCtx} {h : Thin Γ.ctx Δ.ctx} (i : Into Γ Δ h) :
+    ∀ {ts : List (NTerm C)}, (∀ t ∈ ts, Good D t) →
+      Lift (fun (xs : List (Tm C Γ.ctx (.val p))) (ys : List (Tm C Δ.ctx (.val p))) =>
+        ∀ σ τ, Near D σ (τ.thin h) → xs.map (·.denote σ) = ys.map (·.denote τ))
+        (ts.mapM (·.check (.val p) Γ)) (ts.mapM (·.check (.val p) Δ))
+  | [], _ => .ok fun _ _ _ => rfl
+  | t :: ts, g => by
+    rw [List.mapM_cons, List.mapM_cons]
+    exact ((g t List.mem_cons_self).check i _).bind fun _ _ w =>
+      (check_mapM i fun t m => g t (List.mem_cons_of_mem _ m)).bind fun _ _ r =>
+        .ok fun σ τ n => by rw [List.map_cons, List.map_cons, w.denote n, r σ τ n]
+
+theorem alike_member {p : PrimTy} {key : NTerm C} {ts : List (NTerm C)} (gk : Good D key)
+    (g : ∀ t ∈ ts, Good D t) : Alike D fun Γ => (do
+      let value : Tm C Γ.ctx (.val p) ← key.check (.val p) Γ
+      let values : List (Tm C Γ.ctx (.val p)) ← ts.mapM fun t => t.check (.val p) Γ
+      pure (Fml.finiteMember value values) : Except String (Fml C Γ.ctx)) := fun i =>
+  (gk.check i _).bind fun _ _ w => (check_mapM i g).bind fun xs ys r => .ok fun σ τ n => by
+    have mem : ∀ {Γ : Ctx} (σ : State C Γ) (x : Tm C Γ (.val p)) (xs : List (Tm C Γ (.val p))),
+        holds σ (Fml.finiteMember x xs) ↔ x.denote σ ∈ xs.map (·.denote σ) := fun σ x xs => by
+      rw [holds_finiteMember, List.mem_map]
+      exact exists_congr fun _ => and_congr_right fun _ => eq_comm
+    rw [mem, mem, w.denote n, r σ τ n]
+
+theorem alike_filter {p : PrimTy} {key : NTerm C} (x : Var) (vs : List p.Denote) (gk : Good D key)
+    (a : Alike D φ) : Alike D fun Γ => (do
+      let value : Tm C Γ.ctx (.val p) ← key.check (.val p) Γ
+      let predicate ← φ ((x, .val p) :: Γ)
+      pure (Fml.filteredMember x value vs predicate) : Except String (Fml C Γ.ctx)) := fun i =>
+  (gk.check i _).bind fun _ _ w => (a (i.cons x (.val p))).bind fun _ _ r => .ok fun σ τ n => by
+    rw [holds_filteredMember, holds_filteredMember]
+    exact exists_congr fun v => and_congr_right fun _ => by
+      rw [w.denote n]
+      exact and_congr_right fun _ =>
+        r (σ.push (t := .val p) v) (τ.push (t := .val p) v) (n.push v)
+
+/-- The context a binder extends stays good. -/
+theorem CtxGood.locals {ctx : SpecCtx C} (g : CtxGood D ctx) (l : List (String × PrimTy)) :
+    CtxGood D { ctx with locals := l } := ⟨g.storage, g.mem, g.refs⟩
+
+/-- **A clause's formula says the same past more locals** and whatever zeros
+the ledger lists; of any memory too if it names no memory reference. -/
+theorem alike : ∀ (n : Nat) (e : SpecExpr), sizeOf e < n → ∀ {ctx : SpecCtx C}, CtxGood D ctx →
+    Yields (Alike D) (e.fml C ctx)
+  | 0, _, h, _, _ => absurd h (Nat.not_lt_zero _)
+  | n + 1, e, h, ctx, g => by
+    have ih : ∀ e' : SpecExpr, sizeOf e' < sizeOf e → ∀ {ctx : SpecCtx C}, CtxGood D ctx →
+        Yields (Alike D) (e'.fml C ctx) :=
+      fun e' h' _ g => alike n e' (Nat.lt_of_lt_of_le h' (Nat.le_of_lt_succ h)) g
+    have co : ∀ e : SpecExpr, Compiled D ctx e := fun e => compiled _ e (Nat.lt_succ_self _) g
+    have hc : ∀ e : SpecExpr, Yields (Alike D) (SpecExpr.fml.cond C ctx e) := fun e => by
+      rw [SpecExpr.fml.cond]
+      refine ((co e).term _).bind fun ⟨_, _⟩ h => ?_
+      steps exact .ok (alike_eq h (good_app0 _ _))
+    have hi : ∀ a b : SpecExpr, sizeOf a + sizeOf b < sizeOf e →
+        Yields (Alike D) (SpecExpr.fml.iff C ctx a b) := fun a b h => by
+      rw [SpecExpr.fml.iff]
+      exact (ih a (by omega) g).bind fun _ r => (ih b (by omega) g).bind fun _ r' =>
+        .ok (alike_and (alike_imp r r') (alike_imp r' r))
+    unfold SpecExpr.fml
+    split
+    · exact .ok fun _ => .ok fun _ _ _ => Iff.rfl
+    · exact .ok fun _ => .ok fun _ _ _ => Iff.rfl
+    · exact (ih _ (by sz) g).bind fun _ r => .ok (alike_not r)
+    · exact (ih _ (by sz) g).bind fun _ r => (ih _ (by sz) g).bind fun _ r' =>
+        .ok (alike_and r r')
+    · exact (ih _ (by sz) g).bind fun _ r => (ih _ (by sz) g).bind fun _ r' =>
+        .ok (alike_not (alike_and (alike_not r) (alike_not r')))
+    · exact (ih _ (by sz) g).bind fun _ r => (ih _ (by sz) g).bind fun _ r' =>
+        .ok (alike_imp r r')
+    · exact hi _ _ (by sz)
+    · steps exact (ih _ (by sz) (g.locals _)).bind fun _ r => .ok (alike_all r _ _)
+    · steps
+        exact (ih _ (by sz) (g.locals _)).bind fun _ r =>
+          .ok (alike_not (alike_all (alike_not r) _ _))
+    · refine ((co _).term _).bind fun ⟨_, _⟩ h => ?_
+      refine Yields.bind (Q := fun ts => ∀ t ∈ ts, Good D t) (fun ts e t m => ?_) fun ts hs => ?_
+      · obtain ⟨item, -, e⟩ := (mapM_mem e).2 t m
+        exact (((co item).term _).bind (R := Good D) fun ⟨_, _⟩ h => .ok h) t e
+      · exact .ok (alike_member h hs)
+    · steps
+        first
+          | refine ((co _).term _).bind fun ⟨_, _⟩ h => ?_
+          | exact (ih _ (by sz) (g.locals _)).bind fun _ r => .ok (alike_filter _ _ h r)
+    · steps exact ih _ (by sz) g.old
+    · steps first
+        | exact hc _
+        | refine (Yields.ok (Q := Alike D) (alike_eq h.1 h.2)).bind fun _ r => ?_
+        | refine (hi _ _ (by sz)).bind fun _ r => ?_
+        | refine ((co _).pair (co _) _).bind fun ⟨⟨_, _⟩, ⟨_, _⟩⟩ h => ?_
+      all_goals first | exact .ok r | exact .ok (alike_not r)
+    · exact hc _
+
+end Formulas
+
 end Clauses
+
+/-- info: 'Solidity.MachineSpec.Call.alike' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms alike
 
 end Solidity.MachineSpec.Call

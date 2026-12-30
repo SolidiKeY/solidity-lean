@@ -1,4 +1,9 @@
 {
+ "Solidity/MachineSpec/ObligationRun/Call.lean:Solidity.MachineSpec.Call.alike": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/MachineSpec/ObligationRun/Call.lean:Solidity.MachineSpec.Call.compiled": [
   "Quot.sound",
   "propext"
