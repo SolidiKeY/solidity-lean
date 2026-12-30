@@ -8,17 +8,20 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementRevertErrorGener
 # Custom-error statements at the raised rank
 
 `requireErr_field` and `revertErr_field` give two fields of `StatementCasesV2.StatementFamilies` for a leading and a payment
-component that meet `Component`, before a last one that drops at ties (`Last`). `leading_part` and `payment_part` give
-`Component` for `DispatchReserve.raised`, from the output relation and heads outside `TryPushCodings.Written`. No bound on
-`u`, no reserve at `#callValue` and no entry inequality of a call result is used. `roots` is used in `value_reads` and `call_unpaid`.
+component that meet `Component`, before a last one that drops at ties (`Last`), given `WithinV2`. `leading_part` and `payment_part`
+give `Component` for `DispatchReserve.raised`: the output relation keeps the charges, no name of
+`TryPushCodings.Written` is in `K` or charged by `u`, and `u` ignores `top`. Not used: another bound on `u`, a reserve at
+`#callValue`, the entry inequality of a call result. Proofs use `roots` in `value_reads` and `call_unpaid` only.
 
-Two hypotheses stay, and neither is to be expected at the raised form in general:
+Two more hypotheses stay:
 
-* `CallPaid`, for `require(c, f(as))` where `f` is no custom error: the call costs at most the statement. `call_unpaid`
-  refutes it. The string-reason test does not exclude the case: it accepts the call in the first guard below.
-* `encoder`, for `revert e(as)`: a statement with a source loop that the encoder requests ranks below the statement.
-  `loop_fails` refutes it where the statement costs nothing in both parts. The second guard runs production into such a
-  request; that run is evidence and no proof, because the ABI layout functions are partial.
+* `CallPaid`, for `require(c, f(as))` where `f` is no custom error: the call costs at most the statement. For a declared error it
+  is void, so `requireErr_bounds` has no gap there. By `call_unpaid` it fails at the raised form for `f` in `K`, so
+  `requireErr_field`, which asks it of every name, does not apply to `Callable` unless an error is called `#callValue`.
+  The string-reason test does not exclude the case: it accepts the call in the first guard below.
+* `encoder`, for `revert e(as)`: a request that costs more than the statement in a part, by at most the charge of its source loops
+  (`revertErr_stays`), still ranks below it. `loop_fails` refutes it where the statement costs nothing in both parts and the payment
+  counts the loops. The second guard runs production into such a request: evidence, no proof, as the ABI layout functions are partial.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.RaisedStatementErrors
 open Semantics ElabV2 ElabV3 ElabAgree ElabAgree.HoistBuiltinDecreases.EncoderStatements
@@ -54,8 +57,7 @@ inductive Fits (T : Scheme) (n : Nat) : RawStmt → Prop
       (deep : ∀ b ∈ s.blocks, ∀ t ∈ b, Fits T n t) : Fits T n s
 
 /-- **What is used of `value`**: a hoist costs its expression, a statement at least each of its own, and one without a head at most its
-expressions and its source loops. Only `value_reads` mentions `roots`: another `roots` that is empty at `Headless` statements needs this
-lemma alone. -/
+expressions and its source loops. Of `roots` this needs only that it is empty at `Headless`. -/
 structure Reads (V : Call → ElabScope → Nat) (S : ElabScope → Scheme) : Prop where
   hoist : ∀ e sc, V (.hoist e) sc = exprPotential (S sc).w e
   exprs : ∀ s sc, Low (S sc) (V (.stmt s) sc) s.exprs
@@ -90,7 +92,6 @@ structure Charges [FreshNames] (C : Contract) (R : RawExpr → RawExpr → Prop)
   request : ∀ e i, Requests C R e i → (i matches .callRet ..) ∨ asked (exprPotential T.w) i + T.unit * loops i ≤ exprPotential T.w e
 
 variable [FreshNames]
-
 theorem Charges.name (c : Charges C R T) (x : String) : exprPotential T.w (.name x) ≤ n := by
   simp only [exprPotential, c.light.atom, Nat.zero_le]
 
@@ -152,8 +153,7 @@ private theorem prepared (c : Charges C R T) {sc : ElabScope} {Γ : ECtx} {s s' 
 
 private theorem widened (c : Charges C R T) {Γ : ECtx} {e : String} {as bs : List RawExpr}
     (run : Widened C Γ e as bs) (low : Low T n as) : Low T n bs := by
-  unfold Widened at run
-  split at run
+  unfold Widened at run; split at run
   · exact run ▸ low
   · rename_i d _
     have low : ∀ z ∈ d.params.zip as, exprPotential T.w z.2 ≤ n := fun z hz => low _ (List.of_mem_zip hz).2
@@ -192,8 +192,7 @@ def CallPaid (C : Contract) (V : Call → ElabScope → Nat) (c : RawExpr) (e : 
   lookupBy e C.errors = none → V (.hoist (.call e args)) sc ≤ V (.stmt (.requireErr c e args)) sc
 
 /-- The condition and the arguments after ordering and widening cost at most the statement, whether the error is declared or not. -/
-theorem lowered_parts (h : Reads V S) (T : Charges C R (S sc)) {s : RawStmt}
-    (route : Lowered C sc st c e args s) : ∃ c' widened, Low (S sc) cost (c' :: widened) ∧
+theorem lowered_parts (h : Reads V S) (T : Charges C R (S sc)) {s : RawStmt} (route : Lowered C sc st c e args s) : ∃ c' widened, Low (S sc) cost (c' :: widened) ∧
     ((lookupBy e C.errors = none ∧ s = .requireReason c' (.call e widened) ∧
         exprPotential (S sc).w (.call e widened) ≤ exprPotential (S sc).w (.call e args)) ∨
       (∃ d, lookupBy e C.errors = some d) ∧ (s = .require c' ∨ s = RawStmt.requireWith c' widened ∨
@@ -327,8 +326,7 @@ private theorem encoded_fits (c : Charges C R T) {P : RawExpr → Prop}
     unfold AbiKind.word
     split <;> (try simp only [exprPotential, atom]) <;> omega
   | memory _ _ w => exact .mk rfl (List.forall_mem_singleton.mpr (word_low c low w)) nofun
-  | assign w w' => exact .mk rfl (List.forall_mem_cons.mpr ⟨word_low c low w,
-      List.forall_mem_singleton.mpr (word_low c low w')⟩) nofun
+  | assign w w' => exact .mk rfl (List.forall_mem_cons.mpr ⟨word_low c low w, List.forall_mem_singleton.mpr (word_low c low w')⟩) nofun
   | byte _ w w' =>
     have := word_low (n := n) c (P := fun _ => False) (fun _ h => h.elim) w'
     refine .mk rfl (List.forall_mem_cons.mpr ⟨word_low c low w, List.forall_mem_singleton.mpr ?_⟩) nofun
@@ -365,20 +363,19 @@ variable {l p q : Call → ElabScope → Nat} {i j : Call} {sc sc' : ElabScope}
 local infix:50 " ≺ " => WellFoundedRelation.rel
 local notation "knot" => knotWith (ElabV3.weightedRank C (pair (pair l p) q)) C
 
-/-- What is asked of the last component: it drops at each site where the first two are equal. -/
+/-- The last component drops at each site where the first two are equal. -/
 def Last (l p q : Call → ElabScope → Nat) (site : Call → ElabScope → Prop) (j : Call) (sc : ElabScope) : Prop :=
   ∀ i sc', site i sc' → l i sc' = l j sc → p i sc' = p j sc → q i sc' < q j sc
 
 omit [FreshNames] in
-/-- Two parts that do not rise, and a last part that drops where both are equal. -/
-theorem descend (lead : l i sc' ≤ l j sc) (pay : p i sc' ≤ p j sc) (last : l i sc' = l j sc → p i sc' = p j sc → q i sc' < q j sc) :
+private theorem descend (lead : l i sc' ≤ l j sc) (pay : p i sc' ≤ p j sc) (last : l i sc' = l j sc → p i sc' = p j sc → q i sc' < q j sc) :
     pair (pair l p) q i sc' ≺ pair (pair l p) q j sc :=
   rel_iff.mpr <| (Nat.lt_or_eq_of_le lead).elim (fun less => .inl (rel_iff.mpr (.inl less))) fun same =>
     (Nat.lt_or_eq_of_le pay).elim (fun less => .inl (rel_iff.mpr (.inr ⟨same, less⟩))) fun eq =>
       .inr ⟨Prod.ext same eq, last same eq⟩
 
 omit [FreshNames] in
-/-- **The comparison fails at a request with a source loop** where the statement `j` costs nothing in either part and the payment counts
+/-- **The comparison fails at a request with a source loop** where the statement `j` costs nothing in both parts and the payment counts
 the loops, whatever the last component is. -/
 theorem loop_fails (free : l j sc = 0) (zero : p j sc = 0) (counts : loops i ≤ p i sc')
     (loop : 0 < loops i) : ¬ pair (pair l p) q i sc' ≺ pair (pair l p) q j sc := fun low => by
@@ -387,37 +384,39 @@ theorem loop_fails (free : l j sc = 0) (zero : p j sc = 0) (counts : loops i ≤
   · have : p i sc' = p j sc := congrArg Prod.snd eq
     omega
 
-/-- **The field `requireErr`** for two components and any last one that drops at a request where both are equal. Of a name that is no
-custom error it asks `CallPaid`, in both components. -/
+/-- **The comparisons of one `require(c, e(args))`**, for two components and any last one that drops where both are equal. `CallPaid` is
+void at a declared error. -/
+theorem requireErr_bounds (L : Component C R l) (P : Component C R p) {c e args sc st} (paid : CallPaid C l c e args sc ∧ CallPaid C p c e args sc)
+    (last : Last l p q (RequireSite C R c e args sc st) (.stmt (.requireErr c e args)) sc) :
+    StatementRequireErrorGeneralOrder.Bounds C R (pair (pair l p) q) c e args sc st := by
+  obtain ⟨⟨_, L, l⟩, _, P, p⟩ := And.intro L P
+  have all {i sc'} (site : RequireSite C R c e args sc st i sc') := descend (requireErr_stays L (l sc).1 (l sc).2 paid.1 site)
+    (requireErr_stays P (p sc).1 (p sc).2 paid.2 site) (last _ _ site)
+  exact { hoist := fun l p m q => all (.hoist ⟨_, l, p⟩ m q), branch := fun l p m => all (.branch ⟨_, l, p⟩ m)
+          literal := fun l p m => all (.literal ⟨_, l, p⟩ m), holder := fun x l p m r => all (.holder x ⟨_, l, p⟩ m r)
+          read := fun x l p m => all (.read x ⟨_, l, p⟩ m) }
+
+/-- **The field `requireErr`**, where `CallPaid` holds in both components at every statement. -/
 theorem requireErr_field (L : Component C R l) (P : Component C R p) (within : AnyHoistV2.WithinV2 C R (pair (pair l p) q))
     (paid : ∀ c e args sc, CallPaid C l c e args sc ∧ CallPaid C p c e args sc)
-    (last : ∀ c e args sc st, Last l p q (RequireSite C R c e args sc st) (.stmt (.requireErr c e args)) sc)
-    (c : RawExpr) (e : String) (args : List RawExpr) : StatementCasesV2.Always C (pair (pair l p) q) (.requireErr c e args) := by
-  obtain ⟨⟨_, L, l⟩, _, P, p⟩ := And.intro L P
-  have all {c e args sc st i sc'} (site : RequireSite C R c e args sc st i sc') :=
-    descend (requireErr_stays L (l sc).1 (l sc).2 (paid c e args sc).1 site)
-      (requireErr_stays P (p sc).1 (p sc).2 (paid c e args sc).2 site) (last _ _ _ _ _ _ _ site)
-  exact StatementRequireErrorGeneralOrder.requireErr within (fun _ _ _ _ _ =>
-    { hoist := fun l p m q => all (.hoist ⟨_, l, p⟩ m q), branch := fun l p m => all (.branch ⟨_, l, p⟩ m)
-      literal := fun l p m => all (.literal ⟨_, l, p⟩ m)
-      holder := fun x l p m r => all (.holder x ⟨_, l, p⟩ m r)
-      read := fun x l p m => all (.read x ⟨_, l, p⟩ m) }) c e args
+    (last : ∀ c e args sc st, Last l p q (RequireSite C R c e args sc st) (.stmt (.requireErr c e args)) sc) :
+    ∀ c e args, StatementCasesV2.Always C (pair (pair l p) q) (.requireErr c e args) :=
+  StatementRequireErrorGeneralOrder.requireErr within fun _ _ _ _ _ => requireErr_bounds L P (paid _ _ _ _) (last _ _ _ _ _)
 
-/-- **The field `revertErr`**, in the same form. `encoder` is what is left open: a statement with a source loop that the encoder reaches
-ranks below the statement. `loop_fails` refutes it where the statement costs nothing. -/
+/-- **The field `revertErr`**. `encoder` is left open: a request that costs more in a part has a source loop, and must rank below. -/
 theorem revertErr_field (L : Component C R l) (P : Component C R p) (within : AnyHoistV2.WithinV2 C R (pair (pair l p) q))
     (last : ∀ e args sc, Last l p q (RevertSite C R knot e args sc) (.stmt (.revertErr e args)) sc)
     (encoder : ∀ e args sc i sc', RevertSite C R knot e args sc i sc' → 0 < loops i →
-      pair (pair l p) q i sc' ≺ pair (pair l p) q (.stmt (.revertErr e args)) sc) (e : String) (args : List RawExpr) :
+      l (.stmt (.revertErr e args)) sc < l i sc' ∨ p (.stmt (.revertErr e args)) sc < p i sc' → pair (pair l p) q i sc' ≺ pair (pair l p) q (.stmt (.revertErr e args)) sc) (e : String) (args : List RawExpr) :
     StatementCasesV2.Always C (pair (pair l p) q) (.revertErr e args) := by
   have all {e args sc i sc'} (site : RevertSite C R knot e args sc i sc') :
       sc' = sc ∧ pair (pair l p) q i sc' ≺ pair (pair l p) q (.stmt (.revertErr e args)) sc := by
     obtain ⟨⟨_, L, l⟩, _, P, p⟩ := And.intro L P
     obtain ⟨rfl, lead⟩ := revertErr_stays L (l sc).1 within site
     have pay := (revertErr_stays P (p _).1 within site).2
-    refine ⟨rfl, (Nat.eq_zero_or_pos (loops i)).elim (fun none => ?_) (encoder _ _ _ _ _ site)⟩
-    rw [none] at lead pay
-    exact descend lead pay (last _ _ _ _ _ site)
+    refine ⟨rfl, (Decidable.em _).elim (fun up => encoder _ _ _ _ _ site (Nat.pos_of_ne_zero fun none => ?_) up) fun low =>
+      descend (by omega) (by omega) (last _ _ _ _ _ site)⟩
+    rw [none] at lead pay; omega
   exact StatementRevertErrorGeneralOrder.revertErr
     { argument := fun _ _ _ _ _ run _ ha _ q => (all (.argument run ha q)).2
       encode := fun _ _ _ _ _ run _ _ _ _ _ ready _ _ _ _ _ reached =>
@@ -427,8 +426,8 @@ theorem revertErr_field (L : Component C R l) (P : Component C R p) (within : An
 
 variable {K : String → Prop} {r : Nat} {u : ElabScope → String → Nat}
 
-/-- **The leading part of the raised rank meets the premises**, for `u` free at the names that the passes write. No bound on `u` is used,
-and `#callValue` need not be in `K`. -/
+/-- **The leading part of the raised rank meets the premises**, for `u` that ignores `top` and is free at the names
+that the passes write. No other bound on `u` is used, and `#callValue` need not be in `K`. -/
 theorem leading_part (written : ∀ f, Written f → ¬ K f) (free : ∀ sc f, Written f → u sc f = 0)
     (top : ∀ sc : ElabScope, u {sc with top := false} = u sc) (keep : ∀ sc a b, R a b → count (charge K r (u sc)) b ≤ count (charge K r (u sc)) a) :
     Component C R (value (raised K r u .leading)) := by
@@ -470,8 +469,8 @@ theorem payment_part (written : ∀ f, Written f → ¬ K f) (keep : LoopPayment
         | _ => exact .inr (by simpa only [raised, scheme, Nat.one_mul] using this) }
 
 omit [FreshNames] in
-/-- **`CallPaid` fails at the raised form** at every name in `K` that is no custom error, under a light condition and without arguments:
-the statement costs nothing, the call the reserve. -/
+/-- **`CallPaid` fails at the raised form** at every name in `K` that is no custom error, under the condition `true` and without
+arguments, for a positive reserve: the statement costs nothing, the call the reserve. -/
 theorem call_unpaid {p : DispatchReserve.Part} {e : String} (mem : K e) (pos : 0 < r) (none : lookupBy e C.errors = none) :
     ¬ CallPaid C (value (raised K r u p)) (.bool true) e [] sc := fun paid => by
   have paid := paid none
