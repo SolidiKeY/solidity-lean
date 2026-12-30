@@ -14,7 +14,8 @@ requests that these modules name, at the reader of the statement and after its p
 * `push`: from `b.push() op= r`, `b.push()++` and `b.push()--` in an `unchecked` scope to the capture
   and the push that are written. The payment excludes `**`.
 * `opAssign_drops`, `power_drops`, `captured_drops`: strict descent where the requested operand costs
-  less than the other one, where it is an operand of `**` (the payment), and at the push after a capture.
+  less than the other one; where it is an operand of `**` (the payment); and at the push after a
+  capture whose operand costs more than the receiver, at every operator but `**`.
 * `opAssign_reserved`, `push_reserved`: the bounds at `leading` and `payment`. `siteComparisons` and
   `push_low` put both before a last component `q`, in the form that the two modules take. That `q`
   drops where both are equal (`Ties`) is a hypothesis here.
@@ -24,12 +25,13 @@ The bounds hold for charges of calls and of heads that read the scope, if the na
 by `DispatchReserve.reserved_passes`. That a hoisted value costs no more than its source (`Keeps`)
 is a hypothesis, to be supplied by `et3r-rank-open-discharge`. The pushes do not need it.
 
-**The payment rises at `b.push() **= r`**: production writes `b.push(0 ** r)`, whose `**` costs one.
-`power_iff` says when the push stays below a bound, `power_rises` is a rise by one where the count is
-equal, and `power_fails` is its consequence: the comparisons of the push module fail at `**` for every
-rank that starts with these two components. Solidity has no `**=`, but the field `pushOpAssign` of
-`StatementCasesV2.StatementFamilies` ranges over every operator. That this field itself fails there is
-not shown. The case is left to `et3r-rank-closed-stmt`.
+**The payment can rise at `b.push() **= r`**, for which production writes `b.push(0 ** r)`, whose `**`
+costs one; `LoopPayment.push_power_raises` has this for the unreserved payment. `power_low` gives the
+drop of the rank where the prepared `r` costs less than the statement, and `power_iff` says when the
+push costs at most a bound. `power_rises` is a rise by one where the count is equal. So the comparisons
+of the push module fail at `**` for these two components before any last one in `Nat` (`power_fails`).
+Solidity has no `**=`, but the field `pushOpAssign` of `StatementCasesV2.StatementFamilies` ranges over
+every operator. That this field itself fails is not shown. The case is left to `et3r-rank-closed-stmt`.
 
 Pushes in a checked scope are not treated, and `Solidity.Goals.elabKernelTotal` is not proved here.
 -/
@@ -411,8 +413,20 @@ theorem power_iff {b r : RawExpr} :
   refine and_congr_right' ?_
   simp only [value, scheme, withCalls, hoistWeights, exprPotential]; omega
 
-/-- **The payment rises by one from `x.push() **= m` to the push that production writes**, `x.push(0 ** m)`,
-where the count is equal: at every contract, scope and typing context. -/
+/-- **At `**` the rank drops where the prepared exponent costs less than the statement**, from a drop of
+`q` at the ties. -/
+theorem power_low [FreshNames] {b r b' r' : RawExpr} {t : RawStmt}
+    (prep : Passed C sc Γ (.pushOpAssign .pow b r) (.pushOpAssign .pow b' r'))
+    (written : Pushes .pow b' r' t)
+    (less : value payment (.hoist r') sc < value payment (.stmt (.pushOpAssign .pow b r)) sc)
+    (last : Ties q (.stmt t) sc (.pushOpAssign .pow b r)) :
+    WellFoundedRelation.rel (rank q (.stmt t) sc) (rank q (.stmt (.pushOpAssign .pow b r)) sc) :=
+  have ⟨count, pay⟩ := reserved_free held_out
+  falls (pushes_le count written (passed_le count prep (.head _)) (passed_le count prep (.tail _ (.head _)))
+    nofun) (pushes_le pay written (passed_le pay prep (.head _)) (Nat.le_of_lt less) fun _ _ => less) last
+
+/-- **The payment rises by one from `x.push() **= m` to the push `x.push(0 ** m)`** that `Pushes` admits,
+where the count is equal. The run below shows that production requests such a push. -/
 theorem power_rises [FreshNames] (C : Contract) (sc : ElabScope) (Γ : ECtx) (x : String) (m : Nat) :
     let s : RawStmt := .pushOpAssign .pow (.name x) (.num m)
     let t : RawStmt := .call (.field (.name x) "push") [.binop .pow (.num 0) (.num m)]
@@ -439,8 +453,8 @@ theorem power_rises [FreshNames] (C : Contract) (sc : ElabScope) (Γ : ECtx) (x 
       (Nat.lt_of_not_le fun low => Nat.not_lt_zero _ (power_iff.mp low).2), own _ (scheme_light ..)⟩
   exact pushes_le free.1 written (Nat.le_refl 0) (Nat.le_refl 0) nofun
 
-/-- **So the inputs of `pushOpAssignUnchecked` fail at `**`** in every rank that starts with the two
-reserved components, whatever the last one is. -/
+/-- **So the inputs of `pushOpAssignUnchecked` fail at `**`** at the two reserved
+components before any last one in `Nat`. -/
 theorem power_fails [FreshNames] (C : Contract) (q : Call → ElabScope → Nat) :
     ¬ PushSites C (· = .pow) fun i sc s =>
       WellFoundedRelation.rel (rank q i sc) (rank q (.stmt s) sc) := fun sites => by
@@ -463,21 +477,15 @@ theorem power_fails [FreshNames] (C : Contract) (q : Call → ElabScope → Nat)
   | .error e => e == reprStr sent
   | .ok _ => false
 
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementUpdateReserve.opAssign_reserved' depends on
-  axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms opAssign_reserved
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementUpdateReserve.push_reserved' depends on
-  axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms push_reserved
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementUpdateReserve.siteComparisons' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms siteComparisons
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementUpdateReserve.push_low' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms push_low
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementUpdateReserve.power_rises' depends on
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementUpdateReserve.power_low' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms power_rises
+#guard_msgs (whitespace := lax) in #print axioms power_low
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementUpdateReserve.power_fails' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms power_fails

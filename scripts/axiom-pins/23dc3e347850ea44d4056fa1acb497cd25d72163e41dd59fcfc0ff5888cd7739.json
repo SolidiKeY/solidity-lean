@@ -9,27 +9,17 @@
   "Quot.sound",
   "propext"
  ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementUpdateReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementUpdateReserve.opAssign_reserved": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementUpdateReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementUpdateReserve.power_fails": [
   "Classical.choice",
   "Quot.sound",
   "propext"
  ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementUpdateReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementUpdateReserve.power_rises": [
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementUpdateReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementUpdateReserve.power_low": [
   "Classical.choice",
   "Quot.sound",
   "propext"
  ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementUpdateReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementUpdateReserve.push_low": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementUpdateReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementUpdateReserve.push_reserved": [
   "Classical.choice",
   "Quot.sound",
   "propext"
