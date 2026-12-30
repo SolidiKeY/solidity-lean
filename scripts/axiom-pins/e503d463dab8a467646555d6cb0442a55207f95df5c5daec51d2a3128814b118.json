@@ -13,5 +13,19 @@
   "Classical.choice",
   "Quot.sound",
   "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementCallReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementCallReserve.ordered_shape": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementCallReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementCallReserve.passes_keep": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementCallReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementCallReserve.request_le": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
  ]
 }

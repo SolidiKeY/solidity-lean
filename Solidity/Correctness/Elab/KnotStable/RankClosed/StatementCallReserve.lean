@@ -21,7 +21,7 @@ proved here.
   contract that declares no `abi.encode`, the types of `callName` and `callMember` are false
   (`call_fields_fail`). The payment has the same defect at `#slice` and `#sliceCopy` as far as the
   values go; that production reaches it there is not shown. At `raised` the hoist is covered for every
-  `f` (`raised_discarded`). `LeadingCount.discarded_raises` has the same rise
+  `f` (`statement_hoist` with `raised_enter`). `LeadingCount.discarded_raises` has the same rise
   without a reserve. A repair, not applied here: let the head of a discarded built-in cost in `held` what
   its call costs; by `discarded_iff` less does not cover the hoist. `RaisedEntry.entry` charges heads this
   way, and covers the hoist at every name (`RaisedEntry.call_hoists`).
@@ -282,10 +282,6 @@ theorem held_discarded_iff (hf : f ≠ callValueName) :
   refine discarded_iff.trans ?_
   simp [charge, hf]
 
-/-- **At the raised form every discarded built-in is covered**, whatever it is charged. -/
-theorem raised_discarded {K : String → Prop} : value (raised K r u p) (.hoist (.call f as)) sc ≤
-    value (raised K r u p) (.stmt (.call (.name f) as)) sc := statement_hoist (raised_enter f).1
-
 /-- **The original fields fail for the leading count at the reserved form**, whatever the components
 behind it are, in every contract without a function `abi.encode`: the statement `abi.encode();` costs
 nothing, and the hoist that its arm requests costs one. This holds for both spellings, so for the
@@ -351,14 +347,6 @@ abbrev price (c : String → Nat) (p : Part) : RawExpr → Nat :=
   exprPotential (scheme c (fun _ => 0) p).w
 
 theorem price_eq (e : RawExpr) : exprPotential (scheme c h p).w e = price c p e := by cases p <;> rfl
-theorem prices_eq (es : List RawExpr) :
-    exprPotentials (scheme c h p).w es = most (price c p) es := by
-  induction es <;> simp_all [exprPotentials, most, price_eq]
-
-theorem list_keep {g : RawExpr → Nat} {F} (keep : LoopPreparationPeak.Keeps g F) {as bs : List RawExpr}
-    (run : as.mapM F = .ok bs) : most g bs ≤ most g as :=
-  (PassCodings.mapExprsM_kept (s := .eval as) (s' := .eval bs) keep
-    (by simp only [RawStmt.mapExprsM, run]; rfl)).2
 
 /-- **None of the four passes raises the price** if the names that they write are free. -/
 theorem passes_keep [FreshNames] (free : ∀ f, TryPushCodings.Written f → c f = 0) (C : Contract) :
@@ -448,17 +436,17 @@ theorem ordered_shape {funs : List (Name × FunDecl)} {e w : RawExpr}
 
 end Prepared
 
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementCallReserve.call_fields_fail' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in #print axioms call_fields_fail
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementCallReserve.held_discarded_iff' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in #print axioms held_discarded_iff
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementCallReserve.held_dispatch' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in #print axioms held_dispatch
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementCallReserve.call_fields_fail' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms call_fields_fail
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementCallReserve.held_discarded_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms held_discarded_iff
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementCallReserve.held_dispatch' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms held_dispatch
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementCallReserve.passes_keep' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms passes_keep
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementCallReserve.request_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms request_le
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementCallReserve.ordered_shape' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms ordered_shape
 
 end Solidity.ElabKnotLaws.RankClosed.StatementCallReserve
