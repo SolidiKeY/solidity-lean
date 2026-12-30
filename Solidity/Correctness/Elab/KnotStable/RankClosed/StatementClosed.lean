@@ -1,5 +1,6 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementAllGasSendGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementAssignGeneralOrder
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementComputedCallGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementMemoryInitGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementNamedCallGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementOpAssignGeneralOrder
@@ -7,6 +8,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementPushManyGeneralO
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementPushValueGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementRequireErrorGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementRevertErrorGeneralOrder
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementSliceBaseGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementSliceTuplesGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStorageInitGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementUncheckedPushGeneralOrder
@@ -41,19 +43,19 @@ step that is to replace it by comparisons first.
 | `Own.sendOperands`, `.sendBody`, `.sendWrite`, `.sendNested` | `sendAllGas` | `StatementAllGasSendGeneralOrder` |
 | `Own.pushValue` | `pushValue` | `StatementPushValueGeneralOrder` |
 | `Own.pushManyGetter`, `.pushManyLateCopy`, `.pushManyOrdinary` | `pushMany` | `StatementPushManyGeneralOrder` |
-| `Own.callName` | `callName` | `StatementNamedCallGeneralOrder` |
+| `Own.callName`; `.callMember`, `.callValue` | the same names | `StatementNamedCallGeneralOrder`; `StatementComputedCallGeneralOrder` |
+| `Own.sliceBase` | `sliceBase` | `StatementSliceBaseGeneralOrder` |
 | `Own.revertErr`; `.requireErr` | the same names | `StatementRevertErrorGeneralOrder`; `StatementRequireErrorGeneralOrder` |
 | `Own.tryCall` | `tryCall` | `TryDecreases.tryCallV2` |
 | `Own.receiverPush` | `receiverPush` | `ReceiverPushDecreasesV2.receiverPushV2` |
 | `Own.declPrelude`, `.declResume`; `.assignPrelude`, `.assignResume` | `tupleDeclSlice`; `tupleAssignSlice` | `StatementSliceTuplesGeneralOrder` |
-| `Open.sliceBase` | `sliceBase` | the `et3r-rank-closed-*-general-order` step for the slice base |
-| `Open.pushEmpty`, `.pop` | the same names | the `*-general-order` step for the empty push and pop |
-| `Open.callMember`, `.callValue` | the same names | the `*-general-order` step for member calls and computed calls |
+| `Open.pushEmpty`, `.pop` | the same names | the `et3r-rank-closed-*-general-order` step for the empty push and pop |
 | `Open.tupleDecl`, `.tupleAssign` | the same names | `et3r-rank-closed-literal-tuple-statements`, `et3r-rank-closed-abi-decode-tuples` and the `et3r-rank-closed-tuple-*` steps |
 
 `inertStmt`, `returned`, `decl`, `declStorage`, `declMemory` and `revertReason` need no input.
 A field of `Open` is a family whose theorem has not landed, in the exact form of the field; once it
-lands, its comparisons are to take its place.
+lands, its comparisons are to take its place. `StatementTupleFallback` proves the tuple families only
+at right sides that reach the refusal arm, so both tuple fields stay whole.
 
 **Known obstructions**, for the step that discharges:
 
@@ -189,6 +191,11 @@ structure Own [DecidableRel (WellFoundedRelation.rel (α := α))] : Prop where
       (.call (.field e "push") (b :: b' :: bs)) → ∀ x ∈ e :: b :: b' :: bs, ∀ i, Requests C R x i →
         Lower p i sc (.call (.field r "push") (a :: a' :: args)) sc
   callName : ∀ f args sc Γ, StatementNamedCallGeneralOrder.Comparisons C R p f args sc Γ
+  callMember : ∀ b m args, m ≠ "push" → m ≠ "pop" → m ≠ "transfer" → ∀ sc Γ,
+    StatementComputedCallGeneralOrder.Comparisons C R p (.call (.field b m) args) sc Γ
+  callValue : ∀ f args, (∀ g, f ≠ .name g) → (∀ b m, f ≠ .field b m) → ∀ sc Γ,
+    StatementComputedCallGeneralOrder.Comparisons C R p (.call f args) sc Γ
+  sliceBase : StatementSliceBaseGeneralOrder.SliceBaseComparisons C R p
   revertErr : StatementRevertErrorGeneralOrder.RevertErrorBounds C R p
   requireErr : ∀ c e args sc st, StatementRequireErrorGeneralOrder.Bounds C R p c e args sc st
   tryCall : ∀ e g args rets ok err code pnc other sc,
@@ -207,12 +214,8 @@ structure Own [DecidableRel (WellFoundedRelation.rel (α := α))] : Prop where
 /-- The families without a landed theorem, each exactly the field of the same name of
 `StatementFamilies`. The module's table names the step for each. -/
 structure Open [DecidableRel (WellFoundedRelation.rel (α := α))] : Prop where
-  sliceBase : ∀ x e, Always C p (.declMemory (.named "#sliceBase") x (some e))
   pushEmpty : ∀ b, Always C p (.call (.field b "push") [])
   pop : ∀ b args, Always C p (.call (.field b "pop") args)
-  callMember : ∀ b m args, m ≠ "push" → m ≠ "pop" → m ≠ "transfer" →
-    Always C p (.call (.field b m) args)
-  callValue : ∀ f args, (∀ g, f ≠ .name g) → (∀ b m, f ≠ .field b m) → Always C p (.call f args)
   tupleDecl : ∀ vs e, (∀ view rest, e ≠ .call "#sliceDecode" (view :: rest)) →
     Always C p (.tupleDecl vs e)
   tupleAssign : ∀ ls e, (∀ view rest, e ≠ .call "#sliceDecode" (view :: rest)) →
@@ -283,7 +286,7 @@ theorem families (out : WithinV2 C R p) (branch : BranchBoundsV2 C p)
   declMemory := StatementCasesV2.declMemory
   declMemoryInit T x e other sc st memo := StatementMemoryInitGeneralOrder.declMemoryInit out T x e
     other sc st memo (own.memoryLow T x e other sc) (own.memoryCalled T x e other sc)
-  sliceBase := rest.sliceBase
+  sliceBase := StatementSliceBaseGeneralOrder.sliceBase out own.sliceBase
   assign l r sc st memo := StatementAssignGeneralOrder.assign out l r sc st memo
     (own.assignLow l r sc) (own.assignCalled l r sc)
   delete := AnyHoistV2.delete branch hoist out fun _ => trivial
@@ -313,8 +316,10 @@ theorem families (out : WithinV2 C R p) (branch : BranchBoundsV2 C p)
   transfer := AnyHoistV2.transfer out own.transfer
   callName f args sc st memo :=
     StatementNamedCallGeneralOrder.callName out f args sc st memo (own.callName f args sc _)
-  callMember := rest.callMember
-  callValue := rest.callValue
+  callMember b m args push pop transfer sc st memo := StatementComputedCallGeneralOrder.callMember
+    b m args push pop transfer sc st memo out (own.callMember b m args push pop transfer sc _)
+  callValue f args named member sc st memo := StatementComputedCallGeneralOrder.callValue
+    f args named member sc st memo out (own.callValue f args named member sc _)
   conditional := AnyHoistV2.conditional branch hoist out fun _ _ _ => trivial
   require := AnyHoistV2.require branch hoist out fun _ => trivial
   assert := AnyHoistV2.assert branch hoist out fun _ => trivial
