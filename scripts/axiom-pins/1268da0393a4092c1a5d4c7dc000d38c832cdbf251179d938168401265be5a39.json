@@ -5,7 +5,6 @@
   "propext"
  ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedStatementCore.lean:Solidity.ElabKnotLaws.RankClosed.RaisedStatementCore.keeps_self": [
-  "Classical.choice",
   "Quot.sound",
   "propext"
  ],
