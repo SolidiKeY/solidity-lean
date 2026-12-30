@@ -10,16 +10,17 @@ the payment, does not rise from a statement to the children of the fields `block
 * `fields`: the five comparisons at any scheme that reads the functions of the scope only
   (`ReadsFuns`) and meets `Keeps`. The first four use `DispatchReserve.nested_le` at the same scheme
   (`ReadsFuns.readers`); the overflow guard of `checked` is kept in the statement and not needed.
-* `unchecked_charge`: a successful `uncheckStmts` raises neither the expressions, nor the call roots,
-  nor the source loops. For the roots, `uncheck_roots` takes any function `rs` from statements to
-  lists of calls that meets `Rewritten`: each root of a rewritten statement calls the same name as a
-  root of the statement, on rewritten arguments. So the head is the same, and no reserve is
-  used. `KeepsRoots` is the weaker condition, at one measure, that `uncheck_roots` itself uses.
+* `unchecked_charge`: a successful `uncheckStmts` does not raise what a statement is charged: its
+  expressions, its call roots and its source loops. For the roots, `uncheck_roots` takes any
+  function `rs` from statements to lists of calls that meets `KeepsRoots`, at one measure.
+  `Rewritten` gives this where the rewrite raises no expression (`Rewritten.keeps`), and names no
+  charge: each root of a rewritten statement calls the same name as a root of the statement, on
+  rewritten arguments. So the head is the same, and no reserve is used.
 * `roots_rewritten`: `DispatchReserve.roots` meets `Rewritten`. `Rewritten.append` joins two such
   functions, for a component that charges more calls; `fields` then applies where `charge rs` is the
   value at statements and `nested` bounds the nested ones.
-* `raised_fields`, `raised_rank`: the two components, and the pair of them, for every `K`. The proofs
-  use no premise on `K`; `DispatchReserve.Callable` is the instance checked below.
+* `raised_fields`, `raised_rank`: the two components, and the pair of them, for every `K`. The
+  proofs use no premise on `K`; `DispatchReserve.Callable` is the instance checked below.
 
 These are bounds `≤`: the strict drop of a last component where the pair is equal is not treated.
 `Solidity.Goals.elabKernelTotal` stays open.
@@ -76,7 +77,6 @@ theorem uncheck_origin {ss out : List RawStmt} (run : uncheckStmts ss = .ok out)
     refine List.forall_mem_cons.mpr ⟨⟨s, .head _, head⟩, fun t ht => ?_⟩
     obtain ⟨x, hx, h⟩ := ih tail t ht
     exact ⟨x, .tail _ hx, h⟩
-
 
 /-- **Every block of a rewritten statement is the rewrite of one of its blocks.** -/
 theorem uncheck_blocks {s s' : RawStmt} (h : Unchecks s s') :
@@ -411,7 +411,7 @@ example : (Callable callValueName ∧ ∀ f, TryPushCodings.Written f → ¬ Cal
       sc' (pair (value (lead Callable)) (value (paid Callable)) (.stmt s) sc) :=
   ⟨⟨.inl rfl, callable_written⟩, raised_rank Callable⟩
 
--- The rewrite succeeds on call statements of each shape that `roots` reads, one of them nested.
+-- The rewrite succeeds on call statements, three of them in a block.
 #guard uncheckStmts [.call (.name "f") [.binop .add (.name "a") (.name "b")],
     .block [.call (.field (.name "x") "g") [.name "a"], .call (.field (.name "x") "push") [],
       .call (.index (.name "h") (.binop .mul (.name "a") (.num 2))) []]] matches
