@@ -31,6 +31,12 @@ The hypotheses of `slices`, none of which is proved here:
 `prelude_of_nodes` checks that the two groups of prelude comparisons follow from the landed results and
 the hypotheses `RawOpenAgrees` and `Keeps C q`, at any charges that meet `NodeCharges`, where the guard is
 `SliceRawBoundsReserved.Guard` at these charges.
+
+**`Meets` is likely false at that guard.** It covers every raw view that opens with a nonempty prelude.
+`SliceOpenBoundsV2.malformedStart` is not `Formed`, so at any charges `Meets` fails if production opens it
+as `inlineSliceOpenV2` does. At the landed charges the same holds of `SliceRawBoundsReserved.crossed`,
+where an evaluation there finds the two openers equal. Neither failure is proved. The guard, the rank or
+the opener then has to change before `slices` can be used.
 `Solidity.Goals.elabKernelTotal` is not proved here.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.EntrySlicesField
@@ -282,7 +288,8 @@ example (members : MemberScoped C R (BuiltinSlicesClosed.rank C)) (out : Outputs
 end Field
 
 /-- **The landed prelude results fit the two prelude fields** of `Comparisons`: at charges that meet
-`NodeCharges`, with any heads, under `SliceRawBoundsReserved.Guard` and the agreement of the openers. -/
+`NodeCharges`, with any heads, under `SliceRawBoundsReserved.Guard`, the agreement of the openers and
+`Keeps C q`. This does not give `Meets` at that guard (header). -/
 theorem prelude_of_nodes {a c ha hc : ElabScope → String → Nat}
     (first : ∀ sc, NodeCharges (a sc)) (second : ∀ sc, NodeCharges (c sc)) (agrees : RawOpenAgrees)
     (keep : Keeps C q) : let A := fun sc => scheme (a sc) (ha sc) .leading
