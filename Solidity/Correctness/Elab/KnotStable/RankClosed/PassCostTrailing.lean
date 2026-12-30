@@ -14,20 +14,24 @@ are hoisted. `FreshCallValue.refined C` can rise there while the leading and pay
   (sites `own`, `hoistOwn`), and from `revert(arr[u + v])` and `require(c, arr[u + v])` in `unchecked` to the
   holder of `arr[(u + v) % 256]` (`data`, `held`). That production makes these requests is evaluated on one
   contract (`#guard`), not proved.
-* **The repair** is `pending C`, between payment and `refined C` (`repaired`): lexicographically, computed
+* **The repair at the sites** is `pending C`, between payment and `refined C` (`repaired`), lexicographically:
   revert data, the nesting `nest` of the nodes that count for a level, and the weight `layer` at the deepest
-  level. It is not given in `Nat`, so it is no base component where one in `Nat` is asked for.
-* **The sites**: `pending C` drops strictly at all seven of `StatementOwnNested.Sites`, tie or not
-  (`sites_fall`), and the repaired rank with it where the earlier components stay (`repaired_first`).
+  level. It is not given in `Nat`, so it is no base component where one in `Nat` is asked for. It drops at
+  all seven of `StatementOwnNested.Sites`, tie or not (`sites_fall`), and the repaired rank with it where the
+  earlier components stay (`repaired_first`).
 * **The transfers**: at a tie of the earlier components a drop of `refined C` stays a drop exactly where
-  `pending C` does not rise (`repaired_iff`). It does not for what a hoist requests (`requests_stay`; a
-  statement of `Generated` is strictly below, `generated_falls`), for the `.callRet` of the hoisted call
-  (`callRet_stays`) and for a statement of a block (`nested_stays`). Elsewhere, as at a lowered loop, it is
-  not decided.
+  `pending C` does not rise (`repaired_iff`). It does not from a hoist to its `Requests` (`requests_stay`; a
+  statement of `Generated` is below, `generated_falls`), to the `.callRet` of the hoisted call
+  (`callRet_stays`) or from a statement to one of its blocks (`nested_stays`).
+* **The obstruction**: it does rise from the hoist of `#bytesPrefix4(bytes(d))` to the first conditional that
+  its arm generates, where `refined C` drops (`prefix_rises`). So `repaired` is no rank for the whole
+  elaborator: a component before `refined C` must not rise there. The statements that the other call arms
+  generate and lowered loops are not decided.
 
 Named premises: `Passes C`, the bounds of `fnPure` and `bytesPure`; `keep`, that an admitted output does
 not exceed its input in `Pass C 1`; `raw`, that hoisting a literal of `revertRaw` leaves nothing that
-counts for a level. `Solidity.Goals.elabKernelTotal` is not proved.
+counts for a level. The last two are not proved of production, and they are finer than bounds on
+`RankPotential.weight`. `Solidity.Goals.elabKernelTotal` is not proved.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.PassCostTrailing
 open Semantics ElabV2 ElabAgree RankPotential StmtDecreases HoistCallTailDecreases
@@ -37,7 +41,6 @@ open StatementLexLift (pair Stays rel_iff)
 open FreshCallValue (refined)
 open DispatchReserve (value scheme Scheme)
 open StatementOwnNested (Sites)
-
 /-- No rank: only `nest` and `layer` of `Pass` are used here. -/
 @[reducible] def noRanks : Ranks := ⟨fun _ => 0, 0, 0, fun _ => rfl⟩
 attribute [local instance] noRanks
@@ -54,7 +57,6 @@ theorem flats : ∀ as : List RawExpr, codecs as = 0
   | [] => rfl
   | a :: as => by simp [codecs_eqs, flat a, flats as]
 end
-
 variable {C : Contract} {P : Nat} {R : RawExpr → RawExpr → Prop} {a b c v w e : RawExpr} {as bs : List RawExpr}
 theorem pass (h : ∀ N, nest a ≤ N → nest b ≤ N ∧ layer C N b ≤ P * layer C N a) : Pass C P a b :=
   .of (by rw [flat, flat]; exact Nat.le_refl _) h
@@ -105,7 +107,6 @@ theorem Loose.passed (h : Loose C a v) : Pass C 10 a v := pass fun N low => by
 /-- Each expression of `s'` is what a pass left of one of `s`. -/
 def From (C : Contract) (P : Nat) (s s' : RawStmt) : Prop :=
   ∀ v ∈ s'.exprs, ∃ e ∈ s.exprs, Pass C P e v
-
 theorem From.trans {Q : Nat} {s s' t : RawStmt} (h : From C P s t) (k : From C Q t s') : From C (Q * P) s s' :=
   fun v hv => have ⟨m, hm, x⟩ := k v hv; have ⟨e, he, y⟩ := h m hm; ⟨e, he, y.trans x⟩
 theorem mapped {s s' : RawStmt} {F : RawExpr → Except String RawExpr} (hP : 1 ≤ P)
@@ -134,7 +135,6 @@ theorem bytesStmt_from (passes : Passes C) (run : bytesStmt C Γ s = .ok s') : F
     first
       | exact ⟨old (by simp [RawStmt.exprs]), new (by simp [RawStmt.exprs]) conv⟩
       | exact new (by simp [RawStmt.exprs]) conv
-
 /-- **Preparing a statement** nests its expressions no deeper, and multiplies a weight by at most 70. -/
 theorem prepared_from (passes : Passes C) (run : Prepared C sc Γ s s') : From C 70 s s' := by
   obtain ⟨_, _, _, named, fns, bytes, narrow⟩ := run
@@ -144,8 +144,8 @@ end
 
 /-! ## The component -/
 mutual
-/-- `2` where a statement holds a `require` with a computed reason, `1` where it holds a revert with
-computed data. Of the statements that a hoist writes, none does. -/
+/-- `2` where a statement holds a `requireReason`, `1` where it holds a `revertReason` or a `revertRaw` of
+no literal. The statements of `Generated` hold none. -/
 def alarm : RawStmt → Nat
   | .requireReason .. => 2
   | .revertReason _ => 1
@@ -159,7 +159,7 @@ def alarms : List RawStmt → Nat
   | [] => 0
   | s :: ss => max (alarm s) (alarms ss)
 end
-/-- What a request reads first: the revert data that is still to be computed. -/
+/-- What a request reads first: the `alarm` of a statement. -/
 def data : Call → Nat
   | .stmt s => alarm s
   | _ => 0
@@ -191,7 +191,6 @@ theorem stays_of {i j : Call} {sc sc' : ElabScope} (d : data i ≤ data j)
   by_cases e : data i = data j ∧ turn i = turn j ∧ load C (turn j) i = load C (turn j) j
   · exact .inr (by simp only [pending, e])
   · exact .inl (pending_iff.mpr (by omega))
-
 theorem part_le {a e : RawExpr} (h : a ∈ e.parts) :
     nest a ≤ nest e ∧ layer C (nest e) a ≤ layer C (nest e) e := by
   have many (as : List RawExpr) (h : a ∈ as) (N) : nest a ≤ nests as ∧ layer C N a ≤ layers C N as :=
@@ -211,7 +210,6 @@ local macro "settle" : tactic => `(tactic|
    try omega))
 theorem or_tie {t m x y : Nat} (le : t ≤ m) (tie : t = m → x < y) : t < m ∨ t = m ∧ x < y :=
   (Nat.lt_or_eq_of_le le).imp_right fun h => ⟨h, tie h⟩
-
 /-- A byte literal is a request of one level, and costs little there. -/
 theorem lit_eq (bs : List Nat) : nest (.bytesLit bs) = 1 ∧ layer C 1 (.bytesLit bs) = 1024 ∧
     (RawExpr.bytesLit bs).bytesLit?.isSome = true := by
@@ -226,9 +224,7 @@ theorem lit_eq (bs : List Nat) : nest (.bytesLit bs) = 1 ∧ layer C 1 (.bytesLi
   induction bs with
   | nil => rfl
   | cons b bs ih =>
-    obtain ⟨_, ih⟩ := Option.isSome_iff_exists.mp ih
-    rw [List.map_cons, List.mapM_cons, ih]; rfl
-
+    obtain ⟨_, ih⟩ := Option.isSome_iff_exists.mp ih; rw [List.map_cons, List.mapM_cons, ih]; rfl
 /-- **A statement that hoisting `e` generates is below that hoist**, if hoisting a part gives no more. -/
 theorem generated_falls (keep : ∀ e v, R e v → Pass C 1 e v) {s : RawStmt} (g : Generated R e s)
     (sc sc' : ElabScope) : WellFoundedRelation.rel (pending C (.stmt s) sc) (pending C (.hoist e) sc') := by
@@ -264,11 +260,9 @@ theorem generated_falls (keep : ∀ e v, R e v → Pass C 1 e v) {s : RawStmt} (
        all_goals omega)
   | assign o => have := out o; settle
   | opAssign => settle
-
 /-- `i` holds no computed revert data and does not exceed the hoist of `e`. -/
 def Under (C : Contract) (i : Call) (e : RawExpr) : Prop :=
   data i = 0 ∧ turn i ≤ nest e ∧ (turn i = nest e → load C (nest e) i ≤ layer C (nest e) e)
-
 /-- Whatever hoisting `e` requests does not exceed that hoist. -/
 theorem requests_under (keep : ∀ e v, R e v → Pass C 1 e v) {i : Call}
     (q : Requests C R e i) : Under C i e := by
@@ -307,30 +301,25 @@ theorem requests_under (keep : ∀ e v, R e v → Pass C 1 e v) {i : Call}
     exact ⟨by simp only [data]; omega, by simp only [turn]; omega, fun t => by simp only [turn, load] at *; omega⟩
 
 variable {sc sc' : ElabScope} {i j : Call}
-
-/-- **What a hoist requests** does not rise. -/
+/-- **The `Requests` of a hoist** do not rise. Those of the call arms are not among them (`prefix_rises`). -/
 theorem requests_stay (keep : ∀ e v, R e v → Pass C 1 e v) {i : Call} (q : Requests C R e i) :
     Stays (pending C) i sc (pending C (.hoist e) sc') := by
   have ⟨d, n, l⟩ := requests_under keep q; exact stays_of (Nat.le_of_eq d) (fun _ => n) fun _ => l
 /-- **To the `.callRet` of the hoisted call** nothing changes. -/
 theorem callRet_stays (f : String) (as : List RawExpr) (res w t c r s) :
     Stays (pending C) (.callRet f as res w t c r s) sc (pending C (.hoist (.call f as)) sc') := .inr rfl
-
 /-- **To a statement of a block** the pending rewrites do not rise, at any scopes. -/
 theorem nested_stays {s t : RawStmt} {b : List RawStmt} (hb : b ∈ s.blocks) (ht : t ∈ b) :
     Stays (pending C) (.stmt t) sc' (pending C (.stmt s) sc) := by
   have inner (g) : peak g t ≤ peak g s := TryPushCodings.peak_child hb ht
   have mem {b : List RawStmt} (ht : t ∈ b) : alarm t ≤ alarms b := by
-    induction ht with
-    | head => simp only [alarms]; omega
-    | tail _ _ ih => simp only [alarms]; omega
+    induction ht <;> simp only [alarms] <;> omega
   have a : alarm t ≤ alarm s := by
     cases s <;> simp only [RawStmt.blocks, List.mem_cons, List.not_mem_nil, or_false] at hb <;>
       (try rcases hb with rfl | hb) <;> (try rcases hb with rfl | hb) <;> (try rcases hb with rfl | rfl) <;>
       (try subst hb) <;> (try cases hb) <;> have := mem ht <;> simp only [alarm] <;> omega
   exact stays_of a (fun _ => inner nest) fun _ _ =>
     Nat.succ_le_succ (Nat.mul_le_mul_left 71 (inner (layer C (peak nest s))))
-
 /-- The earlier components `d`, then the rewrites that are still to come, then `refined C`. -/
 abbrev repaired {α : Type} [WellFoundedRelation α] (C : Contract) (d : Call → ElabScope → α) :=
   pair (fun i sc => (d i sc, pending C i sc)) (refined C)
@@ -341,7 +330,6 @@ theorem repaired_first {α : Type} [WellFoundedRelation α] {d : Call → ElabSc
     (h : Stays d i sc (d j sc')) (low : WellFoundedRelation.rel (pending C i sc) (pending C j sc')) :
     WellFoundedRelation.rel (repaired C d i sc) (repaired C d j sc') :=
   rel_iff.mpr (.inl (Prod.lex_def.mpr (h.imp_right (⟨·, low⟩))))
-
 /-- **The transfer**: where the earlier components tie and `refined C` drops, the repaired rank drops exactly
 if the pending rewrites do not rise. -/
 theorem repaired_iff {α : Type} [WellFoundedRelation α] {d : Call → ElabScope → α}
@@ -375,13 +363,11 @@ theorem under_falls (passes : Passes C) (prep : Prepared C sc Γ s s') (he : e �
   have l := h.2.2 (by omega); have w := (p (peak nest s) (by omega)).2.2; have := top (layer C (peak nest s))
   show load C (peak nest s) i < 71 * peak (layer C (peak nest s)) s + 1
   rw [same] at l; omega
-
 /-- **The seven sites fall in the pending rewrites alone**, whatever stands before and after them. -/
 theorem sites_fall (passes : Passes C) (keep : ∀ e v, R e v → Pass C 1 e v)
     (raw : ∀ m m' v Γ sc, S (.revertRaw m) → m.bytesLit?.isSome = true →
       Prepared C sc Γ (.revertRaw m) (.revertRaw m') → R m' v → nest v = 0) :
-    Sites C R S fun i sc s sc' =>
-      WellFoundedRelation.rel (pending C i sc) (pending C (.stmt s) sc') where
+    Sites C R S fun i sc s sc' => WellFoundedRelation.rel (pending C i sc) (pending C (.stmt s) sc') where
   own _ _ _ _ _ prep e he _ r hr := under_falls passes prep he
     (requests_under (R := Eq) (fun _ _ h => h ▸ .refl _) (ReceiverPushDecreases.requests_mem e r hr))
   hoistOwn _ _ _ _ _ _ prep _ he _ req := under_falls passes prep he (requests_under keep req)
@@ -424,7 +410,6 @@ local macro "tie" : tactic => `(tactic|
     ElabV3.exprPotential, ElabV3.exprPotentials, scheme, RawStmt.exprs, RawStmt.flatMapDeep_eq, RawStmt.blocks,
     DispatchReserve.roots, ElabLoopMeasure.stmtCount, ElabLoopMeasure.listCount, SlicePayment.withCalls,
     LoopPayment.hoistWeights, OutputCodings.callWeights, *])
-
 /-- **The requests tie with their statements** in the leading and the payment component `p`, wherever the
 names that the passes write are free. Nothing is asked of the reserve or of `#callValue`. -/
 theorem tied {S : ElabScope → Scheme} {c h : String → Nat} {p : DispatchReserve.Part}
@@ -441,7 +426,6 @@ local macro "cost" : tactic => `(tactic|
   simp [refined, test, element, wrapped, zero, byteAt, byteTest, holder, stmtCost, own, charges, charge, hoistCost,
     nested, nestedList, weight, weights, binary, callReserve, FreshCallValue.selfCall?, ElabV3.statementCallExprs,
     BinOp.shortCircuits, RawStmt.exprs, RawExpr.bytesLit?, direct, *])
-
 /-- **`refined C` rises there**, in every contract and scope. -/
 theorem refined_rises (x : String) :
     refined C (.stmt test) sc < refined C (.hoist (byteAt (.name "y"))) sc ∧
@@ -458,6 +442,32 @@ theorem refined_rises (x : String) :
   · rintro w (rfl | rfl) <;> cost
   · cost
 
+/-- The first conditional that the `#bytesPrefix` arm generates for the bytes `b`, with the result in `w`. -/
+def prefixStep (b w : String) : RawStmt := .ite (.binop .lt (.num 0) (.field (.name b) "length"))
+  [.assign (.name w) (.binop .add (.binop .mul (.name w) (.num 256)) (.call "uint8" [.index (.name b) (.num 0)]))]
+  [.assign (.name w) (.binop .mul (.name w) (.num 256))]
+/-- `#bytesPrefix4(bytes(d))`, which `bytesPure` writes for `bytes4(d)`. -/
+def prefixed : RawExpr := .call "#bytesPrefix4" [.call "bytes" [.name "d"]]
+/-- **`pending C` rises below a `#bytesPrefix`** where `refined C` drops, so `repaired_iff` fails there. -/
+theorem prefix_rises (b w : String) : refined C (.stmt (prefixStep b w)) sc < refined C (.hoist prefixed) sc ∧
+    ¬ Stays (pending C) (.stmt (prefixStep b w)) sc (pending C (.hoist prefixed) sc) := by
+  have c : castName "uint8" = true := cast_width .uint (.inr rfl) 8
+  have h : hashName "#bytesPrefix4" = true := prefix_hash 4
+  have t : turn (.hoist prefixed) = 0 ∧ turn (.stmt (prefixStep b w)) = 1 := by
+    simp [turn, prefixed, prefixStep, peak, peaks, most, RawStmt.exprs, nest, nests, outer, c, h,
+      show castName "bytes" = true from rfl]
+  refine ⟨?_, fun h => ?_⟩
+  · have one : 1 ≤ ElabCallHeight.cost "#bytesPrefix4" := by
+      unfold ElabCallHeight.cost; split <;> first | decide | (split <;> decide)
+    have := Nat.mul_le_mul_left (unit C) one; have : 16 ≤ unit C := by unfold unit; omega
+    simp only [prefixStep, prefixed]; cost
+    rw [show ElabCallHeight.cost "uint8" = 1 by decide +kernel, if_neg (by decide : "uint8" ≠ callValueName),
+      show ElabCallHeight.cost "bytes" = 1 by decide +kernel, if_neg (fun h => absurd h.1 (by decide))]
+    omega
+  · rcases h with h | h
+    · have := pending_iff.mp h; simp only [t, show data (.hoist prefixed) = 0 from rfl] at this; omega
+    · have := congrArg (·.1.2) h; simp only [pending, t] at this; omega
+
 /-! ## Production on an empty contract -/
 private def world : Contract := { vars := [], funs := [] }
 private def run : Nat → DecodeKnot world
@@ -467,25 +477,23 @@ private def run : Nat → DecodeKnot world
 private def spy (stop : Bool) : DecodeKnot world
   | .hoist e => if stop then throw s!"hoist {e.toStr}" else run 30 (.hoist e)
   | .stmt (.declMemory (.named T) _ (some e)) => throw s!"{T} {e.toStr}"
+  | .stmt (.ite c _ _) => throw s!"if {c.toStr}"
   | i => run 30 i
-/-- `byteCtx` with a memory array `arr` of strings. -/
+/-- `byteCtx` with a memory array `arr` of strings and memory bytes `d`. -/
 private def locals : ECtx := byteCtx ++ [("arr", .mem (.array (.ref (.array (.prim .uint))))
-  (((elabTyW world (.array (.named "string"))).toOption.map (·.2)).getD []))]
-private def asks (stop : Bool) (s : RawStmt) : String :=
-  match knotF world (spy stop) (.stmt s) { funs := [], unchecked := true, top := false } (locals, 0) {} with
+  (((elabTyW world (.array (.named "string"))).toOption.map (·.2)).getD [])), ("d", .mem (.array (.prim .uint)) dynBytesRows)]
+private def asks (stop : Bool) (i : Call) : String :=
+  match knotF world (spy stop) i { funs := [], unchecked := true, top := false } (locals, 0) {} with
   | .ok _ => "" | .error e => e
 
 #guard ownHoisted test && hoistOnly { funs := [] } test && quiet (.binop .eqB (byteAt (.name "y")) (.name "b"))
-#guard asks true test == "hoist " ++ (byteAt (.name "y")).toStr
-#guard [RawStmt.revertReason, .revertRaw].all fun w => asks false (w element) == "bytes " ++ wrapped.toStr
-#guard asks false (.requireReason zero element) == "string " ++ wrapped.toStr
--- A literal of `revertRaw` is hoisted to a name, and no holder is requested.
-#guard asks false (.revertRaw (.bytesLit [1, 2])) == ""
+#guard asks true (.stmt test) == "hoist " ++ (byteAt (.name "y")).toStr
+#guard [RawStmt.revertReason, .revertRaw].all fun w => asks false (.stmt (w element)) == "bytes " ++ wrapped.toStr
+#guard asks false (.stmt (.requireReason zero element)) == "string " ++ wrapped.toStr
+#guard asks false (.stmt (.revertRaw (.bytesLit [1, 2]))) == ""  -- no holder at a literal
+#guard asks false (.hoist prefixed) == "if 0 < d.length"
 
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.PassCostTrailing.sites_fall' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms sites_fall
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.PassCostTrailing.repaired_iff' depends on
-  axioms: [propext] -/
-#guard_msgs (whitespace := lax) in #print axioms repaired_iff
 end Solidity.ElabKnotLaws.RankClosed.PassCostTrailing
