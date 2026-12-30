@@ -1,0 +1,22 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementInitReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementInitReserve.called_fails": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementInitReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementInitReserve.memory_reserved": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementInitReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementInitReserve.sliceBase_reserved": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementInitReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementInitReserve.storage_reserved": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

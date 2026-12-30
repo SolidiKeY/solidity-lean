@@ -29,8 +29,8 @@ asks that the call is one of `#callValue`, or that no declared function costs mo
 statement. `covered_plain` gives it in each scope that declares no function named `#callValue`, `#slice` or
 `#sliceCopy`. Outside it the memory input can fail: `called_fails` refutes it, for every last component in
 `Nat`, at `T memory x = f()` with one such function declared. No Solidity source declares these names, but
-the raw scopes of the family admit them. For the slice base `Covered` is assumed too; whether its input can fail is
-not decided here. Storage has no residual.
+the raw scopes of the family admit them. For the slice base `Covered` is assumed too; whether its input can
+fail is not decided here. Storage has no residual.
 
 **Strict drops**: `argument_drops`, for the argument of a charged call; `result_drops`, for the `.callRet`
 of a charged name other than `#callValue`; `power_drops`, for the operands of `**` in the payment, by the
