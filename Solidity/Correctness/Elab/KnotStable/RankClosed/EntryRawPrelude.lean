@@ -11,8 +11,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.TailLexLift
 
 `SliceRawBoundsReserved.guarded_bounds` compares the statements that open a `#sliceRaw` with the call
 around it, for the total opener, where the view is `Formed` and the call is charged or the view is
-`settled`. All results here about the production opener assume `SliceRawOpenTransfer.RawOpenAgrees`,
-which is not proved.
+`settled`. Results here on the production opener assume `RawOpenAgrees`, which is not proved.
 
 **Both other cases are requested.** Every knot, in every contract, scope and state, reaches the first
 prelude statement of a call that opens `crossed`, which is not settled, or `malformedStart`, which is
@@ -362,8 +361,7 @@ def copiesAt (t : String) : RawStmt :=
   .decl (.named "uint") ("#slice$" ++ t ++ "$view$" ++ "s")
     (some (copies (RawExpr.mapMSlack + malformed.fuel)))
 
-/-- **Production declares a bound first** that the node of the total opener turns into anything but an
-atom. It opens every view of this shape, although the kernel cannot run its callbacks. -/
+/-- **Production declares a bound first** that the total node turns into anything but an atom. -/
 private theorem start_first (agrees : RawOpenAgrees) (t : String) {i i' : RawExpr} {o : Bool × Bool}
     (map : i.mapM (nodeF slicePackV2 (nest 1 (SlicePayment.startAt i))) (false, false)
       ([], [], 0, #[]) = ((i', o), ([], [], 0, #[])))
