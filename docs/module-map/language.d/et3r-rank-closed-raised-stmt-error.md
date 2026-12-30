@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/RaisedStatementError.lean` | At the raised leading component with one more list of calls (`errorRoots`), every request of the `requireErr` and `revertErr` fields drops, given `within` and `keep` on the output relation (`fields`). Without it the call that `require(c, f(as));` becomes rises for `f` in `K` (`landed_rises`). |
