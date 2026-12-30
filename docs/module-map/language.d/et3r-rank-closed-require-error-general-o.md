@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/StatementRequireErrorGeneralOrder.lean` | `requireErr` supplies the custom-error requirement field of `StatementFamilies` from `WithinV2` and guarded comparisons at an arbitrary decidable well-founded order. It covers the reason fallback, retained failure data with a generated revert, and both ordinary require paths. |
