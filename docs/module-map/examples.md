@@ -421,6 +421,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/LinkedList.lean` | [linked-list-total.md](examples.d/linked-list-total.md) |  |
 | `Correctness/Lowering/Loops/Refusals.lean` | [lower-loops-refusals.md](examples.d/lower-loops-refusals.md) |  |
 | `Examples/Lowering/Loops/Refusals.lean` | [lower-loops-refusals.md](examples.d/lower-loops-refusals.md) |  |
+| `Examples/RedTeam/Statements/SessionLiftAddress.lean` | [ls1-session-lift-address-witness.md](examples.d/ls1-session-lift-address-witness.md) |  |
 | `Examples/BenchmarkCorpus/MachineSpec/PurchaseTransitions.lean`, `Examples/BenchmarkCorpus/MachineSpec/SimpleAuctionTransitions.lean`, `Examples/BenchmarkCorpus/MachineSpec/OzTransitions.lean` | [machine-port-transition-facts.md](examples.d/machine-port-transition-facts.md) |  |
 | `Examples/TotalSpecs/MinMax.lean` | [min-max-clamp-total.md](examples.d/min-max-clamp-total.md) |  |
 | `Examples/MachineSpec/PiggyBankProofs.lean` | [ms1b-piggybank-machine-obligations.md](examples.d/ms1b-piggybank-machine-obligations.md) |  |
@@ -655,6 +656,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/VestingWalletRelease.lean` | [ts4l-vesting-release-total.md](examples.d/ts4l-vesting-release-total.md) |  |
 | `Examples/TotalSpecs/EnglishAuction.lean` | [ts6i-english-auction-total.md](examples.d/ts6i-english-auction-total.md) |  |
 | `Examples/TotalSpecs/SimpleAuction.lean` | [ts6j-simple-auction-total-rest.md](examples.d/ts6j-simple-auction-total-rest.md) |  |
+| `Examples/TotalSpecs/WETH9.lean` | [ts6l-weth9-total.md](examples.d/ts6l-weth9-total.md) |  |
 | `Examples/TotalSpecs/Fund.lean` | [ts6m-fund-withdraw-total.md](examples.d/ts6m-fund-withdraw-total.md) |  |
 | `Examples/TotalSpecs/StakingPool.lean` | [ts6n-staking-pool-views-total.md](examples.d/ts6n-staking-pool-views-total.md) |  |
 | `Examples/TotalSpecs/EtherWallet.lean` | [ts6o-ether-wallet-total.md](examples.d/ts6o-ether-wallet-total.md) |  |

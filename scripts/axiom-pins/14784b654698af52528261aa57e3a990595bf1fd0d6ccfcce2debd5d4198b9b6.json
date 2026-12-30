@@ -1,0 +1,12 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementUncheckedPushGeneralOrder.lean:Solidity.ElabKnotLaws.RankClosed.StatementUncheckedPushGeneralOrder.pushIncDecUnchecked": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementUncheckedPushGeneralOrder.lean:Solidity.ElabKnotLaws.RankClosed.StatementUncheckedPushGeneralOrder.pushOpAssignUnchecked": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

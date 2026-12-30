@@ -459,7 +459,7 @@ Goals.Taclets	57
 Goals.Total	5901
 Goals.TotalSpecs	46853	c06a57018b78f631
 Goals.Verifier	52240
-Goals.VerifierPackageIndependent	14176	c06a57018b78f631
+Goals.VerifierPackageIndependent	14219	c06a57018b78f631
 Goals.WordLevel	2345	c06a57018b78f631
 GovernanceLeaves.ModelLeaves	760857	c06a57018b78f631
 InputReduction	146472
@@ -819,7 +819,7 @@ RedTeam.Hunt.ElabSurface	62819	c06a57018b78f631
 RedTeam.Hunt.EntryPoints	432039	c06a57018b78f631
 RedTeam.Hunt.EvaluationOrder	42671	c06a57018b78f631
 RedTeam.Hunt.EventsErrors	142061	c06a57018b78f631
-RedTeam.Hunt.ExecutableAst	92902	c06a57018b78f631
+RedTeam.Hunt.ExecutableAst	95346	c06a57018b78f631
 RedTeam.Hunt.FixedPoint	38488	c06a57018b78f631
 RedTeam.Hunt.FrontendImport	32526	c06a57018b78f631
 RedTeam.Hunt.FunctionValues	38622	c06a57018b78f631
@@ -869,6 +869,7 @@ RedTeam.Statement	27380	c06a57018b78f631
 RedTeam.Statements.BackendTotalZeroBound	10420	c06a57018b78f631
 RedTeam.Statements.GoalPinsUnsat	16204	c06a57018b78f631
 RedTeam.Statements.InFragmentNames	6465	c06a57018b78f631
+RedTeam.Statements.SessionLiftAddress	68856	c06a57018b78f631
 RedTeam.StorageLayout.BoolPacking	2163	c06a57018b78f631
 RedTeam.Syntax.LiteralFolding	1869	c06a57018b78f631
 RedTeam.Syntax.NegNegPrinter	1578	c06a57018b78f631
@@ -1226,7 +1227,7 @@ TotalSpecs.ArrayRemoveByShifting	126786	c06a57018b78f631
 TotalSpecs.ArrayReplaceFromEnd	102941	c06a57018b78f631
 TotalSpecs.Average	117561	c06a57018b78f631
 TotalSpecs.Benchmarks	243070	c06a57018b78f631
-TotalSpecs.BinarySearch	44264	c06a57018b78f631
+TotalSpecs.BinarySearch	90258	c06a57018b78f631
 TotalSpecs.BitMap	334699	c06a57018b78f631
 TotalSpecs.BondingCurve	142367	c06a57018b78f631
 TotalSpecs.BubbleSort	249154	c06a57018b78f631
@@ -1320,6 +1321,7 @@ TotalSpecs.UniswapV2Library	465945	c06a57018b78f631
 TotalSpecs.VestingSchedule	96014	c06a57018b78f631
 TotalSpecs.VestingWalletRelease	50064	c06a57018b78f631
 TotalSpecs.Voting	397823	c06a57018b78f631
+TotalSpecs.WETH9	113096	c06a57018b78f631
 TotalSpecs.WadMath	706007	c06a57018b78f631
 TotalSpecs.Withdrawal	226274	c06a57018b78f631
 TotalSpecs.WithdrawalContract	569509	c06a57018b78f631

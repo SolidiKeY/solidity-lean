@@ -4,7 +4,27 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Examples/TotalSpecs/BinarySearch.lean:Solidity.Examples.TotalSpecs.BinarySearch.lowerBound_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Examples/TotalSpecs/BinarySearch.lean:Solidity.Examples.TotalSpecs.BinarySearch.lowerBound_turn": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/BinarySearch.lean:Solidity.Examples.TotalSpecs.BinarySearch.not_total_true": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/BinarySearch.lean:Solidity.Examples.TotalSpecs.BinarySearch.requires_at_call": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/BinarySearch.lean:Solidity.Examples.TotalSpecs.BinarySearch.search_correct": [
   "Classical.choice",
   "Quot.sound",
   "propext"
@@ -14,7 +34,17 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Examples/TotalSpecs/BinarySearch.lean:Solidity.Examples.TotalSpecs.BinarySearch.search_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Examples/TotalSpecs/BinarySearch.lean:Solidity.Examples.TotalSpecs.BinarySearch.search_turn": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/BinarySearch.lean:Solidity.Examples.TotalSpecs.BinarySearch.sorted_not_total": [
   "Classical.choice",
   "Quot.sound",
   "propext"
