@@ -265,10 +265,29 @@ theorem callable_sites (keepCount : CountKeep Callable R) (keepPayment : Payment
 /-- **The two transfer premises of `StatementOwnNested.decreases`** at the raised rank. -/
 theorem transfers (out : ∀ f, Written f → ¬ K f) (keepCount : CountKeep K R)
     (keepPayment : PaymentKeep K R) :
-    Transfers C R S (leading K) ∧ PaymentTransfers C R S (leading K) (payment K) := by
-  obtain ⟨a₁, a₂, a₃, a₄, a₅, a₆, a₇⟩ := raised_leading (C := C) (S := S) out keepCount
-  obtain ⟨b₁, b₂, b₃, b₄, b₅, b₆, b₇⟩ := raised_payment (C := C) (S := S) out keepPayment
-  constructor <;> constructor <;> intros <;> solve_by_elim
+    Transfers C R S (leading K) ∧ PaymentTransfers C R S (leading K) (payment K) :=
+  have a := raised_leading (C := C) (S := S) out keepCount
+  have b := raised_payment (C := C) (S := S) out keepPayment
+  ⟨{ own := fun s s' Γ sc one prep e he quiet r hr _ => a.own s s' Γ sc one prep e he quiet r hr
+     hoistOwn := fun s s' Γ sc chosen one prep e he i req _ =>
+       a.hoistOwn s s' Γ sc chosen one prep e he i req
+     message := fun c m sc _ => a.message c m sc
+     reason := fun c c' m m' Γ sc prep lit _ => a.reason c c' m m' Γ sc prep lit
+     data := fun w form m m' v x Γ sc chosen prep out _ =>
+       a.data w form m m' v x Γ sc chosen prep out
+     held := fun c c' m m' v x Γ sc chosen prep out _ =>
+       a.held c c' m m' v x Γ sc chosen prep out
+     read := fun c m x sc chosen _ => a.read c m x sc chosen },
+    { own := fun s s' Γ sc one prep e he quiet r hr _ _ => b.own s s' Γ sc one prep e he quiet r hr
+      hoistOwn := fun s s' Γ sc chosen one prep e he i req _ _ =>
+        b.hoistOwn s s' Γ sc chosen one prep e he i req
+      message := fun c m sc _ _ => b.message c m sc
+      reason := fun c c' m m' Γ sc prep lit _ _ => b.reason c c' m m' Γ sc prep lit
+      data := fun w form m m' v x Γ sc chosen prep out _ _ =>
+        b.data w form m m' v x Γ sc chosen prep out
+      held := fun c c' m m' v x Γ sc chosen prep out _ _ =>
+        b.held c c' m m' v x Γ sc chosen prep out
+      read := fun c m x sc chosen _ _ => b.read c m x sc chosen }⟩
 
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementOwn.raised_leading' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
