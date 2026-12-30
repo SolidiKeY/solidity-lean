@@ -19,12 +19,12 @@ which may read the scope. The conditions are `Charges`; only the head of `#callV
   `try` or a send fills (`Quiet`). It changes only the cost of a statement with one of the two in it
   (`paid_eq`), as `paid_le_iff`, `required_iff` and `reverted_iff` say.
 * **The fields.** Then every request of `requireErr` (`requireErr_bounds`) and those of the operands of
-  `revertErr` (`argument_lt`) drop in both parts, if hoisted values cost no more than their sources (`Keeps`).
-  The encoder and the capture of its bytes drop in the leading part (`revertErr_bounds`). So `fields`, which
-  assumes no `Keeps`, holds for any payment and last component.
-* **Open here.** In the payment a loop of the encoder can cost more than the statement (the second run), and
-  `Keeps` is not proved. A block at the same charges covers its statements (`nested_le`); not proved for `checked`,
-  `unchecked`, lowered loops and the body of a `.callRet`. `Solidity.Goals.elabKernelTotal` stays open.
+  `revertErr` (`argument_lt`) drop in both parts, if hoisted values cost no more than their sources (`Keeps`), as at
+  every measured knot (`kept`). The encoder and the capture of its bytes drop in the leading part
+  (`revertErr_bounds`). So `fields` holds for any payment and last component.
+* **Not covered.** In the payment a loop of the encoder can cost more than the statement (the second run). A block
+  at the same charges covers its statements (`nested_le`); not proved for `checked`, `unchecked`, lowered loops and
+  the body of a `.callRet`. `Solidity.Goals.elabKernelTotal` stays open.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.EntryStatementErrors
 open Semantics ElabV2 ElabV3 ElabAgree ElabAgree.HoistCallTailDecreases DispatchReserve
@@ -41,8 +41,7 @@ open StmtDecreases (bind_ok)
 /-! ## The charge -/
 /-- `DispatchReserve.value` with the calls of a statement read by `calls` in place of `roots`. -/
 def valueOf (calls : RawStmt → List RawExpr) (S : ElabScope → Scheme) : Call → ElabScope → Nat
-  | .stmt s, sc => max (peak (exprPotential (S sc).w) s) (most (S sc).root (s.flatMapDeep calls)) +
-      (S sc).unit * stmtCount s
+  | .stmt s, sc => max (peak (exprPotential (S sc).w) s) (most (S sc).root (s.flatMapDeep calls)) + (S sc).unit * stmtCount s
   | i, sc => value S i sc
 /-- **The added calls.** `require(c, f(as));` pays for the call of `f` around two calls of
 `#callValue` that hold the operands, and `revert f(as);` for one call of `#callValue`. -/
@@ -71,15 +70,13 @@ variable {calls : RawStmt → List RawExpr} {S : ElabScope → Scheme} {n : Nat}
 /-- At the landed list `valueOf` is the landed component. -/
 theorem valueOf_roots : valueOf roots S = value S := by funext i sc; cases i <;> rfl
 private theorem deep_split {g : RawExpr → Nat} {k l : RawStmt → List RawExpr} (s : RawStmt) :
-    most g (s.flatMapDeep fun s => k s ++ l s) ≤ n ↔
-      most g (s.flatMapDeep k) ≤ n ∧ most g (s.flatMapDeep l) ≤ n := by
+    most g (s.flatMapDeep fun s => k s ++ l s) ≤ n ↔ most g (s.flatMapDeep k) ≤ n ∧ most g (s.flatMapDeep l) ≤ n := by
   generalize hk : CalleeKernel.stmtWeight s = m; induction m using Nat.strongRecOn generalizing s with
   | ind m ih =>
     have step b (hb : b ∈ s.blocks) t (ht : t ∈ b) := ih _ (by
       have := (mem_le ht).2.2; have := (block_le hb).2.2; omega) t rfl
     rw [RawStmt.flatMapDeep_eq, RawStmt.flatMapDeep_eq k, RawStmt.flatMapDeep_eq l]
-    simp only [most_le, List.mem_append, List.mem_flatMap] at step ⊢
-    grind
+    simp only [most_le, List.mem_append, List.mem_flatMap] at step ⊢; grind
 /-- **Additive**: a bound on the component is one without the charge and one on the added calls, at any depth. -/
 theorem paid_le_iff : paid calls S (.stmt s) sc ≤ n ↔ valueOf calls S (.stmt s) sc ≤ n ∧
     most (S sc).root (s.flatMapDeep owed) + (S sc).unit * stmtCount s ≤ n := by
@@ -89,8 +86,7 @@ theorem paid_le_iff : paid calls S (.stmt s) sc ≤ n ↔ valueOf calls S (.stmt
 /-- **Only a statement with one of the two error statements in it, at any depth, can cost more**: a bound into it
 has more to cover and one out of it is easier; every other call costs what it did. -/
 theorem paid_eq (i : Call) (none : ∀ s, i = .stmt s → s.flatMapDeep owed = []) :
-    paid calls S i sc = valueOf calls S i sc := by
-  cases i with
+    paid calls S i sc = valueOf calls S i sc := by cases i with
   | stmt s =>
     refine Nat.le_antisymm (paid_le_iff.mpr ⟨Nat.le_refl _, ?_⟩) (paid_le_iff.mp (Nat.le_refl _)).1
     rw [none s rfl]; exact Nat.add_le_add_right (Nat.zero_le _) _
@@ -102,8 +98,7 @@ theorem required_iff : paid calls S (.stmt (.requireErr c f as)) sc ≤ n ↔
   rw [paid_le_iff, RawStmt.flatMapDeep_eq]; simp [owed, RawStmt.blocks, most, Scheme.root, exprPotentials, exprPotential, stmtCount]
 /-- Into `revert f(as);` it has to cover the head of `#callValue` and the operands. -/
 theorem reverted_iff : paid calls S (.stmt (.revertErr f as)) sc ≤ n ↔
-    valueOf calls S (.stmt (.revertErr f as)) sc ≤ n ∧
-      (S sc).head callValueName + exprPotentials (S sc).w as ≤ n := by
+    valueOf calls S (.stmt (.revertErr f as)) sc ≤ n ∧ (S sc).head callValueName + exprPotentials (S sc).w as ≤ n := by
   rw [paid_le_iff, RawStmt.flatMapDeep_eq]; simp [owed, RawStmt.blocks, most, Scheme.root, stmtCount]
 /-- **To a statement of a block**, where both scopes have the same scheme. -/
 theorem nested_le {t : RawStmt} {b : List RawStmt} (hb : b ∈ s.blocks) (ht : t ∈ b)
@@ -115,8 +110,7 @@ theorem nested_le {t : RawStmt} {b : List RawStmt} (hb : b ∈ s.blocks) (ht : t
     rw [RawStmt.flatMapDeep_eq _ s]; exact List.mem_append_right _ (List.mem_flatMap.mpr ⟨b, hb, List.mem_flatMap.mpr ⟨t, ht, he⟩⟩)
 /-- A statement without a call, a loop or a block costs its expressions. -/
 private theorem flat_le (count : stmtCount s = 0) (none : calls s = [])
-    (blocks : s.blocks = []) (all : most (exprPotential (S sc).w) s.exprs ≤ n) :
-    valueOf calls S (.stmt s) sc ≤ n := by
+    (blocks : s.blocks = []) (all : most (exprPotential (S sc).w) s.exprs ≤ n) : valueOf calls S (.stmt s) sc ≤ n := by
   simp only [valueOf, count, Nat.mul_zero, Nat.add_zero, RawStmt.flatMapDeep_eq, none, blocks]
   exact Nat.max_le.mpr ⟨peak_le.mpr ⟨most_le.mp all, by rw [blocks]; nofun⟩, Nat.zero_le _⟩
 /-- **No encoder statement makes a call**, at any depth. -/
@@ -238,8 +232,7 @@ private theorem lowered_cases [FreshNames] (h : Charges k) {st : ECtx × Nat} (l
   obtain ⟨c', as', bs, _, _, order, wide, shape⟩ := low
   have own := ordered (p := p) (sc := sc) h order
   have := widened (p := p) (sc := sc) h (StmtDecreases.widen_ok wide).1
-  simp only [RawStmt.exprs, args_most, exprPotentials] at own all
-  refine ⟨c', bs, by omega, by omega, ?_⟩
+  simp only [RawStmt.exprs, args_most, exprPotentials] at own all; refine ⟨c', bs, by omega, by omega, ?_⟩
   rcases shape with ⟨_, rfl⟩ | ⟨d, total, _, _, _, rfl⟩
   · exact .inl rfl
   · unfold RawStmt.requireWith
@@ -264,8 +257,7 @@ theorem requireErr_bounds [FreshNames] {α : Type} [WellFoundedRelation α] {μ 
   have own {s s'} (l : Lowered C sc st c f as s) (prep : Prepared C sc st.1 s s') :
       most (exprPotential (level k p sc).w) s'.exprs ≤ k sc f + m := by
     obtain ⟨c', bs, hc, hb, shape⟩ := lowered_cases h l all; obtain ⟨_, _, fn, bytes, narrow⟩ := prep
-    refine Nat.le_trans (passed h fn bytes narrow) ?_
-    rcases shape with rfl | ⟨own, _⟩
+    refine Nat.le_trans (passed h fn bytes narrow) ?_; rcases shape with rfl | ⟨own, _⟩
     · simp only [RawStmt.exprs, most, exprPotential, (call f).1]; omega
     · simp only [own, most]; omega
   have one {t : RawStmt} {a : RawExpr} {sc'} (same : level k p sc' = level k p sc) (count : stmtCount t = 0)
@@ -300,8 +292,7 @@ private theorem prepared_lt [FreshNames] (h : Charges k) (prep : StmtDecreases.E
       exprPotentials (level k p sc).w as < paid calls (level k p) (.stmt (.revertErr f as)) sc := by
   obtain ⟨_, _, _, _, order, wide, fn, bytes, narrow⟩ := prep
   have := ordered (p := p) (sc := sc) h order; have := widened (p := p) (sc := sc) h wide
-  have := passed (p := p) (sc := sc) h fn bytes narrow
-  simp only [RawStmt.exprs, args_most] at *
+  have := passed (p := p) (sc := sc) h fn bytes narrow; simp only [RawStmt.exprs, args_most] at *
   have := (reverted_iff.mp (Nat.le_refl (paid calls (level k p) (.stmt (.revertErr f as)) sc))).2
   rw [(scheme_call callValueName).2] at this
   have := h.marker sc; omega
@@ -321,8 +312,7 @@ private theorem eager_low [FreshNames] {g : RawExpr → Nat} (name : ∀ x, g (.
   refine obs_bind (out x.1 ((List.mem_zipIdx hx).2.2 ▸ List.getElem_mem _)) fun v hv => ?_
   simp only [Bool.false_and, Bool.false_eq_true, if_false, pure_bind]
   refine obs_any fun _ => obs_bind (forceArg_output (R := fun _ b => g b ≤ n) (a := x.1) hv _) fun v' hv' => obs_pure ?_
-  rintro s' (eq | eq) <;> cases eq
-  exact List.forall_mem_append.mpr ⟨hs, List.forall_mem_singleton.mpr (hv'.elim
+  rintro s' (eq | eq) <;> cases eq; exact List.forall_mem_append.mpr ⟨hs, List.forall_mem_singleton.mpr (hv'.elim
     (fun ⟨x, e⟩ => by rw [e, name]; exact Nat.zero_le _) id)⟩
 /-- **Every request of `revert f(as);` drops** in the leading part: also the statements of the
 encoder, whose loops the payment would have to pay for, and the capture of the encoded bytes. -/
@@ -330,8 +320,7 @@ theorem revertErr_bounds [FreshNames] {α : Type} [WellFoundedRelation α]
     [DecidableRel (WellFoundedRelation.rel (α := α))] {μ : Call → ElabScope → α}
     (first : ∀ {i j sc sc'}, paid calls (level k .leading) i sc' < paid calls (level k .leading) j sc →
       WellFoundedRelation.rel (μ i sc') (μ j sc))
-    (q : Quiet calls) (h : Charges k) (keep : Keeps H k .leading) (within : WithinV2 C H μ) :
-    RevertErrorBounds C H μ := by
+    (q : Quiet calls) (h : Charges k) (keep : Keeps H k .leading) (within : WithinV2 C H μ) : RevertErrorBounds C H μ := by
   have below {f as bs sc s} {Γ : ECtx} (prep : StmtDecreases.ErrorArgs C sc Γ f as bs)
       (bound : EncoderCodings.stmtCount (k sc) s ≤ exprPotentials (level k .leading sc).w as)
       (shape : Encoded (fun _ => True) s) : WellFoundedRelation.rel
@@ -360,6 +349,15 @@ theorem revertErr_bounds [FreshNames] {α : Type} [WellFoundedRelation α]
 /-! ## The two fields -/
 private theorem silent (hf : OutputCodings.Silent f) : Written f := hf.elim
   (.primitive <| .inr <| .inl ·) (·.elim (fun e => .fixed (e ▸ by decide)) (.primitive <| .inl ·))
+/-- **`Keeps` holds in both parts** at every measured knot: charges `k`, and `k'` at least the landed payment. -/
+theorem kept [FreshNames] {α : Type} [WellFoundedRelation α] [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : Call → ElabScope → α) {k' : ElabScope → String → Nat} (h : Charges k) (h' : Charges k')
+    (le : ∀ sc f, hoistWeights.call f ≤ k' sc f) : ∃ H, WithinV2 C H μ ∧ Keeps H k .leading ∧ Keeps H k' .payment := by
+  exact ⟨fun a b => (∀ sc, count (k sc) b ≤ count (k sc) a) ∧
+      ∀ sc, SlicePayment.cost (k' sc) b ≤ SlicePayment.cost (k' sc) a,
+    fun e sc v run => ⟨(SliceCodings.outputsWithin_count _ C (h.free · · <| silent ·) e sc v run).1, fun sc' =>
+      OutputsPaymentCharges.outputsWithin_cost (h'.free sc' · <| silent ·) (le sc')
+        (OutputsPayment.outputsWithin_hoistLoops _ C) e sc v run⟩, fun sc _ _ h => h.1 sc, fun sc _ _ h => h.2 sc⟩
 /-- The rank whose first component is the leading part with the added charge. -/
 abbrev rank (calls : RawStmt → List RawExpr) (k : ElabScope → String → Nat)
     (P q : Call → ElabScope → Nat) : Call → ElabScope → (Nat × Nat) × Nat :=
@@ -398,6 +396,9 @@ theorem landed_charges {K : ElabScope → String → Prop} (mem : ∀ sc, K sc c
 example (r u p) : RaisedEntry.entry r u p = level (fun sc => charge (RaisedEntry.Raised sc) r (u sc)) p := rfl
 example [FreshNames] (P l : Call → ElabScope → Nat) := fields (C := C) (P := P) (l := l) roots_quiet
   (landed_charges (K := RaisedEntry.Raised) (fun _ => .inl rfl) (fun _ _ => RaisedEntry.raised_written) fun _ => rfl).1
+/-- The landed payment is such a `k'`. -/
+example {K : ElabScope → String → Prop} (sc f) : hoistWeights.call f ≤ charge (K sc) 3 (sliced hoistWeights.call) f :=
+  Nat.le_trans (OutputsPaymentCharges.sliced_landed f) (charge_le _ _).1
 /-! ## Where a component without the charge rises -/
 /-- **Without the charge `Bounds` is refuted at an undeclared error**; both parts rise: where `f` is charged
 and no error, and the byte pass keeps `f()`, `require(true, f());` meets the premises of the field
@@ -440,13 +441,11 @@ theorem concat_charged [FreshNames] {K : ElabScope → String → Prop}
   · have start (p : String) (h : 0 < p.endPos.byteIdx) (ne : "string.concat".get 0 ≠ p.get 0) :=
       HoistConditional.prefix_first_ne_export "string.concat" p h ne
     rw [bytesPure_call C Γ _ _ (by decide)]
-    simp only [undeclared, bytesTy?, start "bytes" (by decide) (by decide), start "#bytesPrefix" (by decide)
-      (by decide)]; rfl
+    simp only [undeclared, bytesTy?, start "bytes" (by decide) (by decide), start "#bytesPrefix" (by decide) (by decide)]; rfl
 /-- **A call of a name outside `C.funs` passes the check of a reason only at one of eight names.** -/
 theorem accepted [FreshNames] {C : Contract} {Γ : ECtx} {f : String} {as : List RawExpr}
     (undeclared : lookupBy f C.funs = none) (text : stringReason? C Γ (.call f as) = true) :
-    f ∈ ["string", "string.concat", "abi.decode", "#abiDecode", "#sliceCopy", "#sliceRaw",
-      "#sliceDesc", bytesLitName] := by
+    f ∈ ["string", "string.concat", "abi.decode", "#abiDecode", "#sliceCopy", "#sliceRaw", "#sliceDesc", bytesLitName] := by
   refine Classical.byContradiction fun out => ?_
   obtain ⟨n₁, n₂, n₃, n₄, n₅, n₆, n₇, n₈⟩ := by simpa using out
   have rows : dynBytesRows.contains ("#string", 1) = false := by decide
@@ -459,8 +458,7 @@ theorem accepted [FreshNames] {C : Contract} {Γ : ECtx} {f : String} {as : List
   rw [stringReason?.eq_def] at text; split at text <;> simp_all
 /-- `uint[][][]`, the parameter of the only error `E` of the contract `one`. -/
 private def cube : RefTy := .array (.ref (.array (.ref (.array (.prim .uint)))))
-private def one : Contract :=
-  { vars := [], funs := [], errors := [("E", { params := [("x", .ref cube)], body := [] })] }
+private def one : Contract := { vars := [], funs := [], errors := [("E", { params := [("x", .ref cube)], body := [] })] }
 /-- Production at `s`, up to a request at which `stop` gives a text. -/
 private def meter (stop : Call → ElabScope → Option String) : Nat → Knot Call (Call.Res one)
   | 0, _, _ => throw "deeper"
@@ -497,4 +495,6 @@ private def cubeError : RawStmt := .revertErr "E" [.name "x"]
 #guard_msgs (whitespace := lax) in #print axioms concat_charged
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryStatementErrors.accepted' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms accepted
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryStatementErrors.kept' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms kept
 end Solidity.ElabKnotLaws.RankClosed.EntryStatementErrors
