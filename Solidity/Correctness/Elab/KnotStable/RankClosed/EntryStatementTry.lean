@@ -9,7 +9,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.RefinedPotential
 The rank is `rank C A B`: a leading and a payment component, then `tried C`; each may read the scope.
 `paid_tryCall` proves the field `tryCall` of `StatementCasesV2.StatementFamilies`, per statement, at the
 charges `leadV2` with reserve 1 and `sliced hoistWeights.call` with reserve 3, for the components `paid`;
-`final_tryCall` proves it for every `A` and `B` with `Follows` and `SelfPaid`.
+`final_tryCall` proves it for every `A` and `B` with `Follows` and `SelfPaid`; both ask two conditions of `K`.
 
 * `request_le`: no earlier component rises. `SelfPaid` asks a statement to pay `due`, the head of `g` where
   the scope declares `g` and `try this.g(…)` can enter it; `paid` is `value` raised to that.
@@ -83,7 +83,7 @@ theorem deep_self {f : RawStmt → Nat} : f tryStmt ≤ deep f tryStmt :=
 in scope and the contract lets an attempt enter it. The simple values passed are free. -/
 def due (C : Contract) (funs : List (Name × FunDecl)) (S : Scheme) (g : String) : Nat :=
   if funs.any (·.1 == g) = true ∧ fnExternalEntry C g = true then S.head g else 0
-/-- What is `due` at a `try`. -/
+/-- What is `due` at a `try`, whatever its receiver is. -/
 def dues (C : Contract) (funs : List (Name × FunDecl)) (S : Scheme) : RawStmt → Nat
   | .tryCall _ g .. => due C funs S g
   | _ => 0
@@ -372,8 +372,8 @@ private theorem check_free {c k : ElabScope → String → Nat} {p : Part} {t : 
   cases h <;> (try unfold inTyCond; split) <;> cases p <;> rfl
 
 /-- **A tie does not rescue `refined C`**, in every contract and scope, at any charges and heads of the two
-earlier components `value`: at `try this.g() returns (T x) {} catch {}` a decode check that `TryRequest`
-allows, whatever its width, ties in both. `Try.attempt_fails` is the landed failure at the attempt. -/
+earlier components `value`: at `try this.g() returns (T x) {} catch {}` every decode check that
+`TryRequest` allows ties in both (`check_free`), and one does not drop. `Try.attempt_fails` is the landed failure at the attempt. -/
 theorem refined_fails [FreshNames] {c c' k k' : ElabScope → String → Nat} {p p' : Part} (T : RawTy)
     (x : String) :
     let s := Try.bare (.env .selfAddress) g [] [(T, x)]
