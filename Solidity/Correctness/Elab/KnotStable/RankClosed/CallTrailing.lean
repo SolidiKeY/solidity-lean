@@ -1,5 +1,4 @@
-import Solidity.Correctness.Elab.KnotStable.RankClosed.DispatchReserve
-import Solidity.Correctness.Elab.KnotStable.RankClosed.RefinedPotential
+import Solidity.Correctness.Elab.KnotStable.RankClosed.ReasonTrailing
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementNamedCallGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementComputedCallGeneralOrder
 
@@ -15,7 +14,7 @@ statement is one level above the hoist of its call, and so pays for unpaid names
   expression, a nested statement or a candidate call (`own_level`, `nested_level`, `candidate_level`).
 * `named_last` and `computed_last` are strict drops for the fields `discard`, `builtin`, `ordinary`,
   `constructor` and `dispatch` of the two `Comparisons`, without their guards. They assume `Outputs`.
-* `candidate_meets`: `2 * refined C`, plus one at `requireReason`, meets the conditions on `t`.
+* `trailing_meets`: `ReasonTrailing.trailing C` qualifies as `t`, with the drop at a prepared literal reason.
 
 Not treated: the fields `argument`, `lateCopy` and `modular`, and the level at the other requests of the call
 tail, such as its dispatch chain, at loops and at `try`. `Solidity.Goals.elabKernelTotal` stays open.
@@ -106,8 +105,7 @@ private theorem fuel_keep {F : RawExpr → Except String RawExpr} (keep : Keeps 
 /-- The largest number of parameters of a function in scope. -/
 def params (sc : ElabScope) : Nat := (sc.funs.map (·.2.params.length)).foldr max 0
 private theorem order_keep : Keeps (tally C (params sc)) (RawExpr.orderNamed sc.funs) := by
-  intro e out run; unfold RawExpr.orderNamed at run
-  refine fuel_keep (fun a b hb => ?_) _ e out run
+  intro e out run; unfold RawExpr.orderNamed at run; refine fuel_keep (fun a b hb => ?_) _ e out run
   cases a <;> simp only [] at hb
   case named f ns as =>
     split at hb
@@ -249,6 +247,9 @@ structure Outputs (C : Contract) (R : RawExpr → RawExpr → Prop) (sc : ElabSc
 /-- The level of a statement that is written out. -/
 local macro "written" : tactic => `(tactic| (simp [level, RawStmt.flatMapDeep_eq, top, called, RawStmt.blocks,
   RawStmt.exprs, RawLoopSpec.exprs, tally, tallies, count_self, *] <;> omega))
+private theorem literal_tally (bs : List Nat) : tally C M (.bytesLit bs) = 0 := by
+  have : tallies C M (bs.map .num) = 0 := Nat.le_zero.mp (tallies_le.mpr (by simp [tally]))
+  simp only [RawExpr.bytesLit, tally, this, written (.fixed (by decide : bytesLitName ∈ TryPushCodings.fixedNames))]
 /-- **No request of an expression is above it**, if outputs do not raise the tally. -/
 theorem requests_level (out : ∀ a b, R a b → tally C M b ≤ tally C M a) (h : Requests C R e i) :
     level C M i ≤ 2 * tally C M e := by
@@ -264,9 +265,7 @@ theorem requests_level (out : ∀ a b, R a b → tally C M b ≤ tally C M a) (h
     refine Nat.le_trans ih (Nat.mul_le_mul_left 2 ?_)
     cases e <;> simp only [operands, List.mem_cons, List.not_mem_nil, or_false, tally] at ha ⊢ <;> grind
   | generated g =>
-    have lit (bs : List Nat) : tally C M (.bytesLit bs) = 0 := by
-      have : tallies C M (bs.map .num) = 0 := Nat.le_zero.mp (tallies_le.mpr (by simp [tally]))
-      simp only [RawExpr.bytesLit, tally, this, written (.fixed (by decide : bytesLitName ∈ TryPushCodings.fixedNames))]
+    have lit := @literal_tally C M
     cases g <;> simp only [powerBlock, List.mem_cons, List.not_mem_nil, or_false] at *
     case power ha hb hs => have := output ha; have := output hb; rcases hs with rfl | rfl | rfl | rfl <;> written
     case shortCircuit ha hs => have := out _ _ ha; rcases hs with rfl | rfl <;> (try split) <;> written
@@ -309,15 +308,17 @@ theorem last_reason (base : Follows C t) {c m m' : RawExpr} (same : sc'.funs = s
     (low : t (.stmt (.revertReason m')) sc' < t (.stmt (.requireReason c m)) sc) :
     last C t (.stmt (.revertReason m')) sc' < last C t (.stmt (.requireReason c m)) sc := by
   refine transfer base low cost ?_; simp only [params, same] at *; written
-/-- A base that qualifies: twice `refined C`, and one more at `requireReason`. -/
-def candidate (C : Contract) (i : Call) (sc : ElabScope) : Nat :=
-  2 * refined C i sc + match i with | .stmt (.requireReason _ _) => 1 | _ => 0
-theorem candidate_meets : Follows C (candidate C) ∧ ∀ {c m m' : RawExpr},
-    refined C (.stmt (.revertReason m')) sc' ≤ refined C (.stmt (.requireReason c m)) sc →
-    candidate C (.stmt (.revertReason m')) sc' < candidate C (.stmt (.requireReason c m)) sc := by
-  refine ⟨fun i j sc sc' low => ?_, fun cost => by simp only [candidate]; omega⟩
-  have : (match i with | .stmt (.requireReason _ _) => 1 | _ => 0) ≤ 1 := by split <;> omega
-  unfold candidate; omega
+/-- **The instance at `trailing C`**: it follows `refined C`, and the drop holds at a prepared literal reason. -/
+theorem trailing_meets [FreshNames] {Γ : ECtx} : Follows C (ReasonTrailing.trailing C) ∧ ∀ {c c' m m' : RawExpr},
+    StmtDecreases.Prepared C sc Γ (.requireReason c m) (.requireReason c' m') → m'.bytesLit?.isSome = true →
+    last C (ReasonTrailing.trailing C) (.stmt (.revertReason m')) {sc with top := false} <
+      last C (ReasonTrailing.trailing C) (.stmt (.requireReason c m)) sc := by
+  refine ⟨fun _ _ _ _ => ReasonTrailing.of_refined, fun {c c' m m'} prep lit => last_reason
+    (fun _ _ _ _ => ReasonTrailing.of_refined) rfl ?_ ?_ (ReasonTrailing.reason_drops prep lit)⟩
+  · obtain ⟨bs, h⟩ := Option.isSome_iff_exists.mp lit
+    rw [bytesLit_shape m' bs h, literal_tally]; exact Nat.zero_le _
+  · rw [(ReasonTrailing.refined_costs _ c m').1 _ (.inl rfl), (ReasonTrailing.refined_costs sc c m).2.2]
+    have := ReasonTrailing.literal_cost (ReasonTrailing.passes_reason prep) lit; omega
 
 /-! ## The image of a call under the passes -/
 theorem Image.trans {k l : Nat} {a b c : RawExpr} (h : Image C M k a b) (h' : Image C M l b c) : Image C M (l * k) a c :=
@@ -418,8 +419,7 @@ private theorem computed_image {routed ready : RawStmt} (name : ∀ x, e ≠ .na
     ∀ xs ys, routed = .call (.name callValueName) xs → ready = .call (.name callValueName) ys →
       Image C (params sc) 2112 (called e as) (.call callValueName ys) := by
   obtain ⟨_, m, w, _, _, _, h₁, path, h₂, h₃, h₄⟩ := prep
-  obtain ⟨e', he, h₁⟩ := RankPotential.bind_ok h₁
-  obtain ⟨as', ha, h₁⟩ := RankPotential.bind_ok h₁; cases h₁
+  obtain ⟨e', he, h₁⟩ := RankPotential.bind_ok h₁; obtain ⟨as', ha, h₁⟩ := RankPotential.bind_ok h₁; cases h₁
   have first : Image C (params sc) 1 (called e as) (.call callValueName (e' :: as')) := by
     rw [show called e as = .call callValueName (e :: as) by cases e <;> first | rfl | exact absurd rfl (name _)]
     exact images orders (by rw [List.mapM_cons, he, ha]; rfl) _
