@@ -10,3 +10,5 @@
 | `Correctness/Elab/KnotStable/StmtDecreases/PushWrap.lean` | Reduces unchecked push arithmetic decreases to inequalities on generated capture and push statements. |
 | `Correctness/Elab/KnotStable/StmtDecreases/ValueCall.lean` | Reduces gas-forwarding send decreases to inequalities on hoists, eligible receive calls, and outcome assignments, under `Within`. |
 | `Correctness/Elab/KnotStable/StmtDecreases/WrapAssign.lean` | Reduces compound-assignment decreases to hoist inequalities and the assignment bound for the selected rewrite, under `Within`. |
+| `Correctness/Elab/KnotStable/StmtDecreases/RefDecl.lean` | `anyMemoryDecl` and `anyStorageDecl`: `T memory x = r;` but at the type `#sliceBase`, and `T storage x = r;`, from inequalities at the prepared right-hand side and at the calls that hoisting may leave. |
+| `Correctness/Elab/KnotStable/StmtDecreases/TupleCall.lean` | Certificates of the tuple arm at a call or a conditional: the requests that `TupleCallBelow` and `TupleDispatch` list. |
