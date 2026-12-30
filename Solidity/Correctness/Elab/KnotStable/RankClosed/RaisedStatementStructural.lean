@@ -8,8 +8,10 @@ the payment, does not rise from a statement to the children of the fields `block
 `checked` and `unchecked` of `StmtBoundsV2`, at the reader and under the guard of each field.
 
 * `fields`: the five comparisons at any scheme that reads the functions of the scope only
-  (`ReadsFuns`) and meets `Keeps`. The first four use `DispatchReserve.nested_le` at the same scheme
-  (`ReadsFuns.readers`); the overflow guard of `checked` is kept in the statement and not needed.
+  (`ReadsFuns`) and meets `Keeps`, for any root function that meets `Rewritten` and any `q` that is
+  `charge rs` at statements. The first four are `nested_charge`, that is
+  `DispatchReserve.nested_le` for any root function, at the same scheme (`ReadsFuns.readers`). The overflow guard of `checked`
+  is kept in the statement and not needed.
 * `unchecked_charge`: a successful `uncheckStmts` does not raise what a statement is charged: its
   expressions, its call roots and its source loops. For the roots, `uncheck_roots` takes any
   function `rs` from statements to lists of calls that meets `KeepsRoots`, at one measure.
@@ -17,8 +19,7 @@ the payment, does not rise from a statement to the children of the fields `block
   charge: each root of a rewritten statement calls the same name as a root of the statement, on
   rewritten arguments. So the head is the same, and no reserve is used.
 * `roots_rewritten`: `DispatchReserve.roots` meets `Rewritten`. `Rewritten.append` joins two such
-  functions, for a component that charges more calls; `fields` then applies where `charge rs` is the
-  value at statements and `nested` bounds the nested ones.
+  functions, for a component that charges more calls.
 * `raised_fields`, `raised_rank`: the two components, and the pair of them, for every `K`. The
   proofs use no premise on `K`; `DispatchReserve.Callable` is the instance checked below.
 
@@ -297,14 +298,24 @@ theorem scheme_keeps (c h : String → Nat) (p : Part) : Keeps (scheme c h p) :=
     have := peaks_le.mp (StatementCodings.uncheckStmts_peaks conditions ss body run) t ht
     simpa only [scheme, Nat.zero_mul, Nat.add_zero] using this
 
+/-- **A statement in a block is charged no more than the statement**, for any root function. At
+`DispatchReserve.roots` this is `DispatchReserve.nested_le`. -/
+theorem nested_charge {s t : RawStmt} {b : List RawStmt} (hb : b ∈ s.blocks) (ht : t ∈ b) :
+    charge rs R t ≤ charge rs R s := by
+  have exprs := TryPushCodings.peak_child (g := exprPotential R.w) hb ht
+  have roots := (deep_le.mp (Nat.le_refl (most R.root (s.flatMapDeep rs)))).2 b hb t ht
+  have count := Nat.mul_le_mul_left R.unit (Nat.le_trans (mem_le ht).1 (block_le hb).1)
+  simp only [charge]
+  omega
+
 /-- **A successful wrapping rewrite does not raise the charge of a statement**, for any root
-function that meets the condition. -/
-theorem unchecked_charge (keeps : Keeps R) (cond : Rewritten rs) {ss body : List RawStmt}
+function whose largest root it does not raise. -/
+theorem unchecked_charge (keeps : Keeps R) (cond : KeepsRoots R.root rs) {ss body : List RawStmt}
     (run : uncheckStmts ss = .ok body) :
     ∀ t ∈ body, charge rs R t ≤ charge rs R (.unchecked ss) := by
   intro t ht
   have exprs := keeps.exprs ss body run t ht
-  have roots := uncheck_roots (cond.keeps keeps.expr) run
+  have roots := uncheck_roots cond run
     ((deep_le.mp (Nat.le_refl (most R.root ((RawStmt.unchecked ss).flatMapDeep rs)))).2 ss
       (.head _)) t ht
   have own : peaks (exprPotential R.w) ss ≤ peak (exprPotential R.w) (.unchecked ss) :=
@@ -343,22 +354,25 @@ theorem ReadsFuns.readers (reads : ReadsFuns S) (sc : ElabScope) :
     S {sc with unchecked := true, top := false} = S sc :=
   ⟨reads _ _ rfl, fun _ => reads _ _ rfl, reads _ _ rfl⟩
 
-/-- **The five comparisons at any scheme and root function that meet the premises.** `nested` is
-`DispatchReserve.nested_le` for `value`. -/
+/-- **The five comparisons at any scheme and root function that meet the premises**, for a `q` that
+is `charge rs` at statements. -/
 theorem fields (reads : ReadsFuns S) (keeps : ∀ sc, Keeps (S sc)) (cond : Rewritten rs)
-    (stmt : ∀ s sc, q (.stmt s) sc = charge rs (S sc) s)
-    (nested : ∀ {s t : RawStmt} {b : List RawStmt}, b ∈ s.blocks → t ∈ b →
-      ∀ {sc sc' : ElabScope}, S sc' = S sc → q (.stmt t) sc' ≤ q (.stmt s) sc) :
-    Fields (NoRise q) where
-  block ss sc _ ht := nested (s := .block ss) (.head _) ht (reads.readers sc).1
-  branch c t e sc _ hs := hs.elim
-    (nested (s := .ite c t e) (.head _) · (reads.readers sc).1)
-    (nested (s := .ite c t e) (.tail _ (.head _)) · (reads.readers sc).1)
-  body a c ss sc _ ht := nested (s := .loop a c ss) (.head _) ht (reads.readers sc).1
-  checked o ss sc _ _ ht := nested (s := .checked o ss) (.head _) ht ((reads.readers sc).2.1 o)
-  unchecked ss body sc run t ht := by
-    simp only [NoRise, stmt, (reads.readers sc).2.2]
-    exact unchecked_charge (keeps sc) cond run t ht
+    (stmt : ∀ s sc, q (.stmt s) sc = charge rs (S sc) s) : Fields (NoRise q) := by
+  have nested {s t : RawStmt} {b : List RawStmt} (hb : b ∈ s.blocks) (ht : t ∈ b)
+      {sc sc' : ElabScope} (same : S sc' = S sc) : NoRise q t sc' s sc := by
+    simp only [NoRise, stmt, same]
+    exact nested_charge hb ht
+  exact {
+    block := fun ss sc _ ht => nested (s := .block ss) (.head _) ht (reads.readers sc).1
+    branch := fun c t e sc _ hs => hs.elim
+      (nested (s := .ite c t e) (.head _) · (reads.readers sc).1)
+      (nested (s := .ite c t e) (.tail _ (.head _)) · (reads.readers sc).1)
+    body := fun a c ss sc _ ht => nested (s := .loop a c ss) (.head _) ht (reads.readers sc).1
+    checked := fun o ss sc _ _ ht =>
+      nested (s := .checked o ss) (.head _) ht ((reads.readers sc).2.1 o)
+    unchecked := fun ss body sc run t ht => by
+      simp only [NoRise, stmt, (reads.readers sc).2.2]
+      exact unchecked_charge (keeps sc) (cond.keeps (keeps sc).expr) run t ht }
 
 /-- Behind a component that does not rise, one that does not rise makes a pair that does not. -/
 theorem Fields.pair {c m : Call → ElabScope → Nat} (first : Fields (NoRise c))
@@ -396,8 +410,8 @@ theorem raised_reads : ReadsFuns (lead K) ∧ ReadsFuns (paid K) := by
 /-- **No structural child has a larger component**, for every `K`. -/
 theorem raised_fields :
     Fields (NoRise (value (lead K))) ∧ Fields (NoRise (value (paid K))) :=
-  ⟨fields (raised_reads K).1 (fun _ => scheme_keeps ..) roots_rewritten (fun _ _ => rfl) nested_le,
-    fields (raised_reads K).2 (fun _ => scheme_keeps ..) roots_rewritten (fun _ _ => rfl) nested_le⟩
+  ⟨fields (raised_reads K).1 (fun _ => scheme_keeps ..) roots_rewritten fun _ _ => rfl,
+    fields (raised_reads K).2 (fun _ => scheme_keeps ..) roots_rewritten fun _ _ => rfl⟩
 
 /-- **The raised rank does not rise at a structural child.** -/
 theorem raised_rank : Fields fun t sc' s sc =>
