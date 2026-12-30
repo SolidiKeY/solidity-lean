@@ -1,6 +1,7 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.AnyHoistV2
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DecodeDeclaredSlice
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementOwnCharges
+import Solidity.Correctness.Elab.KnotStable.RankClosed.TryPushReserve
 
 /-!
 # Statements whose own expressions generate statements, at the final rank
@@ -53,7 +54,7 @@ its arguments. Whether that is enough is not shown.
 namespace Solidity.ElabKnotLaws.RankClosed.EntryStatementOwn
 open Semantics ElabV2 ElabV3 ElabAgree StmtDecreases
 open RankPotential hiding charge roots Within
-open HoistCallTailDecreases (Requests Generated powerBlock)
+open HoistCallTailDecreases (Requests)
 open LoopCodings (most peak peak_le)
 open LoopPayment (hoistWeights)
 open OutputCodings (count)
@@ -77,7 +78,8 @@ abbrev rank (A B : ElabScope → Scheme) (q : Call → ElabScope → Nat) : Call
   StatementLexLift.pair (StatementLexLift.pair (value A) (value B)) q
 
 /-- What a scheme has to meet at the sites: names are free, `top` is not read, and the passes raise no
-own expression above the costliest one of the statement. -/
+own expression above the costliest one of the statement. With `Keeps` it asks at all scopes what
+`TryPushReserve.Keeps` asks at one, `passes` for each own expression only, and `light` besides. -/
 structure Steady [FreshNames] (C : Contract) (A : ElabScope → Scheme) : Prop where
   light : ∀ sc, Light (A sc)
   top : ∀ sc, A {sc with top := false} = A sc
@@ -411,20 +413,6 @@ section Schemes
 variable {c h : ElabScope → String → Nat} {p p₁ p₂ : DispatchReserve.Part}
   {c₁ c₂ h₁ h₂ : ElabScope → String → Nat}
 
-/-- Hoisting writes no call statement, at any depth. -/
-private theorem generated_roots (g : Generated R e s) : s.flatMapDeep roots = [] := by
-  cases g with
-  | power T r i _ _ hs =>
-    simp only [powerBlock, List.mem_cons, List.not_mem_nil, or_false] at hs
-    rcases hs with rfl | rfl <;> simp [RawStmt.flatMapDeep, roots]
-  | shortCircuit x _ _ hs =>
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hs
-    rcases hs with rfl | rfl <;> simp [RawStmt.flatMapDeep, roots]
-  | ternary T x _ hs =>
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hs
-    rcases hs with rfl | rfl | rfl <;> simp [RawStmt.flatMapDeep, roots]
-  | assign | opAssign => simp [RawStmt.flatMapDeep, roots]
-
 /-- The passes raise no own expression, calls being free on the names that they write. -/
 private theorem passes_le [FreshNames] (free : ∀ sc f, Written f → c sc f = 0)
     (prep : Prepared C sc Γ s s') (e) (he : e ∈ s'.exprs) :
@@ -444,18 +432,14 @@ theorem steady [FreshNames] (free : ∀ sc f, Written f → c sc f = 0)
   passes := passes_le free
 
 /-- **Both parts keep the requests of hoisting**, where its outputs are charged no more than their
-sources: `out` is not proved here. -/
+sources: `out` is not proved here. `TryPushReserve.leading_keeps` and `payment_keeps` are the case of the
+reserve at `#callValue` alone. -/
 theorem keeps (free : ∀ sc f, Written f → c sc f = 0) (out : ∀ sc e v, R e v →
       exprPotential (scheme (c sc) (h sc) p).w v ≤ exprPotential (scheme (c sc) (h sc) p).w e) :
     Keeps C R fun sc => scheme (c sc) (h sc) p where
   keep := out
   requests {e i} req sc := by
-    have shape : (∃ a, i = .hoist a) ∨ ∃ s, i = .stmt s ∧ s.flatMapDeep roots = [] := by
-      clear out
-      induction req with
-      | call | named => exact .inl ⟨_, rfl⟩
-      | operand _ _ ih => exact ih
-      | generated g => exact .inr ⟨_, rfl, generated_roots g⟩
+    have shape := TryPushReserve.request_rootless req
     cases p with
     | payment =>
       have low : paymentAt (c sc) i sc ≤ cost (c sc) e := stays_nat_iff.mp
@@ -786,6 +770,12 @@ end Met
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryStatementOwn.hoistBounds' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms hoistBounds
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryStatementOwn.transfer_low' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms transfer_low
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryStatementOwn.loop_low' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms loop_low
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryStatementOwn.own_fails' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms own_fails
