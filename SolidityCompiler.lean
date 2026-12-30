@@ -298,13 +298,12 @@ import Solidity.Correctness.Elab.KnotStable.HoistIndexConditional
 import Solidity.Correctness.Elab.KnotStable.RankClosed.BuiltinDecodeClosed
 import Solidity.Correctness.Elab.KnotStable.RankClosed.BuiltinEncodingClosed
 import Solidity.Correctness.Elab.KnotStable.RankClosed.BuiltinLoopPayment
-import Solidity.Correctness.Elab.KnotStable.RankClosed.BuiltinSlicesClosed
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValueAssembly
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValuePayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValueRemainingPayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValueReserved
-import Solidity.Correctness.Elab.KnotStable.RankClosed.DecodeDeclaredSlice
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EncoderReservedInputs
+import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryRawPrelude
 import Solidity.Correctness.Elab.KnotStable.RankClosed.FreshCallValuePaymentCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.FreshOutsideOperands
 import Solidity.Correctness.Elab.KnotStable.RankClosed.FreshOutsideReserve
@@ -315,9 +314,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.ReasonTrailing
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ReservedOutputCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedEntryAssembly
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedReservedRequests
-import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceGeneratedReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceOpenBounds
-import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceRawBoundsReserved
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceReservedRequests
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementAbiDecodeTuples
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementAllGasSendGeneralOrder
@@ -336,7 +333,6 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementPushValueGeneral
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementRequireErrorGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementRevertErrorGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementSliceBaseGeneralOrder
-import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementSliceTuplesGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStorageInitGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStructuralNested
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStructuralReserve
