@@ -8,5 +8,10 @@
   "Classical.choice",
   "Quot.sound",
   "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/BuiltinDecodeClosed.lean:Solidity.ElabKnotLaws.RankClosed.BuiltinDecodeClosed.landed_statements": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
  ]
 }
