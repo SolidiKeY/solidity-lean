@@ -1,5 +1,6 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.AnyHoistV2
-import Solidity.Correctness.Elab.KnotStable.RankClosed.DecodeDeclaredSlice
+import Solidity.Correctness.Elab.KnotStable.RankClosed.DispatchReserve
+import Solidity.Correctness.Elab.KnotStable.RankClosed.RefinedPotential
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementOwnCharges
 
 /-!
@@ -219,7 +220,9 @@ private theorem Steady.transfer (a : Steady C A) {e e' x : RawExpr} {as as' : Li
 
 /-- **A steady component does not rise at the four sites of `BranchBoundsV2`.** The first two are
 `StatementStructuralReserve.branch` and `.body` without its condition on the readers of `checked` and
-`unchecked` (`Kept`). -/
+`unchecked` (`Kept`).
+`StatementOwnReserve.leading_reserved` and `payment_reserved` have the last two at their two charges, the
+fourth for a literal reason only. -/
 theorem branch_stays (a : Steady C A) :
     (∀ c t e sc, ∀ s, s ∈ t ∨ s ∈ e →
       value A (.stmt s) {sc with top := false} ≤ value A (.stmt (.ite c t e)) sc) ∧
@@ -237,7 +240,9 @@ theorem branch_stays (a : Steady C A) :
   · exact DispatchReserve.nested_le (b := e) (by simp [RawStmt.blocks]) hs (a.top sc)
 
 /-- **Nor at the sites of `HoistBoundsV2` and of the two inputs `low`**, for every statement: `own` and
-the loop, the holders and the revert that reads one, and the operands of `transfer`. -/
+the loop, the holders and the revert that reads one, and the operands of `transfer`.
+`StatementOwnReserve.leading_reserved` and `payment_reserved` have the own expressions, the thrown data and
+the holders at their two charges; this is for any scheme, with the loop and `transfer` besides. -/
 theorem hoist_stays (a : Steady C A) (ka : Keeps C R A) :
     StatementOwnCharges.HoistStays C R S (value A) ∧ StatementOwnCharges.HolderStays C R S (value A) ∧
     ∀ e as Γ e' as' sc,
@@ -367,13 +372,27 @@ theorem loop_low {i : RawLoopSpec} {c : RawExpr} {ss : List RawStmt} (paid : Cla
     (paid Γ i' c' prep e he) req)
 end Bounds
 
-/-- `Covered` holds where the passes make no own expression dearer than one that was written. -/
+/-- For a statement that is not an assignment or a call statement, `Covered` holds where the passes make
+no own expression dearer than one that was written. -/
 theorem covered_of_kept [FreshNames] (plain : direct s = false)
     (kept : ∀ Γ sc s', Prepared C sc Γ s s' → ∀ e ∈ s'.exprs,
       ∃ e₀ ∈ statementCallExprs s, hoistCost C e ≤ hoistCost C e₀) : Covered C A B s :=
   fun Γ sc s' prep e he _ _ => by
     obtain ⟨e₀, own, le⟩ := kept Γ sc s' prep e he
     exact ⟨e₀, own, by rw [plain]; exact le⟩
+
+/-- The passes keep a conditional and a lowered loop on a name. -/
+private theorem name_kept [FreshNames] (y : String) {s : RawStmt}
+    (form : s = .ite (.name y) [] [] ∨ s = .loop {} (.name y) []) : Prepared C sc Γ s s := by
+  refine ⟨s, s, s, ?_, ?_, ?_, ?_⟩ <;> rcases form with rfl | rfl
+  all_goals simp only [bytesStmt, RawStmt.mapExprsM, (orderNamed_leaves sc.funs).2.1, (fnPure_other C Γ).2.1,
+    (bytesPure_other C Γ).2.1, (narrowPure_other C sc.unchecked Γ).2.1]
+  all_goals rfl
+
+/-- **`Covered` is met** at any two schemes, by `if (y) {}`. -/
+example [FreshNames] (y : String) : Covered C A B (.ite (.name y) [] []) :=
+  covered_of_kept rfl fun _ _ _ prep e he => by
+    cases prepared_unique prep (name_kept y (.inl rfl)); exact ⟨e, he, Nat.le_refl _⟩
 
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryStatementOwn.branchBounds' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
