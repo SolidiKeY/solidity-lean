@@ -1,5 +1,7 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.AnyHoistV2
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementLiteralTuples
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementTupleDispatch
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementTupleEntry
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementTupleFallback
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementTupleTail
 
@@ -17,6 +19,7 @@ open AnyHoistV2 (WithinV2)
 open StatementTupleFallback (Undecoded)
 open StatementTupleTail (FallThrough)
 open StatementTupleDispatch (DispatchBounds Miss)
+open StatementTupleEntry (AfterAbi BeforeAbi Targets abiSelector)
 
 variable {C : Contract} [FreshNames]
 
@@ -128,155 +131,57 @@ private theorem armBelow (out : WithinV2 C R p) (ts : List (Option RawExpr)) (rh
     exact StatementTupleTail.ternary ts _ _ _ direct sc st memo (Prod.Lex.right _ low)
 
 omit [FreshNames] in
-private theorem map_tuple {ts : List (Option RawExpr)} {r : RawExpr} {f : RawExpr → Except String RawExpr} {s' : RawStmt}
-    (h : (RawStmt.tupleAssign ts r).mapExprsM f = .ok s') : ∃ ts' r', s' = .tupleAssign ts' r' ∧ f r = .ok r' := by
-  obtain ⟨_, _, eq⟩ := bind_ok h
-  obtain ⟨_, own, eq⟩ := bind_ok eq
-  cases eq
-  exact ⟨_, _, rfl, own⟩
+private theorem ordinaryOfSlice {targets : Targets} {r : RawExpr}
+    (slice : slicedDecode? (targets.stmt r) = none) :
+    ∀ view rest, r ≠ .call "#sliceDecode" (view :: rest) := by
+  intro view rest hit
+  subst r
+  cases targets <;> cases slice
 
-private theorem bytes_tuple {Γ : ECtx} {ts : List (Option RawExpr)} {r : RawExpr} {s' : RawStmt}
-    (h : bytesStmt C Γ (.tupleAssign ts r) = .ok s') : ∃ ts' r', s' = .tupleAssign ts' r' := by
-  obtain ⟨_, step, eq⟩ := bind_ok h
-  obtain ⟨_, _, rfl, _⟩ := map_tuple step
-  cases eq
-  exact ⟨_, _, rfl⟩
+omit [FreshNames] in
+private theorem rhsRun {targets : Targets} {r : RawExpr} {s : RawStmt}
+    {f : RawExpr → Except String RawExpr} (run : (targets.stmt r).mapExprsM f = .ok s) :
+    ∃ (targets' : Targets) (rhs : RawExpr), f r = .ok rhs ∧ s = targets'.stmt rhs := by
+  cases targets with
+  | decl vs =>
+    obtain ⟨rhs, pass, finish⟩ := bind_ok run
+    exact ⟨.decl vs, rhs, pass, by cases finish; rfl⟩
+  | assign ts =>
+    obtain ⟨ts', _, tail⟩ := bind_ok run
+    obtain ⟨rhs, pass, finish⟩ := bind_ok tail
+    exact ⟨.assign ts', rhs, pass, by cases finish; rfl⟩
 
--- Both tuple statements meet the same ABI gate between function and byte preprocessing.
-local macro "bypass_abi_decode " form:ident decode:ident : tactic => `(tactic|
-  (cases ‹$form _ _ = $form _ _›
-   refine .known rfl ?_
-   refine .ite (fun free => absurd rfl ($decode free _ _)) fun _ => ?_))
+private theorem abiImpossible {orig targets : Targets} {r rhs d : RawExpr} {ts : List RawExpr} {Γ : ECtx}
+    (decode : Undecoded C sc Γ r) (before : BeforeAbi C sc Γ (orig.stmt r) targets rhs)
+    (hit : abiSelector (targets.stmt rhs) = some (d, ts)) (free : sc.funs.all (·.1 != "abi.decode") = true) :
+    False := by
+  obtain ⟨_, first, second⟩ := before
+  obtain ⟨_, ordered, order, rfl⟩ := rhsRun first
+  obtain ⟨typedTargets, typed, fn, same⟩ := rhsRun second
+  have rhsEq : rhs = typed := by cases targets <;> cases typedTargets <;> cases same <;> rfl
+  have shaped : ∃ d' ts', rhs = .call "abi.decode" [d', .tuple ts'] := by
+    unfold abiSelector at hit
+    split at hit
+    · rename_i vs data tys eq
+      exact ⟨data, tys, by cases targets <;> cases eq <;> rfl⟩
+    · rename_i ls data tys eq
+      exact ⟨data, tys, by cases targets <;> cases eq <;> rfl⟩
+    · cases hit
+  obtain ⟨d', ts', form⟩ := shaped
+  exact decode free ordered typed order fn d' ts' (rhsEq.symm.trans form)
 
-/-- The production stage of `(l, m) = r;`, below any statement `s` that pays for it. -/
-private theorem tupleAssign_stage (out : WithinV2 C R p) (s : RawStmt) (ts : List (Option RawExpr)) (r : RawExpr) (st memo)
-    (slice : slicedDecode? (.tupleAssign ts r) = none)
-    (decode : Undecoded C sc st.1 r)
-    (low : ∀ ts' r', Prepared C sc st.1 (.tupleAssign ts r) (.tupleAssign ts' r') →
-      ArmBounds C R sc ts' p (p (.stmt s) sc) r') :
-    Below C (knotWith (ElabV3.weightedRank C p) C) (Under C p s sc)
-      (fun K => elabStmtPWith C (callBodyRec C K) (.tupleAssign ts r)) sc st memo := by
-  unfold elabStmtPWith
-  refine Below.known rfl ?_
-  split
-  · cases ‹RawStmt.tupleAssign _ _ = RawStmt.tupleAssign _ _›; cases slice
-  · cases ‹RawStmt.tupleAssign _ _ = RawStmt.tupleDecl _ _›
-  repeat refine Below.known rfl ?_
-  refine Below.bind (Below.const _ _ _ _) fun s₁ _ _ run => ?_
-  obtain ⟨first, same⟩ := lift_ok run; cases same; clear run
-  obtain ⟨ts₁, r₁, rfl, one⟩ := map_tuple first
-  repeat refine Below.known rfl ?_
-  refine Below.bind (Below.const _ _ _ _) fun s₂ _ _ run => ?_
-  obtain ⟨second, same⟩ := lift_ok run; cases same; clear run
-  obtain ⟨ts₂, r₂, rfl, two⟩ := map_tuple second
-  have decode := fun free => decode free _ _ one two
-  dsimp -zeta -zetaHave -iota only
-  split
-  · cases ‹RawStmt.tupleAssign _ _ = RawStmt.tupleDecl _ _›
-  case' h_2 =>
-    bypass_abi_decode RawStmt.tupleAssign decode
-  all_goals
-    repeat refine Below.known rfl ?_
-    refine Below.bind (Below.const _ _ _ _) fun s₃ _ _ run => ?_
-    obtain ⟨third, same⟩ := lift_ok run; cases same; clear run
-    obtain ⟨ts₃, r₃, rfl⟩ := bytes_tuple third
-    refine .bind (.const _ _ _ _) fun _ _ _ here => ?_
-    cases here
-    refine (fun tail => .ite (fun _ => tail) fun _ => .known rfl tail) ?_
-    repeat' first
-      | refine Below.known rfl ?_
-      | (refine Below.ite (fun test => ?_) (fun test => ?_) <;> try (cases test; done))
-    dsimp -zeta -zetaHave -iota only
-    split
-    · cases ‹RawStmt.tupleAssign _ _ = RawStmt.delete _›
-    split
-    · cases ‹false = true›
-    split
-    all_goals try (cases ‹RawStmt.tupleAssign _ _ = _›; done)
-    case' h_1 =>
-      refine .ite (fun _ => .known rfl ?_) fun _ => .refused _ _ _ _ _
-      refine .bind (.const _ _ _ _) fun _ _ _ run => ?_
-      cases keeps_loop _ (fun _ _ => by
-        dsimp only
-        split
-        · split
-          · exact keeps_bind (keeps_lift _) fun _ => keeps_pure _
-          · exact keeps_bind (keeps_pure _) fun _ => keeps_pure _
-        · exact keeps_pure _) _ _ _ _ _ _ _ _ run
-      clear run
-      repeat refine Below.known rfl ?_
-      refine .bind (.const _ _ _ _) fun _ _ _ run => ?_
-      keep_check_loop run
-    case' h_12 => exact (‹∀ (l : List (Option RawExpr)) (v : RawExpr),
-      RawStmt.tupleAssign ts₃ r₃ = .tupleAssign l v → False› _ _ rfl).elim
-    all_goals
-      repeat refine Below.known rfl ?_
-      recorded_pass last
-      obtain ⟨ts₄, r₄, rfl, _⟩ := map_tuple last
-      have own := low _ _ ⟨_, _, _, first, second, third, last⟩
-      refine .bind (.transfer (fun K => by
-        rw [StmtConditional.statementPrepare_eq]; unfold hoistStmtWith; rfl) (.const (pure ([], _)) _ _ _))
-        fun _ _ _ run => ?_
-      cases run
-      refine .bind (.const _ _ _ _) fun _ _ _ _ => .bind (.const _ _ _ _) fun _ _ _ _ => ?_
-      refine .bind (.transfer (fun K => by rw [StmtConditional.statementFinal_eq]; rfl)
-        (armBelow out _ _ false _ _ own)) fun _ _ _ _ => .const _ _ _ _
+private theorem preparedAfter {Γ : ECtx} {source result : RawStmt}
+    (h : AfterAbi C sc Γ source result) : Prepared C sc Γ source result := by
+  obtain ⟨targets, rhs, bytes, ⟨ordered, order, fn⟩, _, bytePass, narrow⟩ := h
+  exact ⟨ordered, targets.stmt rhs, bytes, order, fn, bytePass, narrow⟩
 
-/-- The production stage of `(T x, U y) = r;`, below any statement `s` that pays for it. -/
-private theorem tupleDecl_stage (out : WithinV2 C R p) (s : RawStmt) (vs : List (Option (RawTy × String))) (r : RawExpr) (st memo)
-    (slice : slicedDecode? (.tupleDecl vs r) = none)
-    (decode : Undecoded C sc st.1 r)
-    (declared : ∀ r', Prepared C sc st.1 (.tupleDecl vs r) (.tupleDecl vs r') →
-      ∀ T x, some (T, x) ∈ vs → (smallerThan s) (.stmt (.decl T x none)))
-    (low : ∀ r', Prepared C sc st.1 (.tupleDecl vs r) (.tupleDecl vs r') →
-      ArmBounds C R sc (vs.map fun v => v.map fun (_, x) => .name x) p (p (.stmt s) sc) r') :
-    Below C (knotWith (ElabV3.weightedRank C p) C) (Under C p s sc)
-      (fun K => elabStmtPWith C (callBodyRec C K) (.tupleDecl vs r)) sc st memo := by
-  unfold elabStmtPWith
-  refine Below.known rfl ?_
-  split
-  · cases ‹RawStmt.tupleDecl _ _ = RawStmt.tupleAssign _ _›
-  · cases ‹RawStmt.tupleDecl _ _ = RawStmt.tupleDecl _ _›; cases slice
-  repeat refine Below.known rfl ?_
-  recorded_pass first
-  obtain ⟨r₁, one, eq⟩ := bind_ok first; cases eq
-  repeat refine Below.known rfl ?_
-  recorded_pass second
-  obtain ⟨r₂, two, eq⟩ := bind_ok second; cases eq
-  have decode := fun free => decode free _ _ one two
-  dsimp -zeta -zetaHave -iota only
-  split
-  case h_2 => cases ‹RawStmt.tupleDecl _ _ = RawStmt.tupleAssign _ _›
-  case' h_1 =>
-    bypass_abi_decode RawStmt.tupleDecl decode
-  all_goals
-    repeat refine Below.known rfl ?_
-    recorded_pass third
-    obtain ⟨_, step, eq⟩ := bind_ok third
-    obtain ⟨r₃, _, eq'⟩ := bind_ok step; cases eq'; cases eq
-    refine .bind (.const _ _ _ _) fun _ _ _ here => ?_
-    cases here
-    refine (fun tail => .ite (fun _ => tail) fun _ => .known rfl tail) ?_
-    repeat' first
-      | refine Below.known rfl ?_
-      | (refine Below.ite (fun test => ?_) (fun test => ?_) <;> try (cases test; done))
-    recorded_pass last
-    obtain ⟨r₄, _, eq⟩ := bind_ok last; cases eq
-    have prep : Prepared C sc st.1 (.tupleDecl vs r) (.tupleDecl vs r₄) :=
-      ⟨_, _, _, first, second, third, last⟩
-    have own := low _ prep
-    refine .bind (.transfer (fun K => by
-      rw [StmtConditional.statementPrepare_eq]; unfold hoistStmtWith; rfl) (.const (pure ([], _)) _ _ _))
-      fun _ _ _ run => ?_
-    cases run
-    refine .bind (.const _ _ _ _) fun _ _ _ _ => .bind (.const _ _ _ _) fun _ _ _ _ => ?_
-    refine .bind (.transfer (fun K => by rw [StmtConditional.statementFinal_eq]) ?_) fun _ _ _ _ => .const _ _ _ _
-    unfold elabStmt1With
-    refine .bind (.const _ _ _ _) fun _ _ _ _ => .bind (stmts_below _ sc _ _ fun s m _ _ => ?_) fun _ _ _ _ => ?_
-    · obtain ⟨v, inside, eq⟩ := List.mem_filterMap.mp m
-      obtain ⟨⟨T, x⟩, rfl, rfl⟩ := Option.map_eq_some_iff.mp eq
-      exact Prod.Lex.right _ (declared r₄ prep T x inside)
-    · exact .bind (armBelow out _ _ true _ _ own) fun _ _ _ _ => .const _ _ _ _
+omit [FreshNames] [DecidableRel (WellFoundedRelation.rel (α := α))] in
+private theorem declarationBound {vs : List (Option (RawTy × String))} {t : RawStmt}
+    (low : ∀ T x, some (T, x) ∈ vs → (smallerThan s) (.stmt (.decl T x none)))
+    (member : t ∈ (Targets.decl vs).declarations) : (smallerThan s) (.stmt t) := by
+  obtain ⟨_, inside, eq⟩ := List.mem_filterMap.mp member
+  obtain ⟨⟨T, x⟩, rfl, rfl⟩ := Option.map_eq_some_iff.mp eq
+  exact low T x inside
 
 /-- Ordinary tuple assignment after the four preprocessing passes, with a call or
 conditional at the reached tuple arm. -/
@@ -285,9 +190,18 @@ theorem tupleAssign (out : WithinV2 C R p) (ts : List (Option RawExpr)) (r : Raw
     (decode : Undecoded C sc st.1 r)
     (low : ∀ ts' r', Prepared C sc st.1 (.tupleAssign ts r) (.tupleAssign ts' r') →
       ArmBounds C R sc ts' p (p (.stmt (.tupleAssign ts r)) sc) r') :
-    StmtSelectedDecreasesAt C p (.tupleAssign ts r) sc st memo :=
-  Below.transfer (fun K => elabStmtPClosedWith_fallback _ _ _ _ (by simp) slice _ _)
-    (tupleAssign_stage out _ ts r st memo slice decode low)
+    StmtSelectedDecreasesAt C p (.tupleAssign ts r) sc st memo := by
+  by_cases literal : ∃ values, r = .tuple values
+  · obtain ⟨values, rfl⟩ := literal
+    refine StatementLiteralTuples.tupleAssign ts values sc st memo out ?_
+    intro ts' values' prep
+    cases low ts' (.tuple values') prep
+  · refine StatementTupleEntry.tupleAssign ts r sc st memo
+      (fun values same => literal ⟨values, same⟩)
+      (ordinaryOfSlice (targets := .assign ts) slice) out ?_ ?_
+    · intro _ _ _ _ _ before hit free
+      exact (abiImpossible (orig := .assign ts) decode before hit free).elim
+    · exact fun within ts' rhs pass => armBelow within ts' rhs false st memo (low ts' rhs (preparedAfter pass))
 
 /-- Ordinary tuple declaration after the four preprocessing passes. Its prelude
 declares the variables before the tuple arm reads the resulting typing context. -/
@@ -299,9 +213,21 @@ theorem tupleDecl (out : WithinV2 C R p) (vs : List (Option (RawTy × String))) 
     (low : ∀ r', Prepared C sc st.1 (.tupleDecl vs r) (.tupleDecl vs r') →
       ArmBounds C R sc (vs.map fun v => v.map fun (_, x) => .name x)
         p (p (.stmt (.tupleDecl vs r)) sc) r') :
-    StmtSelectedDecreasesAt C p (.tupleDecl vs r) sc st memo :=
-  Below.transfer (fun K => elabStmtPClosedWith_fallback _ _ _ _ (by simp) slice _ _)
-    (tupleDecl_stage out _ vs r st memo slice decode declared low)
+    StmtSelectedDecreasesAt C p (.tupleDecl vs r) sc st memo := by
+  by_cases literal : ∃ values, r = .tuple values
+  · obtain ⟨values, rfl⟩ := literal
+    refine StatementLiteralTuples.tupleDecl vs values sc st memo out ?_ ?_
+    · exact fun es prep _ t member => declarationBound (declared (.tuple es) prep) member
+    · intro es prep
+      cases low (.tuple es) prep
+  · refine StatementTupleEntry.tupleDecl vs r sc st memo
+      (fun values same => literal ⟨values, same⟩)
+      (ordinaryOfSlice (targets := .decl vs) slice) out ?_ ?_ ?_
+    · exact fun rhs pass t member => declarationBound (declared rhs (preparedAfter pass)) member
+    · intro _ _ _ _ _ before hit free
+      exact (abiImpossible (orig := .decl vs) decode before hit free).elim
+    · intro within rhs pass _ _ _ _ reached rm _
+      exact armBelow within _ rhs true reached rm (low rhs (preparedAfter pass))
 
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementTupleCallTernary.tupleAssign' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
