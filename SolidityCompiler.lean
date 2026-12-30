@@ -303,15 +303,14 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValueAssembly
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValuePayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValueRemainingPayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValueReserved
-import Solidity.Correctness.Elab.KnotStable.RankClosed.DecodeDeclaredSlice
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EncoderReservedInputs
+import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryDeclaredCallValue
 import Solidity.Correctness.Elab.KnotStable.RankClosed.FreshCallValuePaymentCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.FreshOutsideOperands
 import Solidity.Correctness.Elab.KnotStable.RankClosed.FreshOutsideReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.OutsideClosed
 import Solidity.Correctness.Elab.KnotStable.RankClosed.OutsidePaymentCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.PassPayment
-import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedEntry
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementEffects
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ReasonTrailing
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ReservedOutputCharges
