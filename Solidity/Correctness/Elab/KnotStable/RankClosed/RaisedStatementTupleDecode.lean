@@ -553,8 +553,10 @@ theorem callable_names : Names DispatchReserve.Callable :=
 /-- **The conditions on the leading charge at `sc`.** -/
 structure Charges (K : String → Prop) (u : ElabScope → String → Nat) (sc : ElabScope) : Prop where
   free : ∀ f, Written f → u sc f = 0
-  component : DispatchReserve.charge K 1 (u sc) abiDecodeName ≤ DispatchReserve.charge K 1 (u sc) "abi.decode"
-  resumed : DispatchReserve.charge K 1 (u sc) "abi.decode" + DispatchReserve.charge K 1 (u sc) sliceViewName ≤
+  component : DispatchReserve.charge K 1 (u sc) abiDecodeName ≤
+    DispatchReserve.charge K 1 (u sc) "abi.decode"
+  resumed : DispatchReserve.charge K 1 (u sc) "abi.decode" +
+      DispatchReserve.charge K 1 (u sc) sliceViewName ≤
     DispatchReserve.charge K 1 (u sc) "#sliceDecode"
 
 variable {K : String → Prop} {u : ElabScope → String → Nat}
@@ -591,7 +593,8 @@ theorem lead_charged_iff : 0 < DispatchReserve.charge K 1 (LeadingCount.lead sc)
     unfold Undeclared
     cases sc.funs.all (·.1 != "abi.decode") <;> cases sc.funs.all (·.1 != "#sliceDecode") <;> decide
   rw [← lead]
-  by_cases h : K "abi.decode" <;> simp only [DispatchReserve.charge, h, if_true, if_false, true_or, false_or, iff_true]
+  by_cases h : K "abi.decode" <;>
+    simp only [DispatchReserve.charge, h, if_true, if_false, true_or, false_or, iff_true]
   omega
 
 /-- **The named condition at the scopes that declare `#sliceDecode`**: there `u` meets `Charges` and
@@ -661,7 +664,8 @@ def DataBelow (C : Contract) (K : String → Prop) (u : ElabScope → String →
     (s : RawStmt) : Prop :=
   ∀ Γ s₁ s₂ ls d ts, s.mapExprsM (·.orderNamed sc.funs) = .ok s₁ →
     s₁.mapExprsM (fnPure C Γ) = .ok s₂ → s₂.exprs = ls ++ [.call "abi.decode" [d, .tuple ts]] →
-    (d.isSliceView = false → 0 < DispatchReserve.charge K 1 (u sc) "abi.decode" ∨ hoistCost C d < own C sc s) ∧
+    (d.isSliceView = false → 0 < DispatchReserve.charge K 1 (u sc) "abi.decode" ∨
+        hoistCost C d < own C sc s) ∧
       ∀ x i, hoistCost C (component C x d ts i) < own C sc s
 
 /-- **The residual at the targets of an assignment**: where the count and the payment tie, the target
@@ -765,7 +769,8 @@ theorem raised_resume (N : Names K) (H : Charges K u sc) (form : Form tuple ls)
         have := N.resumed
         have zero : sliced hoistWeights.call sliceViewName = 0 ∧
           sliced hoistWeights.call "abi.decode" = 0 := by decide
-        change DispatchReserve.charge K 3 _ _ + DispatchReserve.charge K 3 _ _ ≤ DispatchReserve.charge K 3 _ _
+        change DispatchReserve.charge K 3 _ _ + DispatchReserve.charge K 3 _ _ ≤
+          DispatchReserve.charge K 3 _ _
         simp only [DispatchReserve.charge, if_neg N.view, zero]
         split <;> split <;> first | omega | (exfalso; simp_all)) (SlicePayment.open_cost h) form,
       resumed_refined form h⟩) st memo
