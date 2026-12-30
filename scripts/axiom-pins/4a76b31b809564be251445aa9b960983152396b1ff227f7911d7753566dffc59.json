@@ -14,6 +14,11 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryCoderFields.lean:Solidity.ElabKnotLaws.RankClosed.EntryCoderFields.encoding_field_entry": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryCoderFields.lean:Solidity.ElabKnotLaws.RankClosed.EntryCoderFields.encoding_field_paid": [
   "Classical.choice",
   "Quot.sound",

@@ -1,7 +1,7 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.BuiltinDecodeClosed
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DecodeDeclaredSlice
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EncoderGeneratedLeading
-import Solidity.Correctness.Elab.KnotStable.RankClosed.EncoderReservedInputs
+import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedEntry
 
 /-!
 # The encoder and decoder fields at arbitrary schemes
@@ -18,6 +18,9 @@ that a scheme is a landed one in any scope, as `BuiltinDecodeClosed.LandedOutsid
   that outputs do not raise the count of `u`.
 * `decode_field`: at every knot, from `MemberScoped`, `OutputsWithin` and `DecodeLexLift.DecodeBounds`.
   What the generated statements need of the enum names of `C` is part of the last.
+* `encoding_field_measured`: at every measured knot it is enough that `u` is paid and free on the
+  silent names. `encoding_field_entry` is the instance at `RaisedEntry.entry r u .leading`, for any
+  such `u`, `leadV2` among them (`leadV2_paid`, `leadV2_silent`).
 * `encoding_fieldV2`, `decode_fieldV2`: the fields at the call charges of `DecodeDeclaredSlice.leadV2`
   with the reserve at `#callValue`, for arbitrary heads. The first takes any payment scheme, and holds
   at every measured knot, where the counts of outputs are landed. The second takes the landed payment
@@ -26,8 +29,9 @@ that a scheme is a landed one in any scope, as `BuiltinDecodeClosed.LandedOutsid
 **Hypotheses that remain**, and the plan step that is to supply each:
 
 * `member` and `out`: `et3r-rank-open-discharge`;
-* `input` and `generated`, or `Paid` and `counts` in their place, and `bounds`, at the entry rank:
-  `et3r-rank-closed-entry-encode-decode`, with the enum names from
+* `input` and `generated`: none at `RaisedEntry.entry` with `leadV2`, where they are proved; at another
+  leading scheme the step that chooses it;
+* `bounds` at the entry rank: `et3r-rank-closed-entry-encode-decode`, with the enum names from
   `et3r-rank-closed-entry-enum-names`;
 * `enums`, `keep` and `last` of `decode_fieldV2` only: the enum names (`DecodeDeclaredSlice.enums_free`
   gives a sufficient condition), that `R` does not raise the count, which is left to the step that
@@ -40,9 +44,9 @@ namespace Solidity.ElabKnotLaws.RankClosed.EntryCoderFields
 open Semantics ElabV2 ElabAgree ElabAgree.HoistConditional ElabAgree.HoistBuiltinDecreases
 open ElabAgree.HoistBuiltinDecreases.Decode
 open HoistBuiltinDecreases.Encodings (EncodeInput isEncoder)
-open BuiltinDecodeClosed (front) open DecodeDeclaredSlice (reservedV2)
+open BuiltinDecodeClosed (front) open DecodeDeclaredSlice (leadV2 reservedV2)
 open DecodeLexLift (DecodeBounds) open DispatchReserve (Scheme charge scheme value)
-open EncodingRoute (Paid) open OutputCodings (count) open ScopedEntryRoute (MemberScoped)
+open EncodingRoute (Paid) open OutputCodings (count Silent) open ScopedEntryRoute (MemberScoped)
 
 /-- The nested rank at a leading scheme `A`, a payment scheme `B` and a last component `q`. -/
 noncomputable abbrev rank (A B : ElabScope → Scheme) (q : Call → ElabScope → Nat) :
@@ -127,33 +131,82 @@ example (routes : RankCompose.OpenRoutes C (rank A B q) k)
     encoding := encoding_field member out input generated
     decode := decode_field member out bounds }
 
-/-! ## The charge that keeps the decoders together -/
+/-! ## Reserves, the charge that keeps the decoders together, and the raised entry -/
 
 omit [FreshNames] in
-/-- **`leadV2` with the reserve at `#callValue` is paid**: it is `LeadingCount.lead` at every encoder,
-at `uint8` and at `keccak256`. -/
-theorem reservedV2_paid : Paid reservedV2 := fun sc f selected builtin => by
-  have same {g : String} (h : g ∉ ["abi.decode", abiDecodeName, "#sliceDecode"]) :
-      reservedV2 sc g = (DispatchReserve.leading sc).w.call g := by
-    change charge _ 1 (DecodeDeclaredSlice.leadV2 sc) g = charge _ 1 (LeadingCount.lead sc) g
-    rw [charge, charge, DecodeDeclaredSlice.leadV2_other h]
-  have c := EncoderReservedInputs.encoder_charges builtin selected
-  have other : f ∉ ["abi.decode", abiDecodeName, "#sliceDecode"] := by
+/-- **A reserve keeps call charges paid** if it raises neither `uint8` nor `keccak256`. -/
+theorem charge_paid {K : ElabScope → String → Prop} {r : Nat} (paid : Paid u)
+    (byte : ∀ sc, ¬ K sc "uint8") (hash : ∀ sc, ¬ K sc "keccak256") :
+    Paid fun sc => charge (K sc) r (u sc) := fun sc f selected builtin =>
+  have c := paid sc f selected builtin
+  ⟨(if_neg (byte sc)).trans c.byte, (if_neg (hash sc)).trans c.hash,
+    Nat.lt_of_lt_of_le c.call (DispatchReserve.charge_le (u sc) f).1⟩
+
+omit [FreshNames] in
+/-- **`leadV2` is paid**: it is `LeadingCount.lead` at every encoder, at `uint8` and at `keccak256`. -/
+theorem leadV2_paid : Paid leadV2 := fun sc f selected builtin => by
+  have encoder : encodeBuiltin f = true ∧ f ∉ ["abi.decode", abiDecodeName, "#sliceDecode"] := by
     simp only [isEncoder, Bool.or_eq_true, beq_iff_eq] at selected
     rcases selected with (((((rfl | rfl) | rfl) | rfl) | rfl) | rfl) | rfl <;> decide
-  exact ⟨(same (by decide)).trans c.byte, (same (by decide)).trans c.hash, same other ▸ c.call⟩
+  have c := LeadingCount.encoder_charges encoder.1 builtin
+  exact ⟨(DecodeDeclaredSlice.leadV2_other (by decide)).trans c.byte,
+    (DecodeDeclaredSlice.leadV2_other (by decide)).trans c.hash,
+    DecodeDeclaredSlice.leadV2_other encoder.2 ▸ c.call⟩
 
-/-- **The encoder field at `leadV2`** with the reserve and arbitrary heads, at every measured knot. -/
-theorem encoding_fieldV2 {α : Type} [WellFoundedRelation α]
-    [DecidableRel (WellFoundedRelation.rel (α := α))] (μ : Call → ElabScope → α)
+omit [FreshNames] in
+/-- `leadV2` leaves the silent names free. -/
+theorem leadV2_silent (sc : ElabScope) (f : String) (h : Silent f) : leadV2 sc f = 0 :=
+  Nat.eq_zero_of_le_zero (DecodeDeclaredSlice.reservedV2_silent sc f h ▸
+    (DispatchReserve.charge_le (leadV2 sc) f).1)
+
+section Measured
+variable {α : Type} [WellFoundedRelation α] [DecidableRel (WellFoundedRelation.rel (α := α))]
+
+/-- **The encoder field at every measured knot**, at paid call charges that leave the silent names
+free: there no output raises the count. -/
+theorem encoding_field_measured (μ : Call → ElabScope → α)
+    (leads : ∀ sc, A sc = scheme (u sc) (head sc) .leading) (paid : Paid u)
+    (silent : ∀ sc f, Silent f → u sc f = 0)
+    (member : MemberScoped C R (rank A B q)) (out : OutputsWithin R (knotWith μ C)) :
+    ∀ f args sc st memo, sc.funs.all (·.1 != f) = true → isEncoder f = true →
+      EncodingEntryBelow (ElabV3.weightedRank C (rank A B q))
+        (ElabV3.weightedRank C (rank A B q) (.hoist (.call f args)) sc) (knotWith μ C) f args sc st
+        memo :=
+  encoding_field_paid leads paid member out fun sc e sc' v run =>
+    (SliceCodings.outputsWithin_count μ C silent e sc' v run).1 sc
+
+/-- **The encoder field at `leadV2`** with the reserve at `#callValue` and arbitrary heads. -/
+theorem encoding_fieldV2 (μ : Call → ElabScope → α)
     (leads : ∀ sc, A sc = scheme (reservedV2 sc) (head sc) .leading)
     (member : MemberScoped C R (rank A B q)) (out : OutputsWithin R (knotWith μ C)) :
     ∀ f args sc st memo, sc.funs.all (·.1 != f) = true → isEncoder f = true →
       EncodingEntryBelow (ElabV3.weightedRank C (rank A B q))
         (ElabV3.weightedRank C (rank A B q) (.hoist (.call f args)) sc) (knotWith μ C) f args sc st
         memo :=
-  encoding_field_paid leads reservedV2_paid member out fun sc e sc' v run =>
-    (DecodeDeclaredSlice.outputs μ C e sc' v run).1 sc
+  encoding_field_measured μ leads
+    (charge_paid leadV2_paid (fun _ => by decide) (fun _ => by decide))
+    DecodeDeclaredSlice.reservedV2_silent member out
+
+/-- **The encoder field at the raised entry** `RaisedEntry.entry r u .leading`, which raises no name
+of `TryPushCodings.Written`, so none of `uint8`, `keccak256` and the silent names. -/
+theorem encoding_field_entry {r : Nat} (μ : Call → ElabScope → α) (paid : Paid u)
+    (silent : ∀ sc f, Silent f → u sc f = 0)
+    (member : MemberScoped C R (rank (RaisedEntry.entry r u .leading) B q))
+    (out : OutputsWithin R (knotWith μ C)) :
+    ∀ f args sc st memo, sc.funs.all (·.1 != f) = true → isEncoder f = true →
+      EncodingEntryBelow (ElabV3.weightedRank C (rank (RaisedEntry.entry r u .leading) B q))
+        (ElabV3.weightedRank C (rank (RaisedEntry.entry r u .leading) B q) (.hoist (.call f args)) sc)
+        (knotWith μ C) f args sc st memo :=
+  have free {sc : ElabScope} {f : String} (h : TryPushCodings.Written f) : ¬ RaisedEntry.Raised sc f :=
+    RaisedEntry.raised_written h
+  encoding_field_measured μ (fun _ => rfl)
+    (charge_paid paid (fun _ => free (.fixed (by decide))) (fun _ => free (.fixed (by decide))))
+    (fun sc f h => (if_neg (free (match h with
+      | .inl h => .primitive (.inr (.inl h))
+      | .inr (.inl h) => .fixed (h ▸ by decide)
+      | .inr (.inr h) => .primitive (.inl h)))).trans (silent sc f h)) member out
+
+end Measured
 
 /-- **The decoder field at `leadV2`** with the reserve, and the landed payment charges, both with
 arbitrary heads. `enums`, `keep` and `last` are the premises of `DecodeDeclaredSlice.decodeBounds`. -/
@@ -187,6 +240,20 @@ example (routes : RankCompose.OpenRoutes C (DecodeDeclaredSlice.raisedV2 q)
     encoding := encoding_fieldV2 _ (fun _ => rfl) member out
     decode := decode_fieldV2 (fun _ => rfl) (fun _ => rfl) member out enums keep last }
 
+-- Both fields at the raised entry with `leadV2` and the landed payment charges: the decoder keeps its
+-- comparison as a hypothesis.
+example (μ : Call → ElabScope → Nat)
+    (routes : RankCompose.OpenRoutes C
+      (rank (RaisedEntry.entry 1 leadV2 .leading) RaisedEntry.payment q) (knotWith μ C))
+    (member : MemberScoped C R (rank (RaisedEntry.entry 1 leadV2 .leading) RaisedEntry.payment q))
+    (out : OutputsWithin R (knotWith μ C))
+    (bounds : DecodeBounds C R (rank (RaisedEntry.entry 1 leadV2 .leading) RaisedEntry.payment q)) :
+    RankCompose.OpenRoutes C (rank (RaisedEntry.entry 1 leadV2 .leading) RaisedEntry.payment q)
+      (knotWith μ C) :=
+  { routes with
+    encoding := encoding_field_entry μ leadV2_paid leadV2_silent member out
+    decode := decode_field member out bounds }
+
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryCoderFields.encoding_field' depends on axioms:
 [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms encoding_field
@@ -199,6 +266,9 @@ example (routes : RankCompose.OpenRoutes C (DecodeDeclaredSlice.raisedV2 q)
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryCoderFields.encoding_fieldV2' depends on axioms:
 [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms encoding_fieldV2
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryCoderFields.encoding_field_entry' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms encoding_field_entry
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryCoderFields.decode_fieldV2' depends on axioms:
 [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms decode_fieldV2
