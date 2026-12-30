@@ -52,8 +52,7 @@ def Plain : Call → Prop
   | .stmt s => Quiet s
   | _ => True
 theorem quiet_iff {s : RawStmt} : Quiet s ↔ loud s = [] ∧ ∀ b ∈ s.blocks, ∀ t ∈ b, Quiet t := by
-  rw [Quiet, RawStmt.flatMapDeep_eq]
-  simp only [List.append_eq_nil_iff, List.flatMap_eq_nil_iff, Quiet]
+  simp only [RawStmt.flatMapDeep_eq loud s, List.append_eq_nil_iff, List.flatMap_eq_nil_iff, Quiet]
 /-- **A quiet statement has no root.** -/
 theorem quiet_roots {s : RawStmt} (h : Quiet s) : s.flatMapDeep roots = [] := by
   generalize hn : CalleeKernel.stmtWeight s = k
@@ -63,8 +62,7 @@ theorem quiet_roots {s : RawStmt} (h : Quiet s) : s.flatMapDeep roots = [] := by
     rw [RawStmt.flatMapDeep_eq]
     simp only [List.append_eq_nil_iff, List.flatMap_eq_nil_iff]
     refine ⟨?_, fun b hb t ht => ih _ ?_ (blocks b hb t ht) rfl⟩
-    · unfold loud at own
-      split at own <;> try cases own
+    · unfold loud at own; split at own <;> try cases own
       · rename_i e as; cases e <;> simp [roots, builtinMember]
       · unfold roots; split <;> simp_all
     · have := (mem_le ht).2.2; have := (block_le hb).2.2; omega
@@ -418,8 +416,8 @@ theorem cast_rises (hu : Charged K 1 u) (B q : Call → ElabScope → Nat)
   have width : bytesTy? "uint8" = none := by
     rw [bytesTy?, Correctness.Lowering.Total.FunctionTypeParserLaws.startsWith_lit "uint8".data "bytes"]; rfl
   have fn : fnPure C [] castCall = .ok castCall := by
-    rw [fnPure_call_cons C [] _ _ _ (by decide)
-      (by rw [show encodeBuiltin "uint8" = false by decide]; simp) (by decide), (fnPure_other C []).2.1]; rfl
+    rw [fnPure_call_cons C [] _ _ _ (by decide) (by rw [show encodeBuiltin "uint8" = false by decide]; simp)
+      (by decide), (fnPure_other C []).2.1]; rfl
   have byte : bytesPure C [] castCall = .ok castCall := by
     rw [bytesPure_call C [] _ _ (by decide)]
     simp only [show "uint8".startsWith "#bytesPrefix" = false by decide, width, free, List.mapM_cons,
