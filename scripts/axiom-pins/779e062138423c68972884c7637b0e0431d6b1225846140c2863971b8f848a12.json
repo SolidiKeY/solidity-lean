@@ -9,6 +9,11 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedEncodeDecode.lean:Solidity.ElabKnotLaws.RankClosed.RaisedEncodeDecode.callable_input": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedEncodeDecode.lean:Solidity.ElabKnotLaws.RankClosed.RaisedEncodeDecode.callable_request": [
   "Classical.choice",
   "Quot.sound",

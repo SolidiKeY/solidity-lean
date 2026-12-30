@@ -427,6 +427,14 @@ theorem callable_silent (f : String) (hf : Silent f) : ¬ Callable f :=
   DispatchReserve.callable_written f (hf.elim (.primitive ∘ .inr ∘ .inl)
     (·.elim (· ▸ .fixed (by decide)) (.primitive ∘ .inl)))
 
+-- `callable_encoder` at a measured knot, with no hypothesis left on its outputs.
+example {α : Type} [WellFoundedRelation α] [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : Call → ElabScope → α) (builtin : sc.funs.all (·.1 != f) = true)
+    (selected : isEncoder f = true) :
+    EncoderCodings.StatementsBelow (weightedRank C (final C))
+      (weightedRank C (final C) (.hoist (.call f args)) sc) (knotWith μ C) f args sc :=
+  callable_encoder builtin selected (raised_outputs μ C callable_silent) fun _ _ h => h.1 sc
+
 omit [FreshNames] in
 /-- An ordinary name is `Callable`. -/
 theorem color_callable : Callable "Color" := by
@@ -461,6 +469,8 @@ theorem callable_fails (R : RawExpr → RawExpr → Prop) :
     (FreshCallValue.refined _)
   exact rises (bounds.statement { funs := [] } e s rfl g)
 
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedEncodeDecode.callable_input' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms callable_input
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedEncodeDecode.callable_encoder' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms callable_encoder
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedEncodeDecode.callable_request' depends on axioms: [propext, Classical.choice, Quot.sound] -/
