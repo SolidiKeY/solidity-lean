@@ -1,5 +1,4 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DispatchReserve
-import Solidity.Correctness.Elab.KnotStable.RankClosed.NestedCallValueOutside
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RefinedPotential
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementOwnNested
 
@@ -9,29 +8,31 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementOwnNested
 `trailing C` is three times `FreshCallValue.refined C` plus `level`: two at `requireReason`, one at
 `revertReason` and `revertRaw`, zero elsewhere. It drops exactly where `refined C` does, or where
 that ties and the level drops (`drop_iff`). So every strict drop of `refined C` is one of
-`trailing C`, at any two entries and scopes (`of_refined`); `Landed` restates the landed bounds.
+`trailing C`, at any two entries and scopes (`of_refined`); `Landed` restates the bounds listed there.
 
 `StatementOwnNested.TieDrops` asks for a drop at seven sites where both earlier components tie:
 
 * `message`, `reason` and `read` hold in full, also without the tie (`trailing_scopeBounds`,
-  `reason_drops`, `read_drops`). For `reason`, `literal_cost` shows that the passes never make a
-  literal reason dearer than the reason as written.
+  `reason_drops`, `read_drops`). For `reason`, `literal_cost` shows that the four passes
+  together make no literal reason dearer than the reason as written.
 * `data` holds exactly where the hoisted value costs no more than the data as written (`data_iff`),
   `held` exactly where it costs no more than the condition or the reason (`held_iff`).
-* `own` holds where the passes do not raise the cost (`trailing_restricted`); no such case is proved
-  for `hoistOwn`.
+* Where the passes do not raise the cost, `own` holds (`trailing_restricted`), and `hoistOwn` at
+  `Within C` except below the `transfer` call (`hoistOwn_restricted`).
 
 `tieDrops_iff` reduces `TieDrops` to conditions for the last four. At a tie of the reserved components
-of `DispatchReserve` the drop is missing below an `if` (`own`, and `hoistOwn` where `S` admits it) and
-at `data` and `held` for the prepared expression as the hoisted value (`sites_stuck`). So `TieDrops`
-fails there for every `R` and `S`, by `own` (`not_tieDrops`); an `S` or `R` that excludes these cases
-can still meet the other three.
+of `DispatchReserve` the drop is missing below an `if`, for a request of `own` and, where `S` admits
+the `if`, of `hoistOwn`; and at `data` and `held` for the prepared expression as the hoisted value,
+where `S` admits the statement and `R` relates that expression to itself (`sites_stuck`). It is not
+proved that a production run makes these requests. `TieDrops` fails there for every `R` and `S`, by
+`own` alone (`not_tieDrops`).
 
-`refined C` alone ties at `data` for a name, whence the level at the reverts (`data_needs_level`).
+The level at the reverts is for `data` at a name: a multiple of `refined C`, plus a term that agrees
+on the holder and the revert, does not drop there (`data_needs_level`).
 No final rank is chosen here, and `Solidity.Goals.elabKernelTotal` is not proved.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.ReasonTrailing
-open Semantics ElabV2 ElabAgree RankPotential FreshCallValue RefinedPotential
+open ElabV2 ElabAgree RankPotential FreshCallValue RefinedPotential
 open StmtDecreases HoistCallTailDecreases
 open StatementOwnNested (Sites TieDrops)
 open SlicePayment (cost withCalls)
@@ -126,7 +127,7 @@ end Landed
 /-! ## The passes at a literal reason -/
 section Passes
 mutual
-/-- An expression that is charged holds a call, a construction or a power, and so weighs a unit. -/
+/-- An expression that is charged holds a call, a construction or a power, and so weighs at least 16. -/
 private theorem charged_weight (u : String → Nat) : ∀ e : RawExpr,
     0 < cost u e → 16 ≤ weight C e
   | .num _ | .name _ | .bool _ | .env _ => fun h => absurd h (Nat.lt_irrefl 0)
@@ -159,12 +160,10 @@ private theorem charged_weights (u : String → Nat) : ∀ es : List RawExpr,
 end
 
 variable [FreshNames] {Γ : ECtx} {c c' m m' : RawExpr}
-
 /-- The four passes of `Prepared`, at one expression. -/
 def Passes (C : Contract) (sc : ElabScope) (Γ : ECtx) (e e' : RawExpr) : Prop :=
   ∃ a b d, e.orderNamed sc.funs = .ok a ∧ fnPure C Γ a = .ok b ∧ bytesPure C Γ b = .ok d ∧
     narrowPure C sc.unchecked Γ d = .ok e'
-
 /-- The reason of a prepared `requireReason` went through the passes. -/
 theorem passes_reason (p : Prepared C sc Γ (.requireReason c m) (.requireReason c' m')) :
     Passes C sc Γ m m' := by
@@ -179,7 +178,6 @@ theorem passes_reason (p : Prepared C sc Γ (.requireReason c m) (.requireReason
   obtain ⟨_, _, h₄⟩ := StmtDecreases.bind_ok h₄
   obtain ⟨m₄, r₄, h₄⟩ := StmtDecreases.bind_ok h₄; cases h₄
   exact ⟨m₁, m₂, m₃, r₁, r₂, r₃, r₄⟩
-
 /-- One expression through the passes, as the only one of a statement. -/
 theorem Passes.prepared (p : Passes C sc Γ m m') : ∀ w,
     w = RawStmt.revertReason ∨ w = RawStmt.revertRaw → Prepared C sc Γ (w m) (w m') := by
@@ -187,7 +185,6 @@ theorem Passes.prepared (p : Passes C sc Γ m m') : ∀ w,
   intro w form
   refine ⟨w a, w b, w d, ?_, ?_, ?_, ?_⟩ <;> rcases form with rfl | rfl <;>
     simp only [bytesStmt, RawStmt.mapExprsM, h₁, h₂, h₃, h₄] <;> rfl
-
 /-- And two, as the condition and the reason of one. -/
 theorem Passes.require (q : Passes C sc Γ c c') (p : Passes C sc Γ m m') :
     Prepared C sc Γ (.requireReason c m) (.requireReason c' m') := by
@@ -195,7 +192,6 @@ theorem Passes.require (q : Passes C sc Γ c c') (p : Passes C sc Γ m m') :
   obtain ⟨a', b', d', k₁, k₂, k₃, k₄⟩ := q
   refine ⟨.requireReason a' a, .requireReason b' b, .requireReason d' d, ?_, ?_, ?_, ?_⟩ <;>
     simp only [bytesStmt, RawStmt.mapExprsM, h₁, h₂, h₃, h₄, k₁, k₂, k₃, k₄] <;> rfl
-
 omit [FreshNames] in
 /-- The passes keep a call without arguments: `orderNamed`, -/
 private theorem order_nil (funs) {f : String} {m : RawExpr} (h : (RawExpr.call f []).orderNamed funs = .ok m) :
@@ -207,7 +203,6 @@ private theorem order_nil (funs) {f : String} {m : RawExpr} (h : (RawExpr.call f
   dsimp only at h
   repeat' split at h
   all_goals first | (cases h; rfl) | cases h
-
 /-- `bytesPure`, -/
 private theorem bytes_nil {Γ : ECtx} {f : String} {m : RawExpr} (h : bytesPure C Γ (.call f []) = .ok m) :
     m = .call f [] := by
@@ -232,7 +227,6 @@ private theorem bytes_nil {Γ : ECtx} {f : String} {m : RawExpr} (h : bytesPure 
     all_goals cases h
   · simp only [pure_bind, strings, bytes, erc] at h
     repeat' first | with_reducible exact main PUnit.unit h | simp only [pure_bind] at h | split at h | cases h
-
 /-- and all four. -/
 private theorem passes_nil {f : String} (p : Passes C sc Γ (.call f []) m) : m = .call f [] := by
   obtain ⟨a, b, d, h₁, h₂, h₃, h₄⟩ := p
@@ -240,8 +234,7 @@ private theorem passes_nil {f : String} (p : Passes C sc Γ (.call f []) m) : m 
   rw [fnPure_call_nil] at h₂; cases h₂
   cases bytes_nil h₃
   rw [narrowPure_call] at h₄; cases h₄; rfl
-
-/-- **No pass makes a literal reason dearer than the reason as written**, at `hoistCost`. -/
+/-- **The four passes together make no literal reason dearer than the reason as written**. -/
 theorem literal_cost (p : Passes C sc Γ m m') (lit : m'.bytesLit?.isSome = true) :
     hoistCost C m' ≤ hoistCost C m := by
   obtain ⟨bs, hb⟩ := Option.isSome_iff_exists.mp lit
@@ -270,7 +263,6 @@ end Passes
 section TieSites
 variable [FreshNames] {R : RawExpr → RawExpr → Prop} {S : RawStmt → Prop}
   {leading payment : Call → ElabScope → Nat} {c m v : RawExpr}
-
 omit [FreshNames] in
 /-- `refined C` at the statements of the sites: four times one more than the dearest expression. -/
 theorem refined_costs (sc : ElabScope) (c m : RawExpr) :
@@ -283,7 +275,6 @@ theorem refined_costs (sc : ElabScope) (c m : RawExpr) :
   · rintro _ (rfl | rfl) <;> exact congrArg (4 * ·) one
   · show 1 + max (max (hoistCost C c) (max (hoistCost C m) 0)) 0 = _
     omega
-
 /-- **The site `reason`**, at every prepared literal reason. -/
 theorem reason_drops {c' m' : RawExpr} {Γ : ECtx}
     (prep : Prepared C sc Γ (.requireReason c m) (.requireReason c' m'))
@@ -294,7 +285,6 @@ theorem reason_drops {c' m' : RawExpr} {Γ : ECtx}
   rw [(refined_costs _ c m').1 _ (.inl rfl), (refined_costs sc c m).2.2]
   have := literal_cost (passes_reason prep) lit
   omega
-
 omit [FreshNames] in
 /-- **The site `read`**. -/
 theorem read_drops (c m : RawExpr) (x : String) (sc : ElabScope) :
@@ -305,7 +295,6 @@ theorem read_drops (c m : RawExpr) (x : String) (sc : ElabScope) :
   have := hoistCost_pos (C := C) m
   show 4 * (1 + 1) ≤ _
   omega
-
 omit [FreshNames] in
 /-- **The site `data`, exactly**: the hoisted value costs no more than the data as written. -/
 theorem data_iff {w : RawExpr → RawStmt} (form : w = .revertReason ∨ w = .revertRaw) (x : String) :
@@ -315,7 +304,6 @@ theorem data_iff {w : RawExpr → RawStmt} (form : w = .revertReason ∨ w = .re
   rw [drop_iff, up, (refined_costs sc m v).2.1, (refined_costs sc m m).1 w form]
   show _ ∨ _ ∧ 0 < 1 ↔ _
   omega
-
 omit [FreshNames] in
 /-- **The site `held`, exactly**: the same, or the condition covers the value. -/
 theorem held_iff (x : String) :
@@ -324,7 +312,6 @@ theorem held_iff (x : String) :
   rw [drop_iff, (refined_costs sc m v).2.1, (refined_costs sc c m).2.2]
   show _ ∨ _ ∧ 0 < 2 ↔ _
   omega
-
 /-- What the sites `own`, `hoistOwn`, `data` and `held` ask at a tie of both reserved components. -/
 structure Residuals (C : Contract) (R : RawExpr → RawExpr → Prop) (S : RawStmt → Prop)
     (leading payment : Call → ElabScope → Nat) : Prop where
@@ -343,7 +330,6 @@ structure Residuals (C : Contract) (R : RawExpr → RawExpr → Prop) (S : RawSt
       leading (.stmt (holder "string" x v)) sc = leading (.stmt (.requireReason c m)) sc →
       payment (.stmt (holder "string" x v)) sc = payment (.stmt (.requireReason c m)) sc →
       hoistCost C v ≤ max (hoistCost C c) (hoistCost C m)
-
 /-- **`TieDrops` at `trailing C` is exactly these four**: `message`, `reason` and `read` hold in full,
 whatever the reserved components are. -/
 theorem tieDrops_iff : TieDrops C R S leading payment (trailing C) ↔ Residuals C R S leading payment where
@@ -359,7 +345,6 @@ theorem tieDrops_iff : TieDrops C R S leading payment (trailing C) ↔ Residuals
       held := fun c c' m m' v x Γ sc s p out a b =>
         (held_iff x).mpr (r.held c c' m m' v x Γ sc s p out a b)
       read := fun c m x sc _ _ _ => read_drops c m x sc }
-
 /-- **`own` and `clause` where the passes raise no cost**. -/
 theorem trailing_restricted (C : Contract) : OwnBounds C (trailing C) ∧ ClauseBounds C (trailing C) :=
   have ⟨own, clause⟩ := refined_restricted C
@@ -370,10 +355,25 @@ theorem trailing_restricted (C : Contract) : OwnBounds C (trailing C) ∧ Clause
       of_refined (own s s' Γ sc one prep e he ⟨e₀, h₀, le low⟩ hq r hr),
     fun a a' c c' ss Γ sc prep e he hq r hr ⟨e₀, h₀, low⟩ =>
       of_refined (clause a a' c c' ss Γ sc prep e he hq r hr ⟨e₀, h₀, le low⟩)⟩
-
-/-- **A level at the reverts is needed for `data`**: at a name, which the passes keep, the holder of
-that name and the statement tie at `refined C`. So a multiple of `refined C` and a term that is equal
-at both does not drop. -/
+omit [FreshNames] in
+/-- **`hoistOwn` at `Within C` where the passes raise no cost**, but for the `transfer` call. -/
+theorem hoistOwn_restricted {s : RawStmt} {e : RawExpr} (one : hoistOnly sc s = true)
+    (plain : direct s = false) (req : Requests C (Within C) e i)
+    (low : ∃ e₀ ∈ s.exprs, trailing C (.hoist e) sc ≤ trailing C (.hoist e₀) sc) :
+    trailing C i sc < trailing C (.stmt s) sc := by
+  obtain ⟨e₀, h₀, low⟩ := low
+  have a := refined_eq (C := C) (.hoist e) sc
+  have b := refined_eq (C := C) (.hoist e₀) sc
+  change 3 * _ + 0 ≤ 3 * _ + 0 at low
+  have own : e₀ ∈ ElabV3.statementCallExprs s := by
+    cases s <;> first | exact h₀ | cases plain | cases one
+  have none : selfCall? s = none := by cases s <;> first | rfl | cases plain | cases one
+  have := slack_hoist_le e sc; have := slack_hoist_le e₀ sc
+  refine of_refined (transfer_stmt none (Nat.lt_of_le_of_lt (Try.request_le req)
+    (Nat.lt_of_le_of_lt ?_ (hoist_descent (sc := sc) own (by rw [plain]; nofun)))))
+  omega
+/-- **Why the reverts have a level**: at a name, which the passes keep, a multiple of `refined C` plus
+a term that agrees on the holder of that name and the statement does not drop. -/
 theorem data_needs_level (C : Contract) (Γ : ECtx) (sc : ElabScope) (x y : String) (n : Nat)
     (b : Call → Nat) {w : RawExpr → RawStmt} (form : w = .revertReason ∨ w = .revertRaw)
     (flat : b (.stmt (holder "bytes" x (.name y))) = b (.stmt (w (.name y)))) :
@@ -404,7 +404,6 @@ private theorem test_passes (C : Contract) (sc : ElabScope) : Passes C sc byteCt
   obtain ⟨d, r₃, h₃⟩ := StmtDecreases.bind_ok h₃; cases h₃
   obtain ⟨_, r₄, h₄⟩ := StmtDecreases.bind_ok h₄; cases h₄
   exact ⟨a, b, d, r₁, r₂, r₃, r₄⟩
-
 omit [FreshNames] in
 /-- The reserved components charge nothing for either expression. -/
 private theorem test_free (sc : ElabScope) : ∀ A, A = DispatchReserve.leading ∨ A = DispatchReserve.payment →
@@ -421,15 +420,13 @@ private theorem test_free (sc : ElabScope) : ∀ A, A = DispatchReserve.leading 
   rintro A (rfl | rfl) <;>
     simp [test, lowered, byteTest, byteAt, DispatchReserve.held, DispatchReserve.scheme, exprPotential,
       exprPotentials, OutputCodings.callWeights, withCalls, hoistWeights, paid, led]
-
 /-- A request below a statement at a tie of both reserved components, where `trailing C` does not drop. -/
 def Stuck (C : Contract) (sc : ElabScope) (i : Call) (s : RawStmt) : Prop :=
   value DispatchReserve.leading i sc = value DispatchReserve.leading (.stmt s) sc ∧
     value DispatchReserve.payment i sc = value DispatchReserve.payment (.stmt s) sc ∧
       ¬ trailing C i sc < trailing C (.stmt s) sc
-
 /-- **No drop at a tie of both reserved components**, in every contract and scope: below an `if`, for
-the request of `own` and `hoistOwn`, and for `data` and `held` where `R` relates `e'` to itself. -/
+a request of `e'`, and from a revert or `requireReason` to the holder of `e'`. -/
 theorem sites_stuck (C : Contract) (sc : ElabScope) : ∃ e e' r,
     (Prepared C sc byteCtx (.ite e [] []) (.ite e' [] []) ∧ quiet e' = true ∧ r ∈ requests C e' ∧
       (∀ R, Requests C R e' (.hoist r)) ∧ Stuck C sc (.hoist r) (.ite e [] [])) ∧
@@ -476,7 +473,6 @@ theorem sites_stuck (C : Contract) (sc : ElabScope) : ∃ e e' r,
     rw [a, b]; rfl
   · have := (held_iff x).mp low
     omega
-
 /-- So `TieDrops` fails at the reserved components of `DispatchReserve`, whatever `R` and `S` are. -/
 theorem not_tieDrops (C : Contract) (R : RawExpr → RawExpr → Prop) (S : RawStmt → Prop) :
     ¬ TieDrops C R S (value DispatchReserve.leading) (value DispatchReserve.payment) (trailing C) :=
