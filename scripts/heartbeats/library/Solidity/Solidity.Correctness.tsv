@@ -199,7 +199,10 @@ Elab.KnotStable.RankPotential.Potential.CallTail	46578	c06a57018b78f631
 Elab.KnotStable.RankPotential.Potential.Charge	19042	c06a57018b78f631
 Elab.KnotStable.RankPotential.Potential.Conflicts	610	c06a57018b78f631
 Elab.KnotStable.RankPotential.Potential.Layered.Congr	30443	c06a57018b78f631
+Elab.KnotStable.RankPotential.Potential.Layered.Fn	17438	c06a57018b78f631
 Elab.KnotStable.RankPotential.Potential.Layered.Layer	35891	c06a57018b78f631
+Elab.KnotStable.RankPotential.Potential.Layered.Named	54037	c06a57018b78f631
+Elab.KnotStable.RankPotential.Potential.Layered.Names	23297	c06a57018b78f631
 Elab.KnotStable.RankPotential.Potential.Loop	1061	c06a57018b78f631
 Elab.KnotStable.RankPotential.Potential.Passes	30122	c06a57018b78f631
 Elab.KnotStable.RankPotential.Potential.Statement	14119	c06a57018b78f631
