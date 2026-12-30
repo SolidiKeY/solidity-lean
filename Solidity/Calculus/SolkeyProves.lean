@@ -42,7 +42,6 @@ theorem Proves.toAll {R : RuleSet} {Γ₀ Γ : Ctx} {H : Hyps C Γ₀ Γ} {φ : 
   | updates d _ _ ih => exact .updates d ih
   | guardedUpdates d _ _ _ ihT ihE => exact .guardedUpdates d ihT ihE
   | unfold d _ _ ih => exact .unfold d ih
-  | unwindInv n a' _ _ ih => exact .unwindInv n a' ih rfl
   | bind d _ _ ih => exact .bind d ih
   | split d _ _ _ ihT ihE => exact .split d ihT ihE
   | check d _ _ _ ihT ihE => exact .check d ihT ihE
@@ -135,7 +134,6 @@ theorem Proves.toSolkey {R : RuleSet} {Γ₀ Γ : Ctx} {H : Hyps C Γ₀ Γ} {φ
     show (Prog.inSolkey m P && (Prog.inSolkey m ω && κ.inSolkey m) && φ.inSolkey) = true
     simp only [Bool.and_eq_true] at hω ⊢
     exact ⟨⟨hP, hω.1⟩, hω.2⟩
-  | unwindInv => exact absurd (Fml.inSolkey_modal_cons hφ).1 Bool.false_ne_true
   | @bind Γ Γ' Γ₁ Γ₂ H m s ω κ φ x t P d _ _ ih =>
     obtain ⟨hs, hω⟩ := Fml.inSolkey_modal_cons hφ
     have hP : Prog.inSolkey m P = true := Stmt.premise_inSolkey_of_step hs d
@@ -236,7 +234,6 @@ theorem Proves.solkey_blocked {Γ₀ Γ : Ctx} {H : Hyps C Γ₀ Γ} {φ : Fml C
     have h' : (!RuleSet.admits .solkey _ _) = true := hφ
     rw [hR] at h'
     exact absurd h' Bool.false_ne_true
-  | unwindInv _ _ _ hR _ => cases hR
   | intro | notLeft | hideLeft | andIntro | allIntro | updIntro | bindIntro | allocIntro | empty
   | closeTrue =>
     exact absurd hφ Bool.false_ne_true

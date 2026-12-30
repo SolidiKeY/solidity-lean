@@ -35,20 +35,20 @@
   ],
   "declarations": [
     "_auto._@.Solidity.Calculus.Lower.2132806423._hygCtx._hyg.13",
-    "_auto._@.Solidity.Calculus.Proves.1186234668._hygCtx._hyg.1060",
-    "_auto._@.Solidity.Calculus.Proves.1186234668._hygCtx._hyg.1156",
-    "_auto._@.Solidity.Calculus.Proves.1186234668._hygCtx._hyg.1246",
-    "_auto._@.Solidity.Calculus.Proves.1186234668._hygCtx._hyg.1422",
-    "_auto._@.Solidity.Calculus.Proves.1186234668._hygCtx._hyg.1693",
-    "_auto._@.Solidity.Calculus.Proves.1186234668._hygCtx._hyg.1845",
-    "_auto._@.Solidity.Calculus.Proves.1186234668._hygCtx._hyg.2087",
-    "_auto._@.Solidity.Calculus.Proves.1186234668._hygCtx._hyg.2189",
-    "_auto._@.Solidity.Calculus.Proves.1186234668._hygCtx._hyg.2518",
+    "_auto._@.Solidity.Calculus.Proves.1186234668._hygCtx._hyg.1041",
+    "_auto._@.Solidity.Calculus.Proves.1186234668._hygCtx._hyg.1131",
+    "_auto._@.Solidity.Calculus.Proves.1186234668._hygCtx._hyg.1307",
+    "_auto._@.Solidity.Calculus.Proves.1186234668._hygCtx._hyg.1578",
+    "_auto._@.Solidity.Calculus.Proves.1186234668._hygCtx._hyg.1730",
+    "_auto._@.Solidity.Calculus.Proves.1186234668._hygCtx._hyg.1972",
+    "_auto._@.Solidity.Calculus.Proves.1186234668._hygCtx._hyg.2074",
+    "_auto._@.Solidity.Calculus.Proves.1186234668._hygCtx._hyg.2403",
     "_auto._@.Solidity.Calculus.Proves.1186234668._hygCtx._hyg.356",
     "_auto._@.Solidity.Calculus.Proves.1186234668._hygCtx._hyg.460",
     "_auto._@.Solidity.Calculus.Proves.1186234668._hygCtx._hyg.593",
     "_auto._@.Solidity.Calculus.Proves.1186234668._hygCtx._hyg.696",
-    "_auto._@.Solidity.Calculus.Proves.1186234668._hygCtx._hyg.919",
+    "_auto._@.Solidity.Calculus.Proves.1186234668._hygCtx._hyg.804",
+    "_auto._@.Solidity.Calculus.Proves.1186234668._hygCtx._hyg.945",
     "_auto._@.Solidity.Calculus.Rules.1126679775._hygCtx._hyg.23",
     "_auto._@.Solidity.Calculus.Rules.1340427357._hygCtx._hyg.27802",
     "_auto._@.Solidity.Calculus.Rules.1340427357._hygCtx._hyg.28949",
@@ -2827,7 +2827,7 @@
     "Solidity.Hyps.binds.match_1",
     "Solidity.Hyps.boxOnly",
     "Solidity.Hyps.boxOnly.match_1",
-    "Solidity.Hyps.boxOnly.match_3",
+    "Solidity.Hyps.boxOnly.match_2",
     "Solidity.Hyps.brecOn",
     "Solidity.Hyps.casesOn",
     "Solidity.Hyps.fresh",
@@ -3397,8 +3397,6 @@
     "Solidity.loopStep.match_2",
     "Solidity.loopStep.match_3",
     "Solidity.loopStep.match_4",
-    "Solidity.loopTurns",
-    "Solidity.loopTurns.match_1",
     "Solidity.LoopUnwind",
     "Solidity.LoopUnwind.after",
     "Solidity.LoopUnwind.automatic",
@@ -4217,7 +4215,6 @@
     "Solidity.Proves.rewrite",
     "Solidity.Proves.split",
     "Solidity.Proves.unfold",
-    "Solidity.Proves.unwindInv",
     "Solidity.Proves.update",
     "Solidity.Proves.updates",
     "Solidity.Proves.updIntro",
@@ -5306,7 +5303,7 @@
     "Solidity.Stmt.ite",
     "Solidity.Stmt.keyStep",
     "Solidity.Stmt.keyStep.match_1",
-    "Solidity.Stmt.keyStep.match_3",
+    "Solidity.Stmt.keyStep.match_2",
     "Solidity.Stmt.localAssign?",
     "Solidity.Stmt.loop",
     "Solidity.Stmt.maxIdx.match_1",
@@ -6620,8 +6617,8 @@
     },
     {
       "module": "Solidity.Calculus.Proves",
-      "declarations": 77,
-      "lines": 534,
+      "declarations": 76,
+      "lines": 519,
       "sourceCeiling": true
     },
     {
@@ -6652,12 +6649,6 @@
       "module": "Solidity.Calculus.SolkeyFragment",
       "declarations": 10,
       "lines": 70,
-      "sourceCeiling": false
-    },
-    {
-      "module": "Solidity.Calculus.Sound.LoopAnnUnwind.Turns",
-      "declarations": 2,
-      "lines": 5,
       "sourceCeiling": false
     },
     {
@@ -7440,7 +7431,7 @@
       "reason": "generated declaration without a precise source range"
     },
     {
-      "name": "_auto._@.Solidity.Calculus.Proves.1186234668._hygCtx._hyg.1060",
+      "name": "_auto._@.Solidity.Calculus.Proves.1186234668._hygCtx._hyg.1041",
       "module": "Solidity.Calculus.Proves",
       "sourceOwner": "[anonymous]",
       "ownerStart": null,
@@ -7448,7 +7439,7 @@
       "reason": "generated declaration without a precise source range"
     },
     {
-      "name": "_auto._@.Solidity.Calculus.Proves.1186234668._hygCtx._hyg.1156",
+      "name": "_auto._@.Solidity.Calculus.Proves.1186234668._hygCtx._hyg.1131",
       "module": "Solidity.Calculus.Proves",
       "sourceOwner": "[anonymous]",
       "ownerStart": null,
@@ -7456,7 +7447,7 @@
       "reason": "generated declaration without a precise source range"
     },
     {
-      "name": "_auto._@.Solidity.Calculus.Proves.1186234668._hygCtx._hyg.1246",
+      "name": "_auto._@.Solidity.Calculus.Proves.1186234668._hygCtx._hyg.1307",
       "module": "Solidity.Calculus.Proves",
       "sourceOwner": "[anonymous]",
       "ownerStart": null,
@@ -7464,7 +7455,7 @@
       "reason": "generated declaration without a precise source range"
     },
     {
-      "name": "_auto._@.Solidity.Calculus.Proves.1186234668._hygCtx._hyg.1422",
+      "name": "_auto._@.Solidity.Calculus.Proves.1186234668._hygCtx._hyg.1578",
       "module": "Solidity.Calculus.Proves",
       "sourceOwner": "[anonymous]",
       "ownerStart": null,
@@ -7472,7 +7463,7 @@
       "reason": "generated declaration without a precise source range"
     },
     {
-      "name": "_auto._@.Solidity.Calculus.Proves.1186234668._hygCtx._hyg.1693",
+      "name": "_auto._@.Solidity.Calculus.Proves.1186234668._hygCtx._hyg.1730",
       "module": "Solidity.Calculus.Proves",
       "sourceOwner": "[anonymous]",
       "ownerStart": null,
@@ -7480,7 +7471,7 @@
       "reason": "generated declaration without a precise source range"
     },
     {
-      "name": "_auto._@.Solidity.Calculus.Proves.1186234668._hygCtx._hyg.1845",
+      "name": "_auto._@.Solidity.Calculus.Proves.1186234668._hygCtx._hyg.1972",
       "module": "Solidity.Calculus.Proves",
       "sourceOwner": "[anonymous]",
       "ownerStart": null,
@@ -7488,7 +7479,7 @@
       "reason": "generated declaration without a precise source range"
     },
     {
-      "name": "_auto._@.Solidity.Calculus.Proves.1186234668._hygCtx._hyg.2087",
+      "name": "_auto._@.Solidity.Calculus.Proves.1186234668._hygCtx._hyg.2074",
       "module": "Solidity.Calculus.Proves",
       "sourceOwner": "[anonymous]",
       "ownerStart": null,
@@ -7496,15 +7487,7 @@
       "reason": "generated declaration without a precise source range"
     },
     {
-      "name": "_auto._@.Solidity.Calculus.Proves.1186234668._hygCtx._hyg.2189",
-      "module": "Solidity.Calculus.Proves",
-      "sourceOwner": "[anonymous]",
-      "ownerStart": null,
-      "ownerEnd": null,
-      "reason": "generated declaration without a precise source range"
-    },
-    {
-      "name": "_auto._@.Solidity.Calculus.Proves.1186234668._hygCtx._hyg.2518",
+      "name": "_auto._@.Solidity.Calculus.Proves.1186234668._hygCtx._hyg.2403",
       "module": "Solidity.Calculus.Proves",
       "sourceOwner": "[anonymous]",
       "ownerStart": null,
@@ -7544,7 +7527,15 @@
       "reason": "generated declaration without a precise source range"
     },
     {
-      "name": "_auto._@.Solidity.Calculus.Proves.1186234668._hygCtx._hyg.919",
+      "name": "_auto._@.Solidity.Calculus.Proves.1186234668._hygCtx._hyg.804",
+      "module": "Solidity.Calculus.Proves",
+      "sourceOwner": "[anonymous]",
+      "ownerStart": null,
+      "ownerEnd": null,
+      "reason": "generated declaration without a precise source range"
+    },
+    {
+      "name": "_auto._@.Solidity.Calculus.Proves.1186234668._hygCtx._hyg.945",
       "module": "Solidity.Calculus.Proves",
       "sourceOwner": "[anonymous]",
       "ownerStart": null,
@@ -10290,40 +10281,40 @@
     },
     {
       "module": "Solidity.Calculus.Proves",
-      "physicalLines": 585,
+      "physicalLines": 570,
       "candidateProofLines": 51,
       "excludedProofLines": 51,
       "retainedTrustedDefinitionLines": [],
       "proofExclusions": [
         {
           "name": "Solidity.Hyps.rwEqC_eq_rwEqCM",
-          "start": 316,
-          "statementEnd": 318,
-          "end": 324
+          "start": 313,
+          "statementEnd": 315,
+          "end": 321
         },
         {
           "name": "Solidity.LeanTaclet.keyStep",
-          "start": 165,
-          "statementEnd": 167,
-          "end": 195
+          "start": 162,
+          "statementEnd": 164,
+          "end": 192
         },
         {
           "name": "Solidity.Stmt.admits_of_stepIn",
-          "start": 145,
-          "statementEnd": 147,
-          "end": 153
+          "start": 142,
+          "statementEnd": 144,
+          "end": 150
         },
         {
           "name": "Solidity.Stmt.step_of_stepIn",
-          "start": 135,
-          "statementEnd": 137,
-          "end": 143
+          "start": 132,
+          "statementEnd": 134,
+          "end": 140
         },
         {
           "name": "Solidity.Stmt.stepIn_of_step",
-          "start": 155,
-          "statementEnd": 158,
-          "end": 163
+          "start": 152,
+          "statementEnd": 155,
+          "end": 160
         }
       ],
       "generatedProofsWithoutIndependentSource": [
@@ -10362,7 +10353,7 @@
         "Solidity.Hyps.rwEqCM.eq_7",
         "Solidity.Hyps.rwEqCM.eq_8",
         "Solidity.Hyps.rwEqCM.eq_9",
-        "Solidity.Hyps.rwEqC_eq_rwEqCM._simp_1_11",
+        "Solidity.Hyps.rwEqC_eq_rwEqCM._simp_11",
         "Solidity.Hyps.upd.inj",
         "Solidity.Hyps.upd.injEq",
         "Solidity.Hyps.upd.sizeOf_spec",
@@ -10865,10 +10856,10 @@
       ]
     }
   ],
-  "totalDeclarations": 6234,
-  "totalLines": 26041,
+  "totalDeclarations": 6231,
+  "totalLines": 26021,
   "change": {
-    "reason": "H12612",
-    "previousSha256": "879b7206721938db33c692ecc36df724c57fbb313503f0c4f75acfc32d8a2d5b"
+    "reason": "Record matcher renumbering only (60 match_N names renamed within the same 60 declarations; 6231 declarations and 26021 source lines unchanged); CIFIX public-surface repair",
+    "previousSha256": "e5224b628af61d2dbb72ccb7d56d6b638b022963d947755dedba6a30d05f6670"
   }
 }

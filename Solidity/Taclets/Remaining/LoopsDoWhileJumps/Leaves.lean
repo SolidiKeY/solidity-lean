@@ -1,8 +1,8 @@
 import Solidity.Solkey.Taclets.Loops
 import Solidity.Tools.Counterexample
 
-/-! The leaves of a diagnostic walk of a problem, as closed formulas, and a certificate that
-one is false.  `Fml.eval3` tries an anonymised local on its current
+/-! The leaves `sol_prove`'s walk leaves of a problem, as closed formulas, and a
+certificate that one is false.  `Fml.eval3` tries an anonymised local on its current
 value alone; `fails` reads it at a value the certificate gives. -/
 
 open Solidity Solidity.Tools
@@ -11,8 +11,8 @@ namespace Solidity.Taclets.Remaining.LoopsDoWhileJumps
 
 variable {C : Contract}
 
-/-- Every leaf of the walk of `φ` (`Seq.run`, 512 steps), each with its context in front.  The
-closer and the branch refuter of `sol_prove` are off, so these are not the leaves it reports. -/
+/-- Every leaf of the walk of `φ` (`sol_prove (steps := 512)`), none closed, each with its
+context in front. -/
 def leaves (φ : Fml C []) : List (Fml C []) :=
   ((Seq.run .all (fun H ψ => some [H.wrap ψ]) (fun _ _ => false) 512 .nil φ 512).map
     (·.1)).getD []

@@ -1,15 +1,9 @@
-import Solidity.Taclets.Remaining.LoopsDoWhileJumps.Continue
 import Solidity.Taclets.Remaining.LoopsDoWhileJumps.Leaves
-import Solidity.Taclets.Remaining.LoopsDoWhileJumps.Walk
 
-/-! The three `do … while` boxes with jumps of `taclets/Loops.sol`,
+/-! The three `do … while` boxes with jumps of `taclets/Loops.sol` that stay pending:
 `invariantDoWhileBreakInFirstIteration`, `invariantDoWhileContinueInFirstIteration` and
-`invariantDoWhileReturn`, are derived (`f.proved`; Continue in `LoopsDoWhileJumps/Continue.lean`)
-with `Proves.unwindInv`, the rule that writes out turns of a loop annotated `.inv`.
-
-The invariant rule alone does not do: `f.residual` certifies that a walk of `f.problem` by
-`Stmt.step`'s rules, which takes that rule, has a false leaf.  It is the diagnostic walk of
-`leaves`, with no closer and no branch refuted, not the residue `sol_prove` reports.
+`invariantDoWhileReturn`.  None is derived or refuted here.  `f.residual` certifies that the
+walk of `f.problem` leaves a false leaf, so no closer finishes it.
 
 * Break, continue: "invariant initially valid" at `i = 0`, against `i == 1` and `i >= 1`.
   `lowerLoop` keeps the first iteration in the loop behind its `first` flag, so the written
@@ -18,11 +12,14 @@ The invariant rule alone does not do: `f.residual` certifies that a walk of `f.p
 * Return: "body preserves invariant" at `i == 2`, where the body sets `r = 9` and its return
   flag, and still owes `r == 0`.  `lowerLoop` turns the rule's break test (`loopBreak`) on
   for a `break` alone; solkey's `\getLoopBreak` is the disjunction of the break and the
-  return flag. -/
+  return flag.
+
+`Proves` has no rule that unwinds a loop with an invariant or changes the invariant, so the
+false leaf is not avoidable by another walk; that is read off its constructors, not proved
+here.  A false leaf does not make the obligation false, and `sol_refute` finds no
+counterexample to any of the three, so none is `f.refuted`. -/
 
 open Solidity Solidity.Tools Solidity.Taclets.Remaining.LoopsDoWhileJumps
-open Solidity.Seq Solidity.Taclets.Remaining.ComposedCallReceiver
-open scoped Scoped
 
 namespace Solidity.Taclets.Remaining.LoopsDoWhileJumps
 
@@ -60,22 +57,6 @@ theorem Solkey.Taclets.Loops.invariantDoWhileReturn.residual :
   ⟨_, rfl, not_valid_of_fails three
     [(0, .bool false), (1, .bool false), (2, .uint (PrimTy.ofIntD .uint 2)),
       (3, .uint (PrimTy.ofIntD .uint 0))] σ0 (by decide +kernel)⟩
-
-/-- The first turn breaks. -/
-theorem Solkey.Taclets.Loops.invariantDoWhileBreakInFirstIteration.proved :
-    ⊢ Solkey.Taclets.Loops.invariantDoWhileBreakInFirstIteration.problem :=
-  proves_of_run (bounded 1) SLeaf.nil (by kernel_eq)
-
-/-- The third turn returns. -/
-theorem Solkey.Taclets.Loops.invariantDoWhileReturn.proved :
-    ⊢ Solkey.Taclets.Loops.invariantDoWhileReturn.problem :=
-  proves_of_run (bounded 3) SLeaf.nil (by kernel_eq)
-
-/-- info: 'Solkey.Taclets.Loops.invariantDoWhileBreakInFirstIteration.proved' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms Solkey.Taclets.Loops.invariantDoWhileBreakInFirstIteration.proved
-
-/-- info: 'Solkey.Taclets.Loops.invariantDoWhileReturn.proved' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms Solkey.Taclets.Loops.invariantDoWhileReturn.proved
 
 /--
 info: 'Solkey.Taclets.Loops.invariantDoWhileBreakInFirstIteration.residual' depends on axioms: [propext,

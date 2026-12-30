@@ -3,7 +3,6 @@ import Solidity.Calculus.FirstOrder
 import Solidity.Calculus.Graft
 import Solidity.Calculus.Hyp
 import Solidity.Calculus.SeqRewrite
-import Solidity.Calculus.Sound.LoopAnnUnwind.Turns
 
 /-!
 # Sequents on scoped formulas: the skeleton
@@ -25,8 +24,6 @@ under solkey's names where solkey has the rule:
   `split` has KeY's two goals, under either modality: a `bool` local of
   the typed state holds a `bool`, so one of a branch's conditions holds and
   no third goal covers a stuck one;
-* `unwindInv` (Lean only): turns of a loop annotated `.inv`, written out; the one program
-  rule that is not `Stmt.step`'s;
 * `empty` (`emptyModality`): a finished program goes through its frames
   (`Frames.exit`), a scope end a popping update, which `updIntro` takes;
 * `closeTrue`, behind a context with no diamond update but scope ends
@@ -49,7 +46,7 @@ under solkey's names where solkey has the rule:
   (`Proves.eqRefl`, `applyOnRigidBox`, `simplify`, the
   rewrites of the goal) are derived from it (`Calculus/UpdateRules.lean`).
 
-A program rule but `unwindInv` fires the rule the strategy fires (`Stmt.step`, one per
+A program rule fires the rule the strategy fires (`Stmt.step`, one per
 statement): its premise is `s.step k m = p`, which `rfl` proves and
 `Taclet.step_eq` gives from a named taclet (`Calculus/Taclet.lean`).
 The rule must be one of `R`'s (`hR : R.admits m s = true`, last, proved by
@@ -391,18 +388,6 @@ inductive Proves (C : Contract) (R : RuleSet) (Γ₀ : Ctx) :
       (h : Proves C R Γ₀ H (.modal m P (.pop .capture e (.seq ω κ)) φ))
       (hR : R.admits m s = true := by rule_admits) :
       Proves C R Γ₀ H (.modal m (.cons s ω) κ φ)
-  /-- `n` turns of a loop annotated `.inv` (a written invariant, at most one `decreases` term;
-  not `.invLex`), any annotation `a'` on the loop left (`loopTurns`), in the loop's place.  Lean
-  only (`hR`), and a choice: `Stmt.step` never unwinds such a loop (it takes the invariant rule,
-  or closes to `false`), so the walk never uses this rule; `n` and `a'` come from its user. -/
-  | unwindInv {Γ Γ₁ Γ₂ Γ₃ : Ctx} {H : Hyps C Γ₀ Γ} {m : Modality} {I : Val C Γ .bool}
-      {dec : Option (Val C Γ .uint)} {brk : Bool} {qs : List (LoopQ C Γ)} {c : Val C Γ .bool}
-      {body : Prog C Γ Γ₁} {ω : Prog C Γ Γ₂} {κ : Frames C Γ₂ Γ₃} {φ : Fml C Γ₃}
-      (n : Nat) (a' : LoopAnn C Γ)
-      (h : Proves C R Γ₀ H (.modal m (.cons (loopTurns a' c body n) .nil)
-        (.pop .capture .refl (.seq ω κ)) φ))
-      (hR : R = .all) :
-      Proves C R Γ₀ H (.modal m (.cons (.loop (.inv I dec brk qs) c body) ω) κ φ)
   /-- A declaration with its initializer dropped (`localValueDeclInitDrop`):
   the local joins the context, the assignment replaces the declaration. -/
   | bind {Γ Γ' Γ₁ Γ₂ : Ctx} {H : Hyps C Γ₀ Γ} {m : Modality} {s : Stmt C Γ Γ'}
