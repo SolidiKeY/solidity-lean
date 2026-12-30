@@ -14,25 +14,27 @@ does (`callable_spares`). `final C` is the rank at `Callable` and `LeadingCount.
 
 | comparison | general | at `final C` |
 |---|---|---|
-| inputs of the seven encoders, `f` undeclared | `encoder_input` | `callable_encoder` |
+| inputs of the seven encoders, `f` undeclared | `encoder_input` | `callable_input` |
 | statements that an encoder generates, `f` undeclared | `encoder_statements` | `callable_encoder` |
 | request of `abi.decode` | `decode_request` | `callable_request` |
-| copy, block and bytes statements, one by one | `decode_statements` | `callable_statements` |
-| all of `DecodeGenerated`, no enum in `K` | `decode_statement` | `callable_statement` |
+| copy and bytes statements; a block statement that calls no enum in `K`, enums free at `u` | `decode_statements` | `callable_statements` |
+| all of `DecodeGenerated`, no enum in `K`, enums free at `u` | `decode_statement` | `callable_statement` |
 
 The decoder instances are for scopes that do not declare `#sliceDecode`, beside the guards of
 `DecodeLexLift.DecodeBounds`. The output relation enters by `CountKeeps` only, where a hoisted output
 is written: `encoder_statements`, the copy and `decode_statement`. The payment needs no such hypothesis:
-the statements already drop in the count. `callable_outputs` gives a relation that meets it at
-every measured knot.
+the statements already drop in the count. `raised_outputs` gives a relation that meets it at
+every measured knot, for `Callable` with or without the enums (`callable_silent`).
 
 **The block comparison fails at `Callable` for an ordinary enum.** The decoder writes `E x = E(w);`,
 an enum's name may be `Callable`, and the reserve then makes the count tie and the payment rise
 (`enum_rises`). So `DecodeBounds` is false at `final C` for a contract with an enum `Color`
-(`callable_fails`), in a scope that declares nothing. The residual is the block statements that call an
-enum in `K`. They drop if the enums are left out of `K` (`enumless_statement`). An enum that `u`
-charges, one named like an encoder or decoder, is excluded by the block comparisons and not decided
-here; `DecodeCodings.coder_enum_stays` has its tie in the unraised count.
+(`callable_fails`), in a scope that declares nothing. What stays without a comparison
+are block statements that call an enum in `K`; that they make no such call is sufficient, not shown to be
+necessary, as the call may come from an operand of the byte string. All drop if the enums are left out
+of `K` (`enumless_statement`). An enum that `u` charges, at `LeadingCount.lead` one named like an
+encoder or decoder, is excluded by the block comparisons and **left open** here;
+`DecodeCodings.coder_enum_stays` has its tie in the unraised count.
 
 Not treated: scopes that declare `#sliceDecode`, and the structural bounds of the two routes.
 `Solidity.Goals.elabKernelTotal` is not proved here.
@@ -76,7 +78,6 @@ example (C : Contract) (K : String → Prop) :
 /-- `K` holds none of the names used here: the casts and the hash that the encoders and the
 decoder write, and the internal decoder. -/
 structure Spares (K : String → Prop) : Prop where
-  byte : ¬ K "uint8"
   hash : ¬ K "keccak256"
   decoder : ¬ K abiDecodeName
   cast : ∀ f, (castTy? f).isSome = true ∨ (bytesTy? f).isSome = true → ¬ K f
@@ -100,11 +101,20 @@ private theorem of_count {i j : Call} (low : leading K u h i sc < leading K u h 
 
 /-! ## The encoders -/
 
+private theorem byte_type : narrowTy? "uint8" = some (.uint, 8) := by
+  unfold narrowTy?
+  rw [show "uint8".startsWith "uint" = _ from
+      FunctionTypeParserLaws.Str.startsWith_mk "uint8".data "uint".data,
+    show "uint8".drop 4 = ⟨['8']⟩ from FunctionTypeParserLaws.Str.drop_mk "uint8".data 4]
+  change (match (⟨['8']⟩ : String).toNat? with | some n => _ | none => none) = _
+  rw [FunctionTypeRoundTrip.toNat?_mk]; rfl
+
 /-- The raised charges are `Paid` where the charges `u` are. -/
 theorem paid_raised (spares : Spares K) (paid : EncodingRoute.Paid u) :
     EncodingRoute.Paid fun sc => charge K 1 (u sc) := fun sc f hf free =>
   have c := paid sc f hf free
-  ⟨(charge_out spares.byte).trans c.byte, (charge_out spares.hash).trans c.hash,
+  ⟨(charge_out (spares.cast _ (.inl (by unfold castTy?; rw [byte_type]; rfl)))).trans c.byte,
+    (charge_out spares.hash).trans c.hash,
     Nat.lt_of_lt_of_le c.call (charge_le _ _).1⟩
 
 /-- **The inputs**: the hypothesis `input` of `EncodingRoute.encoding_at_scope`, at each of the
@@ -215,7 +225,7 @@ def Enumless (C : Contract) (K : String → Prop) (f : String) : Prop :=
 
 omit [FreshNames] in
 theorem Spares.enumless (spares : Spares K) : Spares (Enumless C K) :=
-  ⟨(spares.byte ·.1), (spares.hash ·.1), (spares.decoder ·.1), fun f hf => (spares.cast f hf ·.1)⟩
+  ⟨(spares.hash ·.1), (spares.decoder ·.1), fun f hf => (spares.cast f hf ·.1)⟩
 
 open Classical in
 /-- **The copy, block and bytes statements of `DecodeGenerated` in `sc`, one by one**: the first and
@@ -267,8 +277,8 @@ theorem decode_statements (spares : Spares K) (dec : Decodes u sc) :
 
 /-! ## The residual: an enum in `K` -/
 
-/-- **The declaration of an enum `E` in `K` does not drop**, in any scope that charges the internal
-decoder at most one: the count is no lower, and at a tie the payment rises from zero to three. So the
+/-- **The declaration of an enum `E` in `K`, not named `bytes` or `string`, does not drop**, in any
+scope that charges the internal decoder at most one: the count is no lower, and at a tie the payment rises from zero to three. So the
 block comparison of `DecodeLexLift.DecodeBounds` fails there, whatever `R` and the last component are. -/
 theorem enum_rises {E : String} (R : RawExpr → RawExpr → Prop) (decoder : ¬ K abiDecodeName)
     (one : u sc abiDecodeName ≤ 1) (enum : (lookupBy E C.enums).isSome = true)
@@ -279,14 +289,7 @@ theorem enum_rises {E : String} (R : RawExpr → RawExpr → Prop) (decoder : ¬
   obtain ⟨ms, he⟩ := Option.isSome_iff_exists.mp enum
   obtain ⟨w, hw⟩ : ∃ w, AbiDecodeFresh { funs := [] } "se" w := ⟨_, _, ⟨([], 0), {}, _, _, rfl⟩, rfl⟩
   obtain ⟨⟨reads, v⟩, hr⟩ : ∃ o, abiDecodeAt "uint8" ("b" : ByteSrc) w (.num (32 * 0)) = some o := by
-    have byte : narrowTy? "uint8" = some (.uint, 8) := by
-      unfold narrowTy?
-      rw [show "uint8".startsWith "uint" = _ from
-          FunctionTypeParserLaws.Str.startsWith_mk "uint8".data "uint".data,
-        show "uint8".drop 4 = ⟨['8']⟩ from FunctionTypeParserLaws.Str.drop_mk "uint8".data 4]
-      change (match (⟨['8']⟩ : String).toNat? with | some n => _ | none => none) = _
-      rw [FunctionTypeRoundTrip.toNat?_mk]; rfl
-    unfold abiDecodeAt; simp only [byte]; exact ⟨_, rfl⟩
+    unfold abiDecodeAt; simp only [byte_type]; exact ⟨_, rfl⟩
   refine ⟨.call abiDecodeName [.name "b", .name E, .num 0, .num 1],
     .decl (.named E) w (some (.call E [.name w])),
     .block (.memory "b" nofun) (fun ty h => by cases h; exact plain)
@@ -314,7 +317,6 @@ theorem enum_rises {E : String} (R : RawExpr → RawExpr → Prop) (decoder : ¬
 omit [FreshNames] in
 /-- `Callable` holds none of the names used here. -/
 theorem callable_spares : Spares Callable where
-  byte := DispatchReserve.callable_written _ (.fixed (by decide))
   hash := DispatchReserve.callable_written _ (.fixed (by decide))
   decoder := by
     rintro (h | ⟨h, _⟩)
@@ -351,16 +353,20 @@ noncomputable abbrev final (C : Contract) : Call → ElabScope → (Nat × Nat) 
   StatementLexLift.pair (StatementLexLift.pair (value (raised Callable 1 LeadingCount.lead .leading))
     (value (raised Callable 3 (fun _ => sliced hoistWeights.call) .payment))) (FreshCallValue.refined C)
 
-/-- **The encoders at `Callable`**: the two hypotheses of `EncodingRoute.encoding_at_scope`. -/
+omit [FreshNames] in
+/-- **The inputs at `Callable`**, for each of the seven encoders. -/
+theorem callable_input (builtin : sc.funs.all (·.1 != f) = true) (selected : isEncoder f = true) :
+    ∀ a, EncodeInput (.call f args) a →
+      WellFoundedRelation.rel (final C (.hoist a) sc) (final C (.hoist (.call f args)) sc) :=
+  encoder_input callable_spares lead_paid builtin selected
+
+/-- **The encoder's statements at `Callable`**. -/
 theorem callable_encoder {k : DecodeKnot C} (builtin : sc.funs.all (·.1 != f) = true)
     (selected : isEncoder f = true) (out : OutputsWithin R k)
     (keep : CountKeeps Callable LeadingCount.lead R sc) :
-    (∀ a, EncodeInput (.call f args) a →
-      WellFoundedRelation.rel (final C (.hoist a) sc) (final C (.hoist (.call f args)) sc)) ∧
     EncoderCodings.StatementsBelow (weightedRank C (final C))
       (weightedRank C (final C) (.hoist (.call f args)) sc) k f args sc :=
-  ⟨encoder_input callable_spares lead_paid builtin selected,
-    encoder_statements callable_spares lead_paid builtin selected out keep⟩
+  encoder_statements callable_spares lead_paid builtin selected out keep
 
 -- The seven routes.
 example : ∀ f ∈ ["abi.encode", "abi.encodePacked", "string.concat", "bytes.concat",
@@ -402,14 +408,21 @@ theorem enumless_statement (slice : Undeclared sc "#sliceDecode")
   fun _ _ free => decode_statement callable_spares.enumless (lead_decodes free slice) keep
     fun E hE => ⟨(·.2 hE), enums E hE⟩
 
-/-- **Outputs at every measured knot** do not raise the count at `Callable`, in any scope. -/
-theorem callable_outputs {α : Type} [WellFoundedRelation α]
-    [DecidableRel (WellFoundedRelation.rel (α := α))] (μ : Call → ElabScope → α) (C : Contract) :
-    OutputsWithin (fun e a => (∀ sc, count (charge Callable 1 (LeadingCount.lead sc)) a ≤
-      count (charge Callable 1 (LeadingCount.lead sc)) e) ∧ RankPotential.Within C e a) (knotWith μ C) :=
-  SliceCodings.outputsWithin_count μ C (w := fun sc => charge Callable 1 (LeadingCount.lead sc))
-    fun sc f hf => (charge_out (DispatchReserve.callable_written f (hf.elim (.primitive ∘ .inr ∘ .inl)
-      (·.elim (· ▸ .fixed (by decide)) (.primitive ∘ .inl))))).trans (LeadingCount.lead_silent sc f hf)
+/-- **Outputs at every measured knot** do not raise the count, in any scope, if `K` holds no silent
+name. -/
+theorem raised_outputs {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))] (μ : Call → ElabScope → α) (C : Contract)
+    (silent : ∀ f, Silent f → ¬ K f) :
+    OutputsWithin (fun e a => (∀ sc, count (charge K 1 (LeadingCount.lead sc)) a ≤
+      count (charge K 1 (LeadingCount.lead sc)) e) ∧ RankPotential.Within C e a) (knotWith μ C) :=
+  SliceCodings.outputsWithin_count μ C (w := fun sc => charge K 1 (LeadingCount.lead sc))
+    fun sc f hf => (charge_out (silent f hf)).trans (LeadingCount.lead_silent sc f hf)
+
+omit [FreshNames] in
+/-- `Callable` holds no silent name, so neither does `Enumless C Callable`. -/
+theorem callable_silent (f : String) (hf : Silent f) : ¬ Callable f :=
+  DispatchReserve.callable_written f (hf.elim (.primitive ∘ .inr ∘ .inl)
+    (·.elim (· ▸ .fixed (by decide)) (.primitive ∘ .inl)))
 
 omit [FreshNames] in
 /-- An ordinary name is `Callable`. -/
@@ -455,8 +468,8 @@ theorem callable_fails (R : RawExpr → RawExpr → Prop) :
 #guard_msgs (whitespace := lax) in #print axioms callable_statement
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedEncodeDecode.enumless_statement' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms enumless_statement
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedEncodeDecode.callable_outputs' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms callable_outputs
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedEncodeDecode.raised_outputs' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms raised_outputs
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedEncodeDecode.callable_fails' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms callable_fails
 
