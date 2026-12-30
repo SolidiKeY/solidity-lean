@@ -1,0 +1,12 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementEmptyPushPopGeneralOrder.lean:Solidity.ElabKnotLaws.RankClosed.StatementEmptyPushPopGeneralOrder.pop": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementEmptyPushPopGeneralOrder.lean:Solidity.ElabKnotLaws.RankClosed.StatementEmptyPushPopGeneralOrder.pushEmpty": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
