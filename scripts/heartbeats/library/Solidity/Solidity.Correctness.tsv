@@ -164,6 +164,7 @@ Elab.KnotStable.RankClosed.StatementStorageInitGeneralOrder	112778	c06a57018b78f
 Elab.KnotStable.RankClosed.StatementStructural	1023	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementStructuralCharges	8251	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementStructuralNested	4495	c06a57018b78f631
+Elab.KnotStable.RankClosed.StatementStructuralReserve	99232	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementTupleAbi	17829	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementTupleDispatch	287563	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementTupleEntry	336113	c06a57018b78f631
