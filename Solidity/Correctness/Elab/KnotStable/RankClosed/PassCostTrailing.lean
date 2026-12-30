@@ -351,8 +351,7 @@ theorem under_falls (passes : Passes C) (prep : Prepared C sc Γ s s') (he : e �
   refine (Nat.eq_zero_or_pos (alarm s)).symm.imp (by omega) fun z => ⟨by omega, or_tie (by omega) fun tie => ?_⟩
   have same : nest e = peak nest s := by omega
   have l := h.2.2 (by omega); have w := (p (peak nest s) (by omega)).2.2; have := top (layer C (peak nest s))
-  show load C (peak nest s) i < 71 * peak (layer C (peak nest s)) s + 1
-  rw [same] at l; omega
+  show load C (peak nest s) i < 71 * peak (layer C (peak nest s)) s + 1; rw [same] at l; omega
 /-- **The seven sites fall in the pending rewrites alone**, whatever stands before and after them. -/
 theorem sites_fall (passes : Passes C) (keep : ∀ e v, R e v → Pass C 1 e v)
     (raw : ∀ m m' v Γ sc, S (.revertRaw m) → m.bytesLit?.isSome = true →
@@ -369,8 +368,7 @@ theorem sites_fall (passes : Passes C) (keep : ∀ e v, R e v → Pass C 1 e v)
     rcases form with rfl | rfl
     · exact .inl Nat.zero_lt_one
     · by_cases lit : m.bytesLit?.isSome
-      · refine .inr ⟨by simp [data, alarm, lit], .inl ?_⟩
-        have z := raw m m' v Γ sc chosen lit prep out
+      · refine .inr ⟨by simp [data, alarm, lit], .inl ?_⟩; have z := raw m m' v Γ sc chosen lit prep out
         obtain ⟨as, rfl⟩ : ∃ as, m = .call bytesLitName as := by
           unfold RawExpr.bytesLit? at lit
           repeat' split at lit
