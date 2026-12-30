@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/ScopedGeneratedReserve.lean` | `generated_roots` computes the deep dispatch roots of member statements. `statement` proves descent at the nested reserve rank from the three output-relation consequences. |
