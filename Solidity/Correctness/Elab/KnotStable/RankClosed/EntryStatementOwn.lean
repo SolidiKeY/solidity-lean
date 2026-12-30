@@ -33,8 +33,8 @@ hoisting the prepared one costs. Without it the bounds fail for every `q` that k
   write `uint8(#bytesIndex(x, y, 32))`, free at both schemes and dearer than the statement at `refined C`.
   So `HoistBoundsV2` cannot select every conditional, as the field `conditional` asks.
 * `loop_fails`: `low` of `loweredLoop`, at the lowered `while (x[y] == b) {}`.
-* `transfer_fails`: `low` of `transfer`, at `msg.sender.transfer(f())` with `f` declared, where the passes
-  change nothing: `refined C` charges the statement for the arguments of `f` alone.
+* `transfer_fails`: `low` of `transfer`, at `msg.sender.transfer(f())` with `f` declared and no
+  function `transfer`, where the passes change nothing: `refined C` charges the statement for the arguments of `f` alone.
 
 `entry_fails` has all three at the final rank. They refute these statements about the rank, not a run of
 the elaborator. What is left is a last component that drops at the statements outside `Covered`: one that
@@ -49,7 +49,7 @@ open LoopCodings (most peak most_le peak_le)
 open LoopPayment (hoistWeights)
 open OutputCodings (count)
 open SlicePayment (cost paymentAt sliced)
-open StatementLexLift (pair Falls rel_iff stays_nat_iff)
+open StatementLexLift (Falls rel_iff stays_nat_iff)
 open TryPushCodings (asked le_most Conditions Written)
 open DispatchReserve (Scheme Light scheme scheme_light value roots charge)
 open FreshCallValue (refined selfCall?)
@@ -64,7 +64,7 @@ variable {C : Contract} {R : RawExpr → RawExpr → Prop} {S : RawStmt → Prop
 
 /-- The rank of two schemes and a last component. -/
 abbrev rank (A B : ElabScope → Scheme) (q : Call → ElabScope → Nat) : Call → ElabScope → (Nat × Nat) × Nat :=
-  pair (pair (value A) (value B)) q
+  StatementLexLift.pair (StatementLexLift.pair (value A) (value B)) q
 
 /-- What a scheme has to meet at the sites: names are free, `top` is not read, and the passes raise no
 own expression above the costliest one of the statement. -/
@@ -107,11 +107,13 @@ def Covered [FreshNames] (C : Contract) (A B : ElabScope → Scheme) (s : RawStm
 /-! ## One component -/
 
 /-- A statement of one expression, without a call statement. -/
-private theorem flat (L : Light (A sc)) {m : RawExpr} (h : exprPotential (A sc).w m ≤ n) :
+private theorem flat {m : RawExpr} (h : exprPotential (A sc).w m ≤ n) :
     value A (.stmt (.revertReason m)) sc ≤ n ∧ ∀ T x, value A (.stmt (holder T x m)) sc ≤ n := by
-  have zero : (A sc).unit * 0 = 0 := rfl
-  have : max (max (exprPotential (A sc).w m) 0) 0 + (A sc).unit * 0 ≤ n := by omega
-  exact ⟨this, fun _ _ => this⟩
+  have one {s : RawStmt} (count : ElabLoopMeasure.stmtCount s = 0) (exprs : s.exprs = [m])
+      (none : roots s = []) (blocks : s.blocks = []) : value A (.stmt s) sc ≤ n :=
+    DispatchReserve.Fits.value ⟨count, DispatchReserve.weight_le.mpr
+      ⟨by simpa [exprs] using h, by rw [none]; exact Nat.zero_le _, by rw [blocks]; nofun⟩⟩
+  exact ⟨one rfl rfl rfl rfl, fun _ _ => one rfl rfl rfl rfl⟩
 
 /-- An own expression costs at most the statement. -/
 private theorem own_le (h : exprPotential (A sc).w e ≤ peak (exprPotential (A sc).w) s) :
@@ -189,8 +191,9 @@ theorem branch_stays (a : Steady C A) :
     ∀ c c' m m' Γ sc, Prepared C sc Γ (.requireReason c m) (.requireReason c' m') →
       value A (.stmt (.revertReason m')) {sc with top := false} ≤ value A (.stmt (.requireReason c m)) sc := by
   refine ⟨fun c t e sc s hs => ?_, fun i c ss sc t ht =>
-    DispatchReserve.nested_le (b := ss) List.mem_cons_self ht (a.top sc), fun _ _ _ => Nat.zero_le _,
-    fun c c' m m' Γ sc prep => (flat (a.light _) (by
+    DispatchReserve.nested_le (b := ss) List.mem_cons_self ht (a.top sc), fun _ _ _ =>
+      DispatchReserve.Fits.value ⟨rfl, DispatchReserve.weight_le.mpr ⟨nofun, Nat.zero_le _, nofun⟩⟩,
+    fun c c' m m' Γ sc prep => (flat (by
       rw [a.top]; exact own_le (a.passes prep m' (by simp [RawStmt.exprs])))).1⟩
   rcases hs with hs | hs
   · exact DispatchReserve.nested_le (b := t) (by simp [RawStmt.blocks]) hs (a.top sc)
@@ -206,7 +209,7 @@ theorem hoist_stays (a : Steady C A) (ka : Keeps C R A) :
         value A i sc ≤ value A (.stmt (.call (.field e "transfer") as)) sc := by
   have hold {sc Γ s s' m' v} (prep : Prepared C sc Γ s s') (he : m' ∈ s'.exprs) (out : R m' v) (T x) :
       value A (.stmt (holder T x v)) sc ≤ value A (.stmt s) sc :=
-    (flat (a.light sc) (Nat.le_trans (ka.keep sc _ _ out) (a.own prep he))).2 T x
+    (flat (Nat.le_trans (ka.keep sc _ _ out) (a.own prep he))).2 T x
   refine ⟨⟨?_, ?_⟩, ⟨?_, ?_, ?_⟩, ?_⟩
   · exact fun s s' Γ sc _ _ prep e he i req =>
       stays_nat_iff.mpr (Nat.le_trans (ka.requests req sc) (a.own prep he))
@@ -216,7 +219,7 @@ theorem hoist_stays (a : Steady C A) (ka : Keeps C R A) :
       (hold prep (by rcases form with rfl | rfl <;> simp [RawStmt.exprs]) out _ x)
   · exact fun c c' m m' v x Γ sc _ prep out =>
       stays_nat_iff.mpr (hold prep (by simp [RawStmt.exprs]) out _ x)
-  · exact fun c m x sc _ => stays_nat_iff.mpr (flat (a.light _) (by
+  · exact fun c m x sc _ => stays_nat_iff.mpr (flat (by
       simp only [exprPotential, (a.light _).atom]; exact Nat.zero_le _)).1
   · rintro e as Γ e' as' sc prep i (req | ⟨x, hx, req⟩)
     · exact Nat.le_trans (ka.requests req sc) (a.transfer prep (.inl rfl))
@@ -228,7 +231,7 @@ end Stays
 /-- **The rule at a site**: neither component rises, and the last one drops where both tie. -/
 private theorem falls {m₁ m₂ m₃ : Nat} (first : value A i sc ≤ m₁) (second : value B i sc ≤ m₂)
     (last : value A i sc = m₁ → value B i sc = m₂ → q i sc < m₃) :
-    Falls (pair (value A) (value B)) q i sc (m₁, m₂) m₃ := by
+    Falls (StatementLexLift.pair (value A) (value B)) q i sc (m₁, m₂) m₃ := by
   rcases Nat.lt_or_eq_of_le first with less | eq
   · exact .first (rel_iff.mpr (.first less))
   rcases Nat.lt_or_eq_of_le second with less | eq'
@@ -241,7 +244,7 @@ private theorem request_falls (last : ∀ {i j sc sc'}, refined C i sc < refined
     (other : selfCall? s = none) (first : value A (.hoist e) sc ≤ value A (.stmt s) sc)
     (second : value B (.hoist e) sc ≤ value B (.stmt s) sc) (paid : Paid C A B sc s e)
     (req : Requests C R e i) :
-    Falls (pair (value A) (value B)) q i sc (value A (.stmt s) sc, value B (.stmt s) sc)
+    Falls (StatementLexLift.pair (value A) (value B)) q i sc (value A (.stmt s) sc, value B (.stmt s) sc)
       (q (.stmt s) sc) := by
   have la := a.requests req sc
   have lb := b.requests req sc
@@ -274,14 +277,14 @@ include ka kb within
 /-- **`HoistBoundsV2` at the rank**, for the statements that are `Covered`. -/
 theorem hoistBounds (cheap : ∀ e v, R e v → hoistCost C v ≤ hoistCost C e)
     (covered : ∀ s, S s → Covered C A B s) : HoistBoundsV2 C R (rank A B q) S := by
-  have ⟨-, a₃, _⟩ := hoist_stays (S := S) a ka
-  have ⟨-, b₃, _⟩ := hoist_stays (S := S) b kb
+  obtain ⟨-, a₃, -⟩ := hoist_stays (S := S) a ka
+  obtain ⟨-, b₃, -⟩ := hoist_stays (S := S) b kb
   have pay {sc Γ s s' m' v} (hs : S s) (prep : Prepared C sc Γ s s') (he : m' ∈ s'.exprs) (out : R m' v)
       (T x) (ta : value A (.stmt (holder T x v)) sc = value A (.stmt s) sc)
       (tb : value B (.stmt (holder T x v)) sc = value B (.stmt s) sc) :
       ∃ e₀ ∈ statementCallExprs s, hoistCost C v ≤ RankPotential.charge C sc (direct s) e₀ := by
-    have la := (flat (a.light sc) (ka.keep sc _ _ out)).2 T x
-    have lb := (flat (b.light sc) (kb.keep sc _ _ out)).2 T x
+    have la := (flat (ka.keep sc _ _ out)).2 T x
+    have lb := (flat (kb.keep sc _ _ out)).2 T x
     obtain ⟨e₀, own, le⟩ := covered s hs _ _ _ prep _ he
       (Nat.le_antisymm (a.own prep he) (ta ▸ la)) (Nat.le_antisymm (b.own prep he) (tb ▸ lb))
     exact ⟨e₀, own, Nat.le_trans (cheap _ _ out) le⟩
@@ -416,6 +419,10 @@ theorem keeps (free : ∀ sc f, Written f → c sc f = 0) (out : ∀ sc e v, R e
 
 /-! ## Where the drop is false -/
 
+/-- The test `x[y] == b`, as written, is free at both parts. -/
+private theorem byteTest_free (c h : String → Nat) :
+    exprPotential (scheme c h p).w (byteTest (.name "y")) = 0 := by cases p <;> rfl
+
 /-- No drop where both components tie and the last one rises. -/
 private theorem not_below {j : Call} (first : value A i sc = value A j sc)
     (second : value B i sc = value B j sc) (up : q j sc < q i sc) :
@@ -427,8 +434,7 @@ private theorem not_below {j : Call} (first : value A i sc = value A j sc)
   · exact Nat.lt_asymm h up
 
 /-- `refined C` rises to a hoist wherever the landed potential does. -/
-private theorem refined_up (other : selfCall? s = none)
-    (up : potential C (.stmt s) sc < potential C (.hoist e) sc) :
+private theorem refined_up (up : potential C (.stmt s) sc < potential C (.hoist e) sc) :
     refined C (.stmt s) sc < refined C (.hoist e) sc := by
   have := refined_eq (C := C) (.stmt s) sc; have := refined_eq (C := C) (.hoist e) sc
   have := slack_hoist_le e sc; omega
@@ -456,11 +462,13 @@ theorem own_fails (chosen : S (.ite (byteTest (.name "y")) [] [])) :
         value (fun sc => scheme (c sc) (h sc) p) (.stmt (.ite (byteTest (.name "y")) [] [])) sc := by
     have := free sc "uint8" (.fixed (by decide)); have := free sc bytesIndexName (.fixed (by decide))
     have parent : value (fun sc => scheme (c sc) (h sc) p)
-        (.stmt (.ite (byteTest (.name "y")) [] [])) sc = 0 := by cases p <;> rfl
+        (.stmt (.ite (byteTest (.name "y")) [] [])) sc = 0 := Nat.le_zero.mp (DispatchReserve.Fits.value
+      ⟨rfl, DispatchReserve.weight_le.mpr ⟨by simp [RawStmt.exprs, byteTest_free], Nat.zero_le _,
+        by simp [RawStmt.blocks]⟩⟩)
     rw [parent]
     cases p <;> simp_all [value, byteAt, exprPotential, exprPotentials, scheme, SlicePayment.withCalls,
       hoistWeights, OutputCodings.callWeights]
-  refine not_below (tie free₁) (tie free₂) (last (refined_up rfl ?_))
+  refine not_below (tie free₁) (tie free₂) (last (refined_up ?_))
     (b.own _ _ byteCtx sc chosen rfl prep _ List.mem_cons_self _
       (.operand (a := byteAt (.name "y")) List.mem_cons_self (.call ..)))
   have := sixteen_le_unit (C := C)
@@ -481,27 +489,32 @@ theorem loop_fails : ¬ ∀ i c ss Γ i' c' sc, Prepared C sc Γ (.loop i c ss) 
       value (fun sc => scheme (c sc) (h sc) p) (.hoist r) sc =
         value (fun sc => scheme (c sc) (h sc) p) (.stmt (.loop {} (byteTest (.name "y")) [])) sc := by
     have parent : value (fun sc => scheme (c sc) (h sc) p)
-        (.stmt (.loop {} (byteTest (.name "y")) [])) sc = 0 := by cases p <;> rfl
+        (.stmt (.loop {} (byteTest (.name "y")) [])) sc = 0 := Nat.le_zero.mp (DispatchReserve.Fits.value
+      ⟨rfl, DispatchReserve.weight_le.mpr ⟨by simp [RawStmt.exprs, RawLoopSpec.exprs, byteTest_free],
+        Nat.zero_le _, by simp [RawStmt.blocks]⟩⟩)
     have zero : peak (exprPotential (scheme (c sc) (h sc) p).w)
-        (.loop {} (byteTest (.name "y")) []) = 0 := by cases p <;> rfl
+        (.loop {} (byteTest (.name "y")) []) = 0 := Nat.le_zero.mp (peak_le.mpr
+      ⟨by simp [RawStmt.exprs, RawLoopSpec.exprs, byteTest_free], by simp [RawStmt.blocks, LoopCodings.peaks]⟩)
     rw [parent]
     refine Nat.le_zero.mp (Nat.le_trans ((keeps (R := fun _ _ => False) free fun _ _ _ => nofun).requests
       (ReceiverPushDecreases.requests_mem e r hr) sc) (zero ▸ ?_))
     exact loopHoists_le (A := fun sc => scheme (c sc) (h sc) p) (scheme_light ..) i' c' []
       (passes_le free prep) e he
-  exact not_below (tie free₁) (tie free₂) (last (refined_up rfl high))
+  exact not_below (tie free₁) (tie free₂) (last (refined_up high))
     (b _ _ _ _ _ _ sc prep e he _ (ReceiverPushDecreases.requests_mem e r hr))
 end Bytes
 
-/-- The passes keep `msg.sender.transfer(f());`. -/
-private theorem send_prepared (C : Contract) (sc : ElabScope) :
+omit last in
+/-- The passes keep `msg.sender.transfer(f());` if the contract has no function `transfer`. -/
+private theorem send_prepared (absent : lookupBy "transfer" C.funs = none) (sc : ElabScope) :
     let s := RawStmt.call (.field (.env .msgSender) "transfer") [.call "f" []]
     Prepared C sc [] s s := by
   have order : (RawExpr.call "f" []).orderNamed sc.funs = .ok (.call "f" []) := by
     obtain ⟨n, fuel⟩ : ∃ n, RawExpr.mapMSlack + (RawExpr.call "f" []).fuel = n + 1 :=
       ⟨_, (Nat.sub_add_cancel (m := 1) (by unfold RawExpr.mapMSlack; omega)).symm⟩
     unfold RawExpr.orderNamed RawExpr.mapM
-    rw [fuel, RawExpr.mapMFuel_succ]; rfl
+    rw [fuel, RawExpr.mapMFuel_succ]
+    simp only [show ModOp.ofName? "f" = none by decide, ite_self]; rfl
   have orderField : (RawExpr.field (.env .msgSender) "transfer").orderNamed sc.funs =
       .ok (.field (.env .msgSender) "transfer") := rfl
   have width : bytesTy? "f" = none := if_neg (by
@@ -517,8 +530,10 @@ private theorem send_prepared (C : Contract) (sc : ElabScope) :
     | some d => cases h : d.params <;> simp [h, pure, Except.pure, bind, Except.bind]
   have callee : fnPure C [] (.field (.env .msgSender) "transfer") =
       .ok (.field (.env .msgSender) "transfer") := by
+    have ext : extMember? C [] (.field (.env .msgSender) "transfer") = none := by
+      simp [extMember?, absent]
     rw [fnPure_field, if_neg (by decide)]
-    simp [extMember?, extRecv?, (fnPure_other C []).2.2.2, synth]; rfl
+    simp only [extMember?_match_eq, ext, (fnPure_other C []).2.2.2]; rfl
   intro s
   refine ⟨s, s, s, ?_, ?_, ?_, ?_⟩ <;> dsimp only [s]
   · simp only [RawStmt.mapExprsM, orderField, order, List.mapM_cons, List.mapM_nil]; rfl
@@ -529,30 +544,37 @@ private theorem send_prepared (C : Contract) (sc : ElabScope) :
       List.mapM_cons, List.mapM_nil]; rfl
 
 /-- **The input `low` of `transfer` is false** at `msg.sender.transfer(f());` in a scope that declares
-`f`, for any two light schemes and any last component that keeps the drops of `refined C`: both schemes
+`f`, in a contract without a function `transfer`, for any charges and any last component that keeps the drops of `refined C`: both schemes
 tie at the hoist of `f()`, and `refined C` charges the statement for the arguments of `f` alone. So
 `HoistBoundsV2` is false too for any `S` with this statement. -/
-theorem transfer_fails (la : ∀ sc, Light (A sc)) (lb : ∀ sc, Light (B sc)) :
+theorem transfer_fails (absent : lookupBy "transfer" C.funs = none) :
     (¬ ∀ e as Γ e' as' sc,
       Prepared C sc Γ (.call (.field e "transfer") as) (.call (.field e' "transfer") as') →
       ∀ i, (Requests C R e' i ∨ ∃ a ∈ as', Requests C R a i) → WellFoundedRelation.rel
-        (rank A B q i sc) (rank A B q (.stmt (.call (.field e "transfer") as)) sc)) ∧
-    (S (.call (.field (.env .msgSender) "transfer") [.call "f" []]) → ¬ HoistBoundsV2 C R (rank A B q) S) := by
+        (rank (fun sc => scheme (c₁ sc) (h₁ sc) p₁) (fun sc => scheme (c₂ sc) (h₂ sc) p₂) q i sc)
+        (rank (fun sc => scheme (c₁ sc) (h₁ sc) p₁) (fun sc => scheme (c₂ sc) (h₂ sc) p₂) q
+          (.stmt (.call (.field e "transfer") as)) sc)) ∧
+    (S (.call (.field (.env .msgSender) "transfer") [.call "f" []]) → ¬ HoistBoundsV2 C R
+      (rank (fun sc => scheme (c₁ sc) (h₁ sc) p₁) (fun sc => scheme (c₂ sc) (h₂ sc) p₂) q) S) := by
   let sc : ElabScope := { funs := [("f", { params := [], body := [] })] }
   let s := RawStmt.call (.field (.env .msgSender) "transfer") [.call "f" []]
-  have prep : Prepared C sc [] s s := send_prepared C sc
-  have tie {A : ElabScope → Scheme} (L : ∀ sc, Light (A sc)) :
-      value A (.hoist (.call "f" [])) sc = value A (.stmt s) sc := by
-    simp [s, value, Scheme.weight, peak, RawStmt.exprs, roots, RawStmt.flatMapDeep, exprPotential,
-      exprPotentials, (L sc).atom, most, ElabLoopMeasure.stmtCount]
+  have prep : Prepared C sc [] s s := send_prepared absent sc
+  have tie (c h : ElabScope → String → Nat) (p) : value (fun sc => scheme (c sc) (h sc) p)
+      (.hoist (.call "f" [])) sc = value (fun sc => scheme (c sc) (h sc) p) (.stmt s) sc := by
+    cases p <;> simp [s, value, Scheme.weight, peak, RawStmt.exprs, roots, RawStmt.flatMapDeep, scheme,
+      exprPotential, exprPotentials, most, ElabLoopMeasure.stmtCount, SlicePayment.withCalls, hoistWeights,
+      OutputCodings.callWeights]
   have cheap : potential C (.stmt s) sc < potential C (.hoist (.call "f" [])) sc := by
     have := unit_le_reserve (C := C) "f" 0
     have := sixteen_le_unit (C := C)
     have : potential C (.stmt s) sc = 1 + max (max 2 (max (2 + 0) 0)) 0 := rfl
     have : potential C (.hoist (.call "f" [])) sc = callReserve C "f" 0 + 0 := rfl
     omega
-  have no : ¬ WellFoundedRelation.rel (rank A B q (.hoist (.call "f" [])) sc) (rank A B q (.stmt s) sc) :=
-    not_below (tie la) (tie lb) (last (refined_up rfl cheap))
+  have no : ¬ WellFoundedRelation.rel
+      (rank (fun sc => scheme (c₁ sc) (h₁ sc) p₁) (fun sc => scheme (c₂ sc) (h₂ sc) p₂) q
+        (.hoist (.call "f" [])) sc)
+      (rank (fun sc => scheme (c₁ sc) (h₁ sc) p₁) (fun sc => scheme (c₂ sc) (h₂ sc) p₂) q (.stmt s) sc) :=
+    not_below (tie c₁ h₁ p₁) (tie c₂ h₂ p₂) (last (refined_up cheap))
   exact ⟨fun h => no (h _ _ _ _ _ sc prep _ (.inr ⟨_, List.mem_cons_self, .call ..⟩)),
     fun hs h => no (h.own s s [] sc hs rfl prep _ (by simp [s, RawStmt.exprs]) _ (.call ..))⟩
 
@@ -577,8 +599,8 @@ noncomputable abbrev payment (K : ElabScope → String → Prop) : ElabScope →
 structure Outputs (C : Contract) (R : RawExpr → RawExpr → Prop) (K : ElabScope → String → Prop) : Prop where
   within : ∀ e v, R e v → RankPotential.Within C e v
   cheap : ∀ e v, R e v → hoistCost C v ≤ hoistCost C e
-  leading : ∀ sc e v, R e v → exprPotential (leading K sc).w v ≤ exprPotential (leading K sc).w e
-  payment : ∀ sc e v, R e v → exprPotential (payment K sc).w v ≤ exprPotential (payment K sc).w e
+  first : ∀ sc e v, R e v → exprPotential (leading K sc).w v ≤ exprPotential (leading K sc).w e
+  second : ∀ sc e v, R e v → exprPotential (payment K sc).w v ≤ exprPotential (payment K sc).w e
 
 section Entry
 variable {K : ElabScope → String → Prop} (out : ∀ sc f, Written f → ¬ K sc f)
@@ -590,15 +612,15 @@ theorem entry_free (sc : ElabScope) (f : String) (hf : Written f) :
   refine ⟨(if_neg (out sc f hf)).trans ?_, (if_neg (out sc f hf)).trans ?_⟩
   · have := PassCodings.coding_unwritten hf
     refine (DecodeDeclaredSlice.leadV2_other fun h => this ?_).trans (LeadingCount.lead_other this)
-    revert f; decide
+    exact (by decide : ∀ g ∈ ["abi.decode", abiDecodeName, "#sliceDecode"], g ∈ CallCodings.coders) f h
   · by_cases lit : f = bytesLitName
     · subst lit; decide
     · exact PassPaymentCharges.sliced_free.free f hf lit
 
 /-- Both schemes keep the requests of hoisting. -/
 theorem Outputs.keeps (o : Outputs C R K) : Keeps C R (leading K) ∧ Keeps C R (payment K) :=
-  ⟨EntryStatementOwn.keeps (fun sc f hf => (entry_free out sc f hf).1) o.leading,
-    EntryStatementOwn.keeps (fun sc f hf => (entry_free out sc f hf).2) o.payment⟩
+  ⟨EntryStatementOwn.keeps (fun sc f hf => (entry_free out sc f hf).1) o.first,
+    EntryStatementOwn.keeps (fun sc f hf => (entry_free out sc f hf).2) o.second⟩
 
 section Bounds
 variable [FreshNames] (top : ∀ sc, K {sc with top := false} = K sc)
@@ -658,15 +680,15 @@ theorem entry_fails (last : ∀ {i j sc sc'}, refined C i sc < refined C j sc' �
       ∀ e ∈ loopHoists i' c', ∀ j, Requests C R e j → WellFoundedRelation.rel
         (rank (leading K) (payment K) q j sc)
         (rank (leading K) (payment K) q (.stmt (.loop i c ss)) sc)) ∧
-    ¬ ∀ e as Γ e' as' sc,
+    (lookupBy "transfer" C.funs = none → ¬ ∀ e as Γ e' as' sc,
       Prepared C sc Γ (.call (.field e "transfer") as) (.call (.field e' "transfer") as') →
       ∀ i, (Requests C R e' i ∨ ∃ a ∈ as', Requests C R a i) → WellFoundedRelation.rel
         (rank (leading K) (payment K) q i sc)
-        (rank (leading K) (payment K) q (.stmt (.call (.field e "transfer") as)) sc) :=
+        (rank (leading K) (payment K) q (.stmt (.call (.field e "transfer") as)) sc)) :=
   have free₁ := fun sc f hf => (entry_free out sc f hf).1
   have free₂ := fun sc f hf => (entry_free out sc f hf).2
   ⟨own_fails free₁ free₂ last, loop_fails free₁ free₂ last,
-    (transfer_fails (S := S) last (fun _ => scheme_light ..) fun _ => scheme_light ..).1⟩
+    fun absent => (transfer_fails (S := S) last absent).1⟩
 
 end Bounds
 end Entry
@@ -679,7 +701,9 @@ theorem holder_ties (y x : String) (sc : ElabScope) :
 example [FreshNames] (y : String) : Covered C A B (.require (.name y)) :=
   covered_of_kept rfl fun Γ sc s' prep e he => by
     have same : Prepared C sc Γ (.require (.name y)) (.require (.name y)) :=
-      ⟨_, _, _, rfl, by simp only [RawStmt.mapExprsM, (fnPure_other C Γ).2.1]; rfl,
+      ⟨.require (.name y), .require (.name y), .require (.name y),
+        by simp only [RawStmt.mapExprsM, (orderNamed_leaves sc.funs).2.1]; rfl,
+        by simp only [RawStmt.mapExprsM, (fnPure_other C Γ).2.1]; rfl,
         by simp only [bytesStmt, RawStmt.mapExprsM, (bytesPure_other C Γ).2.1]; rfl,
         by simp only [RawStmt.mapExprsM, (narrowPure_other C sc.unchecked Γ).2.1]; rfl⟩
     cases prepared_unique prep same
