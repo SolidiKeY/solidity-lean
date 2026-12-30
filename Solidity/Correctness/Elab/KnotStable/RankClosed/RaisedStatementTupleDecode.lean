@@ -7,25 +7,31 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementSliceTuplesGener
 
 The rank is `rank K u q`: the raised leading count at a charge `u`, the raised payment, and a last
 component `q`, which is `refined C` in the results named `raised_…`. `K` and `u` are parameters. What
-is used of them is `Names` and `Charges`; `callable_names` and `lead_charges` give the instance.
+is used of them is `Names` and `Charges`; `callable_names` and `lead_charges` give the instance of
+`lead_tupleDecl` and `lead_tupleAssign`.
 
 * **`T a, … = abi.decode(d, (…))`.** `raised_tupleDecl` compares the capture of the data and every
-  declaration with the original statement. It assumes `DataBelow`, on what `refined C` charges.
+  declaration with the original statement. It assumes `DataBelow`, on what `refined C` charges after
+  the two passes. The passes may raise these costs, and `DataBelow` is not proved in general;
+  `dataBelow_of_kept` reduces it to a bound on the decoding, and `recovered_data` is an instance.
 * **`l, … = abi.decode(d, (…))`.** `raised_tupleAssign` does the same with the writes, and also assumes
   `TargetsBelow`: where the count and the payment tie, a target costs less than the statement.
-  `assign_ties` shows a statement whose write ties all three components.
-* **`#sliceDecode`.** `raised_tupleDeclSlice` and `raised_tupleAssignSlice` give the two fields at every
-  scope. The statements of the opening are a hypothesis (`PreludeDecrease`), which `prelude_empty`
-  proves for a `#sliceDesc` view. The request at scopes that declare `abi.decode`, or at arguments
-  other than one tuple of types, is the hypothesis `other`.
-* **Scopes that declare `#sliceDecode`.** `Charges` does not exclude them, so the results above hold
-  there. `LeadingCount.lead` leaves the decoder free there (`lead_charged_iff`), so `DataBelow` has to
-  pay for the capture. Under `DeclaredSliceCharge`, a named condition on `u`, the count pays for it at
-  every scope (`charges_everywhere`, `dataBelow_of_charged`).
+  `raised_write_iff` is the exact comparison of one write. `assign_ties` is a statement with a write
+  that ties all three components, so `TargetsBelow` fails there (`not_targetsBelow`).
+* **`#sliceDecode`.** `raised_tupleDeclSlice` and `raised_tupleAssignSlice` give the two fields under
+  two hypotheses on the elaboration, stated for every scope. `prelude` compares the statements of the
+  opening (`PreludeDecrease`); `prelude_empty` proves it for a `#sliceDesc` view, and it is open for
+  `#sliceRaw`. `otherResume` is the resumed request at scopes that declare `abi.decode`, or at
+  arguments other than one tuple of types.
+* **Scopes that declare `#sliceDecode`.** No result excludes them. `LeadingCount.lead` leaves the
+  decoder free there (`lead_charged_iff`), so `DataBelow` has to pay for the capture; `prelude`
+  has to be proved at these scopes too. `DeclaredSliceCharge` is the named condition on `u` that charges
+  the decoder there; `charged_tupleDecl` and `charged_tupleAssign` use it, and `declared_witness`
+  meets it.
 
 The emitted statements come from the two pure passes, not from an elaborated output, so no output
-relation occurs. Only `value_reads` looks at `roots`: another reading of the calls needs its own
-`Reads`. `Solidity.Goals.elabKernelTotal` is not proved here.
+relation occurs. Only `flat_roots` and `value_reads` look at `roots`: another reading of the calls
+needs its own `Reads`. `Solidity.Goals.elabKernelTotal` is not proved here.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.RaisedStatementTupleDecode
 open Semantics ElabV2 ElabV3 ElabAgree RankPotential
@@ -77,7 +83,8 @@ variable {C : Contract} {x : String} {d : RawExpr} {ts ls : List RawExpr} {t : R
 abbrev component (C : Contract) (x : String) (d : RawExpr) (ts : List RawExpr) (i : Nat) : RawExpr :=
   (abiDecodeHeads C x ts (if d.isSliceView then d else .name x)).2 i
 
-/-- The statements that the arm emits, with the targets `ls` after both passes. -/
+/-- A family with every statement that the arm emits (`emitted_decl`, `emitted_assign`),
+with the targets `ls` after both passes. -/
 inductive Emitted (C : Contract) (x : String) (d : RawExpr) (ts ls : List RawExpr) : RawStmt → Prop
   | capture : d.isSliceView = false → Emitted C x d ts ls (.declMemory (.named "bytes") x (some d))
   | decl (T y i) : Emitted C x d ts ls (.decl T y (some (component C x d ts i)))
@@ -599,10 +606,23 @@ theorem lead_charged_iff : 0 < DispatchReserve.charge K 1 (LeadingCount.lead sc)
 
 /-- **The named condition at the scopes that declare `#sliceDecode`**: there `u` meets `Charges` and
 charges `abi.decode`. `LeadingCount.lead` does not, unless `K` raises `abi.decode`
-(`lead_not_declared`). -/
+(`lead_not_declared`). `Charges.resumed` then makes `#sliceDecode` cost something although it is
+declared, so unless `K` raises names `u` is not free on declared names (`LeadingCount.decode_free`). -/
 def DeclaredSliceCharge (K : String → Prop) (u : ElabScope → String → Nat) : Prop :=
   ∀ sc, ¬ Undeclared sc "#sliceDecode" → Undeclared sc "abi.decode" →
     Charges K u sc ∧ 0 < DispatchReserve.charge K 1 (u sc) "abi.decode"
+
+/-- The condition can be met: charge the three names of the decoder, and no other. -/
+theorem declared_witness (N : Names K) : DeclaredSliceCharge K
+    fun _ f => if f ∈ [abiDecodeName, "abi.decode", "#sliceDecode"] then 1 else 0 := by
+  intro sc _ _
+  have view : sliceViewName ∉ [abiDecodeName, "abi.decode", "#sliceDecode"] := by decide
+  refine ⟨⟨fun f h => if_neg fun mem => ?_, ?_, ?_⟩, ?_⟩
+  · have coded : ∀ f ∈ [abiDecodeName, "abi.decode", "#sliceDecode"], f ∈ CallCodings.coders := by decide
+    exact PassCodings.coding_unwritten h (coded f mem)
+  · simp [DispatchReserve.charge]
+  · simp [DispatchReserve.charge, N.view, view]
+  · simp [DispatchReserve.charge]
 
 theorem lead_not_declared (h : ¬ K "abi.decode") : ¬ DeclaredSliceCharge K LeadingCount.lead := by
   intro all
@@ -668,8 +688,8 @@ def DataBelow (C : Contract) (K : String → Prop) (u : ElabScope → String →
         hoistCost C d < own C sc s) ∧
       ∀ x i, hoistCost C (component C x d ts i) < own C sc s
 
-/-- **The residual at the targets of an assignment**: where the count and the payment tie, the target
-costs less than the statement. -/
+/-- **A sufficient condition at the targets of an assignment**: where the count and the
+payment tie, the target costs less than the statement. -/
 def TargetsBelow (C : Contract) (K : String → Prop) (u : ElabScope → String → Nat) (sc : ElabScope)
     (s : RawStmt) : Prop :=
   ∀ Γ s₁ s₂ ls d ts, s.mapExprsM (·.orderNamed sc.funs) = .ok s₁ →
@@ -689,14 +709,16 @@ theorem dataBelow_of_kept (keep : ∀ Γ s₁ s₂ ls d ts, s.mapExprsM (·.orde
     ⟨fun _ => .inr (Nat.lt_of_lt_of_le (SliceDecodeCosts.operand_cost List.mem_cons_self) low),
       fun x i => Nat.lt_of_lt_of_le (component_weight C x d ts i) low⟩
 
-/-- **Where the decoder is charged**, as `DeclaredSliceCharge` asks, `DataBelow` only bounds the types if
-the data is captured, and the whole decoding if it is a slice view. -/
+/-- What a charged decoder leaves of `DataBelow`: a bound on the types if the data is captured, and on the
+whole decoding if it is a slice view. -/
+def TypesBelow (C : Contract) (sc : ElabScope) (s : RawStmt) : Prop :=
+  ∀ Γ s₁ s₂ ls d ts, s.mapExprsM (·.orderNamed sc.funs) = .ok s₁ →
+    s₁.mapExprsM (fnPure C Γ) = .ok s₂ → s₂.exprs = ls ++ [.call "abi.decode" [d, .tuple ts]] →
+    (d.isSliceView = false → unit C + max 1 (weights C ts) < own C sc s) ∧
+      (d.isSliceView = true → hoistCost C (.call "abi.decode" [d, .tuple ts]) ≤ own C sc s)
+
 theorem dataBelow_of_charged (pos : 0 < DispatchReserve.charge K 1 (u sc) "abi.decode")
-    (types : ∀ Γ s₁ s₂ ls d ts, s.mapExprsM (·.orderNamed sc.funs) = .ok s₁ →
-      s₁.mapExprsM (fnPure C Γ) = .ok s₂ → s₂.exprs = ls ++ [.call "abi.decode" [d, .tuple ts]] →
-      (d.isSliceView = false → unit C + max 1 (weights C ts) < own C sc s) ∧
-        (d.isSliceView = true → hoistCost C (.call "abi.decode" [d, .tuple ts]) ≤ own C sc s)) :
-    DataBelow C K u sc s := fun Γ s₁ s₂ ls d ts one two rhs => by
+    (types : TypesBelow C sc s) : DataBelow C K u sc s := fun Γ s₁ s₂ ls d ts one two rhs => by
   obtain ⟨held, view⟩ := types Γ s₁ s₂ ls d ts one two rhs
   refine ⟨fun _ => .inl pos, fun x i => ?_⟩
   cases h : d.isSliceView
@@ -754,6 +776,74 @@ theorem raised_tupleAssign (N : Names K) (H : Charges K u sc) (free : Undeclared
     (fun _ _ one two => have ⟨d, ts, eq, _⟩ := decode_shape one two; ⟨d, ts, eq⟩)
     fun _ _ _ _ _ one two _ _ _ ht => raised_tail N H rfl rfl data targets one two rfl (emitted_assign ht)
 
+/-- **The exact comparison of a write**: given `DataBelow`, it drops exactly when its target costs less
+than the statement or one of the first two components drops. -/
+theorem raised_write_iff (N : Names K) (H : Charges K u sc) (hs : flat s = true)
+    (self : selfCall? s = none) (data : DataBelow C K u sc s)
+    (one : s.mapExprsM (·.orderNamed sc.funs) = .ok s₁) (two : s₁.mapExprsM (fnPure C Γ) = .ok s₂)
+    (rhs : s₂.exprs = ls ++ [.call "abi.decode" [d, .tuple ts]]) {l : RawExpr} (mem : l ∈ ls)
+    (x : String) (i : Nat) :
+    let t := RawStmt.assign l (component C x d ts i)
+    WellFoundedRelation.rel (rank K u (refined C) (.stmt t) sc) (rank K u (refined C) (.stmt s) sc) ↔
+      (value (raised K 1 u .leading) (.stmt t) sc = value (raised K 1 u .leading) (.stmt s) sc →
+        value (raised K 3 (fun _ => sliced hoistWeights.call) .payment) (.stmt t) sc =
+          value (raised K 3 (fun _ => sliced hoistWeights.call) .payment) (.stmt s) sc →
+        RankPotential.charge C sc true l < own C sc s) := by
+  dsimp only
+  have h : Emitted C x d ts ls (.assign l (component C x d ts i)) := .write l i mem
+  refine (emitted_iff (raised_fits N H s) hs one two rhs h).trans
+    (forall_congr' fun _ => forall_congr' fun _ => ?_)
+  refine (emitted_refined_iff (t := .assign l (component C x d ts i)) self hs
+    (fun _ eq => nomatch eq) ((data _ _ _ _ _ _ one two rhs).2 x)
+    h).trans ⟨fun low => low _ _ rfl, fun low _ _ eq => ?_⟩
+  cases eq; exact low
+
+/-! ### At a charge that meets `DeclaredSliceCharge`, and at `LeadingCount.lead` -/
+
+section Everywhere
+variable (N : Names K) (same : ∀ sc, Undeclared sc "#sliceDecode" → u sc = LeadingCount.lead sc)
+  (declared : DeclaredSliceCharge K u) (free : Undeclared sc "abi.decode")
+include N same declared free
+
+/-- The declaration at every scope where the decoder is a builtin, `#sliceDecode` declared or not. -/
+theorem charged_tupleDecl (vs : List (Option (RawTy × String))) (d₀ : RawExpr) (ts₀ : List RawExpr)
+    (types : TypesBelow C sc (.tupleDecl vs (.call "abi.decode" [d₀, .tuple ts₀])))
+    (st : ECtx × Nat) (memo : CallMemo) :
+    StmtSelectedDecreasesAt C (rank K u (refined C))
+      (.tupleDecl vs (.call "abi.decode" [d₀, .tuple ts₀])) sc st memo :=
+  have ⟨H, pos⟩ := charges_everywhere N same declared free
+  raised_tupleDecl N H free vs d₀ ts₀ (dataBelow_of_charged pos types) st memo
+
+/-- The assignment at the same scopes. -/
+theorem charged_tupleAssign (ls : List (Option RawExpr)) (d₀ : RawExpr) (ts₀ : List RawExpr)
+    (types : TypesBelow C sc (.tupleAssign ls (.call "abi.decode" [d₀, .tuple ts₀])))
+    (targets : TargetsBelow C K u sc (.tupleAssign ls (.call "abi.decode" [d₀, .tuple ts₀])))
+    (st : ECtx × Nat) (memo : CallMemo) :
+    StmtSelectedDecreasesAt C (rank K u (refined C))
+      (.tupleAssign ls (.call "abi.decode" [d₀, .tuple ts₀])) sc st memo :=
+  have ⟨H, pos⟩ := charges_everywhere N same declared free
+  raised_tupleAssign N H free ls d₀ ts₀ (dataBelow_of_charged pos types) targets st memo
+
+end Everywhere
+
+/-- The declaration at the working names and `LeadingCount.lead`. -/
+theorem lead_tupleDecl (free : Undeclared sc "abi.decode") (vs : List (Option (RawTy × String)))
+    (d₀ : RawExpr) (ts₀ : List RawExpr) (data : DataBelow C DispatchReserve.Callable LeadingCount.lead sc
+      (.tupleDecl vs (.call "abi.decode" [d₀, .tuple ts₀]))) (st : ECtx × Nat) (memo : CallMemo) :
+    StmtSelectedDecreasesAt C (rank DispatchReserve.Callable LeadingCount.lead (refined C))
+      (.tupleDecl vs (.call "abi.decode" [d₀, .tuple ts₀])) sc st memo :=
+  raised_tupleDecl callable_names (lead_charges callable_names free) free vs d₀ ts₀ data st memo
+
+/-- The assignment at the same instance. -/
+theorem lead_tupleAssign (free : Undeclared sc "abi.decode") (ls : List (Option RawExpr))
+    (d₀ : RawExpr) (ts₀ : List RawExpr) (data : DataBelow C DispatchReserve.Callable LeadingCount.lead sc
+      (.tupleAssign ls (.call "abi.decode" [d₀, .tuple ts₀])))
+    (targets : TargetsBelow C DispatchReserve.Callable LeadingCount.lead sc
+      (.tupleAssign ls (.call "abi.decode" [d₀, .tuple ts₀]))) (st : ECtx × Nat) (memo : CallMemo) :
+    StmtSelectedDecreasesAt C (rank DispatchReserve.Callable LeadingCount.lead (refined C))
+      (.tupleAssign ls (.call "abi.decode" [d₀, .tuple ts₀])) sc st memo :=
+  raised_tupleAssign callable_names (lead_charges callable_names free) free ls d₀ ts₀ data targets st memo
+
 section Slice
 variable {view : RawExpr} {rest : List RawExpr} {tuple : RawExpr → RawStmt}
 
@@ -780,14 +870,14 @@ abbrev Elsewhere (sc : ElabScope) (rest : List RawExpr) : Prop :=
   ¬ (Undeclared sc "abi.decode" ∧ ∃ ts, rest = [.tuple ts])
 
 /-- **The field `tupleDeclSlice` at the raised rank.** `prelude` compares the statements of the actual
-opening. `other` is the resumed request where it is not a builtin decoding of a list of types. -/
+opening. `otherResume` is the resumed request where it is not a builtin decoding of a list of types. -/
 theorem raised_tupleDeclSlice (N : Names K)
     (H : ∀ sc, Undeclared sc "abi.decode" → Charges K u sc) (vs : List (Option (RawTy × String)))
     (prelude : ∀ sc st memo, PreludeDecrease C (rank K u (refined C))
       (.tupleDecl vs (.call "#sliceDecode" (view :: rest))) view sc st memo)
     (data : ∀ sc t v pre, Undeclared sc "abi.decode" → inlineSliceOpen t view = .ok (v, pre) →
       DataBelow C K u sc (resumed (.tupleDecl vs) rest v))
-    (other : ∀ sc, Elsewhere sc rest → ∀ st memo,
+    (otherResume : ∀ sc, Elsewhere sc rest → ∀ st memo,
       ResumeDecrease C (rank K u (refined C)) (.tupleDecl vs) view rest sc st memo) :
     Always C (rank K u (refined C)) (.tupleDecl vs (.call "#sliceDecode" (view :: rest))) :=
   StatementSliceTuplesGeneralOrder.tupleDeclSlice vs view rest prelude fun sc => by
@@ -795,7 +885,7 @@ theorem raised_tupleDeclSlice (N : Names K)
     · obtain ⟨free, ts, rfl⟩ := h
       exact raised_resume N (H sc free) (.decl vs) fun t v pre run =>
         raised_tupleDecl N (H sc free) free vs _ ts (data sc t v pre free run)
-    · exact other sc h
+    · exact otherResume sc h
 
 /-- **The field `tupleAssignSlice` at the raised rank**, up to `TargetsBelow` at the resumed request. -/
 theorem raised_tupleAssignSlice (N : Names K)
@@ -805,7 +895,7 @@ theorem raised_tupleAssignSlice (N : Names K)
     (data : ∀ sc t v pre, Undeclared sc "abi.decode" → inlineSliceOpen t view = .ok (v, pre) →
       DataBelow C K u sc (resumed (.tupleAssign ls) rest v) ∧
         TargetsBelow C K u sc (resumed (.tupleAssign ls) rest v))
-    (other : ∀ sc, Elsewhere sc rest → ∀ st memo,
+    (otherResume : ∀ sc, Elsewhere sc rest → ∀ st memo,
       ResumeDecrease C (rank K u (refined C)) (.tupleAssign ls) view rest sc st memo) :
     Always C (rank K u (refined C)) (.tupleAssign ls (.call "#sliceDecode" (view :: rest))) :=
   StatementSliceTuplesGeneralOrder.tupleAssignSlice ls view rest prelude fun sc => by
@@ -814,7 +904,7 @@ theorem raised_tupleAssignSlice (N : Names K)
       exact raised_resume N (H sc free) (.assign ls) fun t v pre run =>
         have ⟨data, targets⟩ := data sc t v pre free run
         raised_tupleAssign N (H sc free) free ls _ ts data targets
-    · exact other sc h
+    · exact otherResume sc h
 
 end Slice
 
@@ -828,10 +918,75 @@ private def target : RawExpr := .index (.name "a")
 private def recovered : RawStmt :=
   .tupleAssign [some target, none] (.call "abi.decode" [.name "d", .tuple [.name "uint", .name "uint"]])
 
-/-- **The tuple assignment fails at the raised rank with `refined C`**, for the working names and
-`LeadingCount.lead`, in every contract and at every context. Both passes keep the statement, its
-decoder is undeclared, the arities agree, and the emitted write of the target ties all three
-components. So `TargetsBelow` cannot be dropped. -/
+/-- Both passes keep the statement. -/
+private theorem recovered_kept (C : Contract) (Γ : ECtx) :
+    recovered.mapExprsM (·.orderNamed []) = .ok recovered ∧
+      recovered.mapExprsM (fnPure C Γ) = .ok recovered := by
+  refine ⟨rfl, ?_⟩
+  have name (n : String) : fnPure C Γ (.name n) = pure (.name n) := by rw [fnPure] <;> nofun
+  have num (n) : fnPure C Γ (.num n) = pure (.num n) := by rw [fnPure] <;> nofun
+  have call (f : String) (h : RawExpr) (as : List RawExpr) (hf : f = "ecrecover" ∨ f = "abi.decode") :=
+    fnPure_call_cons C Γ f h as (by rcases hf with rfl | rfl <;> decide)
+      (by rcases hf with rfl | rfl <;> simp [show encodeBuiltin "ecrecover" = false by decide,
+        show encodeBuiltin "abi.decode" = false by decide])
+      (by rcases hf with rfl | rfl <;> decide)
+  simp [recovered, target, RawStmt.mapExprsM, call, name, num, fnPure_index, fnPure_tuple]
+  rfl
+
+omit [FreshNames] in
+private theorem recovered_own (C : Contract) :
+    own C { funs := [] } recovered = RankPotential.charge C { funs := [] } true target ∧
+      hoistCost C (.call "abi.decode" [.name "d", .tuple [.name "uint", .name "uint"]]) ≤
+        own C { funs := [] } recovered := by
+  have two : callReserve C "ecrecover" 4 = unit C * 2 := reserve_eq rfl (by decide) _
+  have decode : callReserve C "abi.decode" 2 = unit C * 2 := reserve_eq rfl (by decide) _
+  have names : "abi.decode" ≠ bytesLitName := by decide
+  simp [own, direct, charges, statementCallExprs, RawStmt.exprs, recovered, target,
+    RankPotential.charge, names, decode, hoistCost, weight, weights, two, RawExpr.bytesLit?]
+  omega
+
+/-- `DataBelow` holds at this statement, for every `K` and `u`. -/
+theorem recovered_data (C : Contract) : DataBelow C K u { funs := [] } recovered := by
+  refine dataBelow_of_kept fun Γ s₁ s₂ ls d ts one two rhs => ?_
+  obtain ⟨order, fn⟩ := recovered_kept C Γ
+  cases order.symm.trans one
+  cases fn.symm.trans two
+  have last := congrArg List.getLast? rhs
+  simp only [recovered, RawStmt.exprs, List.getLast?_concat, Option.some.injEq, RawExpr.call.injEq,
+    List.cons.injEq, RawExpr.tuple.injEq, true_and, and_true] at last
+  obtain ⟨rfl, rfl⟩ := last
+  exact (recovered_own C).2
+
+omit [FreshNames] in
+/-- The first two components tie at the write. -/
+private theorem recovered_ties (C : Contract) (x : String) :
+    value (raised DispatchReserve.Callable 1 LeadingCount.lead .leading)
+        (.stmt (.assign target (component C x (.name "d") [.name "uint", .name "uint"] 0))) { funs := [] } =
+      value (raised DispatchReserve.Callable 1 LeadingCount.lead .leading) (.stmt recovered)
+        { funs := [] } ∧
+    value (raised DispatchReserve.Callable 3 (fun _ => sliced hoistWeights.call) .payment)
+        (.stmt (.assign target (component C x (.name "d") [.name "uint", .name "uint"] 0))) { funs := [] } =
+      value (raised DispatchReserve.Callable 3 (fun _ => sliced hoistWeights.call) .payment)
+        (.stmt recovered) { funs := [] } := by
+  have same : LeadingCount.lead { funs := [] } abiDecodeName =
+      LeadingCount.lead { funs := [] } "abi.decode" := by decide
+  have zero : sliced hoistWeights.call abiDecodeName = 0 ∧
+      sliced hoistWeights.call "abi.decode" = 0 := by decide
+  constructor
+  · rw [value_reads _ _ _ rfl, value_reads _ _ _ rfl]
+    simp [recovered, target, component, abiDecodeHeads, RawExpr.isSliceView, RawStmt.exprs, most,
+      raised, DispatchReserve.scheme, callWeights, exprPotential, exprPotentials,
+      DispatchReserve.charge, not_callable, same]
+  · rw [value_reads _ _ _ rfl, value_reads _ _ _ rfl]
+    simp [recovered, target, component, abiDecodeHeads, RawExpr.isSliceView, RawStmt.exprs, most,
+      raised, DispatchReserve.scheme, exprPotential, exprPotentials,
+      DispatchReserve.charge, not_callable, zero, withCalls,
+      show hoistWeights.unary = 0 ∧ hoistWeights.atom = 0 ∧ hoistWeights.tuple = 0 from
+        ⟨rfl, rfl, rfl⟩]
+
+/-- **The emitted write of the target ties all three components**, in the scope without functions, for
+the working names, `LeadingCount.lead` and `refined C`, in every contract. Both passes keep the
+statement, its decoder is undeclared and the arities agree. That a run reaches the write is not shown. -/
 theorem assign_ties (C : Contract) (Γ : ECtx) (x : String) :
     let sc : ElabScope := { funs := [] }
     let r := rank DispatchReserve.Callable LeadingCount.lead (refined C)
@@ -844,40 +999,9 @@ theorem assign_ties (C : Contract) (Γ : ECtx) (x : String) :
   refine ⟨[some target, none], .name "d", [.name "uint", .name "uint"], rfl, by decide, rfl, ?_, ?_,
     .assign target (component C x (.name "d") [.name "uint", .name "uint"] 0), ?_, ?_⟩
   · rfl
-  · have name (n : String) : fnPure C Γ (.name n) = pure (.name n) := by rw [fnPure] <;> nofun
-    have num (n) : fnPure C Γ (.num n) = pure (.num n) := by rw [fnPure] <;> nofun
-    have call (f : String) (h : RawExpr) (as : List RawExpr) (hf : f = "ecrecover" ∨ f = "abi.decode") :=
-      fnPure_call_cons C Γ f h as (by rcases hf with rfl | rfl <;> decide)
-        (by rcases hf with rfl | rfl <;> simp [show encodeBuiltin "ecrecover" = false by decide,
-          show encodeBuiltin "abi.decode" = false by decide])
-        (by rcases hf with rfl | rfl <;> decide)
-    simp [recovered, target, RawStmt.mapExprsM, call, name, num, fnPure_index, fnPure_tuple]
-    rfl
+  · exact (recovered_kept C Γ).2
   · exact List.mem_append_right _ (List.mem_cons_self ..)
-  · have same : LeadingCount.lead { funs := [] } abiDecodeName =
-        LeadingCount.lead { funs := [] } "abi.decode" := by decide
-    have zero : sliced hoistWeights.call abiDecodeName = 0 ∧
-        sliced hoistWeights.call "abi.decode" = 0 := by decide
-    have F : value (raised DispatchReserve.Callable 1 LeadingCount.lead .leading)
-          (.stmt (.assign target (component C x (.name "d") [.name "uint", .name "uint"] 0)))
-          { funs := [] } =
-        value (raised DispatchReserve.Callable 1 LeadingCount.lead .leading) (.stmt recovered)
-          { funs := [] } := by
-      rw [value_reads _ _ _ rfl, value_reads _ _ _ rfl]
-      simp [recovered, target, component, abiDecodeHeads, RawExpr.isSliceView, RawStmt.exprs, most,
-        raised, DispatchReserve.scheme, callWeights, exprPotential, exprPotentials,
-        DispatchReserve.charge, not_callable, same]
-    have G : value (raised DispatchReserve.Callable 3 (fun _ => sliced hoistWeights.call) .payment)
-          (.stmt (.assign target (component C x (.name "d") [.name "uint", .name "uint"] 0)))
-          { funs := [] } =
-        value (raised DispatchReserve.Callable 3 (fun _ => sliced hoistWeights.call) .payment)
-          (.stmt recovered) { funs := [] } := by
-      rw [value_reads _ _ _ rfl, value_reads _ _ _ rfl]
-      simp [recovered, target, component, abiDecodeHeads, RawExpr.isSliceView, RawStmt.exprs, most,
-        raised, DispatchReserve.scheme, exprPotential, exprPotentials,
-        DispatchReserve.charge, not_callable, zero, withCalls,
-        show hoistWeights.unary = 0 ∧ hoistWeights.atom = 0 ∧ hoistWeights.tuple = 0 from
-          ⟨rfl, rfl, rfl⟩]
+  · obtain ⟨F, G⟩ := recovered_ties C x
     have q : refined C (.stmt (.assign target (component C x (.name "d") [.name "uint", .name "uint"] 0)))
         { funs := [] } = refined C (.stmt recovered) { funs := [] } := by
       have one : callReserve C abiDecodeName 4 = unit C * 1 := reserve_eq rfl (by decide) _
@@ -892,6 +1016,15 @@ theorem assign_ties (C : Contract) (Γ : ECtx) (x : String) :
       omega
     exact ⟨Prod.ext (Prod.ext F G) q, fun h => absurd ((rel_iff_tail (Nat.le_of_eq F)
       (Nat.le_of_eq G)).mp h F G) (Nat.not_lt.mpr (Nat.le_of_eq q.symm))⟩
+
+/-- So `TargetsBelow` does not hold there, although `DataBelow` does (`recovered_data`). -/
+theorem not_targetsBelow (C : Contract) : ¬ TargetsBelow C DispatchReserve.Callable LeadingCount.lead
+    { funs := [] } recovered := by
+  intro all
+  have low := all [] _ _ [target] _ _ (recovered_kept C []).1 (recovered_kept C []).2 rfl target
+    (List.mem_cons_self ..) "x" 0
+  obtain ⟨F, G⟩ := recovered_ties C "x"
+  exact absurd (low F G) (Nat.not_lt.mpr (Nat.le_of_eq (recovered_own C).1))
 
 end Raised
 
@@ -909,5 +1042,17 @@ end Raised
 
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementTupleDecode.assign_ties' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms assign_ties
+
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementTupleDecode.raised_write_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms raised_write_iff
+
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementTupleDecode.charged_tupleDecl' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms charged_tupleDecl
+
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementTupleDecode.charged_tupleAssign' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms charged_tupleAssign
+
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementTupleDecode.not_targetsBelow' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms not_targetsBelow
 
 end Solidity.ElabKnotLaws.RankClosed.RaisedStatementTupleDecode
