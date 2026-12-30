@@ -165,6 +165,7 @@ Elab.KnotStable.RankClosed.StatementNamedCallGeneralOrder	332419	c06a57018b78f63
 Elab.KnotStable.RankClosed.StatementOpAssignGeneralOrder	9002	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementOwnCharges	30223	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementOwnNested	6853	c06a57018b78f631
+Elab.KnotStable.RankClosed.StatementOwnReserve	18287	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementPushManyGeneralOrder	126466	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementPushValueGeneralOrder	224124	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementRequireErrorGeneralOrder	121689	c06a57018b78f631
