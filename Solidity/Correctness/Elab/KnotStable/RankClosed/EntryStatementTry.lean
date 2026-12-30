@@ -29,8 +29,9 @@ Assumed, and not proved here:
   `TryPushCodings.Conditions` does not see the number of arguments.
 * of the relation `R` for hoisted values: it lies in `RankPotential.Within C`, it does not raise the two
   charges, and the knot's outputs satisfy it (`OutputsWithin`).
-* that the other arms, among them `unchecked` and loops around a `try`, bear the extra of `tried C`:
-  `extra_child` gives only the step to a statement of a block.
+
+Not shown either: that the other statement arms, among them `unchecked` blocks and loops around a `try`,
+decrease with the extra of `tried C`. `extra_child` gives only the step to a statement of a block.
 
 `Solidity.Goals.elabKernelTotal` is not proved here and stays open.
 -/
@@ -40,7 +41,7 @@ open RankPotential hiding roots charge
 open ElabAgree.HoistBuiltinDecreases (OutputsWithin)
 open ElabAgree.HoistCallTailDecreases (Requests powerBlock)
 open ElabAgree.StmtDecreases (Prepared)
-open ElabAgree.TryDecreases (SimpleRaw DecodeCheck TryBoundsV2 tryCallV2 pass_shape)
+open ElabAgree.TryDecreases (SimpleRaw DecodeCheck TryBoundsV2 tryCallV2)
 open ElabLoopMeasure (stmtCount)
 open FreshCallValue (refined)
 open LoopCodings (most peak most_le peak_le)
