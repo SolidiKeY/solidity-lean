@@ -7,25 +7,21 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementUncheckedPushGen
 # Assignment, update and initialization comparisons at the raised rank
 
 `declInit`, `assign`, `opAssignOther` and, in an unchecked scope, `pushOpAssign` and `pushIncDec` give
-fields of `StatementCasesV2.StatementFamilies` where every `Site` of the statement falls (`Falling`).
-`Site` lists the requests that the general-order theorems of these fields compare.
+fields of `StatementCasesV2.StatementFamilies` where every `Site` of the statement falls (`Falling`):
+the requests that the general-order theorems compare.
 
-* `site_le`: at a scheme that meets the premises `Meets`, no site costs more than its statement. The
-  statement pays for the head of a `.callRet` left on the right by the call that it holds.
-* `raised_meets`: `raised K r u` meets them, at both parts, if `K` holds `#callValue` and no written
-  name, `u` is free at the written names and `r` bounds it (`Charged`).
-* `raised_falling` and its charges at `Callable` (`charged_callable`): the raised rank `pair (pair leading payment) q`.
-* `site_plain`, `site_transfer`: no site reads `roots`, so the bounds hold for every component that
-  `Agrees` with the scheme on `Plain` calls, such as one that charges more calls in `roots`.
+* `site_le`: at a scheme that `Meets` the premises, no site costs more than its statement. The call
+  that the statement holds pays for the head of a `.callRet` left on the right.
+* `raised_meets`, `raised_falling`: `raised K r u` meets them for `Charged` `u`, and `charged_callable`
+  has the charges at `Callable`. The rank is `pair (pair leading payment) q`.
+* `site_transfer`: no site reads `roots`, so the bounds hold at all components that `Agrees` allows.
 
-Hypotheses that stay open: `WithinV2`; that the output relation keeps both charges; `Entry`, the entry
-inequality at a call left on the right whose name is not in `K`; and `last`, that `q` drops at each site
-where both components tie. By `rel_nested` nothing weaker than `last` is enough.
-
-Two cases are false. `push_power_rises`: the raw `b.push() **= r;` in an unchecked scope, so
-`raised_falling` excludes it. `cast_rises`: `uint8 x = uint8(y);`, where `Left` also keeps the cast, which
-the hoister hoists whole. So `Entry` fails at casts, and a general-order theorem that keeps the
-hoister's test is needed first. Nothing here proves `Solidity.Goals.elabKernelTotal`.
+Open hypotheses: `WithinV2`; that the output relation `Keeps` both charges; the entry inequality for
+names outside `K` (`Entry`); and `last`: `q` drops where both components tie, which `rel_nested` shows
+necessary. Two cases are false. `push_power_rises`: the raw `b.push() **= r;`, which `raised_falling`
+excludes. `cast_rises`: `uint8 x = uint8(y);`, as `Left` allows a cast that the hoister hoists whole. So
+the entry inequality fails at casts, until a general-order theorem keeps the hoister's test.
+Nothing here proves `Solidity.Goals.elabKernelTotal`.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.RaisedStatementWrites
 open Semantics ElabV2 ElabV3 ElabAgree ElabAgree.CallDispatchConditional CallArm
@@ -92,8 +88,7 @@ local macro "still" : tactic => `(tactic| repeat' first
   | exact trivial
   | apply And.intro
   | (refine quiet_iff.mpr ⟨rfl, ?_⟩
-     simp only [RawStmt.blocks, List.forall_mem_cons, List.not_mem_nil, false_implies,
-       implies_true, and_true]))
+     simp only [RawStmt.blocks, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]))
 /-- What hoisting an expression requests is a hoist or a quiet statement. -/
 theorem requests_quiet {e : RawExpr} (h : Requests C Rel e i) :
     (∃ a, i = .hoist a) ∨ ∃ t, i = .stmt t ∧ Quiet t := by
@@ -151,11 +146,9 @@ theorem Charged.free (h : Charged K r u) (sc : ElabScope) (f : String) (w : Writ
 variable [FreshNames]
 
 /-! ## The sites -/
-/-- **The requests that the five statement forms are compared at**, under the premises of
-`StatementAssignGeneralOrder.declInit` and `assign`, `StatementOpAssignGeneralOrder.SiteComparisons`
-and `StatementUncheckedPushGeneralOrder`. In `assignCalled`, `i` is any request of `CallBelow`. -/
-inductive Site (C : Contract) (Rel : RawExpr → RawExpr → Prop) (sc : ElabScope) :
-    RawStmt → Call → Prop
+/-- **The requests that the five statement forms are compared at**, under the premises of the
+general-order theorems. In `assignCalled`, `i` is any request of `CallBelow`. -/
+inductive Site (C : Contract) (Rel : RawExpr → RawExpr → Prop) (sc : ElabScope) : RawStmt → Call → Prop
   | declLow {Γ T x r r' i} : Prepared C sc Γ (.decl T x (some r)) (.decl T x (some r')) →
       Reaches C Rel r' i → Site C Rel sc (.decl T x (some r)) i
   | declCalled {Γ T x r r' f as} (res w) :
@@ -201,9 +194,8 @@ theorem site_plain (h : Site C Rel sc s i) : Plain i ∧ Quiet s := by
     · refine chain_quiet _ _ _ ?_ _
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
       rcases hf with rfl | rfl <;> still
-/-- **Transfer to any `V` that agrees with `value S` on `Plain` calls**: a comparison at a site is
-the same for both. -/
-theorem site_transfer {V : Call → ElabScope → Nat} (a : Agrees S V) (h : Site C Rel sc s i) :
+/-- **Transfer to any `V` that agrees with `value S`**: a comparison at a site is the same for both. -/
+theorem site_transfer {V} (a : Agrees S V) (h : Site C Rel sc s i) :
     V i sc = value S i sc ∧ V (.stmt s) sc = value S (.stmt s) sc :=
   ⟨a _ _ (site_plain h).1, a (.stmt s) _ (site_plain h).2⟩
 
@@ -384,44 +376,37 @@ theorem raised_meets (h : Charged K r u) (p : Part) (keep : Keeps Rel (raised K 
     Meets C Rel K (raised K r u p) := by
   have counted (sc) := TryPushCodings.count_conditions (h.free sc)
   have paid (sc) : PassPaymentCharges.FreeWrites (charge K r (u sc)) := ⟨fun f w _ => h.free sc f w⟩
-  refine
-    { pays := fun sc f => raised_pays (h.low sc) f
+  refine {
+      pays := fun sc f => raised_pays (h.low sc) f
       enter := fun sc f mem => (raised_enter f).2.mpr (.inl mem)
       written := fun sc f w => (scheme_call f).1.trans (h.free sc f w)
-      unary := fun _ => by cases p <;> rfl
-      ternary := fun _ => by cases p <;> rfl
+      unary := fun _ => by cases p <;> rfl, ternary := fun _ => by cases p <;> rfl
       keep, passed := ?_, prepared := ?_, narrow := ?_, request := ?_ }
   · intro sc Γ s s' run
-    cases p
-    · exact PassPaymentCharges.passes_keep (paid sc) sc s s' run
-    · exact (PassCodings.loopPrepared_kept (counted sc) run).peak
+    cases p <;> first
+      | exact PassPaymentCharges.passes_keep (paid sc) sc s s' run
+      | exact (PassCodings.loopPrepared_kept (counted sc) run).peak
   · intro sc Γ s s' run
-    cases p
-    · exact PassPaymentCharges.prepared_peak (paid sc) run
-    · exact PassCodings.prepared_peak (counted sc) run
+    cases p <;> first
+      | exact PassPaymentCharges.prepared_peak (paid sc) run
+      | exact PassCodings.prepared_peak (counted sc) run
   · intro sc Γ op a b e other run
-    cases p
-    · refine Nat.le_trans (PassPaymentCharges.narrowNode_keep (paid sc) _ _ _ run) (Nat.le_of_eq ?_)
-      have zero : (withCalls (charge K r (u sc))).binary op = 0 :=
-        (raised_pays (sc := sc) (p := .payment) (h.low sc) "").light.binary op other
-      simp only [SlicePayment.cost, exprPotential, zero, Nat.zero_add]
-      rfl
-    · refine Nat.le_trans (narrow_count (h.free sc) _ _ _ _ run) (Nat.le_of_eq ?_)
-      exact Nat.zero_add _
+    refine Nat.le_trans (m := exprPotential (raised K r u p sc).w (.binop op a b)) ?_ (Nat.le_of_eq ?_)
+    · cases p <;> first
+        | exact PassPaymentCharges.narrowNode_keep (paid sc) _ _ _ run
+        | exact narrow_count (h.free sc) _ _ _ _ run
+    · rw [exprPotential, (raised_pays (h.low sc) "").light.binary op other, Nat.zero_add]
   · intro sc e i req
-    have shape := requests_quiet req
-    cases p
-    · have low := stays_nat_iff.mp (LoopPaymentCharges.requests_stays (sc := sc) (sc' := sc)
-        (h.free sc _ (.fixed (by decide))) (keep sc) req)
-      rcases shape with ⟨_, rfl⟩ | ⟨t, rfl, quiet⟩
-      · exact low
-      · rw [value_quiet quiet]
-        exact Nat.le_trans (Nat.le_of_eq (congrArg _ (Nat.one_mul _))) low
-    · have low := TryPushCodings.requests_le (counted sc) (keep sc) req
-      rcases shape with ⟨_, rfl⟩ | ⟨t, rfl, quiet⟩
-      · exact low
-      · rw [value_quiet quiet]
-        exact Nat.le_trans (Nat.le_of_eq (congrArg (_ + ·) (Nat.zero_mul _))) low
+    have pay := LoopPaymentCharges.requests_stays (C := C) (R := Rel) (u := charge K r (u sc))
+      (sc := sc) (sc' := sc)
+      (h.free sc _ (.fixed (by decide)))
+    rcases requests_quiet req with ⟨_, rfl⟩ | ⟨t, rfl, quiet⟩ <;> try rw [value_quiet quiet]
+    all_goals cases p
+    · exact stays_nat_iff.mp (pay (keep sc) req)
+    · exact TryPushCodings.requests_le (counted sc) (keep sc) req
+    · exact Nat.le_trans (Nat.le_of_eq (congrArg _ (Nat.one_mul _))) (stays_nat_iff.mp (pay (keep sc) req))
+    · exact Nat.le_trans (Nat.le_of_eq (congrArg (_ + ·) (Nat.zero_mul _)))
+        (TryPushCodings.requests_le (counted sc) (keep sc) req)
 
 /-! ## The raised common rank -/
 
@@ -523,58 +508,48 @@ which pays for a loop. Solidity has no `**=`. -/
 theorem push_power_rises (wraps : sc.unchecked = true) (q : Call → ElabScope → Nat) :
     ¬ Falling C Rel (pair (pair (value (leadingR K u)) (value (paymentR K v))) q) powPush sc := fun h => by
   have bytes : bytesStmt C [] powPush = .ok powPush := by
-    simp [bytesStmt, RawStmt.mapExprsM, bytesPure_other, pure, Except.pure, bind, Except.bind]
+    simp only [bytesStmt, RawStmt.mapExprsM, bytesPure_other]; rfl
   have fn : powPush.mapExprsM (fnPure C []) = .ok powPush := by
-    simp [RawStmt.mapExprsM, fnPure_other, pure, Except.pure, bind, Except.bind]
+    simp only [RawStmt.mapExprsM, fnPure_other]; rfl
   have low := rel_nested.mp <| h _ (.push (Γ := []) (b' := .name "a") (r' := .name "r") wraps
     ⟨_, _, rfl, fn, bytes⟩ (.push (.other ⟨nofun, nofun, nofun⟩)))
-  have q₁ : Quiet powPush := by still
-  have q₂ : Quiet (.call (.field (.name "a") "push") [.binop .pow (.num 0) (.name "r")]) := by still
-  rw [value_quiet q₁, value_quiet q₂, value_quiet q₁, value_quiet q₂] at low
+  simp only [value_quiet (s := powPush) (by still), value_quiet (s := .call (.field (.name "a") "push")
+    [.binop .pow (.num 0) (.name "r")]) (by still)] at low
   simp [peak, most, RawStmt.exprs, exprPotential, stmtCount, raised, scheme,
     withCalls, callWeights, hoistWeights] at low
-/-- **The entry inequality fails at a cast**: in `uint8 x = uint8(y);` the premises of the general
-order leave `uint8(y)` on the right, whose head has the reserve, while the statement costs nothing. -/
+/-- **A site rises at a cast**: for `uint8 x = uint8(y);` the premises of the general order leave
+`uint8(y)` on the right. The head of its `.callRet` has the reserve, and the statement costs nothing. -/
 theorem cast_rises (hu : Charged K 1 u) (B q : Call → ElabScope → Nat)
     (free : lookupBy "uint8" C.funs = none) :
     ¬ Falling C Rel (pair (pair (value (leadingR K u)) B) q) castDecl sc := fun h => by
+  have width : bytesTy? "uint8" = none := by
+    rw [bytesTy?, Correctness.Lowering.Total.FunctionTypeParserLaws.startsWith_lit "uint8".data "bytes"]
+    rfl
   have fn : fnPure C [] castCall = .ok castCall := by
     rw [fnPure_call_cons C [] _ _ _ (by decide)
       (by rw [show encodeBuiltin "uint8" = false by decide]; simp) (by decide), (fnPure_other C []).2.1]
     rfl
-  have width : bytesTy? "uint8" = none := by
-    unfold bytesTy?
-    rw [show "uint8".startsWith "bytes" = false from
-      (Correctness.Lowering.Total.FunctionTypeParserLaws.startsWith_lit "uint8".data "bytes").trans
-        (by decide)]; rfl
   have byte : bytesPure C [] castCall = .ok castCall := by
     rw [bytesPure_call C [] _ _ (by decide)]
-    simp only [show "uint8".startsWith "#bytesPrefix" = false by decide,
-      show ("uint8" == "string.concat") = false by decide,
-      show ("uint8" == "bytes.concat") = false by decide, show ("uint8" == "erc7201") = false by decide,
-      width, show dynBytesTy "uint8" = false by decide, show encodeBuiltin "uint8" = false by decide,
-      Bool.false_and, Bool.false_eq_true, if_false, free, List.mapM_cons, (bytesPure_other C []).2.1]
+    simp only [show "uint8".startsWith "#bytesPrefix" = false by decide, width, free, List.mapM_cons,
+      show dynBytesTy "uint8" = false by decide, show encodeBuiltin "uint8" = false by decide,
+      (bytesPure_other C []).2.1]
     rfl
   have bytes : bytesStmt C [] castDecl = .ok castDecl := by
-    simp [bytesStmt, RawStmt.mapExprsM, byte, width, toBytesAt?, pure, Except.pure, bind, Except.bind,
-      Functor.map, Except.map, Option.mapM]
-  have narrow : narrowPure C sc.unchecked [] castCall = .ok castCall := by
-    rw [narrowPure_call, List.mapM_cons, (narrowPure_other C _ []).2.1]; rfl
-  have keep {F : RawExpr → Except String RawExpr} (h : F castCall = .ok castCall) : castDecl.mapExprsM F = .ok castDecl := by
-    simp [RawStmt.mapExprsM, h, Functor.map, Except.map, Option.mapM, bind, Except.bind, pure, Except.pure]
+    simp [bytesStmt, RawStmt.mapExprsM, Option.mapM, byte, width, toBytesAt?]; rfl
+  have narrow : castDecl.mapExprsM (narrowPure C sc.unchecked []) = .ok castDecl := by
+    simp only [RawStmt.mapExprsM, Option.mapM, narrowPure_call, List.mapM_cons, narrowPure_other]; rfl
   have order : castCall.orderNamed sc.funs = .ok castCall := by
     obtain ⟨n, fuel⟩ : ∃ n, RawExpr.mapMSlack + castCall.fuel = n + 1 + 1 :=
       ⟨_, (Nat.sub_add_cancel (m := 2) (by unfold RawExpr.mapMSlack; omega)).symm⟩
-    unfold RawExpr.orderNamed RawExpr.mapM
-    rw [fuel, RawExpr.mapMFuel_succ]
-    simp only [show ModOp.ofName? "uint8" = none by decide, ite_self]
-    rfl
-  have low := rel_nested.mp <| h _ (.declCalled (Γ := []) (f := "uint8") (as := [.name "y"]) none 0
-    ⟨_, _, _, keep order, keep fn, bytes, keep narrow⟩
-    (.inr (.inr ⟨_, _, _, rfl, rfl, fun _ h => .inl h, Nat.le_refl _⟩)))
-  have q₁ : Quiet castDecl := by still
+    rw [RawExpr.orderNamed, RawExpr.mapM, fuel, RawExpr.mapMFuel_succ]
+    simp only [show ModOp.ofName? "uint8" = none by decide, ite_self]; rfl
+  have low := (rel_nested.mp <| h _ (.declCalled (Γ := []) (f := "uint8") (as := [.name "y"]) none 0
+    ⟨castDecl, castDecl, _, by simp only [RawStmt.mapExprsM, Option.mapM, order]; rfl,
+      by simp only [RawStmt.mapExprsM, Option.mapM, fn]; rfl, bytes, narrow⟩
+    (.inr (.inr ⟨_, _, _, rfl, rfl, fun _ h => .inl h, Nat.le_refl _⟩)))).1
   have zero : charge K 1 (u sc) "uint8" = 0 := hu.free sc "uint8" (.type .uint 8)
-  rw [value_quiet q₁] at low
+  rw [value_quiet (s := castDecl) (by still)] at low
   simp [value, peak, most, RawStmt.exprs, exprPotential, exprPotentials, stmtCount, raised, scheme,
     callWeights, zero] at low
 
