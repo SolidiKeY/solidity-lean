@@ -19,16 +19,20 @@ that a scheme is a landed one in any scope, as `BuiltinDecodeClosed.LandedOutsid
 * `decode_field`: at every knot, from `MemberScoped`, `OutputsWithin` and `DecodeLexLift.DecodeBounds`.
   What the generated statements need of the enum names of `C` is part of the last.
 * `encoding_fieldV2`, `decode_fieldV2`: the fields at the call charges of `DecodeDeclaredSlice.leadV2`
-  with the reserve at `#callValue`, for arbitrary heads. The first takes any payment scheme, and the
-  measured knot, where the counts of outputs are landed. The second takes the landed payment charges
-  and the premises of `DecodeDeclaredSlice.decodeBounds`, the free enums among them.
+  with the reserve at `#callValue`, for arbitrary heads. The first takes any payment scheme, and holds
+  at every measured knot, where the counts of outputs are landed. The second takes the landed payment
+  charges and the premises of `DecodeDeclaredSlice.decodeBounds`.
 
 **Hypotheses that remain**, and the plan step that is to supply each:
 
 * `member` and `out`: `et3r-rank-open-discharge`;
 * `input` and `generated`, or `Paid` and `counts` in their place, and `bounds`, at the entry rank:
   `et3r-rank-closed-entry-encode-decode`, with the enum names from
-  `et3r-rank-closed-entry-enum-names`.
+  `et3r-rank-closed-entry-enum-names`;
+* `enums`, `keep` and `last` of `decode_fieldV2` only: the enum names (`DecodeDeclaredSlice.enums_free`
+  gives a sufficient condition), that `R` does not raise the count, which is left to the step that
+  chooses `R`, `et3r-rank-open-discharge`, and the drop of `q` at the request, which `refined C` meets
+  (`DecodeDeclaredSlice.decodeBounds_refined`).
 
 The other two fields of `OpenRoutes` are not treated, and `Solidity.Goals.elabKernelTotal` stays open.
 -/
@@ -45,7 +49,8 @@ noncomputable abbrev rank (A B : ElabScope → Scheme) (q : Call → ElabScope �
     Call → ElabScope → (Nat × Nat) × Nat :=
   StatementLexLift.pair (front A B) q
 
-/-- In each scope that does not declare the encoder, its inputs are hoisted below the call. -/
+/-- In each scope that does not declare the encoder, its inputs are hoisted below the call:
+`BuiltinEncodingClosed.InputsBelow` at any rank. -/
 def InputsBelow (p : Call → ElabScope → (Nat × Nat) × Nat) : Prop :=
   ∀ sc f args a, sc.funs.all (·.1 != f) = true → isEncoder f = true →
     EncodeInput (.call f args) a →
@@ -102,7 +107,9 @@ theorem encoding_field_paid (leads : ∀ sc, A sc = scheme (u sc) (head sc) .lea
 
 /-! ## The decoder -/
 
-/-- **The field `OpenRoutes.decode` at arbitrary schemes**, at any knot whose outputs lie in `R`. -/
+/-- **The field `OpenRoutes.decode` at arbitrary schemes**, at any knot whose outputs lie in `R`: the
+instance of `DecodeScopedRoute.decode_route` at `rank A B q`. At the landed schemes `bounds` is false
+(`DecodeDeclaredSlice.landed_fails`). -/
 theorem decode_field (member : MemberScoped C R (rank A B q)) (out : OutputsWithin R k)
     (bounds : DecodeBounds C R (rank A B q)) :
     ∀ f args sc st memo, sc.funs.all (·.1 != f) = true →
