@@ -2,8 +2,40 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.DispatchReserve
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Assign
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Tuple
 
+/-!
+# Tuple statements without a decode, at the reserved rank
+
+The value of a tuple statement against that of each request of its arms, for the components `leading` and
+`payment` of `DispatchReserve`, at the original reader and after the original passes (`Prepared`). The
+lemmas hold for every reserve `r` and scope-dependent charge `u` with `Charges r u`; the instances are
+`leading_charges` and `payment_charges`.
+
+| Request of `elabTupleWith` | Comparison |
+|---|---|
+| a component of a literal tuple, a branch of a ternary, the call path, a write | `request_le` |
+| the arguments and the captures, if the call is charged | strict: `operand_drops` |
+| the `.callRet`, if its name is charged and is not `#callValue` | strict: `result_drops` |
+| the chain of a dispatch through `#callValue` | `callValue_chain` |
+| the chain of a dispatch through any name | exactly under `Room`: `chain_iff` |
+| a declaration placed before the assignment | costs nothing: `declared_free` |
+
+`flat_le` bounds all captures and writes. `rank_stays` has `request_le` for the pair of components and
+`rank_chain` the chain. The `.callRet` comes from a tuple statement, not from a call statement: hence
+`hoist_callRet_iff`, not `statement_callRet`.
+
+**The named hypothesis** `OutputsKeep`: a value that the relation `R` gives costs no more than its source.
+
+**The residual** `Room`: at `held` only `#callValue` pays for the candidates of a dispatch.
+`room_leading` and `room_payment` have `Room` where no candidate is named `#callValue`, nor, for the
+payment, `#slice` or `#sliceCopy`. Without a condition the comparison is false (`dispatch_rises`): the
+original guards hold, the dispatch at `f` writes the chain, and both components rise. The contract there
+is raw syntax with a function named `#callValue`; that a parsed source can have one is not claimed.
+
+Not here: `Solidity.Goals.elabKernelTotal` is not proved. The decoding forms are left out, and so is a
+last component where both components tie. No request here drops a loop unit.
+-/
 namespace Solidity.ElabKnotLaws.RankClosed.StatementTupleCallReserve
-open Semantics ElabV2 ElabV3 ElabAgree ElabAgree.CallDispatchConditional CallArm
+open Semantics ElabV2 ElabV3 ElabAgree ElabAgree.CallDispatchConditional CallArm DispatchReserve
 open ElabAgree.StmtDecreases (Prepared Component ArgReaches)
 open ElabAgree.HoistCallTailDecreases (Requests Generated powerBlock Output)
 open ElabLoopMeasure (stmtCount)
@@ -13,13 +45,10 @@ open LoopPayment (hoistWeights)
 open SlicePayment (sliced)
 open StatementLexLift (Stays pair stays_nat_iff)
 open TryPushCodings (Written asked)
-open DispatchReserve
 
 variable {C : Contract} {R : RawExpr → RawExpr → Prop} {S : ElabScope → Scheme} {sc : ElabScope}
   {r n : Nat} {u : ElabScope → String → Nat} {p : Part} {ts : List (Option RawExpr)}
   {rhs : RawExpr} {direct : Bool} {i : Call} {f : String} {args : List RawExpr}
-
-/-! ## The requests -/
 
 /-- The targets and the right side that `elabTuple` gets from a tuple statement: an assignment passes
 its targets, a declaration its names, assigned directly. -/
@@ -74,15 +103,12 @@ structure Charges (r : Nat) (u : ElabScope → String → Nat) : Prop where
 
 /-- The charge of `DispatchReserve.leading`. -/
 theorem leading_charges : Charges 1 LeadingCount.lead :=
-  ⟨fun _ _ h => LeadingCount.lead_other (PassCodings.coding_unwritten h),
-    fun _ f => (charges_low f).1⟩
+  ⟨fun _ _ h => LeadingCount.lead_other (PassCodings.coding_unwritten h), fun _ f => (charges_low f).1⟩
 
 /-- The charge of `DispatchReserve.payment`. -/
 theorem payment_charges : Charges 3 fun _ => sliced hoistWeights.call where
-  free _ f h := by
-    by_cases lit : f = bytesLitName
-    · subst lit; decide
-    · exact PassPaymentCharges.sliced_free.free f h lit
+  free _ f h := if lit : f = bytesLitName then lit ▸ by decide else
+    PassPaymentCharges.sliced_free.free f h lit
   low sc f := (charges_low (sc := sc) f).2
 
 /-- **The hypothesis on the output relation**: a hoisted value costs no more than its source, in
@@ -103,13 +129,11 @@ theorem reserved_free (sc : ElabScope) {f : String} (h : Written f) :
 theorem prepared_le [FreshNames] {Γ : ECtx} {s s' : RawStmt} (prep : Prepared C sc Γ s s')
     {e : RawExpr} (he : e ∈ s'.exprs) :
     exprPotential (held r u p sc).w e ≤ value (held r u p) (.stmt s) sc := by
-  have keep : peak (exprPotential (held r u p sc).w) s' ≤ peak (exprPotential (held r u p sc).w) s := by
-    cases p with
-    | leading =>
-      exact PassCodings.prepared_peak (g := count (charge (· = callValueName) r (u sc)))
+  have keep : peak (exprPotential (held r u p sc).w) s' ≤ peak (exprPotential (held r u p sc).w) s :=
+    match p with
+    | .leading => PassCodings.prepared_peak (g := count (charge (· = callValueName) r (u sc)))
         (TryPushCodings.count_conditions fun f h => H.reserved_free sc h) prep
-    | payment =>
-      exact PassPaymentCharges.prepared_peak (u := charge (· = callValueName) r (u sc))
+    | .payment => PassPaymentCharges.prepared_peak (u := charge (· = callValueName) r (u sc))
         ⟨fun f h _ => H.reserved_free sc h⟩ prep
   exact Nat.le_trans ((peak_le.mp keep).1 e he)
     (Nat.le_trans (Nat.le_max_left _ _) (Nat.le_add_right _ _))
@@ -136,8 +160,7 @@ theorem requests_le (H : Charges r u) (keep : OutputsKeep (held r u p) R)
   have shape := requests_shape q
   cases p with
   | leading =>
-    refine Nat.le_trans (Nat.le_of_eq ?_) (TryPushCodings.requests_le (g := count
-      (charge (· = callValueName) r (u sc)))
+    refine Nat.le_trans (Nat.le_of_eq ?_) (TryPushCodings.requests_le (g := count (charge _ r (u sc)))
       (TryPushCodings.count_conditions fun f h => H.reserved_free sc h) (keep sc) q)
     rcases shape with ⟨e, rfl⟩ | ⟨s, rfl, none⟩
     · rfl
@@ -164,6 +187,14 @@ theorem flat_le {s : RawStmt} (count : stmtCount s = 0) (none : roots s = [])
 theorem declared_free (T : RawTy) (x : String) : value S (.stmt (.decl T x none)) sc = 0 :=
   Nat.le_zero.mp ((flat_le rfl rfl rfl).mpr nofun)
 
+/-- A tuple assignment costs no more than a bound of its targets and of its right side. -/
+theorem tuple_le {e : RawExpr} (targets : ∀ t, some t ∈ ts → exprPotential (S sc).w t ≤ n)
+    (he : exprPotential (S sc).w e ≤ n) : (S sc).weight (.tupleAssign ts e) ≤ n :=
+  weight_le.mpr ⟨fun x hx => by
+    rcases List.mem_append.mp hx with hx | hx
+    · exact targets x (by simpa using hx)
+    · cases List.mem_singleton.mp hx; exact he, Nat.zero_le _, nofun⟩
+
 section Arms
 variable (H : Charges r u) (keep : OutputsKeep (held r u p) R)
 include H keep
@@ -186,106 +217,11 @@ theorem prepared_args {args' : List RawExpr} (prep : HoistCallTailDecreases.Prep
     · exact Nat.le_trans (Nat.le_of_eq (scheme_light ..).atom) (Nat.zero_le _)
     · exact Nat.le_trans (keep sc a b out) (argument_le _ ha)
 
-/-- **Every request of `Asks` is below any bound of the targets and the right side.** -/
-theorem asks_le (targets : ∀ t, some t ∈ ts → exprPotential (held r u p sc).w t ≤ n)
-    (source : exprPotential (held r u p sc).w rhs ≤ n) (ask : Asks C R direct ts rhs i) :
-    value (held r u p) i sc ≤ n := by
-  have atom (x : String) : exprPotential (held r u p sc).w (.name x) ≤ n :=
-    Nat.le_trans (Nat.le_of_eq (scheme_light ..).atom) (Nat.zero_le _)
-  have write (t : RawExpr) (x : String) (h : some t ∈ ts) :
-      value (held r u p) (.stmt (.assign t (.name x))) sc ≤ n :=
-    (flat_le rfl rfl rfl).mpr (by simpa [RawStmt.exprs] using ⟨targets t h, atom x⟩)
-  cases ask with
-  | @component es _ part =>
-    have own {t e} (m : (t, e) ∈ ts.zip es) : exprPotential (held r u p sc).w e ≤ n :=
-      Nat.le_trans (argument_le _ (List.of_mem_zip m).2)
-        (Nat.le_trans (by simp only [exprPotential]; omega) source)
-    cases part with
-    | direct m =>
-      exact (flat_le rfl rfl rfl).mpr
-        (by simpa [RawStmt.exprs] using ⟨targets _ (List.of_mem_zip m).1, own m⟩)
-    | write x m => exact write _ x (List.of_mem_zip m).1
-    | value _ _ m | memory _ _ m | storage _ _ m | drop m =>
-      exact (flat_le rfl rfl rfl).mpr (by simpa [RawStmt.exprs] using own m)
-  | branches c a b =>
-    simp only [exprPotential] at source
-    have branch (e : RawExpr) (he : exprPotential (held r u p sc).w e ≤ n) :
-        (held r u p sc).weight (.tupleAssign ts e) ≤ n :=
-      weight_le.mpr ⟨fun x hx => by
-        rcases List.mem_append.mp hx with hx | hx
-        · exact targets x (by simpa using hx)
-        · cases List.mem_singleton.mp hx; exact he, Nat.zero_le _, nofun⟩
-    refine Fits.value ⟨rfl, weight_le.mpr ⟨fun e he => ?_, Nat.zero_le _, ?_⟩⟩
-    · cases List.mem_singleton.mp he; omega
-    · simp only [RawStmt.blocks, List.forall_mem_cons, List.not_mem_nil, false_implies,
-        implies_true, and_true]
-      exact ⟨branch a (by omega), branch b (by omega)⟩
-  | argument h =>
-    have := operands_le (sc := sc) H keep (.inl h)
-    simp only [exprPotential] at source; omega
-  | capture h =>
-    have := operands_le (C := C) (sc := sc) H keep (.inr ⟨_, rfl, h⟩)
-    simp only [exprPotential] at source; omega
-  | @result f args args' prep =>
-    refine Nat.le_trans ?_ source
-    have := prepared_args (p := p) (u := u) (r := r) (sc := sc) keep prep
-    have head : (held r u p sc).head f ≤ (held r u p sc).w.call f := by
-      by_cases eq : f = callValueName
-      · subst eq; exact Nat.le_of_eq held_enter.symm
-      · simp only [held, scheme_call, if_neg eq]; exact Nat.zero_le _
-    exact Nat.le_trans (hoist_callRet_iff.mpr head) (by simp only [value, exprPotential]; omega)
-  | write x h => exact write _ x h
-
 end Arms
-
-/-! ## The chain of a dispatch -/
 
 /-- **The residual of a dispatch**: the call of each candidate costs at most `n`. -/
 abbrev Room (S : ElabScope → Scheme) (sc : ElabScope) (cands : List (String × Nat)) (n : Nat) : Prop :=
   ∀ c ∈ cands, (S sc).w.call c.1 ≤ n
-
-section Chain
-variable (H : Charges r u) {z : String} {as : List RawExpr} {fail : RawStmt}
-  {cands : List (String × Nat)}
-include H
-
-/-- **The chain, exactly**: where `n` bounds the targets, it bounds the chain if and only if it bounds
-the call of each candidate. -/
-theorem chain_le_iff (names : DispatchNames as) (h : fail = .revert ∨ fail = panicRevert)
-    (targets : ∀ t, some t ∈ ts → exprPotential (held r u p sc).w t ≤ n) :
-    value (held r u p) (.stmt (dispatchChain (.name z) ts as fail cands)) sc ≤ n ↔
-      Room (held r u p) sc cands n := by
-  have L : Light (held r u p sc) := scheme_light ..
-  have free : exprPotentials (held r u p sc).w as = 0 := Nat.le_zero.mp <|
-    potentials_le _ _ _ fun e he => by obtain ⟨_, rfl⟩ := names e he; exact Nat.le_of_eq L.atom
-  constructor
-  · intro low
-    replace low := Nat.le_trans (Nat.le_add_right _ _) low
-    induction cands with
-    | nil => exact nofun
-    | cons c cs ih =>
-      have blocks := (weight_le.mp low).2.2
-      simp only [List.foldr_cons, RawStmt.blocks, List.forall_mem_cons, List.not_mem_nil,
-        false_implies, implies_true, and_true] at blocks
-      refine List.forall_mem_cons.mpr ⟨?_, ih blocks.2⟩
-      have := (weight_le.mp blocks.1).1 (.call c.1 as) (List.mem_append_right _ (.head _))
-      simpa only [exprPotential, free] using this
-  · intro room
-    refine chain_le (S := held r u p) L (body := fun g => .tupleAssign ts (.call g as))
-      (by rw [exprPotential, L.atom]; exact Nat.zero_le _) cands (fun c hc => ⟨rfl, ?_⟩)
-      (fail_le L ?_ h)
-    · refine weight_le.mpr ⟨fun e he => ?_, Nat.zero_le _, nofun⟩
-      rcases List.mem_append.mp he with he | he
-      · exact targets e (by simpa using he)
-      · cases List.mem_singleton.mp he
-        simpa only [exprPotential, free] using room c hc
-    · rw [show (held r u p sc).w.call bytesLitName = 0 by
-        simp only [held, scheme_call]; exact H.reserved_free sc (.fixed (by decide))]
-      exact Nat.zero_le _
-
-end Chain
-
-/-! ## From the source statement -/
 
 section Statement
 variable [FreshNames] (H : Charges r u) {Γ : ECtx} {s s' : RawStmt}
@@ -307,9 +243,47 @@ theorem form_le (form : Form s' ts rhs direct) (prep : Prepared C sc Γ s s') :
 /-- **From a tuple statement to each request of `Asks`** the value does not rise. -/
 theorem request_le (keep : OutputsKeep (held r u p) R) (form : Form s' ts rhs direct)
     (prep : Prepared C sc Γ s s') (ask : Asks C R direct ts rhs i) :
-    value (held r u p) i sc ≤ value (held r u p) (.stmt s) sc :=
-  have low := form_le H form prep
-  asks_le H keep low.1 low.2 ask
+    value (held r u p) i sc ≤ value (held r u p) (.stmt s) sc := by
+  obtain ⟨targets, source⟩ := form_le (p := p) H form prep
+  generalize value (held r u p) (.stmt s) sc = n at *
+  have atom (x : String) : exprPotential (held r u p sc).w (.name x) ≤ n :=
+    Nat.le_trans (Nat.le_of_eq (scheme_light ..).atom) (Nat.zero_le _)
+  have write (t : RawExpr) (x : String) (h : some t ∈ ts) :
+      value (held r u p) (.stmt (.assign t (.name x))) sc ≤ n :=
+    (flat_le rfl rfl rfl).mpr (by simpa [RawStmt.exprs] using ⟨targets t h, atom x⟩)
+  cases ask with
+  | @component es _ part =>
+    have own {t e} (m : (t, e) ∈ ts.zip es) : exprPotential (held r u p sc).w e ≤ n :=
+      Nat.le_trans (argument_le _ (List.of_mem_zip m).2)
+        (Nat.le_trans (by simp only [exprPotential]; omega) source)
+    cases part with
+    | direct m => exact (flat_le rfl rfl rfl).mpr
+                    (by simpa [RawStmt.exprs] using ⟨targets _ (List.of_mem_zip m).1, own m⟩)
+    | write x m => exact write _ x (List.of_mem_zip m).1
+    | value _ _ m | memory _ _ m | storage _ _ m | drop m =>
+      exact (flat_le rfl rfl rfl).mpr (by simpa [RawStmt.exprs] using own m)
+  | branches c a b =>
+    simp only [exprPotential] at source
+    refine Fits.value ⟨rfl, weight_le.mpr ⟨fun e he => ?_, Nat.zero_le _, ?_⟩⟩
+    · cases List.mem_singleton.mp he; omega
+    · simp only [RawStmt.blocks, List.forall_mem_cons, List.not_mem_nil, false_implies,
+        implies_true, and_true]
+      exact ⟨tuple_le targets (by omega), tuple_le targets (by omega)⟩
+  | argument h =>
+    have := operands_le (sc := sc) H keep (.inl h)
+    simp only [exprPotential] at source; omega
+  | capture h =>
+    have := operands_le (C := C) (sc := sc) H keep (.inr ⟨_, rfl, h⟩)
+    simp only [exprPotential] at source; omega
+  | @result f args args' prep =>
+    refine Nat.le_trans ?_ source
+    have := prepared_args (p := p) (u := u) (r := r) (sc := sc) keep prep
+    have head : (held r u p sc).head f ≤ (held r u p sc).w.call f := by
+      by_cases eq : f = callValueName
+      · subst eq; exact Nat.le_of_eq held_enter.symm
+      · simp only [held, scheme_call, if_neg eq]; exact Nat.zero_le _
+    exact Nat.le_trans (hoist_callRet_iff.mpr head) (by simp only [value, exprPotential]; omega)
+  | write x h => exact write _ x h
 
 /-- **A strict drop** to what a call of positive charge asks for its arguments and its captures. -/
 theorem operand_drops (keep : OutputsKeep (held r u p) R) (form : Form s' ts (.call f args) direct)
@@ -342,25 +316,183 @@ theorem chain_iff (form : Form s' ts rhs direct) (prep : Prepared C sc Γ s s')
     (names : DispatchNames as) (h : fail = .revert ∨ fail = panicRevert) :
     value (held r u p) (.stmt (dispatchChain (.name z) ts as fail cands)) sc ≤
         value (held r u p) (.stmt s) sc ↔
-      Room (held r u p) sc cands (value (held r u p) (.stmt s) sc) :=
-  chain_le_iff H names h (form_le H form prep).1
+      Room (held r u p) sc cands (value (held r u p) (.stmt s) sc) := by
+  have targets := (form_le (p := p) H form prep).1
+  generalize value (held r u p) (.stmt s) sc = n at *
+  have L : Light (held r u p sc) := scheme_light ..
+  have free : exprPotentials (held r u p sc).w as = 0 := Nat.le_zero.mp <|
+    potentials_le _ _ _ fun e he => by obtain ⟨_, rfl⟩ := names e he; exact Nat.le_of_eq L.atom
+  constructor
+  · intro low
+    replace low := Nat.le_trans (Nat.le_add_right _ _) low
+    induction cands with
+    | nil => exact nofun
+    | cons c cs ih =>
+      have blocks := (weight_le.mp low).2.2
+      simp only [List.foldr_cons, RawStmt.blocks, List.forall_mem_cons, List.not_mem_nil,
+        false_implies, implies_true, and_true] at blocks
+      refine List.forall_mem_cons.mpr ⟨?_, ih blocks.2⟩
+      have := (weight_le.mp blocks.1).1 (.call c.1 as) (List.mem_append_right _ (.head _))
+      simpa only [exprPotential, free] using this
+  · refine fun room => chain_le (S := held r u p) L (body := fun g => .tupleAssign ts (.call g as))
+      (by rw [exprPotential, L.atom]; exact Nat.zero_le _) cands (fun c hc => ⟨rfl, tuple_le targets
+        (by simpa only [exprPotential, free] using room c hc)⟩) (fail_le L ?_ h)
+    simp only [held, scheme_call,
+      H.reserved_free (f := bytesLitName) sc (.fixed (by decide)), Nat.zero_le]
 
 /-- **From a tuple statement of `#callValue` to the chain** the value does not rise. -/
 theorem callValue_chain (form : Form s' ts (.call callValueName args) direct)
-    (prep : Prepared C sc Γ s s') (names : DispatchNames as)
-    (scope : ∀ c ∈ cands, sc.funs.any (·.1 == c.1) = true)
-    (h : fail = .revert ∨ fail = panicRevert) :
+    (prep : Prepared C sc Γ s s') (names : DispatchNames as) (h : fail = .revert ∨ fail = panicRevert) :
     value (held r u p) (.stmt (dispatchChain (.name z) ts as fail cands)) sc ≤
-      value (held r u p) (.stmt s) sc := by
-  have low := form_le (p := p) H form prep
-  have L : Light (held r u p sc) := scheme_light ..
-  refine tupleChain_le (S := held r u p) L ?_ names (fun e he => low.1 e (by simpa using he))
-    (fun g hg => ?_) scope h
-  · rw [exprPotential, L.atom]; exact Nat.zero_le _
-  · have := (held_pays (p := p) fun g _ => H.low sc g).call g hg
-    rw [← held_enter] at this
-    have := low.2
+      value (held r u p) (.stmt s) sc :=
+  (chain_iff H form prep names h).mpr fun c _ => by
+    have := held_declared (p := p) (H.low sc c.1)
+    have := (form_le (p := p) H form prep).2
     simp only [exprPotential] at this; omega
 
 end Statement
+
+/-! ## At the two components -/
+
+variable {cands : List (String × Nat)}
+
+/-- **`Room` at the leading component**: candidates in scope cost nothing if none is `#callValue`. -/
+theorem room_leading (scope : ∀ c ∈ cands, sc.funs.any (·.1 == c.1) = true)
+    (free : ∀ c ∈ cands, c.1 ≠ callValueName) : Room leading sc cands n := fun c hc => by
+  simp only [held, scheme_call, charge, if_neg (free c hc), LeadingCount.lead_declared (scope c hc)]
+  exact Nat.zero_le _
+
+/-- **`Room` at the payment**: a candidate costs nothing unless it has one of these three names. -/
+theorem room_payment
+    (free : ∀ c ∈ cands, c.1 ≠ callValueName ∧ c.1 ≠ "#slice" ∧ c.1 ≠ "#sliceCopy") :
+    Room payment sc cands n := fun c hc => by
+  obtain ⟨a, b, d⟩ := free c hc
+  simp only [held, scheme_call, charge, if_neg a, sliced, if_neg b, hoistWeights, if_neg d]
+  exact Nat.zero_le _
+
+variable [FreshNames] {Γ : ECtx} {s s' : RawStmt}
+
+/-- **The pair of the two components** does not rise from a tuple statement to a request of `Asks`. -/
+theorem rank_stays (first : OutputsKeep leading R) (second : OutputsKeep payment R)
+    (form : Form s' ts rhs direct) (prep : Prepared C sc Γ s s') (ask : Asks C R direct ts rhs i) :
+    Stays (pair (value leading) (value payment)) i sc
+      (value leading (.stmt s) sc, value payment (.stmt s) sc) :=
+  NestedOrdinaryOutside.stays_pair_iff.mpr (.inr
+    ⟨request_le leading_charges first form prep ask, request_le payment_charges second form prep ask⟩)
+
+/-- **The pair at the chain of a dispatch** through any name, under the condition on the candidates. -/
+theorem rank_chain {z : String} {as : List RawExpr} {fail : RawStmt}
+    (form : Form s' ts rhs direct) (prep : Prepared C sc Γ s s') (names : DispatchNames as)
+    (h : fail = .revert ∨ fail = panicRevert)
+    (scope : ∀ c ∈ cands, sc.funs.any (·.1 == c.1) = true)
+    (free : ∀ c ∈ cands, c.1 ≠ callValueName ∧ c.1 ≠ "#slice" ∧ c.1 ≠ "#sliceCopy") :
+    Stays (pair (value leading) (value payment))
+      (.stmt (dispatchChain (.name z) ts as fail cands)) sc
+      (value leading (.stmt s) sc, value payment (.stmt s) sc) :=
+  NestedOrdinaryOutside.stays_pair_iff.mpr (.inr
+    ⟨(chain_iff leading_charges form prep names h).mpr (room_leading scope fun c hc => (free c hc).1),
+      (chain_iff payment_charges form prep names h).mpr (room_payment free)⟩)
+
+/-! ## The original guards reach a rise -/
+
+private def pairFn : FunDecl :=
+  { params := [], rets := [("a", .prim .uint), ("b", .prim .uint)], body := [] }
+/-- A contract whose only function is named `#callValue`. -/
+def dispatcher : Contract := { vars := [], funs := [(callValueName, pairFn)] }
+/-- The type `function() returns (uint, uint)`. -/
+abbrev pairTy : String := fnTyStr [] ["uint", "uint"] false
+/-- Locals: `f` of type `pairTy`, and two integers. -/
+def pointers : ECtx :=
+  [("f", .val .uint 256 [("#" ++ pairTy, 1)]), ("x", .val .uint), ("y", .val .uint)]
+/-- The scope of `dispatcher`. -/
+abbrev here : ElabScope := { funs := dispatcher.funs }
+/-- `(x, y) = f()`. -/
+abbrev source : RawStmt := .tupleAssign [some (.name "x"), some (.name "y")] (.call "f" [])
+
+omit [FreshNames] in private theorem typed (canon : canonFnTy [] pairTy = pairTy) :
+    fnTyOf? dispatcher pointers "f" = some pairTy := by
+  have row : fnRow? [("#" ++ pairTy, 1)] "" = some pairTy := by
+    have h : ("#" ++ pairTy).startsWith "#function(" = true :=
+      (Correctness.Lowering.Total.FunctionTypeParserLaws.Str.startsWith_mk
+        ("#" ++ pairTy).data "#function(".data).trans (by decide)
+    simp only [fnRow?, List.findSome?, show "" ++ "#function(" = "#function(" from rfl, h, if_true]
+    decide +kernel
+  simp only [fnTyOf?, localFn?, pointers, lookupBy]
+  change ((fnRow? [("#" ++ pairTy, 1)] "").map (canonFnTy [])) = _
+  rw [row]; exact congrArg some canon
+
+private theorem run (canon : canonFnTy [] pairTy = pairTy) (n : Nat) (memo : CallMemo)
+    (rc : PanicProducerRec dispatcher) {ts : List (Option RawExpr)} (two : ts.length = 2) :
+    fnTupleDispatchWith dispatcher rc ts "f" pairTy [] here (pointers, n) memo =
+      rc.elabStmtsP [dispatchChain (.name "f") ts [] .revert [(callValueName, 1)]] here
+        (pointers, n) memo := by
+  have parts : fnParts? pairTy = some ([], ["uint", "uint"], false) :=
+    Correctness.Lowering.Total.FunctionTypeParserLaws.fnParts?_fnTyStr false (by simp) (by decide)
+  have found : dispatcher.funs.zipIdx = [((callValueName, pairFn), 0)] := rfl
+  have uint : (fnCompTy? dispatcher "uint").isNone = false := by
+    rw [fnCompTy?, show fnTy? "uint" = false from rfl,
+      show PrimTy.ofName? "uint" = some .uint by decide, if_neg (by decide)]
+    split <;> simp_all
+  have sig : FunDecl.sigTy? dispatcher pairFn = some pairTy := by
+    simp only [FunDecl.sigTy?, pairFn, List.mapM_nil, List.mapM_cons]; exact congrArg some canon
+  have scan : (fnInternal dispatcher callValueName && FunDecl.sigTy? dispatcher pairFn == some pairTy &&
+      fnReachable dispatcher callValueName) = true := by
+    rw [sig, show fnInternal dispatcher callValueName = true by decide,
+      show fnReachable dispatcher callValueName = true by decide]; simp
+  unfold fnTupleDispatchWith
+  simp only [parts, two, List.find?, uint, Bool.false_and, found, List.forIn_cons, List.forIn_nil, scan]
+  rfl
+
+private theorem prep (Γ : ECtx) : Prepared dispatcher here Γ source source := by
+  refine ⟨source, source, source, by exact rfl, ?_, ?_, ?_⟩ <;>
+    simp only [source, bytesStmt, RawStmt.mapExprsM, List.mapM_cons, List.mapM_nil, Option.mapM]
+  · rw [(fnPure_other dispatcher Γ).2.1, (fnPure_other dispatcher Γ).2.1, fnPure_call_nil]; rfl
+  · rw [(bytesPure_other dispatcher Γ).2.1, (bytesPure_other dispatcher Γ).2.1,
+      bytesPure_call dispatcher Γ _ _ (by decide)]; rfl
+  · rw [(narrowPure_other dispatcher here.unchecked Γ).2.1,
+      (narrowPure_other dispatcher here.unchecked Γ).2.1, narrowPure_call]; rfl
+
+private theorem rises (H : Charges r u) (free : u here "f" = 0) (pos : 0 < r) :
+    value (held r u p) (.stmt source) here < value (held r u p) (.stmt
+      (dispatchChain (.name "f") [some (.name "x"), some (.name "y")] [] .revert
+        [(callValueName, 1)])) here := by
+  have zero : value (held r u p) (.stmt source) here = 0 := Nat.le_zero.mp <|
+    (flat_le rfl rfl rfl).mpr fun e he => by
+      have at_f : (held r u p here).w.call "f" = 0 := by
+        simp only [held, scheme_call]; rw [charge, if_neg (by decide), free]
+      have : e = .name "x" ∨ e = .name "y" ∨ e = .call "f" [] := by simpa [RawStmt.exprs] using he
+      rcases this with rfl | rfl | rfl
+      iterate 2 exact Nat.le_of_eq (scheme_light ..).atom
+      · simp only [exprPotential, exprPotentials, at_f, Nat.le_refl]
+  refine Nat.not_le.mp fun low => ?_
+  have := (chain_iff H (.assign ..) (prep pointers) (by simp [DispatchNames]) (.inl rfl)).mp low _ (.head _)
+  simp only [zero, held, scheme_call, charge, if_true] at this
+  omega
+
+/-- **`held` does not pay at another name of function type, and the original guards reach the rise**:
+`f` is not in scope and has a function type, the passes keep `(x, y) = f()`, the dispatch at `f` is one
+chain with the candidate `#callValue`, and that chain costs more than the statement at both components.
+`canon` is about a partial function; the `#guard` below evaluates it. -/
+theorem dispatch_rises (canon : canonFnTy [] pairTy = pairTy)
+    (rc : PanicProducerRec dispatcher) (k : Nat) (memo : CallMemo) :
+    let ts := [some (RawExpr.name "x"), some (.name "y")]
+    let chain := dispatchChain (.name "f") ts [] .revert [(callValueName, 1)]
+    here.funs.all (·.1 != "f") = true ∧ fnTyOf? dispatcher pointers "f" = some pairTy ∧
+      Prepared dispatcher here pointers source source ∧
+      fnTupleDispatchWith dispatcher rc ts "f" pairTy [] here (pointers, k) memo =
+        rc.elabStmtsP [chain] here (pointers, k) memo ∧
+      value leading (.stmt source) here < value leading (.stmt chain) here ∧
+      value payment (.stmt source) here < value payment (.stmt chain) here :=
+  ⟨by decide, typed canon, prep _, run canon k memo rc rfl,
+    rises leading_charges (by decide) Nat.one_pos, rises payment_charges (by decide) (by decide)⟩
+
+#guard canonFnTy [] pairTy == pairTy
+
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementTupleCallReserve.rank_stays' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms rank_stays
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementTupleCallReserve.dispatch_rises' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms dispatch_rises
+
 end Solidity.ElabKnotLaws.RankClosed.StatementTupleCallReserve
