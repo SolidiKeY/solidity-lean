@@ -15,9 +15,8 @@ well-founded relation. A right side that is an early `#sliceDecode` call belongs
 **Conditional.** Every comparison is a hypothesis, a field of `Comparisons` or `TailComparisons`;
 the step `et3r-rank-closed-stmt-final-calls` is to discharge them at the final rank. None is proved
 at a concrete potential, their joint consistency is not claimed, and
-`Solidity.Goals.elabKernelTotal` is not proved here. `OrdinaryCall` is a further hypothesis: it is
-the statement of `callOrdinary`, which the step `et3r-rank-closed-tuple-call-ternary` adds to
-`StatementTupleTail`, at the measured knot and the weighted rank. That theorem has not landed here.
+`Solidity.Goals.elabKernelTotal` is not proved here. `StatementTupleCallTernary` certifies the call
+and ternary arms alone, outside `abi.decode`, from comparisons on the requests of a call.
 
 The split follows production:
 
@@ -32,7 +31,7 @@ The split follows production:
 | a literal tuple of the targets' length | `StmtDecreases.tuple_literal` |
 | `callValueName` with a typed callee | `StatementTupleDispatch.callValue` |
 | an undeclared name with a function type | `StatementTupleDispatch.named` |
-| any other call | `OrdinaryCall` |
+| any other call | `StatementTupleTail.callOrdinary` |
 | a ternary | `StatementTupleTail.ternary` |
 | a literal tuple of another length, any other form | `refused`: no request |
 -/
@@ -43,20 +42,12 @@ open StatementCasesV2 (Always StatementFamilies)
 open StatementTupleDispatch (DispatchBounds Miss)
 open StatementTupleEntry (Targets AfterAbi BeforeAbi abiSelector noSelfRead)
 open StatementTupleFallback (IsFallback)
-open StatementTupleTail (CallComparisons FallThrough Low)
+open StatementTupleTail (CallComparisons FallThrough)
 open scoped ElabAgree.StmtDecreases
 
 /-! ## The hypotheses -/
 section Hypotheses
 variable [FreshNames] (C : Contract) {α : Type} [WellFoundedRelation α]
-
-/-- An ordinary call decreases once both function-value probes miss: the statement of the open
-`callOrdinary` (see the module header) at the knot `k`, potential `q` and `bound`. -/
-def OrdinaryCall (k : DecodeKnot C) (q : Call → ElabScope → α) (bound : α) : Prop :=
-  ∀ (ts : List (Option RawExpr)) (f : String) (args : List RawExpr) (direct : Bool)
-    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo), FallThrough C sc st.1 f args →
-    ((castTy? f).isNone = true → CallComparisons k q bound ts f args sc) →
-    Below C k (Low q bound) (fun K => (callBodyRec C K).elabTuple ts (.call f args) direct) sc st memo
 
 variable (p : Call → ElabScope → α)
 
@@ -179,8 +170,7 @@ private theorem weighted {s : RawStmt} {sc : ElabScope} {ts h ty args}
 variable [DecidableRel (WellFoundedRelation.rel (α := α))]
 
 /-- The final tuple at every prepared right side. -/
-theorem tail (call : ∀ bound, OrdinaryCall C (measured C p) (ElabV3.weightedRank C p) bound)
-    (s : RawStmt) (ts : List (Option RawExpr)) (direct : Bool) (rhs : RawExpr)
+theorem tail (s : RawStmt) (ts : List (Option RawExpr)) (direct : Bool) (rhs : RawExpr)
     (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
     (cmp : TailComparisons C p s ts direct sc st rhs) :
     Below C (measured C p) (Under C p s sc)
@@ -211,7 +201,8 @@ theorem tail (call : ∀ bound, OrdinaryCall C (measured C p) (ElabV3.weightedRa
     have fall : FallThrough C sc st.1 f args :=
       ⟨fun name h rest shape => miss h rest (eq_of_beq name) shape, fun undeclared =>
         Option.eq_none_iff_forall_ne_some.mpr fun ty typed => named ⟨undeclared, ty, typed⟩⟩
-    exact call _ ts f args direct sc st memo fall (cmp.ordinary f args rfl fall)
+    exact StatementTupleTail.callOrdinary ts f args direct sc st memo fall
+      (cmp.ordinary f args rfl fall)
   | _ => exact refused ts _ direct sc st memo (.inl trivial)
 
 /-! ## The builtin decoding -/
@@ -260,8 +251,7 @@ private theorem selected {sc : ElabScope} {Γ : ECtx} {source targets : Targets}
 private theorem anyOutput : AnyHoistV2.WithinV2 C (fun _ _ => True) p := fun _ _ _ _ => trivial
 
 /-- **The field `StatementFamilies.tupleDecl`**, from the comparisons. -/
-theorem tupleDecl (call : ∀ bound, OrdinaryCall C (measured C p) (ElabV3.weightedRank C p) bound)
-    (cmp : Comparisons C p) (vs : List (Option (RawTy × String))) (e : RawExpr)
+theorem tupleDecl (cmp : Comparisons C p) (vs : List (Option (RawTy × String))) (e : RawExpr)
     (ordinary : ∀ view rest, e ≠ .call "#sliceDecode" (view :: rest)) :
     Always C p (.tupleDecl vs e) := by
   intro sc st memo
@@ -277,12 +267,11 @@ theorem tupleDecl (call : ∀ bound, OrdinaryCall C (measured C p) (ElabV3.weigh
     (fun r' => cmp.declLocals vs e sc st.1 r' nonliteral ordinary)
     (fun _ _ _ _ _ passes chosen free =>
       (decoded ⟨free, selected (source := .decl vs) passes chosen⟩).elim)
-    fun _ r' passes checked cm check P reached rm run => tail call _ _ true r' sc reached rm
+    fun _ r' passes checked cm check P reached rm run => tail _ _ true r' sc reached rm
       (cmp.declTail vs e sc st memo r' nonliteral ordinary passes checked cm check P reached rm run)
 
 /-- **The field `StatementFamilies.tupleAssign`**, from the comparisons. -/
-theorem tupleAssign (call : ∀ bound, OrdinaryCall C (measured C p) (ElabV3.weightedRank C p) bound)
-    (cmp : Comparisons C p) (ls : List (Option RawExpr)) (e : RawExpr)
+theorem tupleAssign (cmp : Comparisons C p) (ls : List (Option RawExpr)) (e : RawExpr)
     (ordinary : ∀ view rest, e ≠ .call "#sliceDecode" (view :: rest)) :
     Always C p (.tupleAssign ls e) := by
   intro sc st memo
@@ -297,13 +286,12 @@ theorem tupleAssign (call : ∀ bound, OrdinaryCall C (measured C p) (ElabV3.wei
   exact StatementTupleEntry.tupleAssign ls e sc st memo nonliteral ordinary anyOutput
     (fun _ _ _ _ _ passes chosen free =>
       (decoded ⟨free, selected (source := .assign ls) passes chosen⟩).elim)
-    fun _ ls' r' passes => tail call _ ls' false r' sc st memo
+    fun _ ls' r' passes => tail _ ls' false r' sc st memo
       (cmp.assignTail ls e sc st ls' r' nonliteral ordinary passes)
 
 /-- Both theorems fill the fields as they stand. -/
-example (call : ∀ bound, OrdinaryCall C (measured C p) (ElabV3.weightedRank C p) bound)
-    (cmp : Comparisons C p) (others : StatementFamilies C p) : StatementFamilies C p :=
-  { others with tupleDecl := tupleDecl call cmp, tupleAssign := tupleAssign call cmp }
+example (cmp : Comparisons C p) (others : StatementFamilies C p) : StatementFamilies C p :=
+  { others with tupleDecl := tupleDecl cmp, tupleAssign := tupleAssign cmp }
 
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementTupleClosed.tupleDecl' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms tupleDecl
