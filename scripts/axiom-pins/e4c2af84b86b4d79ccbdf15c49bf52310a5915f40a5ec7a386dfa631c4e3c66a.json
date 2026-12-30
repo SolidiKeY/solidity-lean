@@ -4,8 +4,17 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryResidual.lean:Solidity.ElabKnotLaws.RankClosed.EntryResidual.declaredCallValue": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryResidual.lean:Solidity.ElabKnotLaws.RankClosed.EntryResidual.final_callValue": [
   "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryResidual.lean:Solidity.ElabKnotLaws.RankClosed.EntryResidual.front_dispatch": [
   "Quot.sound",
   "propext"
  ],
