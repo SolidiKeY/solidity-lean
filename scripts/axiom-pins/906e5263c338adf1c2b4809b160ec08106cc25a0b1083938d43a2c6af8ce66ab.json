@@ -1,4 +1,9 @@
 {
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementTupleDecodeReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementTupleDecodeReserve.arm_decreases": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementTupleDecodeReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementTupleDecodeReserve.dispatch_descends": [
   "Classical.choice",
   "Quot.sound",

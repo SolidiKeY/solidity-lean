@@ -1,4 +1,5 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DispatchReserve
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementAbiDecodeTuples
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementSliceTuplesGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceRawOpenTransfer
 
@@ -8,15 +9,17 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceRawOpenTransfer
 The right side is `abi.decode(…)` or `#sliceDecode(…)`. The values at `DispatchReserve.leading` and
 `DispatchReserve.payment` are compared at one scope, from the statement as it is entered.
 
-* Decode arm (`arm_run`): `payload_noRise`; the capture of the operand descends (`capture_saved`).
+* Decode arm: `payload_noRise`; the capture of the operand descends (`capture_saved`). `arm_decreases`
+  is the selected-site decrease of `StatementAbiDecodeTuples` in front of a last component.
 * Call path, where that arm is not selected: `request_saved`, `result_noRise`, `dispatch_noRise`. That
   the relation `R` of the outputs keeps the charges is the hypothesis `keep`.
 * Slice form: `prelude_saved` and `resume_noRise`, for `Formed` views and under `RawOpenAgrees`;
   `prelude_decrease` is the premise `prelude` of `StatementSliceTuplesGeneralOrder`.
 
-The lemmas before the last part hold at any charges `c` and `h` that read the scope. The descents are
-in the leading count, by the charge of the decoder, where the scope declares neither decoder; a tuple
-statement has no source loop, so no loop unit drops. A tie of both components is left to a last one.
+The lemmas before the last part hold at any charges `c` and `h` that read the scope. The descents of
+`rank` are in the leading count, by the charge of the decoder, where the scope declares neither
+decoder; a tuple statement has no source loop, so no loop unit drops. Where both components tie,
+`arm_decreases` takes the descent of the last component as the hypothesis `last`.
 
 Open: a dispatch with a candidate `#callValue`, or with `#slice` or `#sliceCopy` where a target has a
 charged call or a decoder is declared (`payment_dispatch_rises` refutes `NoRise` for the last name,
@@ -45,13 +48,10 @@ namespace Form
 def stmt : Form → RawExpr → RawStmt
   | .decl vs => .tupleDecl vs
   | .assign ls => .tupleAssign ls
-/-- The targets that are expressions; the number of components. -/
+/-- The targets that are expressions. -/
 def targets : Form → List RawExpr
   | .decl _ => []
   | .assign ls => ls.filterMap id
-def size : Form → Nat
-  | .decl vs => vs.length
-  | .assign ls => ls.length
 /-- The writes of the components `one i`, as in the production arm. -/
 def writes (C : Contract) (one : Nat → RawExpr) : Form → List RawStmt
   | .decl vs => vs.zipIdx.filterMap fun (v, i) => v.map fun (T, y) =>
@@ -61,7 +61,8 @@ def writes (C : Contract) (one : Nat → RawExpr) : Form → List RawStmt
         else .decl T y (some (one i))
       | _ => .declMemory T y (some (one i))
   | .assign ls => ls.zipIdx.filterMap fun (l, i) => l.map fun l => .assign l (one i)
-/-- **The payload of the decode arm**: the capture of `d`, unless it is a view, and the writes. -/
+/-- **The payload of the decode arm**: the capture of `d`, unless it is a view, and the writes;
+`decodeDecls` and `decodeAssigns` of `StatementAbiDecodeTuples` in one form. -/
 def payload (C : Contract) (x : String) (d : RawExpr) (ts : List RawExpr) (F : Form) :
     List RawStmt :=
   (if d.isSliceView then [] else [.declMemory (.named "bytes") x (some d)]) ++
@@ -73,44 +74,6 @@ def Passed [FreshNames] (C : Contract) (sc : ElabScope) (Γ : ECtx) (s s' : RawS
 variable {c h : ElabScope → String → Nat} {p : Part} {sc : ElabScope} {n : Nat} {F F' : Form}
   {e e' d view l : RawExpr} {ts args rest : List RawExpr} {f x t : String} {i j : Call}
   {C : Contract} {Γ : ECtx} {R : RawExpr → RawExpr → Prop} {v : SliceView} {pre : List RawStmt}
-private theorem known {α β : Type} {x : ElabM α} {v : α} {f : α → ElabM β}
-    {st st' : ECtx × Nat} {memo memo' : CallMemo} {out}
-    (run : x sc st memo = .ok ((v, st'), memo')) (rest : f v sc st' memo' = out) :
-    (x >>= f) sc st memo = out := by
-  change (x sc st memo >>= fun r => f r.1.1 sc r.1.2 r.2) = out
-  rw [run]; exact rest
-/-- **The production run**: where `abi.decode` is not declared and the passes leave two arguments of
-which the second is a tuple, the statement checks the arity and elaborates the payload. -/
-theorem arm_run [FreshNames] (rc : ElabRec C) {st : ECtx × Nat} {memo : CallMemo}
-    (unsliced : slicedDecode? (F.stmt e) = none)
-    (builtin : sc.funs.all (·.1 != "abi.decode") = true)
-    (run : Passed C sc st.1 (F.stmt e) (F'.stmt (.call "abi.decode" [d, .tuple ts]))) :
-    elabStmtPWith C rc (F.stmt e) sc st memo = (do
-      let x ← freshCapture "mv"
-      unless F'.size == ts.length do
-        throw s!"abi.decode gives {ts.length} values, not {F'.size}"
-      rc.elabStmtsP (F'.payload C (toString x) d ts)) sc st memo := by
-  obtain ⟨s₁, order, fn⟩ := run
-  have lift {x : Except String RawStmt} {s} (h : x = .ok s) (st memo) :
-      (ElabM.lift x : ElabM RawStmt) sc st memo = .ok ((s, st), memo) := by rw [h]; rfl
-  cases F <;> cases F' <;> obtain ⟨_, _, eq⟩ := StmtDecreases.bind_ok order <;>
-    (try obtain ⟨_, _, eq⟩ := StmtDecreases.bind_ok eq) <;> cases eq <;>
-    obtain ⟨_, _, eq⟩ := StmtDecreases.bind_ok fn <;>
-    (try obtain ⟨_, _, eq⟩ := StmtDecreases.bind_ok eq) <;> cases eq
-  all_goals
-    unfold elabStmtPWith
-    dsimp only [Form.stmt] at order fn unsliced ⊢
-    split
-    · next heq => exact absurd (heq.symm.trans unsliced) nofun
-    iterate 4 refine known rfl ?_
-    refine known (lift order _ _) (known rfl ?_)
-    dsimp only
-    iterate 6 first | refine known (lift fn _ _) ?_ | refine known rfl ?_
-    dsimp only
-    rw [if_pos builtin]
-    refine known rfl (.symm (known rfl (.symm ?_)))
-    dsimp only [Form.size]
-    split <;> first | rfl | (simp only [bind_pure, pure_bind]; rfl)
 
 /-! ## Values -/
 /-- The component with charges `c` of calls and `h` of heads, both of which may read the scope. -/
@@ -397,6 +360,29 @@ theorem payload_noRise [FreshNames] (builtin : sc.funs.all (·.1 != "abi.decode"
     (run : Passed C sc Γ (F.stmt e) (decode F' d ts)) :
     ∀ t ∈ F'.payload C x d ts, NoRise sc (.stmt t) (.stmt (F.stmt e)) := fun t ht p =>
   Nat.le_trans (payload_le (units_decode builtin p) t ht) (passed_le (units_supports sc p) run)
+/-- **The decode arm decreases** in front of a last component `q` that descends where both components
+tie: `payload_noRise` gives the comparisons that `StatementAbiDecodeTuples` asks for. -/
+theorem arm_decreases [FreshNames] {q : Call → ElabScope → Nat} (F : Form) {st : ECtx × Nat}
+    {memo : CallMemo} (noSlice : ∀ view rest, e ≠ .call "#sliceDecode" (view :: rest))
+    (builtin : sc.funs.all (·.1 != "abi.decode") = true)
+    (decodes : ∀ r₁ r₂, e.orderNamed sc.funs = .ok r₁ → fnPure C st.1 r₁ = .ok r₂ →
+      ∃ d ts, r₂ = .call "abi.decode" [d, .tuple ts])
+    (last : ∀ Γ F' d ts x, Passed C sc Γ (F.stmt e) (decode F' d ts) → ∀ t ∈ F'.payload C x d ts,
+      rank (.stmt t) sc = rank (.stmt (F.stmt e)) sc → q (.stmt t) sc < q (.stmt (F.stmt e)) sc) :
+    StmtArmConditional.StmtSelectedDecreasesAt C (pair rank q) (F.stmt e) sc st memo := by
+  have low {Γ d ts x} {F' : Form} (run : Passed C sc Γ (F.stmt e) (decode F' d ts)) (t)
+      (ht : t ∈ F'.payload C x d ts) := (payload_noRise builtin run t ht).stays.elim
+    (fun drop => Prod.Lex.left _ _ drop)
+    (fun tie => StatementLexLift.rel_iff.mpr (.inr ⟨tie, last _ _ _ _ _ run t ht tie⟩))
+  cases F with
+  | decl vs =>
+    refine StatementAbiDecodeTuples.tupleDecl vs e sc st memo noSlice builtin decodes
+      fun Γ r₁ d ts one two _ x s hs => low (Γ := Γ) (F' := .decl vs) ⟨.tupleDecl vs r₁, ?_, ?_⟩ s hs
+    · simp only [Form.stmt, RawStmt.mapExprsM, one]; rfl
+    · simp only [RawStmt.mapExprsM, two]; rfl
+  | assign ls =>
+    exact StatementAbiDecodeTuples.tupleAssign ls e sc st memo noSlice builtin decodes
+      fun Γ r₁ ls₁ ls₂ d ts one two _ x s hs => low (F' := .assign ls₂) ⟨_, one, two⟩ s hs
 /-- **The capture of the operand.** -/
 theorem capture_saved [FreshNames] (run : Passed C sc Γ (F.stmt e) (decode F' d ts)) :
     Saved sc (.stmt (.declMemory (.named "bytes") x (some d))) (.stmt (F.stmt e)) :=
@@ -491,6 +477,8 @@ theorem prelude_decrease [FreshNames] {q : Call → ElabScope → Nat} {st : ECt
       else "other") }
   fnTyOf? C Γ "abi.decode" == some ty && fnTupleDispatchWith C rc [none, none] "abi.decode" ty []
     { funs := C.funs } (Γ, 0) {} matches .error "chain"
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementTupleDecodeReserve.arm_decreases' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms arm_decreases
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementTupleDecodeReserve.dispatch_descends' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms dispatch_descends
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementTupleDecodeReserve.payment_dispatch_rises' depends on axioms: [propext, Classical.choice, Quot.sound] -/
