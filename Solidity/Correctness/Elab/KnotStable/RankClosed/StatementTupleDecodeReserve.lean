@@ -9,8 +9,9 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceRawOpenTransfer
 The right side is `abi.decode(…)` or `#sliceDecode(…)`. The values at `DispatchReserve.leading` and
 `DispatchReserve.payment` are compared at one scope, from the statement as it is entered.
 
-* Decode arm: `payload_noRise`; the capture of the operand descends (`capture_saved`). `arm_decreases`
-  is the selected-site decrease of `StatementAbiDecodeTuples` in front of a last component.
+* Decode arm, where `abi.decode` is not declared: `payload_noRise`; the capture of the operand descends
+  (`capture_saved`). `arm_decreases` is the selected-site decrease of `StatementAbiDecodeTuples` in
+  front of a last component, for a right side that the passes turn into `abi.decode(d, (ts))`.
 * Call path, where that arm is not selected: `request_saved`, `result_noRise`, `dispatch_noRise`. That
   the relation `R` of the outputs keeps the charges is the hypothesis `keep`.
 * Slice form: `prelude_saved` and `resume_noRise`, for `Formed` views and under `RawOpenAgrees`;
@@ -24,7 +25,9 @@ decoder; a tuple statement has no source loop, so no loop unit drops. Where both
 Open: a dispatch with a candidate `#callValue`, or with `#slice` or `#sliceCopy` where a target has a
 charged call or a decoder is declared (`payment_dispatch_rises` refutes `NoRise` for the last name,
 and `dispatch_descends` covers its other cases); views that are not `Formed`; `RawOpenAgrees`; that
-production requests on the call path only what `CallRequest`, `Target` and `chain` list.
+production requests on the call path only what `CallRequest`, `Target` and `chain` list; a last
+component that descends where the writes, a dispatch or the resumed statement tie; and the premise
+`ResumeDecrease` of the slice form.
 **`Solidity.Goals.elabKernelTotal` is not proved here.**
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.StatementTupleDecodeReserve
@@ -241,12 +244,14 @@ private theorem target_le (hl : Target F l) : Pot l ≤ Val (.stmt (F.stmt e)) s
 theorem result_le (hl : Target F l) :
     Val (.stmt (.assign l (.name x))) sc ≤ Val (.stmt (F.stmt e)) sc :=
   (flat_iff rfl rfl rfl).mpr (List.forall_mem_cons.mpr ⟨target_le hl, by simpa using name_le⟩)
-/-- The chain that a tuple dispatch writes, on the captured tag `z` and arguments `as`. -/
+/-- The chain that a tuple dispatch writes, on the captured tag `z` and arguments `as`:
+`StatementTupleDispatch.tree`. -/
 abbrev chain (z : String) (ts : List (Option RawExpr)) (as : List RawExpr) (fail : RawStmt)
     (cands : List (String × Nat)) : RawStmt :=
   cands.foldr (fun (g, t) rest =>
     .ite (.binop .eqB (.name z) (.num t)) [.tupleAssign ts (.call g as)] [rest]) fail
-/-- **The chain** costs at most a bound of its targets and of the charges of its candidates. -/
+/-- **The chain** costs at most a bound of its targets and of the charges of its candidates and of the
+literal; `tupleChain_le` bounds every `Head` instead. -/
 theorem chain_bound [FreshNames] {z : String} {fail : RawStmt} {as : List RawExpr}
     {cs : List (Option RawExpr)} {cands : List (String × Nat)} (lit : c sc bytesLitName ≤ n)
     (names : DispatchNames as) (targets : ∀ l ∈ cs.filterMap id, Pot l ≤ n)
