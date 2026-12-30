@@ -609,9 +609,9 @@ Canonical descriptions and source links are in the linked fragments.
 | `Solidity/Semantics/IntrinsicStorage/Preimages/Run.lean` | [pre-run.md](language.d/pre-run.md) |  |
 | `Solidity/Semantics/IntrinsicStorage/Preimages/Run/Checks.lean` | [pre-run.md](language.d/pre-run.md) |  |
 | `Hash/CompilerCorrect/Prefix.lean` | [prefix.md](language.d/prefix.md) |  |
-| `Correctness/Elab/KnotStable/RankClosed/StatementPushValueGeneralOrder.lean` | [push-value-general-order.md](language.d/push-value-general-order.md) |  |
 | `Syntax/Elab/Production/Arms.lean` | [production-kernel.md](language.d/production-kernel.md) |  |
 | `Syntax/Elab/Production/Knot.lean` | [production-kernel.md](language.d/production-kernel.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/StatementPushValueGeneralOrder.lean` | [push-value-general-order.md](language.d/push-value-general-order.md) |  |
 | `Syntax/QuoteMemoV2.lean` | [quote-memo.md](language.d/quote-memo.md) |  |
 | `Examples/Syntax/QuoteMemoV2.lean` | [quote-memo.md](language.d/quote-memo.md) |  |
 | `Correctness/Elab/KnotStable/StmtTraceExistence/IntermediateV2.lean` | [selected-statement-cut.md](language.d/selected-statement-cut.md) |  |
