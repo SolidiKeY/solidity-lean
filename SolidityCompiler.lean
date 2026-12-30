@@ -320,6 +320,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementLoopNested
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementMemoryInitGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementOpAssignGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementOwnNested
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementPushManyGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementPushValueGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementRevertErrorGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementSliceTuplesGeneralOrder
