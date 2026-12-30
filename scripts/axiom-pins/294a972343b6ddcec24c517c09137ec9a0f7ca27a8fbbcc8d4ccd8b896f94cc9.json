@@ -1,14 +1,4 @@
 {
- "Solidity/MachineSpec/ObligationRun/Deploy.lean:Solidity.MachineSpec.deployHolds": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/MachineSpec/ObligationRun/Deploy.lean:Solidity.MachineSpec.deployUpd_lands": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
  "Solidity/MachineSpec/ObligationRun/Deploy.lean:Solidity.MachineSpec.satIn_of_reads": [
   "Classical.choice",
   "Quot.sound",
