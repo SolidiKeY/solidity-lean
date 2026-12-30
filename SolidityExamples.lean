@@ -1047,6 +1047,7 @@ import Solidity.Examples.PartialVerification.AssemblyLocal
 import Solidity.Examples.PartialVerification.Branches
 import Solidity.Examples.PartialVerification.ExternalCall
 import Solidity.Examples.PartialVerification.Sequence
+import Solidity.Examples.PrecompileSpec.Blake2f
 import Solidity.Examples.Preconditions
 import Solidity.Examples.PredicateSpec.Declarations
 import Solidity.Examples.ProgramReduction
