@@ -4433,6 +4433,14 @@ for _lsdv2_doc_case in (243, 247):
                   for frame in _lsdv2_doc_entry['bindings']])
 
 
+# The benchmark modules moved to Solidity/Automation/Benchmark: these two controls changed
+# only their import lines. Refresh source blob and revision; driver, frames and purpose stay.
+for _lsdv2_move_case, _lsdv2_move_blob in ((279, 'a1b26a71f704dd83a128881a18009b9295af005f'), (280, 'f793aceb97310b0f1103d3d7bd6ec9a0da8c30e3')):
+    H62_LSDV2_REVIEWED[_lsdv2_move_case] = dict(
+        H62_LSDV2_REVIEWED[_lsdv2_move_case], source_blob=_lsdv2_move_blob,
+        input_revision='fbf82caa6cbc11ff62d7b021390f6b732518d336')
+
+
 # The pin fragments became the walker's only record. Refresh its blob, frame lines,
 # revision and that one sentence; selectors, sources and fragment pins are unchanged.
 _LSDV2_PIN_BLOB = 'a1d4f46a93ef51265963e2669f6e0e75f517275c'
