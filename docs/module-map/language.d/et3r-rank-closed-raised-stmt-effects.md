@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/RaisedStatementEffects.lean` | `RaisedStatementEffects.fields`: at the raised leading count and payment no request of a `try`/`catch` rises, given that hoisting raises neither charge and that the statement covers the head of its self call (`SelfPaid`); `attempt_rises`: the landed value does not cover it |
