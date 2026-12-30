@@ -75,6 +75,7 @@ Elab.KnotStable.RankClosed.BuiltinCodings	46828	c06a57018b78f631
 Elab.KnotStable.RankClosed.BuiltinEncodingClosed	28560	c06a57018b78f631
 Elab.KnotStable.RankClosed.BuiltinLoopPayment	13363	c06a57018b78f631
 Elab.KnotStable.RankClosed.BuiltinLoopPaymentCharges	91956	c06a57018b78f631
+Elab.KnotStable.RankClosed.BuiltinSlicesClosed	110445	c06a57018b78f631
 Elab.KnotStable.RankClosed.CallCodings	22358	c06a57018b78f631
 Elab.KnotStable.RankClosed.CallLexLift	11376	c06a57018b78f631
 Elab.KnotStable.RankClosed.DeclaredCallValue	14848	c06a57018b78f631
@@ -139,6 +140,7 @@ Elab.KnotStable.RankClosed.SliceNested	29809	c06a57018b78f631
 Elab.KnotStable.RankClosed.SliceOpenBounds	264408	c06a57018b78f631
 Elab.KnotStable.RankClosed.SliceOpenBoundsV2	125428	c06a57018b78f631
 Elab.KnotStable.RankClosed.SlicePayment	61198	c06a57018b78f631
+Elab.KnotStable.RankClosed.SliceRawBoundsReserved	121323	c06a57018b78f631
 Elab.KnotStable.RankClosed.SliceRawOpenTransfer	7984	c06a57018b78f631
 Elab.KnotStable.RankClosed.SliceReservedRequests	6947	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementAbiDecodeTuples	42671	c06a57018b78f631
