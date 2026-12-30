@@ -6,21 +6,20 @@ import Solidity.Correctness.Elab.UncheckedNegationEntryV2
 
 /-! The comparisons of `f(as).push(a);`, `b.push(…);` and `b.pop(…);` at the raised rank: `raised` of
 `DispatchReserve` with reserve 1 at `LeadingCount.lead`, then with reserve 3 at the sliced payment.
-Nothing here proves `elabKernelTotal`.
 
-Neither component rises at a request in `Asked` (`own_le`; `raised_le` for any charges), so the
-requests drop exactly if the last component does where both tie (`own_rel_iff`, `Last`).
-Premises: `K` holds no name in `Written` (as `Callable`), `Outputs`, and `Entries` for getter calls.
+Neither component rises at a request in `Asked` (`own_le`; `raised_le` for any charges), so these requests
+drop exactly if the last component does where both tie, the premise `Last` (`own_rel_iff`). Other
+premises: `K` holds no name in `Written` (as `Callable`), `Outputs`, and `Entries` for getter calls.
 `Asked` holds the requests of the landed `PushAsked` (`receiverPush_rel`), of the bounds of `pushValue`
-(`pushValue_bounds`) and of `pushMany`, whose field follows (`pushMany_always`). That it holds every
-request of `b.push();` and `b.pop(…);` is not proved. No getter is entered where the
-arity is refused (`refused_rel`, also `b.pop(a, …);`).
+(`pushValue_bounds`) and of `pushMany`, whose field follows with `WithinV2` (`pushMany_always`). That it
+holds every request of `b.push();` and `b.pop(…);` is not proved, nor is `elabKernelTotal`. By
+definition it holds no getter call where the arity is refused (`refused_rel`, also for `b.pop(a, …);`).
 
-These statements charge no head (`own_roots`), so a getter in `K` pays for itself and one outside pays only
+These statements charge no head (`own_roots`), so a getter in `K` pays for itself and one outside only
 if charged the reserve (`entryOutside_iff`); at both components `Entries` holds exactly if each getter
 is in `K` (`entries_iff`). **The getter `uint()` does not pay**: production calls it (`uint_asks`), the
-count rises (`uint_rises`), and the fields `receiverPush`, `pushEmpty` and `pop` are false at this rank
-whatever comes last (`families_fail`). -/
+count rises (`uint_rises`), and the fields `receiverPush`, `pushValue`, `pushEmpty` and `pop` are false
+at this rank whatever comes last (`families_fail`). -/
 namespace Solidity.ElabKnotLaws.RankClosed.RaisedStatementPush
 
 open Semantics ElabV2 ElabV3 ElabAgree StatementLexLift
@@ -60,7 +59,7 @@ variable [FreshNames] (C : Contract) (R : RawExpr → RawExpr → Prop) (m : Str
 def Reached (g : String) (as : List RawExpr) : Prop := Calls m args ∧
   ∃ Γ r args', Prepared C sc Γ (own m b args) (own m r args') ∧ Getter R r g as
 
-/-- **What production requests at `b.m(args);`**, at the reader of the statement: the late copy of a
+/-- **A list that covers what production requests at `b.m(args);`**, at the reader of the statement: the late copy of a
 storage argument of a getter, at every type and name; what is hoisted before the final arm; the
 getter call; and the pushed argument, hoisted after that call. -/
 inductive Asked : Call → Prop
@@ -207,7 +206,7 @@ theorem raised_reads [FreshNames] (out : ∀ f, Written f → ¬ K f)
       exact (stays_nat_iff.mp (LoopPaymentCharges.requests_stays (sc := sc)
           (written _ (.fixed (by decide))) (keep sc) q))
 
-section Enter
+section Rank
 variable [FreshNames]
 /-- **The named input**: at each getter call of a name outside `K` that `b.m(args);` reaches, the left
 side of `DispatchReserve.hoist_callRet_iff`. It is not proved here. -/
@@ -233,7 +232,6 @@ theorem raised_le (out : ∀ f, Written f → ¬ K f) (free : ∀ f, Written f �
   asked_le (raised_reads out free keep) (fun g as reached =>
     DispatchReserve.hoist_callRet_iff.mpr
       ((DispatchReserve.raised_enter g).2.mpr (entryOutside_iff.mp entry g as reached))) h
-end Enter
 
 /-- The leading component of the raised common rank: the count of calls with a reserve of one. -/
 noncomputable abbrev leading (K : String → Prop) : Call → ElabScope → Nat :=
@@ -250,14 +248,13 @@ structure Outputs (R : RawExpr → RawExpr → Prop) (K : String → Prop) : Pro
   count : OutputsKeep R K 1 LeadingCount.lead .leading
   payment : OutputsKeep R K 3 (fun _ => sliced hoistWeights.call) .payment
 
+omit [FreshNames] in
 /-- The passes write no charged name. -/
 theorem written_free (sc : ElabScope) (f : String) (h : Written f) :
     LeadingCount.lead sc f = 0 ∧ sliced hoistWeights.call f = 0 :=
   ⟨LeadingCount.lead_other (PassCodings.coding_unwritten h), if lit : f = bytesLitName then
     lit ▸ TryPushPaymentCharges.sliced_literal else PassPaymentCharges.sliced_free.free f h lit⟩
 
-section Rank
-variable [FreshNames]
 /-- The named input at both components. -/
 structure Entries (C : Contract) (R : RawExpr → RawExpr → Prop) (K : String → Prop) (m : String)
     (b : RawExpr) (args : List RawExpr) (sc : ElabScope) : Prop where
@@ -295,7 +292,7 @@ def Last (C : Contract) (R : RawExpr → RawExpr → Prop) (K : String → Prop)
   ∀ i, Asked C R m b args sc i → leading K i sc = leading K (.stmt (own m b args)) sc →
     payment K i sc = payment K (.stmt (own m b args)) sc → q i sc < q (.stmt (own m b args)) sc
 
-/-- **The comparison at the raised rank**: every request drops exactly if `Last` holds. -/
+/-- **The comparison at the raised rank**: every request in `Asked` drops exactly if `Last` holds. -/
 theorem own_rel_iff (entry : Entries C R K m b args sc) :
     (∀ i, Asked C R m b args sc i →
       WellFoundedRelation.rel (rank K q i sc) (rank K q (.stmt (own m b args)) sc)) ↔
@@ -318,7 +315,8 @@ theorem refused_rel (refused : ¬ Calls m args) (last : Last C R K q m b args sc
     WellFoundedRelation.rel (rank K q i sc) (rank K q (.stmt (own m b args)) sc) :=
   (own_rel_iff out keep (entries_iff.mpr fun _ _ reached => (refused reached.1).elim)).mpr last i h
 
-/-- **`b.push(a);`**, `b` no call: the bounds of `StatementPushValueGeneralOrder.pushValue`. -/
+/-- **`b.push(a);`**, `b` no call: the bounds of `StatementPushValueGeneralOrder.pushValue`. By
+`families_fail`, `entry` and `last` cannot both hold for every such `b` where `WithinV2` does. -/
 theorem pushValue_bounds (entry : ∀ sc, Entries C R K "push" b [a] sc)
     (last : ∀ sc, Last C R K q "push" b [a] sc) :
     StatementPushValueGeneralOrder.PushValueBounds C R (rank K q) b a :=
@@ -343,30 +341,34 @@ end Rank
 
 /-! ## `uint()` as a getter
 
-The passes write the name `uint`, so it is outside `K`: its call is free and its head costs the
-reserve. -/
+The passes write the name `uint`, so it is outside `K`: its call is free, its head costs the reserve. -/
 
-/-- `uint().push(0);`, `uint().push();` and `uint().pop();`. -/
-def Uint (m : String) (args : List RawExpr) : Prop :=
-  (m = "push" ∨ m = "pop") ∧ args = [] ∨ m = "push" ∧ args = [.num 0]
+/-- `uint().push(0);`, `uint().push();` and `uint().pop();` in a scope without functions, and
+`uint({}).push(0);` where a function `uint` is in scope: its receiver is no call before the passes. -/
+inductive Uint : List (Name × FunDecl) → String → RawExpr → List RawExpr → Prop
+  | push : Uint [] "push" (.call "uint" []) [.num 0]
+  | pushEmpty : Uint [] "push" (.call "uint" []) []
+  | pop : Uint [] "pop" (.call "uint" []) []
+  | named : Uint [("uint", { params := [], body := [] })] "push" (.named "uint" [] []) [.num 0]
 
+variable {e : RawExpr} {fs : List (Name × FunDecl)}
 private abbrev uint (m : String) (args : List RawExpr) : RawStmt := own m (.call "uint" []) args
 
-/-- The passes keep these statements. -/
-private theorem uint_passes [FreshNames] (hm : Uint m args) (Γ : ECtx) :
-    (uint m args).mapExprsM (RawExpr.orderNamed []) = .ok (uint m args) ∧
+/-- The passes return the statement at the receiver `uint()`. -/
+private theorem uint_passes [FreshNames] (hm : Uint fs m e args) (Γ : ECtx) :
+    (own m e args).mapExprsM (RawExpr.orderNamed fs) = .ok (uint m args) ∧
     (uint m args).mapExprsM (fnPure C Γ) = .ok (uint m args) ∧
     bytesStmt C Γ (uint m args) = .ok (uint m args) ∧
     (uint m args).mapExprsM (narrowPure C false Γ) = .ok (uint m args) := by
-  have order : RawExpr.orderNamed [] (.field (.call "uint" []) m) = .ok (.field (.call "uint" []) m) := by
+  have order : RawExpr.orderNamed fs (.field e m) = .ok (.field (.call "uint" []) m) := by
     unfold RawExpr.orderNamed RawExpr.mapM
     cases h : RawExpr.mapMSlack + _ with
     | zero => simp [RawExpr.mapMSlack] at h
     | succ fuel => cases fuel with
-      | zero => exact absurd h (by simp [RawExpr.mapMSlack, RawExpr.fuel]; try omega)
-      | succ fuel => simp [RawExpr.mapMFuel, show ModOp.ofName? "uint" = none from by decide]; try rfl
+      | zero => cases hm <;> exact absurd h (by simp [RawExpr.mapMSlack, RawExpr.fuel]; try omega)
+      | succ fuel => cases hm <;> simp [RawExpr.mapMFuel, show ModOp.ofName? "uint" = none from by decide] <;> rfl
   have fn : fnPure C Γ (.field (.call "uint" []) m) = .ok (.field (.call "uint" []) m) := by
-    rw [fnPure_field, if_neg (by rcases hm with ⟨rfl | rfl, _⟩ | ⟨rfl, _⟩ <;> decide), extMember?_match_eq,
+    rw [fnPure_field, if_neg (by cases hm <;> decide), extMember?_match_eq,
       show extMember? C Γ (.field (.call "uint" []) m) = none by simp [extMember?, extRecv?, synth], fnPure_call_nil]; rfl
   have call : bytesPure C Γ (.call "uint" []) = .ok (.call "uint" []) := by
     rw [bytesPure_call C Γ _ _ (by decide)]
@@ -374,18 +376,16 @@ private theorem uint_passes [FreshNames] (hm : Uint m args) (Γ : ECtx) :
       show "uint".startsWith "#bytesPrefix" = false from by decide]
     split <;> rfl
   have bytes : bytesPure C Γ (.field (.call "uint" []) m) = .ok (.field (.call "uint" []) m) := by
-    rw [bytesPure_field C Γ _ m (by rcases hm with ⟨rfl | rfl, _⟩ | ⟨rfl, _⟩ <;> decide), call]; rfl
+    rw [bytesPure_field C Γ _ m (by cases hm <;> decide), call]; rfl
   have narrow : narrowPure C false Γ (.field (.call "uint" []) m) = .ok (.field (.call "uint" []) m) := by
     rw [narrowPure_field, narrowPure_call]; rfl
   have lit (n) : toBytesAt? C Γ n (.num 0) (.num 0) = .ok (.num 0) := by
     cases n <;> simp only [toBytesAt?, toBytesAt, (bytesOf?_other C Γ).1] <;> rfl
-  rcases hm with ⟨_, rfl⟩ | ⟨rfl, rfl⟩ <;>
+  cases hm <;>
     simp only [bytesStmt, RawStmt.mapExprsM, order, fn, bytes, narrow, List.mapM_cons, List.mapM_nil,
-      (orderNamed_leaves _).1, (fnPure_other C _).1, (bytesPure_other C _).1, (narrowPure_other C _ _).1]
-  · exact ⟨rfl, rfl, rfl, rfl⟩
-  · refine ⟨rfl, rfl, ?_, rfl⟩
-    change (toBytesAt? C Γ _ (.num 0) (.num 0) >>= _) = _
-    rw [lit]; rfl
+      (orderNamed_leaves _).1, (fnPure_other C _).1, (bytesPure_other C _).1, (narrowPure_other C _ _).1] <;>
+    refine ⟨rfl, rfl, ?_, rfl⟩ <;>
+    first | rfl | (change (toBytesAt? C Γ _ (.num 0) (.num 0) >>= _) = _; rw [lit]; rfl)
 
 /-- A stage that keeps the state, in front of the rest. -/
 private theorem pass {β γ : Type} {F : ElabM β} {G : β → ElabM γ} {sc st memo v out}
@@ -396,49 +396,51 @@ private theorem pass {β γ : Type} {F : ElabM β} {G : β → ElabM γ} {sc st 
 
 private theorem lifted {β : Type} {x : Except String β} {v : β} (h : x = .ok v) (sc st memo) :
     ElabM.lift x sc st memo = .ok ((v, st), memo) := by rw [h]; rfl
+private theorem uint_hoist [FreshNames] (hm : Uint fs m e args) (K : DecodeKnot C) (st memo) :
+    (callBodyRec C K).hoistStmt (uint m args) {funs := fs} st memo = .ok ((([], uint m args), st), memo) := by
+  have hoisted (H G st memo) : hoistCallArgsWith C H G "uint" [] {funs := fs} st memo =
+      .ok ((([], []), st), memo) := by
+    unfold hoistCallArgsWith
+    refine pass rfl (pass rfl ?_)
+    generalize (fnTyOf? C _ "uint").isSome = b
+    cases hm <;> cases b <;> rfl
+  have shape : (callBodyRec C K).hoistStmt (uint m args) = hoistCallArgsWith C (callBodyRec C K).hoist
+      (fun s => K (.stmt s)) "uint" [] >>= fun v => pure (v.1, own m (.call "uint" v.2) args) := by
+    rw [StmtConditional.statementPrepare_eq]; cases hm <;> rfl
+  rw [shape]; exact pass (hoisted _ _ st memo) rfl
 
-/-- **Production calls the getter `uint()` at these statements**, in a scope without functions, in
-every contract: a refusal of that call refuses the statement. -/
-theorem uint_asks [FreshNames] (hm : Uint m args) (st memo) (K : DecodeKnot C) (err : String)
-    (refuses : ∀ st m, K (getterCall "uint" []) {funs := []} st m = .error err) :
-    knotF C K (.stmt (own m (.call "uint" []) args)) {funs := []} st memo = .error err := by
+/-- **Production calls the getter `uint()` at these statements**, in every contract: a refusal of that
+call refuses the statement. -/
+theorem uint_asks [FreshNames] (hm : Uint fs m e args) (st memo) (K : DecodeKnot C) (err : String)
+    (refuses : ∀ st m, K (getterCall "uint" []) {funs := fs} st m = .error err) :
+    knotF C K (.stmt (own m e args)) {funs := fs} st memo = .error err := by
   have ⟨order, fn, bytes, narrow⟩ := uint_passes (C := C) hm st.1
   have whole : narrowWholeUse? C st.1 (.field (.call "uint" []) m) = none := by
     have inner : narrowWholeUse? C st.1 (.call "uint" []) = none := by rw [narrowWholeUse?]; simp
     rw [narrowWholeUse?]; simp [narrowBase?, narrowWhole, inner, placeShape, widthPath?]
   have zero : narrowWholeUse? C st.1 (.num 0) = none := by rw [narrowWholeUse?] <;> nofun
-  have ⟨e, syn⟩ : ∃ e, synth C st.1.toNCtx (.call "uint" []) = .error e :=
+  have ⟨_, syn⟩ : ∃ err, synth C st.1.toNCtx (.call "uint" []) = .error err :=
     ⟨_, by rw [synth] <;> first | rfl | simp⟩
-  have prep (st memo) : (callBodyRec C K).hoistStmt (uint m args) {funs := []} st memo =
-      .ok ((([], uint m args), st), memo) := by
-    rw [StmtConditional.statementPrepare_eq]
-    rcases hm with ⟨rfl | rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
-      (change (hoistCallArgsWith C _ _ "uint" [] {funs := []} st memo >>= _) = _
-       unfold hoistCallArgsWith
-       refine Eq.trans (congrArg (· >>= _) (?_ : _ = .ok ((([], []), st), memo))) rfl
-       refine pass rfl (pass rfl ?_)
-       generalize (fnTyOf? C _ "uint").isSome = b
-       cases b <;> rfl)
   rw [StmtConditional.statementEntry_eq, elabStmtPClosedWith]
   unfold elabStmtPWith
-  rcases hm with ⟨rfl | rfl, rfl⟩ | ⟨rfl, rfl⟩
+  cases id hm
   all_goals
-    repeat' first
-      | refine pass (lifted order _ _ _) ?_
-      | refine pass (lifted fn _ _ _) ?_
-      | refine pass (lifted bytes _ _ _) ?_
-      | refine pass rfl ?_
+    iterate 4 refine pass rfl ?_
+    refine pass (lifted order _ _ _) ?_
+    iterate 5 refine pass rfl ?_
+    refine pass (lifted fn _ _ _) <| pass rfl <| pass rfl <| pass (lifted bytes _ _ _) ?_
+    repeat refine pass rfl ?_
     dsimp only [own]
     rw [if_neg (by first | exact Bool.false_ne_true | (rw [syn]; exact Bool.false_ne_true))]
     try (refine pass rfl ?_; dsimp only; rw [if_neg Bool.false_ne_true])
     refine pass (F := forIn _ _ _) (v := PUnit.unit) (by
       simp only [RawStmt.exprs, List.map, List.forIn_cons, List.forIn_nil, whole, zero]; rfl) ?_
     refine pass rfl (pass rfl (pass rfl (pass (lifted narrow _ _ _) ?_)))
-    refine pass (F := (callBodyRec C K).hoistStmt _) (prep _ _) ?_
+    refine pass (F := (callBodyRec C K).hoistStmt _) (uint_hoist hm K _ _) ?_
     refine pass rfl (pass rfl ?_)
     change ((callBodyRec C K).elabStmt1 (own _ _ _) _ st memo >>= _) = _
     rw [StmtConditional.statementFinal_eq]
-    change ((K (getterCall "uint" []) {funs := []} st memo >>= _) >>= _) = _
+    change ((K (getterCall "uint" []) _ st memo >>= _) >>= _) = _
     rw [refuses]; rfl
 
 open Classical in
@@ -465,36 +467,33 @@ theorem refused_drops [FreshNames] {α : Type} [WellFoundedRelation α]
       | right _ h => exact h)).symm).trans (asks (K err) err fun _ _ => if_pos ⟨rfl, rfl⟩)
   exact absurd (Except.error.inj ((run "a").symm.trans (run "b"))) (by decide)
 
-/-- **The leading component rises from `uint().m(args);` to its getter call**, from zero to one. -/
-theorem uint_rises (out : ¬ K "uint") (hm : Uint m args) :
-    leading K (.stmt (own m (.call "uint" []) args)) sc = 0 ∧ leading K (getterCall "uint" []) sc = 1 := by
+/-- **The leading component rises from these statements to the getter call**, from zero to one. -/
+theorem uint_rises (out : ¬ K "uint") (hm : Uint fs m e args) :
+    leading K (.stmt (own m e args)) sc = 0 ∧ leading K (getterCall "uint" []) sc = 1 := by
   have zero : LeadingCount.lead sc "uint" = 0 := LeadingCount.lead_other (by decide)
   constructor
-  · have rootless := own_roots (b := .call "uint" []) (args := args) (hm.elim (·.1) (.inl ·.1))
-    rcases hm with ⟨_, rfl⟩ | ⟨_, rfl⟩ <;>
+  · have rootless := own_roots (b := e) (args := args) (by cases hm <;> simp : m = "push" ∨ m = "pop")
+    cases hm <;>
       simp [value, Scheme.weight, rootless, peak, most, RawStmt.exprs, raised, scheme, charge, out,
         zero, exprPotential, exprPotentials, OutputCodings.callWeights]
   · simp [value, raised, scheme, zero, exprPotentials]
 
-/-- **The families `receiverPush`, `pushEmpty` and `pop` fail at the raised rank**, for every
-contract, every `K` without the name `uint` and every last component. -/
+/-- **The families `receiverPush`, `pushValue`, `pushEmpty` and `pop` fail at the raised rank**, for
+every contract, every `K` without the name `uint` and every last component. -/
 theorem families_fail [FreshNames] (C : Contract) (out : ¬ K "uint") (q : Call → ElabScope → Nat) :
     (¬ ∀ f as a, Always C (rank K q) (.call (.field (.call f as) "push") [a])) ∧
+    (¬ ∀ b a, (∀ f as, b ≠ .call f as) → Always C (rank K q) (.call (.field b "push") [a])) ∧
     (¬ ∀ b, Always C (rank K q) (.call (.field b "push") [])) ∧
     ¬ ∀ b args, Always C (rank K q) (.call (.field b "pop") args) := by
-  have fails {m args} (hm : Uint m args)
-      (always : Always C (rank K q) (own m (.call "uint" []) args)) : False := by
-    have low := refused_drops (fun K err => uint_asks hm ([], 0) {} K err) (always {funs := []} ([], 0) {})
-    have ⟨zero, one⟩ := uint_rises (sc := {funs := []}) out hm
+  have fails {fs m e args} (hm : Uint fs m e args) (always : Always C (rank K q) (own m e args)) : False := by
+    have low := refused_drops (fun K err => uint_asks hm ([], 0) {} K err) (always {funs := fs} ([], 0) {})
+    have ⟨zero, one⟩ := uint_rises (sc := {funs := fs}) out hm
     rw [rank, rel_iff, Falls, rel_iff, falls_nat_iff, Prod.mk.injEq] at low
     omega
-  exact ⟨fun all => fails (.inr ⟨rfl, rfl⟩) (all _ _ _), fun all => fails (.inl ⟨.inl rfl, rfl⟩) (all _),
-    fun all => fails (.inl ⟨.inr rfl, rfl⟩) (all _ _)⟩
+  exact ⟨fun all => fails .push (all _ _ _), fun all => fails .named (all _ _ nofun),
+    fun all => fails .pushEmpty (all _), fun all => fails .pop (all _ _)⟩
 
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementPush.families_fail' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms families_fail
-
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementPush.pushMany_always' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms pushMany_always
 
 end Solidity.ElabKnotLaws.RankClosed.RaisedStatementPush
