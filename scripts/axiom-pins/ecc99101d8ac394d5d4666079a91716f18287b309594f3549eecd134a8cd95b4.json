@@ -1,0 +1,27 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementOwnReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementOwnReserve.emptyReason_ties": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementOwnReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementOwnReserve.leading_reserved": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementOwnReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementOwnReserve.leading_sites": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementOwnReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementOwnReserve.payment_reserved": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementOwnReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementOwnReserve.payment_sites": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
