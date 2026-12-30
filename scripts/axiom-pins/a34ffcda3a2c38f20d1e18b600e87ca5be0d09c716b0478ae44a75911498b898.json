@@ -9,6 +9,11 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryEnumNames.lean:Solidity.ElabKnotLaws.RankClosed.EntryEnumNames.entry_bounds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryEnumNames.lean:Solidity.ElabKnotLaws.RankClosed.EntryEnumNames.enum_reached": [
   "Classical.choice",
   "Quot.sound",

@@ -8,8 +8,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedEntry
 An enum block of the decoder ends with `E x = E(w);`. The bounds of `DecodeDeclaredSlice` ask that no enum
 `E` is named `#callValue` or like a coder. This file drops that condition.
 
-* **Reached** (`enum_reached` and the two `#guard`s): production looks up the enum when it reads the type,
-  before it hoists `E(w)`, so it asks for the declaration for each of the 13 names.
+* **Reached**, for each of the 13 names (`enum_reached`, two `#guard`s): the type is read before `E(w)` is hoisted.
 * **At the old rank it fails** (`rankV2_fails`) where `E` is charged (`charged_one`): neither the payment nor
   `refined C` drops if `#abiDecode` is not declared. The other statements of the block drop (`others_drop`), and a loop that holds the
   conversion, as for an array of enums, rises (`loop_rises`). At an enum named `abi.decode` or `#abiDecode`
@@ -363,8 +362,7 @@ theorem others_drop [FreshNames] {b T : RawExpr} {src : ByteSrc} (input : Decode
     rcases h with rfl | h | h | h
     · exact .inl (by unfold castTy?; split <;> rfl)
     · exact .inl (by unfold castTy?; split <;> simp_all)
-    · exact .inr (.inr h)
-    · cases h
+    all_goals first | exact .inr (.inr h) | cases h
   have one := charged_one (f := abiDecodeName) (by decide) free
   have low := DecodeCodings.decoded_le (u := reservedV2 sc) (n := count (reservedV2 sc) b) (fun v hv => by
     rcases hv with ⟨base, o, L, rfl, hv⟩ | ⟨f, x, hf, rfl⟩
@@ -491,6 +489,8 @@ private def thrown (C : Contract) (T : RawExpr) (stop : RawStmt → Option (Elab
     then some (throw "loop") else none) == some "loop"
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryEnumNames.decodeBounds_refined' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms decodeBounds_refined
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryEnumNames.entry_bounds' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms entry_bounds
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryEnumNames.rankV2_fails' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms rankV2_fails
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryEnumNames.decoders_fail' depends on axioms: [propext, Classical.choice, Quot.sound] -/
