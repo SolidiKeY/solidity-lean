@@ -1,6 +1,8 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.AnyHoistV2
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DispatchReserve
+import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedEntry
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementNamedCallGeneralOrder
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementOwnReserve
 import Solidity.Correctness.Elab.UncheckedNegationEntryV2
 
 /-!
@@ -21,7 +23,8 @@ proved here.
   values go; that production reaches it there is not shown. At `raised` the hoist is covered for every
   `f` (`raised_discarded`). `LeadingCount.discarded_raises` has the same rise
   without a reserve. A repair, not applied here: let the head of a discarded built-in cost in `held` what
-  its call costs; by `discarded_iff` less does not cover the hoist.
+  its call costs; by `discarded_iff` less does not cover the hoist. `RaisedEntry.entry` charges heads this
+  way, and covers the hoist at every name (`RaisedEntry.call_hoists`).
 * **A dispatch through another name than `#callValue`: only without a result**, as in the fields
   `ordinary` and `constructor` of `StatementNamedCallGeneralOrder.Comparisons`. The recorded failure
   `held_dispatch_rises` is at a call with a result. If byte literals and `address` are free, the bounds
@@ -359,8 +362,10 @@ theorem list_keep {g : RawExpr → Nat} {F} (keep : LoopPreparationPeak.Keeps g 
 
 /-- **None of the four passes raises the price** if the names that they write are free. -/
 theorem passes_keep [FreshNames] (free : ∀ f, TryPushCodings.Written f → c f = 0) (C : Contract) :
-    (∀ fs, LoopPreparationPeak.Keeps (price c p) (RawExpr.orderNamed fs)) ∧ (∀ Γ, LoopPreparationPeak.Keeps (price c p) (fnPure C Γ)) ∧
-    (∀ Γ, LoopPreparationPeak.Keeps (price c p) (bytesPure C Γ)) ∧ ∀ unc Γ, LoopPreparationPeak.Keeps (price c p) (narrowPure C unc Γ) := by
+    (∀ fs, LoopPreparationPeak.Keeps (price c p) (RawExpr.orderNamed fs)) ∧
+    (∀ Γ, LoopPreparationPeak.Keeps (price c p) (fnPure C Γ)) ∧
+    (∀ Γ, LoopPreparationPeak.Keeps (price c p) (bytesPure C Γ)) ∧
+    ∀ unc Γ, LoopPreparationPeak.Keeps (price c p) (narrowPure C unc Γ) := by
   cases p with
   | leading =>
     have K := TryPushCodings.count_conditions free
@@ -374,18 +379,6 @@ theorem passes_keep [FreshNames] (free : ∀ f, TryPushCodings.Written f → c f
       fun _ => LoopPreparationPeak.fnPure_keep L B (PassPaymentCharges.functionTerms F),
       fun _ => LoopPreparationPeak.bytesPure_keep L B (PassPaymentCharges.byteTerms F),
       fun unc _ => PassPaymentCharges.narrowPure_keep F unc⟩
-
-/-- The statements that a structural node writes hold no call statement. -/
-theorem generated_roots {R : RawExpr → RawExpr → Prop} {e : RawExpr} {s : RawStmt}
-    (q : HoistCallTailDecreases.Generated R e s) : s.flatMapDeep roots = [] := by
-  cases q with
-  | power _ _ _ _ _ hs =>
-    simp only [HoistCallTailDecreases.powerBlock, List.mem_cons, List.not_mem_nil, or_false] at hs
-    rcases hs with rfl | rfl <;> simp [RawStmt.flatMapDeep_eq, RawStmt.blocks, roots]
-  | shortCircuit _ _ _ hs | ternary _ _ _ hs =>
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hs
-    rcases hs with rfl | rfl | rfl <;> simp [RawStmt.flatMapDeep_eq, RawStmt.blocks, roots]
-  | assign | opAssign => simp [RawStmt.flatMapDeep_eq, RawStmt.blocks, roots]
 
 /-- **Every request of hoisting `e`** costs at most what `e` does, at any heads. -/
 theorem request_le {C : Contract} {R : RawExpr → RawExpr → Prop} {S : ElabScope → Scheme}
@@ -403,15 +396,9 @@ theorem request_le {C : Contract} {R : RawExpr → RawExpr → Prop} {S : ElabSc
       exact StatementLexLift.stays_nat_iff.mp
         (LoopPaymentCharges.requests_stays (sc := sc) (free _ (.fixed (by decide))) out q)
   refine Nat.le_trans ?_ low
-  clear low
-  have hoisted (e) : value S (.hoist e) sc = value (fun _ => scheme c (fun _ => 0) p) (.hoist e) sc := by
-    simp only [value, at_sc, price_eq]
-  induction q with
-  | call | named => exact Nat.le_of_eq (hoisted _)
-  | operand _ _ ih => exact ih
-  | generated q =>
-    have none := generated_roots q
-    simp only [value, Scheme.weight, none, most, at_sc]
+  rcases StatementOwnReserve.requests_roots q with ⟨_, rfl⟩ | ⟨_, rfl, none⟩
+  · exact Nat.le_of_eq (by simp only [value, at_sc, price_eq])
+  · simp only [value, Scheme.weight, none, most, at_sc]
     cases p <;> exact Nat.le_refl _
 end Requests
 

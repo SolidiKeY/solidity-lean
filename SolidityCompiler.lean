@@ -311,7 +311,6 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.FreshOutsideReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.OutsideClosed
 import Solidity.Correctness.Elab.KnotStable.RankClosed.OutsidePaymentCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.PassPayment
-import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedEntry
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementEffects
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ReasonTrailing
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ReservedOutputCharges
@@ -330,7 +329,6 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementLiteralTuples
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementLoopLowerReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementLoopNested
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementLoopPrepareReserve
-import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementOwnReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementPushPopReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStructuralNested
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStructuralReserve
