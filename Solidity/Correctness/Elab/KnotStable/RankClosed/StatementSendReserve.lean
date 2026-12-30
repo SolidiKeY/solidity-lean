@@ -12,9 +12,9 @@ cost no more than their sources (`OutputsKeep`, which the bounds on operands and
 
 | request | field | strict where |
 |---|---|---|
-| what hoisting the receiver or the amount asks | `operands` | `operand_drops`: the operand costs less than the send; `power_drops`: in `payment`, below a power that has the operand |
-| `receive` on the hoisted amount, at `receiveReader` | `body` | `body_drops`: the amount costs less than the send |
-| the outcome writes, here and in a branch | `write`, `nested` | `write_drops`: the target costs less than the send; `name_drops`: a name, and the receiver or the amount costs a unit (`callValue_pays`; `encoder_pays` in `leading`) |
+| what hoisting the receiver or the amount asks | `operands` | `strict_drops`: the operand costs less than the send; `power_drops`: in `payment`, below a power that has the operand |
+| `receive` on the hoisted amount, at `receiveReader` | `body` | `strict_drops`: the amount costs less than the send |
+| the outcome writes, here and in a branch | `write`, `nested` | `strict_drops`: the target costs less than the send; `name_drops`: a name, and the receiver or the amount costs a unit (`callValue_pays`; `encoder_pays` in `leading`) |
 
 * **The two scopes.** `receiveReader` replaces the declaration of `receive` and keeps the declared
   names, so the charges of calls agree (`reader_lead`, `reader_price`). The head `receive` is free at
@@ -248,10 +248,10 @@ noncomputable abbrev reserved (p : Part) (sc : ElabScope) : String → Nat :=
 noncomputable abbrev heads (p : Part) (sc : ElabScope) (f : String) : Nat :=
   if f = callValueName then max (plain p sc f) (unit p) else 0
 
-/-- `DispatchReserve.leading` or `DispatchReserve.payment`. -/
+/-- `DispatchReserve.leading` or `DispatchReserve.payment`, as the example checks. -/
 noncomputable abbrev component (p : Part) : ElabScope → Scheme := held (unit p) (plain p) p
 
-theorem component_eq : component .leading = leading ∧ component .payment = payment := ⟨rfl, rfl⟩
+example : component .leading = leading ∧ component .payment = payment := ⟨rfl, rfl⟩
 
 /-- The reserved charges meet the conditions of the passes and of the hoister. -/
 theorem reserved_ok (p : Part) (sc : ElabScope) : Passes (reserved p sc) p := by
@@ -318,44 +318,33 @@ section Reserved
 variable [FreshNames]
 
 /-- **No request of the arm raises `DispatchReserve.leading` or `DispatchReserve.payment`**
-(`component_eq`), the receive request at `receiveReader`, if hoisted values keep their cost bound (`keep`). -/
+(see `component`), the receive request at `receiveReader`, if hoisted values keep their cost bound (`keep`). -/
 theorem component_le (p : Part) (keep : OutputsKeep R (reserved p) p) :
     Sites C R T x r a sc fun i sc' =>
       value (component p) i sc' ≤ value (component p) (.stmt (.send T x r a true)) sc :=
   sites_le (reserved_ok p sc) keep (fun _ => if_neg (by decide))
     (fun d e => Nat.le_of_eq (congrFun (reader_price p d sc) e)) (by cases p <;> rfl)
-section Strict
-variable (p : Part) (keep : OutputsKeep R (reserved p) p)
-  (prep : Prepared C sc Γ (.send T x r a true) (.send T x' r' a' true))
-
-local notation "cost" => price (reserved p sc) p
-local notation "whole" => value (component p) (Call.stmt (RawStmt.send T x r a true)) sc
-include prep
-/-- **An outcome write drops** where the target costs less than the send. -/
-theorem write_drops (low : cost x < whole) (top b : Bool) :
-    value (component p) (.stmt (.assign x' (.bool b))) {sc with top} < whole := by
-  cases p <;> exact Nat.lt_of_le_of_lt (Nat.le_of_eq (write_eq (c := reserved _) (h := heads _) b))
-    (Nat.lt_of_le_of_lt (prepared_le (reserved_ok _ sc) prep).1 low)
-include keep
-
-/-- **A request of an operand drops** where that operand costs less than the send, given `keep`. -/
-theorem operand_drops {e : RawExpr} {i : Call}
-    (low : e = r' ∧ cost r < whole ∨ e = a' ∧ cost a < whole) (q : Requests C R e i) :
-    value (component p) i sc < whole := by
-  have low' := request_le (h := heads p) (reserved_ok p sc) keep q
-  have ⟨_, hr, ha⟩ := prepared_le (reserved_ok p sc) prep
-  rcases low with ⟨rfl, low⟩ | ⟨rfl, low⟩ <;>
-    exact Nat.lt_of_le_of_lt (Nat.le_trans low' ‹_›) low
-
-/-- **The receive request drops** where the amount costs less than the send, given `keep`. -/
-theorem body_drops {v : RawExpr} (out : R a' v) (d : FunDecl) (low : cost a < whole) :
-    value (component p) (.callRet "receive" [v] none 256 true false false true)
-      (receiveReader d sc) < whole :=
-  Nat.lt_of_le_of_lt (Nat.le_trans (receive_le (c := reserved p) (h := heads p) (if_neg (by decide))
-    (Nat.le_of_eq (congrFun (reader_price p d sc) v))) (Nat.le_trans (keep sc a' v out)
-      (prepared_le (reserved_ok p sc) prep).2.2)) low
-
-end Strict
+/-- **Strict drops** at the prepared operands, given `keep`: an outcome write where the target costs less
+than the send, a request of an operand where that operand does, and `receive` where the amount does. -/
+theorem strict_drops (p : Part) (keep : OutputsKeep R (reserved p) p)
+    (prep : Prepared C sc Γ (.send T x r a true) (.send T x' r' a' true)) :
+    let cost := price (reserved p sc) p
+    let whole := value (component p) (.stmt (.send T x r a true)) sc
+    (cost x < whole → ∀ top b, value (component p) (.stmt (.assign x' (.bool b))) {sc with top} < whole) ∧
+    (∀ e i, (e = r' ∧ cost r < whole ∨ e = a' ∧ cost a < whole) → Requests C R e i →
+      value (component p) i sc < whole) ∧
+    (cost a < whole → ∀ v d, R a' v → value (component p)
+      (.callRet "receive" [v] none 256 true false false true) (receiveReader d sc) < whole) := by
+  have ⟨hx, hr, ha⟩ := prepared_le (reserved_ok p sc) prep
+  refine ⟨fun low top b => ?_, fun e i low q => ?_, fun low v d out => ?_⟩
+  · cases p <;> exact Nat.lt_of_le_of_lt (Nat.le_of_eq (write_eq (c := reserved _) (h := heads _) b))
+      (Nat.lt_of_le_of_lt hx low)
+  · have low' := request_le (h := heads p) (reserved_ok p sc) keep q
+    rcases low with ⟨rfl, low⟩ | ⟨rfl, low⟩ <;>
+      exact Nat.lt_of_le_of_lt (Nat.le_trans low' ‹_›) low
+  · exact Nat.lt_of_le_of_lt (Nat.le_trans (receive_le (c := reserved p) (h := heads p)
+      (if_neg (by decide)) (Nat.le_of_eq (congrFun (reader_price p d sc) v)))
+      (Nat.le_trans (keep sc a' v out) ha)) low
 
 /-! ## The rank `pair (pair leading payment) q` -/
 
@@ -488,6 +477,18 @@ end Reserved
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementSendReserve.component_le' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms component_le
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementSendReserve.strict_drops' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms strict_drops
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementSendReserve.name_drops' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms name_drops
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementSendReserve.power_drops' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms power_drops
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementSendReserve.encoder_pays' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms encoder_pays
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementSendReserve.odd_write_fails' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms odd_write_fails

@@ -4,12 +4,32 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementSendReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementSendReserve.encoder_pays": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementSendReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementSendReserve.name_drops": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementSendReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementSendReserve.odd_write_fails": [
   "Classical.choice",
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementSendReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementSendReserve.power_drops": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementSendReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementSendReserve.sendAllGas": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementSendReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementSendReserve.strict_drops": [
   "Classical.choice",
   "Quot.sound",
   "propext"
