@@ -2315,6 +2315,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValuePayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValuePaymentCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValueRemainingPayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValueRemainingPaymentCharges
+import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValueReserved
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DecodeCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DecodeDeclaredSlice
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DecodeLexLift
@@ -2382,6 +2383,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementComputedCallGene
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementLexLift
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementLiteralTuples
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementLoopNested
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementLoopPrepareReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementMemoryInitGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementNamedCallGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementOpAssignGeneralOrder
