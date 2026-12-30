@@ -130,6 +130,7 @@ Elab.KnotStable.RankClosed.PassCodings	45732	c06a57018b78f631
 Elab.KnotStable.RankClosed.PassPayment	286184	c06a57018b78f631
 Elab.KnotStable.RankClosed.PassPaymentCharges	278969	c06a57018b78f631
 Elab.KnotStable.RankClosed.RaisedEntry	42147	c06a57018b78f631
+Elab.KnotStable.RankClosed.RaisedStatementEffects	21823	c06a57018b78f631
 Elab.KnotStable.RankClosed.ReasonTrailing	94252	c06a57018b78f631
 Elab.KnotStable.RankClosed.ReceiverPush	284542	c06a57018b78f631
 Elab.KnotStable.RankClosed.RefinedPotential	60759	c06a57018b78f631
@@ -152,6 +153,7 @@ Elab.KnotStable.RankClosed.StatementAllGasSendGeneralOrder	9360	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementAssignGeneralOrder	272934	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementCases	27592	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementCasesV2	14121	c06a57018b78f631
+Elab.KnotStable.RankClosed.StatementClosed	60696	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementCodings	116308	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementComputedCallGeneralOrder	257468	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementEmptyPushPopGeneralOrder	416826	c06a57018b78f631
@@ -165,7 +167,9 @@ Elab.KnotStable.RankClosed.StatementNamedCallGeneralOrder	332419	c06a57018b78f63
 Elab.KnotStable.RankClosed.StatementOpAssignGeneralOrder	9002	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementOwnCharges	30223	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementOwnNested	6853	c06a57018b78f631
+Elab.KnotStable.RankClosed.StatementOwnReserve	18287	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementPushManyGeneralOrder	126466	c06a57018b78f631
+Elab.KnotStable.RankClosed.StatementPushPopReserve	56931	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementPushValueGeneralOrder	224124	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementRequireErrorGeneralOrder	121689	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementRevertErrorGeneralOrder	173216	c06a57018b78f631
