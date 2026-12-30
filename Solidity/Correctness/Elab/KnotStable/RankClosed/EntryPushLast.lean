@@ -108,8 +108,7 @@ theorem Kept.low (k : Kept C Γ m b args sc) (s : Site C R Γ m b args sc i c) :
   | late => omega
   | @getterArgument g as _ e _ prep he _ =>
     have := k.receiver _ _ prep; have := hoistCost_le (C := C) e
-    have := weight_le_weights (C := C) he
-    rw [call_weight] at *; omega
+    have := weight_le_weights (C := C) he; rw [call_weight] at *; omega
   | receiver prep | hoistedGetter prep => have := k.receiver _ _ prep; omega
   | argument prep _ he _ => exact Nat.lt_of_le_of_lt (hoistCost_le _) (k.argument _ _ prep _ he)
   | @getter g as _ _ prep =>
@@ -325,8 +324,7 @@ theorem Kept.of_unchanged (same : Prepared C sc Γ (own m b args) (own m b args)
     cases StmtDecreases.prepared_unique h same; exact ⟨rfl, rfl⟩
   refine ⟨fun r args' h => by rw [(only h).1]; exact Nat.le_refl _, fun r args' h a ha => ?_⟩
   rw [(only h).2] at ha
-  have := charge_le_charges (C := C) (sc := sc) (d := true) ha
-  have := full a ha
+  have := charge_le_charges (C := C) (sc := sc) (d := true) ha; have := full a ha
   rw [own_cost]; omega
 
 private theorem atom_through (Γ : ECtx) (n : Nat) : Through C sc Γ (.num n) (.num n) :=
@@ -441,8 +439,7 @@ theorem call_stuck (hm : m = "push" ∨ m = "pop") (free : lookupBy m C.funs = n
   high := by
     have := sixteen_le_unit (C := C)
     have low := own_low (C := C) (sc := sc) (m := m) (b := .name "s") (.call "f" []) (n + 1)
-    have : weight C (.name "s") = 1 := rfl
-    have : charge C sc true (.call "f" []) = 2 := by
+    have : weight C (.name "s") = 1 := rfl; have : charge C sc true (.call "f" []) = 2 := by
       unfold RankPotential.charge root
       exact (if_neg (by decide)).trans ((if_pos rfl).trans (if_pos (.inr declared)))
     have : hoistCost C (.call "f" []) = unit C * 1 + 0 + 0 := by
@@ -476,8 +473,7 @@ theorem getter_stuck (hm : m = "push" ∨ m = "pop") (free : lookupBy m C.funs =
     have := sixteen_le_unit (C := C)
     have low := own_low (C := C) (sc := sc) (m := m) (b := .call "f" [byteTest (.name "y")]) (.num 0) n
     have : weight C (.call "f" [byteTest (.name "y")]) = unit C * 1 + 0 + (4 + max (1 + 1) 1) := rfl
-    have : charge C sc true (.num 0) = 1 := rfl
-    have := raised_cost (C := C)
+    have : charge C sc true (.num 0) = 1 := rfl; have := raised_cost (C := C)
     have : weights C [raisedTest] = 4 + max (weight C (byteAt (.name "y"))) 1 := rfl
     have : 1 + weights C [raisedTest] ≤ callCost C sc "f" [raisedTest] := by
       have := unit_le_reserve (C := C) "f" [raisedTest].length
@@ -485,13 +481,18 @@ theorem getter_stuck (hm : m = "push" ∨ m = "pop") (free : lookupBy m C.funs =
     refine Nat.not_lt.mp (mt (stmt_iff rfl).mp ?_)
     simp only [potential, slack] at *; omega
 end Passes
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryPushLast.last_of' depends on axioms:
-[propext, Classical.choice, Quot.sound] -/
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryPushLast.last_of' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms last_of
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryPushLast.call_stuck' depends on axioms:
-[propext, Classical.choice, Quot.sound] -/
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryPushLast.written_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms written_iff
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryPushLast.light_kept' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms light_kept
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryPushLast.choice_through' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms choice_through
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryPushLast.Stuck.owes' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Stuck.owes
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryPushLast.call_stuck' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms call_stuck
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryPushLast.getter_stuck' depends on axioms:
-[propext, Classical.choice, Quot.sound] -/
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryPushLast.getter_stuck' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms getter_stuck
 end Solidity.ElabKnotLaws.RankClosed.EntryPushLast
