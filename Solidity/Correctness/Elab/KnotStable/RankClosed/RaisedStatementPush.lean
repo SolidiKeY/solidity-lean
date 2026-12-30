@@ -4,7 +4,23 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementPushValueGeneral
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TryPushNested
 import Solidity.Correctness.Elab.UncheckedNegationEntryV2
 
-/-! HEADER -/
+/-! The comparisons of `f(as).push(a);`, `b.push(…);` and `b.pop(…);` at the raised rank: `raised` of
+`DispatchReserve` with reserve 1 at `LeadingCount.lead`, then with reserve 3 at the sliced payment.
+Nothing here proves `elabKernelTotal`.
+
+Neither component rises at a request in `Asked` (`own_le`; `raised_le` for any charges), so the
+requests drop exactly if the last component does where both tie (`own_rel_iff`, `Last`).
+Premises: `K` holds no name in `Written` (as `Callable`), `Outputs`, and `Entries` for getter calls.
+`Asked` holds the requests of the landed `PushAsked` (`receiverPush_rel`), of the bounds of `pushValue`
+(`pushValue_bounds`) and of `pushMany`, whose field follows (`pushMany_always`). That it holds every
+request of `b.push();` and `b.pop(…);` is not proved. No getter is entered where the
+arity is refused (`refused_rel`, also `b.pop(a, …);`).
+
+These statements charge no head (`own_roots`), so a getter in `K` pays for itself and one outside pays only
+if charged the reserve (`entryOutside_iff`); at both components `Entries` holds exactly if each getter
+is in `K` (`entries_iff`). **The getter `uint()` does not pay**: production calls it (`uint_asks`), the
+count rises (`uint_rises`), and the fields `receiverPush`, `pushEmpty` and `pop` are false at this rank
+whatever comes last (`families_fail`). -/
 namespace Solidity.ElabKnotLaws.RankClosed.RaisedStatementPush
 
 open Semantics ElabV2 ElabV3 ElabAgree StatementLexLift
@@ -17,8 +33,6 @@ open SlicePayment (sliced)
 open TryPushCodings (Written)
 open StatementCasesV2 (Always)
 open DispatchReserve (Scheme Part raised charge value roots base scheme)
-
-/-! ## The requests -/
 
 /-- `b.m(args);`, for `m` one of `push` and `pop`. -/
 abbrev own (m : String) (b : RawExpr) (args : List RawExpr) : RawStmt := .call (.field b m) args
@@ -68,8 +82,7 @@ theorem received_getter {r a x : RawExpr} {g : String} {as : List RawExpr}
   | getter _ prep => exact ⟨.prepared prep, .inl rfl⟩
   | value call to low => exact ⟨.hoisted call to, .inr low⟩
 
-theorem hoistedFirst_eq (a r : RawExpr) : hoistedFirst a r = hoistedOwn [a] r := by
-  cases r <;> rfl
+theorem hoistedFirst_eq (a r : RawExpr) : hoistedFirst a r = hoistedOwn [a] r := by cases r <;> rfl
 
 /-- **Every request that `PushAsked` lists for the receiver push is in `Asked`.** -/
 theorem Asked.of_push [FreshNames] {f : String} {as : List RawExpr} {a : RawExpr}
@@ -81,8 +94,6 @@ theorem Asked.of_push [FreshNames] {f : String} {as : List RawExpr} {a : RawExpr
     | first he hi => exact .first prep (hoistedFirst_eq _ _ ▸ he) hi
     | getter got => exact .getter ⟨.inr ⟨rfl, _, rfl⟩, _, _, _, prep, (received_getter got).1⟩
     | pushed got hi => exact .pushed prep (received_getter got).2 hi
-
-/-! ## The comparisons, at any value -/
 
 /-- **What the comparisons use of a value `V`** of the entries, whose expressions cost what `w` says:
 names and the late copy are free, a statement pays for its expressions after the passes, an expression
@@ -123,17 +134,13 @@ theorem asked_le [FreshNames] {V w} (P : Reads C R V w sc)
     unfold hoistedOwn at he
     split at he
     · exact Nat.le_trans (part_potential_le w (.call _ _) e he) (receiver prep)
-    · rcases List.mem_cons.mp he with rfl | he
-      · exact receiver prep
-      · exact P.passes prep _ (.tail _ he)
+    · exact (List.mem_cons.mp he).elim (· ▸ receiver prep) fun he => P.passes prep _ (.tail _ he)
   | getter reached =>
     have ⟨_, _, _, _, prep, got⟩ := reached
     exact Nat.le_trans (entry _ _ reached) (Nat.le_trans (getter_le P got) (receiver prep))
   | pushed prep hx hi =>
     refine Nat.le_trans (P.request hi) (Nat.le_trans ?_ (P.passes prep _ (.tail _ (.head _))))
-    rcases hx with rfl | out
-    · exact Nat.le_refl _
-    · exact P.output out
+    exact hx.elim (fun h => h ▸ Nat.le_refl _) P.output
 
 /-! ## The uses of `roots`
 
@@ -202,7 +209,6 @@ theorem raised_reads [FreshNames] (out : ∀ f, Written f → ¬ K f)
 
 section Enter
 variable [FreshNames]
-
 /-- **The named input**: at each getter call of a name outside `K` that `b.m(args);` reaches, the left
 side of `DispatchReserve.hoist_callRet_iff`. It is not proved here. -/
 def EntryOutside (C : Contract) (R : RawExpr → RawExpr → Prop) (K : String → Prop) (r : Nat)
@@ -212,7 +218,8 @@ def EntryOutside (C : Contract) (R : RawExpr → RawExpr → Prop) (K : String �
     value (raised K r u p) (getterCall g as) sc ≤ value (raised K r u p) (.hoist (.call g as)) sc
 
 /-- **A getter pays for its head exactly if it is in `K` or charged the reserve.** -/
-theorem entryOutside_iff : EntryOutside C R K r u p m b args sc ↔ ∀ g as, Reached C R m b args sc g as → K g ∨ r ≤ u sc g :=
+theorem entryOutside_iff : EntryOutside C R K r u p m b args sc ↔
+    ∀ g as, Reached C R m b args sc g as → K g ∨ r ≤ u sc g :=
   forall_congr' fun g => forall_congr' fun as => forall_congr' fun _ => by
     rw [getterCall, DispatchReserve.hoist_callRet_iff, (DispatchReserve.raised_enter g).2]
     by_cases h : K g <;> simp [h]
@@ -228,7 +235,7 @@ theorem raised_le (out : ∀ f, Written f → ¬ K f) (free : ∀ f, Written f �
       ((DispatchReserve.raised_enter g).2.mpr (entryOutside_iff.mp entry g as reached))) h
 end Enter
 
-/-- The leading component: the count of calls with a reserve of one. -/
+/-- The leading component of the raised common rank: the count of calls with a reserve of one. -/
 noncomputable abbrev leading (K : String → Prop) : Call → ElabScope → Nat :=
   value (raised K 1 LeadingCount.lead .leading)
 /-- The payment component, with a reserve of three. -/
@@ -245,15 +252,12 @@ structure Outputs (R : RawExpr → RawExpr → Prop) (K : String → Prop) : Pro
 
 /-- The passes write no charged name. -/
 theorem written_free (sc : ElabScope) (f : String) (h : Written f) :
-    LeadingCount.lead sc f = 0 ∧ sliced hoistWeights.call f = 0 := by
-  refine ⟨LeadingCount.lead_other (PassCodings.coding_unwritten h), ?_⟩
-  by_cases lit : f = bytesLitName
-  · subst lit; exact TryPushPaymentCharges.sliced_literal
-  · exact PassPaymentCharges.sliced_free.free f h lit
+    LeadingCount.lead sc f = 0 ∧ sliced hoistWeights.call f = 0 :=
+  ⟨LeadingCount.lead_other (PassCodings.coding_unwritten h), if lit : f = bytesLitName then
+    lit ▸ TryPushPaymentCharges.sliced_literal else PassPaymentCharges.sliced_free.free f h lit⟩
 
 section Rank
 variable [FreshNames]
-
 /-- The named input at both components. -/
 structure Entries (C : Contract) (R : RawExpr → RawExpr → Prop) (K : String → Prop) (m : String)
     (b : RawExpr) (args : List RawExpr) (sc : ElabScope) : Prop where
@@ -317,14 +321,13 @@ theorem refused_rel (refused : ¬ Calls m args) (last : Last C R K q m b args sc
 /-- **`b.push(a);`**, `b` no call: the bounds of `StatementPushValueGeneralOrder.pushValue`. -/
 theorem pushValue_bounds (entry : ∀ sc, Entries C R K "push" b [a] sc)
     (last : ∀ sc, Last C R K q "push" b [a] sc) :
-    StatementPushValueGeneralOrder.PushValueBounds C R (rank K q) b a where
-  first sc _ _ _ prep _ he i hi := (own_rel_iff out keep (entry sc)).mpr (last sc) i
-    (.first prep (hoistedFirst_eq _ _ ▸ he) hi)
-  lateCopy sc _ _ _ _ _ _ _ T y z := (own_rel_iff out keep (entry sc)).mpr (last sc) _ (.late T y z)
-  getter sc _ _ _ _ _ _ prep got := (own_rel_iff out keep (entry sc)).mpr (last sc) _
-    (.getter ⟨.inr ⟨rfl, _, rfl⟩, _, _, _, prep, (received_getter got).1⟩)
-  pushed sc _ _ _ _ _ _ prep got _ _ _ _ _ _ _ i hi := (own_rel_iff out keep (entry sc)).mpr (last sc) i
-    (.pushed prep (received_getter got).2 hi)
+    StatementPushValueGeneralOrder.PushValueBounds C R (rank K q) b a :=
+  have drop sc := (own_rel_iff out keep (entry sc)).mpr (last sc)
+  ⟨fun sc _ _ _ prep _ he i hi => drop sc i (.first prep (hoistedFirst_eq _ _ ▸ he) hi),
+    fun sc _ _ _ _ _ _ _ T y z => drop sc _ (.late T y z),
+    fun sc _ _ _ _ _ _ prep got => drop sc _
+      (.getter ⟨.inr ⟨rfl, _, rfl⟩, _, _, _, prep, (received_getter got).1⟩),
+    fun sc _ _ _ _ _ _ prep got _ _ _ _ _ _ _ i hi => drop sc i (.pushed prep (received_getter got).2 hi)⟩
 
 /-- **`b.push(a, a', …);`**, for every `b`: the field `pushMany`. -/
 theorem pushMany_always {a' : RawExpr} (within : AnyHoistV2.WithinV2 C R (rank K q))
@@ -362,10 +365,9 @@ private theorem uint_passes [FreshNames] (hm : Uint m args) (Γ : ECtx) :
     | succ fuel => cases fuel with
       | zero => exact absurd h (by simp [RawExpr.mapMSlack, RawExpr.fuel]; try omega)
       | succ fuel => simp [RawExpr.mapMFuel, show ModOp.ofName? "uint" = none from by decide]; try rfl
-  have ext : extMember? C Γ (.field (.call "uint" []) m) = none := by simp [extMember?, extRecv?, synth]
   have fn : fnPure C Γ (.field (.call "uint" []) m) = .ok (.field (.call "uint" []) m) := by
-    rw [fnPure_field, if_neg (by rcases hm with ⟨rfl | rfl, _⟩ | ⟨rfl, _⟩ <;> decide),
-      extMember?_match_eq, ext, fnPure_call_nil]; rfl
+    rw [fnPure_field, if_neg (by rcases hm with ⟨rfl | rfl, _⟩ | ⟨rfl, _⟩ <;> decide), extMember?_match_eq,
+      show extMember? C Γ (.field (.call "uint" []) m) = none by simp [extMember?, extRecv?, synth], fnPure_call_nil]; rfl
   have call : bytesPure C Γ (.call "uint" []) = .ok (.call "uint" []) := by
     rw [bytesPure_call C Γ _ _ (by decide)]
     simp [show bytesTy? "uint" = none from by decide, dynBytesTy, encodeBuiltin,
@@ -439,9 +441,6 @@ theorem uint_asks [FreshNames] (hm : Uint m args) (st memo) (K : DecodeKnot C) (
     change ((K (getterCall "uint" []) {funs := []} st memo >>= _) >>= _) = _
     rw [refuses]; rfl
 
-private theorem irrefl {β : Type} [W : WellFoundedRelation β] (x : β) : ¬ W.rel x x :=
-  W.wf.induction (C := fun x => ¬ W.rel x x) x fun x ih h => ih x h h
-
 open Classical in
 /-- **A getter call whose refusal refuses the statement is a site of every certificate**, so the selected
 decrease holds only if the rank drops to it. -/
@@ -461,7 +460,8 @@ theorem refused_drops [FreshNames] {α : Type} [WellFoundedRelation α]
       have := low site hs
       rw [same, scope] at this
       cases this with
-      | left _ _ h => exact absurd h (irrefl _)
+      | left _ _ h => exact absurd h (WellFoundedRelation.wf.induction
+          (C := fun x => ¬ WellFoundedRelation.rel x x) _ fun x ih h => ih x h h)
       | right _ h => exact h)).symm).trans (asks (K err) err fun _ _ => if_pos ⟨rfl, rfl⟩)
   exact absurd (Except.error.inj ((run "a").symm.trans (run "b"))) (by decide)
 
@@ -490,5 +490,11 @@ theorem families_fail [FreshNames] (C : Contract) (out : ¬ K "uint") (q : Call 
     omega
   exact ⟨fun all => fails (.inr ⟨rfl, rfl⟩) (all _ _ _), fun all => fails (.inl ⟨.inl rfl, rfl⟩) (all _),
     fun all => fails (.inl ⟨.inr rfl, rfl⟩) (all _ _)⟩
+
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementPush.families_fail' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms families_fail
+
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementPush.pushMany_always' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms pushMany_always
 
 end Solidity.ElabKnotLaws.RankClosed.RaisedStatementPush
