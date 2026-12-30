@@ -24,7 +24,8 @@ added, at any scheme, also where the guards of production fail and it requests n
   covers them: `callValue_noRiseV2`, `callValue_staysV2`, `dispatch_noRiseV2`.
 
 All bounds are `≤`. Not treated: the call statements in a statement under the passes, the other
-requests of the two arms, and external calls that are not written by a dispatch.
+requests of the two arms, the lowering of a loop that holds a `try` or a send, and external calls
+that are not written by a dispatch.
 `Solidity.Goals.elabKernelTotal` stays open.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.SelfCallHeads
@@ -61,8 +62,7 @@ private theorem deep_le {g : RawExpr → Nat} (f : RawStmt → List RawExpr) (s 
       most g (f s) ≤ n ∧ ∀ b ∈ s.blocks, ∀ t ∈ b, most g (t.flatMapDeep f) ≤ n := by
   rw [RawStmt.flatMapDeep_eq]
   simp only [most_le, List.mem_append, List.mem_flatMap]
-  exact ⟨fun h => ⟨fun e he => h e (.inl he), fun b hb t ht e he => h e (.inr ⟨b, hb, t, ht, he⟩)⟩,
-    fun h e he => he.elim (h.1 e) fun ⟨b, hb, t, ht, he⟩ => h.2 b hb t ht e he⟩
+  grind
 private theorem deep_split {g : RawExpr → Nat} (s : RawStmt) : most g (s.flatMapDeep rootsV2) ≤ n ↔
     most g (s.flatMapDeep roots) ≤ n ∧ most g (s.flatMapDeep selfRoots) ≤ n := by
   generalize hk : CalleeKernel.stmtWeight s = k
@@ -281,8 +281,8 @@ private theorem simple_free {a : RawExpr} (h : SimpleRaw a) :
     exprPotential (scheme c k p).w a = 0 := by
   unfold SimpleRaw at h
   split at h <;> first | contradiction | (cases p <;> rfl)
-/-- **The self call of a `try` does not rise at `raised`**: the inequality of the field `attempt` of
-`TryBoundsV2`, at the statement's reader and with its guards and arguments. -/
+/-- **The self call of a `try` does not rise at `raised`**: `≤` where the field `attempt` of
+`TryBoundsV2` asks for a decrease, at the statement's reader and with its guards and arguments. -/
 theorem raised_try (C : Contract) (e g args rets ok err code pnc other) :
     sc.funs.any (·.1 == g) = true → fnExternalEntry C g = true → ∀ raw targets,
       raw.length = args.length → (∀ a ∈ raw, SimpleRaw a) →
@@ -294,9 +294,9 @@ theorem raised_try (C : Contract) (e g args rets ok err code pnc other) :
   have := self_le (S := raised K r u p) (sc := sc) (f := g) (as := args)
     (s := .tryCall e g args rets ok err code pnc other) (.head _)
   simp only [valueV2, value, zero] at this ⊢; omega
-/-- **The call of `receive` does not rise at `raised`**, at the reader at which production
-elaborates its body and with its guards: the premise `body` of `anyValueSend`, where `u` charges both readers
-alike and the value `v` costs no more than the amount. -/
+/-- **The call of `receive` does not rise at `raised`**: `≤` where the premise `body` of
+`anyValueSend` asks for a decrease, at the reader of the body of `receive` and with its guards, if
+`u` charges both readers alike and the value `v` costs no more than the amount. -/
 theorem raised_receive (d : FunDecl) (same : u (receiveReader d sc) = u sc) (T : Option RawTy)
     (x e a v : RawExpr)
     (low : exprPotential (raised K r u p sc).w v ≤ exprPotential (raised K r u p sc).w a) :
@@ -337,7 +337,8 @@ theorem reserved_added [FreshNames] {C : Contract} {Γ : ECtx}
       ∀ t ∈ body, added (final K p sc) t ≤ added (final K p sc) (.unchecked ss) :=
   ⟨fun _ _ => prepared_added (reserved out p sc), unchecked_added⟩
 /-- **The call of `receive` at the two raised charges**, from the source statement: production gives
-it a value `v` that hoisting may return for the prepared amount `a'`. -/
+it a value `v` that hoisting may return for the prepared amount `a'`. No pass writes a name in `K`,
+and hoisting raises no charge (`outputs`). -/
 theorem final_receive [FreshNames] {C : Contract} {Γ : ECtx} {H : RawExpr → RawExpr → Prop}
     (out : ∀ f, TryPushCodings.Written f → ¬ K f) (p : Part) (sc : ElabScope)
     (outputs : ∀ e v, H e v → exprPotential (final K p sc).w v ≤ exprPotential (final K p sc).w e)
@@ -465,9 +466,9 @@ theorem dispatch_noRiseV2 (P : Pays (S sc) sc f) : OutsideOrdinary.LeadingBounds
   rw [valueV2, weightV2_eq, count]
   exact Nat.max_le.mpr ⟨low, add⟩
 omit [FreshNames] in
-/-- **At `raised` the landed value rises to both requests**, for a reserve above zero: to that of
-`try this.g()`, whose guards hold wherever `g` is in scope and external, and to that of `receive` at
-a literal amount. -/
+/-- **At `raised` the landed value can rise to both requests**, for a reserve above zero: from
+`try this.g()` with empty blocks, which meets the two guards of `raised_try` if `g` is in scope and
+external, and from a send of all the gas and a literal amount to the contract itself. -/
 theorem landed_rises (pos : 0 < r) :
     (∀ g rets t, value (raised K r u p)
         (.stmt (.tryCall (.env .selfAddress) g [] rets [] [] none [] [])) sc <
