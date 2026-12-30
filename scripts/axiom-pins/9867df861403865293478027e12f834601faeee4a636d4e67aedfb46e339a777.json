@@ -9,12 +9,17 @@
   "Quot.sound",
   "propext"
  ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryEncodeDecode.lean:Solidity.ElabKnotLaws.RankClosed.EntryEncodeDecode.entry_input": [
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryEncodeDecode.lean:Solidity.ElabKnotLaws.RankClosed.EntryEncodeDecode.entry_bytes": [
   "Classical.choice",
   "Quot.sound",
   "propext"
  ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryEncodeDecode.lean:Solidity.ElabKnotLaws.RankClosed.EntryEncodeDecode.entry_plain": [
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryEncodeDecode.lean:Solidity.ElabKnotLaws.RankClosed.EntryEncodeDecode.entry_copy": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryEncodeDecode.lean:Solidity.ElabKnotLaws.RankClosed.EntryEncodeDecode.entry_input": [
   "Classical.choice",
   "Quot.sound",
   "propext"

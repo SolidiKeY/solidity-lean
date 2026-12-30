@@ -6,23 +6,23 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.EncoderGeneratedLeading
 
 The entry scheme of `et3r-rank-closed-raised-entry` charges `#callValue` and the undeclared names, except
 those of `TryPushCodings.Written` and `#sliceV`, at least a reserve, as a call and as a head. Unlike
-at `DispatchReserve.raised`, that can include `abi.decode`, `#abiDecode` and any other undeclared name.
+`DispatchReserve.Callable`, this includes `abi.decode` and `#abiDecode` where they are undeclared.
 It is not on this branch's base, so it enters by its conditions: `K sc` are the names raised in `sc`, any that
-meet `Names`, and `u` is a leading charge that meets `Counts`, as `leadV2` does (`leadV2_counts`).
+meet `Names`, and `u` is a leading charge that meets `Counts`, as `leadV2` and `LeadingCount.lead` do (`leadV2_counts`, `lead_counts`).
 `Raised` is the entry's set, at any list of partners, and meets `Names` (`raised_names`). Heads are
 arbitrary here: each parent is a hoist, and no statement generated here makes a call statement.
 
 `entryRank C K u h h'` is the count with a reserve of one, the payment with a reserve of three, then
 `FreshCallValue.refined C`.
 
-| comparison | any charges | at `entryRank` |
+| comparison | general form, under its conditions on the charges | at `entryRank` |
 |---|---|---|
 | inputs of the seven encoders, `f` undeclared | `input_drops` | `entry_input` |
 | statements an encoder generates, `f` undeclared | `EncoderGeneratedLeading.statements_below` | `entry_statements` |
 | request of `abi.decode`, undeclared | `request_drops` | `entry_request` |
 | `DecodeLexLift.DecodeBounds`, all raw scopes | `decode_bounds` | `entry_bounds`, if enums are free |
-| copy and bytes statements, any enums | | `entry_plain` |
-| a block or bytes statement that calls no charged enum | `uncharged_drops` | `entry_statement` |
+| copy and bytes statements, any enums | | `entry_copy`, `entry_bytes` |
+| a block or bytes statement that calls no charged enum, if none is named `#abiDecode` | `uncharged_drops` | `entry_statement` |
 
 The scopes include those that declare `#sliceDecode`. The output relation enters only by `keep`, that it
 does not raise the count; `entry_outputs` gives a relation that meets it at every measured knot.
@@ -35,12 +35,12 @@ the first is up to the scheme, and `Raised` holds every undeclared enum name out
 `refined C` does not drop either (`enum_fails`, `entry_fails`; `color_fails` has the enum `Color` in a scope
 that declares nothing). A run below asks for that statement.
 
-**A way round**: leave the enums of `C` out of `K` (`Enumless`). All comparisons above then hold if no enum
-is named `#callValue` or like an encoder or decoder (`enumless_bounds`, and `Names.enumless` for the
-others). Whether the other routes of the entry scheme allow this is not examined here.
+**A way round**: leave the enums of `C` out of `K` (`Enumless`). All comparisons above then hold at `leadV2`
+if no enum is named `#callValue` or in `CallCodings.coders`: an encoder, a decoder, `ecrecover` or
+`erc7201` (`enumless_bounds`, and `Names.enumless` for the others). Whether the other routes of the entry scheme allow this is not examined here.
 
-**Left open**: at `Raised`, a block statement that calls a charged enum. That it calls none is sufficient, not
-shown to be necessary. The structural bounds of the two routes are not treated, and
+**Left open**: at `Raised`, which block statements that call a charged enum drop, beyond that one, which does
+not. The structural bounds of the two routes are not treated, and
 `Solidity.Goals.elabKernelTotal` is not proved here.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.EntryEncodeDecode
@@ -58,7 +58,7 @@ open LoopPayment (hoistWeights)
 open OutputCodings (Silent count callWeights)
 open SliceDecodeCosts (Converts)
 open SlicePayment (sliced)
-open StatementLexLift (rel_iff stays_nat_iff)
+open StatementLexLift (rel_iff)
 open TryPushCodings (Written)
 
 /-! ## At arbitrary schemes -/
@@ -165,7 +165,8 @@ private theorem calls_none (e : RawExpr) : calls (fun _ => false) e = 0 := by
   apply RawExpr.rec (motive_1 := fun e => calls (fun _ => false) e = 0)
     (motive_2 := fun es => callsList (fun _ => false) es = 0) <;> intros <;> simp_all [calls, callsList]
 
-/-- **A block or bytes statement that calls no charged enum drops**, whatever else the enums cost. -/
+/-- **A block or bytes statement that calls no charged enum drops**, if no enum is
+named `#abiDecode`. -/
 theorem uncharged_drops [FreshNames] (pos : 0 < c sc abiDecodeName)
     (names : ∀ f, Converts C f → c sc f < c sc abiDecodeName ∨ (lookupBy f C.enums).isSome = true)
     (own : lookupBy abiDecodeName C.enums = none) {e : RawExpr} {s : RawStmt}
@@ -196,20 +197,28 @@ theorem uncharged_drops [FreshNames] (pos : 0 < c sc abiDecodeName)
 structure Names (K : ElabScope → String → Prop) : Prop where
   written : ∀ sc f, Written f → ¬ K sc f
   decode : ∀ sc, Undeclared sc "abi.decode" → K sc "abi.decode"
+  internal : ∀ sc, Undeclared sc abiDecodeName → K sc abiDecodeName
 
 /-- What they ask of the leading charge `u`. -/
 structure Counts (u : ElabScope → String → Nat) : Prop where
   paid : Paid u
   silent : ∀ sc f, Silent f → u sc f = 0
   low : ∀ sc, u sc abiDecodeName ≤ 1
-  charged : ∀ sc, Undeclared sc abiDecodeName → 0 < u sc abiDecodeName
 
-/-- **The second leading charge meets them**, also where `#sliceDecode` is declared. -/
+/-- **The landed leading charge meets them.** The reserve covers `#abiDecode` where a declared `#sliceDecode`
+frees it. -/
+theorem lead_counts : Counts LeadingCount.lead where
+  paid sc f hf free := by
+    refine LeadingCount.encoder_charges ?_ free
+    simp only [isEncoder, Bool.or_eq_true, beq_iff_eq] at hf
+    rcases hf with (((((rfl | rfl) | rfl) | rfl) | rfl) | rfl) | rfl <;> decide
+  silent := LeadingCount.lead_silent
+  low sc := (DispatchReserve.charges_low _).1
+
+/-- **So does the second leading charge.** -/
 theorem leadV2_counts : Counts leadV2 where
   paid sc f hf free := by
-    have c := LeadingCount.encoder_charges (sc := sc) (f := f) (by
-      simp only [isEncoder, Bool.or_eq_true, beq_iff_eq] at hf
-      rcases hf with (((((rfl | rfl) | rfl) | rfl) | rfl) | rfl) | rfl <;> decide) free
+    have c := lead_counts.paid sc f hf free
     have other : f ∉ ["abi.decode", abiDecodeName, "#sliceDecode"] := fun hm =>
       absurd hf ((by decide : ∀ g ∈ ["abi.decode", abiDecodeName, "#sliceDecode"],
         ¬ isEncoder g = true) f hm)
@@ -219,9 +228,6 @@ theorem leadV2_counts : Counts leadV2 where
   silent sc f hf := Nat.le_zero.mp <| Nat.le_trans (charge_le _ _).1
     (Nat.le_of_eq (DecodeDeclaredSlice.reservedV2_silent sc f hf))
   low sc := DecodeDeclaredSlice.leadV2_le_one sc _
-  charged sc free := by
-    rw [leadV2, SliceCodings.settled, if_neg (by decide), PassCodings.codingIn, CallCodings.coding,
-      show sc.funs.all (·.1 != abiDecodeName) = true from free]; decide
 
 /-- The leading charge of calls. -/
 noncomputable abbrev lead (K : ElabScope → String → Prop) (u : ElabScope → String → Nat)
@@ -267,6 +273,10 @@ theorem entry_statements [FreshNames] {k : DecodeKnot C} (N : Names K) (U : Coun
   EncoderGeneratedLeading.statements_below (lead_paid N U) builtin selected
     fun e _ v run => keep e _ (out e _ v run)
 
+/-- An undeclared internal decoder costs at least the reserve. -/
+theorem decoder_pos (N : Names K) (free : Undeclared sc abiDecodeName) : 0 < lead K u sc abiDecodeName := by
+  rw [lead, charge, if_pos (N.internal sc free)]; exact Nat.le_max_right _ _
+
 /-- **The internal decoder costs no more than a name in `K sc`**, in both components. -/
 theorem decoder_le (U : Counts u) (raised : K sc f) :
     lead K u sc abiDecodeName ≤ lead K u sc f ∧ pay K sc abiDecodeName ≤ pay K sc f := by
@@ -279,7 +289,7 @@ theorem decoder_le (U : Counts u) (raised : K sc f) :
 private theorem primitive_lt (N : Names K) (U : Counts u) (free : Undeclared sc abiDecodeName)
     (hf : Converts C f) : lead K u sc f < lead K u sc abiDecodeName ∨
       (lookupBy f C.enums).isSome = true := by
-  have pos := Nat.lt_of_lt_of_le (U.charged sc free) (charge_le (K := K sc) (r := 1) (u sc) _).1
+  have pos := decoder_pos (u := u) N free
   have zero (hs : Silent f) : lead K u sc f < lead K u sc abiDecodeName :=
     Nat.lt_of_le_of_lt (Nat.le_of_eq (lead_silent N U sc f hs)) pos
   rcases hf with rfl | hf | hf | hf
@@ -310,7 +320,7 @@ theorem entry_bounds [FreshNames] (N : Names K) (U : Counts u)
     (fun sc free => (decoder_le U (N.decode sc free)).2)
     (fun sc free f hf => (primitive_lt N U free hf).elim id fun enum => by
       rw [enums sc f enum]
-      exact Nat.lt_of_lt_of_le (U.charged sc free) (charge_le _ _).1)
+      exact decoder_pos N free)
     keep refined_request
 
 /-- **Outputs at every measured knot** do not raise the count, in any scope: the premise `keep`. -/
@@ -334,31 +344,37 @@ theorem enums_supplied (names : ∀ f ∈ callValueName :: CallCodings.coders, l
   enums_iff.mpr fun E enum => ⟨out E enum, Nat.le_zero.mp <| Nat.le_trans (charge_le _ _).1
     (Nat.le_of_eq (DecodeDeclaredSlice.enums_free names sc E enum))⟩
 
-/-- **Copy and bytes statements, for any enums**: they read nothing of `C`, so they are generated for the
-contract without its enums too. -/
-theorem entry_plain [FreshNames] (N : Names K) (U : Counts u) (free : Undeclared sc abiDecodeName)
+/-- Copy and bytes statements read nothing of `C`, so they are generated without its enums too. -/
+private theorem entry_plain [FreshNames] (N : Names K) (U : Counts u) (free : Undeclared sc abiDecodeName)
     (keep : ∀ e a, R e a → count (lead K u sc) a ≤ count (lead K u sc) e) {e : RawExpr} {s : RawStmt}
     (g : DecodeGenerated { C with enums := [] } R e s) :
     WellFoundedRelation.rel (entryRank C K u h h' (.stmt s) sc) (entryRank C K u h h' (.hoist e) sc) :=
   of_count (generated_drops rfl (fun _ hf =>
     (primitive_lt (C := { C with enums := [] }) N U free hf).elim id fun h => nomatch (h : false = true)) keep g)
 
-example [FreshNames] {b b' : RawExpr} (T : RawExpr) (i n : Nat) (x : String)
-    (ordinary : AbiDecodeOrdinary b) (h : R b b') : DecodeGenerated { C with enums := [] } R
-      (.call abiDecodeName [b, T, .num i, .num n]) (.declMemory (.named "bytes") x (some b')) :=
-  .copy T i n x ordinary h
-example [FreshNames] {b : RawExpr} {ty : String} {i n : Nat} {d : ByteSrc} {s : RawStmt} (o L x j : String)
-    (input : DecodeInput b d) (dyn : dynBytesTy ty = true) (hs : s ∈ bytesBlock ty d (32 * i) n o L x j) :
-    DecodeGenerated { C with enums := [] } R (.call abiDecodeName [b, .name ty, .num i, .num n]) s :=
-  .bytes o L x j input dyn hs
+/-- **The copy of the byte string**, for any enums. -/
+theorem entry_copy [FreshNames] (N : Names K) (U : Counts u) (free : Undeclared sc abiDecodeName)
+    (keep : ∀ e a, R e a → count (lead K u sc) a ≤ count (lead K u sc) e) {b b' : RawExpr} (T : RawExpr)
+    (i n : Nat) (x : String) (ordinary : AbiDecodeOrdinary b) (r : R b b') : WellFoundedRelation.rel
+      (entryRank C K u h h' (.stmt (.declMemory (.named "bytes") x (some b'))) sc)
+      (entryRank C K u h h' (.hoist (.call abiDecodeName [b, T, .num i, .num n])) sc) :=
+  entry_plain N U free keep (.copy T i n x ordinary r)
 
-/-- **A block or bytes statement that calls no charged enum**, for any enums. -/
+/-- **The statements of the block for a byte string**, for any enums. -/
+theorem entry_bytes [FreshNames] (N : Names K) (U : Counts u) (free : Undeclared sc abiDecodeName)
+    {b : RawExpr} {ty : String} {i n : Nat} {d : ByteSrc} {s : RawStmt} (o L x j : String)
+    (input : DecodeInput b d) (dyn : dynBytesTy ty = true) (hs : s ∈ bytesBlock ty d (32 * i) n o L x j) :
+    WellFoundedRelation.rel (entryRank C K u h h' (.stmt s) sc)
+      (entryRank C K u h h' (.hoist (.call abiDecodeName [b, .name ty, .num i, .num n])) sc) :=
+  entry_plain (R := fun _ _ => False) N U free nofun (.bytes o L x j input dyn hs)
+
+/-- **A block or bytes statement that calls no charged enum**, if none is named `#abiDecode`. -/
 theorem entry_statement [FreshNames] (N : Names K) (U : Counts u) (free : Undeclared sc abiDecodeName)
     (own : lookupBy abiDecodeName C.enums = none) {e : RawExpr} {s : RawStmt}
     (g : DecodeGenerated C (fun _ _ => False) e s) (calm : ∀ a ∈ charged (.stmt s),
       calls (fun E => (lookupBy E C.enums).isSome && lead K u sc E != 0) a = 0) :
     WellFoundedRelation.rel (entryRank C K u h h' (.stmt s) sc) (entryRank C K u h h' (.hoist e) sc) :=
-  uncharged_drops (Nat.lt_of_lt_of_le (U.charged sc free) (charge_le _ _).1)
+  uncharged_drops (decoder_pos N free)
     (fun _ => primitive_lt N U free) own g calm
 
 /-- **The counterexample**: an enum in `K sc`, not named `bytes` or `string`, where `sc` does not declare
@@ -383,24 +399,37 @@ theorem raised_names (partners : String → List String) : Names (Raised partner
   written _ f hf k := k.elim (fun e => DispatchReserve.callable_written f hf (.inl e)) (·.2.1 hf)
   decode _ free := .inr ⟨⟨_, .head _, free⟩,
     fun hf => PassCodings.coding_unwritten hf (by decide), by decide⟩
+  internal _ free := .inr ⟨⟨_, .head _, free⟩,
+    fun hf => PassCodings.coding_unwritten hf (by decide), by decide⟩
+
+/-- The rank with the heads of the entry scheme, which cost what the calls do. -/
+example (partners : String → List String) :
+    entryRank C (Raised partners) u (lead (Raised partners) u) (pay (Raised partners)) =
+      StatementLexLift.pair (StatementLexLift.pair
+        (value fun sc => scheme (charge (Raised partners sc) 1 (u sc)) (charge (Raised partners sc) 1 (u sc))
+          .leading)
+        (value fun sc => scheme (charge (Raised partners sc) 3 (sliced hoistWeights.call))
+          (charge (Raised partners sc) 3 (sliced hoistWeights.call)) .payment)) (refined C) := rfl
 
 /-- `K` without the enums of `C`. -/
 def Enumless (C : Contract) (K : ElabScope → String → Prop) (sc : ElabScope) (f : String) : Prop :=
   K sc f ∧ lookupBy f C.enums = none
 
-/-- They still meet `Names` if no enum is named `abi.decode`. -/
-theorem Names.enumless (N : Names K) (names : lookupBy "abi.decode" C.enums = none) :
+/-- They still meet `Names` if no enum is named `abi.decode` or `#abiDecode`. -/
+theorem Names.enumless (N : Names K) (names : lookupBy "abi.decode" C.enums = none)
+    (internal : lookupBy abiDecodeName C.enums = none) :
     Names (Enumless C K) :=
-  ⟨fun sc f hf k => N.written sc f hf k.1, fun sc free => ⟨N.decode sc free, names⟩⟩
+  ⟨fun sc f hf k => N.written sc f hf k.1, fun sc free => ⟨N.decode sc free, names⟩,
+    fun sc free => ⟨N.internal sc free, internal⟩⟩
 
 /-- **The decoder bounds at the entry scheme with the enums left out**, at `leadV2` and in every raw scope,
-if no enum is named `#callValue` or like an encoder or a decoder. -/
+if no enum is named `#callValue` or in `CallCodings.coders`. -/
 theorem enumless_bounds [FreshNames] (partners : String → List String)
     (names : ∀ f ∈ callValueName :: CallCodings.coders, lookupBy f C.enums = none)
     (keep : ∀ e a, R e a → ∀ sc, count (lead (Enumless C (Raised partners)) leadV2 sc) a ≤
       count (lead (Enumless C (Raised partners)) leadV2 sc) e) :
     DecodeBounds C R (entryRank C (Enumless C (Raised partners)) leadV2 h h') :=
-  entry_bounds ((raised_names partners).enumless (names _ (by decide))) leadV2_counts
+  entry_bounds ((raised_names partners).enumless (names _ (by decide)) (names _ (by decide))) leadV2_counts
     (fun _ => enums_supplied names fun E enum k => by rw [k.2] at enum; cases enum) keep
 
 /-- The passes do not write the name `Color`. -/
@@ -461,8 +490,10 @@ private def thrown (run : ElabM (SProg painted × RawExpr)) : Option String :=
 #guard_msgs (whitespace := lax) in #print axioms entry_request
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryEncodeDecode.entry_bounds' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms entry_bounds
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryEncodeDecode.entry_plain' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms entry_plain
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryEncodeDecode.entry_copy' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms entry_copy
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryEncodeDecode.entry_bytes' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms entry_bytes
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryEncodeDecode.entry_statement' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms entry_statement
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryEncodeDecode.enumless_bounds' depends on axioms: [propext, Classical.choice, Quot.sound] -/
