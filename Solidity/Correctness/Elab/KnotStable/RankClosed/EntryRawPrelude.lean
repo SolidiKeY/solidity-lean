@@ -4,39 +4,42 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.OutputsPaymentCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceGeneratedReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceRawBoundsReserved
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementSliceTuplesGeneralOrder
+import Solidity.Correctness.Elab.KnotStable.RankClosed.TailLexLift
 
 /-!
 # The prelude of a raw slice, without a guard on the view
 
 `SliceRawBoundsReserved.guarded_bounds` compares the statements that open a `#sliceRaw` with the call
-around it where the view is `Formed` and the call is charged or the view is `settled`. All results here
-about the production opener assume `SliceRawOpenTransfer.RawOpenAgrees`, which is not proved.
+around it, for the total opener, where the view is `Formed` and the call is charged or the view is
+`settled`. All results here about the production opener assume `SliceRawOpenTransfer.RawOpenAgrees`,
+which is not proved.
 
 **Both other cases are requested.** Every knot, in every contract, scope and state, reaches the first
 prelude statement of a call that opens `crossed`, which is not settled, or `malformedStart`, which is
 not `Formed` (`crossed_first`, `malformed_first`, `first_reached`). These are calls of the knot at raw
 expressions; that a checked source makes them is not claimed. At `crossed` this statement is not below
 `#sliceLength(crossed)`, at both landed leading charges (`crossed_fails`, `landed_current`), so the
-field `OpenRoutes.slices` fails at `BuiltinSlicesClosed.rank` (`slices_fail`).
+field `OpenRoutes.slices` fails at `BuiltinSlicesClosed.rank` (`slices_fail`). For `malformedStart` only
+the request is proved here; `malformed_fails` has the rise, for the total opener.
 
 **The repair is a new component** `depth d h`: a `DispatchReserve.value` that counts opened slices along
 a path, at charges `d` that meet `Opens`, as `nesting` does. A prelude statement is charged at most the
-parts of the view (`parts_writes`), so it is below every call on the view (`depth_hoist`) and every
-statement that holds such a call (`depth_statement`). Two ways to use it:
+parts of the view (`parts_writes`), so it is below every call with the view as first argument
+(`depth_hoist`) and every statement with such a call among its own `exprs` (`depth_statement`):
 
 * `ahead (depth d h) p` puts it before any rank `p`. Every opening prelude drops (`prelude_below`,
   `prelude_statement`), whatever `p` is. A drop of `p` carries over exactly where the count does not
   rise (`ahead_iff`). `ahead_bounds` has the bounds that `ScopedEntryRoute.sliceEntry_below` takes, from
-  those of `p` at the other edges.
+  those of `p` at the other edges, if `d` meets `SliceCodings.Charges` and outputs do not raise it.
 * Added to the leading component, it gives `SliceNested.RawBounds` for every payment and last component
-  (`rawBounds_added`), and a drop of the three carries over where the count does not rise
-  (`Drops.added`). This needs leading charges that meet `NodeCharges` and `Plain`, as `leadV2` does
-  (`leadV2_nodes`). A reserve on `#sliceAt` breaks `NodeCharges`; then only the first way is proved.
+  (`rawBounds_added`), and a drop of the three in one scope carries over where the count does not rise
+  (`Drops.added`). This needs leading charges that meet `NodeCharges` and `Plain`, as `leadV2` with a
+  reserve outside `nodeNames` does (`leadV2_nodes`). A reserve on `#sliceAt` breaks `NodeCharges`; then
+  only the first way is proved.
 
-`Opens.charge` allows a reserve in `d` outside `nodeNames`, and `nesting_routes` has what other routes
-ask of the charge. That the count does not rise at their edges is not proved: a dispatch to a declared
-function named `#slice` or `#sliceRaw` needs a head that pays one.
-`Solidity.Goals.elabKernelTotal` stays open.
+`Opens.charge` allows such a reserve in `d`. `nesting_routes` has four facts on `nesting` for other
+routes. That the count does not rise at their edges is not proved, for instance at a dispatch to a
+declared function named `#slice` or `#sliceRaw`. `Solidity.Goals.elabKernelTotal` stays open.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.EntryRawPrelude
 open Semantics ElabV2 ElabV3 ElabAgree ElabAgree.HoistBuiltinDecreases
@@ -212,8 +215,7 @@ variable {α : Type} [WellFoundedRelation α] {p : Call → ElabScope → α} {D
   {R : RawExpr → RawExpr → Prop}
 
 /-- **The repaired rank**: the component `D` before the rank `p`. -/
-abbrev ahead (D : Call → ElabScope → Nat) (p : Call → ElabScope → α) (i : Call) (sc : ElabScope) :
-    Nat × α := (D i sc, p i sc)
+abbrev ahead (D : Call → ElabScope → Nat) (p : Call → ElabScope → α) := TailLexLift.pair D p
 
 /-- **The exact transfer**: a drop of `p` carries over just where `D` does not rise. -/
 theorem ahead_iff {i j : Call} {sc sc' : ElabScope}
@@ -312,16 +314,18 @@ theorem rawBounds_added {c k : ElabScope → String → Nat} (o : ∀ sc, Opens 
     exact Nat.add_lt_add_of_le_of_lt (Nat.le_trans (Nat.le_add_right _ _) low)
       (depth_hoist (o sc) agrees run hs)
 
-/-- The second leading charge meets the conditions of the opener. -/
-theorem leadV2_nodes (sc : ElabScope) : NodeCharges (DecodeDeclaredSlice.leadV2 sc) ∧
-    Plain (DecodeDeclaredSlice.leadV2 sc) := by
+/-- The second leading charge meets the conditions of the opener, with a reserve outside `nodeNames`. -/
+theorem leadV2_nodes (sc : ElabScope) {K : String → Prop} {r : Nat} (out : ∀ f ∈ nodeNames, ¬ K f) :
+    NodeCharges (charge K r (DecodeDeclaredSlice.leadV2 sc)) ∧
+      Plain (charge K r (DecodeDeclaredSlice.leadV2 sc)) := by
   have free (f) (h : f ∈ [sliceRefusedName, "#sliceCopy", "#sliceRaw", "#sliceAt", "#sliceLength"]) :
       DecodeDeclaredSlice.leadV2 sc f = 0 := by
     rw [DecodeDeclaredSlice.leadV2_other (by revert f; decide),
       LeadingCount.lead_other (by revert f; decide)]
   simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at free
   obtain ⟨refused, copy, view, element, length⟩ := free
-  exact ⟨⟨refused, by omega, element, by omega, Nat.le_refl _⟩, copy, length⟩
+  exact ⟨charge_nodes out ⟨refused, by omega, element, by omega, Nat.le_refl _⟩,
+    (if_neg (out _ (by decide))).trans copy, (if_neg (out _ (by decide))).trans length⟩
 
 /-! ## The other routes -/
 
@@ -345,7 +349,7 @@ theorem nesting_routes : SliceCodings.Charges nesting ∧ (∀ f, TryPushCodings
   | type p n => unfold tyName; split <;> cases p <;> simp [String.ext_iff, PrimTy.toStr, toString]
   | _ => simp [String.ext_iff, abiBytesMark, toString]
 
-/-! ## The requests that need the repair -/
+/-! ## Requests outside the guard -/
 
 /-- What opening `crossed` at the name `t` declares first; `crossedStmt` is the case of `"t"`. -/
 def crossedAt (t : String) : RawStmt :=
