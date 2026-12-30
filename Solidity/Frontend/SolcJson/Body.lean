@@ -1901,7 +1901,12 @@ partial def expr (j : Json) : PM String := do
       let T ← pushedTy e
       let call ← expr e
       let st ← get
-      let x := s!"pushRef{st.fresh + 1}"
+      -- a name that the source does not declare
+      let taken := J.varDeclNames st.declarations ++ st.names.map (·.2)
+      let mut x := s!"pushRef{st.fresh + 1}"
+      for _ in [:taken.length + 1] do
+        if !taken.contains x then break
+        x := x ++ "_"
       set { st with fresh := st.fresh + 1, pre := st.pre.push s!"{T} storage {x} = {call}" }
       pure s!"{x}.{identText m}"
     else if (J.ref? j).any (· ≥ 0) then
