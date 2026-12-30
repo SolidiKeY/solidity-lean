@@ -1,15 +1,5 @@
 {
- "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementTry.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementTry.arity_kept": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementTry.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementTry.external_rises": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementTry.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementTry.final_tryCall": [
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementTry.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementTry.paid_tryCall": [
   "Classical.choice",
   "Quot.sound",
   "propext"
