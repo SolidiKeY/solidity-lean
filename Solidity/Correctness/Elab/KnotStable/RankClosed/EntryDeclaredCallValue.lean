@@ -15,12 +15,13 @@ scope, so it pays at both (`entry_pays`).
   requests where the earlier components tie, a drop of `FreshCallValue.refined C` is one of `q`. A
   transfer without the tie gives it, and `refined C` meets it (`transfer_refined`).
 * **Another statement value.** `declaredCallValue` is for components `U` and `V` that need not be
-  `DispatchReserve.value`. `Sites` names what the proof uses of one, request by request: it is the landed
-  value at a `.callRet`; it costs no more than the landed value at the captured callee, the captured call,
-  a captured operand, the destination and the memory chain; at the external call `r.g(…)` it may also
-  charge the call of `g`. The landed value meets it (`value_sites`), and so does one that also charges
-  calls read off a `try`, a send or an error statement, if those of `try r.g(…)` are calls of `g` on the
-  same arguments (`extra_sites`). `entry_sites` is the route at the entry charges for such components.
+  `DispatchReserve.value`. `Sites` names what the proof uses of one, request by request: it is no less than the
+  landed value at the parent, and no more at the named call, the captured callee, a captured operand, the
+  destination and the memory chain; at the captured call and at the external call `r.g(…)` it may also
+  charge the head of the function called, with the arguments. The landed value meets it (`value_sites`),
+  and so does one that also charges calls read off a `try`, a send or an error statement, if those of
+  `try r.g(…)` are calls of `g` on the same arguments (`extra_sites`). `entry_sites` is the route at
+  the entry charges for such components.
 
 Not shown here: `Transfer` at a last component other than `refined C`, and `Sites` at a final statement
 value. This is one hypothesis on the way to `Solidity.Goals.elabKernelTotal`, which is not proved here.
@@ -42,30 +43,36 @@ variable [FreshNames] {C : Contract} {A B S : ElabScope → Scheme} {U V : Call 
 /-! ## What is used of the components -/
 
 /-- **What the route uses of a component `V`** over the scheme `S`, at each request of `#callValue(h, rest…)`.
-Only `member` allows more than the landed value: the external call of `g` may charge its self call too. -/
+Only `captured` and `member` allow more than the landed value: the head of the function called, with
+the arguments. -/
 structure Sites (C : Contract) (S : ElabScope → Scheme) (V : Call → ElabScope → Nat) (sc : ElabScope)
     (h : RawExpr) (rest : List RawExpr) (res : Option (Var × PrimTy)) : Prop where
-  callRet : ∀ f as w rn sf, V (.callRet f as res w false false rn sf) sc =
-    value S (.callRet f as res w false false rn sf) sc
+  parent : ∀ w rn sf, value S (.callRet callValueName (h :: rest) res w false false rn sf) sc ≤
+    V (.callRet callValueName (h :: rest) res w false false rn sf) sc
+  named : ∀ g w rn, h = .name g → V (.callRet g rest res w false false rn false) sc ≤
+    value S (.callRet g rest res w false false rn false) sc
   callee : ∀ ty y, V (.stmt (.decl (.named ty) y (some h))) sc ≤
     value S (.stmt (.decl (.named ty) y (some h))) sc
   captured : ∀ k, V (.stmt (candidateCall res rest (seName k))) sc ≤
-    value S (.stmt (candidateCall res rest (seName k))) sc
+    max (value S (.stmt (candidateCall res rest (seName k))) sc)
+      ((S sc).head (seName k) + exprPotentials (S sc).w rest)
   member : ∀ r r' g s, h = .field r g → (r' = r ∨ r' = .env .selfAddress) →
     GeneratedExtCall r' g rest s → V (.stmt s) sc ≤
       max (value S (.stmt s) sc) ((S sc).head g + exprPotentials (S sc).w rest)
   capture : res = none → ∀ s, Capture (Operand (h :: rest)) s → V (.stmt s) sc ≤ value S (.stmt s) sc
   destination : res = none → ∀ T y, V (.stmt (.declMemory T y none)) sc ≤
     value S (.stmt (.declMemory T y none)) sc
-  memoryChain : res = none → ∀ tag dst as cands fail, (fail = .revert ∨ fail = panicRevert) →
+  memoryChain : res = none → ∀ tag dst as cands fail, Operand (h :: rest) tag →
+    ElabAgree.DispatchNames as → as.length = rest.length → cands.length ≤ C.funs.length →
+    (∀ c ∈ cands, sc.funs.any (·.1 == c.1) = true) → (fail = .revert ∨ fail = panicRevert) →
     V (.stmt (CallArm.memoryChain tag dst as fail cands)) sc ≤
       value S (.stmt (CallArm.memoryChain tag dst as fail cands)) sc
 
 /-- The landed value meets it, at every scheme. -/
 theorem value_sites : Sites C S (value S) sc h rest res :=
-  ⟨fun _ _ _ _ _ => rfl, fun _ _ => Nat.le_refl _, fun _ => Nat.le_refl _,
-    fun _ _ _ _ _ _ _ => Nat.le_max_left _ _, fun _ _ _ => Nat.le_refl _, fun _ _ _ => Nat.le_refl _,
-    fun _ _ _ _ _ _ _ => Nat.le_refl _⟩
+  ⟨fun _ _ _ => Nat.le_refl _, fun _ _ _ _ => Nat.le_refl _, fun _ _ => Nat.le_refl _,
+    fun _ => Nat.le_max_left _ _, fun _ _ _ _ _ _ _ => Nat.le_max_left _ _, fun _ _ _ => Nat.le_refl _,
+    fun _ _ _ => Nat.le_refl _, fun _ _ _ _ _ _ _ _ _ _ _ _ => Nat.le_refl _⟩
 
 /-- **No reached request rises** at such a component, where `#callValue` pays. -/
 theorem sites_stay (P : Pays (S sc) sc callValueName) (M : Sites C S V sc h rest res) :
@@ -73,22 +80,29 @@ theorem sites_stay (P : Pays (S sc) sc callValueName) (M : Sites C S V sc h rest
       V i sc ≤ V (.callRet callValueName (h :: rest) res w false false rn sf) sc := by
   have low := callValueBounds_iff_clauses.mp (DispatchReserve.callValue_stays (C := C) (h := h)
     (rest := rest) (res := res) (w := w) (rn := rn) (sf := sf) P)
-  rw [M.callRet]
+  have up := M.parent w rn sf
+  refine CallValueClauses.mono (P := fun i =>
+    V i sc ≤ value S (.callRet callValueName (h :: rest) res w false false rn sf) sc)
+    (fun _ k => Nat.le_trans k up) ?_
+  have call (g) : (S sc).head g + exprPotentials (S sc).w rest ≤
+      value S (.callRet callValueName (h :: rest) res w false false rn sf) sc :=
+    Nat.add_le_add (P.head g) (Nat.le_max_right _ _)
   constructor
-  case named => intro g e; rw [M.callRet]; exact Nat.le_of_lt_succ (low.named g e)
+  case named => exact fun g e => Nat.le_trans (M.named g w rn e) (Nat.le_of_lt_succ (low.named g e))
   case callee => exact fun ty y => Nat.le_trans (M.callee ty y) (Nat.le_of_lt_succ (low.callee ty y))
-  case captured => exact fun k => Nat.le_trans (M.captured k) (Nat.le_of_lt_succ (low.captured k))
+  case captured =>
+    exact fun k => Nat.le_trans (M.captured k)
+      (Nat.max_le.mpr ⟨Nat.le_of_lt_succ (low.captured k), call _⟩)
   case member =>
-    refine fun r r' g s e hr hs => Nat.le_trans (M.member r r' g s e hr hs)
-      (Nat.max_le.mpr ⟨Nat.le_of_lt_succ (low.member r r' g s e hr hs), ?_⟩)
-    exact Nat.add_le_add (P.head g) (Nat.le_max_right _ _)
+    exact fun r r' g s e hr hs => Nat.le_trans (M.member r r' g s e hr hs)
+      (Nat.max_le.mpr ⟨Nat.le_of_lt_succ (low.member r r' g s e hr hs), call g⟩)
   case capture =>
     exact fun e s hs => Nat.le_trans (M.capture e s hs) (Nat.le_of_lt_succ (low.capture e s hs))
   case destination =>
     exact fun e T y => Nat.le_trans (M.destination e T y) (Nat.le_of_lt_succ (low.destination e T y))
   case memoryChain =>
     exact fun e tag dst as cands fail ht hn len short scope hf =>
-      Nat.le_trans (M.memoryChain e tag dst as cands fail hf)
+      Nat.le_trans (M.memoryChain e tag dst as cands fail ht hn len short scope hf)
         (Nat.le_of_lt_succ (low.memoryChain e tag dst as cands fail ht hn len short scope hf))
 
 /-- **What the route uses of the last component `q`** behind `p`: at each request that a declared
@@ -185,6 +199,15 @@ private theorem chain_none {extra : RawStmt → List RawExpr} (ite : ∀ c a b, 
     simp only [RawStmt.blocks, List.flatMap_cons, List.flatMap_nil, ih, List.append_nil, List.nil_append]
     rw [RawStmt.flatMapDeep_eq, assign]; rfl
 
+omit [FreshNames] in
+private theorem chain_count (tag : RawExpr) (dst : String) (as : List RawExpr) {fail : RawStmt}
+    (hf : fail = .revert ∨ fail = panicRevert) (cands : List (String × Nat)) :
+    stmtCount (CallArm.memoryChain tag dst as fail cands) = 0 := by
+  unfold CallArm.memoryChain
+  induction cands with
+  | nil => rcases hf with rfl | rfl <;> rfl
+  | cons c cs ih => simp only [List.foldr_cons, stmtCount, ElabLoopMeasure.listCount, ih]
+
 /-- **A value that also charges the calls `extra`**, at any depth, meets `Sites`, if `extra` reads only a
 `try`, a send or an error statement, and off `try e.g(as)` only the call `g(as)`. -/
 theorem extra_sites {extra : RawStmt → List RawExpr}
@@ -200,8 +223,10 @@ theorem extra_sites {extra : RawStmt → List RawExpr}
   have plain {s : RawStmt} (count : stmtCount s = 0) (none : s.flatMapDeep extra = []) :
       V (.stmt s) sc ≤ value S (.stmt s) sc := by
     have := stmt s; simpa [none, count, most] using this
-  refine ⟨fun f as w rn sf => callRet f as res w rn sf, fun ty y => plain rfl ?_, fun k => ?_,
-    fun r r' g s _ _ hs => ?_, ?_, fun _ T y => plain rfl ?_, fun _ tag dst as cands fail hf => ?_⟩
+  refine ⟨fun w rn sf => Nat.le_of_eq (callRet _ _ res w rn sf).symm,
+    fun g w rn _ => Nat.le_of_eq (callRet _ _ res w rn false), fun ty y => plain rfl ?_,
+    fun k => Nat.le_trans ?_ (Nat.le_max_left _ _),
+    fun r r' g s _ _ hs => ?_, ?_, fun _ T y => plain rfl ?_, fun _ tag dst as cands fail _ _ _ _ _ hf => ?_⟩
   · simp [RawStmt.flatMapDeep_eq, RawStmt.blocks, silent]
   · rcases res with _ | ⟨x, p⟩ <;> exact plain rfl (by
       simp [candidateCall, RawStmt.flatMapDeep_eq, RawStmt.blocks, silent])
@@ -219,10 +244,7 @@ theorem extra_sites {extra : RawStmt → List RawExpr}
   · simp [RawStmt.flatMapDeep_eq, RawStmt.blocks, silent]
   · refine plain ?_ (chain_none (fun _ _ _ => silent _ rfl) (fun _ _ => silent _ rfl) (silent _ rfl)
       (silent _ rfl) tag dst as hf cands)
-    unfold CallArm.memoryChain
-    induction cands with
-    | nil => rcases hf with rfl | rfl <;> rfl
-    | cons c cs ih => simp only [List.foldr_cons, stmtCount, ElabLoopMeasure.listCount, ih]
+    exact chain_count tag dst as hf cands
 
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDeclaredCallValue.entry_refined' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
