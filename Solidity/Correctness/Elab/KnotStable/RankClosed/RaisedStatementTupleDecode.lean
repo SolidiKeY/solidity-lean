@@ -1,3 +1,4 @@
+import Solidity.Correctness.Elab.KnotStable.RankClosed.DecodeDeclaredSlice
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DecoderReservedComparisons
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementAbiDecodeTuples
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementSliceTuplesGeneralOrder
@@ -26,8 +27,8 @@ is used of them is `Names` and `Charges`; `callable_names` and `lead_charges` gi
 * **Scopes that declare `#sliceDecode`.** No result excludes them. `LeadingCount.lead` leaves the
   decoder free there (`lead_charged_iff`), so `DataBelow` has to pay for the capture; `prelude`
   has to be proved at these scopes too. `DeclaredSliceCharge` is the named condition on `u` that charges
-  the decoder there; `charged_tupleDecl` and `charged_tupleAssign` use it, and `declared_witness`
-  meets it.
+  the decoder there; `charged_tupleDecl` and `charged_tupleAssign` use it. `DecodeDeclaredSlice.leadV2`
+  meets it (`leadV2_declared`), and `LeadingCount.lead` does not (`lead_not_declared`).
 
 The emitted statements come from the two pure passes, not from an elaborated output, so no output
 relation occurs. Only `flat_roots` and `value_reads` look at `roots`: another reading of the calls
@@ -612,18 +613,6 @@ def DeclaredSliceCharge (K : String → Prop) (u : ElabScope → String → Nat)
   ∀ sc, ¬ Undeclared sc "#sliceDecode" → Undeclared sc "abi.decode" →
     Charges K u sc ∧ 0 < DispatchReserve.charge K 1 (u sc) "abi.decode"
 
-/-- The condition can be met: charge the three names of the decoder, and no other. -/
-theorem declared_witness (N : Names K) : DeclaredSliceCharge K
-    fun _ f => if f ∈ [abiDecodeName, "abi.decode", "#sliceDecode"] then 1 else 0 := by
-  intro sc _ _
-  have view : sliceViewName ∉ [abiDecodeName, "abi.decode", "#sliceDecode"] := by decide
-  refine ⟨⟨fun f h => if_neg fun mem => ?_, ?_, ?_⟩, ?_⟩
-  · have coded : ∀ f ∈ [abiDecodeName, "abi.decode", "#sliceDecode"], f ∈ CallCodings.coders := by decide
-    exact PassCodings.coding_unwritten h (coded f mem)
-  · simp [DispatchReserve.charge]
-  · simp [DispatchReserve.charge, N.view, view]
-  · simp [DispatchReserve.charge]
-
 theorem lead_not_declared (h : ¬ K "abi.decode") : ¬ DeclaredSliceCharge K LeadingCount.lead := by
   intro all
   have := (all (LeadingCount.declares "#sliceDecode") (by decide) (by decide)).2
@@ -643,6 +632,33 @@ theorem charges_everywhere (N : Names K)
     · exact lead.resumed
     · exact lead_charged_iff.mpr (.inr ⟨free, h⟩)
   · exact declared sc h free
+
+/-- **The second leading charge meets the conditions** at every scope where the arm runs, also one that
+declares `#sliceDecode`. -/
+theorem leadV2_charges (N : Names K) (free : Undeclared sc "abi.decode") :
+    Charges K DecodeDeclaredSlice.leadV2 sc ∧
+      0 < DispatchReserve.charge K 1 (DecodeDeclaredSlice.leadV2 sc) "abi.decode" := by
+  have zero {f : String} (h : f ∉ CallCodings.coders) : DecodeDeclaredSlice.leadV2 sc f = 0 := by
+    rw [DecodeDeclaredSlice.leadV2, SliceCodings.settled,
+      if_neg fun e => h (by rw [e]; decide), PassCodings.codingIn, CallCodings.coding,
+      Bool.eq_false_iff.mpr (h <| List.contains_iff_mem.mp ·), Bool.false_and, Bool.toNat_false]
+  have one : DecodeDeclaredSlice.leadV2 sc "abi.decode" = 1 := by
+    rw [DecodeDeclaredSlice.leadV2, SliceCodings.settled, if_neg (by decide), PassCodings.codingIn,
+      CallCodings.coding, show sc.funs.all (·.1 != "abi.decode") = true from free]
+    decide
+  have slice : DecodeDeclaredSlice.leadV2 sc "#sliceDecode" = 1 := one
+  have low := DecodeDeclaredSlice.leadV2_le_one sc abiDecodeName
+  have view : DecodeDeclaredSlice.leadV2 sc sliceViewName = 0 := zero (by decide)
+  have component := N.component
+  have resumed := N.resumed
+  refine ⟨⟨fun f h => zero (PassCodings.coding_unwritten h), ?_, ?_⟩, ?_⟩
+  · unfold DispatchReserve.charge; split <;> split <;> first | omega | (exfalso; simp_all)
+  · simp only [DispatchReserve.charge, if_neg N.view, view, one, slice]
+    split <;> split <;> first | omega | (exfalso; simp_all)
+  · unfold DispatchReserve.charge; split <;> omega
+
+theorem leadV2_declared (N : Names K) : DeclaredSliceCharge K DecodeDeclaredSlice.leadV2 :=
+  fun _ _ free => leadV2_charges N free
 
 variable [FreshNames]
 
