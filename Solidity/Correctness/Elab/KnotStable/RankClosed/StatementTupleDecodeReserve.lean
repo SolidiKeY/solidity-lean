@@ -47,11 +47,9 @@ inductive Form
   | assign (ls : List (Option RawExpr))
 
 namespace Form
-/-- The statement at a right side. -/
 def stmt : Form → RawExpr → RawStmt
   | .decl vs => .tupleDecl vs
   | .assign ls => .tupleAssign ls
-/-- The targets that are expressions. -/
 def targets : Form → List RawExpr
   | .decl _ => []
   | .assign ls => ls.filterMap id
@@ -244,8 +242,7 @@ private theorem target_le (hl : Target F l) : Pot l ≤ Val (.stmt (F.stmt e)) s
 theorem result_le (hl : Target F l) :
     Val (.stmt (.assign l (.name x))) sc ≤ Val (.stmt (F.stmt e)) sc :=
   (flat_iff rfl rfl rfl).mpr (List.forall_mem_cons.mpr ⟨target_le hl, by simpa using name_le⟩)
-/-- The chain that a tuple dispatch writes, on the captured tag `z` and arguments `as`:
-`StatementTupleDispatch.tree`. -/
+/-- The chain of a tuple dispatch at the tag `z`: `StatementTupleDispatch.tree`. -/
 abbrev chain (z : String) (ts : List (Option RawExpr)) (as : List RawExpr) (fail : RawStmt)
     (cands : List (String × Nat)) : RawStmt :=
   cands.foldr (fun (g, t) rest =>
@@ -309,7 +306,6 @@ noncomputable def heads (p : Part) (sc : ElabScope) (f : String) : Nat :=
   if f = callValueName then max ((raw p).2 sc f) (raw p).1 else 0
 /-- Both reserved components in one form. -/
 noncomputable abbrev reserved (p : Part) : ElabScope → Scheme := ranked (units p) (heads p) p
-theorem reserved_eq : reserved .leading = leading ∧ reserved .payment = payment := ⟨rfl, rfl⟩
 /-- **Neither component rises** from `j` to `i`. -/
 def NoRise (sc : ElabScope) (i j : Call) : Prop :=
   ∀ p, value (reserved p) i sc ≤ value (reserved p) j sc
@@ -376,7 +372,7 @@ theorem arm_decreases [FreshNames] {q : Call → ElabScope → Nat} (F : Form) {
       rank (.stmt t) sc = rank (.stmt (F.stmt e)) sc → q (.stmt t) sc < q (.stmt (F.stmt e)) sc) :
     StmtArmConditional.StmtSelectedDecreasesAt C (pair rank q) (F.stmt e) sc st memo := by
   have low {Γ d ts x} {F' : Form} (run : Passed C sc Γ (F.stmt e) (decode F' d ts)) (t)
-      (ht : t ∈ F'.payload C x d ts) := (payload_noRise builtin run t ht).stays.elim
+      (ht : t ∈ F'.payload C x d ts) := (NoRise.stays (payload_noRise builtin run t ht)).elim
     (fun drop => Prod.Lex.left _ _ drop)
     (fun tie => StatementLexLift.rel_iff.mpr (.inr ⟨tie, last _ _ _ _ _ run t ht tie⟩))
   cases F with
@@ -490,4 +486,14 @@ theorem prelude_decrease [FreshNames] {q : Call → ElabScope → Nat} {st : ECt
 #guard_msgs (whitespace := lax) in #print axioms payment_dispatch_rises
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementTupleDecodeReserve.prelude_decrease' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms prelude_decrease
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementTupleDecodeReserve.capture_saved' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms capture_saved
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementTupleDecodeReserve.request_saved' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms request_saved
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementTupleDecodeReserve.result_noRise' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms result_noRise
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementTupleDecodeReserve.dispatch_noRise' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms dispatch_noRise
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementTupleDecodeReserve.resume_noRise' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms resume_noRise
 end Solidity.ElabKnotLaws.RankClosed.StatementTupleDecodeReserve
