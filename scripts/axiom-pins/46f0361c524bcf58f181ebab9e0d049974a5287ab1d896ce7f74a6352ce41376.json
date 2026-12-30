@@ -23,10 +23,5 @@
   "Classical.choice",
   "Quot.sound",
   "propext"
- ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/EntrySlicesField.lean:Solidity.ElabKnotLaws.RankClosed.EntrySlicesField.slices_of_agrees": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
  ]
 }

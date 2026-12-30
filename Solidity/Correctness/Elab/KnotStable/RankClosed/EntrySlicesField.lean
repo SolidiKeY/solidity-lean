@@ -23,7 +23,7 @@ The hypotheses of `slices`, none of which is proved here:
   at the local prelude statements that are not `Rewritten`; all three at the remaining prelude
   statements. The prelude comparisons assume the guard;
 * `RewrittenBounds`: the prelude statements that make a call through an expression.
-  `rewritten_of_agrees` gives it from `SliceRawOpenTransfer.RawOpenAgrees`, as `slices_of_agrees` does;
+  `rewritten_of_agrees` gives it from `SliceRawOpenTransfer.RawOpenAgrees`, itself not proved;
 * `Keeps C q`: below a hoist, `q` drops at a statement where `refined C` does;
 * `Meets C k guard`: each reached opening of a raw view meets the guard. The field ranges over every
   scope, state and memo, so this does too: it is not limited to the openings of an accepted program.
@@ -252,21 +252,13 @@ theorem slices (members : MemberScoped C R (rank A B q)) (out : OutputsWithin R 
         (weightedRank C (rank A B q) (.hoist (.call f args)) sc) k f args sc st memo :=
   sliceEntry_guarded NestedBuiltinLift.nested_trans members (bounds within low rewritten keep) out meets
 
-/-- **`slices` with the agreement of the two openers** in place of the bound at the rewritten calls. -/
-theorem slices_of_agrees (members : MemberScoped C R (rank A B q)) (out : OutputsWithin R k)
-    (within : ∀ e a, R e a → Within C e a) (low : Comparisons guard R A B q)
-    (agrees : RawOpenAgrees) (keep : Keeps C q) (meets : Meets C k guard) :
-    ∀ f args sc st memo, f ≠ "#array" → Conversion.dedicated f args = true →
-      SliceEntryBelow (weightedRank C (rank A B q))
-        (weightedRank C (rank A B q) (.hoist (.call f args)) sc) k f args sc st memo :=
-  slices members out within low (rewritten_of_agrees agrees) keep meets
-
-/-- The statement of `slices_of_agrees` is the field. -/
+/-- **The statement of `slices` is the field**, here with the agreement of the two openers in place of
+the bound at the rewritten calls. -/
 example (routes : OpenRoutes C (rank A B q) k) (members : MemberScoped C R (rank A B q))
     (out : OutputsWithin R k) (within : ∀ e a, R e a → Within C e a)
     (low : Comparisons guard R A B q) (agrees : RawOpenAgrees) (keep : Keeps C q)
     (meets : Meets C k guard) : OpenRoutes C (rank A B q) k :=
-  { routes with slices := slices_of_agrees members out within low agrees keep meets }
+  { routes with slices := slices members out within low (rewritten_of_agrees agrees) keep meets }
 
 /-- **The statement of `BuiltinSlicesClosed.slices` is an instance**, at the guard that always holds. -/
 example (members : MemberScoped C R (BuiltinSlicesClosed.rank C)) (out : OutputsWithin R k)
@@ -321,9 +313,6 @@ theorem prelude_of_nodes {a c ha hc : ElabScope → String → Nat}
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntrySlicesField.slices' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms slices
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntrySlicesField.slices_of_agrees' depends on
-  axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms slices_of_agrees
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntrySlicesField.prelude_of_nodes' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms prelude_of_nodes
