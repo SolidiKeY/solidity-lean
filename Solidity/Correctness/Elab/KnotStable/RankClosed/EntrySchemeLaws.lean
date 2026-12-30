@@ -67,7 +67,7 @@ theorem disjoint (R : Reserved K r u c h) (sc : ElabScope) (f : String) (s : Sil
 /-- The conditions fix the charges of calls. -/
 theorem call_eq (R : Reserved K r u c h) (sc : ElabScope) : c sc = charge (K sc) r (u sc) := by
   funext f
-  unfold charge
+  unfold DispatchReserve.charge
   split
   · next k => rw [R.raised sc f k, Nat.max_eq_right (R.low sc f)]
   · next k => exact R.free sc f k
@@ -104,7 +104,7 @@ private theorem leadV2_written (h : Written f) : leadV2 sc f = 0 := by
   have decoder : ∀ g ∈ ["abi.decode", abiDecodeName, "#sliceDecode"], g ∈ OutputCodings.coders := by
     decide
   exact (DecodeDeclaredSlice.leadV2_other fun hf => TryPushCodings.written_free h (decoder f hf)).trans
-    (LeadingCount.lead_uncoded (PassCodings.coding_unwritten h))
+    (LeadingCount.lead_other (PassCodings.coding_unwritten h))
 
 /-- **A written name keeps the leading charge zero**, in every scope. -/
 theorem leading_written (L : Reserved K 1 leadV2 c h) (sc : ElabScope) (f : String)
