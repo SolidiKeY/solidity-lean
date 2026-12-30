@@ -1,0 +1,7 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementSliceBaseGeneralOrder.lean:Solidity.ElabKnotLaws.RankClosed.StatementSliceBaseGeneralOrder.sliceBase": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

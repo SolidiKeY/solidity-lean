@@ -378,7 +378,6 @@ import Solidity.Examples.MutationKills.YulJsonChecks
 import Solidity.Examples.MutationKills.YulLayout
 import Solidity.Examples.MutationKills.YulWorld
 import Solidity.Examples.NonVacuity.ElabKernelTotal
-import Solidity.Examples.NonVacuity.SessionOrigin
 import Solidity.Examples.RedTeam.Backend.AliasNoWorld
 import Solidity.Examples.RedTeam.Backend.TransientSstore
 import Solidity.Examples.RedTeam.Backend.YulCommentCarriageReturn
@@ -407,6 +406,7 @@ import Solidity.Examples.RedTeam.Statement
 import Solidity.Examples.RedTeam.Statements.BackendTotalZeroBound
 import Solidity.Examples.RedTeam.Statements.InFragmentNames
 import Solidity.Examples.RedTeam.Statements.SessionLiftAddress
+import Solidity.Examples.RedTeam.Statements.SessionLiftPanic
 import Solidity.Examples.RedTeam.Trust.HeadlineAxioms
 import Solidity.Examples.Roadmap.V16.FramedReasonConsumer
 import Solidity.Examples.Roadmap.V16.LoopControls
