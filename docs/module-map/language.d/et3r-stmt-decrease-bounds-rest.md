@@ -15,3 +15,4 @@
 | `Correctness/Elab/KnotStable/StmtDecreases/TupleAssign.lean` | `anyTupleAssign` and `anyTupleDecl`: a tuple assigned or declared from a right-hand side that production does not decode, from the inequalities of `TupleBelow`. |
 | `Correctness/Elab/KnotStable/StmtDecreases/Decode.lean` | `anyTupleDecodeAssign` and `anyTupleDecodeDecl`: a tuple assigned or declared from `abi.decode(d, (T, U))`, from inequalities at the statements written for it. |
 | `Correctness/Elab/KnotStable/StmtDecreases/Slice.lean` | `anySliceBase`, `anySliceDecodeAssign` and `anySliceDecodeDecl`: the base of a calldata slice, and a tuple from `abi.decode(b[i:j], (T, U))`. |
+| `Correctness/Elab/KnotStable/StmtDecreases/CallStmt.lean` | `anyNamedCall` and `anyValueCall`: `f(as);` through a name or a function value, from the inequalities of `CallStmtBelow`, at outputs of the measured knot `Within` a relation. |
