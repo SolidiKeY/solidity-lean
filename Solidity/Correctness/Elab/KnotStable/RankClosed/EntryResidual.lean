@@ -50,8 +50,8 @@ as its right side.
 
 So the case needs a component that breaks those conditions. `front (arity C)` bounds the arguments that dispatches
 can still capture: a call of a value costs one per argument (`full`), also at names that the passes write, and so
-do named calls and, where they are assigned, literals and dedicated names (`Routed`). Each
-capture takes one argument away, so the component drops at the captured call whatever the fresh name spells
+do named calls and, where they are assigned, literals of bytes and structs and dedicated names (`Routed`).
+Each capture takes one argument away, so the component drops at the captured call whatever the fresh name spells
 (`front_captured`); the count behind it may rise there. An encoder with an argument costs one, to cover the
 unary calls that it writes, such as `#abiBytes8(b)`. `Front` names what is needed of the measure, `arity_front`
 proves it in every scope, `front_final` gives `CallValueBounds` over any later component that has them, and
@@ -59,15 +59,16 @@ proves it in every scope, `front_final` gives `CallValueBounds` over any later c
 
 ## What is left
 The component does not rise from a statement to its parts (`front_parts`), from a call that is
-`Dispatched` or `Routed` to its `.callRet` (`front_enters`), or at a clause of `LeadingBounds` or `CallValueBounds` (`front_dispatch`, `front_callValue`).
+`Dispatched` or `Routed` to its `.callRet` (`front_enters`), or at a clause of `LeadingBounds` or
+`CallValueBounds` (`front_dispatch`, `front_callValue`).
 The landed comparisons for the other steps do not apply to it, since `Conditions` makes the calls of written names
 free. That it does not rise is still to be proved, before it can stand in front of a rank, for
 * the passes: `b[i]`, `bytesN(b)`, hashes, narrowing, slices, and `.call e as` made `#callValue(e, as…)`;
 * the arms of the hoist, with `#array`, ordered named arguments and struct literals, and an assignment that asks
   for the `.callRet` of a call that is neither `Dispatched` nor `Routed`, if there is one;
 * the statements that the encoders, decoders, `ecrecover`, `erc7201`, slice copies, `**` and loops write;
-* statements that become statements: `require` and `revert` with errors, tuples and their dispatch, dispatches with memory results outside a `.callRet`, pushes, sends,
-  `try`, compound assignments;
+* statements that become statements: `require` and `revert` with errors, tuples and their dispatch,
+  dispatches with memory results outside a `.callRet`, pushes, sends, `try`, compound assignments;
 * the redirect of `#callValue(g, …)` at a declared `g`, and external calls.
 Also not treated: the assembly of the four components into a rank, and the steps at which one has to drop.
 -/
@@ -812,7 +813,8 @@ end Final
 /-! ## Runs -/
 /-- One function `name`, from a `uint` to a `uint`, and a struct `S`. -/
 private def world (name : String) : Contract :=
-  { vars := [], structs := [("S", "S")], funs := [(name, { params := [("uint", .prim .uint)], rets := [("uint", .prim .uint)], body := [] })] }
+  { vars := [], structs := [("S", "S")],
+    funs := [(name, { params := [("uint", .prim .uint)], rets := [("uint", .prim .uint)], body := [] })] }
 private def later (name : String) : ElabScope := { funs := (world name).funs, top := false }
 /-- Callbacks that stop at the first call asked for. -/
 private def spy (C : Contract) : DecodeKnot C
