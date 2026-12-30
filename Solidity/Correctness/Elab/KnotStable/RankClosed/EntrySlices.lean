@@ -1,4 +1,6 @@
+import Solidity.Correctness.Elab.KnotStable.RankClosed.BuiltinSlicesClosed
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DecodeDeclaredSlice
+import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedEntry
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceGeneratedReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceNested
 
@@ -23,7 +25,9 @@ the held index and the copy body make no statement call (`SliceGeneratedReserve.
   a view is free.
   `reserved_request`, `reserved_statement`: the instances at the leading charge
   `DecodeDeclaredSlice.leadV2` with reserve one, and at the payment with reserve three, for a set `K`
-  that may read the scope. The last example has heads that cost what the calls do.
+  that may read the scope.
+* `entry_bounds`: the instance at `entryRank`, the schemes `RaisedEntry.entry` with `leadV2` as the
+  leading charge. `raised_reserves` shows that `RaisedEntry.Raised` meets the conditions on `K`.
   `SliceReservedRequests.request_at` is the request field for a reserve at `#callValue` only.
 
 **Hypotheses.** `Keeps c u R`: an output raises neither charge. `Within C e a` for each output `a`
@@ -43,7 +47,7 @@ open DispatchReserve (charge charge_le scheme value)
 open FreshCallValue (refined)
 open LoopPayment (hoistWeights)
 open OutputCodings (Silent count)
-open RankPotential (Within hoistCost stmtCost)
+open RankPotential (Within)
 open SliceCodings (Charges Transfers)
 open SlicePayment (cost sliced)
 open StatementLexLift (rel_iff)
@@ -105,27 +109,23 @@ theorem held (keep : Keeps c u R) (within : ∀ e a, R e a → Within C e a) (tr
     (SliceDecodeCosts.sliceIndex_held x (within _ _ out)))
 
 section Copy
-open scoped RankPotential
-open RankPotential
 variable {t L j r : String} {view : RawExpr} {v : SliceView} {pre body : List RawStmt} {s : RawStmt}
 
-/-- The last component drops at the copy body, for both constructors of `ElementCopy`;
-`SliceDecodeCosts.sliceCopy_body` asks for a run of `sliceElementCopy`, and the cost bound of
-`SliceCodings` for this shape is private. -/
+/-- The last component drops at the copy body, for both constructors of `ElementCopy`: the landed
+`BuiltinSlicesClosed.copy_trailing` at `refined C`, read back to the potential. -/
 theorem copy_last (tr : Transfers C R q) (T : RawTy) (run : inlineSliceOpen t view = .ok (v, pre))
     (hc : ElementCopy (.index (.name v.base) (sliceAdd v.off (.name j)))
       (.index (.name r) (.name j)) body) (mem : s ∈ sliceCopyBody v T L j r body) :
     q (.stmt s) sc < q (.hoist (.call "#sliceCopy" [view])) sc := by
   refine tr.statement sc _ _ (.copy T L j r run hc mem) ?_
-  have := slice_open_weight (C := C) run
-  have := sliceAdd_weight (C := C) v.off (.name j)
-  rw [SliceDecodeCosts.call_cost (k := 1) rfl (by decide) (by decide) (by decide)]
-  simp only [weights, weight, unit] at *
-  revert s
-  cases hc <;>
-    simp only [sliceCopyBody, List.cons_append, List.nil_append, List.forall_mem_cons,
-      List.not_mem_nil, false_implies, implies_true, and_true] <;>
-    exact ⟨by statement_cost, by statement_cost, by statement_cost, by statement_cost⟩
+  have low := BuiltinSlicesClosed.copy_trailing (C := C) (sc := sc) T L j r run hc s mem
+  have plain : RefinedPotential.slack (.stmt s) sc = 0 := by
+    simp only [sliceCopyBody, List.mem_cons, List.not_mem_nil, or_false] at mem
+    rcases mem with rfl | rfl | rfl | rfl <;> rfl
+  have := RefinedPotential.refined_eq (C := C) (.stmt s) sc
+  have := RefinedPotential.refined_eq (C := C) (.hoist (.call "#sliceCopy" [view])) sc
+  simp only [RankPotential.potential] at *
+  omega
 
 /-- **Every statement of the copy body**, if the payment charges a copy at least two. -/
 theorem copy (copies : 2 ≤ u sc "#sliceCopy") (tr : Transfers C R q) (T : RawTy)
@@ -243,13 +243,45 @@ theorem outputs [FreshNames] {α : Type} [WellFoundedRelation α]
       (fun _ f => Nat.le_trans (OutputsPaymentCharges.sliced_landed f) (charge_le _ f).1),
     ⟨fun sc _ _ out => (out.2 sc).1, fun sc _ _ out => (out.2 sc).2⟩, fun _ _ out => out.1⟩
 
-/-- The request field where each head costs what the call does, for a set `K` that reads the scope. -/
-example (names : ∀ sc, Reserves (K sc)) (keep : Keeps (lead K) (paid K) R)
-    (within : ∀ e a, R e a → Within C e a) (sc : ElabScope) (e a : RawExpr)
-    (edge : SliceRequest R e a) :
-    WellFoundedRelation.rel (rank (lead K) (lead K) (paid K) (paid K) (refined C) (.hoist a) sc)
-      (rank (lead K) (lead K) (paid K) (paid K) (refined C) (.hoist e) sc) :=
-  reserved_request names keep within (transfers_of_refined fun _ _ _ low => low) sc e a edge
+/-! ## The entry rank -/
+
+/-- The names that `RaisedEntry` raises in `sc` meet the two conditions on `K`. -/
+theorem raised_reserves (sc : ElabScope) : Reserves (RaisedEntry.Raised sc) ∧
+    ∀ f, Silent f → ¬ RaisedEntry.Raised sc f := by
+  have at_ := RaisedEntry.unwritten (f := "#sliceAt") rfl (by decide)
+  have decode := RaisedEntry.unwritten (f := "#sliceDecode") rfl (by decide)
+  refine ⟨⟨fun h => .inr ⟨⟨_, .tail _ (.head _), ?_⟩, at_, by decide⟩,
+    fun h => .inr ⟨?_, decode, by decide⟩, fun h => h.elim (by decide) (·.2.2 rfl)⟩,
+    fun f silent => RaisedEntry.raised_written ?_⟩
+  · simpa [RaisedEntry.partners] using (h.resolve_left (by decide)).1
+  · simpa [RaisedEntry.partners, or_comm] using (h.resolve_left (by decide)).1
+  · rcases silent with cast | rfl | bytes
+    · exact .primitive (.inr (.inl cast))
+    · exact .fixed (by decide)
+    · exact .primitive (.inl bytes)
+
+/-- **The entry rank**: `RaisedEntry.entry`, where a head costs what the call does, at `leadV2` with
+reserve one, then `RaisedEntry.payment` and `refined C`. -/
+noncomputable abbrev entryRank (C : Contract) : Call → ElabScope → (Nat × Nat) × Nat :=
+  StatementLexLift.pair (StatementLexLift.pair (value (RaisedEntry.entry 1 leadV2 .leading))
+    (value RaisedEntry.payment)) (refined C)
+
+/-- **The slice comparisons at the entry rank**, in every scope: each request drops, and each
+generated statement drops or opens a `#sliceRaw`. -/
+theorem entry_bounds (keep : Keeps (lead RaisedEntry.Raised) (paid RaisedEntry.Raised) R)
+    (within : ∀ e a, R e a → Within C e a) :
+    (∀ sc e a, SliceRequest R e a →
+      WellFoundedRelation.rel (entryRank C (.hoist a) sc) (entryRank C (.hoist e) sc)) ∧
+    ∀ sc e s, SliceGenerated R e s →
+      WellFoundedRelation.rel (entryRank C (.stmt s) sc) (entryRank C (.hoist e) sc) ∨
+      ∃ f t b i j v pre rest, e = .call f (.call "#sliceRaw" [b, i, j] :: rest) ∧
+        opensView f = true ∧ inlineSliceOpen t (.call "#sliceRaw" [b, i, j]) = .ok (v, pre) ∧
+        s ∈ pre :=
+  have tr := transfers_of_refined (C := C) (R := R) fun _ _ _ low => low
+  ⟨reserved_request (h := lead RaisedEntry.Raised) (k := paid RaisedEntry.Raised)
+      (fun sc => (raised_reserves sc).1) keep within tr,
+    fun sc _ _ edge => reserved_statement (h := lead RaisedEntry.Raised)
+      (k := paid RaisedEntry.Raised) keep within tr sc edge⟩
 
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntrySlices.request' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
@@ -275,5 +307,11 @@ example (names : ∀ sc, Reserves (K sc)) (keep : Keeps (lead K) (paid K) R)
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntrySlices.outputs' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms outputs
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntrySlices.raised_reserves' depends on
+  axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms raised_reserves
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntrySlices.entry_bounds' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms entry_bounds
 
 end Solidity.ElabKnotLaws.RankClosed.EntrySlices

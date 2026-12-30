@@ -4,6 +4,11 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntrySlices.lean:Solidity.ElabKnotLaws.RankClosed.EntrySlices.entry_bounds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/EntrySlices.lean:Solidity.ElabKnotLaws.RankClosed.EntrySlices.held": [
   "Classical.choice",
   "Quot.sound",
@@ -11,6 +16,10 @@
  ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/EntrySlices.lean:Solidity.ElabKnotLaws.RankClosed.EntrySlices.outputs": [
   "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntrySlices.lean:Solidity.ElabKnotLaws.RankClosed.EntrySlices.raised_reserves": [
   "Quot.sound",
   "propext"
  ],
