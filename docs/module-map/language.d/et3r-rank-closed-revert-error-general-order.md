@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/StatementRevertErrorGeneralOrder.lean` | `revertErr` supplies the custom-error revert field of `StatementCasesV2.StatementFamilies` for a potential in any well-founded order. It uses `WithinV2` and comparisons for prepared operand hoists, the retained-data encoder’s named requests and the reached memory capture. |
