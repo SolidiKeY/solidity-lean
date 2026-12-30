@@ -115,10 +115,6 @@ structure Decodes (w : ExprWeights) : Prop where
   atom : w.atom = 0
   component : w.call abiDecodeName ≤ w.call "abi.decode"
 
-private theorem args_most (w : ExprWeights) (es : List RawExpr) :
-    exprPotentials w es = most (exprPotential w) es := by
-  induction es <;> simp_all [exprPotentials, most]
-
 private theorem index_le (atom : w.atom = 0) (ts : List RawExpr) (i : Nat) :
     exprPotential w ts[i]! ≤ exprPotentials w ts := by
   by_cases h : i < ts.length
