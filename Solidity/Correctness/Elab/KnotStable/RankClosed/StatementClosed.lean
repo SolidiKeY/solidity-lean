@@ -50,12 +50,13 @@ step that is to replace it by comparisons first.
 | `Own.receiverPush` | `receiverPush` | `ReceiverPushDecreasesV2.receiverPushV2` |
 | `Own.declPrelude`, `.declResume`; `.assignPrelude`, `.assignResume` | `tupleDeclSlice`; `tupleAssignSlice` | `StatementSliceTuplesGeneralOrder` |
 | `Open.pushEmpty`, `.pop` | the same names | the `et3r-rank-closed-*-general-order` step for the empty push and pop |
-| `Open.tupleDecl`, `.tupleAssign` | the same names | `et3r-rank-closed-literal-tuple-statements`, `et3r-rank-closed-abi-decode-tuples` and the `et3r-rank-closed-tuple-*` steps |
+| `Open.tupleDecl`, `.tupleAssign` | the same names | `et3r-rank-closed-literal-tuple-statements` and the `et3r-rank-closed-tuple-*` steps |
 
 `inertStmt`, `returned`, `decl`, `declStorage`, `declMemory` and `revertReason` need no input.
 A field of `Open` is a family whose theorem has not landed, in the exact form of the field; once it
-lands, its comparisons are to take its place. `StatementTupleFallback` proves the tuple families only
-at right sides that reach the refusal arm, so both tuple fields stay whole.
+lands, its comparisons are to take its place. The tuple families are certified in part only, by right
+side: refused ones (`StatementTupleFallback`), the builtin `abi.decode` (`StatementAbiDecodeTuples`),
+calls and ternaries inside `elabTuple` (`StatementTupleTail`). So both tuple fields stay whole.
 
 **Known obstructions**, for the step that discharges:
 
