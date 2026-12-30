@@ -1,0 +1,1 @@
+| `Examples/TotalSpecs/StructAssertCases.lean` | Total specifications of `StructMapping.f`, which returns from every typed state, and of `CaseAnalysisSimple.correct` and `wrongdefault`; the memory and stored structs as independent copies; exactly where the port's `wrongdefault` obligation fails; a wrong assert that panics. |

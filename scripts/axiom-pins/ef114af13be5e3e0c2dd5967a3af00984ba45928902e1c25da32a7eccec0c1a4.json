@@ -1,0 +1,57 @@
+{
+ "Solidity/Examples/TotalSpecs/StructAssertCases.lean:Solidity.Examples.TotalSpecs.StructAssertCases.CaseAnalysisSimple.correct_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/StructAssertCases.lean:Solidity.Examples.TotalSpecs.StructAssertCases.CaseAnalysisSimple.wrongdefault_clauses": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/StructAssertCases.lean:Solidity.Examples.TotalSpecs.StructAssertCases.CaseAnalysisSimple.wrongdefault_port_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/StructAssertCases.lean:Solidity.Examples.TotalSpecs.StructAssertCases.CaseAnalysisSimple.wrongdefault_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/StructAssertCases.lean:Solidity.Examples.TotalSpecs.StructAssertCases.StructMapping.f_returns": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/StructAssertCases.lean:Solidity.Examples.TotalSpecs.StructAssertCases.StructMapping.f_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/StructAssertCases.lean:Solidity.Examples.TotalSpecs.StructAssertCases.StructMapping.memory_write_keeps_storage": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/StructAssertCases.lean:Solidity.Examples.TotalSpecs.StructAssertCases.StructMapping.memory_write_keeps_storage_loaded": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/StructAssertCases.lean:Solidity.Examples.TotalSpecs.StructAssertCases.StructMapping.storage_write_keeps_memory": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/StructAssertCases.lean:Solidity.Examples.TotalSpecs.StructAssertCases.StructMapping.storage_write_keeps_memory_loaded": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/StructAssertCases.lean:Solidity.Examples.TotalSpecs.StructAssertCases.StructMappingControl.f_panics": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

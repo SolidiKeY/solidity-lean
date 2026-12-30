@@ -1,6 +1,6 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.AnyHoistV2
-import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Tuple
-import Solidity.Correctness.Elab.KnotStable.HoistCallTailDecreasesV2.Preparation
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementTupleFallback
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementTupleTail
 
 /-! Ordinary tuple declarations and assignments whose prepared right-hand sides reach the
 call or ternary arm. `tupleAssign` and `tupleDecl` certify these entries in any well-founded
@@ -13,6 +13,7 @@ open ElabAgree.StmtArmConditional (StmtSelectedDecreasesAt)
 open ElabAgree.HoistCallTailDecreases (Requests)
 open ElabKnotLaws.CallArm (Candidates Capture Operand internalCandidates_out shape_captures freshCapture_out seName)
 open AnyHoistV2 (WithinV2)
+open StatementTupleFallback (Undecoded)
 
 variable {C : Contract} [FreshNames]
 
@@ -138,16 +139,12 @@ local notation "smallerThan " parent:max => fun i => WellFoundedRelation.rel (p 
 
 private theorem argumentsBelow (out : WithinV2 C R p) {ts f args}
     (own : OrdinaryBounds C R sc ts f args (smallerThan s)) (st memo) :
-    Below C measured (Under C p s sc) (fun K => (callBodyRec C K).hoistCallArgs f args) sc st memo := by
-  have outputs e sc st memo o st' memo' run := out e sc o ⟨st, memo, st', memo', run⟩
-  obtain ⟨sites, trace, all⟩ := HoistCallTailDecreases.arguments_coveredV2
-    (P := Under C p s sc) (sc := sc) (fun K => (callBodyRec C K).hoist) f args st memo
-    (fun a ha st memo => (HoistCallTailDecreases.hoist_covered outputs a sc st memo).mono
-      fun ⟨i, _, _, _⟩ ⟨same, request⟩ => by
-        cases same
-        exact ReceiverPushDecreasesV2.underV2_request request (own.argument a ha i request))
-    (fun order declared T y x _ _ => Prod.Lex.right _ (own.lateCopy order declared T y x))
-  exact ⟨sites, .ofV1 trace, all⟩
+    Below C measured (Under C p s sc) (fun K => (callBodyRec C K).hoistCallArgs f args) sc st memo :=
+  StatementTupleTail.preparation_of_requests f args sc st memo
+    (fun e reader state store o state' store' run => out e reader o ⟨state, store, state', store', run⟩)
+    (fun a ha i request => ReceiverPushDecreasesV2.underV2_request (st := st) (memo := memo)
+      request (own.argument a ha i request))
+    (fun order declared T y x => Prod.Lex.right _ (own.lateCopy order declared T y x))
 
 private theorem dispatchBelow (ts : List (Option RawExpr)) (h ty : String) (args : List RawExpr) (st memo)
     (own : DispatchBounds C sc ts ty args (smallerThan s)) :
@@ -270,24 +267,13 @@ private theorem callBelow (out : WithinV2 C R p) (ts : List (Option RawExpr)) (f
       (fun _ _ _ eq _ => (ordinary (by simp [eq])).elim)
 end Call
 
-private theorem ternaryBelow (ts : List (Option RawExpr)) (c a b : RawExpr) (direct : Bool) (st memo)
-    (low : (smallerThan s) (.stmt (.ite c [.tupleAssign ts a] [.tupleAssign ts b]))) :
-    Below C measured (Under C p s sc)
-      (fun K => (callBodyRec C K).elabTuple ts (.ternary c a b) direct) sc st memo := by
-  change Below C measured (Under C p s sc)
-    (fun K => elabTupleWith C (callBodyRec C K) (ElabRefine.prodOf K) ts (.ternary c a b) direct) sc st memo
-  unfold elabTupleWith
-  tuple_checks
-  refine stmts_below _ sc _ _ fun t mem _ _ => ?_
-  cases List.mem_singleton.mp mem
-  exact Prod.Lex.right _ low
-
 private theorem armBelow (out : WithinV2 C R p) (ts : List (Option RawExpr)) (rhs : RawExpr)
     (direct : Bool) (st memo) (own : ArmBounds C R sc ts (smallerThan s) rhs) :
     Below C measured (Under C p s sc) (fun K => (callBodyRec C K).elabTuple ts rhs direct) sc st memo := by
   cases own with
   | call bounds => exact callBelow out ts _ _ direct st memo bounds
-  | ternary low => exact ternaryBelow ts _ _ _ direct st memo low
+  | ternary low =>
+    exact StatementTupleTail.ternary ts _ _ _ direct sc st memo (Prod.Lex.right _ low)
 
 omit [FreshNames] in
 private theorem map_tuple {ts : List (Option RawExpr)} {r : RawExpr} {f : RawExpr → Except String RawExpr} {s' : RawStmt}
@@ -304,12 +290,6 @@ private theorem bytes_tuple {Γ : ECtx} {ts : List (Option RawExpr)} {r : RawExp
   cases eq
   exact ⟨_, _, rfl⟩
 
-/-- Production does not treat the tuple from `r` as a decoding: a function in scope is named
-`abi.decode`, or the passes leave another shape than `abi.decode(d, (T, U))`. -/
-def BypassesAbiDecode (C : Contract) (sc : ElabScope) (Γ : ECtx) (r : RawExpr) : Prop :=
-  sc.funs.all (·.1 != "abi.decode") = true → ∀ r₁ r₂, r.orderNamed sc.funs = .ok r₁ → fnPure C Γ r₁ = .ok r₂ →
-    ∀ d ts, r₂ ≠ .call "abi.decode" [d, .tuple ts]
-
 -- Both tuple statements meet the same ABI gate between function and byte preprocessing.
 local macro "bypass_abi_decode " form:ident decode:ident : tactic => `(tactic|
   (cases ‹$form _ _ = $form _ _›
@@ -319,7 +299,7 @@ local macro "bypass_abi_decode " form:ident decode:ident : tactic => `(tactic|
 /-- The production stage of `(l, m) = r;`, below any statement `s` that pays for it. -/
 private theorem tupleAssign_stage (out : WithinV2 C R p) (s : RawStmt) (ts : List (Option RawExpr)) (r : RawExpr) (st memo)
     (slice : slicedDecode? (.tupleAssign ts r) = none)
-    (decode : BypassesAbiDecode C sc st.1 r)
+    (decode : Undecoded C sc st.1 r)
     (low : ∀ ts' r', Prepared C sc st.1 (.tupleAssign ts r) (.tupleAssign ts' r') →
       ArmBounds C R sc ts' (smallerThan s) r') :
     Below C (knotWith (ElabV3.weightedRank C p) C) (Under C p s sc)
@@ -393,7 +373,7 @@ private theorem tupleAssign_stage (out : WithinV2 C R p) (s : RawStmt) (ts : Lis
 /-- The production stage of `(T x, U y) = r;`, below any statement `s` that pays for it. -/
 private theorem tupleDecl_stage (out : WithinV2 C R p) (s : RawStmt) (vs : List (Option (RawTy × String))) (r : RawExpr) (st memo)
     (slice : slicedDecode? (.tupleDecl vs r) = none)
-    (decode : BypassesAbiDecode C sc st.1 r)
+    (decode : Undecoded C sc st.1 r)
     (declared : ∀ r', Prepared C sc st.1 (.tupleDecl vs r) (.tupleDecl vs r') →
       ∀ T x, some (T, x) ∈ vs → (smallerThan s) (.stmt (.decl T x none)))
     (low : ∀ r', Prepared C sc st.1 (.tupleDecl vs r) (.tupleDecl vs r') →
@@ -450,7 +430,7 @@ private theorem tupleDecl_stage (out : WithinV2 C R p) (s : RawStmt) (vs : List 
 conditional at the reached tuple arm. -/
 theorem tupleAssign (out : WithinV2 C R p) (ts : List (Option RawExpr)) (r : RawExpr) (st memo)
     (slice : slicedDecode? (.tupleAssign ts r) = none)
-    (decode : BypassesAbiDecode C sc st.1 r)
+    (decode : Undecoded C sc st.1 r)
     (low : ∀ ts' r', Prepared C sc st.1 (.tupleAssign ts r) (.tupleAssign ts' r') →
       ArmBounds C R sc ts' (smallerThan (.tupleAssign ts r)) r') :
     StmtSelectedDecreasesAt C p (.tupleAssign ts r) sc st memo :=
@@ -461,7 +441,7 @@ theorem tupleAssign (out : WithinV2 C R p) (ts : List (Option RawExpr)) (r : Raw
 declares the variables before the tuple arm reads the resulting typing context. -/
 theorem tupleDecl (out : WithinV2 C R p) (vs : List (Option (RawTy × String))) (r : RawExpr) (st memo)
     (slice : slicedDecode? (.tupleDecl vs r) = none)
-    (decode : BypassesAbiDecode C sc st.1 r)
+    (decode : Undecoded C sc st.1 r)
     (declared : ∀ r', Prepared C sc st.1 (.tupleDecl vs r) (.tupleDecl vs r') →
       ∀ T x, some (T, x) ∈ vs → (smallerThan (.tupleDecl vs r)) (.stmt (.decl T x none)))
     (low : ∀ r', Prepared C sc st.1 (.tupleDecl vs r) (.tupleDecl vs r') →

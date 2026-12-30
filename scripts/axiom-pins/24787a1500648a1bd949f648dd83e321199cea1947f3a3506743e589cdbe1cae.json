@@ -1,0 +1,7 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementRevertErrorGeneralOrder.lean:Solidity.ElabKnotLaws.RankClosed.StatementRevertErrorGeneralOrder.revertErr": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
