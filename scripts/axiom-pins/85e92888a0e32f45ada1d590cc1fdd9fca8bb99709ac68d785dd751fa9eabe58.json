@@ -9,7 +9,20 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementErrorReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementErrorReserve.condition_le": [
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementErrorReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementErrorReserve.copy_rises": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementErrorReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementErrorReserve.declared_le": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementErrorReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementErrorReserve.encode_reserved": [
   "Classical.choice",
   "Quot.sound",
   "propext"
@@ -19,12 +32,35 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementErrorReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementErrorReserve.memory_value": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementErrorReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementErrorReserve.no_bounds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementErrorReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementErrorReserve.payment_admitted": [
   "Classical.choice",
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementErrorReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementErrorReserve.reason_drops": [
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementErrorReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementErrorReserve.reason_free_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementErrorReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementErrorReserve.reason_le": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementErrorReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementErrorReserve.reserved_meets": [
   "Classical.choice",
   "Quot.sound",
   "propext"

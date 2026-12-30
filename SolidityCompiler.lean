@@ -336,8 +336,6 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementNamedCallGeneral
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementOpAssignGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementPushManyGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementPushValueGeneralOrder
-import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementRequireErrorGeneralOrder
-import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementRevertErrorGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementSliceBaseGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementSliceTuplesGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStorageInitGeneralOrder
