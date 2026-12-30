@@ -579,6 +579,7 @@ import Solidity.Hash.MachineV2Bridge
 import Solidity.Language.FeatureInfo
 import Solidity.Lowering.G17.Conditional
 import Solidity.Lowering.G17.IndexBounds
+import Solidity.Lowering.P8.ConditionalAssembly
 import Solidity.Lowering.P8.ConditionalAssemblyV2
 import Solidity.Lowering.P8.DeclarationGraphCheck
 import Solidity.Lowering.P8.DeclarationGraphConstraints
