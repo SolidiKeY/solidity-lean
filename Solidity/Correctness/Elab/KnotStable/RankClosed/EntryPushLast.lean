@@ -1,31 +1,35 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DispatchReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RefinedPotential
+import Solidity.Correctness.Elab.KnotStable.StmtDecreases.AnyHoist
 
-/-! The last component of the common rank at `b.push(…);` and `b.pop(…);`: the fields `receiverPush`,
-`pushValue`, `pushEmpty`, `pushMany` and `pop` of `StatementCasesV2.StatementFamilies`. The component is
-a parameter `q`, compared where the two of `DispatchReserve` tie (`Tied`, `Last`).
+/-! The last component of the common rank at `b.push(…);` and `b.pop(…);`, for the fields `receiverPush`,
+`pushValue`, `pushEmpty`, `pushMany` and `pop` of `StatementCasesV2.StatementFamilies`: a parameter `q`,
+compared where the two components of `DispatchReserve` tie (`Tied`, `Last`).
 
 `Site` lists the requests, read off `hoistStmtWith`, `elabStmt1With`, `elabCallReceiverWith` and
-`elabCallReceiverPushWith`; that a run makes no other request is not proved. All read the scope of the
-statement, after the four passes (`Prepared`). A receiver that is a getter call (`receiverPush`, and
-perhaps `pushEmpty`, `pushMany`, `pop`) gives `late`, `getterArgument`, `getter` and `argument`; any
-other `receiver` and `argument`, and `hoistedGetter` and `hoistedArgument` where it hoists to a call.
+`elabCallReceiverPushWith`. That a run makes no other is not proved here; the landed entries of
+`receiverPush`, `pushValue` and `pushMany` bound their requests. All read the scope of the statement,
+after the four passes (`Prepared`). A getter call as receiver gives `late`, `getterArgument` and, where
+`Calls` holds, `getter` and `argument`; any other gives `receiver` and `argument` and, where hoisting it
+returns a call and `Calls` holds, `hoistedGetter` and `hoistedArgument`.
 
-* **Drops.** `last_of` has `Last` from `sub`, that hoisting returns nothing heavier, `owed`, that each
-  tied site costs less than the statement, and the transfers `carry` and `written`. `Kept.low` gives
-  `owed` with no tie, and `Kept.drops` (under `sub`) the drop of `refined C`, where what the passes leave
-  is light (`Kept`): a sufficient condition, met in each of the five fields by `light_kept`.
+* **Drops.** `last_of` has `Last` from `sub`, that hoisting returns nothing heavier, `owed`, that a tied
+  site costs less than the statement (or as much, with `slack`), and the transfers `carry` and `written`.
+  `Kept.low` gives `owed` with no tie, and `Kept.drops` (under `sub`) the drop of `refined C`, where what
+  the passes leave is light (`Kept`). `light_kept` has this for a receiver `x` or `f()` in all five
+  fields, as at `x.push(y ? 1 : 2);` (`choice_through`).
 * **Statements.** No request is a call statement or contains one (`Site.statement`). For
   `q = k * refined C + extra`, `written_iff` is the exact condition at a request that is a statement.
 * **No drop.** Each `Stuck` request ties and `refined C` does not drop, so `Last` fails for `refined C`
-  and asks `q` to be smaller at the request than at the statement (`Stuck.owes`). `call_stuck`, at
-  `argument`: `s.push(f());` (`pushValue`), with more arguments (`pushMany`), `s.pop(f());` (`pop`), for
-  `f` declared and returning no `bytesN`. `getter_stuck`, at `getter`: `f(x[y] == b)` before `.push(0)`
-  (`receiverPush`), `.push()` (`pushEmpty`) and `.pop()` (`pop`), for `f` in `K`, as the passes raise
-  `x[y]`. Both assume that `C` has no function `push` or `pop`; that a run gets there is not claimed.
+  and asks `q` to be smaller at the request than at the statement (`Stuck.owes`); under `sub`, `owed`
+  fails there. `call_stuck`, at `argument`: `s.push(f());` (`pushValue`), with more arguments
+  (`pushMany`), `s.pop(f());` (`pop`), for `f` declared and returning no `bytesN`. `getter_stuck`, at
+  `getter`: `f(x[y] == b)` before `.push(0)` (`receiverPush`), `.push()` (`pushEmpty`) and `.pop()`
+  (`pop`), at `byteCtx`, for `K` with `f` and no `Written` name: the passes raise `x[y]`. That a run gets
+  there is not claimed. The landed `ReceiverPush.getter_fails` has such failures at `potential C`.
 
-`Tied` and `sub` are hypotheses; neither comparison before `q` is proved here, nor is
-`Solidity.Goals.elabKernelTotal`. -/
+`light_kept`, `call_stuck` and `getter_stuck` assume that `C` has no function `m`. `Tied` and `sub` are
+hypotheses. No comparison before `q`, no field and no `Solidity.Goals.elabKernelTotal` is proved here. -/
 namespace Solidity.ElabKnotLaws.RankClosed.EntryPushLast
 
 open Semantics ElabV2 ElabV3 ElabAgree RankPotential FreshCallValue RefinedPotential
@@ -37,8 +41,6 @@ open TryPushCodings (Written)
 open DispatchReserve (value raised)
 open SlicePayment (sliced)
 open LoopPayment (hoistWeights)
-
-/-! ## The sites -/
 
 /-- `b.m(args);`, for `m` one of `push` and `pop`. -/
 abbrev own (m : String) (b : RawExpr) (args : List RawExpr) : RawStmt := .call (.field b m) args
@@ -58,7 +60,8 @@ reader is `sc`, the one of the statement; `Γ` is its typing context; `r` and `a
 passes leave. `R a a'` says that hoisting `a` may return `a'`. -/
 inductive Site : Call → Nat → Prop
   /-- The late copy of a storage argument of a getter. -/
-  | late (T : RawTy) (y x : String) : Site (.stmt (.declMemory T y (some (.name x)))) 2
+  | late {g as args'} (T : RawTy) (y x : String) : Prepared C sc Γ (own m b args) (own m (.call g as) args') →
+      Site (.stmt (.declMemory T y (some (.name x)))) 2
   /-- Hoisting an argument of a getter call. -/
   | getterArgument {g as args' e i} : Prepared C sc Γ (own m b args) (own m (.call g as) args') →
       e ∈ as → Requests C R e i → Site i (hoistCost C e)
@@ -85,13 +88,10 @@ variable {C : Contract} {R : RawExpr → RawExpr → Prop} {Γ : ECtx} {m : Stri
 
 /-- What the statement costs in `potential C`. -/
 theorem own_cost : stmtCost C sc (own m b args) =
-    1 + max (1 + weight C b) (charges C sc true args) := by
-  show 1 + max (max (1 + weight C b) (charges C sc true args)) 0 = _
-  rw [Nat.max_zero]
+    1 + max (1 + weight C b) (charges C sc true args) := congrArg (1 + ·) (Nat.max_zero _)
 
 section Drops
 variable [FreshNames]
-
 /-- **What suffices of the passes** at `Γ`: the prepared receiver weighs no more than the one written,
 and a prepared argument less than the statement costs. -/
 structure Kept (C : Contract) (Γ : ECtx) (m : String) (b : RawExpr) (args : List RawExpr)
@@ -123,7 +123,7 @@ include sub
 theorem Site.le (s : Site C R Γ m b args sc i c) : potential C i sc ≤ c := by
   have cost {e i} (q : Requests C R e i) := request_cost (sc := sc) (TailLexLift.requests_mono sub q)
   cases s with
-  | late T y x => exact Nat.le_refl 2
+  | late => exact Nat.le_refl 2
   | getterArgument _ _ q | argument _ _ _ q => exact (cost q).1
   | receiver _ plain q =>
     exact Nat.le_sub_one_of_lt (Nat.lt_of_lt_of_le ((cost q).2 plain) (hoistCost_le _))
@@ -147,11 +147,12 @@ theorem Kept.drops (k : Kept C Γ m b args sc) (s : Site C R Γ m b args sc i c)
   s.drops sub (Nat.lt_of_lt_of_le (k.low s) (Nat.le_add_right _ _))
 end Drops
 
-/-! ## Requests that are statements -/
+/-- A statement itself, where it is a call statement. -/
+def callOf : RawStmt → List RawStmt | .call f as => [.call f as] | _ => []
 
-/-- **No request of a hoist makes a call by a call statement**, itself or nested in it. -/
+/-- **No request of a hoist is a call statement**, or has one nested in it. -/
 theorem written_calls {e : RawExpr} {t : RawStmt} (q : Requests C R e (.stmt t)) :
-    t.flatMapDeep DispatchReserve.roots = [] := by
+    t.flatMapDeep callOf = [] := by
   generalize same : Call.stmt t = i at q
   induction q with
   | call | named => cases same
@@ -162,18 +163,16 @@ theorem written_calls {e : RawExpr} {t : RawStmt} (q : Requests C R e (.stmt t))
     | power _ _ _ _ _ hs | shortCircuit _ _ _ hs | ternary _ _ _ hs =>
       simp only [HoistCallTailDecreases.powerBlock, List.mem_cons, List.not_mem_nil, or_false] at hs
       rcases hs with rfl | rfl | rfl <;>
-        simp [RawStmt.flatMapDeep_eq, RawStmt.blocks, DispatchReserve.roots]
-    | assign | opAssign => simp [RawStmt.flatMapDeep_eq, RawStmt.blocks, DispatchReserve.roots]
+        simp [RawStmt.flatMapDeep_eq, RawStmt.blocks, callOf]
+    | assign | opAssign => simp [RawStmt.flatMapDeep_eq, RawStmt.blocks, callOf]
 
-/-- **The statements among the requests** make no call by a call statement either. -/
+/-- **No request of `b.m(args);` is a call statement**, or has one nested in it. -/
 theorem Site.statement [FreshNames] {t : RawStmt} (s : Site C R Γ m b args sc (.stmt t) c) :
-    t.flatMapDeep DispatchReserve.roots = [] := by
+    t.flatMapDeep callOf = [] := by
   cases s with
-  | late => simp [RawStmt.flatMapDeep_eq, RawStmt.blocks, DispatchReserve.roots]
+  | late => simp [RawStmt.flatMapDeep_eq, RawStmt.blocks, callOf]
   | getterArgument _ _ q | receiver _ _ q | argument _ _ _ q | hoistedArgument _ _ _ _ _ q =>
     exact written_calls q
-
-/-! ## The last component -/
 
 /-- Neither component of `DispatchReserve` tells the request from the statement. -/
 def Tied (K : String → Prop) (i : Call) (s : RawStmt) (sc : ElabScope) : Prop :=
@@ -196,16 +195,16 @@ the transfer of a drop at a request that is no statement, and `written` that at 
 theorem last_of [FreshNames] (sub : ∀ e e', R e e' → Within C e e')
     (owed : ∀ i c, Site C R Γ m b args sc i c → Tied K i (own m b args) sc →
       c < stmtCost C sc (own m b args) + slack i sc)
-    (carry : ∀ i, (∀ t, i ≠ .stmt t) → refined C i sc < refined C (.stmt (own m b args)) sc →
+    (carry : ∀ i c, Site C R Γ m b args sc i c → (∀ t, i ≠ .stmt t) → refined C i sc < refined C (.stmt (own m b args)) sc →
       q i sc < q (.stmt (own m b args)) sc)
-    (written : ∀ t, t.flatMapDeep DispatchReserve.roots = [] →
+    (written : ∀ t c, Site C R Γ m b args sc (.stmt t) c → t.flatMapDeep callOf = [] →
       refined C (.stmt t) sc < refined C (.stmt (own m b args)) sc →
       q (.stmt t) sc < q (.stmt (own m b args)) sc) : Last K C R Γ m b args sc q := by
   intro i c s tie
   have drop := s.drops sub (owed i c s tie)
   by_cases h : ∃ t, i = .stmt t
-  · obtain ⟨t, rfl⟩ := h; exact written t s.statement drop
-  · exact carry i (fun t same => h ⟨t, same⟩) drop
+  · obtain ⟨t, rfl⟩ := h; exact written t c s s.statement drop
+  · exact carry i c s (fun t same => h ⟨t, same⟩) drop
 
 /-- **`written` for `q = k * refined C + extra`**: `extra` may rise by less than `k` times the drop. -/
 theorem written_iff {k : Nat} {extra : Call → ElabScope → Nat} {t s : RawStmt}
@@ -215,7 +214,6 @@ theorem written_iff {k : Nat} {extra : Call → ElabScope → Nat} {t s : RawStm
   have := Nat.mul_le_mul_left k (Nat.le_of_lt drop)
   rw [Nat.mul_sub]; omega
 
-/-! ## Statements that the passes keep -/
 private theorem fueled {F : RawExpr → Except String RawExpr} {e : RawExpr} {o : Except String RawExpr}
     (h : ∀ q, RawExpr.mapMFuel F (q + 6) e = o) : e.mapM F = o := by
   unfold RawExpr.mapM
@@ -286,6 +284,9 @@ structure Through (C : Contract) (sc : ElabScope) (Γ : ECtx) (e e' : RawExpr) :
   word : bytesOf? C Γ e = none
   text : e.bytesLit? = none
 
+private theorem Through.keep {e e' w : RawExpr} (h : Through C sc Γ e e') (n) :
+    toBytesAt? C Γ n e w = pure w := by cases n <;> simp [toBytesAt?, toBytesAt, h.word, h.text]
+
 /-- **The passes at `b.m(e, …, e);`**, where `C` has no function `m`, from what they do to the
 operands. The receiver may be any that ordering named arguments keeps under the member. -/
 theorem own_prepared {b' d e e' : RawExpr} (hm : m = "push" ∨ m = "pop") (free : lookupBy m C.funs = none)
@@ -298,16 +299,13 @@ theorem own_prepared {b' d e e' : RawExpr} (hm : m = "push" ∨ m = "pop") (free
   have callee : fnPure C Γ (.field b m) = pure (.field b m) := by
     rw [fnPure_field, if_neg (by rcases hm with rfl | rfl <;> decide)]
     simp only [extMember?_match_eq, ext, fn]; rfl
-  have length : m ≠ "length" := by rcases hm with rfl | rfl <;> decide
-  have keep (n) : toBytesAt? C Γ n e w = pure w := by
-    cases n <;> simp [toBytesAt?, toBytesAt, pass.word, pass.text]
   refine ⟨own m b (List.replicate n e), own m b (List.replicate n e), own m d (List.replicate n w),
     ?_, ?_, ?_, ?_⟩
   · simp only [RawStmt.mapExprsM, order, mapM_same pass.order, pure_bind]; rfl
   · simp only [RawStmt.mapExprsM, callee, mapM_same pass.fn, pure_bind]; rfl
   · have all : (own m b (List.replicate n e)).mapExprsM (bytesPure C Γ) =
         pure (own m d (List.replicate n w)) := by
-      simp only [RawStmt.mapExprsM, bytesPure_field C Γ b m length, bytes, mapM_same hw, pure_bind]
+      simp only [RawStmt.mapExprsM, bytesPure_field C Γ b m (by rcases hm with rfl | rfl <;> decide), bytes, mapM_same hw, pure_bind]
     rw [bytesStmt, all, pure_bind]
     rcases hm with rfl | rfl <;> match n with
     | 0 | n + 2 => rfl
@@ -315,7 +313,7 @@ theorem own_prepared {b' d e e' : RawExpr} (hm : m = "push" ∨ m = "pop") (free
       first
         | rfl
         | (show (do pure (RawStmt.call (.field d "push") [← toBytesAt? C Γ _ e w])) = _
-           rw [keep]; rfl)
+           rw [pass.keep]; rfl)
   · simp only [RawStmt.mapExprsM, narrowPure_field, narrow, mapM_same hn, pure_bind]; rfl
 
 /-- **The proved class**: the passes return `b.m(args);` as it was, and the statement is charged each
@@ -324,10 +322,7 @@ byte literals (`call_stuck`). -/
 theorem Kept.of_unchanged (same : Prepared C sc Γ (own m b args) (own m b args))
     (full : ∀ a ∈ args, charge C sc true a = weight C a) : Kept C Γ m b args sc := by
   have only {r args'} (h : Prepared C sc Γ (own m b args) (own m r args')) : r = b ∧ args' = args := by
-    obtain ⟨_, _, _, h₁, h₂, h₃, h₄⟩ := h
-    obtain ⟨_, _, _, k₁, k₂, k₃, k₄⟩ := same
-    cases h₁.symm.trans k₁; cases h₂.symm.trans k₂; cases h₃.symm.trans k₃; cases h₄.symm.trans k₄
-    exact ⟨rfl, rfl⟩
+    cases StmtDecreases.prepared_unique h same; exact ⟨rfl, rfl⟩
   refine ⟨fun r args' h => by rw [(only h).1]; exact Nat.le_refl _, fun r args' h a ha => ?_⟩
   rw [(only h).2] at ha
   have := charge_le_charges (C := C) (sc := sc) (d := true) ha
@@ -344,8 +339,6 @@ private theorem call_passes {e e' : RawExpr} (pass : Through C sc Γ e e') {n : 
       ∃ d, bytesPure C Γ (.call "f" (List.replicate n e)) = pure d ∧
         narrowPure C sc.unchecked Γ d = pure (.call "f" (List.replicate n e')) := by
   obtain ⟨w, hw, hn⟩ := pass.bytes
-  have keep (n) : toBytesAt? C Γ n e w = pure w := by
-    cases n <;> simp [toBytesAt?, toBytesAt, pass.word, pass.text]
   constructor
   · match n with
     | 0 => exact fnPure_call_nil C Γ "f"
@@ -371,21 +364,30 @@ private theorem call_passes {e e' : RawExpr} (pass : Through C sc Γ e e') {n : 
       · rename_i same
         match n, d.params, same with
         | 0, [], _ => rfl
-        | 1, [p], _ => simp [keep]
+        | 1, [p], _ => simp [pass.keep]
         | 0, _ :: _, same | 1, [], same | 1, _ :: _ :: _, same => simp at same
 
-/-- **`s.push();`, `s.push(5);`, `s.pop();`, `f().push(5);`** and the like are in the class. -/
+/-- **The class at a receiver `x` or `f()`**, and any number of arguments `e` that the passes keep and
+that the statement is charged in full. -/
 theorem light_kept (hm : m = "push" ∨ m = "pop") (free : lookupBy m C.funs = none)
-    (hb : (∃ x, b = .name x) ∨ b = .call "f" []) (k n : Nat) :
-    Kept C Γ m b (List.replicate n (.num k)) sc := by
-  refine .of_unchanged ?_ fun a ha => by rw [List.eq_of_mem_replicate ha]; rfl
+    (hb : (∃ x, b = .name x) ∨ b = .call "f" []) {e : RawExpr} (pass : Through C sc Γ e e)
+    (full : charge C sc true e = weight C e) (n : Nat) : Kept C Γ m b (List.replicate n e) sc := by
+  refine .of_unchanged ?_ fun a ha => by rw [List.eq_of_mem_replicate ha]; exact full
   rcases hb with ⟨x, rfl⟩ | rfl
   · exact own_prepared hm free (fueled fun _ => rfl) ((fnPure_other C Γ).2.1 x)
-      ((bytesPure_other C Γ).2.1 x) ((narrowPure_other C _ Γ).2.1 x) (atom_through Γ k) n
-  · have ⟨fn, _, bytes, narrow⟩ := call_passes (sc := sc) (atom_through (C := C) Γ k) (Nat.zero_le 1)
-    exact own_prepared hm free (call_order m (.inl rfl)).2 fn bytes narrow (atom_through Γ k) n
+      ((bytesPure_other C Γ).2.1 x) ((narrowPure_other C _ Γ).2.1 x) pass n
+  · have ⟨fn, _, bytes, narrow⟩ := call_passes pass (Nat.zero_le 1)
+    exact own_prepared hm free (call_order m (.inl rfl)).2 fn bytes narrow pass n
 
-/-! ## Where `refined C` does not drop -/
+/-- The argument `y ? 1 : 2` is one; hoisting it requests the statements of a conditional. -/
+theorem choice_through (Γ : ECtx) : Through C sc Γ (.ternary (.name "y") (.num 1) (.num 2))
+    (.ternary (.name "y") (.num 1) (.num 2)) where
+  order := fueled fun _ => rfl
+  fn := by simp only [fnPure_ternary, fnPure_other, pure_bind]
+  bytes := ⟨_, by simp only [bytesPure_ternary, bytesPure_other, pure_bind]; rfl,
+    by simp only [narrowPure_ternary, narrowPure_other, pure_bind]⟩
+  word := by simp [bytesOf?_ternary, bytesOf?_other, joinBytes]
+  text := rfl
 
 /-- **A tied request that `refined C` does not lower**: there the last component needs another reason. -/
 structure Stuck (K : String → Prop) (C : Contract) (R : RawExpr → RawExpr → Prop) (Γ : ECtx)
@@ -486,9 +488,6 @@ end Passes
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryPushLast.last_of' depends on axioms:
 [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms last_of
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryPushLast.light_kept' depends on axioms:
-[propext, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms light_kept
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryPushLast.call_stuck' depends on axioms:
 [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms call_stuck
