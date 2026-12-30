@@ -17,14 +17,15 @@ what those landed entries say, not this file. No request is a call statement (`A
   (`Components.le`), by `StatementPushPopReserve.asks_le`, whose premise `Suits.keeps` proves.
 * **The last component** is a parameter `q`. `Last` asks that it drops where `V` and `W` tie, which is
   exactly what the requests in `Asked` need (`Components.drops_iff`). `Last.transfer` moves it to another `q`.
-* **The fields**: `families`, from `Components`, `Last` and `WithinV2`. `receiverBounds`, `valueBounds` and
-  `emptyBounds` are the inputs of the landed theorems, as `StatementClosed.Own` asks for them.
+* **The fields**: `families`, from `Components`, `Last` and `WithinV2`. `receiverBounds` and `valueBounds`
+  are inputs that `StatementClosed.Own` asks for; `StatementClosed.Open` takes the fields of `emptyBounds` whole.
 * **The instance**: `entry_components`, at `RaisedEntry.entry` with reserve 1 at `leadV2` and reserve 3 at
   the sliced payment. `KeptBy C` meets both premises on the output relation (`keptBy_outputs`), so there
   `Last` is the only premise left (`entry_families`).
 * **What `trailing C` leaves**: below these statements it drops exactly where `refined C` does
-  (`trailing_iff`). Given `Components`, `Last` fails for it at `x.push(f());` and `x.pop(f());`, for most
-  declared `f`, if the passes keep `f()` and leave a receiver that is no call (`trailing_stuck`).
+  (`trailing_iff`, `last_trailing`), as at a late copy (`copy_drops`). Given `Components`, `Last` fails for
+  it at `x.push(f());` and `x.pop(f());`, for most declared `f`, if the passes keep `f()` and leave a
+  receiver that is no call (`trailing_stuck`).
 
 `Solidity.Goals.elabKernelTotal` is not proved here. -/
 namespace Solidity.ElabKnotLaws.RankClosed.EntryStatementPush
@@ -86,7 +87,7 @@ inductive Asked [FreshNames] (C : Contract) (R : RawExpr → RawExpr → Prop) (
 variable {C : Contract} {R : RawExpr → RawExpr → Prop} {m : String} {b : RawExpr}
   {args : List RawExpr} {sc : ElabScope} {i : Call}
 
-/-- The statements whose own `.callRet` version 2 of `roots` charges. -/
+/-- The statements for whose own `.callRet` an extension of `roots` may charge. -/
 def runsSelf : RawStmt → Bool
   | .tryCall .. | .send _ _ _ _ true => true
   | _ => false
@@ -158,7 +159,7 @@ structure Suits (R : RawExpr → RawExpr → Prop) (S : ElabScope → Scheme) (p
   keep : ∀ a a', R a a' → exprPotential (S sc).w a' ≤ exprPotential (S sc).w a
 
 /-- **`V` is `value S`, but may charge more a statement that holds one of `runsSelf`**, by a list `more` of
-further roots. So it may be the value with version 2 of `roots`. -/
+further roots, such as the own `.callRet` of those two. -/
 structure Extends (S : ElabScope → Scheme) (V : Call → ElabScope → Nat) : Prop where
   le : ∀ i sc, value S i sc ≤ V i sc
   same : ∃ more : RawStmt → List RawExpr, (∀ s, runsSelf s = false → more s = []) ∧
@@ -399,8 +400,8 @@ theorem lead_free {f : String} (h : Written f) : DecodeDeclaredSlice.leadV2 sc f
       (LeadingCount.lead_other (PassCodings.coding_unwritten h))
 
 omit [FreshNames] in
-/-- **The entry scheme suits** wherever the charge is free at the names that the passes write. The proof
-needs neither that the reserve bounds the charge nor what `#callValue` is charged. -/
+/-- **The entry scheme suits** wherever the charge is free at the names that the passes write and hoisting
+returns nothing costlier. No bound of the charge by the reserve is needed. -/
 theorem entry_suits {r : Nat} {u : ElabScope → String → Nat} (free : ∀ f, Written f → u sc f = 0)
     (keep : ∀ a a', R a a' → exprPotential (RaisedEntry.entry r u p sc).w a' ≤
       exprPotential (RaisedEntry.entry r u p sc).w a) : Suits R (RaisedEntry.entry r u p) p sc where
