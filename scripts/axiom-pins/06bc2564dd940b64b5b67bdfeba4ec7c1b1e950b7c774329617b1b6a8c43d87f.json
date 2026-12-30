@@ -1,0 +1,17 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementAssignReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementAssignReserve.assign": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementAssignReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementAssignReserve.declInit": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementAssignReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementAssignReserve.tree_rises": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
