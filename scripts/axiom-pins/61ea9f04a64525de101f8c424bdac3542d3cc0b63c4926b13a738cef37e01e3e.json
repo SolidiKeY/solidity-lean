@@ -1,5 +1,5 @@
 {
- "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedStatementError.lean:Solidity.ElabKnotLaws.RankClosed.RaisedStatementError.fields": [
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedStatementError.lean:Solidity.ElabKnotLaws.RankClosed.RaisedStatementError.callable_fields": [
   "Classical.choice",
   "Quot.sound",
   "propext"
