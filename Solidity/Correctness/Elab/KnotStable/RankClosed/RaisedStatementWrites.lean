@@ -105,8 +105,7 @@ private theorem requests_plain {e : RawExpr} (h : Requests C Rel e i) : Plain i 
 private theorem reaches_plain {r : RawExpr} (h : Reaches C Rel r i) : Plain i := by
   rcases h with h | ⟨_, _, _, ⟨_, _, h⟩ | ⟨_, _, _, rfl⟩⟩ <;> try exact requests_plain h
   change Quiet _; still
-private theorem pushes_quiet {op : BinOp} {b r : RawExpr} {t : RawStmt} (h : Pushes op b r t) :
-    Quiet t := by cases h <;> still
+private theorem pushes_quiet {op b r t} (h : Pushes op b r t) : Quiet t := by cases h <;> still
 /-! ## The charges -/
 /-- `K` holds no name that the passes write, `u` is zero at those and `r` bounds it. -/
 structure Charged (K : String → Prop) (r : Nat) (u : ElabScope → String → Nat) : Prop where
@@ -327,14 +326,12 @@ private theorem narrow_count {c : String → Nat} (free : ∀ f, Written f → c
     (Γ : ECtx) (e : RawExpr) : Obs (narrowWrapNode C unc Γ e) (count c · ≤ count c e) := by
   have type (p n) : c (tyName p n) = 0 := free _ (.type p n)
   have word : c "uint" = 0 ∧ c "int" = 0 := ⟨free _ (.fixed (by decide)), free _ (.fixed (by decide))⟩
-  unfold narrowWrapNode
-  dsimp only
+  unfold narrowWrapNode; dsimp only
   repeat' first
     | cases ‹RawExpr.binop _ _ _ = .binop .shl _ _›
     | with_reducible exact obs_pure (Nat.le_refl _)
     | (with_reducible refine obs_pure ?_
-       (repeat' split) <;> simp only [count, exprPotential, exprPotentials, callWeights, type, word] <;> omega
-       done)
+       (repeat' split) <;> simp only [count, exprPotential, exprPotentials, callWeights, type, word] <;> omega; done)
     | (intro _ run; cases run; done)
     | rw [pure_bind]
     | with_reducible refine iteInduction (motive := (Obs · _)) (fun _ => ?_) fun _ => ?_
@@ -397,50 +394,6 @@ theorem raised_falling {A B q : Call → ElabScope → Nat} (hu : Charged K 1 u)
       (.inr (entry _ _ _ _ _ _ _ _ h out).1)) (fun b r eq => absurd eq (power b r)) h
   · exact t₂.1 ▸ t₂.2 ▸ site_le (raised_meets hv _ k₂) (fun _ _ _ _ _ _ _ _ h out => (raised_enter _).2.mpr
       (.inr (entry _ _ _ _ _ _ _ _ h out).2)) (fun b r eq => absurd eq (power b r)) h
-/-! ## The fields -/
-section Fields
-variable {α : Type} [WellFoundedRelation α] [DecidableRel (WellFoundedRelation.rel (α := α))]
-  {p : Call → ElabScope → α} (out : WithinV2 C Rel p)
-include out
-/-- The field `declInit`, at one statement and reader. -/
-theorem declInit {T x r} (h : Falling C Rel p (.decl T x (some r)) sc) (st memo) :
-    StmtSelectedDecreasesAt C p (.decl T x (some r)) sc st memo :=
-  StatementAssignGeneralOrder.declInit out T x r sc st memo
-    (fun _ _ prep _ hi => h _ (.declLow prep hi))
-    fun _ _ prep _ _ left res w => h _ (.declCalled res w prep left)
-/-- The field `assign`, at one statement and reader. -/
-theorem assign {l r} (h : Falling C Rel p (.assign l r) sc) (st memo) :
-    StmtSelectedDecreasesAt C p (.assign l r) sc st memo :=
-  StatementAssignGeneralOrder.assign out l r sc st memo
-    (fun _ _ _ prep _ hi => h _ (.assignLow prep hi))
-    fun _ _ _ prep _ _ left =>
-      ⟨fun a b => h _ (.assignCalled prep left fun _ o => o.result a b),
-        fun a b c d e f g i j => h _ (.assignCalled prep left fun _ o => o.capture a b c d e f g i j),
-        fun a b c d e f g i j k l m n =>
-          h _ (.assignCalled prep left fun _ o => o.tree a b c d e f g i j k l m n)⟩
-/-- The field `opAssignOther`. -/
-theorem opAssignOther (h : ∀ (op : BinOp) l r, op.hasCompoundAssign = false → ∀ sc,
-      Falling C Rel p (.opAssign op l r) sc) (op : BinOp) (l r : RawExpr)
-    (other : op.hasCompoundAssign = false) (sc st memo) :
-    StmtSelectedDecreasesAt C p (.opAssign op l r) sc st memo :=
-  StatementOpAssignGeneralOrder.opAssignOther out
-    ⟨fun _ _ _ _ _ _ _ other prep _ hi => h _ _ _ other _ _ (.operand other prep (.inl hi)),
-      fun _ _ _ _ _ _ _ other prep _ hi => h _ _ _ other _ _ (.operand other prep (.inr hi)),
-      fun _ _ _ _ _ _ _ other rw prep _ _ _ _ hl hr run called =>
-        h _ _ _ other _ _ (.rewritten other rw prep hl hr run called)⟩ op l r other sc st memo
-/-- The field `pushOpAssign`, at one statement and reader in an unchecked scope. -/
-theorem pushOpAssign {op b r} (wraps : sc.unchecked = true)
-    (h : Falling C Rel p (.pushOpAssign op b r) sc) (st memo) :
-    StmtSelectedDecreasesAt C p (.pushOpAssign op b r) sc st memo :=
-  StatementUncheckedPushGeneralOrder.pushOpAssignUnchecked out op b r sc st memo wraps
-    fun _ _ _ prep _ ht => h _ (.push wraps prep ht)
-/-- The field `pushIncDec`, at one statement and reader in an unchecked scope. -/
-theorem pushIncDec {op b} (wraps : sc.unchecked = true)
-    (h : Falling C Rel p (.pushIncDec op b) sc) (st memo) :
-    StmtSelectedDecreasesAt C p (.pushIncDec op b) sc st memo :=
-  StatementUncheckedPushGeneralOrder.pushIncDecUnchecked out op b sc st memo wraps
-    fun _ _ prep _ ht => h _ (.step wraps prep ht)
-end Fields
 /-! ## Where a premise fails -/
 private abbrev powPush : RawStmt := .pushOpAssign .pow (.name "a") (.name "r")
 private abbrev castCall : RawExpr := .call "uint8" [.name "y"]
@@ -449,10 +402,8 @@ private abbrev castDecl : RawStmt := .decl (.named "uint8") "x" (some castCall)
 which pays for a loop. Solidity has no `**=`. -/
 theorem push_power_rises (wraps : sc.unchecked = true) (q : Call → ElabScope → Nat) :
     ¬ Falling C Rel (pair (pair (value (leadingR K u)) (value (paymentR K v))) q) powPush sc := fun h => by
-  have bytes : bytesStmt C [] powPush = .ok powPush := by
-    simp only [bytesStmt, RawStmt.mapExprsM, bytesPure_other]; rfl
-  have fn : powPush.mapExprsM (fnPure C []) = .ok powPush := by
-    simp only [RawStmt.mapExprsM, fnPure_other]; rfl
+  have bytes : bytesStmt C [] powPush = .ok powPush := by simp only [bytesStmt, RawStmt.mapExprsM, bytesPure_other]; rfl
+  have fn : powPush.mapExprsM (fnPure C []) = .ok powPush := by simp only [RawStmt.mapExprsM, fnPure_other]; rfl
   have low := rel_nested.mp <| h _ (.push (Γ := []) (b' := .name "a") (r' := .name "r") wraps
     ⟨_, _, rfl, fn, bytes⟩ (.push (.other ⟨nofun, nofun, nofun⟩)))
   simp only [value_quiet (s := powPush) (by still), value_quiet (s := .call (.field (.name "a") "push")
@@ -465,18 +416,15 @@ theorem cast_rises (hu : Charged K 1 u) (B q : Call → ElabScope → Nat)
     (free : lookupBy "uint8" C.funs = none) :
     ¬ Falling C Rel (pair (pair (value (leadingR K u)) B) q) castDecl sc := fun h => by
   have width : bytesTy? "uint8" = none := by
-    rw [bytesTy?, Correctness.Lowering.Total.FunctionTypeParserLaws.startsWith_lit "uint8".data "bytes"]
-    rfl
+    rw [bytesTy?, Correctness.Lowering.Total.FunctionTypeParserLaws.startsWith_lit "uint8".data "bytes"]; rfl
   have fn : fnPure C [] castCall = .ok castCall := by
     rw [fnPure_call_cons C [] _ _ _ (by decide)
-      (by rw [show encodeBuiltin "uint8" = false by decide]; simp) (by decide), (fnPure_other C []).2.1]
-    rfl
+      (by rw [show encodeBuiltin "uint8" = false by decide]; simp) (by decide), (fnPure_other C []).2.1]; rfl
   have byte : bytesPure C [] castCall = .ok castCall := by
     rw [bytesPure_call C [] _ _ (by decide)]
     simp only [show "uint8".startsWith "#bytesPrefix" = false by decide, width, free, List.mapM_cons,
       show dynBytesTy "uint8" = false by decide, show encodeBuiltin "uint8" = false by decide,
-      (bytesPure_other C []).2.1]
-    rfl
+      (bytesPure_other C []).2.1]; rfl
   have bytes : bytesStmt C [] castDecl = .ok castDecl := by
     simp [bytesStmt, RawStmt.mapExprsM, Option.mapM, byte, width, toBytesAt?]; rfl
   have narrow : castDecl.mapExprsM (narrowPure C sc.unchecked []) = .ok castDecl := by
@@ -494,6 +442,61 @@ theorem cast_rises (hu : Charged K 1 u) (B q : Call → ElabScope → Nat)
   rw [value_quiet (s := castDecl) (by still)] at low
   simp [value, peak, most, RawStmt.exprs, exprPotential, exprPotentials, stmtCount, raised, scheme,
     callWeights, zero] at low
+/-! ## The fields, at one statement and reader; the two pushes in an unchecked scope -/
+variable {α : Type} [WellFoundedRelation α] [DecidableRel (WellFoundedRelation.rel (α := α))]
+  {p : Call → ElabScope → α} (out : WithinV2 C Rel p)
+include out
+theorem declInit {T x r} (h : Falling C Rel p (.decl T x (some r)) sc) (st memo) :
+    StmtSelectedDecreasesAt C p (.decl T x (some r)) sc st memo :=
+  StatementAssignGeneralOrder.declInit out T x r sc st memo
+    (fun _ _ prep _ hi => h _ (.declLow prep hi))
+    fun _ _ prep _ _ left res w => h _ (.declCalled res w prep left)
+theorem assign {l r} (h : Falling C Rel p (.assign l r) sc) (st memo) :
+    StmtSelectedDecreasesAt C p (.assign l r) sc st memo :=
+  StatementAssignGeneralOrder.assign out l r sc st memo
+    (fun _ _ _ prep _ hi => h _ (.assignLow prep hi))
+    fun _ _ _ prep _ _ left =>
+      ⟨fun a b => h _ (.assignCalled prep left fun _ o => o.result a b),
+        fun a b c d e f g i j => h _ (.assignCalled prep left fun _ o => o.capture a b c d e f g i j),
+        fun a b c d e f g i j k l m n =>
+          h _ (.assignCalled prep left fun _ o => o.tree a b c d e f g i j k l m n)⟩
+theorem opAssignOther (h : ∀ (op : BinOp) l r, op.hasCompoundAssign = false → ∀ sc,
+      Falling C Rel p (.opAssign op l r) sc) (op : BinOp) (l r : RawExpr)
+    (other : op.hasCompoundAssign = false) (sc st memo) :
+    StmtSelectedDecreasesAt C p (.opAssign op l r) sc st memo :=
+  StatementOpAssignGeneralOrder.opAssignOther out
+    ⟨fun _ _ _ _ _ _ _ other prep _ hi => h _ _ _ other _ _ (.operand other prep (.inl hi)),
+      fun _ _ _ _ _ _ _ other prep _ hi => h _ _ _ other _ _ (.operand other prep (.inr hi)),
+      fun _ _ _ _ _ _ _ other rw prep _ _ _ _ hl hr run called =>
+        h _ _ _ other _ _ (.rewritten other rw prep hl hr run called)⟩ op l r other sc st memo
+theorem pushOpAssign {op b r} (wraps : sc.unchecked = true)
+    (h : Falling C Rel p (.pushOpAssign op b r) sc) (st memo) :
+    StmtSelectedDecreasesAt C p (.pushOpAssign op b r) sc st memo :=
+  StatementUncheckedPushGeneralOrder.pushOpAssignUnchecked out op b r sc st memo wraps
+    fun _ _ _ prep _ ht => h _ (.push wraps prep ht)
+theorem pushIncDec {op b} (wraps : sc.unchecked = true)
+    (h : Falling C Rel p (.pushIncDec op b) sc) (st memo) :
+    StmtSelectedDecreasesAt C p (.pushIncDec op b) sc st memo :=
+  StatementUncheckedPushGeneralOrder.pushIncDecUnchecked out op b sc st memo wraps
+    fun _ _ prep _ ht => h _ (.step wraps prep ht)
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementWrites.charged_callable' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms charged_callable
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementWrites.entry_none' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms entry_none
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementWrites.raised_falling' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms raised_falling
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementWrites.declInit' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms declInit
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementWrites.assign' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms assign
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementWrites.opAssignOther' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms opAssignOther
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementWrites.pushOpAssign' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms pushOpAssign
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementWrites.pushIncDec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms pushIncDec
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementWrites.push_power_rises' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms push_power_rises
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementWrites.cast_rises' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms cast_rises
 end Solidity.ElabKnotLaws.RankClosed.RaisedStatementWrites
