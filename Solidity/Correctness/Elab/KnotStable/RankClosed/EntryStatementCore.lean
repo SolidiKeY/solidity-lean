@@ -8,10 +8,9 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStructuralReserv
 /-!
 # Blocks and source loops at the rank where a head costs what its call costs
 
-The comparisons of the fields `block`, `unchecked`, `checked` and `loop` of
-`StatementCasesV2.StatementFamilies`, with the guards of the fields of these names in `StmtBoundsV2`,
-at `rank a b q`: the leading count at the charges `a`, then the payment at `b`, both by
-`DispatchReserve.value`, then `q`.
+The comparisons `block`, `unchecked`, `checked` and `loop` of `StatementClosed.Nested`, which the
+fields of these names of `StatementCasesV2.StatementFamilies` are proved from, at `rank a b q`:
+the leading count at the charges `a`, then the payment at `b`, both by `DispatchReserve.value`, then `q`.
 
 **The charges.** `Charges` has a charge of calls and one of heads, which may read the scope. The
 statements in a block use only that both read no more of it than its functions (`Reads`). The loops use
@@ -20,13 +19,13 @@ the payment, `PassPaymentCharges.FreeWrites`, which leaves out `bytesLitName`. N
 that a head costs what the call costs, or that the reserve bounds a charge. `charged K r u` charges both
 alike: at least `r` at the names `K sc`, and `u sc` elsewhere. If `K` reads only the functions and has no
 name in `Written`, it meets both conditions at reserve 1 over `DecodeDeclaredSlice.leadV2` (`leading_reads`,
-`leading_free`) and at reserve 3 over `sliced hoistWeights.call` (`payment_reads`, `payment_free`).
+`leading_free`) and at reserve 3 over `sliced hoistWeights.call` (`payment_reads`,
+`DispatchReserve.reserved_passes`).
 
-**Children** (`block`, `body`, `checked`, `unchecked`). Neither component rises, by
+**Children** (`block`, `checked`, `unchecked`). Neither component rises, by
 `StatementStructuralReserve.structural`, which holds at any charges that the readers keep and bounds
 the expressions, the calls of nested call statements and the loop units of a rewritten statement. Where
-both tie, `RefinedPotential.refined_scopeBounds` gives the strict drop of `refined C`. `body` is about
-the body of a lowered loop, not its condition or clauses.
+both tie, `RefinedPotential.refined_scopeBounds` gives the strict drop of `refined C`.
 
 **Source loops** (`loop`). The passes raise neither component, by
 `StatementLoopPrepareReserve.value_prepared`. From the prepared loop to a lowered statement the leading
@@ -101,11 +100,6 @@ theorem leading_free {sc : ElabScope} (out : ∀ f, Written f → ¬ K sc f) (f 
     (by decide : ∀ g ∈ ["abi.decode", abiDecodeName, "#sliceDecode"], g ∈ CallCodings.coders) f hf).trans
     (LeadingCount.lead_other uncoded)
 
-/-- They are free in the payment. -/
-theorem payment_free {sc : ElabScope} (out : ∀ f, Written f → ¬ K sc f) :
-    FreeWrites ((charged K 3 fun _ => sliced hoistWeights.call).call sc) :=
-  ⟨fun f h other => (if_neg (out f h)).trans (PassPaymentCharges.sliced_free.free f h other)⟩
-
 /-! ## The statements in a block -/
 
 section Children
@@ -120,21 +114,14 @@ private theorem falls {q : Call → ElabScope → Nat} {i j : Call} {sc sc' : El
 
 include ha hb
 
-/-- **The comparison of the field `block`.** -/
+/-- **The comparison `block`.** -/
 theorem block (ss : List RawStmt) (sc : ElabScope) : ∀ t ∈ ss, WellFoundedRelation.rel
     (rank a b (refined C) (.stmt t) {sc with top := false})
     (rank a b (refined C) (.stmt (.block ss)) sc) := fun t ht =>
   falls ((structural ha.kept).block ss sc t ht) ((structural hb.kept).block ss sc t ht)
     ((RefinedPotential.refined_scopeBounds C).1.block ss sc t ht)
 
-/-- The statements in the body of a lowered loop. -/
-theorem body (x : RawLoopSpec) (c : RawExpr) (ss : List RawStmt) (sc : ElabScope) :
-    ∀ t ∈ ss, WellFoundedRelation.rel (rank a b (refined C) (.stmt t) {sc with top := false})
-      (rank a b (refined C) (.stmt (.loop x c ss)) sc) := fun t ht =>
-  falls ((structural ha.kept).body x c ss sc t ht) ((structural hb.kept).body x c ss sc t ht)
-    ((RefinedPotential.refined_scopeBounds C).2.1 x c ss sc t ht)
-
-/-- **The comparison of the field `checked`**, with its overflow guard. -/
+/-- **The comparison `checked`**, with its overflow guard. -/
 theorem checked (o : OFMode) (ss : List RawStmt) (sc : ElabScope)
     (mode : sc.overflow = none ∨ sc.overflow = some o) : ∀ t ∈ ss, WellFoundedRelation.rel
       (rank a b (refined C) (.stmt t) {sc with overflow := some o, top := false})
@@ -142,7 +129,7 @@ theorem checked (o : OFMode) (ss : List RawStmt) (sc : ElabScope)
   falls ((structural ha.kept).checked o ss sc mode t ht) ((structural hb.kept).checked o ss sc mode t ht)
     ((RefinedPotential.refined_scopeBounds C).1.checked o ss sc mode t ht)
 
-/-- **The comparison of the field `unchecked`**, at every statement of a successful rewrite. -/
+/-- **The comparison `unchecked`**, at every statement of a successful rewrite. -/
 theorem unchecked (ss out : List RawStmt) (sc : ElabScope) (run : uncheckStmts ss = .ok out) :
     ∀ t ∈ out, WellFoundedRelation.rel
       (rank a b (refined C) (.stmt t) {sc with unchecked := true, top := false})
@@ -157,7 +144,7 @@ end Children
 section Loops
 variable [FreshNames] {C : Contract} {Γ : ECtx} {sc : ElabScope} {s s' : RawStmt} {ss : List RawStmt}
 
-/-- **The comparison of the field `loop`**: every statement that the prepared loop is lowered to is
+/-- **The comparison `loop`**: every statement that the prepared loop is lowered to is
 below the source loop, whatever the last component `q` is. -/
 theorem loop (ha : ∀ f, Written f → a.call sc f = 0) (hb : FreeWrites (b.call sc))
     (q : Call → ElabScope → Nat) (source : sourceLoop s = true)
@@ -185,16 +172,13 @@ theorem entry_core [FreshNames] (names : ∀ sc sc' : ElabScope, sc'.funs = sc.f
   block := block (leading_reads names) (payment_reads names) C
   unchecked := unchecked (leading_reads names) (payment_reads names) C
   checked := checked (leading_reads names) (payment_reads names) C
-  loop _ _ _ sc _ := loop (leading_free (out sc)) (payment_free (out sc)) (refined C)
+  loop _ _ _ sc _ := loop (leading_free (out sc)) (reserved_passes (out sc) sc).1 (refined C)
 
 /-- `entry_core` applies to the names of `RaisedEntry.Raised`, which depend on the scope. -/
 example [FreshNames] (C : Contract) : StatementClosed.Nested C (entryRank RaisedEntry.Raised (refined C)) :=
   entry_core (fun _ _ same => by funext f; simp only [RaisedEntry.Raised, RaisedEntry.Undeclared, same])
     (fun _ _ => RaisedEntry.raised_written) C
 
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryStatementCore.body' depends on
-  axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms body
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryStatementCore.loop' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms loop
