@@ -10,9 +10,9 @@ import Solidity.Semantics.RunFuel
 first queued in `pre`. For a `for`, the queue was not emptied after the initializer or the update, so
 the first statement of the loop's body took it, or, when the body had none, it went before the loop.
 An update's push then ran at the start of a turn, also on one that ends in `break`, or once before
-the loop. Where the body's first statement was one with a block, as a loop is (`nested`), or the push was the initializer's
-and the
-body was not empty (`initOnce`, `initNoTurn`), the local was out of scope and the function was refused.
+the loop. Where the body's first statement had a block of its own, as a loop has (`nested`), or the push
+was the initializer's and the body was not empty (`initOnce`, `initNoTurn`), the local was out of
+scope and the function was refused.
 
 **Repair.** The `for` case takes the queue of each part: the initializer's statements go before the
 loop, and an update with a hoisted push is one block, `{ S storage pushRef1 = xs.push();
@@ -80,10 +80,9 @@ the functions with a hoisted push would otherwise be refused.
     }
 
 with solc 0.8.38+commit.1835d247. On `@ethereumjs/evm` (Osaka; legacy and via IR, optimizer off and on)
-each public function returns from the fresh state, so its `assert` holds. Before the repair, without the
-state variable `pushRef1`, `turns` and
-`afterBody` ended in a panic in the model, `emptyBody` did not return within 12 turns (`xs.length` stayed
-1), and `nested`, `initOnce` and `initNoTurn` were refused.
+each public function returns from the fresh state, so its `assert` holds. Before the repair, without
+the state variable `pushRef1`, `turns` and `afterBody` ended in a panic in the model, `emptyBody` did
+not return within 12 turns (`xs.length` stayed 1), and `nested`, `initOnce` and `initNoTurn` were refused.
 The solc and EVM results were checked when this file was written; nothing here rechecks them.
 
 **Witness.** Each theorem is one run from the fresh state with at most 12 turns per loop. A failed
