@@ -6,24 +6,24 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.RefinedPotential
 /-!
 # `try`/`catch` at the final common rank
 
-The rank is `rank C A B`: a leading and a payment component, which may read the scope, then `tried C`.
+The rank is `rank C A B`: a leading and a payment component, then `tried C`; each may read the scope.
 `paid_tryCall` proves the field `tryCall` of `StatementCasesV2.StatementFamilies`, per statement, at the
 charges `leadV2` with reserve 1 and `sliced hoistWeights.call` with reserve 3, for the components `paid`;
-`final_tryCall` proves it for every `A` and `B` with `Reads` and `SelfPaid`, `tryBounds` for any schemes.
+`final_tryCall` proves it for every `A` and `B` with `Follows` and `SelfPaid`.
 
-* The earlier components: `RaisedStatementEffects.request_le`. Its `SelfPaid` asks a statement to pay `due`,
-  the head of `g` where `try this.g(…)` can run `g`; `paid` is `value` raised to that.
+* `request_le`: no earlier component rises. `SelfPaid` asks a statement to pay `due`, the head of `g` where
+  the scope declares `g` and `try this.g(…)` can enter it; `paid` is `value` raised to that.
 * `last_lt`: `tried C` drops at every request. It is `refined C`, which can fail to drop where both
   earlier components are `value` and tie (`refined_fails`), plus the largest `room` of a `try` in the
   statement. A drop of `refined C` carries over if that addition does not rise (`carries`).
 * `arity_kept`: the passes after `orderNamed` return no call of `#callValue` with more arguments; `room`
-  reads the ordered operands. The proof for `narrowPure` follows `PassPaymentCharges`.
+  reads the operands ordered by the functions in scope. `narrowPure_keep` follows `PassPaymentCharges`.
 
-Limits: `tried C` rises at a step of another arm (`external_rises`), where an earlier component has to drop;
-so `A`, `B` and `K` are not shown to fit the other arms, nor these to decrease at `tried C`, among them
-`unchecked` blocks and loops around a `try`, and selector chains. `refined_fails` refutes a comparison over
-`TryRequest`; that a run of production makes the request is not proved. `Solidity.Goals.elabKernelTotal`
-stays open.
+Limits: `tried C` rises at a step of another arm (`external_rises`), where an earlier component has to drop.
+It is not shown that the other arms decrease at this rank, among them `unchecked` blocks and loops around a
+`try`, selector chains and steps to a scope with other functions, which can change `room`. `refined_fails`
+refutes a comparison over `TryRequest`; that a run of production makes the request is not proved.
+`Solidity.Goals.elabKernelTotal` stays open.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.EntryStatementTry
 open Semantics ElabV2 ElabV3 ElabAgree StatementLexLift LoopPreparationPeak
@@ -38,7 +38,7 @@ open SlicePayment (sliced)
 open TryPushCodings (Written)
 open TryPushPaymentCharges (TryRequest)
 open DispatchReserve (Scheme Part scheme value roots charge)
-open RaisedStatementEffects (Reads Meets SelfPaid Plain Calling)
+open RaisedStatementEffects (Reads Meets SelfPaid Plain)
 
 variable {C : Contract} {R : RawExpr → RawExpr → Prop} {sc sc' : ElabScope} {i : Call}
   {S : ElabScope → Scheme} {n : Nat} {e : RawExpr} {g : String} {args : List RawExpr}
@@ -69,51 +69,58 @@ def deep (f : RawStmt → Nat) (s : RawStmt) : Nat := ((makers s).map f).foldr m
 
 theorem deep_le {f : RawStmt → Nat} {s : RawStmt} : deep f s ≤ n ↔ ∀ m ∈ makers s, f m ≤ n := by
   unfold deep; induction makers s <;> simp_all [Nat.max_le]
-
 theorem deep_quiet {f : RawStmt → Nat} {s : RawStmt} (h : makers s = []) : deep f s = 0 := by
   rw [deep, h]; rfl
-
 theorem deep_child {f : RawStmt → Nat} {s t : RawStmt} {b : List RawStmt} (hb : b ∈ s.blocks)
     (ht : t ∈ b) : deep f t ≤ deep f s := deep_le.mpr fun m hm => by
   refine deep_le.mp (Nat.le_refl _) m ?_
   rw [makers, RawStmt.flatMapDeep_eq]
   exact List.mem_append.mpr (.inr (List.mem_flatMap.mpr ⟨b, hb, List.mem_flatMap.mpr ⟨t, ht, hm⟩⟩))
-
 theorem deep_self {f : RawStmt → Nat} : f tryStmt ≤ deep f tryStmt :=
   deep_le.mp (Nat.le_refl _) _ (by rw [makers, RawStmt.flatMapDeep_eq]; exact .head _)
 
-/-- **The charge that `try this.g(…)` has to pay**: the head of `g` in `S`, where the contract lets an
-attempt enter `g`. The simple values passed are free. -/
-def due (C : Contract) (S : Scheme) (g : String) : Nat := if fnExternalEntry C g then S.head g else 0
-
+/-- **The charge that `try this.g(…)` has to pay**: the head of `g` in `S`, where `g` is among the functions
+in scope and the contract lets an attempt enter it. The simple values passed are free. -/
+def due (C : Contract) (funs : List (Name × FunDecl)) (S : Scheme) (g : String) : Nat :=
+  if funs.any (·.1 == g) = true ∧ fnExternalEntry C g = true then S.head g else 0
 /-- What is `due` at a `try`. -/
-def dues (C : Contract) (S : Scheme) : RawStmt → Nat
-  | .tryCall _ g .. => due C S g
+def dues (C : Contract) (funs : List (Name × FunDecl)) (S : Scheme) : RawStmt → Nat
+  | .tryCall _ g .. => due C funs S g
   | _ => 0
-
-/-- `value S`, but a statement costs at least what is `due` at every `try` in it. -/
-def paid (C : Contract) (S : ElabScope → Scheme) : Call → ElabScope → Nat
-  | .stmt s, sc => max (value S (.stmt s) sc) (deep (dues C (S sc)) s)
+/-- `value S`, but a statement costs at least what is `due` at every `try` in it, for the functions `funs`. -/
+def paidAt (C : Contract) (funs : List (Name × FunDecl)) (S : ElabScope → Scheme) : Call → ElabScope → Nat
+  | .stmt s, sc => max (value S (.stmt s) sc) (deep (dues C funs (S sc)) s)
   | i, sc => value S i sc
+/-- `paidAt` for the functions in scope. -/
+def paid (C : Contract) (S : ElabScope → Scheme) (i : Call) (sc : ElabScope) : Nat := paidAt C sc.funs S i sc
 
-/-- **`paid` keeps what `RaisedStatementEffects` uses of a component.** -/
-theorem paid_reads (R : RawExpr → RawExpr → Prop) (C : Contract) (S : ElabScope → Scheme) :
-    Reads R S (paid C S) where
-  hoist _ _ := rfl
-  callRet _ _ _ _ _ _ _ _ _ := rfl
-  plain s sc h := by
-    rw [paid, deep_quiet (makers_plain h), Nat.max_zero, RaisedStatementEffects.plain_value h]
-  peak s sc := Nat.le_trans ((RaisedStatementEffects.value_reads R S).peak s sc) (Nat.le_max_left _ _)
-  nested s b t sc sc' hb ht same := by
-    have := DispatchReserve.nested_le hb ht same
-    have := deep_child (f := dues C (S sc)) hb ht
-    simp only [paid, same] at *; omega
+/-- `A` has `RaisedStatementEffects.Reads` between scopes with the same functions, as in a `try`. -/
+def Follows (R : RawExpr → RawExpr → Prop) (S : ElabScope → Scheme) (A : Call → ElabScope → Nat) : Prop :=
+  ∀ funs, ∃ V, Reads R S V ∧ ∀ i sc, sc.funs = funs → A i sc = V i sc
 
-/-- **`paid` pays the self call**: `RaisedStatementEffects.request_le` applies to it. So does any larger
-component with `Reads`. -/
-theorem paid_self : SelfPaid C S (paid C S) g tryStmt sc := fun _ entry =>
-  Nat.le_trans (Nat.le_of_eq (if_pos entry).symm) (Nat.le_trans (deep_self (f := dues C (S sc)))
-    (Nat.le_max_right _ _))
+theorem paid_follows (R : RawExpr → RawExpr → Prop) (S : ElabScope → Scheme) : Follows R S (paid C S) :=
+  fun funs => ⟨paidAt C funs S, {
+    hoist _ _ := rfl
+    callRet _ _ _ _ _ _ _ _ _ := rfl
+    plain s sc h := by
+      rw [paidAt, deep_quiet (makers_plain h), Nat.max_zero, RaisedStatementEffects.plain_value h]
+    peak s sc := Nat.le_trans ((RaisedStatementEffects.value_reads R S).peak s sc) (Nat.le_max_left _ _)
+    nested s b t sc sc' hb ht same := by
+      have := DispatchReserve.nested_le hb ht same
+      have := deep_child (f := dues C funs (S sc)) hb ht
+      simp only [paidAt, same] at *; omega }, fun _ _ eq => eq ▸ rfl⟩
+/-- **`paid` pays the self call.** -/
+theorem paid_self : SelfPaid C S (paid C S) g tryStmt sc := fun declared entry =>
+  Nat.le_trans (Nat.le_of_eq (if_pos ⟨declared, entry⟩).symm) (Nat.le_trans
+    (deep_self (f := dues C sc.funs (S sc))) (Nat.le_max_right _ _))
+
+/-- **No request of a `try` costs more than the statement**, for a component that pays the self call. -/
+theorem request_le [FreshNames] {A : Call → ElabScope → Nat} (reads : Follows R S A) (M : Meets C R S sc tryStmt)
+    (same : S {sc with top := false} = S sc) (pays : SelfPaid C S A g tryStmt sc)
+    (h : TryRequest C R e g args rets ok err code pnc other sc i sc') : A i sc' ≤ A (.stmt tryStmt) sc := by
+  obtain ⟨V, reads, eq⟩ := reads sc.funs
+  rw [eq i sc' (by cases h <;> rfl), eq _ _ rfl]
+  exact RaisedStatementEffects.request_le reads M same (fun d t => eq _ _ rfl ▸ pays d t) h
 
 mutual
 /-- The largest number of arguments of a call of `#callValue` in an expression; at `f({n₁: e₁, …})` the
@@ -131,7 +138,6 @@ def arities : List RawExpr → Nat
   | [] => 0
   | a :: as => max (arity a) (arities as)
 end
-
 /-- What one level of `ElabCallHeight.height` weighs at most, but for the arguments of `#callValue`. -/
 def level (C : Contract) : Nat := 3 * unit C + 40 + (C.structFields callValueName).length
 
@@ -351,40 +357,37 @@ theorem last_lt [FreshNames] (sub : ∀ a b, R a b → Within C a b)
       omega) _ ht
     simp only [room]; omega
   | own ht =>
-    refine carries (RefinedPotential.transfer_stmt rfl (Try.own_field _ ht)) ?_
-    rintro t ⟨⟩
-    rcases ht with ht | ⟨_, ht⟩ <;> exact deep_child (by simp [RawStmt.blocks]) ht
+    refine carries (RefinedPotential.transfer_stmt rfl (Try.own_field _ ht)) fun t eq => ?_
+    cases eq; rcases ht with ht | ⟨_, ht⟩ <;> exact deep_child (by simp [RawStmt.blocks]) ht
   | clause ht =>
-    refine carries (RefinedPotential.transfer_stmt rfl (Try.clause_field _ ht)) ?_
-    rintro t ⟨⟩
-    rcases ht with ht | ht | ht <;> exact deep_child (by simp [RawStmt.blocks]) ht
+    refine carries (RefinedPotential.transfer_stmt rfl (Try.clause_field _ ht)) fun t eq => ?_
+    cases eq; rcases ht with ht | ht | ht <;> exact deep_child (by simp [RawStmt.blocks]) ht
   | binder ht =>
     refine carries (RefinedPotential.transfer_stmt rfl (Try.binder_field _ _ _ ht)) fun t eq => ?_
     cases eq; rw [deep_quiet (makers_plain (R := R) (.binder _ _))]; exact Nat.zero_le _
 
-private theorem check_free {c k : String → Nat} {p : Part} {t : RawStmt}
-    (h : DecodeCheck rets t) : value (fun _ => scheme c k p) (.stmt t) sc = 0 := by
+private theorem check_free {c k : ElabScope → String → Nat} {p : Part} {t : RawStmt}
+    (h : DecodeCheck rets t) : value (fun sc => scheme (c sc) (k sc) p) (.stmt t) sc = 0 := by
   rw [RaisedStatementEffects.plain_value (R := fun _ _ => True) (.check h)]
-  cases h with
-  | width => unfold inTyCond; split <;> cases p <;> rfl
-  | member => cases p <;> rfl
+  cases h <;> (try unfold inTyCond; split) <;> cases p <;> rfl
 
 /-- **A tie does not rescue `refined C`**, in every contract and scope, at any charges and heads of the two
 earlier components `value`: at `try this.g() returns (T x) {} catch {}` a decode check that `TryRequest`
 allows, whatever its width, ties in both. `Try.attempt_fails` is the landed failure at the attempt. -/
-theorem refined_fails [FreshNames] {c c' k k' : String → Nat} {p p' : Part} (T : RawTy)
+theorem refined_fails [FreshNames] {c c' k k' : ElabScope → String → Nat} {p p' : Part} (T : RawTy)
     (x : String) :
     let s := Try.bare (.env .selfAddress) g [] [(T, x)]
+    let V (c k : ElabScope → String → Nat) p sc := scheme (c sc) (k sc) p
     ¬ ∀ i sc', TryRequest C R (.env .selfAddress) g [] [(T, x)] [] [] none [] [] sc i sc' →
-      value (fun _ => scheme c k p) i sc' = value (fun _ => scheme c k p) (.stmt s) sc →
-      value (fun _ => scheme c' k' p') i sc' = value (fun _ => scheme c' k' p') (.stmt s) sc →
+      value (V c k p) i sc' = value (V c k p) (.stmt s) sc →
+      value (V c' k' p') i sc' = value (V c' k' p') (.stmt s) sc →
       refined C i sc' < refined C (.stmt s) sc := by
-  intro s h
-  have zero (c k p) : value (fun _ => scheme c k p) (.stmt s) sc = 0 := by
-    cases p <;> simp [s, Try.bare, value, Scheme.weight, RawStmt.flatMapDeep, roots] <;>
+  intro s V h
+  have zero (c k : ElabScope → String → Nat) (p) : value (V c k p) (.stmt s) sc = 0 := by
+    cases p <;> simp [s, V, Try.bare, value, Scheme.weight, RawStmt.flatMapDeep, roots] <;>
       exact ⟨⟨rfl, rfl⟩, rfl⟩
   refine (Try.check_fails (C := C) (sc := sc) g x T).2.1 (Try.check_field.mp fun t ht => ?_)
-  have low := h _ _ (.check ht) (by rw [check_free ht, zero]) (by rw [check_free ht, zero])
+  have low := h _ _ (.check ht) ((check_free ht).trans (zero ..).symm) ((check_free ht).trans (zero ..).symm)
   refine Nat.lt_of_lt_of_le ((RefinedPotential.stmt_iff rfl).mp low) (Nat.le_of_eq ?_)
   cases ht <;> rfl
 
@@ -409,32 +412,28 @@ theorem external_rises (x : String) (res : Option (Var × PrimTy)) (w : Nat) (t 
 /-- The rank: the two earlier components, then `tried C`. -/
 abbrev rank (C : Contract) (A B : Call → ElabScope → Nat) : Call → ElabScope → (Nat × Nat) × Nat :=
   StatementLexLift.pair (StatementLexLift.pair A B) (tried C)
-
 /-- The charges of the final rank: `leadV2` and `sliced hoistWeights.call`, raised by 1 and by 3 at the
 names in `K`. -/
 noncomputable def costs (K : ElabScope → String → Prop) : Part → ElabScope → String → Nat
   | .leading, sc => charge (K sc) 1 (DecodeDeclaredSlice.leadV2 sc)
   | .payment, sc => charge (K sc) 3 (sliced hoistWeights.call)
-
 /-- The scheme of the final rank, with the same charges for calls and heads. -/
 noncomputable def final (K : ElabScope → String → Prop) (p : Part) (sc : ElabScope) : Scheme :=
   scheme (costs K p sc) (costs K p sc) p
 
-variable [FreshNames] {A B : Call → ElabScope → Nat} {SA SB : ElabScope → Scheme}
+variable [FreshNames] {A B : Call → ElabScope → Nat}
 
-/-- **`TryBoundsV2` at the final rank**, below the statement at hand, for any two schemes. -/
-theorem tryBounds (PA : Reads R SA A) (PB : Reads R SB B)
-    (MA : Meets C R SA sc tryStmt) (MB : Meets C R SB sc tryStmt)
-    (sameA : SA {sc with top := false} = SA sc) (sameB : SB {sc with top := false} = SB sc)
-    (paidA : SelfPaid C SA A g tryStmt sc) (paidB : SelfPaid C SB B g tryStmt sc)
-    (sub : ∀ e e', R e e' → Within C e e') : TryBoundsV2 C R (rank C A B) e g args rets ok err code pnc
-      other sc (rank C A B (.stmt tryStmt) sc) := by
+/-- **`TryBoundsV2` at the final rank**, for any `A` and `B` that no request raises (`request_le`). -/
+theorem tryBounds (sub : ∀ e e', R e e' → Within C e e')
+    (low : ∀ i sc', TryRequest C R e g args rets ok err code pnc other sc i sc' →
+      A i sc' ≤ A (.stmt tryStmt) sc ∧ B i sc' ≤ B (.stmt tryStmt) sc) :
+    TryBoundsV2 C R (rank C A B) e g args rets ok err code pnc other sc (rank C A B (.stmt tryStmt) sc) := by
   have all (i sc') (h : TryRequest C R e g args rets ok err code pnc other sc i sc') :
       WellFoundedRelation.rel (rank C A B i sc') (rank C A B (.stmt tryStmt) sc) := by
     refine rel_iff.mpr ?_
-    rcases Nat.lt_or_eq_of_le (RaisedStatementEffects.request_le PA MA sameA paidA h) with drop | tie
+    rcases Nat.lt_or_eq_of_le (low i sc' h).1 with drop | tie
     · exact .first (rel_iff.mpr (.first drop))
-    rcases Nat.lt_or_eq_of_le (RaisedStatementEffects.request_le PB MB sameB paidB h) with drop | same
+    rcases Nat.lt_or_eq_of_le (low i sc' h).2 with drop | same
     · exact .first (rel_iff.mpr (.inr ⟨tie, drop⟩))
     · exact .inr ⟨Prod.ext tie same, last_lt sub h⟩
   exact ⟨fun s' Γ prep a ha i hi => all i sc (.operand prep ha hi), fun declared entry raw targets
@@ -442,12 +441,12 @@ theorem tryBounds (PA : Reads R SA A) (PB : Reads R SB B)
     fun t ht => all _ sc (.own ht), fun t ht => all _ _ (.clause ht), fun T x k hk => all _ _ (.binder hk)⟩
 
 /-- **The field `tryCall` of `StatementCasesV2.StatementFamilies`** at the schemes of the final rank, for
-components `A` and `B` such as `paid`; `K` is any set of names with the two conditions shown. What is
-asked of hoisted values comes from `OutputRelation.outputsWithin_scoped`. -/
+components `A` and `B` such as `paid`; `K sc` is any set of names with the two conditions, which
+`RaisedEntry.Raised` meets. `OutputRelation.outputsWithin_scoped` supplies the facts on hoisted values. -/
 theorem final_tryCall [DecidableRel (WellFoundedRelation.rel (α := (Nat × Nat) × Nat))]
     {K : ElabScope → String → Prop} (unwritten : ∀ sc f, Written f → ¬ K sc f)
     (below : ∀ sc : ElabScope, K {sc with top := false} = K sc)
-    (PA : ∀ R, Reads R (final K .leading) A) (PB : ∀ R, Reads R (final K .payment) B)
+    (PA : ∀ R, Follows R (final K .leading) A) (PB : ∀ R, Follows R (final K .payment) B)
     (paidA : ∀ sc, SelfPaid C (final K .leading) A g tryStmt sc)
     (paidB : ∀ sc, SelfPaid C (final K .payment) B g tryStmt sc) :
     StatementCasesV2.Always C (rank C A B) tryStmt := by
@@ -471,20 +470,21 @@ theorem final_tryCall [DecidableRel (WellFoundedRelation.rel (α := (Nat × Nat)
   have landed (sc f) : hoistWeights.call f ≤ costs K .payment sc f :=
     Nat.le_trans (OutputsPaymentCharges.sliced_landed f) (DispatchReserve.charge_le _ f).1
   intro sc st memo
-  exact tryCallV2 (tryBounds (PA _) (PB _)
-    (RaisedStatementEffects.leading_meets rfl (lead sc) (fun _ _ h => (h.2 sc).1) _)
-    (RaisedStatementEffects.payment_meets rfl (pay sc) (fun _ _ h => (h.2 sc).2) _)
-    (reader _ sc) (reader _ sc) (paidA sc) (paidB sc) fun _ _ h => h.1)
+  refine tryCallV2 (tryBounds (fun _ _ h => h.1) fun _ _ h => ?_)
     (OutputRelation.outputsWithin_scoped _ C (costs K .leading) (costs K .payment)
       (fun sc f h => lead sc f (written h)) (fun sc f h => by
         have := landed sc f; have := pay sc f (written h); omega) landed) st memo
+  have PA := request_le (PA _) (RaisedStatementEffects.leading_meets rfl (lead sc) (fun _ _ h => (h.2 sc).1) _)
+    (reader _ sc) (paidA sc) h
+  exact ⟨PA, request_le (PB _) (RaisedStatementEffects.payment_meets rfl (pay sc) (fun _ _ h => (h.2 sc).2) _)
+    (reader _ sc) (paidB sc) h⟩
 
 /-- `final_tryCall` at `paid`, without a premise on the components. -/
 theorem paid_tryCall [DecidableRel (WellFoundedRelation.rel (α := (Nat × Nat) × Nat))]
     {K : ElabScope → String → Prop} (unwritten : ∀ sc f, Written f → ¬ K sc f)
     (below : ∀ sc : ElabScope, K {sc with top := false} = K sc) : StatementCasesV2.Always C
       (rank C (paid C (final K .leading)) (paid C (final K .payment))) tryStmt :=
-  final_tryCall unwritten below (fun R => paid_reads R C _) (fun R => paid_reads R C _)
+  final_tryCall unwritten below (fun R => paid_follows R _) (fun R => paid_follows R _)
     (fun _ => paid_self) fun _ => paid_self
 
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryStatementTry.refined_fails' depends on
