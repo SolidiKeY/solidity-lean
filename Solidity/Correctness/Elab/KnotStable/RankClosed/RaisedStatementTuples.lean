@@ -17,10 +17,10 @@ function value or a call. `reached_le` compares them at a scheme that `Suits`, `
 Inputs: `Outputs`, that the outputs of the knot raise neither charge; `Entry K u sc f`, only for an
 `f` outside `K` whose call the request enters (`Enters`); and for `raised_falls`, that the last
 component drops. **`Entry` fails at some of those sites**, for every admissible `K` and `u`: both
-components rise at `(a, b) = keccak256();` where no function `keccak256` is declared, it is a local of
-function type and a function of `K` is in scope, to the chain (`dispatch_rises`); and where `keccak256`
-is not called as a function value, to its `.callRet` (`result_rises`). Nothing is claimed for a function
-value with no function of `K` in scope. These names need a guard or another charge.
+components rise at `(a, b) = keccak256();` where no function `keccak256` is declared, the name has a
+function type and a function of `K` is in scope, to a candidate chain (`dispatch_rises`); and where
+`keccak256` is not called as a function value, to its `.callRet` (`result_rises`). Nothing is claimed for
+a function value with no function of `K` in scope. These names need a guard or another charge.
 
 `roots` is read in `leaf_le`, `reached_le`, `heads_unread` and the section of `transfer`: no request
 makes a call of its own, so a component that differs only at entries with a call statement, a `try` or
@@ -85,8 +85,8 @@ inductive Request [FreshNames] (C : Contract) (R : RawExpr → RawExpr → Prop)
       Request C R sc Δ direct ts (.call f args) (.stmt (.assign t (.name x)))
 
 /-- **Candidates for the requests of `s`**: the declarations of a tuple declaration, and the requests at
-the right side that the passes leave. The passes read `Γ`; `Δ` is `Γ` for an assignment, and for a
-declaration `Γ` after its locals. -/
+the right side that the passes leave. The passes read `Γ`; `Δ` is to be taken as `Γ` for an
+assignment, and for a declaration as `Γ` after its locals. The comparisons hold at every `Δ`. -/
 inductive Reached [FreshNames] (C : Contract) (R : RawExpr → RawExpr → Prop) (sc : ElabScope)
     (Γ Δ : ECtx) (s : RawStmt) : Call → Prop
   | declare {vs r T x} : s = .tupleDecl vs r → some (T, x) ∈ vs →
@@ -95,7 +95,8 @@ inductive Reached [FreshNames] (C : Contract) (R : RawExpr → RawExpr → Prop)
       Request C R sc Δ direct ts r i → Reached C R sc Γ Δ s i
 
 /-- **The request `i` enters the call `f(args)`** that the passes leave on the right: as its
-`.callRet`, or as the chain of its dispatch. These two charge the head of a call. -/
+`.callRet`, or as the chain of its dispatch. For these two `reached_le` asks that the head of `f` cost
+no more than its call. -/
 def Enters [FreshNames] (C : Contract) (sc : ElabScope) (Γ Δ : ECtx) (s : RawStmt) (f : String)
     (args : List RawExpr) (i : Call) : Prop :=
   ∃ s' direct ts, Prepared C sc Γ s s' ∧ Assigns s' direct ts (.call f args) ∧
@@ -407,7 +408,8 @@ private theorem keccak_prepared [FreshNames] (C : Contract) (sc : ElabScope) (Γ
 def pointerCtx : ECtx := [("a", .val .uint 256 []), ("b", .val .uint 256 []),
   ("keccak256", .val .uint 256 [("#function()returns(uint,uint)", 1)])]
 
-private theorem pointer_typed (C : Contract) :
+/-- The premise `typed` of `dispatch_rises` holds there. -/
+theorem pointer_typed (C : Contract) :
     ∃ ty, fnTyOfExpr C pointerCtx (.name "keccak256") = some ty := by
   have row : "#function()returns(uint,uint)".startsWith "#function(" = true :=
     (Correctness.Lowering.Total.FunctionTypeParserLaws.Str.startsWith_mk
@@ -424,18 +426,18 @@ private theorem written_free (A : Admissible K u) (sc : ElabScope) (h : Written 
     (leadingS K u sc).w.call f = 0 ∧ (paymentS K sc).w.call f = 0 :=
   ⟨(if_neg (A.unwritten f h)).trans (A.free sc f h), (if_neg (A.unwritten f h)).trans zero⟩
 
-/-- **The dispatch rises at a name outside `K`**: where no function `keccak256` is declared, it is a
-local of function type and a function `g` of `K` is in scope, both components rise from
-`(a, b) = keccak256();` to the chain with the candidate `g`. So `raised_le` needs an input there. -/
+/-- **The dispatch rises at a name outside `K`**: where no function `keccak256` is declared, the name has
+a function type at `Γ` (as at `pointerCtx`) and a function `g` of `K` is in scope, both components rise
+from `(a, b) = keccak256();` to the candidate chain with `g` alone. So `raised_le` needs an input there. -/
 theorem dispatch_rises [FreshNames] (A : Admissible K u) {g : String} (reserved : K g)
-    (scope : sc.funs.any (·.1 == g) = true) (own : sc.funs.all (·.1 != "keccak256") = true) :
+    (scope : sc.funs.any (·.1 == g) = true) (own : sc.funs.all (·.1 != "keccak256") = true)
+    (typed : ∃ ty, fnTyOfExpr C Γ (.name "keccak256") = some ty) :
     let i := Call.stmt (tree [some (.name "a"), some (.name "b")] (.name "keccak256") [] [(g, 1)]
       .revert)
-    Reached C R sc pointerCtx pointerCtx keccakPair i ∧
+    Reached C R sc Γ Γ keccakPair i ∧
       value (leadingS K u) (.stmt keccakPair) sc < value (leadingS K u) i sc ∧
       value (paymentS K) (.stmt keccakPair) sc < value (paymentS K) i sc := by
   intro i
-  obtain ⟨ty, typed⟩ := pointer_typed C
   have key := written_free A sc (f := "keccak256") (.fixed (by decide)) (by decide)
   have rises {S : ElabScope → Scheme} (L : Light (S sc)) (free : (S sc).w.call "keccak256" = 0)
       (pos : 0 < (S sc).w.call g) : value S (.stmt keccakPair) sc < value S i sc :=
@@ -443,7 +445,7 @@ theorem dispatch_rises [FreshNames] (A : Admissible K u) {g : String} (reserved 
       Nat.not_le_of_lt pos (chain_call low (g, 1) (.head _))
   have charged {r c} (hr : 0 < r) : 0 < charge K r c g := by rw [charge, if_pos reserved]; omega
   exact ⟨.request (keccak_prepared C sc _) (.assign _ _)
-    (.chain ⟨.inr ⟨own, rfl, rfl⟩, ty, typed⟩ (.inr ⟨_, rfl⟩)
+    (.chain ⟨.inr ⟨own, rfl, rfl⟩, typed⟩ (.inr ⟨_, rfl⟩)
       nofun rfl (List.forall_mem_singleton.mpr scope) (.inl rfl)),
     rises (scheme_light ..) key.1 (charged (by decide)),
     rises (scheme_light ..) key.2 (charged (by decide))⟩
