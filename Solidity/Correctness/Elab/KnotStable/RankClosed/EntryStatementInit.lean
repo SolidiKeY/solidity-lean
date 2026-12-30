@@ -13,9 +13,8 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStorageInitGener
 The fields `declStorageInit`, `declMemoryInit` and `sliceBase` of `StatementCasesV2.StatementFamilies` at
 `rank`: two components at `even`, for charges that meet `Charges`, before `refined C`. Assumed: `WithinV2`
 at this rank, and that hoisted values raise neither charge nor the weight. The first two fields are for one
-statement, scope and state.
-At `RaisedEntry.entry`, with `leadV2` for its leading charge (`even_entry`), `final_charges` has `Charges`
-if hoisted values do not cost more. Still asked of each statement:
+statement, scope and state. `final_charges` has `Charges` at `RaisedEntry.entry`, with `leadV2` for its
+leading charge, if hoisted values do not cost more there. Still asked of each statement:
 * `ExemptPay`: a declared function costs no more than a callee that is undeclared and in `Written` or is
   `#sliceV`. `quiet_pays` has it in some scopes; `exempt_rises` has a listed request that rises without it.
 * `TieLe`: where both components tie, the prepared initializer weighs no more than the hoist of the
@@ -36,7 +35,6 @@ open ElabAgree.HoistCallTailDecreases (Requests Generated Callee)
 open TryPushCodings (Written)
 open RaisedEntry (Raised)
 open LoopCodings (most peak)
-open SlicePayment (sliced)
 open StatementLexLift (rel_iff)
 open StatementMemoryInitGeneralOrder (InitializerBounds MemoryCallBounds)
 open CallArm (Operand)
@@ -65,15 +63,13 @@ structure Charges (R : RawExpr → RawExpr → Prop) (c : String → Nat) (p : P
     ∀ g, sc.funs.any (·.1 == g) = true → c g ≤ c f
   keep : ∀ e a, R e a → exprPotential (scheme c c p).w a ≤ exprPotential (scheme c c p).w e
 
-/-- The declared functions cost no more than the `Exempt` callees that the initializer `r` leaves, at
-either of the charges `u` and `v`. -/
+/-- Declared functions cost no more than the `Exempt` callees that `r` leaves, at both `u` and `v`. -/
 def ExemptPay (R : RawExpr → RawExpr → Prop) (u v : String → Nat) (sc : ElabScope) (r : RawExpr) :
     Prop := ∀ f as, Left R r (.call f as) → Exempt sc f → ∀ g, sc.funs.any (·.1 == g) = true →
   u g ≤ u f ∧ v g ≤ v f
 
 /-! ## One component -/
 section Component
-
 private theorem declared_value (init : d = .declMemory ∨ d = .declStorage) (T : RawTy) (x : String)
     (e : RawExpr) : value (even c p) (.stmt (d T x (some e))) sc = exprPotential (even c p sc).w e := by
   rcases init with rfl | rfl <;> rw [value, Scheme.weight, RawStmt.flatMapDeep_eq] <;>
@@ -130,8 +126,7 @@ theorem request_le (h : Requests C R e i) :
 private theorem left_le (h : R r (.call f as) ∨ Left R r (.call f as)) :
     exprPotential (even c p sc).w (.call f as) ≤ exprPotential (even c p sc).w r := by
   rcases h with out | ⟨_, out⟩ | absurd | ⟨g, args, as', rfl, same, prep, _⟩
-  · exact A.keep r _ out
-  · exact A.keep r _ out
+  iterate 2 exact A.keep r _ out
   · cases absurd
   · cases same
     refine Nat.add_le_add_left (potentials_le _ _ _ fun b hb => ?_) _
@@ -181,8 +176,7 @@ private theorem tree_le (pays : ∀ g, sc.funs.any (·.1 == g) = true → c sc g
 end Component
 
 /-- The rank: two components at `even`, then `refined C`. -/
-abbrev rank (C : Contract) (cL cP : ElabScope → String → Nat) :
-    Call → ElabScope → (Nat × Nat) × Nat :=
+abbrev rank (C : Contract) (cL cP : ElabScope → String → Nat) : Call → ElabScope → (Nat × Nat) × Nat :=
   StatementLexLift.pair (StatementLexLift.pair (value (even cL .leading)) (value (even cP .payment)))
     (refined C)
 
@@ -261,8 +255,7 @@ private theorem left_low (h : R r (.call f as) ∨ Left R r (.call f as))
   refine ⟨Nat.le_trans l.1 (left_le (AL sc) h), Nat.le_trans l.2 (left_le (AP sc) h),
     Nat.le_trans l.3 ?_⟩
   rcases h with out | ⟨_, out⟩ | absurd | ⟨g, args, as', rfl, same, prep, len⟩
-  · exact keep _ _ out
-  · exact keep _ _ out
+  iterate 2 exact keep _ _ out
   · cases absurd
   · cases same
     have := ReceiverPush.prepared_weights (C := C) (TailLexLift.prepared_mono keep prep)
@@ -388,14 +381,9 @@ noncomputable abbrev leadingAt (sc : ElabScope) : String → Nat :=
   charge (Raised sc) 1 (DecodeDeclaredSlice.leadV2 sc)
 /-- The landed payment charge, at least three on `Raised`. -/
 noncomputable abbrev paymentAt (sc : ElabScope) : String → Nat :=
-  charge (Raised sc) 3 (sliced LoopPayment.hoistWeights.call)
+  charge (Raised sc) 3 (SlicePayment.sliced LoopPayment.hoistWeights.call)
 
-/-- `even` at these charges is `RaisedEntry.entry`, with `leadV2` for its leading charge. -/
-theorem even_entry : even leadingAt .leading = RaisedEntry.entry 1 DecodeDeclaredSlice.leadV2 .leading ∧
-    even paymentAt .payment = RaisedEntry.payment := ⟨rfl, rfl⟩
-
-private theorem final_free (h : Written f) :
-    leadingAt sc f = 0 ∧ paymentAt sc f = 0 := by
+private theorem final_free (h : Written f) : leadingAt sc f = 0 ∧ paymentAt sc f = 0 := by
   constructor <;> refine (if_neg (RaisedEntry.raised_written h)).trans ?_
   · have out := PassCodings.coding_unwritten h
     exact (DecodeDeclaredSlice.leadV2_other fun hf => out <| (by decide : ∀ g ∈ ["abi.decode",
@@ -404,12 +392,14 @@ private theorem final_free (h : Written f) :
     · subst lit; decide
     · exact PassPaymentCharges.sliced_free.free f h lit
 
-/-- **Both charges meet the conditions** where hoisted values keep them. -/
+/-- **Both charges meet the conditions** where hoisted values cost no more at `RaisedEntry.entry`, which
+is `even` at them, with `leadV2` for its leading charge. -/
 theorem final_charges (sc : ElabScope) :
-    ((∀ e a, R e a → exprPotential (even leadingAt .leading sc).w a ≤
-        exprPotential (even leadingAt .leading sc).w e) → Charges R (leadingAt sc) .leading sc) ∧
-    ((∀ e a, R e a → exprPotential (even paymentAt .payment sc).w a ≤
-        exprPotential (even paymentAt .payment sc).w e) → Charges R (paymentAt sc) .payment sc) := by
+    ((∀ e a, R e a → exprPotential (RaisedEntry.entry 1 DecodeDeclaredSlice.leadV2 .leading sc).w a ≤
+        exprPotential (RaisedEntry.entry 1 DecodeDeclaredSlice.leadV2 .leading sc).w e) →
+      Charges R (leadingAt sc) .leading sc) ∧
+    ((∀ e a, R e a → exprPotential (RaisedEntry.payment sc).w a ≤
+        exprPotential (RaisedEntry.payment sc).w e) → Charges R (paymentAt sc) .payment sc) := by
   have pays {u n} (low : ∀ g, u g ≤ n) (f) (hf : f = callValueName ∨ Undeclared sc f) (no : ¬ Exempt sc f)
       (g) (_ : sc.funs.any (·.1 == g) = true) : charge (Raised sc) n u g ≤ charge (Raised sc) n u f := by
     have := (charge_le (K := Raised sc) (r := n) u g).2; have := low g
@@ -427,7 +417,7 @@ theorem quiet_pays (quiet : ∀ g, sc.funs.any (·.1 == g) = true → ¬ Raised 
   simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at other
   constructor <;> refine Nat.le_trans (Nat.le_of_eq ((if_neg out).trans ?_)) (Nat.zero_le _)
   · exact (DecodeDeclaredSlice.leadV2_other (by simp [other])).trans (LeadingCount.lead_declared hg)
-  · simp [sliced, LoopPayment.hoistWeights, other]
+  · simp [SlicePayment.sliced, LoopPayment.hoistWeights, other]
 
 /-- **`TieLe` holds where the passes keep an initializer** that is neither a literal of bytes nor a
 call of `address`. -/
@@ -495,5 +485,15 @@ end Final
 #guard_msgs (whitespace := lax) in #print axioms declStorageInit
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryStatementInit.sliceBase' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms sliceBase
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryStatementInit.final_charges' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms final_charges
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryStatementInit.quiet_pays' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms quiet_pays
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryStatementInit.kept_tie' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms kept_tie
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryStatementInit.exempt_rises' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms exempt_rises
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryStatementInit.literal_rises' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms literal_rises
 
 end Solidity.ElabKnotLaws.RankClosed.EntryStatementInit

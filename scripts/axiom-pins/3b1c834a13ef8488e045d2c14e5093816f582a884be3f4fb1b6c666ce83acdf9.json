@@ -9,6 +9,29 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementInit.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementInit.exempt_rises": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementInit.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementInit.final_charges": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementInit.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementInit.kept_tie": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementInit.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementInit.literal_rises": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementInit.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementInit.quiet_pays": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementInit.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementInit.sliceBase": [
   "Classical.choice",
   "Quot.sound",
