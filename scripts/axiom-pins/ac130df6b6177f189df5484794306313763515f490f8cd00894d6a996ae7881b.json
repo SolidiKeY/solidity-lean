@@ -1,0 +1,12 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EncoderReservedInputs.lean:Solidity.ElabKnotLaws.RankClosed.EncoderReservedInputs.encoder_charges": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EncoderReservedInputs.lean:Solidity.ElabKnotLaws.RankClosed.EncoderReservedInputs.input_below": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
