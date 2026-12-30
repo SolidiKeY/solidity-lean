@@ -1,4 +1,6 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.OutsideClosed
+import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedEntry
+import Solidity.Correctness.Elab.KnotStable.RankClosed.ReasonTrailing
 
 /-!
 # The Outside cut agreement where some names do not pay
@@ -21,6 +23,8 @@ pay. Here an undeclared callee need not pay if it is `Unpaid`: a name of
   residual asks no more than needed; `outsideAgree` is the direction to use. `outsideAgree_iff_of_kept` is
   the same for any two leading components, in place of schemes, from the conditions at `#callValue` and
   the bounds at the other names that are not `Unpaid`.
+* `entry_outside` is the case of the entry charges `RaisedEntry.leading` and `RaisedEntry.payment`, with
+  `ReasonTrailing.trailing C` last (`trailing_transfers`). Its `Residual` is not decided here.
 
 **`Residual` can be false under these conditions.** Where the head of an `Unpaid` name is free at both
 schemes and `B` charges a function in scope, the bounds of `residual_of_shapes` fail in every contract
@@ -250,6 +254,28 @@ example (K : String → Prop) (C : Contract) :
       fun f _ _ _ _ _ _ sc _ _ => NestedOrdinaryOutside.nested_of_leading
         (DispatchReserve.dispatch_noRise (pays sc f).1) (DispatchReserve.dispatch_noRise (pays sc f).2)
 
+/-- **The entry charges are reserved**, where `r` bounds what they are made from. -/
+theorem entry_reserved {u : ElabScope → String → Nat} {p : DispatchReserve.Part}
+    (low : ∀ g, u sc g ≤ r) : Reserved r (RaisedEntry.entry r u p sc) sc := by
+  have le (g) := (DispatchReserve.charge_le (K := RaisedEntry.Raised sc) (r := r) (u sc) g).2
+  refine ⟨DispatchReserve.scheme_light .., fun g _ => ?_, fun g => ?_, fun f h paid => ?_⟩ <;>
+    simp only [RaisedEntry.entry, DispatchReserve.scheme_call]
+  iterate 2 have := le g; have := low g; omega
+  rw [DispatchReserve.charge, if_pos ((RaisedEntry.raised_undeclared h).resolve_right paid)]; omega
+
+/-- `ReasonTrailing.trailing C` has the transfers. -/
+theorem trailing_transfers (C : Contract) : Transfers C (ReasonTrailing.trailing C) :=
+  ⟨ReasonTrailing.trailing_keeps C, fun _ => ReasonTrailing.trailing_pays C⟩
+
+/-- **`OutsideAgree` at the entry charges, with `trailing C` last, is exactly its residual.** -/
+theorem entry_outside (C : Contract) :
+    let p := pair (pair (value RaisedEntry.leading) (value RaisedEntry.payment))
+      (ReasonTrailing.trailing C)
+    OutsideAgree C p ↔ Residual C p :=
+  outsideAgree_iff (fun sc => entry_reserved fun g => (DispatchReserve.charges_low (sc := sc) g).1)
+    (fun sc => entry_reserved fun g => (DispatchReserve.charges_low (sc := sc) g).2)
+    (trailing_transfers C)
+
 /-! ## Where the residual fails -/
 
 /-- **The bounds on the shapes fail at a call `f()` whose head is free at both schemes**, with a result and
@@ -323,6 +349,8 @@ example (C : Contract) :
 #guard_msgs (whitespace := lax) in #print axioms outsideAgree_iff
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryOutside.outsideAgree' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms outsideAgree
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryOutside.entry_outside' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms entry_outside
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryOutside.free_candidate_fails' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms free_candidate_fails
 

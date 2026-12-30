@@ -4,6 +4,11 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryOutside.lean:Solidity.ElabKnotLaws.RankClosed.EntryOutside.entry_outside": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryOutside.lean:Solidity.ElabKnotLaws.RankClosed.EntryOutside.free_candidate_fails": [
   "Quot.sound",
   "propext"
