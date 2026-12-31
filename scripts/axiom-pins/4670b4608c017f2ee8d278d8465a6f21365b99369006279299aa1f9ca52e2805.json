@@ -1,0 +1,57 @@
+{
+ "Solidity/Examples/LabelledOld/Restore.lean:Solidity.Examples.LabelledOld.Restore.contract": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/LabelledOld/Restore.lean:Solidity.Examples.LabelledOld.Restore.contract_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/LabelledOld/Restore.lean:Solidity.Examples.LabelledOld.Restore.correct": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/LabelledOld/Restore.lean:Solidity.Examples.LabelledOld.Restore.early_rest": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/LabelledOld/Restore.lean:Solidity.Examples.LabelledOld.Restore.early_wrong": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/LabelledOld/Restore.lean:Solidity.Examples.LabelledOld.Restore.ends_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/LabelledOld/Restore.lean:Solidity.Examples.LabelledOld.Restore.forgetful_rest": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/LabelledOld/Restore.lean:Solidity.Examples.LabelledOld.Restore.forgetful_wrong": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/LabelledOld/Restore.lean:Solidity.Examples.LabelledOld.Restore.frames_fee": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/LabelledOld/Restore.lean:Solidity.Examples.LabelledOld.Restore.overflow_reverts": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/LabelledOld/Restore.lean:Solidity.Examples.LabelledOld.Restore.program_reads": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
