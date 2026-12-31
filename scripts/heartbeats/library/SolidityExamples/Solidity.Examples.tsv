@@ -736,6 +736,7 @@ MutationKills.YulComposition	16685	c06a57018b78f631
 MutationKills.YulJsonChecks	36206	c06a57018b78f631
 MutationKills.YulLayout	7993	c06a57018b78f631
 MutationKills.YulWorld	7470	c06a57018b78f631
+NonVacuity.CertificateCheck	74828	c06a57018b78f631
 NonVacuity.ElabKernelTotal	143706	c06a57018b78f631
 NonVacuity.SessionOrigin	280949	c06a57018b78f631
 NonVacuity.SurfaceLowering	52417	c06a57018b78f631
