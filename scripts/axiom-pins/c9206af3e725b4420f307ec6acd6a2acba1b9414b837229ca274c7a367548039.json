@@ -1,0 +1,14 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StructuralWeight.lean:Solidity.ElabKnotLaws.RankClosed.StructuralWeight.reading_zero": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StructuralWeight.lean:Solidity.ElabKnotLaws.RankClosed.StructuralWeight.value_eq": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StructuralWeight.lean:Solidity.ElabKnotLaws.RankClosed.StructuralWeight.weight_eq": [
+  "Quot.sound",
+  "propext"
+ ]
+}
