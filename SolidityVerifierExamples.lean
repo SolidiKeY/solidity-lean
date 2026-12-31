@@ -548,6 +548,8 @@ import Solidity.Examples.Stress.Eip712Hashing
 import Solidity.Examples.Stress.Eip712Hashing.Refusals
 import Solidity.Examples.Stress.EnumerableMap
 import Solidity.Examples.Stress.EnumerableMap.Blockers
+import Solidity.Examples.Stress.EnumerableMap.Model
+import Solidity.Examples.Stress.EnumerableMap.Steps
 import Solidity.Examples.Stress.GovernorTimelock
 import Solidity.Examples.Stress.GovernorTimelock.Blockers
 import Solidity.Examples.Stress.HookedToken
@@ -573,7 +575,6 @@ import Solidity.Examples.Stress.VaultVirtualShares
 import Solidity.Examples.Stress.VoteEscrow
 import Solidity.Examples.StringLaws
 import Solidity.Examples.SumInvariants.Coin
-import Solidity.Examples.SumInvariants.DocsBallot
 import Solidity.Examples.SumInvariants.ERC1155Supply
 import Solidity.Examples.SumInvariants.Escrow
 import Solidity.Examples.SumInvariants.EtherStore

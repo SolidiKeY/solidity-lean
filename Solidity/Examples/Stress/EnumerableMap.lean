@@ -13,8 +13,15 @@ reads it, rather than the solc JSON import, because the clauses then stand on th
 and no generated file is needed. solc 0.8.34 accepts the Solidity text without a warning.
 The members and bodies are that text, except that comments are left out (`comments_refused`)
 and the function `at` is written `«at»` (`at_refused`); the pragma and the `contract` line give way
-to `contract!{`. The clauses and the loop's `@custom:key`
-line are the specification.
+to `contract!{`. Of the 112 Solidity member and body lines in the 118-line standalone reconstruction,
+111 keep their spelling. Event syntax and custom-error syntax are accepted, with the
+observation limits shown by `event_dropped` and `error_dropped`. The public `owner`
+field has no generated getter in this input path (`owner_getter_refused`). The clauses and
+the loop's `@custom:key` line are the specification.
+
+The related `IterableMapping` benchmark uses a zero-based index and an `inserted` mapping.
+Its total-specification port discharges the getter and setter obligations and leaves the
+combined removal obligation open.
 
 * `spec_*`: the clauses of the constructor and of ten of the twelve functions, by `sol_prove`. An `ensures` is a
   box: it speaks of runs that commit. `clear` and `keys` have weaker theorems
@@ -193,6 +200,9 @@ def EnumerableMap : Contract := contract!{
 local instance : InContract := ⟨EnumerableMap⟩
 open scoped Scoped
 
+/-- `contract!` retains `owner` as storage and refuses its generated getter obligation. -/
+theorem owner_getter_refused : specPieces EnumerableMap "owner" = .error "owner is not a function of the contract" := rfl
+
 /-! ## The clauses -/
 /-- `constructor`: every clause. -/
 theorem spec_constructor : ⊢ spec!{ constructor } := by
@@ -256,7 +266,7 @@ theorem at_reverts : ⊢ dl!{ i >= _keys.length → [ (address a, uint256 b) = �
   sol_prove
 theorem get_commits : ⊢ dl!{ _index[k] != 0 → ⟨ uint256 r = get(k); ⟩ r == _values[k] } := by
   sol_prove
-/-- Overwriting a present key. For an absent one the push may run out of gas. -/
+/-- Overwriting a present key. On a full array the insertion path gives `.exhausted`. -/
 theorem set_commits :
     ⊢ dl!{ msg.sender == owner → _index[k] != 0 → ⟨ bool b = set(k, v); ⟩ _values[k] == v } := by
   sol_prove
