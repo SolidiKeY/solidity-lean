@@ -968,6 +968,16 @@ SpecPredicates.TotalUpdates	47567	c06a57018b78f631
 SpecPredicates.UseLemma	2443	c06a57018b78f631
 StaticCallOrder	2394
 StaticLinear	76909
+Stress.DoubleEndedQueue	33113	c06a57018b78f631
+Stress.DoubleEndedQueue.Contract	15511	c06a57018b78f631
+Stress.DoubleEndedQueue.Full	290446	c06a57018b78f631
+Stress.DoubleEndedQueue.Gaps	82332	c06a57018b78f631
+Stress.DoubleEndedQueue.Pop	302799	c06a57018b78f631
+Stress.DoubleEndedQueue.Push	344231	c06a57018b78f631
+Stress.DoubleEndedQueue.Rest	333170	c06a57018b78f631
+Stress.DoubleEndedQueue.Reverts	32249	c06a57018b78f631
+Stress.DoubleEndedQueue.Views	659750	c06a57018b78f631
+Stress.DoubleEndedQueue.Wrap	12340	c06a57018b78f631
 Stress.PaymentChannel	1887255	c06a57018b78f631
 Stress.PaymentChannel.Close	3012400	c06a57018b78f631
 Stress.PaymentChannel.Contract	68540	c06a57018b78f631
