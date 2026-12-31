@@ -1,7 +1,8 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DispatchReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementNamedCallGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementComputedCallGeneralOrder
-import Solidity.Correctness.Elab.KnotStable.RankClosed.TryPushReserve
+import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementCalls
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCallReserve
 
 /-!
 # Call statements at the raised rank
@@ -32,7 +33,7 @@ assumed about names outside `K`.
 
 `K` and `u` are parameters. `Premises` asks that both avoid the names that the passes write, and that
 outputs keep the two components; `callable_premises` leaves only the latter at `Callable` and
-`LeadingCount.lead`.
+`LeadingCount.lead`. The bounds on the passes and the requests are those of `StatementCallReserve`.
 
 `named_iff` holds for any two components with `Reads` and `Meets`, the first with positive heads, and
 does not look at the roots of a statement; `computed_iff` also asks for `Covers`. For other roots or
@@ -45,7 +46,6 @@ open ElabAgree.HoistCallTailDecreases (Requests)
 open DispatchReserve
 open LoopPreparationPeak (Keeps)
 open LoopCodings (most)
-open StatementLexLift (pair)
 open SlicePayment (sliced)
 open LoopPayment (hoistWeights)
 open StatementNamedCallGeneralOrder (NamedPrepared DiscardPrepared PreparesArgs undeclared wholeBuiltin
@@ -58,18 +58,6 @@ variable {S : ElabScope → Scheme} {sc : ElabScope} {f : String} {as args : Lis
 
 /-! ## The uses of `roots` -/
 section Roots
-
-/-- **The value of a request of an expression does not depend on the heads**, as it is a hoist or a
-statement with no call statement in it (`TryPushReserve.request_rootless`): it is that of the component
-with free heads. -/
-theorem requested_value {u : String → Nat} {p : Part} {K : String → Prop} {r : Nat}
-    {v : ElabScope → String → Nat} (same : charge K r (v sc) = u) (h : Requests C R e i) :
-    value (raised K r v p) i sc = value (fun _ => scheme u (fun _ => 0) p) i sc := by
-  subst same
-  rcases TryPushReserve.request_rootless h with ⟨_, rfl⟩ | ⟨s, rfl, rootless⟩
-  · cases p <;> rfl
-  · simp only [value, raised, Scheme.weight, rootless, most]
-    cases p <;> rfl
 
 /-- The late copy of a reference argument is free. -/
 theorem copy_free (L : Light (S sc)) (T : RawTy) (x y : String) :
@@ -120,6 +108,25 @@ theorem reads_value (L : Light (S sc))
 
 variable {K : String → Prop} {r : Nat}
 
+/-- **A raised component meets the premises** where the charges `u` are free at the names that the
+passes write, `K` holds none of these, and outputs keep the price: by the bounds of `StatementCallReserve`
+on the passes and the requests. -/
+private theorem part_meets [FreshNames] {u : ElabScope → String → Nat} {p : Part}
+    (out : ∀ f, TryPushCodings.Written f → ¬ K f) (free : ∀ f, TryPushCodings.Written f → u sc f = 0)
+    (keep : ∀ a a', R a a' → StatementCallReserve.price (charge K r (u sc)) p a' ≤
+      StatementCallReserve.price (charge K r (u sc)) p a) :
+    Meets C R (raised K r u p sc) sc ∧ Reads C R (raised K r u p sc) (value (raised K r u p)) sc := by
+  have free f (h : TryPushCodings.Written f) : charge K r (u sc) f = 0 := (if_neg (out f h)).trans (free f h)
+  have price : exprPotential (raised K r u p sc).w = StatementCallReserve.price (charge K r (u sc)) p :=
+    funext StatementCallReserve.price_eq
+  obtain ⟨order, fn, bytes, narrow⟩ := StatementCallReserve.passes_keep (p := p) free C
+  refine ⟨{ light := scheme_light .., enter := fun f => (raised_enter f).1, order := price ▸ order _,
+            fn := price ▸ fn, bytes := price ▸ bytes, narrow := price ▸ narrow _, modular := fun op a b k => ?_,
+            output := price ▸ keep },
+    reads_value (scheme_light ..) fun e i h => price ▸ StatementCallReserve.request_le rfl free keep h⟩
+  cases p <;> simp [raised, scheme, OutputCodings.callWeights, SlicePayment.withCalls, LoopPayment.hoistWeights,
+    exprPotential, exprPotentials]
+
 /-- **The leading component of the rank meets the premises** where the charges `u` are free at the
 names that the passes write, `K` holds none of these, and outputs keep the count. -/
 theorem leading_meets [FreshNames] {u : ElabScope → String → Nat}
@@ -128,20 +135,7 @@ theorem leading_meets [FreshNames] {u : ElabScope → String → Nat}
       OutputCodings.count (charge K r (u sc)) a) :
     Meets C R (raised K r u .leading sc) sc ∧
       Reads C R (raised K r u .leading sc) (value (raised K r u .leading)) sc :=
-  have cond : TryPushCodings.Conditions (OutputCodings.count (charge K r (u sc))) :=
-    TryPushCodings.count_conditions fun f h => (if_neg (out f h)).trans (free f h)
-  ⟨{ light := scheme_light ..
-     enter := fun f => (raised_enter f).1
-     order := fun a b h => TryPushCodings.orderNamed_le cond _ a b h
-     fn := fun _ a b h => TryPushCodings.fnPure_le cond a b h
-     bytes := fun _ a b h => TryPushCodings.bytesPure_le cond a b h
-     narrow := fun _ a b h => TryPushCodings.narrowPure_le cond a b h
-     modular := fun op a b k => by
-      simp [raised, scheme, OutputCodings.callWeights, exprPotential, exprPotentials]
-     output := keep },
-   reads_value (S := raised K r u .leading) (scheme_light ..) fun e i h => by
-    refine Nat.le_trans (Nat.le_of_eq ((requested_value rfl h).trans ?_)) (TryPushCodings.requests_le cond keep h)
-    exact value_count (fun _ => charge K r (u sc)) i sc⟩
+  part_meets out free keep
 
 /-- **The payment component of the rank meets the premises** where `K` holds no name that the passes
 write, the charges are free at these names, and outputs keep the payment. -/
@@ -150,22 +144,7 @@ theorem payment_meets [FreshNames] {u : String → Nat} (out : ∀ f, TryPushCod
     (keep : LoopPaymentCharges.OutputsKeep (charge K r u) R) :
     Meets C R (raised K r (fun _ => u) .payment sc) sc ∧
       Reads C R (raised K r (fun _ => u) .payment sc) (value (raised K r (fun _ => u) .payment)) sc :=
-  open PassPaymentCharges LoopPreparationPeak in
-  have zero f (h : TryPushCodings.Written f) : charge K r u f = 0 := (if_neg (out f h)).trans (free f h)
-  have writes : FreeWrites (charge K r u) := ⟨fun f h _ => zero f h⟩
-  ⟨{ light := scheme_light ..
-     enter := fun f => (raised_enter f).1
-     order := orderNamed_keep constructors orderTerms _
-     fn := fun _ => fnPure_keep constructors (byteCasts writes) (functionTerms writes)
-     bytes := fun _ => bytesPure_keep constructors (byteCasts writes) (byteTerms writes)
-     narrow := fun _ => narrowPure_keep writes _
-     modular := fun op a b k => by
-      simp [raised, scheme, SlicePayment.withCalls, LoopPayment.hoistWeights, exprPotential, exprPotentials]
-     output := keep },
-   reads_value (S := raised K r (fun _ => u) .payment) (scheme_light ..) fun e i h => by
-    refine Nat.le_trans (Nat.le_of_eq ((requested_value rfl h).trans ?_)) (StatementLexLift.stays_nat_iff.mp
-      (LoopPaymentCharges.requests_stays (sc := sc) (sc' := sc) (zero _ (.fixed (by decide))) keep h))
-    exact congrFun (congrFun (value_payment (charge K r u)) i) sc⟩
+  part_meets out free keep
 
 variable [FreshNames] {S : Scheme} {w : ExprWeights} {Γ : ECtx}
 
@@ -242,7 +221,7 @@ section Rank
 
 /-- The rank: the component `V`, then `W`, then a last component `q`. -/
 abbrev rank (V W q : Call → ElabScope → Nat) : Call → ElabScope → (Nat × Nat) × Nat :=
-  pair (pair V W) q
+  StatementLexLift.pair (StatementLexLift.pair V W) q
 
 /-- **What a comparison leaves to `q`**: a drop where neither `V` nor `W` separates request and parent. -/
 abbrev Last (V W q : Call → ElabScope → Nat) (sc : ElabScope) (i j : Call) : Prop :=
@@ -414,14 +393,6 @@ theorem computed_covers (L : Light (S sc)) (h : Rewritten e) :
   exact statement_callRet (res := none) (w := 256) (t := false) (c₀ := false)
     (rn := false) (sf := false)
 
-/-- **A built-in member statement `n.m(as);` covers the head of the built-in and `as`.** -/
-theorem member_covers {n : String} (h : builtinMember n m = true) :
-    (S sc).head (n ++ "." ++ m) + exprPotentials (S sc).w as ≤
-      value S (.stmt (.call (.field (.name n) m) as)) sc := by
-  have := (weight_le.mp (Nat.le_refl ((S sc).weight (.call (.field (.name n) m) as)))).2.1
-  simp only [roots, h, if_true, most, Scheme.root, Nat.max_le] at this
-  exact Nat.le_trans this.1 (Nat.le_add_right _ _)
-
 /-- **What is read off a component `V` at a computed callee**, beside `Reads`: the statement covers the
 head of `#callValue` with the callee and the arguments, or that of a built-in member with the
 arguments. `covers_value` proves it for `value`, from its roots. -/
@@ -431,8 +402,14 @@ structure Covers (S : Scheme) (V : Call → ElabScope → Nat) (sc : ElabScope) 
   member : ∀ n m as, builtinMember n m = true →
     S.head (n ++ "." ++ m) + exprPotentials S.w as ≤ V (.stmt (.call (.field (.name n) m) as)) sc
 
-theorem covers_value (L : Light (S sc)) : Covers (S sc) (value S) sc :=
-  ⟨fun _ _ => computed_covers L, fun _ _ _ => member_covers⟩
+theorem covers_value {K : String → Prop} {r : Nat} {u : ElabScope → String → Nat} {p : Part} :
+    Covers (raised K r u p sc) (value (raised K r u p)) sc where
+  computed _ _ := computed_covers (scheme_light ..)
+  member _ _ as built := by
+    have := StatementCallReserve.member_value (c := fun sc => charge K r (u sc))
+      (h := fun sc f => max (u sc f) r) (p := p) (sc := sc) (as := as) built
+    exact Nat.le_trans (statement_callRet (res := none) (w := 256) (t := false) (c₀ := false) (rn := false)
+      (sf := false)) (Nat.le_of_eq this.symm)
 
 private theorem mapM_length {α β : Type} {F : α → Except String β} :
     ∀ {xs : List α} {ys : List β}, xs.mapM F = .ok ys → ys.length = xs.length
@@ -443,55 +420,6 @@ private theorem mapM_length {α β : Type} {F : α → Except String β} :
     obtain ⟨ys, hs, run⟩ := bind_ok run
     cases run
     simp [mapM_length hs]
-
-private theorem fuel_shape {F : RawExpr → Except String RawExpr}
-    (name : ∀ e x, F e = .ok (.name x) → e = .name x) (leaf : ∀ x, F (.name x) = .ok (.name x))
-    (field : ∀ e b m, F e = .ok (.field b m) → e = .field b m) (n : Nat) (e : RawExpr) :
-    (∀ x, e.mapMFuel F n = .ok (.name x) → e = .name x) ∧
-    ∀ b' m, e.mapMFuel F n = .ok (.field b' m) → ∃ b, e = .field b m ∧ ∀ x, b' = .name x ↔ b = .name x := by
-  induction n generalizing e with
-  | zero => exact ⟨nofun, nofun⟩
-  | succ n ih =>
-    rw [RawExpr.mapMFuel_succ]
-    refine ⟨fun x run => ?_, fun b' m run => ?_⟩ <;> obtain ⟨mid, hm, run⟩ := bind_ok run
-    · cases mid <;> simp only [] at run
-      all_goals
-        repeat' obtain ⟨_, _, run⟩ := bind_ok run
-        cases run
-      exact name _ _ hm
-    · cases mid <;> simp only [] at run
-      case field b m' =>
-        obtain ⟨c, hc, run⟩ := bind_ok run
-        cases run
-        refine ⟨b, field _ _ _ hm, fun x => ⟨fun hx => (ih b).1 x (hx ▸ hc), fun hx => ?_⟩⟩
-        subst hx
-        cases n with
-        | zero => cases hc
-        | succ n => rw [RawExpr.mapMFuel_succ, leaf] at hc; cases hc; rfl
-      all_goals
-        repeat' obtain ⟨_, _, run⟩ := bind_ok run
-        cases run
-
-/-- **Named arguments put in order neither make nor lose a name or a member as the callee.** -/
-theorem order_shape {funs : List (Name × FunDecl)} {e e' : RawExpr}
-    (run : e.orderNamed funs = .ok e') : (∀ x, e' = .name x → e = .name x) ∧
-    ∀ b' m, e' = .field b' m → ∃ b, e = .field b m ∧ ∀ x, b' = .name x ↔ b = .name x := by
-  obtain ⟨F, n, eq, name, leaf, field⟩ : ∃ F n, e.orderNamed funs = e.mapMFuel F n ∧
-      (∀ e x, F e = .ok (.name x) → e = .name x) ∧ (∀ x, F (.name x) = .ok (.name x)) ∧
-      ∀ e b m, F e = .ok (.field b m) → e = .field b m := by
-    refine ⟨_, _, rfl, ?_, fun _ => rfl, ?_⟩
-    all_goals
-      intro e
-      cases e <;> intros <;> rename_i h <;> dsimp only at h
-      all_goals
-        repeat' first
-          | (cases h; done)
-          | (cases h; rfl)
-          | split at h
-          | obtain ⟨_, _, h⟩ := bind_ok h
-  rw [eq] at run
-  have shape := fuel_shape name leaf field n e
-  exact ⟨fun x h => shape.1 x (h ▸ run), fun b' m h => shape.2 b' m (h ▸ run)⟩
 
 variable [FreshNames] {Γ : ECtx} {routed ready : RawStmt}
 
@@ -545,7 +473,7 @@ theorem Meets.computed {S : Scheme} (M : Meets C R S sc) (name : ∀ x, e ≠ .n
   obtain ⟨e', he, h₁⟩ := bind_ok h₁
   obtain ⟨args', ha, h₁⟩ := bind_ok h₁
   cases h₁
-  obtain ⟨names, fields⟩ := order_shape he
+  obtain ⟨names, fields⟩ := StatementCallReserve.ordered_shape he
   have low := mapM_potentials _ _ M.order _ _ ha
   have first := M.order _ _ he
   have indirect (rw : Rewritten e)
@@ -576,7 +504,7 @@ theorem Meets.computed {S : Scheme} (M : Meets C R S sc) (name : ∀ x, e ≠ .n
   by_cases member : ∃ n m, e' = .field (.name n) m ∧ builtinMember n m = true
   · obtain ⟨n, m, rfl, builtin⟩ := member
     obtain ⟨b, rfl, same⟩ := fields _ _ rfl
-    cases (same n).mp rfl
+    cases same n rfl
     simp only [entryBuiltin, builtin, if_true, entryValue] at path
     subst path
     obtain ⟨h₂, _⟩ := lift_ok (sc := sc) h₂
@@ -588,10 +516,7 @@ theorem Meets.computed {S : Scheme} (M : Meets C R S sc) (name : ∀ x, e ≠ .n
     simp only [exprPotential] at *; omega
   · refine .inr (indirect ⟨name, kept, fun n m h => ?_⟩ ?_)
     · subst h
-      obtain ⟨e'', rfl⟩ := orderNamed_field he
-      obtain ⟨_, same, iff⟩ := fields _ _ rfl
-      cases same
-      cases (iff n).mpr rfl
+      cases EntryStatementCalls.order_member.symm.trans he
       exact Bool.eq_false_iff.mpr fun builtin => member ⟨n, m, rfl, builtin⟩
     · rw [← path]
       cases e' with
@@ -716,7 +641,7 @@ theorem raised_computed (H : Premises R K u sc) {Γ : ECtx}
     StatementComputedCallGeneralOrder.Comparisons C R (rank (first K u) (second K) q)
       (.call e args) sc Γ ↔ ComputedLast C R (first K u) (second K) q (.call e args) sc Γ :=
   have ⟨a, b, pos⟩ := H.meets (C := C)
-  computed_iff a.1 b.1 a.2 b.2 (covers_value (scheme_light ..)) (covers_value (scheme_light ..)) pos out name kept
+  computed_iff a.1 b.1 a.2 b.2 covers_value covers_value pos out name kept
 
 /-- **`StatementFamilies.callMember` at the raised rank**, likewise. -/
 theorem callMember (H : Premises R K u sc) (out : AnyHoistV2.WithinV2 C R (rank (first K u) (second K) q))
@@ -785,8 +710,8 @@ theorem member_tie (H : Premises R K u sc) {Γ : ECtx} {n : String} {es : List R
   have ⟨a, b, _⟩ := H.meets (C := C)
   obtain ⟨l, r⟩ := tie
   have keep := kept_field (n := n) kept
-  obtain ⟨_, _, same, _, a⟩ := member_stays a.1 a.2 (covers_value (scheme_light ..)) (fun _ h => by cases h) keep prep (.head _) h
-  obtain ⟨_, _, same', _, b⟩ := member_stays b.1 b.2 (covers_value (scheme_light ..)) (fun _ h => by cases h) keep prep (.head _) h
+  obtain ⟨_, _, same, _, a⟩ := member_stays a.1 a.2 covers_value (fun _ h => by cases h) keep prep (.head _) h
+  obtain ⟨_, _, same', _, b⟩ := member_stays b.1 b.2 covers_value (fun _ h => by cases h) keep prep (.head _) h
   cases same; cases same'
   exact held_of (by omega) (by omega)
 
@@ -822,7 +747,7 @@ theorem member_last (H : Premises R Callable LeadingCount.lead sc) {Γ : ECtx} {
   · obtain ⟨_, _, y, _, _, eq, _⟩ | ⟨_, eq, _⟩ := a.1.computed (fun _ h => by cases h) keep p <;> cases eq
     cases List.mem_singleton.mp hx
     exact absurd (member_tie H p kept h tie) (callable_builtin (.inl bytes))
-  · rw [(computed_stays a.1 (covers_value (scheme_light ..)) (fun _ h => by cases h) keep p).1.2.2 n m rfl] at builtin; cases builtin
+  · rw [(computed_stays a.1 covers_value (fun _ h => by cases h) keep p).1.2.2 n m rfl] at builtin; cases builtin
 
 /-- **The captures, the candidates and the chains of a computed callee `e` stay below `e(args);`**, in
 both components. -/
