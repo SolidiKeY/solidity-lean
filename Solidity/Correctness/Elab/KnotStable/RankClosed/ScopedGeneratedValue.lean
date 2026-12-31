@@ -5,7 +5,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementValue
 # Added statement charges on scoped hoists
 
 The member and early generated statements have no dispatch, error or push-power roots, including
-inside their blocks. The power panic is a raw revert, and the generated operator assignment is an
+inside their blocks. The power panic is a raw revert, and the generated operator assignment has
 statement form `.opAssign`. This carries the existing scoped statement comparisons to
 the entry value and to the loop payment given its transfer equality.
 -/
