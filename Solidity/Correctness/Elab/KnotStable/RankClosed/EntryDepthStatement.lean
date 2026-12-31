@@ -1,5 +1,4 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryRawPrelude
-import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementPush
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementValue
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementCore
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementClosed
@@ -10,36 +9,37 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementLoopPrepareReser
 # The count of opened slices at the requests of a statement
 
 `EntryRawPrelude.ahead D p` puts a count `D` of opened slices before a rank `p`. A drop of `p` carries over exactly where `D` does
-not rise. This file compares `D` at a statement and at its requests, family by family of `StatementClosed.selected`.
+not rise. This file compares `D` at a statement and at its requests, for some of the families of `StatementClosed.selected`. A family
+is *level* if `D` does not rise, and *dropping* if it falls strictly.
 
-**Conditions on the charge** `d` (`Charges`): names that the passes write are free, `#callValue` is charged and no name costs more,
-only the names of the functions in scope are read, the slice charges hold, the inner name of `abi.decode` costs no more than `abi.decode`,
-and hoisting returns nothing that counts more. Heads cost what calls do.
+**Conditions on the charge** `d` (`Charges`): names that the passes write are free, `#callValue` is charged, only the names of the
+functions in scope are read, and hoisting returns nothing that counts more. Heads cost what calls do. That `d` charges the slice names,
+so that the count is one of opened slices, is `EntryRawPrelude.Opens`; no theorem here needs it.
 
 **Two statement values**: the first is `DispatchReserve.value`; the repaired one, `entry d`, is `EntryStatementValue.entryValue` with the
-self calls of `try` and of sends as further base calls (`paid`). Theorems with `Between` hold at both (`Charges.between`), and at any
-value that meets all of `Between`. Lying between the two is only part of it: the value must also not rise to a statement in a block
-or of a rewritten `unchecked` block, which the bounds alone do not give. The others say at which value they hold.
-**Neither value is shown to work for every family**: `require` is settled at the
-repaired one, and source loops are settled at the first one only.
+self calls of `try` and of sends of all the gas as further base calls (`paid`). A theorem that assumes `Between` applies to both
+(`Charges.between`), and to any value that meets all of `Between`, under its other premises. Lying between the two is only part of
+`Between`: the value must also not rise to a statement in a block or of a rewritten `unchecked` block, which the bounds alone do not give.
+**Neither value is shown to work for every family**: `require(c, f(as))` is settled at the repaired one, and source loops are settled
+at the first one only.
 
 | Family | The count |
 |---|---|
 | `branch`; `hoist` | level (`branch_ahead`, `hoist_ahead`) |
-| blocks, the `unchecked` rewrite | level (`nested_ahead`, which takes the loop comparison as a premise) |
+| blocks, the `unchecked` rewrite | level (`nested_ahead`, which takes the comparison for source loops as a premise) |
 | `Nested.loop`, a lowered source loop | level at the first value (`Charges.loop`); **open** at the repaired one |
 | `Own.revertErr`; `Own.requireErr` | dropping at the repaired value (`error_ahead`); at the first value the former is level (`revert_ahead`) and the latter is not settled |
 
-The fields of `Own` other than the error statements, those of `Open`, and the early `#sliceDecode` are not treated here.
+The fields of `Own` other than the error statements, among them the early `#sliceDecode`, and those of `Open` are not treated here.
 
-Where the count is level, the drop of `p` is a premise. That the requests compared are all that production makes is what the landed theorems
+Where a family is level, the drop of `p` is a premise. For error statements it is also a premise that the outputs of hoisting at the
+rank built from `ahead` are in the relation `R` of `Charges` (`OutputsWithin`). That the requests compared are all that production makes is what the landed theorems
 on the families say, not this file. **`Solidity.Goals.elabKernelTotal` is not proved here.**
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement
 open Semantics ElabV2 ElabV3 DispatchReserve
 open ElabAgree hiding entryValue
-open ElabAgree.CallDispatchConditional CallArm
-open ElabAgree.StmtDecreases (Prepared Left Reaches CallBelow LoopPrepared Lowers sourceLoop)
+open ElabAgree.StmtDecreases (Prepared LoopPrepared Lowers sourceLoop)
 open ElabAgree.HoistCallTailDecreases (Requests)
 open LoopCodings (most peak most_le)
 open ElabLoopMeasure (stmtCount)
@@ -47,7 +47,6 @@ open TryPushCodings (Written)
 open OutputCodings (count callWeights)
 open EntryStatementValue (Base Meets Quiet base_roots entryValue request_le valueAt valueAt_le)
 open EntryRawPrelude (ahead ahead_iff)
-open EntryStatementPush (own)
 open StatementClosed (Nested)
 open AnyHoistV2 (BranchBoundsV2 HoistBoundsV2)
 
@@ -87,30 +86,16 @@ abbrev entry (d : ElabScope → String → Nat) : Call → ElabScope → Nat := 
 structure Charges (R : RawExpr → RawExpr → Prop) (d : ElabScope → String → Nat) : Prop where
   free : ∀ sc f, Written f → d sc f = 0
   callValue : ∀ sc, 0 < d sc callValueName
-  dearest : ∀ sc f, d sc f ≤ d sc callValueName
   names : ∀ sc sc' : ElabScope, sc'.funs.map (·.1) = sc.funs.map (·.1) → d sc' = d sc
   output : ∀ sc a b, R a b → count (d sc) b ≤ count (d sc) a
-  slices : ∀ sc, SliceCodings.Charges (d sc)
-  decode : ∀ sc, d sc abiDecodeName ≤ d sc "abi.decode"
 
 variable {C : Contract} {R : RawExpr → RawExpr → Prop} {d : ElabScope → String → Nat} {n : Nat}
-  {sc : ElabScope} {Γ : ECtx} {s s' t : RawStmt} {e a : RawExpr} {f : String} {as bs : List RawExpr} {i : Call}
+  {sc : ElabScope} {Γ : ECtx} {s s' t : RawStmt} {e : RawExpr} {i : Call}
 
-/-- The value `v` of a statement in scope `sc`, from below. -/
+/-- `DispatchReserve.value` at the scheme `heads d`. -/
 local notation "val" => value (heads d)
 local notation "cnt" => count (d sc)
 local notation "rel" => WellFoundedRelation.rel
-local notation "cnts" => exprPotentials (callWeights (d sc))
-
-omit [FreshNames] in
-/-- Arguments count at most `n` together if each does. -/
-private theorem args_iff {as : List RawExpr} : cnts as ≤ n ↔ ∀ a ∈ as, cnt a ≤ n :=
-  ⟨fun h _ ha => Nat.le_trans (argument_le _ ha) h, potentials_le _ _ _⟩
-
-omit [FreshNames] in
-/-- An argument counts at most the call. -/
-theorem parts_le (h : cnt (.call f as) ≤ n) : ∀ a ∈ as, cnt a ≤ n :=
-  args_iff.mp (Nat.le_trans (Nat.le_add_left _ _) h)
 
 omit [FreshNames] in
 /-- A statement counts at least each of its expressions. -/
@@ -146,88 +131,14 @@ theorem Charges.quiet (H : Charges R d) (q : Quiet t) (low : peak cnt t ≤ n) :
   Meets.quiet (H.meets sc) q low
 
 /-- The passes do not raise what the expressions of a statement count. -/
-theorem Charges.passes (H : Charges R d) (prep : Prepared C sc Γ s s') (low : ∀ e ∈ s.exprs, cnt e ≤ n) :
+private theorem Charges.passes (H : Charges R d) (prep : Prepared C sc Γ s s') (low : ∀ e ∈ s.exprs, cnt e ≤ n) :
     ∀ e ∈ s'.exprs, cnt e ≤ n :=
   most_le.mp (Nat.le_trans (TryPushCodings.prepared_le (H.conditions sc) prep) (most_le.mpr low))
 
 /-- An expression that the passes leave counts at most the statement. -/
-theorem Charges.prep (H : Charges R d) (prep : Prepared C sc Γ s s') : ∀ e ∈ s'.exprs, cnt e ≤ val (.stmt s) sc :=
+private theorem Charges.prep (H : Charges R d) (prep : Prepared C sc Γ s s') : ∀ e ∈ s'.exprs, cnt e ≤ val (.stmt s) sc :=
   H.passes prep fun _ => own_le
 
-omit [FreshNames] in
-/-- Prepared arguments count at most the arguments. -/
-theorem Charges.args (H : Charges R d) (prep : HoistCallTailDecreases.Prepared R as bs) (low : cnts as ≤ n) : cnts bs ≤ n :=
-  args_iff.mpr fun b hb => by
-    rcases prep b hb with hb | ⟨a, ha, ⟨x, rfl⟩ | h⟩
-    · exact args_iff.mp low b hb
-    · exact Nat.zero_le _
-    · exact Nat.le_trans (H.output sc _ _ h) (args_iff.mp low a ha)
-
-omit [FreshNames] in
-/-- The call that hoisting leaves on the right counts at most the source. -/
-theorem Charges.left (H : Charges R d) (left : Left R a (.call f as)) (low : cnt a ≤ n) : cnt (.call f as) ≤ n := by
-  rcases left with ⟨_, h⟩ | h | ⟨_, args, _, rfl, ⟨⟩, prep, _⟩
-  · exact Nat.le_trans (H.output sc _ _ h) low
-  · cases h
-  · exact Nat.le_trans (Nat.add_le_add_left (H.args prep (Nat.le_refl _)) _) low
-
-omit [FreshNames] in
-/-- The late copy of an argument counts nothing. -/
-theorem Charges.late (H : Charges R d) (T : RawTy) (y x : String) : entry d (.stmt (.declMemory T y (some (.name x)))) sc ≤ n :=
-  H.quiet (by intro q none; simp [RawStmt.flatMapDeep_eq, RawStmt.blocks, none]) (Nat.zero_le _)
-
-omit [FreshNames] in
-/-- What hoisting an initializer, or the arguments of its call, requests. -/
-theorem Charges.reaches (H : Charges R d) (q : Reaches C R a i) (low : cnt a ≤ n) : entry d i sc ≤ n := by
-  rcases q with q | ⟨f, args, rfl, ⟨b, hb, q⟩ | ⟨T, y, x, rfl⟩⟩
-  · exact H.asks q low
-  · exact H.asks q (parts_le low b hb)
-  · exact H.late T y x
-
-omit [FreshNames] in
-/-- A chain of tests is quiet if what it guards is. -/
-theorem chain_quiet {tag : RawExpr} {fail : RawStmt} {body : String → RawStmt} (own : ∀ g, Quiet (body g))
-    (last : fail = .revert ∨ fail = panicRevert) (cands : List (String × Nat)) : Quiet (cands.foldr
-      (fun (g, t) rest => .ite (.binop .eqB tag (.num t)) [body g] [rest]) fail) := by
-  intro q none
-  induction cands with
-  | nil => rcases last with rfl | rfl <;> simp [RawStmt.flatMapDeep_eq, RawStmt.blocks, none, panicRevert]
-  | cons _ _ ih => rw [List.foldr_cons, RawStmt.flatMapDeep_eq]; simp [RawStmt.blocks, none, own _ q none, ih]
-
-omit [FreshNames] in
-/-- A quiet statement has the same value in both. -/
-theorem Charges.same (H : Charges R d) (q : Quiet t) (low : val (.stmt t) sc ≤ n) : entry d (.stmt t) sc ≤ n :=
-  H.quiet q (Nat.le_trans (Nat.le_max_left _ _) (Nat.le_trans (Nat.le_add_right _ _) low))
-
-omit [FreshNames] in
-/-- The callee and the arguments of a dispatch, and names, count at most the call. -/
-private theorem dispatched_le {h : RawExpr} {rest : List RawExpr} (low : cnt (.call f as) ≤ n)
-    (callee : HoistCallTailDecreases.Callee sc f as h rest) {e : RawExpr} (he : e = h ∨ e ∈ rest ∨ ∃ z, e = .name z) : cnt e ≤ n := by
-  rcases callee with ⟨rfl, rfl⟩ | ⟨_, rfl, rfl⟩ <;> rcases he with rfl | he | ⟨_, rfl⟩ <;>
-    (first | exact Nat.zero_le _ | exact parts_le low _ (.head _) | exact parts_le low _ he | exact parts_le low _ (.tail _ he))
-
-omit [FreshNames] in
-/-- **The calls of a dispatch**: every candidate counts at most `n`. -/
-theorem Charges.called (H : Charges R d) (low : cnt (.call f as) ≤ n)
-    (cover : ∀ g, sc.funs.any (·.1 == g) = true → d sc g ≤ n) : CallBelow C sc f as fun i => entry d i sc ≤ n where
-  result _ _ := low
-  capture h rest callee T y e s he hs := by
-    have := dispatched_le low callee he
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hs
-    rcases hs with rfl | rfl | rfl | rfl <;>
-      exact H.quiet (by intro q none; simp [RawStmt.flatMapDeep_eq, RawStmt.blocks, none])
-        (most_le.mpr (by simp [RawStmt.exprs, this]))
-  tree h rest callee tag dst fail ys cands ht _ _ declared last := by
-    have last : fail = .revert ∨ fail = panicRevert := by simpa [panicRevert] using last
-    have tag := dispatched_le low callee ht
-    refine H.same (chain_quiet (body := fun g => .assign (.name dst) (.call g (ys.map .name)))
-      (fun _ q none => by simp [RawStmt.flatMapDeep_eq, RawStmt.blocks, none]) last cands) ?_
-    refine chain_le (scheme_light ..) (body := fun g => .assign (.name dst) (.call g (ys.map .name))) tag cands
-      (fun c hc => ⟨rfl, weight_le.mpr ⟨List.forall_mem_cons.mpr ⟨Nat.zero_le _, List.forall_mem_singleton.mpr ?_⟩,
-        Nat.zero_le _, nofun⟩⟩)
-      (fail_le (scheme_light ..) (Nat.le_trans (Nat.le_of_eq (H.free sc _ (.fixed (by decide)))) (Nat.zero_le _)) last)
-    have none : cnts (ys.map .name) ≤ 0 := args_iff.mpr (by simp [exprPotential, callWeights])
-    exact Nat.le_trans (Nat.add_le_add_left none _) (cover _ (declared c hc))
 end Requests
 
 /-! ## The two values -/
@@ -292,7 +203,8 @@ private theorem self_kept (low : ∀ a b : RawExpr, a.uncheck = .ok b → cnt b 
   all_goals exact Nat.zero_le _
 
 omit [FreshNames] in
-/-- **Both statement values lie there**, so each theorem below treats both. -/
+/-- **Both statement values meet `Between`**, so a theorem below that assumes `Between` applies to both, under its other premises. That
+of `nested_ahead` on source loops is open at the repaired value. -/
 theorem Charges.between (H : Charges R d) : Between d val ∧ Between d (entry d) := by
   have same {sc sc' : ElabScope} (h : sc'.funs = sc.funs) : heads d sc' = heads d sc := by
     simp only [heads, H.names sc sc' (by rw [h])]
@@ -315,10 +227,9 @@ theorem Charges.between (H : Charges R d) : Between d val ∧ Between d (entry d
 /-! ## The families -/
 section Families
 variable {α : Type} [WellFoundedRelation α] {p : Call → ElabScope → α} {D : Call → ElabScope → Nat}
-  {β : Type} [WellFoundedRelation β] {q : Call → ElabScope → β}
 
 omit [FreshNames] in
-/-- A drop of `p` carries over to the pair where the repaired value of the child is below `DispatchReserve.value`. -/
+/-- A drop of `p` carries over to `ahead D p` where the repaired value of the child is at most `DispatchReserve.value` of the parent. -/
 theorem Between.up (B : Between d D) {i : Call} {sc' : ElabScope} (low : rel (p i sc') (p (.stmt s) sc))
     (le : entry d i sc' ≤ val (.stmt s) sc) :
     rel (ahead D p i sc') (ahead D p (.stmt s) sc) :=
@@ -334,7 +245,7 @@ theorem Between.inner (B : Between d D) {b : List RawStmt} {sc' : ElabScope} (lo
 local macro "still" : tactic => `(tactic| (intro q none; simp [RawStmt.flatMapDeep_eq, RawStmt.blocks, none]))
 
 omit [FreshNames] in
-/-- Leaving the top level does not change the count. -/
+/-- Leaving the top level does not raise the repaired count. -/
 theorem Charges.top (H : Charges R d) {sc : ElabScope} (low : entry d i sc ≤ n) : entry d i {sc with top := false} ≤ n := by
   have same : heads d {sc with top := false} = heads d sc := by simp only [heads, H.names sc {sc with top := false} rfl]
   cases i <;> simpa only [entry, entryValue, valueAt, value, same] using low
@@ -362,7 +273,7 @@ theorem hoist_ahead (H : Charges R d) (B : Between d D) {S : RawStmt → Prop} (
       (Nat.le_trans (H.output sc _ _ out) (H.prep prep _ (by simp [RawStmt.exprs]))))))
   read c m x sc chosen := B.up (h.read c m x sc chosen) (H.quiet (by still) (Nat.zero_le _))
 
-/-- **Nested blocks**, and source loops where the value does not rise to a lowered one: level. -/
+/-- **Nested blocks**: level. So are source loops, given the premise `loop` that the value does not rise to a lowered statement. -/
 theorem nested_ahead (B : Between d D) (h : Nested C p)
     (loop : ∀ s s' Γ sc ss, sourceLoop s = true → LoopPrepared C sc Γ s s' → Lowers sc s' ss →
       ∀ t ∈ ss, D (.stmt t) sc ≤ D (.stmt s) sc) : Nested C (ahead D p) where
@@ -376,15 +287,16 @@ theorem nested_ahead (B : Between d D) (h : Nested C p)
 section Errors
 variable [DecidableRel (WellFoundedRelation.rel (α := α))]
 
-/-- **`require(c, f(as));` and `revert f(as);` drop at the repaired value**, whatever `p` is. -/
+/-- **`require(c, f(as));` and `revert f(as);` drop at the repaired value**, with no drop of `p` as a premise. The rank
+in the premise `out` has `p` in it. -/
 theorem error_ahead (H : Charges R d) (out : HoistBuiltinDecreases.OutputsWithin R (knotWith (ElabV3.weightedRank C (ahead (entry d) p)) C)) :
     StatementRevertErrorGeneralOrder.RevertErrorBounds C R (ahead (entry d) p) ∧
       ∀ c f as sc st, StatementRequireErrorGeneralOrder.Bounds C R (ahead (entry d) p) c f as sc st :=
   ⟨EntryStatementValue.revertErr_bounds out (fun sc => ⟨_, _, H.meets sc⟩) fun _ _ _ _ => .left _ _,
     fun _ _ _ sc _ => EntryStatementValue.requireErr_bounds (H.meets sc) fun _ _ => .left _ _⟩
 
-/-- **`revert f(as);` is level at both values.** The drop of `p` is asked at each statement that encodes the
-hoisted arguments `values`, reached or not. -/
+/-- **`revert f(as);` is level at each value that meets `Between`**, given `out` as in `error_ahead`. The drop of `p` is asked at what the
+prepared arguments request (`argument`) and at each statement that encodes the hoisted arguments `values`, reached or not (`encoded`). -/
 theorem revert_ahead (H : Charges R d) (B : Between d D)
     (out : HoistBuiltinDecreases.OutputsWithin R (knotWith (ElabV3.weightedRank C (ahead D p)) C))
     (argument : ∀ f as bs sc Γ, StmtDecreases.ErrorArgs C sc Γ f as bs → ∀ a ∈ bs, ∀ i, Requests C R a i →
@@ -424,12 +336,6 @@ theorem revert_ahead (H : Charges R d) (B : Between d D)
 end Errors
 end Families
 
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement.Charges.reaches' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms Charges.reaches
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement.Charges.left' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms Charges.left
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement.Charges.called' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms Charges.called
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement.Charges.loop' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms Charges.loop
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement.Charges.between' depends on axioms: [propext, Classical.choice, Quot.sound] -/
