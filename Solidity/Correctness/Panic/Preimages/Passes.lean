@@ -3,8 +3,9 @@ import Solidity.Correctness.Panic.Preimages.Success
 /-! The storages a run passes through, also in a part that fails.
 
 `passes` is a definition with one fact, `passes_last`: a completed body passes through its final
-storage. That the replay lists what differs between the first storage and the others is open, also
-for a body that completes. Overview and limits: `Solidity/Correctness/Panic/Preimages.lean`. -/
+storage. For that storage, `good_program` (`Success.lean`) says that the replay lists what differs
+from the first one. For the storages in between it is open, also for a body that completes.
+Limits: `Solidity/Correctness/Panic/Preimages.lean`. -/
 
 namespace Solidity.Correctness.Panic.Preimages
 
@@ -25,8 +26,9 @@ def selected : EvalResult Prop → Prop
 
 mutual
 
-/-- **The storages a statement passes through** from `σ`, in the bodies and handlers it runs,
-whether they complete or fail. A loop that never ends counts none of its turns. The storage a statement
+/-- **The storages a statement passes through** from `σ`: those of the bodies and handlers it runs,
+whether they complete or fail, and the storage between the append and the write of `pushOpAssign`
+and `pushIncDec`. A loop that never ends counts none of its turns. The storage a statement
 completes with is counted by the rest of its body (`passes`). -/
 def within : {Γ Δ : Ctx} → Stmt C Γ Δ → State C Γ → Storage C → Prop
   | _, _, .ite c thn els, σ, t => ∃ v, value σ c = .ok v ∧
