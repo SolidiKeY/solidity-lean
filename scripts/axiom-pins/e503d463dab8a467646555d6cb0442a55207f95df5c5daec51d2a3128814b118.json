@@ -32,6 +32,11 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementCallReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementCallReserve.named_power": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementCallReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementCallReserve.ordered_shape": [
   "Quot.sound",
   "propext"
