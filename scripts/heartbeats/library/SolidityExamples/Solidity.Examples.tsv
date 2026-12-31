@@ -969,6 +969,10 @@ SpecPredicates.TotalUpdates	47567	c06a57018b78f631
 SpecPredicates.UseLemma	2443	c06a57018b78f631
 StaticCallOrder	2394
 StaticLinear	76909
+Stress.AmmRouter	138921	c06a57018b78f631
+Stress.AmmRouter.Rules	18174	c06a57018b78f631
+Stress.AmmRouter.Swap	97993	c06a57018b78f631
+Stress.AmmRouter.Variant	119008	c06a57018b78f631
 Stress.Base64Lib	291298	c06a57018b78f631
 Stress.Base64Lib.Codec	237445	c06a57018b78f631
 Stress.Base64Lib.Import	26488	c06a57018b78f631
