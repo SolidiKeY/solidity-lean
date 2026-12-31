@@ -60,23 +60,27 @@ way from the snapshot `tests/migration/solkey-taclets/solkey`, each file as
 `Solkey.Taclets.<File>` (`Solidity/Solkey/Taclets/`).  The statuses are those
 above, read off `Solidity/Taclets/<File>/Report.lean` where a step has derived
 the file, else `pending`; the goal is `Solidity.Goals.solkeyTacletsDerived`
-(`Solidity/Goals/SolkeyTaclets.lean`).  A specified function's row is pending
-until its `spec[N]{f}` is derived.
+(`Solidity/Goals/SolkeyTaclets.lean`). The two settled `Storage` specifications
+are checked by Lean through the Lake cache-isolation wrapper against their
+named theorems in `Solidity/Taclets/Storage/Settled.lean` and `DerivedSpec.lean`.
+Other specified rows remain pending when their evidence is not resolved here.
+`scripts/check-testsuite.sh` invokes this generator, so its audit requires Lean
+and runs these checks through the same Lake cache-isolation wrapper.
 
-| File | derived | pending | unsupported | skip | total |
-|---|---:|---:|---:|---:|---:|
-| `Calls.sol` | 0 | 66 | 17 | 1 | 84 |
-| `EvaluationOrder.sol` | 0 | 56 | 0 | 0 | 56 |
-| `Expressions.sol` | 0 | 111 | 0 | 0 | 111 |
-| `Loops.sol` | 0 | 39 | 7 | 0 | 46 |
-| `Memory.sol` | 0 | 123 | 3 | 0 | 126 |
-| `Modifiers.sol` | 0 | 14 | 0 | 0 | 14 |
-| `NestedArrays.sol` | 0 | 17 | 2 | 0 | 19 |
-| `Payments.sol` | 0 | 16 | 1 | 3 | 20 |
-| `RequireAssert.sol` | 15 | 0 | 0 | 0 | 15 |
-| `Storage.sol` | 0 | 120 | 1 | 0 | 121 |
-| `StorageArrays.sol` | 0 | 181 | 30 | 0 | 211 |
-| **all** | **15** | **743** | **61** | **4** | **823** |
+| File | derived | refuted | pending | unsupported | skip | total |
+|---|---:|---:|---:|---:|---:|---:|
+| `Calls.sol` | 64 | 1 | 1 | 17 | 1 | 84 |
+| `EvaluationOrder.sol` | 56 | 0 | 0 | 0 | 0 | 56 |
+| `Expressions.sol` | 108 | 3 | 0 | 0 | 0 | 111 |
+| `Loops.sol` | 20 | 7 | 12 | 7 | 0 | 46 |
+| `Memory.sol` | 121 | 2 | 0 | 3 | 0 | 126 |
+| `Modifiers.sol` | 14 | 0 | 0 | 0 | 0 | 14 |
+| `NestedArrays.sol` | 17 | 0 | 0 | 2 | 0 | 19 |
+| `Payments.sol` | 16 | 0 | 0 | 1 | 3 | 20 |
+| `RequireAssert.sol` | 15 | 0 | 0 | 0 | 0 | 15 |
+| `Storage.sol` | 120 | 0 | 0 | 1 | 0 | 121 |
+| `StorageArrays.sol` | 180 | 0 | 1 | 30 | 0 | 211 |
+| **all** | **731** | **13** | **14** | **61** | **4** | **823** |
 
 ## The other suites
 

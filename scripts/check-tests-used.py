@@ -10,6 +10,7 @@ Inputs are Git objects, not working-tree fixture bytes. --write writes only
 scripts/tests-inventory.json. --check rebuilds the deterministic model, verifies
 recovery objects, and rejects unresolved classifications as well as tampering.
 A partial --write is useful for review but returns 1 and is NOT acceptance.
+The committed file needs --entry-refs in both modes (off by default; see entry_refs).
 Run recorded generators/reproducers only in disposable committed-byte copies;
 their commands can write fixed paths. Normal write/check never executes them.
 
@@ -61,7 +62,7 @@ OUTPUT = 'scripts/tests-inventory.json'
 SCHEMA = 1
 sys.dont_write_bytecode = True
 CLASSES = ('keep', 'regenerable', 'evidence', 'orphan')
-EXCLUDED = ('scripts/check-tests-used', OUTPUT)
+EXCLUDED = ('scripts/check-tests-used', 'scripts/tests-inventory.')
 CLI_KINDS = ('committed-cli', 'committed-module-cli')
 
 
@@ -102,6 +103,17 @@ def output_json(value):
         else: encoded = compact(item)
         members.append(' ' + compact(key) + ':' + encoded)
     return ('{\n' + ',\n'.join(members) + '\n}\n').encode()
+
+
+def entry_refs(value, restore=False):
+    """Omit each chain entry equal to entry_points[root], or restore it."""
+    points = value['entry_points']; rows = []
+    for r in value['records']:
+        c = r['runner_chain']
+        if c and restore: c = {'entry': points.get(c['root']), **c}
+        elif c and canonical(points.get(c['root'])) == canonical(c['entry']): c = {k: c[k] for k in c if k != 'entry'}
+        rows.append({**r, 'runner_chain': c})
+    return {**value, 'records': rows}
 
 
 
@@ -2684,6 +2696,8 @@ def self_test_controls():
                      lambda d: d.update({'measured_revision': '0' * 40}),
                      lambda d: d['records'][0]['recovery'].update({'last_touch_commit': '0' * 40}),
                      lambda d: d['records'][0].update({'runner_chain': {'root': 'fabricated'}})]
+        refs = json.loads(output_json(entry_refs(expected)))
+        assert canonical(refs) != canonical(expected) == canonical(entry_refs(refs, True))
         for mutate in mutations:
             data = copy.deepcopy(expected); mutate(data)
             try: verify(data, expected, require_complete=False)
@@ -2763,17 +2777,19 @@ def main():
     modes.add_argument('--write', action='store_true')
     modes.add_argument('--check', action='store_true')
     modes.add_argument('--self-test', action='store_true')
+    parser.add_argument('--entry-refs', action='store_true')
     args = parser.parse_args()
     try:
         if args.self_test: self_test(); return 0
         root = decode(git(Path.cwd(), 'rev-parse', '--show-toplevel')).strip()
         expected = inventory(Repository(root, args.ref))
         target = Path(root) / OUTPUT
-        if args.write: target.write_bytes(output_json(expected))
+        stored = entry_refs(expected) if args.entry_refs else expected
+        if args.write: target.write_bytes(output_json(stored))
         else:
             actual = json.loads(target.read_bytes(), object_pairs_hook=unique_json_object)
-            verify(actual, expected)
-            if target.read_bytes() != output_json(expected): raise ValueError('noncanonical inventory bytes')
+            verify(entry_refs(actual, True) if args.entry_refs else actual, expected)
+            if target.read_bytes() != output_json(stored): raise ValueError('noncanonical inventory bytes')
         print(json.dumps(expected['totals'], sort_keys=True))
         if expected['totals']['unresolved'] or expected['analysis_gaps']:
             print('INCOMPLETE: unresolved paths are not justified classes; no pruning authorization.', file=sys.stderr)

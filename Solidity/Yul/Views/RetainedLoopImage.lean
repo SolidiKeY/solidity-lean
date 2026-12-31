@@ -20,7 +20,7 @@ This does not construct an image or imply that an unobserved path was captured. 
 theorem scope_element {E τ b child active a} (layout : @RetainedArrayLayout E τ b child active a)
     (fixed : Roadmap.Evm.Fixed) (history : RetainedIndexHistory layout)
     (scopes : List (EntryReferenceScope E)) (length : Roadmap.Word)
-    (image : CapturedArrayImage layout fixed history scopes length)
+    (image : RetainedArrayImage layout fixed (capturedVisitIndices layout history scopes) length)
     (scope : EntryReferenceScope E) (present : scope∈scopes) (account : scope.account=a)
     (path : Source.SPath) (inside : path∈scope.paths) (i : Nat)
     (index : entryPathIndex layout.root path=some i) :

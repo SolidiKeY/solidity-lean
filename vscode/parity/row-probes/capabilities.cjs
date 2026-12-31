@@ -1904,6 +1904,224 @@ function standardMethod(source,method) {
   const loop=source.match(/for\(const method of \[([^\]]+)\]\)\s*peer\.onRequest\('textDocument\/'\+method/);
   return !!loop&&[...loop[1].matchAll(/'([^']+)'/g)].some(m=>m[1]===method.slice('textDocument/'.length));
 }
+// Token-level reading of production CJS. No JavaScript parser is a dependency here, so this reads only
+// the forms named below and leaves every other form unrecognized. Whether a slash starts a regular
+// expression is decided from the preceding tokens, not from a full grammar.
+const regexAfter=new Set(['return','typeof','case','in','of','delete','void','throw','new','else','do','await','yield']);
+const control=new Set(['if','for','while','switch','catch','with','function','return','await','typeof','void','delete','throw','else','do','new','in','of','case','yield','instanceof','super','import']);
+function tokenize(source) {
+ const tokens=[],open=[],pairs=new Map();let i=0;
+ const string=quote=>{const start=++i;while(i<source.length&&source[i]!==quote){assert.notEqual(source[i],'\n','unterminated string in production source');i+=source.startsWith('\\\r\n',i)?3:source[i]==='\\'?2:1;}assert.ok(i<source.length,'unterminated string in production source');return source.slice(start,i++);};
+ // Template text and its substitutions are skipped as one opaque token.
+ const template=()=>{i++;while(source[i]!=='`'){assert.ok(i<source.length,'unterminated template in production source');if(source[i]==='\\')i+=2;else if(source.startsWith('${',i)){i+=2;read(true);}else i++;}i++;};
+ const regex=()=>{let group=false;i++;for(;source[i]!=='/'||group;i++){assert.ok(i<source.length&&source[i]!=='\n','unterminated regular expression in production source');if(source[i]==='\\')i++;else if(source[i]==='[')group=true;else if(source[i]===']')group=false;}i++;while(/[a-z]/.test(source[i]||''))i++;};
+ function startsRegex(base) {
+  const last=tokens.length-1,previous=tokens[last],text=index=>tokens[index]?.value;
+  if(last<base)return true;
+  if(previous.type==='name')return regexAfter.has(previous.value)&&text(last-1)!=='.';
+  if(previous.type!=='punctuation')return false;
+  const before=pairs.get(last)-1;
+  if(previous.value===')')return ['if','while','for','with'].includes(text(before))&&text(before-1)!=='.';
+  // After the brace of a block or function body, not of an object literal.
+  if(previous.value==='}')return before<base||[')','else','try','finally','do',';','{','}'].includes(text(before));
+  return ![']','++','--'].includes(previous.value);
+ }
+ function read(nested) {
+  const base=tokens.length;let depth=0;
+  while(i<source.length) {
+   const at=i,c=source[i];
+   if(/\s/.test(c)){i++;continue;}
+   if(source.startsWith('//',i)||i===0&&source.startsWith('#!')){while(i<source.length&&source[i]!=='\n')i++;continue;}
+   if(source.startsWith('/*',i)){const end=source.indexOf('*/',i+2);assert.ok(end>0,'unterminated comment in production source');i=end+2;continue;}
+   let type='punctuation',value=c;
+   if(c==="'"||c==='"'){type='string';value=string(c);if(value.includes('\\'))type='opaque';}
+   else if(c==='`'){type='opaque';template();}
+   else if(/[\w$#\u0080-\uffff]/.test(c)){while(/[\w$#\u0080-\uffff]/.test(source[i]||''))i++;value=source.slice(at,i);type=/^\d/.test(value)?'opaque':'name';}
+   else if(c==='/'&&startsRegex(base)){type='opaque';regex();}
+   else {
+    value=['...','=>','?.','++','--','==','!=','<=','>='].find(text=>source.startsWith(text,i))||c;i+=value.length;
+    if(nested&&value==='}'&&depth===0){tokens.length=base;return;}
+    if('([{'.includes(value)){depth++;open.push(tokens.length);}
+    if(')]}'.includes(value)){depth--;const start=open.pop();assert.equal('([{'.indexOf(tokens[start]?.value),')]}'.indexOf(value),'unbalanced production source');pairs.set(start,tokens.length);pairs.set(tokens.length,start);}
+   }
+   tokens.push({type,value,at});
+  }
+  assert.ok(!nested,'unterminated template substitution in production source');
+ }
+ read(false);assert.equal(open.length,0,'unbalanced production source');
+ return {tokens,pairs};
+}
+/** Functions, name bindings and call arguments of one production module. */
+function readModule(source) {
+ const {tokens,pairs}=tokenize(source),value=index=>tokens[index]?.type==='string'||tokens[index]?.type==='opaque'?undefined:tokens[index]?.value;
+ const name=index=>tokens[index]?.type==='name',closes=index=>pairs.get(index),bindings=[],functions=[];
+ function items(start) {
+  const result=[],end=closes(start);let from=start+1;
+  for(let i=from;i<end;i++){if('([{'.includes(value(i)??' '))i=closes(i);else if(value(i)===','){result.push([from,i]);from=i+1;}}
+  if(from<end)result.push([from,end]);
+  return result;
+ }
+ const block=index=>{let depth=[0,tokens.length];for(const [from,to] of pairs)if(from<index&&index<to&&value(from)==='{'&&from>=depth[0])depth=[from,to];return depth;};
+ function addFunction(start,parameters,bodyStart,label) {
+  let bodyEnd;
+  if(value(bodyStart)==='{')bodyEnd=closes(bodyStart);
+  else for(bodyEnd=bodyStart;bodyEnd<tokens.length&&![';',',',')',']','}'].includes(value(bodyEnd));bodyEnd++)if('([{'.includes(value(bodyEnd)??' '))bodyEnd=closes(bodyEnd);
+  const fn={name:label,start,bodyStart,bodyEnd};functions.push(fn);
+  parameters.forEach(([from,to],index)=>{
+   if(name(from)&&(to===from+1||value(from+1)==='='))bindings.push({name:value(from),from:start,to:bodyEnd,parameter:index,fn});
+   else for(let i=from;i<to;i++)if(name(i))bindings.push({name:value(i),from:start,to:bodyEnd});
+  });
+  return fn;
+ }
+ for(let i=0;i<tokens.length;i++) {
+  if(value(i)==='function'&&value(i-1)!=='.') {
+   const at=name(i+1)?i+2:i+1;if(value(at)!=='(')continue;
+   const fn=addFunction(at,items(at),closes(at)+1,at===i+2?value(i+1):null);
+   if(fn.name){const [from,to]=block(i);bindings.push({name:fn.name,from,to,fn,constant:true,callable:fn});}
+  } else if(value(i)==='=>') {
+   const single=name(i-1),start=single?i-1:closes(i-1);
+   const before=value(start-1)==='async'?start-1:start;
+   addFunction(start,single?[[i-1,i]]:items(start),i+1,value(before-1)==='='&&value(before-3)==='const'?value(before-2):null);
+  } else if(name(i)&&!control.has(value(i))&&value(i+1)==='('&&value(closes(i+1)+1)==='{'&&value(i-1)!=='function') {
+   addFunction(i+1,items(i+1),closes(i+1)+1,null);
+  }
+ }
+ for(let i=0;i<tokens.length;i++) {
+  if(value(i)==='catch'&&value(i-1)==='}'&&value(i+1)==='(')for(let j=i+2;j<closes(i+1);j++)if(name(j))bindings.push({name:value(j),from:i+1,to:closes(closes(i+1)+1)});
+  if(!['const','let','var','class'].includes(value(i))||value(i-1)==='.')continue;
+  const [from,to]=block(i);
+  for(let at=i+1;;) {
+   if('[{'.includes(value(at)??' ')){for(let j=at;j<closes(at);j++)if(name(j))bindings.push({name:value(j),from,to});at=closes(at);}
+   else if(name(at))bindings.push({name:value(at),from,to,constant:value(i)==='const',initializer:value(at+1)==='='?at+2:null});
+   for(at++;at<tokens.length&&![',',';',')','}'].includes(value(at));at++)if('([{'.includes(value(at)??' '))at=closes(at);
+   if(value(at)!==','||!(name(at+1)||'[{'.includes(value(at+1)??' ')))break;at++;
+  }
+ }
+ // The innermost binding of a name at a use; two in one scope are ambiguous and bind nothing.
+ function bind(index) {
+  const binding=scoped(index);
+  if(binding?.parameter===undefined)return binding;
+  binding.assigned??=tokens.some((token,at)=>at>=binding.fn.bodyStart&&at<binding.to&&value(at)===binding.name&&value(at-1)!=='.'&&scoped(at)===binding&&
+   /^\s*(?:=(?![=>])|(?:\|\||&&|\?\?|\+)=)/.test(source.slice(token.at+token.value.length)));
+  return binding.assigned?null:binding;
+ }
+ function scoped(index) {
+  const found=bindings.filter(binding=>binding.name===value(index)&&binding.from<=index&&index<binding.to).sort((a,b)=>(a.to-a.from)-(b.to-b.from));
+  return found.length&&(found.length===1||found[1].to-found[1].from>found[0].to-found[0].from)?found[0]:null;
+ }
+ function callable(index) {
+  const binding=bind(index);if(!binding?.constant)return null;
+  if(binding.callable)return binding.callable;
+  const start=binding.initializer===null?-1:value(binding.initializer)==='async'?binding.initializer+1:binding.initializer;
+  return functions.find(fn=>fn.start===start||value(start)==='function'&&(fn.start===start+1||fn.start===start+2))||null;
+ }
+ const ends=index=>[',',';','}',')'].includes(value(index));
+ /** A string literal, or a const string, or a property of a const Object.freeze({...}) of strings. */
+ function literal([from,to]) {
+  if(to===from+1&&tokens[from].type==='string')return tokens[from].value;
+  if(!name(from))return null;
+  const binding=bind(from),init=binding?.constant?binding.initializer:null;if(init===null||init===undefined)return null;
+  if(to===from+1)return tokens[init]?.type==='string'&&ends(init+1)?tokens[init].value:null;
+  if(to!==from+3||value(from+1)!=='.'||!name(from+2))return null;
+  if(value(init)!=='Object'||value(init+1)!=='.'||value(init+2)!=='freeze'||value(init+3)!=='('||value(init+4)!=='{'||closes(init+3)!==closes(init+4)+1)return null;
+  const fields=items(init+4);if(fields.some(([start])=>value(start)==='...'||value(start)==='['))return null;
+  const matches=fields.filter(([start])=>tokens[start].value===value(from+2));
+  if(matches.length!==1)return null;
+  const [start,end]=matches[0];return end===start+3&&value(start+1)===':'&&tokens[start+2].type==='string'?tokens[start+2].value:null;
+ }
+ const line=index=>source.slice(0,tokens[index].at).split('\n').length;
+ const text=([from,to])=>source.slice(tokens[from].at,tokens[to].at).trim();
+ return {tokens,value,name,closes,items,bind,functions,callable,literal,line,text};
+}
+const wireCalls=Object.freeze({onRequest:'registers-request',onNotification:'registers-notification',notify:'emits-notification'});
+/**
+ * Wire methods passed as the method argument of peer/server onRequest, onNotification or notify calls.
+ * Core files call `this.peer`, or a `peer` that is a const RpcPeer. In a feature file the receiver must be the first parameter of its
+ * exported register, directly or handed on to a function of the file. The method argument may be read
+ * through a const (see literal) or through a function of the file that hands its parameter on as the method.
+ * Static: it does not establish that a call is reached, its payload or its order.
+ */
+function wireMethodCalls(source,file,{feature=false}={}) {
+ const module=readModule(source),{tokens,value,name,closes,items,bind,callable,literal}=module,found=[];
+ const exported=()=>{
+  const at=tokens.flatMap((_,i)=>value(i)==='module'&&value(i+1)==='.'&&value(i+2)==='exports'&&value(i+3)==='='?[i+4]:[]);
+  return at.length===1&&value(at[0])==='{'&&items(at[0]).some(([from,to])=>value(from)==='register'&&to===from+1);
+ };
+ if(feature&&!exported())return found;
+ const calls=[];for(let i=0;i<tokens.length;i++)if(name(i)&&value(i+1)==='('&&!['.','?.','function'].includes(value(i-1))){const fn=callable(i);if(fn){const spread=items(i+1).findIndex(([from])=>value(from)==='...');calls.push({fn,arguments:spread<0?items(i+1):items(i+1).slice(0,spread)});}}
+ function isServer(index,seen=new Set()) {
+  if(!feature) {
+   if(value(index)!=='peer')return false;
+   if(['.','?.'].includes(value(index-1)))return value(index-2)==='this';
+   const init=bind(index)?.initializer;return !!init&&bind(index).constant&&value(init)==='new'&&value(init+1)==='RpcPeer';
+  }
+  if(!name(index)||['.','?.'].includes(value(index-1)))return false;
+  const binding=bind(index);if(!binding||binding.parameter===undefined||seen.has(binding))return false;
+  if(binding.fn.name==='register'&&binding.parameter===0&&module.bind(binding.fn.start-1)?.from===0)return true;
+  seen.add(binding);
+  return calls.some(call=>call.fn===binding.fn&&call.arguments[binding.parameter]?.[1]===call.arguments[binding.parameter]?.[0]+1&&isServer(call.arguments[binding.parameter][0],seen));
+ }
+ function resolve(argument,record,seen=[]) {
+  const method=literal(argument);
+  if(method!==null){found.push({...record,method,file,line:module.line(argument[0]),argument:module.text(argument),via:seen.map(binding=>binding.fn.name)});return;}
+  if(argument[1]!==argument[0]+1||!name(argument[0]))return;
+  const binding=bind(argument[0]);if(!binding||binding.parameter===undefined||seen.includes(binding))return;
+  for(const call of calls)if(call.fn===binding.fn&&call.arguments[binding.parameter])resolve(call.arguments[binding.parameter],record,[...seen,binding]);
+ }
+ for(let i=0;i<tokens.length;i++) {
+  if(value(i+1)!=='.'||!name(i+2)||!Object.hasOwn(wireCalls,value(i+2))||value(i+3)!=='('||!isServer(i))continue;
+  const args=items(i+3);if(!args.length||value(i+2)!=='notify'&&args.length<2)continue;
+  resolve(args[0],{kind:wireCalls[value(i+2)],call:value(i)+'.'+value(i+2)});
+ }
+ return found;
+}
+const featureFile=file=>/^vscode\/src\/server-features\/[^/]+\.cjs$/.test(file)&&!file.endsWith('/index.cjs');
+/** Core server calls, plus those of every feature file while the server installs the feature registry. */
+function protocolCalls(files) {
+ const core='vscode/src/lsp-server.cjs',{value,tokens}=readModule(files[core]);
+ const registryInstalled=tokens.some((token,i)=>token.type==='string'&&token.value==='./server-features/index.cjs'&&value(i-1)==='('&&value(i-2)==='require'&&value(i+1)===')'&&value(i+2)==='.'&&value(i+3)==='register'&&value(i+4)==='('&&value(i+5)==='peer');
+ return {registryInstalled,calls:[...wireMethodCalls(files[core],core),
+  ...(registryInstalled?Object.keys(files).filter(featureFile).sort().flatMap(file=>wireMethodCalls(files[file],file,{feature:true})):[])]};
+}
+/**
+ * The production require('./trace-presentation.cjs').install(...) calls and whether each passes a request
+ * adapter: a function of the file, or an inline one, that calls something and has a result other than null or
+ * undefined. A function that only logs and returns null, a spread options object and any unread expression are
+ * not adapters. Static: it does not establish that the adapter returns trace data.
+ */
+function traceInstall(source) {
+ const {tokens,value,name,closes,items,callable,functions,line,text}=readModule(source),installs=[];
+ for(let i=0;i<tokens.length;i++) {
+  if(value(i)!=='require'||value(i-1)==='.'||value(i+1)!=='('||tokens[i+2]?.type!=='string'||tokens[i+2].value!=='./trace-presentation.cjs'||value(i+3)!==')'||value(i+4)!=='.'||value(i+5)!=='install'||value(i+6)!=='(')continue;
+  const options=items(i+6)[2],fields=options&&value(options[0])==='{'&&closes(options[0])===options[1]-1?items(options[0]):[];
+  const requests=fields.filter(([from])=>tokens[from].value==='request');
+  let argument=null,fn=null;
+  if(requests.length===1&&!fields.some(([from])=>value(from)==='...'||value(from)==='[')) {
+   const [from,to]=requests[0];argument=to===from+1?[from,to]:value(from+1)===':'?[from+2,to]:null;
+   if(argument)fn=inline(argument)||(argument[1]===argument[0]+1&&name(argument[0])?callable(argument[0]):null);
+  }
+  const calls=!!fn&&produces(fn);
+  installs.push({line:line(i),request:argument&&text(argument),adapter:calls});
+ }
+ function produces({bodyStart,bodyEnd}) {
+  const inner=functions.filter(fn=>fn.bodyStart>bodyStart&&fn.bodyEnd<=bodyEnd),definitions=new Set(functions.map(fn=>fn.start));
+  let call=false,result=value(bodyStart)!=='{'&&!empty(bodyStart);
+  for(let at=bodyStart;at<bodyEnd;at++) {
+   if(name(at)&&!control.has(value(at))&&value(at+1)==='('&&!definitions.has(at+1))call=true;
+   if(value(at)==='return'&&value(at-1)!=='.'&&!inner.some(fn=>fn.bodyStart<=at&&at<fn.bodyEnd)&&!empty(at+1))result=true;
+  }
+  return call&&result;
+ }
+ function empty(at){return [';','}','void'].includes(value(at))||['null','undefined'].includes(value(at))&&[';','}',',',')'].includes(value(at+1));}
+ function inline([from,to]) {
+  const at=value(from)==='async'?from+1:from;
+  if(value(at)==='function'){const start=name(at+1)?at+2:at+1;return {bodyStart:closes(start)+1,bodyEnd:to};}
+  const arrow=name(at)?at+1:value(at)==='('?closes(at)+1:-1;
+  return value(arrow)==='=>'?{bodyStart:arrow+1,bodyEnd:to}:null;
+ }
+ return {file:'vscode/src/extension.cjs',installs,requestAdapter:installs.length>0&&installs.every(install=>install.adapter)};
+}
+const traceUnmet='Production positioned-trace request adapter defaults to null; injected consumer observations do not establish native trace data.';
 function normalized(value) {
  if(value==='true')return true;if(value==='false')return false;
  if(typeof value==='string'&&/^\d+$/.test(value))return Number(value);
@@ -1957,8 +2175,9 @@ async function probe(spec,row,ctx) {
    if(contribution&&/Compiler Artifact|Concrete Typed-Model/.test(contribution.title))unmet.push('Current command title explicitly identifies compiler artifacts/concrete typed-model execution, not Dafny binary/proof/runtime equivalence.');
  }
  if(row.kind==='custom-protocol') {
-   const method=row.id.slice('protocol:'.length),registered=literalMethods(server).includes(method);
-   evidence.push({observation:'exact-wire-method',method,registered,observedMethods:literalMethods(server)});
+   const method=row.id.slice('protocol:'.length),{registryInstalled,calls}=protocolCalls({...allSources,'vscode/src/lsp-server.cjs':server});
+   const matches=calls.filter(call=>call.method===method),registered=matches.length>0;
+   evidence.push({observation:'exact-wire-method',method,registered,matches,registryInstalled,observedMethods:[...new Set(calls.map(call=>call.method))].sort(),scope:'static registration and emit calls; whether a call is reached, its payload and its order are not observed'});
    if(!registered)absent.push('Exact frozen Dafny wire method '+method+' is not registered/emitted by the current local server.');
  }
  if(spec.method) {
@@ -1978,11 +2197,9 @@ async function probe(spec,row,ctx) {
    else unmet.push('Related interface markers were observed, but their presence does not establish full native capability behavior.');
  }
  if(/VerificationTrace|verification-trace|colorVerificationTrace/.test(row.id)) {
-   const traceFile='vscode/src/trace-presentation.cjs';
-   const trace=sources[traceFile]??text(ctx,traceFile);
-   const nullDefault=/function install\([^\n]*request=null/.test(trace);
-   evidence.push({observation:'positioned-trace-production-boundary',file:traceFile,nullDefault});
-   if(nullDefault)unmet.push('Production positioned-trace request adapter defaults to null; injected consumer observations do not establish native trace data.');
+   const install=traceInstall(sources['vscode/src/extension.cjs']??text(ctx,'vscode/src/extension.cjs'));
+   evidence.push({observation:'positioned-trace-production-boundary',...install});
+   if(!install.requestAdapter)unmet.push(traceUnmet);
  }
  if(row.kind==='submenus'||row.kind==='menus') {
    const actual=row.kind==='submenus'?manifest.contributes?.submenus:manifest.contributes?.menus;
@@ -2005,4 +2222,4 @@ async function probe(spec,row,ctx) {
  return {status:absent.length?'missing':'fail',mode,reason:absent.length?absent.join(' '):'Current observations leave full capability parity unmet: '+unmet.join(' '),evidence,unmet:[...absent,...unmet],observationComplete:true};
 }
 for(const spec of specs)spec.probe=(row,ctx)=>probe(spec,row,ctx);
-module.exports={specs,probe,standardMethod,literalMethods};
+module.exports={specs,probe,standardMethod,literalMethods,wireMethodCalls,protocolCalls,traceInstall,traceUnmet};

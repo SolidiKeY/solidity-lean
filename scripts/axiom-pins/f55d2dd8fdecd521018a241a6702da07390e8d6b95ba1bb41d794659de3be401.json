@@ -1,0 +1,62 @@
+{
+ "Solidity/Semantics/Surface/Congruence.lean:Solidity.SurfaceCongr.block": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/Congruence.lean:Solidity.SurfaceCongr.Check.nested_runTop": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/Congruence.lean:Solidity.SurfaceCongr.cons": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/Congruence.lean:Solidity.SurfaceCongr.doWhile": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/Congruence.lean:Solidity.SurfaceCongr.ite": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/Congruence.lean:Solidity.SurfaceCongr.loop": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/Congruence.lean:Solidity.SurfaceCongr.progExt_eq": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/Congruence.lean:Solidity.SurfaceCongr.ProgSwap.run_eq": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/Congruence.lean:Solidity.SurfaceCongr.ProgSwap.runTop_eq": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/Congruence.lean:Solidity.SurfaceCongr.runTop": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/Congruence.lean:Solidity.SurfaceCongr.stmt": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/Congruence.lean:Solidity.SurfaceCongr.StmtSwap.run_eq": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

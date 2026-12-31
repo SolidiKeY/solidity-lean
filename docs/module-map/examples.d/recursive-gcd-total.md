@@ -1,0 +1,1 @@
+| `Examples/TotalRecursion/Gcd.lean` | Euclid's algorithm as a recursion measured by its second argument: the diamond by divisibility, a strict `.ok` run returning `Nat.gcd`, and a variant with unchanged arguments, refused at any measure. |

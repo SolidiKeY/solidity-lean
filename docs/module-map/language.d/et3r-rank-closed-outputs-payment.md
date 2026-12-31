@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/OutputsPayment.lean` | Hoisting never raises `LoopPayment.hoistLoops` at the measured knot, at every rank and contract (`outputsWithin_hoistLoops`). `Kept C` joins this relation with `CodingsWithin` and `Within C`: `outputsWithin_kept`, `kept_outputsKeep` (`OutputsKeep`) and the projections `Kept.codings`, `Kept.payment`, `Kept.weight`. |

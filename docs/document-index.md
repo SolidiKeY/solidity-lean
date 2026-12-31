@@ -199,6 +199,8 @@ and open obligations. Test proposals remain proposals until applied.
 - [docs/audits/deterministic-tools.md](audits/deterministic-tools.md)
 - [docs/audits/direction.md](audits/direction.md)
 - [docs/audits/end-cleanup/README.md](audits/end-cleanup/README.md)
+- [docs/audits/end-cleanup/pipeline-twins/README.md](audits/end-cleanup/pipeline-twins/README.md)
+- [docs/audits/end-cleanup/versions/README.md](audits/end-cleanup/versions/README.md)
 - [docs/audits/frontend-interfaces.md](audits/frontend-interfaces.md)
 - [docs/audits/itree-inspection.md](audits/itree-inspection.md)
 - [docs/audits/kernel-bench.md](audits/kernel-bench.md)
@@ -311,6 +313,7 @@ and open obligations. Test proposals remain proposals until applied.
 
 ## Project and agent guidance
 
+- [.agents/skills/chain-authoring/SKILL.md](../.agents/skills/chain-authoring/SKILL.md)
 - [.agents/skills/lean-verify/SKILL.md](../.agents/skills/lean-verify/SKILL.md)
 - [.agents/skills/solidity-verify-agent/SKILL.md](../.agents/skills/solidity-verify-agent/SKILL.md)
 - [.claude/rules/derivations.md](../.claude/rules/derivations.md)
@@ -319,6 +322,7 @@ and open obligations. Test proposals remain proposals until applied.
 - [.claude/rules/typing.md](../.claude/rules/typing.md)
 - [.claude/skills/chain-authoring/SKILL.md](../.claude/skills/chain-authoring/SKILL.md)
 - [.claude/skills/lean-verify/SKILL.md](../.claude/skills/lean-verify/SKILL.md)
+- [.claude/skills/solidity-verify-agent/SKILL.md](../.claude/skills/solidity-verify-agent/SKILL.md)
 - [AGENTS.md](../AGENTS.md)
 - [CLAUDE.md](../CLAUDE.md)
 - [README.md](../README.md)

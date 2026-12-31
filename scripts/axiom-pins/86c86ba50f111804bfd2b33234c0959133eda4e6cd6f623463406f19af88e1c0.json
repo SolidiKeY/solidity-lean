@@ -1,0 +1,11 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailCodings.lean:Solidity.ElabKnotLaws.RankClosed.TailCodings.aligned_of_outputs": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailCodings.lean:Solidity.ElabKnotLaws.RankClosed.TailCodings.codings_tail": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

@@ -33,10 +33,7 @@ wide-keyed, at every bound.
 `IntrinsicSpec.forward_iff` reads `Forward` as `distinctCount (hashed p e r) < hashBound = 2 ^ 128`:
 it is false at every bound for those programs, so `Forward`-premised refinements (`Cert.need_ok`,
 `RefinesUnder`) hold vacuously. `stored_hashed` does not constrain runs started at
-`View.initial`. The parent left `View.stored` unpinned, pinning `Forward` only by
-definition; this goal deliberately pins full default-covering storage. To keep
-`Forward` meaningful for resumed runs, a strengthening would instead pin
-`View.stored` to explicitly stored or reached inputs. -/
+`View.initial`. This goal deliberately pins full default-covering storage. -/
 
 namespace Solidity.Goals
 
@@ -48,22 +45,20 @@ open Solidity.Roadmap
 open Solidity.Lowering.V08.EnvironmentProjection
   (liftWord liftAddress requestContext)
 
-/-- The canonical typed-frame observer's reached slot preimages and hashed inputs
-are respectively slot preimages and hashed inputs of the run, even on frame failure.
-This pins actual reached body operands, not whole-session hash equality, and does
-not instrument the opaque caller-side `Entry.result` decoder. -/
+/-- The frame observer's slot preimages and hashed inputs are among those of the run at the
+bound: inclusion, not whole-session equality. The caller-side `Entry.result` decoder is not
+instrumented. -/
 def FrameInputs (I : IntrinsicSpec) (p : I.lang.Prog) (en : I.lang.Env) (r : I.lang.Res)
     (a : Solidity.Semantics.IntrinsicStorage.Inputs) : Prop :=
   (∀ b ∈ a.slots, b ∈ I.slotHashed p en r) ∧
   (∀ b ∈ a.hashed, b ∈ I.hashed p en r)
 
-/-- The storage and preimage laws added to `Laws` by `intrinsicStorageAccounting`. -/
 structure StorageLaws (F : Fixed) (I : IntrinsicSpec) (V : View I) : Prop where
   /-- Concrete account-function storage, including shadows and mapping defaults;
   see the module documentation for its `Forward` consequence. -/
   stored : ∀ t : TypedWorld, V.stored t = Solidity.Semantics.IntrinsicStorage.stored t.world
-  /-- A completed determined transaction accounts for its actual typed callee's
-  completed observation, as described in the module documentation. -/
+  /-- Under the premises of `Laws.transacts`, if the callee run ends, every `Good` observation
+  whose events extend `h` and this transaction's event includes the inputs of that run. -/
   call_inputs : ∀ x en h n (code : Code) (cw : ContractWorld.World code.catalog)
       (q : Request) (k : Fin code.contracts.length) (st : Storage (code.catalog k))
       (entry : ContractWorld.Entry (code.catalog k) Bytes),
@@ -116,8 +111,7 @@ structure StorageLaws (F : Fixed) (I : IntrinsicSpec) (V : View I) : Prop where
 end IntrinsicSession
 
 /-- For every fixed parameters, a concrete intrinsic session semantics satisfies
-`IntrinsicSession.Laws` and `IntrinsicSession.StorageLaws`; see the module
-documentation for the accounting obligations and their `Forward` consequence. -/
+`IntrinsicSession.Laws` and `IntrinsicSession.StorageLaws`. -/
 @[goal Solidity.Semantics.IntrinsicSession.storage_accounting_correct "is0-intrinsic-session"]
 def intrinsicStorageAccounting : Prop :=
   ∀ F : Solidity.Roadmap.Fixed, ∃ (I : Solidity.Roadmap.IntrinsicSpec)

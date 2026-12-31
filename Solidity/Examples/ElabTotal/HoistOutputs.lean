@@ -1,13 +1,14 @@
-import Solidity.Correctness.Elab.KnotStable.RankPotential.Outputs.Structural
+import Solidity.Correctness.Elab.KnotStable.HoistStructuralDecreases
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Outputs
 
 /-! `RankPotential.weight` of expressions that the measured knot hoists: the
 returned expression, its weight, and the weight of the input. The rows are
-evaluated, not kernel-checked. `structural_weighs` proves the bound at expressions
-that are no ordinary call, given it for their operands; the call rows are only
-evaluated. The rank below only makes these runs succeed. No potential is proposed and
+evaluated, not kernel-checked; the bound they show is `outputsWithin_knotWith`.
+The rank below only makes these runs succeed. No potential is proposed and
 `Solidity.Goals.elabKernelTotal` is not proved. -/
 namespace Solidity.Examples.ElabTotal.HoistOutputs
-open Semantics ElabKnotLaws.RankPotential
+open Semantics ElabKnotLaws.RankPotential ElabAgree.HoistBuiltinDecreases
+  ElabAgree.HoistStructuralDecreases
 
 private def f : FunDecl :=
   { params := [("n", .prim .uint)], rets := [("r", .prim .uint)], body := [.ret (some (.name "n"))] }
@@ -45,7 +46,22 @@ private def b : RawExpr := .name "b"
 #guard hoisted (.call "#sliceLength" [.call "#sliceDesc" [x, x, .binop .add x x]]) =
   some ("(x + x) - x", 9, 65)
 
+/-- The non-call branch of `HoistEntryBelow` at the measured knot: bounds on the
+potential at `R := Within C` are all it still needs. -/
+example [FreshNames] (D : Contract) (p : ElabV2.Call → ElabScope → Nat) (sc : ElabScope)
+    (B : StructuralBounds D (Within D) p sc) (e : RawExpr) (noncall : ∀ f args, e ≠ .call f args)
+    (st : ECtx × Nat) (memo : CallMemo) :
+    ElabAgree.HoistConditional.HoistEntryBelow (ElabV3.weightedRank D p)
+      (ElabV3.weightedRank D p (.hoist e) sc) (knotWith (ElabV3.weightedRank D p) D) e sc st memo :=
+  hoistEntryBelow_structural B Nat.lt_trans (outputsWithin_knotWith _ D) e noncall st memo
+
 /-- info: 'Solidity.ElabKnotLaws.RankPotential.structural_weighs' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms structural_weighs
+/-- info: 'Solidity.ElabKnotLaws.RankPotential.outputsWithin_layer' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms outputsWithin_layer
+/-- info: 'Solidity.ElabKnotLaws.RankPotential.knotWith_hoist_within' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms knotWith_hoist_within
+/-- info: 'Solidity.ElabKnotLaws.RankPotential.outputsWithin_knotWith' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms outputsWithin_knotWith
 
 end Solidity.Examples.ElabTotal.HoistOutputs

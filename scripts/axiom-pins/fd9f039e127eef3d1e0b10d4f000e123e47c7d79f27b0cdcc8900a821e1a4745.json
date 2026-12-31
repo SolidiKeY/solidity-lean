@@ -1,0 +1,29 @@
+{
+ "Solidity/Semantics/Surface/LowerCorrect/Accepts.lean:Solidity.AcceptsCheck.contIf_doWhile_accepted": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Accepts.lean:Solidity.AcceptsCheck.contIf_refused": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Accepts.lean:Solidity.AcceptsCheck.ret_accepted": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Accepts.lean:Solidity.XProg.lower_ok_iff": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Accepts.lean:Solidity.XProg.lower_ok_of_loop": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Accepts.lean:Solidity.XProg.lowerLoops_error": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Accepts.lean:Solidity.XProg.lowerLoops_ok_iff": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Accepts.lean:Solidity.XStmt.lower_ok_iff": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Accepts.lean:Solidity.XStmt.lower_ok_of_loop": [
+  "propext"
+ ]
+}

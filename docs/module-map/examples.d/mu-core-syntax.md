@@ -1,0 +1,1 @@
+| `Examples/MutationKills/CoreSyntax.lean` | Laws of ledger-operator quotation, KeY sorts, struct graphs, fresh names, types, spelled structs and operators that reject core-syntax mutants the dependent modules tried accept. |

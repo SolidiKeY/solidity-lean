@@ -1,0 +1,12 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/DecodeLexLift.lean:Solidity.ElabKnotLaws.RankClosed.DecodeLexLift.guarded_decode_route": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/DecodeLexLift.lean:Solidity.ElabKnotLaws.RankClosed.DecodeLexLift.pair_decode_route": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

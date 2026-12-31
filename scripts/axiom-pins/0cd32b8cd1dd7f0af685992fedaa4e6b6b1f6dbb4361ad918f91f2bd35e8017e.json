@@ -1,0 +1,11 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EncoderCosts.lean:Solidity.ElabKnotLaws.RankClosed.abiTupleWriteGen_enc": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EncoderCosts.lean:Solidity.ElabKnotLaws.RankClosed.pair_bounds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

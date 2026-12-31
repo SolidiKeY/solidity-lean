@@ -1,0 +1,47 @@
+{
+ "Solidity/Examples/MutationKills/LabelledOld.lean:Solidity.Examples.MutationKills.LabelledOld.captured_of_holds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/LabelledOld.lean:Solidity.Examples.MutationKills.LabelledOld.entry_only": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/LabelledOld.lean:Solidity.Examples.MutationKills.LabelledOld.holds_now": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/LabelledOld.lean:Solidity.Examples.MutationKills.LabelledOld.invariant_after_turn": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/LabelledOld.lean:Solidity.Examples.MutationKills.LabelledOld.invariant_at_start": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/LabelledOld.lean:Solidity.Examples.MutationKills.LabelledOld.misses_else": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/LabelledOld.lean:Solidity.Examples.MutationKills.LabelledOld.misses_ensures": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/LabelledOld.lean:Solidity.Examples.MutationKills.LabelledOld.misses_invariant": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/LabelledOld.lean:Solidity.Examples.MutationKills.LabelledOld.noFrame_refusal": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/LabelledOld.lean:Solidity.Examples.MutationKills.LabelledOld.reaches_past_if": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/LabelledOld.lean:Solidity.Examples.MutationKills.LabelledOld.ren_refusal": [],
+ "Solidity/Examples/MutationKills/LabelledOld.lean:Solidity.Examples.MutationKills.LabelledOld.resolve_refusal": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/LabelledOld.lean:Solidity.Examples.MutationKills.LabelledOld.snapAt_names_ne": [
+  "propext"
+ ]
+}

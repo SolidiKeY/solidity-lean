@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/TotalSpecs/FeeOnTransfer.lean:Solidity.Examples.TotalSpecs.FeeOnTransfer.results": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

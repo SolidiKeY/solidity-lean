@@ -1,0 +1,18 @@
+{
+ "Solidity/Examples/Lowering/Loops/Refusals.lean:Solidity.Correctness.Lowering.Loops.Refusals.lowerLoops_decided": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Lowering/Loops/Refusals.lean:Solidity.Correctness.Lowering.Loops.Refusals.lowerLoops_refuses_stray": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Lowering/Loops/Refusals.lean:Solidity.Correctness.Lowering.Loops.Refusals.lowerLoops_succeeds": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Lowering/Loops/Refusals.lean:Solidity.Correctness.Lowering.Loops.Refusals.lowerStmt_refuses_try": [
+  "Quot.sound",
+  "propext"
+ ]
+}

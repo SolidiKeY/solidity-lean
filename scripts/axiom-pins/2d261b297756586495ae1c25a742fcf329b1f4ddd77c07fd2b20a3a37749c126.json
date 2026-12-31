@@ -1,0 +1,35 @@
+{
+ "Solidity/Examples/MutationKills/BackendSmallAreas.lean:Solidity.MutationKillsBackendSmallAreas.arena_words": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendSmallAreas.lean:Solidity.MutationKillsBackendSmallAreas.error_clause_scope": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendSmallAreas.lean:Solidity.MutationKillsBackendSmallAreas.external_call": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendSmallAreas.lean:Solidity.MutationKillsBackendSmallAreas.high_bits_unrepresented": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendSmallAreas.lean:Solidity.MutationKillsBackendSmallAreas.structured_shape": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendSmallAreas.lean:Solidity.MutationKillsBackendSmallAreas.success_not_revert": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendSmallAreas.lean:Solidity.MutationKillsBackendSmallAreas.word_field": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendSmallAreas.lean:Solidity.MutationKillsBackendSmallAreas.workspace": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

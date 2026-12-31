@@ -1,0 +1,82 @@
+{
+ "Solidity/Examples/TotalSpecs/WrappedEther.lean:Solidity.Examples.TotalSpecs.WrappedEther.deposit_effect": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/WrappedEther.lean:Solidity.Examples.TotalSpecs.WrappedEther.deposit_exact": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/WrappedEther.lean:Solidity.Examples.TotalSpecs.WrappedEther.deposit_port": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/WrappedEther.lean:Solidity.Examples.TotalSpecs.WrappedEther.deposit_returns_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/WrappedEther.lean:Solidity.Examples.TotalSpecs.WrappedEther.deposit_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/WrappedEther.lean:Solidity.Examples.TotalSpecs.WrappedEther.deposit_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/WrappedEther.lean:Solidity.Examples.TotalSpecs.WrappedEther.unwrapBox": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/WrappedEther.lean:Solidity.Examples.TotalSpecs.WrappedEther.withdraw_effect": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/WrappedEther.lean:Solidity.Examples.TotalSpecs.WrappedEther.withdraw_exact": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/WrappedEther.lean:Solidity.Examples.TotalSpecs.WrappedEther.withdraw_other": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/WrappedEther.lean:Solidity.Examples.TotalSpecs.WrappedEther.withdraw_port": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/WrappedEther.lean:Solidity.Examples.TotalSpecs.WrappedEther.withdraw_returns_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/WrappedEther.lean:Solidity.Examples.TotalSpecs.WrappedEther.withdraw_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/WrappedEther.lean:Solidity.Examples.TotalSpecs.WrappedEther.withdraw_self": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/WrappedEther.lean:Solidity.Examples.TotalSpecs.WrappedEther.withdraw_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/WrappedEther.lean:Solidity.Examples.TotalSpecs.WrappedEther.wrapReturns": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

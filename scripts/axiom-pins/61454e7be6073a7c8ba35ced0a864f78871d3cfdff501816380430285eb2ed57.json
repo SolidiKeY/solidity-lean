@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/TotalSpecs/EnglishAuction.lean:Solidity.Examples.TotalSpecs.EnglishAuction.pinned": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

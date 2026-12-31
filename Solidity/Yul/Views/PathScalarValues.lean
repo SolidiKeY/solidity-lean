@@ -1,7 +1,37 @@
-import Solidity.Yul.Views.PathScalarSeparation
-import Solidity.Yul.Views.ScalarDynamicValues
+import Solidity.Yul.Views.PathScalarLengthCodec
 
 namespace Solidity.Yul.Views
+
+/-- Successful decoding of these concrete source-family codecs loses NO raw
+field bits. The bool failure boundary is retained, not cleaned or reclassified. -/
+theorem DynamicScalarKind.encode_decode (k : DynamicScalarKind) (D : Source.Layout)
+    (n : (k.seed D).field.Value) (v : Source.Val D k.ty)
+    (decoded : (k.seed D).codec.decode n = some v) : (k.seed D).codec.encode v = n := by
+  cases k with
+  | bool =>
+    change (if n.val = 0 then some (.bool false) else if n.val = 1 then some (.bool true) else none) = some v at decoded
+    split at decoded
+    · rename_i zero
+      have same := Option.some.inj decoded
+      subst v
+      apply Fin.ext
+      exact zero.symm
+    · split at decoded
+      · rename_i one
+        have same := Option.some.inj decoded
+        subst v
+        apply Fin.ext
+        exact one.symm
+      · cases decoded
+  | address p =>
+    have same := Option.some.inj decoded
+    subst v
+    rfl
+  | fixedBytes width valid =>
+    have same := Option.some.inj decoded
+    subst v
+    apply Fin.ext
+    exact Source.beValue_beBytes _ _ n.isLt
 
 /-- Actual source readback from a concrete successful scalar decoder. This is
 not a caller-supplied inverse or read-adequacy law. -/

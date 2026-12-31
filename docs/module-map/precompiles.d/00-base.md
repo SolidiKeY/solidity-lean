@@ -9,9 +9,9 @@
 | `Precompiles/Bn254.lean` | BN254 `ECADD`, `ECMUL`, pairing check (0x06–0x08); decoding laws (`decodeG1_eq_none_iff`) and failure cases. |
 | `Precompiles/Blake2f.lean` | `BLAKE2F` (0x09), EIP-152's compression on `UInt64`; `blake2f_eq_none_iff`. |
 | `Precompiles/P256.lean` | `P256VERIFY` (0x100), EIP-7951's ECDSA check on secp256r1, never failing. |
-| `Precompiles/Bls12381Iso.lean` | RFC 9380's BLS12-381 isogeny constants and `G2`'s effective cofactor, as data. |
-| `Precompiles/Bls12381.lean` | EIP-2537 (0x0b–0x11): `G1`/`G2` addition and MSM, pairing check, SSWU maps; failure laws and MSM gas monotonicity. |
-| `Precompiles/PointEval.lean` | EIP-4844 point evaluation (0x0a): zcash `G1` decompression, the trusted setup's `[τ]G₂`, the KZG check. |
+| `Precompiles/Bls12381Iso.lean` | RFC 9380's BLS12-381 isogeny constants and G₂'s effective cofactor, as data. |
+| `Precompiles/Bls12381.lean` | EIP-2537 (0x0b–0x11): G₁/G₂ addition and MSM, pairing check, SSWU maps; failure laws and MSM gas monotonicity. |
+| `Precompiles/PointEval.lean` | EIP-4844 point evaluation (0x0a): zcash G₁ decompression, the trusted setup's `[τ]G₂`, the KZG check. |
 | `Precompiles/Osaka.lean` | `Fixed` instantiated (`Osaka.fixed`): dispatch `run`/`gas` over `Precompile`, failure exactly on `Malformed` input (`run_eq_none_iff`), length-monotonic gas (`gas_mono`), the stipend facts. |
 | `Stipend/Rule.lean` | The stipend cost rule (Q3): which `receive`/fallback bodies fit 2300 gas under cold access costs (`Stipend.rule`, `progCost`, `fits_iff`), its examples and non-examples, and the compiler obligation `Obligation` ([stipend-cost-rule.md](../feature-work/stipend-cost-rule.md)). |
 | `Bridge/SolidityBridge/PrecompileAgreement/{Bytes,Controls,Gas,Header,Identity}` | Bounded checkpoint; typed scope and retained obligations are stated in the module. |

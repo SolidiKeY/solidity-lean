@@ -62,8 +62,8 @@ theorem children {E τ b declaration active Γ} {F : Source.Fr}
       exact ⟨found,read,fun c member => List.mem_append_right _ (covered c member)⟩
 
 theorem image {E τ b declaration active Γ} {F : Source.Fr}
-    {layout : @RetainedArrayLayout E τ b declaration active F.this} {fixed history scopes length}
-    (image : CapturedArrayImage layout fixed history scopes length) (source : Source.EMState E Γ)
+    {layout : @RetainedArrayLayout E τ b declaration active F.this} {fixed visits length}
+    (image : RetainedArrayImage layout fixed visits length) (source : Source.EMState E Γ)
     (inventory) (computed : image.sourceInventory? (F:=F) source=some inventory)
     (element) (present : element ∈ image.elements)
     (entry : {entry // entry ∈ declaration.headers (layout.path.go (.index element.1)) (layout.childCursor fixed element.1)}) :

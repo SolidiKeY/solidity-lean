@@ -1,0 +1,19 @@
+{
+ "Solidity/Examples/MutationKills/BackendFlowEnvironment.lean:Solidity.Examples.MutationKills.BackendFlowEnvironment.admittedOp_eq_isSome": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendFlowEnvironment.lean:Solidity.Examples.MutationKills.BackendFlowEnvironment.declarationCode_getter": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendFlowEnvironment.lean:Solidity.Examples.MutationKills.BackendFlowEnvironment.precompileResult_sha256_abc": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendFlowEnvironment.lean:Solidity.Examples.MutationKills.BackendFlowEnvironment.sliceOpSupported_eq_isSome": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
