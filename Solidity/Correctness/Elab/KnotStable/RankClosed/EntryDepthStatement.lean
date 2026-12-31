@@ -32,7 +32,7 @@ repaired one, and source loops are settled at the first one only.
 
 The fields of `Own` other than the error statements, those of `Open`, and the early `#sliceDecode` are not treated here.
 
-The drop of `p` is a premise throughout. That the requests compared are all that production makes is what the landed theorems
+Where the count is level, the drop of `p` is a premise. That the requests compared are all that production makes is what the landed theorems
 on the families say, not this file. **`Solidity.Goals.elabKernelTotal` is not proved here.**
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement
