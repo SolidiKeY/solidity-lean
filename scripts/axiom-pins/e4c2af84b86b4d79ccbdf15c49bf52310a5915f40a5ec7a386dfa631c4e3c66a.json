@@ -4,6 +4,14 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryResidual.lean:Solidity.ElabKnotLaws.RankClosed.EntryResidual.copy_pays": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryResidual.lean:Solidity.ElabKnotLaws.RankClosed.EntryResidual.default_quiet": [
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryResidual.lean:Solidity.ElabKnotLaws.RankClosed.EntryResidual.final_callValue": [
   "Classical.choice",
   "Quot.sound",
@@ -12,6 +20,16 @@
  "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryResidual.lean:Solidity.ElabKnotLaws.RankClosed.EntryResidual.leading_rises": [
   "Classical.choice",
   "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryResidual.lean:Solidity.ElabKnotLaws.RankClosed.EntryResidual.loops_pay": [
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryResidual.lean:Solidity.ElabKnotLaws.RankClosed.EntryResidual.statement_hoists": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryResidual.lean:Solidity.ElabKnotLaws.RankClosed.EntryResidual.tail_enters": [
   "propext"
  ]
 }
