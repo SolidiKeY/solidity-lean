@@ -8,8 +8,7 @@ open Solidity.Source
 open Solidity.Roadmap (Address Word)
 variable {D : Layout} {L T : Address → Solidity.Source.SPath → STy} {Memory : Type}
 /-- CALL-family operands address the low 160 bits, not a cleaned source local. -/
-def calleeAddress (word : Word) : Address :=
-  ⟨word.val % 2^160, Nat.mod_lt _ (by decide)⟩
+def calleeAddress (word : Word) : Address := ⟨word.val % 2^160, Nat.mod_lt _ (by decide)⟩
 
 /-- Child entry preserves execution and observations, with an empty return-data buffer. -/
 def freshCallEntry (entry : ObservedEffects D L T) : ObservedEffects D L T :=
