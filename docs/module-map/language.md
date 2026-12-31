@@ -310,6 +310,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/Dispatch.lean` | [et3r-rank-closed-dispatch.md](language.d/et3r-rank-closed-dispatch.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EarlyGeneratedReserve.lean` | [et3r-rank-closed-early-generated-reserve.md](language.d/et3r-rank-closed-early-generated-reserve.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/StatementEmptyPushPopGeneralOrder.lean` | [et3r-rank-closed-empty-push-pop-general-order.md](language.d/et3r-rank-closed-empty-push-pop-general-order.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/EncoderAnyRank.lean` | [et3r-rank-closed-encoder-any-rank.md](language.d/et3r-rank-closed-encoder-any-rank.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EncoderCodings.lean` | [et3r-rank-closed-encoder-codings.md](language.d/et3r-rank-closed-encoder-codings.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EncoderCosts.lean` | [et3r-rank-closed-encoder-costs.md](language.d/et3r-rank-closed-encoder-costs.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EncoderGeneratedLeading.lean` | [et3r-rank-closed-encoder-generated-leadi.md](language.d/et3r-rank-closed-encoder-generated-leadi.md) |  |
