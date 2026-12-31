@@ -41,11 +41,13 @@ the output relation does not raise that cost either (`request_le`).
 **The comparisons are at `held`, which is not the common rank**; there a head costs what its call costs, and
 `EntryStatementCalls` treats these fields. If the outputs do not raise the cost (`Outputs`) and a built-in
 that is discarded or hoisted whole is free (`Free`), `value` does not rise at `leading` and `payment`:
-* from a call of a name, at every field of `StatementNamedCallGeneralOrder.Comparisons`
-  (`named_comparisons`, where a last component has to drop if both tie);
-* from a call of any other callee but the members `push`, `pop` and `transfer`, at every field of
-  `StatementComputedCallGeneralOrder.Comparisons` (`computed_comparisons`, likewise; it also assumes the
-  bound `WithinV2` on the outputs, as `callMember` and `callValue` do).
+* from a call of a name: `StatementNamedCallGeneralOrder.Comparisons` holds before a last component exactly if
+  that drops where both tie (`named_comparisons`);
+* from a call of any other callee but the members `push`, `pop` and `transfer`, likewise for
+  `StatementComputedCallGeneralOrder.Comparisons`, only at requests that production reaches and dispatches that it
+  returns (`computed_comparisons`, with `ComputedLast`; it also assumes `WithinV2`, as `callMember` does).
+Both drop from a call of `#callValue` to its arguments (`named_drops`, `computed_stays`), and the payment
+drops to a request under a power in an argument (`named_power`), which loses the unit of its loop.
 
 A discarded built-in has to be free: `call_fields_fail` is the case `abi.encode();`, where it is not. `Free` fails
 at every name in `CallCodings.coders`, so at every built-in member, unless the scope declares it or a name that
@@ -403,13 +405,31 @@ theorem request_le {C : Contract} {R : RawExpr → RawExpr → Prop} {S : ElabSc
   · exact Nat.le_of_eq (by simp only [value, at_sc, price_eq])
   · simp only [value, Scheme.weight, none, most, at_sc]
     cases p <;> exact Nat.le_refl _
-theorem prices_eq (es : List RawExpr) :
-    exprPotentials (scheme c h p).w es = most (price c p) es := by
+theorem prices_eq (es : List RawExpr) : exprPotentials (scheme c h p).w es = most (price c p) es := by
   induction es <;> simp_all [exprPotentials, most, price_eq]
-theorem list_keep {g : RawExpr → Nat} {F} (keep : LoopPreparationPeak.Keeps g F) {as bs : List RawExpr}
-    (run : as.mapM F = .ok bs) : most g bs ≤ most g as :=
-  (PassCodings.mapExprsM_kept (s := .eval as) (s' := .eval bs) keep
-    (by simp only [RawStmt.mapExprsM, run]; rfl)).2
+theorem list_keep {F} (keep : LoopPreparationPeak.Keeps (price c p) F) {as bs : List RawExpr}
+    (run : as.mapM F = .ok bs) : most (price c p) bs ≤ most (price c p) as := by
+  rw [← prices_eq (h := fun _ => 0), ← prices_eq (h := fun _ => 0)]
+  exact ElabV3.mapM_potentials _ _ keep _ _ run
+
+/-- `x` is under a power in `e`, on a way that structural hoisting enters. -/
+inductive UnderPower : RawExpr → RawExpr → Prop
+  | here {a b x} : x ∈ [a, b] → UnderPower (.binop .pow a b) x
+  | step {e a x} : a ∈ HoistCallTailDecreases.operands e → UnderPower a x → UnderPower e x
+
+/-- **The payment drops where a request leaves a power**, which is charged for its loop. -/
+theorem power_drops {C : Contract} {R : RawExpr → RawExpr → Prop} {S : ElabScope → Scheme} {sc : ElabScope}
+    (at_sc : S sc = scheme c h .payment) (free : ∀ f, TryPushCodings.Written f → c f = 0)
+    (out : ∀ a a', R a a' → price c .payment a' ≤ price c .payment a) {e x : RawExpr} {i : Call}
+    (u : UnderPower e x) (q : HoistCallTailDecreases.Requests C R x i) : value S i sc < price c .payment e := by
+  refine Nat.lt_of_le_of_lt (request_le at_sc free out q) ?_
+  clear q
+  induction u with
+  | here m =>
+    have unit : (scheme c (fun _ => 0) .payment).w.binary .pow = 1 := rfl
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at m
+    rcases m with rfl | rfl <;> simp only [price, exprPotential, unit] <;> omega
+  | step m _ ih => exact Nat.lt_of_lt_of_le ih (LoopPaymentCharges.operand_cost m)
 end Requests
 
 /-! ## The prepared statement -/
@@ -458,8 +478,12 @@ theorem ordered_shape {funs : List (Name × FunDecl)} {e w : RawExpr}
   all_goals cases first; exact ⟨fun _ _ => rfl, fun _ _ _ => rfl⟩
 
 omit [FreshNames] in
-theorem price_call (f : String) (as : List RawExpr) :
-    price c p (.call f as) = c f + most (price c p) as := by
+theorem modular_le (op a b k) : price c p (.modular op a b k) ≤ most (price c p) [a, b, k] := by
+  have ternary : (scheme c (fun _ => 0) p).w.ternary = 0 := by cases p <;> rfl
+  simp only [price, exprPotential, ternary, most]; omega
+
+omit [FreshNames] in
+theorem price_call (f : String) (as : List RawExpr) : price c p (.call f as) = c f + most (price c p) as := by
   rw [price, exprPotential, (scheme_call f).1, prices_eq]
 
 omit [FreshNames] in
@@ -478,40 +502,20 @@ theorem mapExprs_call {F : RawExpr → Except String RawExpr} {s' : RawStmt}
 omit [FreshNames] in
 theorem mapExprs_eval {F : RawExpr → Except String RawExpr} {o : RawExpr} {s' : RawStmt}
     (run : (RawStmt.eval [o]).mapExprsM F = .ok s') : ∃ o', s' = .eval [o'] ∧ F o = .ok o' := by
-  obtain ⟨os, hs, run⟩ := StmtDecreases.bind_ok run
-  rw [List.mapM_cons] at hs
-  obtain ⟨o', ho, hs⟩ := StmtDecreases.bind_ok hs
-  cases hs; cases run; exact ⟨o', rfl, ho⟩
+  simp only [RawStmt.mapExprsM, List.mapM_cons, List.mapM_nil, pure_bind, bind_assoc] at run
+  obtain ⟨y, h, eq⟩ := StmtDecreases.bind_ok run; cases eq; exact ⟨y, rfl, h⟩
 
 /-- The passes after the routes, on a discarded call. -/
-theorem eval_passes (free : ∀ f, TryPushCodings.Written f → c f = 0) {o : RawExpr} {n m}
-    {r : (ECtx × Nat) × CallMemo} {s₂ s₃ s'}
+theorem eval_passes (free : ∀ f, TryPushCodings.Written f → c f = 0) {o : RawExpr} {n m} {r : (ECtx × Nat) × CallMemo} {s₂ s₃ s'}
     (fn : entryFn C (.eval [o]) sc (Γ, n) m = .ok ((s₂, r.1), r.2)) (bytes : bytesStmt C Γ s₂ = .ok s₃)
     (narrow : s₃.mapExprsM (narrowPure C sc.unchecked Γ) = .ok s') :
     ∃ o', s' = .eval [o'] ∧ price c p o' ≤ price c p o := by
   obtain ⟨-, f, b, w⟩ := passes_keep (p := p) free C
   obtain ⟨o₁, rfl, h₁⟩ := mapExprs_eval (StmtDecreases.lift_ok (sc := sc) fn).1
   obtain ⟨s₄, run, eq⟩ := StmtDecreases.bind_ok bytes
-  obtain ⟨o₂, rfl, h₂⟩ := mapExprs_eval run
-  cases eq
+  obtain ⟨o₂, rfl, h₂⟩ := mapExprs_eval run; cases eq
   obtain ⟨o₃, rfl, h₃⟩ := mapExprs_eval narrow
   exact ⟨o₃, rfl, Nat.le_trans (w _ _ _ _ h₃) (Nat.le_trans (b _ _ _ h₂) (f _ _ _ h₁))⟩
-
-/-- The function-value pass on the arguments of a named call keeps their price. -/
-theorem fnArgs_keep (free : ∀ f, TryPushCodings.Written f → c f = 0) {f : String} {as' : List RawExpr}
-    (run : StatementNamedCallGeneralOrder.fnArgs C Γ f as = .ok as') :
-    most (price c p) as' ≤ most (price c p) as := by
-  have k := (passes_keep (p := p) free C).2.1
-  unfold StatementNamedCallGeneralOrder.fnArgs at run
-  split at run
-  · next hf =>
-    cases beq_iff_eq.mp hf
-    obtain ⟨out, hx, run⟩ := StmtDecreases.bind_ok run
-    have low := k _ _ _ hx
-    obtain ⟨bs, rfl⟩ := RaisedStatementCalls.fnPure_head hx
-    cases run
-    rw [price_call, price_call] at low; omega
-  · exact list_keep (k _) run
 
 /-- The passes after the routes, on a call through a value: `#callValue` stays. -/
 theorem value_passes (free : ∀ f, TryPushCodings.Written f → c f = 0) {n m}
@@ -521,20 +525,18 @@ theorem value_passes (free : ∀ f, TryPushCodings.Written f → c f = 0) {n m}
     ∃ as', s' = .call (.name callValueName) as' ∧ most (price c p) as' ≤ most (price c p) as := by
   obtain ⟨-, -, b, w⟩ := passes_keep (p := p) free C
   obtain ⟨⟨_, _⟩, _⟩ := r
-  obtain ⟨as₁, rfl, h₁⟩ : ∃ as₁, s₂ = .call (.name callValueName) as₁ ∧
-      most (price c p) as₁ ≤ most (price c p) as := by
+  obtain ⟨as₁, rfl, h₁⟩ : ∃ as₁, s₂ = .call (.name callValueName) as₁ ∧ most (price c p) as₁ ≤ most (price c p) as := by
     change (ElabM.lift (fnPure C Γ (.call callValueName as)) sc (Γ, n) m >>= _) = _ at fn
-    have keep (as₁) := fnArgs_keep (C := C) (Γ := Γ) (p := p) (f := callValueName) (as := as) (as' := as₁) free
-    simp only [StatementNamedCallGeneralOrder.fnArgs, beq_self_eq_true, if_true] at keep
     cases hx : fnPure C Γ (.call callValueName as) with
     | error => rw [hx] at fn; cases fn
     | ok out =>
-      rw [hx] at fn keep
-      cases out <;> cases fn <;> exact ⟨_, rfl, keep _ rfl⟩
+      obtain ⟨bs, rfl⟩ := RaisedStatementCalls.fnPure_head hx
+      have low := (passes_keep (p := p) free C).2.1 _ _ _ hx
+      rw [hx] at fn; cases fn
+      rw [price_call, price_call] at low; exact ⟨_, rfl, by omega⟩
   obtain ⟨s₄, run, eq⟩ := StmtDecreases.bind_ok bytes
   obtain ⟨e₂, as₂, rfl, he, h₂⟩ := mapExprs_call run
-  rw [(bytesPure_other C Γ).2.1] at he; cases he
-  cases eq
+  rw [(bytesPure_other C Γ).2.1] at he; cases he; cases eq
   obtain ⟨e₃, as₃, rfl, he, h₃⟩ := mapExprs_call narrow
   rw [(narrowPure_other C sc.unchecked Γ).2.1] at he; cases he
   exact ⟨as₃, rfl, Nat.le_trans (list_keep (w _ _) h₃) (Nat.le_trans (list_keep (b _) h₂) h₁)⟩
@@ -607,25 +609,22 @@ open HoistCallTailDecreases (Requests)
 variable [FreshNames] {C : Contract} {R : RawExpr → RawExpr → Prop} {sc : ElabScope} {Γ : ECtx}
   {c h : String → Nat} {p : Part} {S : ElabScope → Scheme} {i : Call} {n : Nat} {s' : RawStmt}
 
-/-- **The requests after the passes**, of the statement `s'` that `hoistStmt` receives, with the guards
-of `StatementNamedCallGeneralOrder.Comparisons`. -/
-inductive Reached (C : Contract) (R : RawExpr → RawExpr → Prop) (sc : ElabScope) : RawStmt → Call → Prop
-  | discard {e i} : Requests C R e i → Reached C R sc (.eval [e]) i
-  | builtin {f as i} : undeclared sc f = true → wholeBuiltin f = true → Requests C R (.call f as) i →
-      Reached C R sc (.call (.name f) as) i
-  | modular {f op a b k i} : undeclared sc f = true → wholeBuiltin f = false → ModOp.ofName? f = some op →
-      Requests C R (.modular op a b k) i → Reached C R sc (.call (.name f) [a, b, k]) i
-  | argument {f as a i} : PreparesArgs sc f → a ∈ as → Requests C R a i →
-      Reached C R sc (.call (.name f) as) i
-  | lateCopy {f as} : PreparesArgs sc f → C.evalOrder.binaryLeftToRight = true →
+/-- **The requests of `f(as);` after the passes**, with the guards of
+`StatementNamedCallGeneralOrder.Comparisons`. -/
+inductive Reached (C : Contract) (R : RawExpr → RawExpr → Prop) (sc : ElabScope) (f : String)
+    (as : List RawExpr) : Call → Prop
+  | builtin {i} : undeclared sc f = true → wholeBuiltin f = true → Requests C R (.call f as) i → Reached C R sc f as i
+  | modular {op a b k i} : as = [a, b, k] → undeclared sc f = true → wholeBuiltin f = false →
+      ModOp.ofName? f = some op → Requests C R (.modular op a b k) i → Reached C R sc f as i
+  | argument {a i} : PreparesArgs sc f → a ∈ as → Requests C R a i → Reached C R sc f as i
+  | lateCopy : PreparesArgs sc f → C.evalOrder.binaryLeftToRight = true →
       f = "constructor" ∨ sc.funs.any (·.1 == f) = true → ∀ T y x,
-      Reached C R sc (.call (.name f) as) (.stmt (.declMemory T y (some (.name x))))
-  | ordinary {f as as'} : PreparesArgs sc f → f ≠ "constructor" →
+      Reached C R sc f as (.stmt (.declMemory T y (some (.name x))))
+  | ordinary {as'} : PreparesArgs sc f → f ≠ "constructor" → HoistCallTailDecreases.Prepared R as as' →
+      as'.length ≤ as.length → Reached C R sc f as (.callRet f as' none 256 false false false false)
+  | constructor {as'} : PreparesArgs sc f → f = "constructor" → sc.top = true →
       HoistCallTailDecreases.Prepared R as as' → as'.length ≤ as.length →
-      Reached C R sc (.call (.name f) as) (.callRet f as' none 256 false false false false)
-  | constructor {as as'} : PreparesArgs sc "constructor" → sc.top = true →
-      HoistCallTailDecreases.Prepared R as as' → as'.length ≤ as.length →
-      Reached C R sc (.call (.name "constructor") as) (.callRet "constructor" as' none 256 true true false false)
+      Reached C R sc f as (.callRet "constructor" as' none 256 true true false false)
 
 /-- The requests of the arguments: these leave the head of the call behind. -/
 inductive Argument (C : Contract) (R : RawExpr → RawExpr → Prop) (as : List RawExpr) : Call → Prop
@@ -640,54 +639,42 @@ theorem argument_drop (at_sc : S sc = scheme c h p) (free : ∀ f, TryPushCoding
   suffices value S i sc ≤ most (price c p) as by omega
   cases q with
   | operand ha q => exact Nat.le_trans (request_le at_sc free out q) (TryPushCodings.le_most ha)
-  | copy T y x =>
-    refine Fits.value ⟨rfl, weight_le.mpr ⟨fun e he => ?_, Nat.zero_le _, nofun⟩⟩
-    cases List.mem_singleton.mp he
-    rw [at_sc]; exact Nat.le_trans (Nat.le_of_eq (scheme_light ..).atom) (Nat.zero_le _)
+  | copy T y x => rw [RaisedStatementCalls.copy_free (at_sc ▸ scheme_light ..)]; exact Nat.zero_le _
 
-omit [FreshNames] in
+/-- `RaisedStatementCalls.Meets` at the charges `c` for calls and for heads: what it says of prices holds at
+any heads. -/
+theorem meets (free : ∀ f, TryPushCodings.Written f → c f = 0) (out : ∀ a a', R a a' → price c p a' ≤ price c p a) :
+    RaisedStatementCalls.Meets C R (scheme c c p) sc := by
+  obtain ⟨o, f, b, w⟩ := passes_keep (p := p) free C
+  constructor <;> simp only [LoopPreparationPeak.Keeps, price_eq, prices_eq] at *
+  case light => exact scheme_light ..
+  case enter => exact fun f => Nat.le_of_eq (by rw [(scheme_call f).1, (scheme_call f).2])
+  all_goals first | assumption | exact o _ | exact w _ | exact modular_le
+
 /-- **The dispatch costs no more than the call**, whatever its flags are. -/
-theorem dispatch_le (at_sc : S sc = scheme c h p) (out : ∀ a a', R a a' → price c p a' ≤ price c p a)
-    {f : String} {as as' : List RawExpr} (prep : HoistCallTailDecreases.Prepared R as as')
-    (w : Nat) (t c₀ rn sf : Bool) :
+theorem dispatch_le (at_sc : S sc = scheme c h p) (free : ∀ f, TryPushCodings.Written f → c f = 0)
+    (out : ∀ a a', R a a' → price c p a' ≤ price c p a) {f : String} {as as' : List RawExpr}
+    (prep : HoistCallTailDecreases.Prepared R as as') (w : Nat) (t c₀ rn sf : Bool) :
     value S (.callRet f as' none w t c₀ rn sf) sc ≤ h f + most (price c p) as := by
-  simp only [value, at_sc, (scheme_call _).2, prices_eq]
-  refine Nat.add_le_add_left (LoopCodings.most_le.mpr fun b hb => ?_) _
-  rcases prep b hb with hb | ⟨a, ha, ⟨x, rfl⟩ | o⟩
-  · exact TryPushCodings.le_most hb
-  · exact Nat.le_trans (Nat.le_of_eq (scheme_light ..).atom) (Nat.zero_le _)
-  · exact Nat.le_trans (out _ _ o) (TryPushCodings.le_most ha)
+  have := (meets (C := default) (sc := sc) free out).hoisted prep
+  simp only [prices_eq] at this; simp only [value, at_sc, (scheme_call _).2, prices_eq]; omega
 
-omit [FreshNames] in
-/-- **No request rises above `n`**, which bounds the prepared statement `s'`, if a built-in that is
-hoisted whole costs no more than its head. -/
+/-- **No request rises above the prepared call**, if a built-in that is hoisted whole costs no more than
+its head. -/
 theorem reached_le (at_sc : S sc = scheme c h p) (free : ∀ f, TryPushCodings.Written f → c f = 0)
-    (out : ∀ a a', R a a' → price c p a' ≤ price c p a) (q : Reached C R sc s' i)
-    (enter : ∀ f as, s' = .call (.name f) as → undeclared sc f = true → wholeBuiltin f = true → c f ≤ h f)
-    (bound : (∃ e, s' = .eval [e] ∧ price c p e ≤ n) ∨
-      ∃ f as, s' = .call (.name f) as ∧ h f + most (price c p) as ≤ n) : value S i sc ≤ n := by
-  have call {f as} (eq : s' = .call (.name f) as) : h f + most (price c p) as ≤ n := by
-    rcases bound with ⟨_, eq', _⟩ | ⟨_, _, eq', le⟩ <;> rw [eq] at eq' <;> cases eq'; exact le
+    (out : ∀ a a', R a a' → price c p a' ≤ price c p a) {f : String} {as : List RawExpr} (q : Reached C R sc f as i)
+    (enter : undeclared sc f = true → wholeBuiltin f = true → c f ≤ h f) :
+    value S i sc ≤ h f + most (price c p) as := by
   cases q with
-  | discard q =>
-    rcases bound with ⟨_, eq, le⟩ | ⟨_, _, eq, _⟩ <;> cases eq
-    exact Nat.le_trans (request_le at_sc free out q) le
   | builtin absent whole q =>
     have := request_le at_sc free out q
-    rw [price_call] at this
-    have := enter _ _ rfl absent whole; have := call rfl; omega
-  | @modular f op a b k _ _ _ _ q =>
-    have low := request_le at_sc free out q
-    have : price c p (.modular op a b k) ≤ most (price c p) [a, b, k] := by
-      have ternary : (scheme c (fun _ => 0) p).w.ternary = 0 := by cases p <;> rfl
-      simp only [price, exprPotential, ternary, most]; omega
-    have := call rfl; omega
-  | @argument f _ _ _ _ ha q =>
-    have := argument_drop at_sc free out (f := f) (.operand ha q); have := call rfl; omega
-  | @lateCopy f as _ _ _ T y x =>
-    have := argument_drop (C := C) (as := as) at_sc free out (f := f) (.copy T y x); have := call rfl; omega
-  | ordinary _ _ prep | constructor _ _ prep =>
-    exact Nat.le_trans (dispatch_le at_sc out prep ..) (call rfl)
+    rw [price_call] at this; have := enter absent whole; omega
+  | @modular op a b k _ eq _ _ _ q =>
+    subst eq; have := request_le at_sc free out q; have := modular_le (c := c) (p := p) op a b k; omega
+  | argument _ ha q => have := argument_drop at_sc free out (f := f) (.operand ha q); omega
+  | lateCopy _ _ _ T y x => have := argument_drop (C := C) (as := as) at_sc free out (f := f) (.copy T y x); omega
+  | ordinary _ _ prep => exact dispatch_le at_sc free out prep ..
+  | constructor _ eq _ prep => subst eq; exact dispatch_le at_sc free out prep ..
 
 /-- The successful passes on a named call keep its price below that of the statement: on the route that
 keeps the name, and on the route that discards a built-in, if that costs no more than its head. -/
@@ -697,15 +684,11 @@ theorem named_bounds (at_sc : S sc = scheme c h p) (free : ∀ f, TryPushCodings
       h f + most (price c p) as ≤ value S (.stmt (.call (.name f) args)) sc) ∧
     ∀ e, DiscardPrepared C sc Γ f args e → c f ≤ h f →
       price c p e ≤ value S (.stmt (.call (.name f) args)) sc := by
-  obtain ⟨o, k, b, w⟩ := passes_keep (p := p) free C
+  have M := meets (C := C) (R := fun _ _ => False) (sc := sc) (p := p) free nofun
   rw [name_value at_sc]
-  constructor
-  · rintro as ⟨as₁, as₂, as₃, -, h₁, h₂, h₃, h₄⟩
-    have := list_keep (o _) h₁; have := fnArgs_keep (p := p) free h₂; have := list_keep (b _) h₃; have := list_keep (w _ _) h₄
-    omega
-  · rintro e ⟨as₁, e₂, e₃, -, h₁, h₂, h₃, h₄⟩ low
-    have := list_keep (o _) h₁; have := k _ _ _ h₂; have := b _ _ _ h₃; have := w _ _ _ _ h₄
-    rw [price_call] at *; omega
+  refine ⟨fun as prep => ?_, fun e prep low => ?_⟩
+  · have := M.named prep; rw [prices_eq, prices_eq] at this; omega
+  · have := M.discard prep; rw [price_eq, prices_eq, (scheme_call f).1] at this; omega
 
 /-! ## At the leading count and the payment -/
 
@@ -738,8 +721,7 @@ structure Outputs (R : RawExpr → RawExpr → Prop) (sc : ElabScope) : Prop whe
   leading : ∀ a a', R a a' → price (leadCharge sc) .leading a' ≤ price (leadCharge sc) .leading a
   payment : ∀ a a', R a a' → price payCharge .payment a' ≤ price payCharge .payment a
 
-/-- **The condition of the first gap**: at both components the call of `f` is free, or `f` is
-`#callValue`. -/
+/-- **The condition of the first gap**: `f` is `#callValue`, or its call is free at both components. -/
 def Free (sc : ElabScope) (f : String) : Prop :=
   f = callValueName ∨ LeadingCount.lead sc f = 0 ∧ sliced hoistWeights.call f = 0
 
@@ -753,50 +735,39 @@ theorem Free.enter {f : String} (free : Free sc f) :
 
 omit [FreshNames] in
 /-- **No coding built-in is free** where neither it nor a name that it shares its count with is declared. -/
-theorem coder_charged {f : String} (coder : f ∈ CallCodings.coders)
-    (builtin : sc.funs.all (·.1 != f) = true)
+theorem coder_charged {f : String} (coder : f ∈ CallCodings.coders) (builtin : sc.funs.all (·.1 != f) = true)
     (partners : (LeadingCount.shares f).all (CallCodings.coding sc) = true) : ¬ Free sc f := by
   rintro (rfl | ⟨free, -⟩)
   · exact absurd coder (by decide)
   · rw [LeadingCount.lead_one coder builtin partners] at free; cases free
 
 omit [FreshNames] in
-private theorem lead_free (f : String) (hf : TryPushCodings.Written f) : leadCharge sc f = 0 :=
-  (written_free sc f hf).1
+private theorem lead_free (f : String) (hf : TryPushCodings.Written f) : leadCharge sc f = 0 := (written_free sc f hf).1
 omit [FreshNames] in
-private theorem pay_free (f : String) (hf : TryPushCodings.Written f) : payCharge f = 0 :=
-  (written_free { funs := [] } f hf).2
+private theorem pay_free (f : String) (hf : TryPushCodings.Written f) : payCharge f = 0 := (written_free { funs := [] } f hf).2
 
 /-- `value` at both components. -/
 def Below₂ (i j : Call) (sc : ElabScope) : Prop :=
   value leading i sc ≤ value leading j sc ∧ value payment i sc ≤ value payment j sc
 
-omit [FreshNames] in
-theorem pair_falls {q : Call → ElabScope → Nat} {j : Call} (low : Below₂ i j sc)
-    (tie : value leading i sc = value leading j sc → value payment i sc = value payment j sc →
-      q i sc < q j sc) :
-    WellFoundedRelation.rel (pair (pair (value leading) (value payment)) q i sc)
-      (pair (pair (value leading) (value payment)) q j sc) := by
-  refine rel_iff.mpr ?_
-  rcases Nat.lt_or_eq_of_le low.1 with a | a
-  · exact .inl (rel_iff.mpr (.inl a))
-  · rcases Nat.lt_or_eq_of_le low.2 with b | b
-    · exact .inl (rel_iff.mpr (.inr ⟨a, b⟩))
-    · exact .inr ⟨Prod.ext a b, tie a b⟩
+/-- The rank: both components, then a last one `q`. -/
+noncomputable abbrev rank (q : Call → ElabScope → Nat) : Call → ElabScope → (Nat × Nat) × Nat :=
+  RaisedStatementCalls.rank (value leading) (value payment) q
+
+/-- What a comparison leaves to `q`: a drop from the statement `s` to `i` where both components tie. -/
+abbrev Tied (q : Call → ElabScope → Nat) (sc : ElabScope) (s : RawStmt) (i : Call) : Prop :=
+  RaisedStatementCalls.Last (value leading) (value payment) q sc i (.stmt s)
 
 /-- **A call of a name**: `value` does not rise, for the leading count and for the payment, from the
 statement to any request in `Reached` on the route that keeps the name, if the outputs of hoisting cost no
 more and a built-in that is hoisted whole is free. -/
 theorem named_stays (out : Outputs R sc) {f : String} {args as : List RawExpr}
-    (prep : NamedPrepared C sc Γ f args as) (q : Reached C R sc (.call (.name f) as) i)
-    (free : undeclared sc f = true → wholeBuiltin f = true → Free sc f) :
-    Below₂ i (.stmt (.call (.name f) args)) sc :=
-  ⟨reached_le (at_leading sc) lead_free out.leading q
-      (fun _ _ eq a b => by cases eq; exact (free a b).enter.1)
-      (.inr ⟨_, _, rfl, (named_bounds (at_leading sc) lead_free f args).1 as prep⟩),
-    reached_le (at_payment sc) pay_free out.payment q
-      (fun _ _ eq a b => by cases eq; exact (free a b).enter.2)
-      (.inr ⟨_, _, rfl, (named_bounds (at_payment sc) pay_free f args).1 as prep⟩)⟩
+    (prep : NamedPrepared C sc Γ f args as) (q : Reached C R sc f as i)
+    (free : undeclared sc f = true → wholeBuiltin f = true → Free sc f) : Below₂ i (.stmt (.call (.name f) args)) sc :=
+  ⟨Nat.le_trans (reached_le (at_leading sc) lead_free out.leading q fun a b => (free a b).enter.1)
+      ((named_bounds (at_leading sc) lead_free f args).1 as prep),
+    Nat.le_trans (reached_le (at_payment sc) pay_free out.payment q fun a b => (free a b).enter.2)
+      ((named_bounds (at_payment sc) pay_free f args).1 as prep)⟩
 
 /-- **A discarded built-in** that is free. -/
 theorem discard_stays (out : Outputs R sc) {f : String} {args : List RawExpr} {e : RawExpr}
@@ -825,36 +796,49 @@ theorem named_drops (out : Outputs R sc) {args as : List RawExpr}
   value_drops out q ((named_bounds (at_leading sc) lead_free _ args).1 as prep)
     ((named_bounds (at_payment sc) pay_free _ args).1 as prep)
 
-/-- **The comparisons of `StatementNamedCallGeneralOrder.callName`** at the two reserved components
-before a last one `q`, which has to drop only where both of them tie. -/
+/-- **The payment of a call of a name drops to every request under a power in its arguments.** -/
+theorem named_power (out : Outputs R sc) {f : String} {args as : List RawExpr} {a x : RawExpr}
+    (prep : NamedPrepared C sc Γ f args as) (ha : a ∈ as) (u : UnderPower a x) (q : Requests C R x i) :
+    value payment i sc < value payment (.stmt (.call (.name f) args)) sc := by
+  have := power_drops (at_payment sc) pay_free out.payment u q
+  have := TryPushCodings.le_most (g := price payCharge .payment) ha
+  have := (named_bounds (at_payment sc) pay_free f args).1 as prep; omega
+
+/-- **The comparisons of `StatementNamedCallGeneralOrder.callName`** at the two reserved components before
+a last one `q` say exactly that `q` drops at each of their requests where both components tie. -/
 theorem named_comparisons {q : Call → ElabScope → Nat} (out : Outputs R sc) {f : String}
     {args : List RawExpr}
     (free : StatementNamedCallGeneralOrder.discardedBuiltin C f = true ∨
-      undeclared sc f = true ∧ wholeBuiltin f = true → Free sc f)
-    (tie : ∀ i, (∃ as, NamedPrepared C sc Γ f args as ∧ Reached C R sc (.call (.name f) as) i) ∨
-        (∃ e, DiscardPrepared C sc Γ f args e ∧ Requests C R e i) →
-      value leading i sc = value leading (.stmt (.call (.name f) args)) sc →
-      value payment i sc = value payment (.stmt (.call (.name f) args)) sc →
-      q i sc < q (.stmt (.call (.name f) args)) sc) :
-    Comparisons C R (pair (pair (value leading) (value payment)) q) f args sc Γ := by
-  have fall {i} (at_i : (∃ as, NamedPrepared C sc Γ f args as ∧ Reached C R sc (.call (.name f) as) i) ∨
-      ∃ e, DiscardPrepared C sc Γ f args e ∧ Requests C R e i) :
-      WellFoundedRelation.rel (pair (pair (value leading) (value payment)) q i sc)
-        (pair (pair (value leading) (value payment)) q (.stmt (.call (.name f) args)) sc) := by
-    have low : Below₂ i (.stmt (.call (.name f) args)) sc := by
-      rcases at_i with ⟨as, prep, r⟩ | ⟨e, prep, r⟩
-      · exact named_stays out prep r fun a b => free (.inr ⟨a, b⟩)
-      · exact discard_stays out prep r (free (.inl prep.choose_spec.choose_spec.choose_spec.1))
-    exact pair_falls low (tie i at_i)
-  exact {
-    discard := fun e prep i r => fall (.inr ⟨e, prep, r⟩)
-    builtin := fun as prep a b i r => fall (.inl ⟨as, prep, .builtin a b r⟩)
-    modular := fun op a b k prep x y mod i r => fall (.inl ⟨_, prep, .modular x y mod r⟩)
-    argument := fun as prep x a ha i r => fall (.inl ⟨as, prep, .argument x ha r⟩)
-    lateCopy := fun as prep a b c T y x => fall (.inl ⟨as, prep, .lateCopy a b c T y x⟩)
-    ordinary := fun as prep a b as' r l => fall (.inl ⟨as, prep, .ordinary a b r l⟩)
-    constructor := fun as prep a eq top as' r l => by
-      subst eq; exact fall (.inl ⟨as, prep, .constructor a top r l⟩) }
+      undeclared sc f = true ∧ wholeBuiltin f = true → Free sc f) :
+    Comparisons C R (rank q) f args sc Γ ↔
+      (∀ as, NamedPrepared C sc Γ f args as → ∀ i, Reached C R sc f as i →
+        Tied q sc (.call (.name f) args) i) ∧
+      ∀ e, DiscardPrepared C sc Γ f args e → ∀ i, Requests C R e i → Tied q sc (.call (.name f) args) i := by
+  have kept {as i} (prep : NamedPrepared C sc Γ f args as) (r : Reached C R sc f as i) :=
+    have low := named_stays out prep r fun a b => free (.inr ⟨a, b⟩)
+    RaisedStatementCalls.rank_iff (q := q) low.1 low.2
+  have gone {e i} (prep : DiscardPrepared C sc Γ f args e) (r : Requests C R e i) :=
+    have low := discard_stays out prep r (free (.inl prep.choose_spec.choose_spec.choose_spec.1))
+    RaisedStatementCalls.rank_iff (q := q) low.1 low.2
+  refine ⟨fun c => ⟨fun as prep i r => (kept prep r).mp ?_, fun e prep i r => (gone prep r).mp (c.discard e prep i r)⟩,
+    fun ⟨l, d⟩ => ?_⟩
+  · cases r with
+    | builtin a b r => exact c.builtin as prep a b i r
+    | modular eq a b m r => subst eq; exact c.modular _ _ _ _ prep a b m i r
+    | argument a ha r => exact c.argument as prep a _ ha i r
+    | lateCopy a b g T y x => exact c.lateCopy as prep a b g T y x
+    | ordinary a b r n => exact c.ordinary as prep a b _ r n
+    | constructor a eq top r n => exact c.constructor as prep a eq top _ r n
+  · have fall {as i} (prep : NamedPrepared C sc Γ f args as) (r : Reached C R sc f as i) :=
+      (kept prep r).mpr (l as prep i r)
+    exact {
+      discard := fun e prep i r => (gone prep r).mpr (d e prep i r)
+      builtin := fun as prep a b i r => fall prep (.builtin a b r)
+      modular := fun op a b k prep x y mod i r => fall prep (.modular rfl x y mod r)
+      argument := fun as prep x a ha i r => fall prep (.argument x ha r)
+      lateCopy := fun as prep a b g T y x => fall prep (.lateCopy a b g T y x)
+      ordinary := fun as prep a b as' r n => fall prep (.ordinary a b r n)
+      constructor := fun as prep a eq top as' r n => fall prep (.constructor a eq top r n) }
 
 /-- The requests of a call through another callee than a name, after its passes: those of
 `StatementComputedCallGeneralOrder.Comparisons`. -/
@@ -889,33 +873,56 @@ theorem computed_stays (out : Outputs R sc) {e : RawExpr} {args : List RawExpr} 
     refine ⟨fun i q => ?_, fun _ eq i q => by cases eq; exact drops q⟩
     cases q with
     | argument q => exact ⟨Nat.le_of_lt (drops q).1, Nat.le_of_lt (drops q).2⟩
-    | dispatch q _ => exact ⟨Nat.le_trans (dispatch_le (at_leading sc) out.leading q ..) a,
-        Nat.le_trans (dispatch_le (at_payment sc) out.payment q ..) b⟩
+    | dispatch q _ => exact ⟨Nat.le_trans (dispatch_le (at_leading sc) lead_free out.leading q ..) a,
+        Nat.le_trans (dispatch_le (at_payment sc) pay_free out.payment q ..) b⟩
+
+/-- **What a call through another callee leaves to `q`**, with the guards of
+`StatementComputedCallGeneralOrder.Comparisons`: a discarded built-in member, at the requests that the run
+reaches, and the `.callRet` on the arguments that the preparer returns. -/
+structure ComputedLast (C : Contract) (R : RawExpr → RawExpr → Prop) (q : Call → ElabScope → Nat)
+    (s : RawStmt) (sc : ElabScope) (Γ : ECtx) : Prop where
+  member : ∀ es es', PreparedCall C sc Γ s (.eval es) (.eval es') →
+    ∀ e ∈ es', ∀ i, Requests C R e i → ∀ st memo next nextMemo,
+    StmtTraceExistence.DecodeReachedV2 (knotWith (ElabV3.weightedRank C (rank q)) C)
+      (fun K => eagerArgsWith C (callBodyRec C K).hoist es' true) sc st memo ⟨i, sc, next, nextMemo⟩ →
+    Tied q sc s i
+  result : ∀ as as', PreparedCall C sc Γ s (.call (.name callValueName) as) (.call (.name callValueName) as') →
+    ∀ st memo P actual next nextMemo,
+    (callBodyRec C (knotWith (ElabV3.weightedRank C (rank q)) C)).hoistCallArgs callValueName as' sc st memo =
+      .ok (((P, actual), next), nextMemo) →
+    Tied q sc s (.callRet callValueName actual none 256 false false false false)
 
 /-- **The comparisons of `StatementComputedCallGeneralOrder.callMember` and `callValue`** at the two
-reserved components before a last one `q`, which has to drop only where both of them tie. -/
+reserved components before a last one `q` say exactly what `ComputedLast` does. -/
 theorem computed_comparisons {q : Call → ElabScope → Nat} (out : Outputs R sc)
-    (within : AnyHoistV2.WithinV2 C R (pair (pair (value leading) (value payment)) q))
-    {e : RawExpr} {args : List RawExpr} (name : ∀ x, e ≠ .name x)
+    (within : AnyHoistV2.WithinV2 C R (rank q)) {e : RawExpr} {args : List RawExpr} (name : ∀ x, e ≠ .name x)
     (kept : ∀ b m, e = .field b m → ["push", "pop", "transfer"].contains m = false)
-    (free : ∀ n m, e = .field (.name n) m → builtinMember n m = true → Free sc (n ++ "." ++ m))
-    (tie : ∀ i, (∃ routed ready, PreparedCall C sc Γ (.call e args) routed ready ∧ Indirect C R ready i) →
-      value leading i sc = value leading (.stmt (.call e args)) sc →
-      value payment i sc = value payment (.stmt (.call e args)) sc →
-      q i sc < q (.stmt (.call e args)) sc) :
-    StatementComputedCallGeneralOrder.Comparisons C R
-      (pair (pair (value leading) (value payment)) q) (.call e args) sc Γ := by
-  have fall {i routed ready} (prep : PreparedCall C sc Γ (.call e args) routed ready)
-      (r : Indirect C R ready i) := pair_falls ((computed_stays out name kept free prep).1 i r)
-    (tie i ⟨_, _, prep, r⟩)
-  exact {
-    builtin := fun _ _ prep _ mem _ r _ _ _ _ _ => fall prep (.builtin mem r)
-    argument := fun _ _ prep _ mem _ r _ _ _ _ _ => fall prep (.argument (.operand mem r))
-    lateCopy := fun _ _ prep T y x _ _ _ _ _ => fall prep (.argument (.copy T y x))
-    dispatch := fun _ _ prep _ _ _ _ _ _ run => fall prep (.dispatch
-      (HoistCallTailDecreases.prepared_of_outputs
-        (fun e sc st m o st' m' run => within e sc o ⟨st, m, st', m', run⟩) _ _ _ _ _ _ _ _ _ run)
-      (HoistCallTailDecreases.prepared_length _ _ _ _ _ _ _ _ _ _ run)) }
+    (free : ∀ n m, e = .field (.name n) m → builtinMember n m = true → Free sc (n ++ "." ++ m)) :
+    StatementComputedCallGeneralOrder.Comparisons C R (rank q) (.call e args) sc Γ ↔
+      ComputedLast C R q (.call e args) sc Γ := by
+  have last {i routed ready} (prep : PreparedCall C sc Γ (.call e args) routed ready) (r : Indirect C R ready i) :=
+    have low := (computed_stays out name kept free prep).1 i r
+    RaisedStatementCalls.rank_iff (q := q) low.1 low.2
+  have strict {i routed as} (prep : PreparedCall C sc Γ (.call e args) routed (.call (.name callValueName) as))
+      (r : Argument C R as i) := (last prep (.argument r)).mpr fun tie =>
+    absurd tie.1 (Nat.ne_of_lt ((computed_stays out name kept free prep).2 as rfl i r).1)
+  have sent {as st memo P actual next nextMemo} (run : (callBodyRec C (knotWith (ElabV3.weightedRank C (rank q))
+      C)).hoistCallArgs callValueName as sc st memo = .ok (((P, actual), next), nextMemo)) :
+      Indirect C R (.call (.name callValueName) as) (.callRet callValueName actual none 256 false false false false) :=
+    .dispatch (HoistCallTailDecreases.prepared_of_outputs
+      (fun e sc st m o st' m' run => within e sc o ⟨st, m, st', m', run⟩) _ _ _ _ _ _ _ _ _ run)
+      (HoistCallTailDecreases.prepared_length _ _ _ _ _ _ _ _ _ _ run)
+  exact ⟨fun c => ⟨fun es es' prep e m i r st memo n k t =>
+        (last prep (.builtin m r)).mp (c.builtin es es' prep e m i r st memo n k t),
+      fun as as' prep st memo P actual n k run =>
+        (last prep (sent run)).mp (c.dispatch as as' prep st memo P actual n k run)⟩,
+    fun l => {
+      builtin := fun es es' prep e m i r st memo n k t =>
+        (last prep (.builtin m r)).mpr (l.member es es' prep e m i r st memo n k t)
+      argument := fun _ _ prep _ m _ r _ _ _ _ _ => strict prep (.operand m r)
+      lateCopy := fun _ _ prep T y x _ _ _ _ _ => strict prep (.copy T y x)
+      dispatch := fun as as' prep st memo P actual n k run =>
+        (last prep (sent run)).mpr (l.result as as' prep st memo P actual n k run) }⟩
 end Comparisons
 
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementCallReserve.call_fields_fail' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -936,6 +943,8 @@ end Comparisons
 #guard_msgs (whitespace := lax) in #print axioms computed_comparisons
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementCallReserve.named_drops' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms named_drops
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementCallReserve.named_power' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms named_power
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementCallReserve.coder_charged' depends on axioms: [propext] -/
 #guard_msgs (whitespace := lax) in #print axioms coder_charged
 
