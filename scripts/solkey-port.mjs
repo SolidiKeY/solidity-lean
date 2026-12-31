@@ -1693,6 +1693,12 @@ const TACLET_GAPS = {
   "Calls.specQuantifierOverTypeRange": "an empty body: no function of the imported contract, so `spec[N]{f}` does not elaborate",
 };
 
+/** Settled specification obligations use names outside the generated problem namespace. */
+const TACLET_SPECS = {
+  "Storage.specArrayOfMappingsElement": "Solidity/Taclets/Storage/DerivedSpec.lean",
+  "Storage.specExistsWitnessBoundedByLength": "Solidity/Taclets/Storage/Settled.lean",
+};
+
 /** The public functions of `taclets/<file>.sol`, from its fixture, with their Lean names and tags. */
 function tacletFunctions(file) {
   const manifest = verifySnapshot(join(ROOT, TACLETS.snapshot));
@@ -1782,6 +1788,13 @@ function tacletRows(file) {
       row = ["unsupported", TACLET_GAPS[`${file}.${fn.lean}`]];
     } else if (!lean) {
       row = ["pending", `no \`Solidity/Taclets/${file}/Report.lean\` yet`];
+    } else if (lean.other.get(fn.lean) === "specified" && TACLET_SPECS[`${file}.${fn.lean}`]) {
+      const module = TACLET_SPECS[`${file}.${fn.lean}`];
+      const src = readFileSync(join(ROOT, module), "utf8");
+      if (!src.includes(`namespace Solidity.Taclets.${file}`) ||
+          !new RegExp(`^theorem ${fn.lean}\\b`, "m").test(src))
+        throw new Error(`${file}.${fn.name}: missing named specification theorem in ${module}`);
+      row = ["derived", `\`Solidity.Taclets.${file}.${fn.lean}\` (\`${module}\`)`];
     } else if (lean.pending.has(fn.lean) || lean.other.get(fn.lean) === "specified") {
       row = ["pending", lean.pending.has(fn.lean) ? "not derived yet" : "specified: `spec[N]{f}` not derived yet"];
     } else if (lean.other.get(fn.lean) === "refuted") {
@@ -1795,16 +1808,19 @@ function tacletRows(file) {
       if (!module) throw new Error(`${file}.${fn.name}: derived by the report's pin, but no theorem`);
       row = ["derived", `\`${ns}.${fn.lean}.proved\` (\`${module}\`)`];
     }
-    // the reason only where Lean names none: a derived or refuted row's theorem is
-    // `${ns}.f.proved`/`.refuted` (checked above), and the table stays under the
-    // hygiene size limit as files are derived
+    // The checked theorem name is omitted from derived and refuted rows to keep
+    // the table under the hygiene size limit as files are derived.
     rows.push([TACLETS.suite, file, fn.lean, row[0], note,
       ["skip", "unsupported", "excluded"].includes(row[0]) ? row[1] : ""]);
   }
   if (lean) {
     const n = (st) => rows.filter((r) => r[3] === st).length;
-    if (n("derived") !== lean.derived)
-      throw new Error(`${file}: ${n("derived")} derived, ${reportPath} ${lean.derived}`);
+    const specifiedDerived = rows.filter (r => r[3] === "derived" && lean.other.get(r[2]) === "specified").length;
+    if (n("derived") - specifiedDerived !== lean.derived)
+      throw new Error(`${file}: ${n("derived") - specifiedDerived} report-derived, ${reportPath} ${lean.derived}`);
+    const pinnedRefuted = [...lean.other.values()].filter(status => status === "refuted").length;
+    if (n("refuted") !== pinnedRefuted)
+      throw new Error(`${file}: ${n("refuted")} refuted, ${reportPath} ${pinnedRefuted}`);
   }
   return rows;
 }
