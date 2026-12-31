@@ -484,5 +484,17 @@ private def asks (C : Contract) (f g : String) (i : Call) : String :=
 #guard_msgs (whitespace := lax) in #print axioms outside_iff
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthHoist.outside_fails' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms outside_fails
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthHoist.outputs' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms outputs
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthHoist.member' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms member
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthHoist.early' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms early
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthHoist.decode' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms decode
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthHoist.callValue' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms callValue
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthHoist.outside_callValue' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms outside_callValue
 
 end Solidity.ElabKnotLaws.RankClosed.EntryDepthHoist
