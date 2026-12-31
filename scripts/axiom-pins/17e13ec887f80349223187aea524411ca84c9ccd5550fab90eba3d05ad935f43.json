@@ -1,0 +1,30 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryFloorHoist.lean:Solidity.ElabKnotLaws.RankClosed.EntryFloorHoist.asks_low": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryFloorHoist.lean:Solidity.ElabKnotLaws.RankClosed.EntryFloorHoist.copy_drops": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryFloorHoist.lean:Solidity.ElabKnotLaws.RankClosed.EntryFloorHoist.decode_drops": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryFloorHoist.lean:Solidity.ElabKnotLaws.RankClosed.EntryFloorHoist.due_trades": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryFloorHoist.lean:Solidity.ElabKnotLaws.RankClosed.EntryFloorHoist.encode_drops": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryFloorHoist.lean:Solidity.ElabKnotLaws.RankClosed.EntryFloorHoist.writes_low": [
+  "Quot.sound",
+  "propext"
+ ]
+}
