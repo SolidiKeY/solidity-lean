@@ -8,6 +8,8 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.ReasonTrailing
 `NestedOrdinaryOutside.call_cut_agree` is about the rank `pair d (potential C)` and
 `OrdinaryOutsideRefined.nested_cut_agree` about `pair (pair c m) (refined C)`. Here the rank `p` is any
 potential in a decidable well-founded order. Every comparison is a hypothesis.
+`FreshCallValue.outsideAgree_of_keeps` is in any order too, but its `Keeps` asks for a drop at every call
+of the same scope rank that is cheaper at `potential C`; here only the shapes and the reached calls count.
 
 * `call_cut_agree`: the cut agreement of a call that is `Outside`, with a callee other than
   `#callValue`, at any knot. It asks `Carries` at the shapes of `NestedOrdinaryOutside.Shapes`: where
@@ -21,8 +23,8 @@ potential in a decidable well-founded order. Every comparison is a hypothesis.
   `outsideAgree_lex` is the form for `pair d q`.
 * `Compares.insert`: a component goes into the rank if it meets a condition `K` at the same calls.
   `Compares.front` puts `n` before `p`, where `n` must not rise (`Stays`). `Compares.between` puts it
-  between `a` and `b`, where `a` drops or `n` does not rise. `Compares.assoc` moves the brackets, so
-  the two reach the other nestings; `Compares.between_last` is the one with a further last component.
+  between `a` and `b`, where `a` drops or `n` does not rise. `Compares.assoc` moves the outermost
+  brackets; `Compares.between_last` uses it for a further last component.
   For counts and a single call, `EntryEnumNames.insert` is the step of `between_last`.
 
 No charge and no final rank is chosen, the comparisons are not proved for one, and nothing here proves
@@ -237,7 +239,7 @@ theorem Compares.between_last
 
 end Between
 
--- The hypotheses can be met at a last component that the landed theorems do not have.
+-- The hypotheses can be met, here with a constant first component and `ReasonTrailing.trailing` last.
 example (C : Contract) :
     OutsideAgree C (pair (fun _ _ => 0 : Call → ElabScope → Nat) (ReasonTrailing.trailing C)) :=
   outsideAgree_lex {
