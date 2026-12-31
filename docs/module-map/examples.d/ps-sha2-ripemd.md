@@ -1,0 +1,1 @@
+| `Examples/PrecompileSpec/Sha2Ripemd.lean` | The SHA-256 and RIPEMD-160 precompiles equal, on every input, references written from FIPS 180-4 and the RIPEMD-160 paper: padded and output lengths, the FIPS length domain, the lengths whose precompile price fits the transaction gas cap, digests computed with OpenSSL; identity's existing law at its boundaries. |

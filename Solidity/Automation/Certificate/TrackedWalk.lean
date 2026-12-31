@@ -292,6 +292,8 @@ def startOf (ty : Expr) : MetaM (Expr × Expr × Expr × (Expr → MetaM Expr)) 
 walk; see the module's header. -/
 elab "#certify_walk " name:ident " (" &"steps" " := " steps:num ")" " (" &"segments" " := " max:num
     ")" " : " goal:term : command => do
+  if max.getNat == 0 then
+    throwError "#certify_walk: segments must be positive"
   let deep {α : Type} (x : TermElabM α) : Command.CommandElabM α :=
     Command.liftTermElabM <| withTheReader Core.Context (fun c => { c with
       maxRecDepth := Seq.chunkRecDepth

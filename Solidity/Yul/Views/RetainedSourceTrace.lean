@@ -25,9 +25,9 @@ inductive RetainedSourceTrace {E τ b child active a} (layout : @RetainedArrayLa
       RetainedSourceTrace layout (Source.readLoc F loc) s history ((Source.readLoc F loc).run s) history
   | lengthOf {Γ σ} (F : Source.Fr) (s : Source.EMState E Γ) (history) (v : Source.Val E.layout σ) :
       RetainedSourceTrace layout (Source.lengthOf F v) s history ((Source.lengthOf F v).run s) history
-  | rawWrite {Γ} {F : Source.Fr} (fixed : Roadmap.Evm.Fixed) (history : RetainedIndexHistory layout)
+  | rawWrite {Γ} {F : Source.Fr} (history : RetainedIndexHistory layout)
       (written value : Roadmap.Word) (s : Source.EMState E Γ) (r : ResidualJournal complementCarrierOwnership)
-      (account : F.this=a) (plan : RetainedOwnershipPlan F (account.symm ▸ layout) fixed (account.symm ▸ history) written value s r) :
+      (account : F.this=a) (plan : Generic.CheckedWrite F written value s r) :
       RetainedSourceTrace layout (Source.applyOp F plan.sourceOp) s history plan.step.1 history
   | bindOK {Γ α β} {m : Source.EM E Γ α} {next : α → Source.EM E Γ β} {s mid out : Source.EMState E Γ}
       {h h' h''} {v : α} {result : Except Source.Halt β}
@@ -57,7 +57,7 @@ theorem RetainedSourceTrace.actual_run {E τ b child active a} {layout : @Retain
   | writeLen => rfl
   | readLoc => rfl
   | lengthOf => rfl
-  | rawWrite fixed history written value s r account plan => rfl
+  | rawWrite history written value s r account plan => rfl
   | bindOK first second ih₁ ih₂ =>
     rw [Source.Hoare.run_bind,ih₁]
     exact ih₂

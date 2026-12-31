@@ -1,0 +1,32 @@
+{
+ "Solidity/Examples/NonVacuity/StorageMemoryTaclets.lean:Solidity.Examples.NonVacuity.StorageMemoryTaclets.copy_not": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/StorageMemoryTaclets.lean:Solidity.Examples.NonVacuity.StorageMemoryTaclets.copy_post": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/StorageMemoryTaclets.lean:Solidity.Examples.NonVacuity.StorageMemoryTaclets.copy_reached": [
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/StorageMemoryTaclets.lean:Solidity.Examples.NonVacuity.StorageMemoryTaclets.grow_rule": [
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/StorageMemoryTaclets.lean:Solidity.Examples.NonVacuity.StorageMemoryTaclets.mem_not": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/StorageMemoryTaclets.lean:Solidity.Examples.NonVacuity.StorageMemoryTaclets.mem_post": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/StorageMemoryTaclets.lean:Solidity.Examples.NonVacuity.StorageMemoryTaclets.put_fires": [
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/StorageMemoryTaclets.lean:Solidity.Examples.NonVacuity.StorageMemoryTaclets.strategy_claims_none": []
+}

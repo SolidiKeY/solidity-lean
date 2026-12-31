@@ -60,8 +60,12 @@ way from the snapshot `tests/migration/solkey-taclets/solkey`, each file as
 `Solkey.Taclets.<File>` (`Solidity/Solkey/Taclets/`).  The statuses are those
 above, read off `Solidity/Taclets/<File>/Report.lean` where a step has derived
 the file, else `pending`; the goal is `Solidity.Goals.solkeyTacletsDerived`
-(`Solidity/Goals/SolkeyTaclets.lean`).  A specified function's row is pending
-until its `spec[N]{f}` is derived.
+(`Solidity/Goals/SolkeyTaclets.lean`). The two settled `Storage` specifications
+are checked by Lean through the Lake cache-isolation wrapper against their
+named theorems in `Solidity/Taclets/Storage/Settled.lean` and `DerivedSpec.lean`.
+Other specified rows remain pending when their evidence is not resolved here.
+`scripts/check-testsuite.sh` invokes this generator, so its audit requires Lean
+and runs these checks through the same Lake cache-isolation wrapper.
 
 | File | derived | refuted | pending | unsupported | skip | total |
 |---|---:|---:|---:|---:|---:|---:|
