@@ -140,8 +140,9 @@
  *             read from this repository's `tests/solkey/expected.tsv`
  */
 
-import { copyFileSync, readFileSync, readdirSync, writeFileSync, mkdirSync, existsSync, rmSync } from "node:fs";
+import { copyFileSync, readFileSync, readdirSync, writeFileSync, mkdirSync, existsSync, rmSync, mkdtempSync } from "node:fs";
 import { join, basename, dirname, relative, resolve } from "node:path";
+import { tmpdir } from "node:os";
 import { createHash } from "node:crypto";
 import { spawn, execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -1428,8 +1429,12 @@ function parityDoc(allRows, internal, commit, tacletRowList = []) {
     "`Solkey.Taclets.<File>` (`Solidity/Solkey/Taclets/`).  The statuses are those",
     "above, read off `Solidity/Taclets/<File>/Report.lean` where a step has derived",
     "the file, else `pending`; the goal is `Solidity.Goals.solkeyTacletsDerived`",
-    "(`Solidity/Goals/SolkeyTaclets.lean`).  A specified function's row is pending",
-    "until its `spec[N]{f}` is derived.",
+    "(`Solidity/Goals/SolkeyTaclets.lean`). The two settled `Storage` specifications",
+    "are checked by Lean through the Lake cache-isolation wrapper against their",
+    "named theorems in `Solidity/Taclets/Storage/Settled.lean` and `DerivedSpec.lean`.",
+    "Other specified rows remain pending when their evidence is not resolved here.",
+    "`scripts/check-testsuite.sh` invokes this generator, so its audit requires Lean",
+    "and runs these checks through the same Lake cache-isolation wrapper.",
     "",
     ...tacletTable,
     "",
@@ -1672,13 +1677,14 @@ async function main() {
  * solkey's `keyext.solidity.examples/taclets/` (one contract per theme file,
  * named after it), imported like `TestSuite.sol` (`Solidity/Solkey/Taclets/<File>.lean`)
  * from the snapshot `tests/migration/solkey-taclets/solkey` (`taclets-snapshot`
- * below), never from the checkout.  A file's rows are read off three pins, with no
- * Lean run: the fixture's functions (each source must be the snapshot's), the
+ * below), never from the checkout. A file's rows are read off three pins:
+ * the fixture's functions (each source must be the snapshot's), the
  * import's summary (`unsupported`, `excluded`, `skipped`, with the reason), and,
  * once a step derives the file, `Solidity/Taclets/<File>/Report.lean`'s
  * `#solkey_obligations` with the theorems of `Solidity/Taclets/<File>/` and
  * `Solidity/Taclets/Remaining/`.  A file
- * with no report yet has every stated obligation `pending`.
+ * with no report yet has every stated obligation `pending`. Named settled Storage
+ * specifications are checked by Lean after rebuilding their evidence modules.
  */
 const TACLETS = {
   snapshot: "tests/migration/solkey-taclets/solkey", ast: "tests/migration/solkey-taclets/ast",
@@ -1694,10 +1700,52 @@ const TACLET_GAPS = {
 };
 
 /** Settled specification obligations use names outside the generated problem namespace. */
-const TACLET_SPECS = {
-  "Storage.specArrayOfMappingsElement": "Solidity/Taclets/Storage/DerivedSpec.lean",
-  "Storage.specExistsWitnessBoundedByLength": "Solidity/Taclets/Storage/Settled.lean",
-};
+const TACLET_SPECS = new Set([
+  "Storage.specArrayOfMappingsElement",
+  "Storage.specExistsWitnessBoundedByLength",
+]);
+
+/** Run the evidence check through the Lake cache-isolation wrapper. */
+let tacletSpecsChecked = false;
+function checkTacletSpecs() {
+  if (tacletSpecsChecked) return;
+  execFileSync("python3", ["-B", "scripts/coord-tools/lake-cache-isolate.py", "step",
+    "--target", "Solidity.Taclets.Storage.Settled", "--", process.execPath,
+    fileURLToPath(import.meta.url), "__check-taclet-specs"],
+    { cwd: ROOT, stdio: "pipe", maxBuffer: 64 * 1024 * 1024 });
+  tacletSpecsChecked = true;
+}
+
+/** Build the evidence and check both types and their axiom dependencies. */
+function checkTacletSpecsLean() {
+  const names = [...TACLET_SPECS].map((key) => key.split(".")[1]);
+  // Settled imports DerivedSpec; Lake checks the source and dependency freshness first.
+  execFileSync("lake", ["--quiet", "build", "Solidity.Taclets.Storage.Settled"],
+    { cwd: ROOT, stdio: "pipe", maxBuffer: 64 * 1024 * 1024 });
+  const dir = mkdtempSync(join(tmpdir(), "solkey-spec-check-"));
+  try {
+    const path = join(dir, "SpecCheck.lean");
+    const prefix = "Solidity.Taclets.Storage.";
+    const checks = names.flatMap((name) => [
+      `example : ⊢ spec[Solkey.Taclets.Storage]{${name}} := ${prefix}${name}`,
+      `#print axioms ${prefix}${name}`,
+    ]);
+    writeFileSync(path, ["import Solidity.Taclets.Storage.Settled", "open Solidity", "open scoped Scoped", ...checks, ""].join("\n"));
+    const output = execFileSync("lake", ["env", "lean", path],
+      { cwd: ROOT, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+    const allowed = new Set(["propext", "Classical.choice", "Quot.sound"]);
+    for (const name of names) {
+      const full = prefix + name;
+      const line = output.split("\n").find((l) => l.startsWith(`'${full}' `));
+      const match = line?.match(/ depends on axioms: \[([^\]]*)\]$/);
+      if (!line || (!match && !line.endsWith("does not depend on any axioms")) ||
+          (match && match[1].split(",").map((a) => a.trim()).filter(Boolean).some((a) => !allowed.has(a))))
+        throw new Error(`${full}: missing or untrusted axiom report from Lean`);
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
 
 /** The public functions of `taclets/<file>.sol`, from its fixture, with their Lean names and tags. */
 function tacletFunctions(file) {
@@ -1788,13 +1836,9 @@ function tacletRows(file) {
       row = ["unsupported", TACLET_GAPS[`${file}.${fn.lean}`]];
     } else if (!lean) {
       row = ["pending", `no \`Solidity/Taclets/${file}/Report.lean\` yet`];
-    } else if (lean.other.get(fn.lean) === "specified" && TACLET_SPECS[`${file}.${fn.lean}`]) {
-      const module = TACLET_SPECS[`${file}.${fn.lean}`];
-      const src = readFileSync(join(ROOT, module), "utf8");
-      if (!src.includes(`namespace Solidity.Taclets.${file}`) ||
-          !new RegExp(`^theorem ${fn.lean}\\b`, "m").test(src))
-        throw new Error(`${file}.${fn.name}: missing named specification theorem in ${module}`);
-      row = ["derived", `\`Solidity.Taclets.${file}.${fn.lean}\` (\`${module}\`)`];
+    } else if (lean.other.get(fn.lean) === "specified" && TACLET_SPECS.has(`${file}.${fn.lean}`)) {
+      checkTacletSpecs();
+      row = ["derived", ""];
     } else if (lean.pending.has(fn.lean) || lean.other.get(fn.lean) === "specified") {
       row = ["pending", lean.pending.has(fn.lean) ? "not derived yet" : "specified: `spec[N]{f}` not derived yet"];
     } else if (lean.other.get(fn.lean) === "refuted") {
@@ -1866,7 +1910,10 @@ function tacletsSnapshot(repo, revision, destination) {
   return verifySnapshot(destination);
 }
 
-if (args[0] === "taclets-snapshot") {
+if (args[0] === "__check-taclet-specs") {
+  try { checkTacletSpecsLean(); }
+  catch (error) { console.error(error.message); process.exitCode = 1; }
+} else if (args[0] === "taclets-snapshot") {
   const [repo = join(ROOT, "../solkey"), revision = "HEAD",
     out = join(ROOT, "tests/migration/solkey-taclets/solkey")] = args.slice(1);
   try {

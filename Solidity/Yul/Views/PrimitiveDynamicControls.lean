@@ -1,6 +1,6 @@
-import Solidity.Yul.Views.PrimitiveOwnershipBatch
-import Solidity.Yul.Views.IntDynamicValues
-import Solidity.Yul.Views.ScalarDynamicValues
+import Solidity.Yul.Views.RecursiveSnapshot
+import Solidity.Yul.Views.RecursiveStorageChecked
+import Solidity.Yul.Views.RecursiveStorageEquations
 
 namespace Solidity.Yul.Views.Controls
 
@@ -20,24 +20,38 @@ def pcEnv : Source.Env := ⟨[
   ⟨.stateVar,"zs",some "PC",false,.stateVar (.array (.elem .address) .none) none none none false "zs" .none⟩,
   ⟨.stateVar,"marker",some "PC",false,.stateVar (.elem (.int false 256 (by decide))) none none none false "marker" .none⟩]⟩
 def pcTypes := [(pcName "ss",Source.STy.array .storage (.int pcI16) none),(pcName "us",Source.STy.array .storage (.int pcU24) none),(pcName "ws",Source.STy.array .storage (.int .u256) none),(pcName "bs",Source.STy.array .storage .bool none),(pcName "ys",Source.STy.array .storage pcBytes.ty none),(pcName "zs",Source.STy.array .storage pcAddress.ty none),(pcName "marker",.int .u256)]
-def pcDeclarations : StorageDeclarations pcEnv pcTypes :=
-  .cons (.signedArray pcI16 rfl) (.cons (.packedUnsignedArray pcU24 rfl (by decide)) (.cons .uintArray
-    (.cons (.scalarArray .bool) (.cons (.scalarArray pcBytes) (.cons (.scalarArray pcAddress)
-      (.cons (.fixed (.scalar (.int .u256) rfl)) .nil))))))
-theorem pc_layout_ready : (prepareComputedStorage pcDeclarations "PC" account).toOption.isSome := by decide
-def pcLayout := (prepareComputedStorage pcDeclarations "PC" account).toOption.get pc_layout_ready
-def pcSEntry : {entry // entry ∈ pcLayout.integerTrace} := ⟨(pcName "ss",pcI16,0),by decide⟩
-def pcS := pcLayout.integerHeader pcSEntry
-def pcUEntry : {entry // entry ∈ pcLayout.integerTrace} := ⟨(pcName "us",pcU24,32),by decide⟩
-def pcU := pcLayout.integerHeader pcUEntry
-def pcWEntry : {entry // entry ∈ pcLayout.integerTrace} := ⟨(pcName "ws",Source.IntTy.u256,64),by decide⟩
-def pcW := pcLayout.integerHeader pcWEntry
-def pcBEntry : {entry // entry ∈ pcLayout.scalarFamilyTrace} := ⟨(pcName "bs",DynamicScalarKind.bool,96),by decide⟩
-def pcB := pcLayout.scalarFamilyHeader pcBEntry
-def pcYEntry : {entry // entry ∈ pcLayout.scalarFamilyTrace} := ⟨(pcName "ys",pcBytes,128),by decide⟩
-def pcY := pcLayout.scalarFamilyHeader pcYEntry
-def pcZEntry : {entry // entry ∈ pcLayout.scalarFamilyTrace} := ⟨(pcName "zs",pcAddress,160),by decide⟩
-def pcZ := pcLayout.scalarFamilyHeader pcZEntry
+def pcDeclarations : RecursiveRootDeclarations pcEnv pcTypes :=
+  .cons (.leaf (.signedArray pcI16 rfl)) (.cons (.leaf (.packedUnsignedArray pcU24 rfl (by decide))) (.cons (.leaf .uintArray)
+    (.cons (.leaf (.scalarArray .bool)) (.cons (.leaf (.scalarArray pcBytes)) (.cons (.leaf (.scalarArray pcAddress))
+      (.cons (.leaf (.fixed (.scalar (.int .u256) rfl))) .nil))))))
+def pcS : PathIntHeader pcEnv (pcPath "ss") pcI16 0 := ⟨rfl,by decide⟩
+def pcU : PathIntHeader pcEnv (pcPath "us") pcU24 32 := ⟨rfl,by decide⟩
+def pcW : PathIntHeader pcEnv (pcPath "ws") .u256 64 := ⟨rfl,by decide⟩
+def pcB : PathScalarHeader pcEnv (pcPath "bs") .bool 96 := ⟨rfl,by decide⟩
+def pcY : PathScalarHeader pcEnv (pcPath "ys") pcBytes 128 := ⟨rfl,by decide⟩
+def pcZ : PathScalarHeader pcEnv (pcPath "zs") pcAddress 160 := ⟨rfl,by decide⟩
+/-- The computed cells, stated once so that later controls do not run the packer again. -/
+def pcRegistrations : List (ScalarPath pcEnv.layout (pcEnv.lay account)) :=
+  [pcS.registration account,pcU.registration account,pcW.registration account,pcB.registration account,
+    pcY.registration account,pcZ.registration account,
+    ((dynamicHeaderSeed pcEnv).position 192).registration (pcPath "marker") rfl account (by decide)]
+theorem pc_origin_ready : (prepareActiveOrigin pcEnv "PC").toOption.isSome := by decide
+def pcLayout : RecursiveComputedStorage pcDeclarations "PC" account where
+  origin := (prepareActiveOrigin pcEnv "PC").toOption.get pc_origin_ready
+  ordered := by decide
+  sourceDistinct := by decide
+  distinct := by decide
+  registrations := pcRegistrations
+  endByte := 224
+  packed := rfl
+theorem pc_layout_prepared : prepareRecursiveComputedStorage pcDeclarations "PC" account = .ok pcLayout :=
+  pcLayout.prepare_eq (except_computed_value _ pc_origin_ready)
+def pcSEntry : {entry // entry ∈ pcLayout.headerTrace} := ⟨(pcPath "ss",.integer pcI16,0),by decide⟩
+def pcUEntry : {entry // entry ∈ pcLayout.headerTrace} := ⟨(pcPath "us",.integer pcU24,32),by decide⟩
+def pcWEntry : {entry // entry ∈ pcLayout.headerTrace} := ⟨(pcPath "ws",.integer .u256,64),by decide⟩
+def pcBEntry : {entry // entry ∈ pcLayout.headerTrace} := ⟨(pcPath "bs",.scalar .bool,96),by decide⟩
+def pcYEntry : {entry // entry ∈ pcLayout.headerTrace} := ⟨(pcPath "ys",.scalar pcBytes,128),by decide⟩
+def pcZEntry : {entry // entry ∈ pcLayout.headerTrace} := ⟨(pcPath "zs",.scalar pcAddress,160),by decide⟩
 def pcFixed : Roadmap.Evm.Fixed where
   keccak b := if b = layoutPreimageBytes (.data 0) then 1000 else if b = layoutPreimageBytes (.data 1) then 2000 else
     if b = layoutPreimageBytes (.data 2) then 3000 else if b = layoutPreimageBytes (.data 3) then 4000 else
@@ -73,37 +87,34 @@ def pcResidual : ResidualJournal complementCarrierOwnership :=
   ⟨fun k => if k.transient then 0 else packedMask pcLayout.registrations pcRaw k.slot,[]⟩
 
 theorem pc_initial_view : finiteView pcLayout.registrations (pcState.2.ex.world.accounts account).storage pcRaw := by
-  intro c member
-  change c ∈ [_,_,_,_,_,_,_] at member
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at member
-  rcases member with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
+  iterate 7 refine List.forall_mem_cons.2 ⟨rfl,?_⟩
+  exact fun _ impossible => nomatch impossible
 
-theorem pc_empty_inventory : pcLayout.primitiveSnapshot pcFixed pcRaw = pcLayout.registrations := rfl
+theorem pc_empty_inventory : pcLayout.inventory.snapshot pcFixed pcRaw = pcLayout.registrations := rfl
 
-theorem pc_initial_encoding : finiteEncode (pcLayout.primitiveSnapshot pcFixed pcRaw)
+theorem pc_initial_encoding : finiteEncode (pcLayout.inventory.snapshot pcFixed pcRaw)
     (pcState.2.ex.world.accounts account).storage (fun q => pcResidual.cells (complementKey false account q)) = some pcRaw := by
   rw [pc_empty_inventory]
   exact finiteEncode_fromComplement _ _ _ pcLayout.separated pc_initial_view
 
 theorem pc_signed_decoded : (finiteAccountWrite? (T := pcEnv.lay) account
-    (pcLayout.primitiveSnapshot pcFixed (saveSlot pcRaw 0 17)) (saveSlot pcRaw 0 17)).isSome := by decide
+    (pcLayout.inventory.snapshot pcFixed (saveSlot pcRaw 0 17)) (saveSlot pcRaw 0 17)).isSome := by decide
 
-theorem pc_signed_separated : packedSeparationCheck (pcLayout.primitiveSnapshot pcFixed (saveSlot pcRaw 0 17)) = true := by decide
+theorem pc_signed_separated : packedSeparationCheck (pcLayout.inventory.snapshot pcFixed (saveSlot pcRaw 0 17)) = true := by decide
 
 def pcSignedOp : Source.Op pcEnv.layout pcEnv.lay pcEnv.lay :=
-  (finiteAccountWrite? account (pcLayout.primitiveSnapshot pcFixed (saveSlot pcRaw 0 17)) (saveSlot pcRaw 0 17)).get pc_signed_decoded
+  (finiteAccountWrite? account (pcLayout.inventory.snapshot pcFixed (saveSlot pcRaw 0 17)) (saveSlot pcRaw 0 17)).get pc_signed_decoded
 @[irreducible]
-def pcSigned : PrimitiveOwnershipPlan packedStepFrame pcLayout pcFixed 0 17 pcState pcResidual :=
-  ⟨pcLayout.primitiveSnapshot pcFixed pcRaw,
-   pcLayout.primitiveSourceInventory_view packedStepFrame pcFixed pcState pcRaw pc_initial_view,
-   pcRaw,pc_initial_encoding,(by rw [pc_empty_inventory]; exact (packedSeparationCheck_iff _).mpr pcLayout.separated),
-   pc_signed_separated,pcSignedOp,Option.get_mem pc_signed_decoded⟩
+def pcSigned : Generic.OwnershipPlan packedStepFrame (pcLayout.inventory.traversal pcFixed) 0 17 pcState pcResidual :=
+  ⟨⟨_,pcRaw,pc_initial_encoding,(by rw [pc_empty_inventory]; exact (packedSeparationCheck_iff _).mpr pcLayout.separated),
+    _,pc_signed_separated,pcSignedOp,Option.get_mem pc_signed_decoded⟩,
+    pcLayout.inventory.sourceInventory_view pcFixed packedStepFrame pcState pcRaw pc_initial_view,rfl⟩
 def pcRawSigned := saveSlot pcRaw 0 17
 theorem pc_signed_raw : pcSigned.raw = pcRaw := by unfold pcSigned; rfl
 theorem pc_signed_next : pcSigned.nextRaw = pcRawSigned := congrArg (fun m => saveSlot m 0 17) pc_signed_raw
 
 theorem pc_signed_map : finiteEncode pcSigned.next (pcSigned.step.1.2.2.ex.world.accounts account).storage
     (fun q => pcSigned.step.2.cells (complementKey false account q)) = some pcRawSigned :=
-  (pcSigned.reencode rfl).trans (congrArg some pc_signed_next)
+  pcSigned.reencode_at rfl pc_signed_next
 
 end Solidity.Yul.Views.Controls

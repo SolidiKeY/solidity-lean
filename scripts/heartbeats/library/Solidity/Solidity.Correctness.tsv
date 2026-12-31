@@ -110,7 +110,9 @@ Elab.KnotStable.RankClosed.EntryDeclaredCallValue	16190	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntryDepthHoist	64737	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntryEncodeDecode	36996	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntryEnumNames	135300	c06a57018b78f631
-Elab.KnotStable.RankClosed.EntryLastComponent	182622	c06a57018b78f631
+Elab.KnotStable.RankClosed.EntryErrorLoops	239457	c06a57018b78f631
+Elab.KnotStable.RankClosed.EntryLastComponent	293702	c06a57018b78f631
+Elab.KnotStable.RankClosed.EntryLevelHoist	112561	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntryOutside	53570	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntryPushLast	51837	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntryRank	10515	c06a57018b78f631
@@ -121,6 +123,7 @@ Elab.KnotStable.RankClosed.EntrySchemeLaws	22812	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntryScoped	58309	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntrySlices	32897	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntrySlicesField	26771	c06a57018b78f631
+Elab.KnotStable.RankClosed.EntrySpreadStatement	234477	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntryStatementCalls	76549	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntryStatementCore	12396	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntryStatementErrors	133137	c06a57018b78f631
@@ -135,7 +138,11 @@ Elab.KnotStable.RankClosed.EntryStatementValue	101030	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntryStatementWrites	262656	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntryTail	23404	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntryTailDispatch	284083	c06a57018b78f631
+Elab.KnotStable.RankClosed.EntryTryPaid	177837	c06a57018b78f631
+Elab.KnotStable.RankClosed.EntryTryRoom	127175	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntryTupleLast	214052	c06a57018b78f631
+Elab.KnotStable.RankClosed.EntryTupleSpecial	236510	c06a57018b78f631
+Elab.KnotStable.RankClosed.EntryWritesCharge	239205	c06a57018b78f631
 Elab.KnotStable.RankClosed.FreshCallValue	74156	c06a57018b78f631
 Elab.KnotStable.RankClosed.FreshCallValuePayment	2745	c06a57018b78f631
 Elab.KnotStable.RankClosed.FreshCallValuePaymentCharges	2938	c06a57018b78f631
@@ -171,6 +178,7 @@ Elab.KnotStable.RankClosed.PassPaymentCharges	278969	c06a57018b78f631
 Elab.KnotStable.RankClosed.RaisedDeclaredCallValue	4694	c06a57018b78f631
 Elab.KnotStable.RankClosed.RaisedEncodeDecode	37601	c06a57018b78f631
 Elab.KnotStable.RankClosed.RaisedEntry	42147	c06a57018b78f631
+Elab.KnotStable.RankClosed.RaisedScopedEntry	57825	c06a57018b78f631
 Elab.KnotStable.RankClosed.RaisedSlices	20649	c06a57018b78f631
 Elab.KnotStable.RankClosed.RaisedStatementCalls	37034	c06a57018b78f631
 Elab.KnotStable.RankClosed.RaisedStatementCore	70910	c06a57018b78f631
@@ -186,6 +194,7 @@ Elab.KnotStable.RankClosed.RaisedStatementTry	42016	c06a57018b78f631
 Elab.KnotStable.RankClosed.RaisedStatementTupleDecode	45938	c06a57018b78f631
 Elab.KnotStable.RankClosed.RaisedStatementTuples	49540	c06a57018b78f631
 Elab.KnotStable.RankClosed.RaisedStatementWrites	221044	c06a57018b78f631
+Elab.KnotStable.RankClosed.RankInsert	18446	c06a57018b78f631
 Elab.KnotStable.RankClosed.RankTransfer	6383	c06a57018b78f631
 Elab.KnotStable.RankClosed.ReasonTrailing	94252	c06a57018b78f631
 Elab.KnotStable.RankClosed.ReceiverPush	284542	c06a57018b78f631
@@ -246,12 +255,14 @@ Elab.KnotStable.RankClosed.StatementStructuralCharges	8251	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementStructuralNested	4495	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementStructuralReserve	99232	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementTupleAbi	17829	c06a57018b78f631
+Elab.KnotStable.RankClosed.StatementTupleCallReserve	40158	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementTupleCallTernary	31199	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementTupleClosed	23970	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementTupleDecodeReserve	75135	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementTupleDispatch	287563	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementTupleEntry	336113	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementTupleFallback	85314	c06a57018b78f631
+Elab.KnotStable.RankClosed.StatementTupleSites	53182	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementTupleTail	150303	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementUncheckedPushGeneralOrder	13180	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementUpdateReserve	167235	c06a57018b78f631
@@ -268,6 +279,8 @@ Elab.KnotStable.RankClosed.TailDeclaredReserve	2471	c06a57018b78f631
 Elab.KnotStable.RankClosed.TailDispatchAssembly	6166	c06a57018b78f631
 Elab.KnotStable.RankClosed.TailDispatchPayment	48013	c06a57018b78f631
 Elab.KnotStable.RankClosed.TailDispatchPaymentCharges	25251	c06a57018b78f631
+Elab.KnotStable.RankClosed.TailDispatchReserve	28986	c06a57018b78f631
+Elab.KnotStable.RankClosed.TailEntryAnyRank	31441	c06a57018b78f631
 Elab.KnotStable.RankClosed.TailLanded	10795	c06a57018b78f631
 Elab.KnotStable.RankClosed.TailLexLift	10960	c06a57018b78f631
 Elab.KnotStable.RankClosed.TailPreparationAssembly	3645	c06a57018b78f631
@@ -293,6 +306,7 @@ Elab.KnotStable.RankPotential.Potential.CallTail	46578	c06a57018b78f631
 Elab.KnotStable.RankPotential.Potential.Charge	19042	c06a57018b78f631
 Elab.KnotStable.RankPotential.Potential.Conflicts	610	c06a57018b78f631
 Elab.KnotStable.RankPotential.Potential.Layered.Bytes	136410	c06a57018b78f631
+Elab.KnotStable.RankPotential.Potential.Layered.BytesCall	82383	c06a57018b78f631
 Elab.KnotStable.RankPotential.Potential.Layered.Congr	30443	c06a57018b78f631
 Elab.KnotStable.RankPotential.Potential.Layered.Fn	17438	c06a57018b78f631
 Elab.KnotStable.RankPotential.Potential.Layered.FnCall	24884	c06a57018b78f631
@@ -348,6 +362,7 @@ Elab.KnotStable.TryDecreases.Entry	43425	c06a57018b78f631
 Elab.KnotStable.TryDecreasesV2	10935	c06a57018b78f631
 Elab.KnotV2	117	c06a57018b78f631
 Elab.KnotV2Assembled	69708	c06a57018b78f631
+Elab.KnotV2SliceDecode	27627	c06a57018b78f631
 Elab.ModifiedCallbackAssemblyV2	799	c06a57018b78f631
 Elab.ModifiedCallbackClosureV2	537908	c06a57018b78f631
 Elab.ModifiedCallbackClosureV2.Call	35004	c06a57018b78f631
@@ -415,49 +430,50 @@ Lowering.Loops.StudyTarget	2377	c06a57018b78f631
 Lowering.Loops.WhileBreak	4087
 Lowering.Loops.WhileContinue	14521
 Lowering.Loops.WhileReset	11435
-Lowering.Sim.Coverage.Alignment	263
-Lowering.Sim.Coverage.BooleanBlocksV3	4365
-Lowering.Sim.Coverage.BooleanCoverage	106
-Lowering.Sim.Coverage.BooleanDecoding	79
-Lowering.Sim.Coverage.BooleanExprInference	50037
-Lowering.Sim.Coverage.BooleanLocals	11576
-Lowering.Sim.Coverage.BooleanSpelling	2955
-Lowering.Sim.Coverage.BooleanStatements	282356
-Lowering.Sim.Coverage.BooleanStmtInference	29566
-Lowering.Sim.Coverage.LoweringReceipt	1094
-Lowering.Sim.Coverage.Obstruction	8632
-Lowering.Sim.Coverage.ProductionV2	108
-Lowering.Sim.Coverage.SpellingObstruction	8552
-Lowering.Sim.Coverage.ThreadedV2	113
-Lowering.Sim.CoverageV3.Callee	6740
-Lowering.Sim.CoverageV3.Loop	1264
+Lowering.Sim.Coverage.Alignment	263	c06a57018b78f631
+Lowering.Sim.Coverage.BooleanBlocksV3	4365	c06a57018b78f631
+Lowering.Sim.Coverage.BooleanCoverage	106	c06a57018b78f631
+Lowering.Sim.Coverage.BooleanDecoding	79	c06a57018b78f631
+Lowering.Sim.Coverage.BooleanDomain	659	c06a57018b78f631
+Lowering.Sim.Coverage.BooleanExprInference	50037	c06a57018b78f631
+Lowering.Sim.Coverage.BooleanLocals	11576	c06a57018b78f631
+Lowering.Sim.Coverage.BooleanSpelling	2955	c06a57018b78f631
+Lowering.Sim.Coverage.BooleanStatements	282356	c06a57018b78f631
+Lowering.Sim.Coverage.BooleanStmtInference	29566	c06a57018b78f631
+Lowering.Sim.Coverage.LoweringReceipt	1094	c06a57018b78f631
+Lowering.Sim.Coverage.Obstruction	8632	c06a57018b78f631
+Lowering.Sim.Coverage.ProductionV2	108	c06a57018b78f631
+Lowering.Sim.Coverage.SpellingObstruction	8552	c06a57018b78f631
+Lowering.Sim.Coverage.ThreadedV2	113	c06a57018b78f631
+Lowering.Sim.CoverageV3.Callee	6740	c06a57018b78f631
+Lowering.Sim.CoverageV3.Loop	1264	c06a57018b78f631
 Lowering.Sim.CoverageV4.Callee	323	c06a57018b78f631
-Lowering.Sim.Expr.Capture	1553
-Lowering.Sim.Expr.Frame	777
-Lowering.Sim.Expr.Strength	1833
-Lowering.Sim.Induction.Knot	66
-Lowering.Sim.Match	1863
-Lowering.Sim.Match.AssociationV2	8413
+Lowering.Sim.Expr.Capture	1553	c06a57018b78f631
+Lowering.Sim.Expr.Frame	777	c06a57018b78f631
+Lowering.Sim.Expr.Strength	1833	c06a57018b78f631
+Lowering.Sim.Induction.Knot	66	c06a57018b78f631
+Lowering.Sim.Match	1863	c06a57018b78f631
+Lowering.Sim.Match.AssociationV2	8413	c06a57018b78f631
 Lowering.Sim.Match.AssociationV2.Occurrence	56538
 Lowering.Sim.Match.AssociationV2.Provenance	330070
-Lowering.Sim.Match.AssociationV2.Recursive	30283
-Lowering.Sim.Match.AssociationV2.Recursive.CallerCoverage	9799
-Lowering.Sim.Match.CalleeResidualV4	1288
+Lowering.Sim.Match.AssociationV2.Recursive	30283	c06a57018b78f631
+Lowering.Sim.Match.AssociationV2.Recursive.CallerCoverage	9799	c06a57018b78f631
+Lowering.Sim.Match.CalleeResidualV4	1288	c06a57018b78f631
 Lowering.Sim.Match.CalleeResidualV4.Constructor	262017	c06a57018b78f631
-Lowering.Sim.Match.Cases	5718
+Lowering.Sim.Match.Cases	5718	c06a57018b78f631
 Lowering.Sim.Match.CasesV2	863	c06a57018b78f631
-Lowering.Sim.Match.CheckedOverflowV4	25898
+Lowering.Sim.Match.CheckedOverflowV4	25898	c06a57018b78f631
 Lowering.Sim.Match.CompositionV2	3912	c06a57018b78f631
-Lowering.Sim.Match.ConstructorV4	6087
-Lowering.Sim.Match.DiagramV2	1412
-Lowering.Sim.Match.DiagramV4	2831
+Lowering.Sim.Match.ConstructorV4	6087	c06a57018b78f631
+Lowering.Sim.Match.DiagramV2	1412	c06a57018b78f631
+Lowering.Sim.Match.DiagramV4	2831	c06a57018b78f631
 Lowering.Sim.Match.DiagramV4.Freshness	541	c06a57018b78f631
 Lowering.Sim.Match.DiagramV5	3142	c06a57018b78f631
-Lowering.Sim.Match.OrdinaryCalleeV4	4609
-Lowering.Sim.Match.Relations	2833
+Lowering.Sim.Match.OrdinaryCalleeV4	4609	c06a57018b78f631
+Lowering.Sim.Match.Relations	2833	c06a57018b78f631
 Lowering.Sim.Match.StatementV2	2945	c06a57018b78f631
-Lowering.Sim.Match.UncheckedV2	11721
-Lowering.Sim.Match.UncheckedV2.Arithmetic	268869	c06a57018b78f631
+Lowering.Sim.Match.UncheckedV2	11721	c06a57018b78f631
+Lowering.Sim.Match.UncheckedV2.Arithmetic	268868	c06a57018b78f631
 Lowering.Sim.Match.UncheckedV2.EffectPower	17975	c06a57018b78f631
 Lowering.Sim.Match.UncheckedV2.NegationCastTransport	17715
 Lowering.Sim.Match.UncheckedV2.PowerCaptureTransport	23105	c06a57018b78f631
@@ -476,14 +492,14 @@ Lowering.Sim.Match.UncheckedV2.ProducerRing	134102	c06a57018b78f631
 Lowering.Sim.Match.UncheckedV2.ProducerRing.KnotV2Production	202484	c06a57018b78f631
 Lowering.Sim.Match.UncheckedV2.ProducerRing.PublicConditional	151625	c06a57018b78f631
 Lowering.Sim.Match.UncheckedV2.ProducerRing.SignedProduction	147945	c06a57018b78f631
-Lowering.Sim.PassList	1055
-Lowering.Sim.Session.Backward	881
-Lowering.Sim.Session.Backward.NoDiagram	8354
-Lowering.Sim.Session.Binding	1386
-Lowering.Sim.Session.Binding.Agreement	1122
-Lowering.Sim.Session.Binding.Initial	3858
-Lowering.Sim.Session.Forward	13171
-Lowering.Sim.Session.Forward.Frames	2116
+Lowering.Sim.PassList	1055	c06a57018b78f631
+Lowering.Sim.Session.Backward	881	c06a57018b78f631
+Lowering.Sim.Session.Backward.NoDiagram	8354	c06a57018b78f631
+Lowering.Sim.Session.Binding	1386	c06a57018b78f631
+Lowering.Sim.Session.Binding.Agreement	1122	c06a57018b78f631
+Lowering.Sim.Session.Binding.Initial	3858	c06a57018b78f631
+Lowering.Sim.Session.Forward	13171	c06a57018b78f631
+Lowering.Sim.Session.Forward.Frames	2116	c06a57018b78f631
 Lowering.Sim.Session.Forward.Within	4554
 Lowering.Sim.Session.Target	13859
 Lowering.Sim.Session.Target.Machine	5627
@@ -492,15 +508,15 @@ Lowering.Sim.SessionLiftV4.FromElabTotal	5057	c06a57018b78f631
 Lowering.Sim.SessionLiftV4.HashFree	8263	c06a57018b78f631
 Lowering.Sim.SessionLiftV4.SilentV2	602	c06a57018b78f631
 Lowering.Sim.SessionLiftV4.WideBinding	22295	c06a57018b78f631
-Lowering.Sim.Smoke	4299
-Lowering.Sim.State.Calls	2811
-Lowering.Sim.State.Storage	35657
-Lowering.Sim.Stmt.Frame	165339
+Lowering.Sim.Smoke	4299	c06a57018b78f631
+Lowering.Sim.State.Calls	2811	c06a57018b78f631
+Lowering.Sim.State.Storage	35657	c06a57018b78f631
+Lowering.Sim.Stmt.Frame	165339	c06a57018b78f631
 Lowering.Sim.Stmt.Framed	937	c06a57018b78f631
 Lowering.Sim.Stmt.Jump	71037	c06a57018b78f631
 Lowering.Sim.Stmt.Main	187	c06a57018b78f631
-Lowering.Sim.UncheckedConditional	6595
-Lowering.Sim.UncheckedShortCircuit	17096
+Lowering.Sim.UncheckedConditional	6595	c06a57018b78f631
+Lowering.Sim.UncheckedShortCircuit	17096	c06a57018b78f631
 Lowering.Total.ArgumentInference	4603
 Lowering.Total.ArgumentInference.Raw	2021
 Lowering.Total.ArgumentInference.Scalar	18350
@@ -542,23 +558,23 @@ Lowering.Total.Decode.CaptureComponents.Function	929	c06a57018b78f631
 Lowering.Total.Decode.CaptureFixedArray	67191	c06a57018b78f631
 Lowering.Total.Decode.CaptureReferenceAssignment	8671
 Lowering.Total.Decode.Casts	16634
-Lowering.Total.Decode.FullDomain	219828
-Lowering.Total.Decode.FullDomain.BodyPaths	4993
+Lowering.Total.Decode.FullDomain	219828	c06a57018b78f631
+Lowering.Total.Decode.FullDomain.BodyPaths	4993	c06a57018b78f631
 Lowering.Total.Decode.FullDomain.CarrierCoherence	6333	c06a57018b78f631
 Lowering.Total.Decode.FullDomain.Checkedness	38909
 Lowering.Total.Decode.FullDomain.Concrete	208271	c06a57018b78f631
-Lowering.Total.Decode.FullDomain.LocalSites	2550
+Lowering.Total.Decode.FullDomain.LocalSites	2550	c06a57018b78f631
 Lowering.Total.Decode.FullDomain.LocatedFrameLaws	5922	c06a57018b78f631
-Lowering.Total.Decode.FullDomain.MarkerKeys	2984
+Lowering.Total.Decode.FullDomain.MarkerKeys	2984	c06a57018b78f631
 Lowering.Total.Decode.FullDomain.Metadata	13430
-Lowering.Total.Decode.FullDomain.MetadataOwnerLaws	164526
-Lowering.Total.Decode.FullDomain.MetadataOwners	41545
+Lowering.Total.Decode.FullDomain.MetadataOwnerLaws	164525	c06a57018b78f631
+Lowering.Total.Decode.FullDomain.MetadataOwners	41545	c06a57018b78f631
 Lowering.Total.Decode.FullDomain.Overflow	221347	c06a57018b78f631
-Lowering.Total.Decode.FullDomain.RecordedThunk	11441
+Lowering.Total.Decode.FullDomain.RecordedThunk	11441	c06a57018b78f631
 Lowering.Total.Decode.FullDomain.Recursive	60316
 Lowering.Total.Decode.FullDomain.SourceLocationLaws	4067	c06a57018b78f631
-Lowering.Total.Decode.FullDomain.TypeCarriers	5159
-Lowering.Total.Decode.FullDomain.TypePaths	2737
+Lowering.Total.Decode.FullDomain.TypeCarriers	5159	c06a57018b78f631
+Lowering.Total.Decode.FullDomain.TypePaths	2737	c06a57018b78f631
 Lowering.Total.Decode.LexicalScope	71201
 Lowering.Total.Decode.Marked	2774
 Lowering.Total.Decode.MetadataRepresentation	1861
@@ -636,67 +652,67 @@ Lowering.Total.Decode.SuccessfulStmt.Steps.LibraryCatch	4328
 Lowering.Total.Decode.Tables	28568
 Lowering.Total.Decode.Widths	1533
 Lowering.Total.Decode.WithExpr	714
-Lowering.Total.ExecutionObservation	40133
-Lowering.Total.ExecutionObservation.EmptyCallerInitial	1128
-Lowering.Total.ExecutionObservation.Exhaustion	6411
-Lowering.Total.ExecutionObservation.GuardPrefix	7042
-Lowering.Total.ExecutionObservation.LegacySplice	118358
-Lowering.Total.ExecutionObservation.RecursiveReceipt	64330
-Lowering.Total.ExecutionObservation.RecursiveReceiptPropagation	64974
-Lowering.Total.ExecutionObservation.RecursiveRefusal.EdgeClosure	1410
+Lowering.Total.ExecutionObservation	40133	c06a57018b78f631
+Lowering.Total.ExecutionObservation.EmptyCallerInitial	1128	c06a57018b78f631
+Lowering.Total.ExecutionObservation.Exhaustion	6411	c06a57018b78f631
+Lowering.Total.ExecutionObservation.GuardPrefix	7042	c06a57018b78f631
+Lowering.Total.ExecutionObservation.LegacySplice	118380	c06a57018b78f631
+Lowering.Total.ExecutionObservation.RecursiveReceipt	64330	c06a57018b78f631
+Lowering.Total.ExecutionObservation.RecursiveReceiptPropagation	64974	c06a57018b78f631
+Lowering.Total.ExecutionObservation.RecursiveRefusal.EdgeClosure	1410	c06a57018b78f631
 Lowering.Total.ExecutionObservation.RecursiveRefusal.Environment	5452
-Lowering.Total.ExecutionObservation.SegmentEventHorizon	785
-Lowering.Total.ExecutionObservation.StateBridge	13690
-Lowering.Total.FrameSemanticAdapterV2	63712
-Lowering.Total.FrameSemanticAdapterV2.LiteralReadSync	38494
-Lowering.Total.FullDomain.TargetObservation	2715
+Lowering.Total.ExecutionObservation.SegmentEventHorizon	785	c06a57018b78f631
+Lowering.Total.ExecutionObservation.StateBridge	13690	c06a57018b78f631
+Lowering.Total.FrameSemanticAdapterV2	63713	c06a57018b78f631
+Lowering.Total.FrameSemanticAdapterV2.LiteralReadSync	38494	c06a57018b78f631
+Lowering.Total.FullDomain.TargetObservation	2715	c06a57018b78f631
 Lowering.Total.FunctionTypeDecode	15288
 Lowering.Total.FunctionTypeFuelLaws	11527
 Lowering.Total.FunctionTypeRefs	10622
 Lowering.Total.FunctionTypeRoundTrip	6539
 Lowering.Total.FunctionTypeRoundTrip.Leaves	24875
-Lowering.Total.LoopExhaustionReference	35779
+Lowering.Total.LoopExhaustionReference	35779	c06a57018b78f631
 Lowering.Total.Main	1
-Lowering.Total.ObservationRefinement	9643
-Lowering.Total.OperationOverflowAggregateCopy	5570
-Lowering.Total.OperationOverflowAllocMemoryRef	2027
-Lowering.Total.OperationOverflowArithmeticOperands	6096
-Lowering.Total.OperationOverflowByteCopy	9578
-Lowering.Total.OperationOverflowByteStringCopy	6492
-Lowering.Total.OperationOverflowCheckedNarrow	4141
-Lowering.Total.OperationOverflowCopyElementEntry	4538
-Lowering.Total.OperationOverflowElementCopy	2413
-Lowering.Total.OperationOverflowEvalLocation	12647
-Lowering.Total.OperationOverflowExpressionAssignment	2333
-Lowering.Total.OperationOverflowExpressionComparison	3811
-Lowering.Total.OperationOverflowExpressionControl	6909
-Lowering.Total.OperationOverflowExpressionOrder	4731
-Lowering.Total.OperationOverflowExpressionValues	22150
+Lowering.Total.ObservationRefinement	9643	c06a57018b78f631
+Lowering.Total.OperationOverflowAggregateCopy	5570	c06a57018b78f631
+Lowering.Total.OperationOverflowAllocMemoryRef	2027	c06a57018b78f631
+Lowering.Total.OperationOverflowArithmeticOperands	6096	c06a57018b78f631
+Lowering.Total.OperationOverflowByteCopy	9578	c06a57018b78f631
+Lowering.Total.OperationOverflowByteStringCopy	6492	c06a57018b78f631
+Lowering.Total.OperationOverflowCheckedNarrow	4141	c06a57018b78f631
+Lowering.Total.OperationOverflowCopyElementEntry	4538	c06a57018b78f631
+Lowering.Total.OperationOverflowElementCopy	2413	c06a57018b78f631
+Lowering.Total.OperationOverflowEvalLocation	12647	c06a57018b78f631
+Lowering.Total.OperationOverflowExpressionAssignment	2333	c06a57018b78f631
+Lowering.Total.OperationOverflowExpressionComparison	3811	c06a57018b78f631
+Lowering.Total.OperationOverflowExpressionControl	6909	c06a57018b78f631
+Lowering.Total.OperationOverflowExpressionOrder	4731	c06a57018b78f631
+Lowering.Total.OperationOverflowExpressionValues	22150	c06a57018b78f631
 Lowering.Total.OperationOverflowFieldCopy	1266	c06a57018b78f631
-Lowering.Total.OperationOverflowLocationIndex	20312
-Lowering.Total.OperationOverflowLocationRead	9162
-Lowering.Total.OperationOverflowLocationWrite	12870
-Lowering.Total.OperationOverflowMappingKey	11828
-Lowering.Total.OperationOverflowNativeArithmetic	3716
-Lowering.Total.OperationOverflowNativeExpression	2495
-Lowering.Total.OperationOverflowRecursiveStorageCopy	21509
-Lowering.Total.OperationOverflowReference	1
+Lowering.Total.OperationOverflowLocationIndex	20312	c06a57018b78f631
+Lowering.Total.OperationOverflowLocationRead	9162	c06a57018b78f631
+Lowering.Total.OperationOverflowLocationWrite	12870	c06a57018b78f631
+Lowering.Total.OperationOverflowMappingKey	11828	c06a57018b78f631
+Lowering.Total.OperationOverflowNativeArithmetic	3716	c06a57018b78f631
+Lowering.Total.OperationOverflowNativeExpression	2495	c06a57018b78f631
+Lowering.Total.OperationOverflowRecursiveStorageCopy	21509	c06a57018b78f631
+Lowering.Total.OperationOverflowReference	1	c06a57018b78f631
 Lowering.Total.OperationOverflowReference.ActiveStateMemory	2354	c06a57018b78f631
-Lowering.Total.OperationOverflowReference.History	4239
-Lowering.Total.OperationOverflowReference.InvocationFrames	2078
-Lowering.Total.OperationOverflowReference.ObservationOutcome	3748
-Lowering.Total.OperationOverflowReference.Outcomes	2819
-Lowering.Total.OperationOverflowReference.RememberedRhs	1910
-Lowering.Total.OperationOverflowReference.StatePrimitives	3295
-Lowering.Total.OperationOverflowReference.StoragePrimitives	8143
-Lowering.Total.OperationOverflowReference.Subframes	2023
-Lowering.Total.OperationOverflowReference.Writes	2424
-Lowering.Total.OperationOverflowStagedCapture	1834
-Lowering.Total.OperationOverflowStorageCopyDispatch	7254
-Lowering.Total.OperationOverflowStorageCopyState	3342
-Lowering.Total.OperationOverflowStorageCopyStores	15592
-Lowering.Total.OperationOverflowStorageCopyWrites	5800
-Lowering.Total.OperationOverflowStorageStoreCorrespondence	128675
+Lowering.Total.OperationOverflowReference.History	4239	c06a57018b78f631
+Lowering.Total.OperationOverflowReference.InvocationFrames	2078	c06a57018b78f631
+Lowering.Total.OperationOverflowReference.ObservationOutcome	3748	c06a57018b78f631
+Lowering.Total.OperationOverflowReference.Outcomes	2819	c06a57018b78f631
+Lowering.Total.OperationOverflowReference.RememberedRhs	1910	c06a57018b78f631
+Lowering.Total.OperationOverflowReference.StatePrimitives	3295	c06a57018b78f631
+Lowering.Total.OperationOverflowReference.StoragePrimitives	8143	c06a57018b78f631
+Lowering.Total.OperationOverflowReference.Subframes	2023	c06a57018b78f631
+Lowering.Total.OperationOverflowReference.Writes	2424	c06a57018b78f631
+Lowering.Total.OperationOverflowStagedCapture	1834	c06a57018b78f631
+Lowering.Total.OperationOverflowStorageCopyDispatch	7254	c06a57018b78f631
+Lowering.Total.OperationOverflowStorageCopyState	3342	c06a57018b78f631
+Lowering.Total.OperationOverflowStorageCopyStores	15592	c06a57018b78f631
+Lowering.Total.OperationOverflowStorageCopyWrites	5800	c06a57018b78f631
+Lowering.Total.OperationOverflowStorageStoreCorrespondence	128675	c06a57018b78f631
 Lowering.Total.Pipeline.Allocation.ElabIntervals	864272	c06a57018b78f631
 Lowering.Total.Pipeline.Allocation.ElabIntervals.HoistCallValue	189355	c06a57018b78f631
 Lowering.Total.Pipeline.Allocation.ElabIntervals.HoistNamedCallValue	40453	c06a57018b78f631
@@ -722,13 +738,13 @@ Lowering.Total.Pipeline.Simulation.StraightCompose	521321	c06a57018b78f631
 Lowering.Total.Production	698
 Lowering.Total.RawTypeAgreement.Leaf	18027
 Lowering.Total.RawTypeAgreement.Rows	4342
-Lowering.Total.RecursiveObservationRefinement	2969
+Lowering.Total.RecursiveObservationRefinement	2969	c06a57018b78f631
 Lowering.Total.ReferenceDecode	29057
 Lowering.Total.ReferenceStateDecode	11612
 Lowering.Total.ReferenceStatePlacement	10227
 Lowering.Total.Relation	1737
-Lowering.Total.SemanticAdapter	7919
-Lowering.Total.SemanticAdapter.Stage1	2117
+Lowering.Total.SemanticAdapter	7919	c06a57018b78f631
+Lowering.Total.SemanticAdapter.Stage1	2117	c06a57018b78f631
 Lowering.Total.Spells	61240
 Lowering.Total.StructDecode	18510
 Lowering.Total.StructRows	18429
@@ -783,7 +799,10 @@ Panic.Provenance	13107	c06a57018b78f631
 Panic.Provenance.Control	6578	c06a57018b78f631
 Panic.Provenance.Eval	11114	c06a57018b78f631
 Panic.Provenance.Updates	16044	c06a57018b78f631
-Panic.Session.Checks	14802	c06a57018b78f631
+Panic.Session.Checks	20196	c06a57018b78f631
+Panic.Session.Current	3719	c06a57018b78f631
+Panic.Session.Iterate	7876	c06a57018b78f631
+Panic.Session.Machine	819	c06a57018b78f631
 Panic.Session.Step	22878	c06a57018b78f631
 Panic.SessionFrame	19696	c06a57018b78f631
 Panic.SessionLaw	6239	c06a57018b78f631
@@ -793,7 +812,7 @@ Sim.Examples	1350
 Sim.Lang	397
 Sim.Observation	1786
 Sim.Steps	1062
-Surface.CompiledCode	155068	c06a57018b78f631
+Surface.CompiledCode	155064	c06a57018b78f631
 Surface.Frame	28345	c06a57018b78f631
 Surface.Invariants	25504	c06a57018b78f631
 Surface.VerifiedRuns	13830	c06a57018b78f631

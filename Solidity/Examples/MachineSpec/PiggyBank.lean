@@ -49,9 +49,10 @@ def piggy : Machine where
 
 private abbrev E (S : Name) : SpecExpr := .field (.name "PiggyBankState") S
 
-/-- The two facts, as invariants. -/
+/-- The states and the two facts, as invariants. -/
 example : (piggy.annotate PiggyBank).inv =
-    [.imp (.member .uint (.name "state") [E "Unused", E "InUse"]) spec!(balance == net(owner)),
+    [.member .uint (.name "state") [E "Unused", E "InUse", E "Broken"],
+      .imp (.member .uint (.name "state") [E "Unused", E "InUse"]) spec!(balance == net(owner)),
       .imp (.member .uint (.name "state") [E "Broken"]) spec!(net(owner) == 0)] := rfl
 
 /-- Two lines of one function are one clause. -/
