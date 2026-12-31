@@ -242,8 +242,8 @@ DecisionBoundedInstance	5779
 DecisionBoundedInstanceSearch	4973
 DecisionBoundedUInt	7159
 DecisionCoefficientBoundary	46351
-DecisionCompoundCertificate	2294
-DecisionCompoundFieldReason	4125
+DecisionCompoundCertificate	2294	c06a57018b78f631
+DecisionCompoundFieldReason	4125	c06a57018b78f631
 DecisionCore	1
 DecisionFeatureMappings	201970
 DecisionFeatureScalars	352531
@@ -254,7 +254,7 @@ DecisionFixedArrayStorage	1916
 DecisionGapArrayNegatives	125656
 DecisionGapBinderChecks	106084
 DecisionGapBlockChecks	86404	c06a57018b78f631
-DecisionGapCensus	1554
+DecisionGapCensus	1554	c06a57018b78f631
 DecisionGapData	920
 DecisionGapKIntResidue	5897	c06a57018b78f631
 DecisionGapLiteralChecks	95202
@@ -263,31 +263,31 @@ DecisionGapModularChecks	99965
 DecisionGapOperators	295133
 DecisionGapPartialOrFloor	122322
 DecisionGapPartialOrSub	83541
-DecisionGapVoidBinder	60689
+DecisionGapVoidBinder	60768	c06a57018b78f631
 DecisionGivenHeapComputedReason	5616
 DecisionGivenHeapFixed	4597
 DecisionGivenHeapNegative	1077
-DecisionGivenHeapReason	4948
+DecisionGivenHeapReason	4948	c06a57018b78f631
 DecisionHaltingOrCertificate	89131
 DecisionHaltingOrGaps	193963
 DecisionHaltingOrReason	5491
-DecisionHashCore	291627
-DecisionHashFamilies	80502
+DecisionHashCore	226883	c06a57018b78f631
+DecisionHashFamilies	80580	c06a57018b78f631
 DecisionHashFamilyCheck	177672
 DecisionHashFiveChain	173875
-DecisionHashKeys	346931
-DecisionHashKinds	1
-DecisionHashMixed	212647
-DecisionHashQuantifiers	134403
-DecisionHashThreeKinds	207491
-DecisionHashUpdates	186698
+DecisionHashKeys	347049	c06a57018b78f631
+DecisionHashKinds	1	c06a57018b78f631
+DecisionHashMixed	212727	c06a57018b78f631
+DecisionHashQuantifiers	134521	c06a57018b78f631
+DecisionHashThreeKinds	54789	c06a57018b78f631
+DecisionHashUpdates	56816	c06a57018b78f631
 DecisionHashes	4887
-DecisionHashesChecks	1
+DecisionHashesChecks	1	c06a57018b78f631
 DecisionKInt	181666	c06a57018b78f631
 DecisionLeafPreparation	1231
 DecisionMapping	1
-DecisionMappingFieldReason	3132
-DecisionMemory	700662
+DecisionMappingFieldReason	3132	c06a57018b78f631
+DecisionMemory	320775	c06a57018b78f631
 DecisionMemoryCoverageClient	4257
 DecisionMemoryFixtureData	333
 DecisionMemoryParameterData	437
@@ -296,7 +296,7 @@ DecisionNestedFixedArray	2115
 DecisionNormalizationResidue	125870
 DecisionNumericBounds	170765
 DecisionNumericCompiler	2467
-DecisionNumericCoverage	732
+DecisionNumericCoverage	732	c06a57018b78f631
 DecisionNumericFlatten	2061
 DecisionNumericFormula	1886
 DecisionNumericFuel	45512
@@ -310,7 +310,7 @@ DecisionNumericTwoPrefix	33423
 DecisionNumericTwoPrefixFormula	35951
 DecisionPrefixNormalizationResidue	36777
 DecisionQuantLedger	115962	c06a57018b78f631
-DecisionResidueReasons	4677
+DecisionResidueReasons	4677	c06a57018b78f631
 DecisionSourceBoundary	963
 DecisionSourceChain	574
 DecisionSourceDiscovery	2787
@@ -647,7 +647,7 @@ MachineSpec.RefundEscrow	592423	c06a57018b78f631
 MachineSpec.Stages	1221845	c06a57018b78f631
 MemoryFloor	5894
 MemoryInstantiation	18787	c06a57018b78f631
-MemoryNegativeCountermodel	5996
+MemoryNegativeCountermodel	5996	c06a57018b78f631
 MemoryNegativeDecision	162412	c06a57018b78f631
 MemoryStructWitness	17436
 MutationKills.AgentServer	6295	c06a57018b78f631
@@ -736,13 +736,16 @@ MutationKills.YulComposition	16685	c06a57018b78f631
 MutationKills.YulJsonChecks	36206	c06a57018b78f631
 MutationKills.YulLayout	7993	c06a57018b78f631
 MutationKills.YulWorld	7470	c06a57018b78f631
+NonVacuity.CallPatterns	16178	c06a57018b78f631
 NonVacuity.CertificateCheck	74828	c06a57018b78f631
 NonVacuity.ElabKernelTotal	143706	c06a57018b78f631
 NonVacuity.GhostErasure	66936	c06a57018b78f631
 NonVacuity.InvariantFilter	729767	c06a57018b78f631
 NonVacuity.PartialVerification	21087	c06a57018b78f631
+NonVacuity.RecursiveDecreases	325272	c06a57018b78f631
 NonVacuity.ReentrancyShowcase	61880	c06a57018b78f631
 NonVacuity.SessionOrigin	280949	c06a57018b78f631
+NonVacuity.SolkeyTacletsGoal	111233	c06a57018b78f631
 NonVacuity.StorageMemoryTaclets	146144	c06a57018b78f631
 NonVacuity.SurfaceLowering	52417	c06a57018b78f631
 NonVacuity.WordLevelPipeline	28411	c06a57018b78f631
@@ -1070,6 +1073,11 @@ Stress.SlashingStaking	268968	c06a57018b78f631
 Stress.SlashingStaking.Blockers	719812	c06a57018b78f631
 Stress.SlashingStaking.Books	229412	c06a57018b78f631
 Stress.SlashingStaking.Source	75474	c06a57018b78f631
+Stress.SocialRecovery	37358	c06a57018b78f631
+Stress.SocialRecovery.Clauses	59297	c06a57018b78f631
+Stress.SocialRecovery.Contract	31561	c06a57018b78f631
+Stress.SocialRecovery.Guardians	1986712	c06a57018b78f631
+Stress.SocialRecovery.Owner	747382	c06a57018b78f631
 Stress.Subscriptions	286971	c06a57018b78f631
 Stress.Subscriptions.Charge	566425	c06a57018b78f631
 Stress.Subscriptions.Keeps	330859	c06a57018b78f631
