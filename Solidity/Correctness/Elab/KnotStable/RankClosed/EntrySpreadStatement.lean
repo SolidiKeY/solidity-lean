@@ -1,4 +1,5 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryEnumNames
+import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementValue
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementCore
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementErrors
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementInit
@@ -12,6 +13,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementLoopPrepareReser
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementNamedCallGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementSliceTuplesGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TryPushPaymentCharges
+import Solidity.Correctness.Elab.KnotStable.StmtDecreases.ValueCall
 
 /-!
 # The wide-call count at a statement
@@ -19,7 +21,9 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.TryPushPaymentCharges
 `EntryEnumNames.repaired` puts `spread`, the largest count `wide` of calls with two arguments or more along a
 path, between the leading count and the payment. By `EntryEnumNames.insert` an old comparison passes where
 `spread` does not rise or the leading count drops. This file compares `spread` at requests whose parent is a
-statement, at every charge `D` of names that meets the premise written at each theorem.
+statement, at every charge `D` of names that meets the premise written at each theorem. `reservedV2`, the charge
+of the repair, meets them where outputs count nothing (`reserved_fit`, `reserved_reader`), and `Plain` where no
+function in scope is named `#callValue` or `#sliceDecode` (`reserved_plain`).
 
 * **The passes do not raise `wide`**, where the names that they write (`TryPushCodings.Written`) are free: the
   four preprocessing passes (`prepared_peak`) and the preparation of a loop (`passes_keep`).
@@ -39,9 +43,16 @@ statement, at every charge `D` of names that meets the premise written at each t
   arguments of its call). If `#abiDecode` costs no more than `abi.decode`, what a tuple with `abi.decode` is
   written to is level (`decode_tuple`), also after a slice is opened (`slice_resume`).
 * **`require(c, f(as));`** is level if `f` is a custom error, has at most one argument or is free
-  (`require_lift`). Otherwise it is not treated here.
-* **Open**: the statements that open a slice (`StatementSliceTuplesGeneralOrder.PreludeDecrease`), and the
-  statements that encode `revert f(as);` (`encode`, `memory` of `RevertErrorBounds`).
+  (`require_lift`).
+* **It can rise at a tie**: at `require(abi.encode(x).length == 0, string.concat(a, b));` where no function has
+  the name of either built-in (`require_rises`). Production asks for that hoist (a `#guard`, evidence and no proof).
+* **The repair** (`entered`): `EntryStatementValue.entryValue` in place of the leading count, with heads that
+  cost at least their call. Every request of the two error statements then drops in the first part, and the
+  decoder bounds stay (`repair`). With `selfRoots` the self call of a `try` drops too, whatever its name costs
+  (`entered_self`). `leadingV2` has cheaper heads. `insert` applies at this first part as well, but that the
+  other old comparisons hold at it is not shown here.
+* **Open**: the statements that open a slice (`StatementSliceTuplesGeneralOrder.PreludeDecrease`), and, without
+  the repair, the statements that encode `revert f(as);` (`encode`, `memory` of `RevertErrorBounds`).
 
 The routes of a hoist are not treated. Nothing here assembles `StatementClosed.selected` at a new rank or proves
 `Solidity.Goals.elabKernelTotal`.
@@ -51,11 +62,12 @@ open Semantics ElabV2 ElabV3 ElabAgree ElabAgree.StmtDecreases LoopPreparationPe
 open EntryEnumNames (wide wides spread call_le)
 open TryPushCodings (Written)
 open LoopCodings (most peak most_le peak_le peaks_le PassesKeep)
-open DispatchReserve (roots)
+open DispatchReserve (roots charge)
 open HoistCallTailDecreases (Requests powerBlock)
 open TryPushFamilies (PushRequest)
 open ReceiverPushDecreases (getterCall pushOn hoistedFirst)
 open StatementRequireErrorGeneralOrder (Lowered)
+open DecodeDeclaredSlice (reservedV2)
 
 variable {c : String → Nat} {n : Nat} {as bs : List RawExpr} {f : String}
 
@@ -1122,6 +1134,194 @@ theorem slice_resume (decode : D sc "abi.decode" ≤ D sc "#sliceDecode") (view�
     · exact own_le (List.mem_append_left _ he)
     · cases List.mem_singleton.mp he; exact Nat.le_trans low (own_le (List.mem_append_right _ (.head _)))
 end Rest
+/-! ## The reserved charge -/
+section Reserved
+open OutputCodings (count) open EntryEnumNames (repaired reservedV2_le_one wide_le insert)
+open DecodeDeclaredSlice (leadV2 leadingV2 leadV2_other) open EntryStatementValue (entryValue valueAt withErrors errorRoots Base Quiet)
+open StatementLexLift renaming pair → lex
+variable {sc : ElabScope} {R : RawExpr → RawExpr → Prop}
+
+omit [FreshNames] in
+/-- **The conditions hold at `reservedV2`**, for outputs that count nothing, as those of every measured knot
+(`EntryEnumNames.outputs`). -/
+theorem reserved_fit (zero : ∀ e a, R e a → count (reservedV2 sc) a = 0) : Fit R reservedV2 sc where
+  free f w := by
+    have out := PassCodings.coding_unwritten w
+    rw [reservedV2, charge, if_neg, leadV2_other fun hf => out ((by decide : ∀ g ∈ ["abi.decode", abiDecodeName, "#sliceDecode"],
+      g ∈ CallCodings.coders) f hf), LeadingCount.lead_other out]
+    rintro rfl; exact DispatchReserve.callable_written _ w (.inl rfl)
+  top f := by
+    have := reservedV2_le_one sc f
+    rw [show reservedV2 sc callValueName = _ from if_pos rfl]; omega
+  keep e a r := by have := wide_le (c := reservedV2 sc) a; have := zero e a r; omega
+
+omit [FreshNames] in
+/-- **No function in scope is charged**, unless one is named `#callValue` or `#sliceDecode`. -/
+theorem reserved_plain (names : ∀ g ∈ [callValueName, "#sliceDecode"], sc.funs.any (·.1 == g) = false) : Plain reservedV2 sc := by
+  intro g declared
+  have out g' (h : g' ∈ [callValueName, "#sliceDecode"]) : g ≠ g' := by rintro rfl; rw [names _ h] at declared; cases declared
+  have off : sc.funs.all (·.1 != g) = false := by simpa using declared
+  rw [reservedV2, charge, if_neg (out _ (.head _)), leadV2, SliceCodings.settled, if_neg (out _ (.tail _ (.head _))),
+    PassCodings.codingIn, CallCodings.coding, off, Bool.and_false]; rfl
+
+omit [FreshNames] in
+/-- The charge reads no more of the reader than the names in scope, so it is the same in a branch, under `unchecked` or
+`checked`, and in the body of `receive`. -/
+theorem reserved_reader (d : FunDecl) : reservedV2 {sc with top := false} = reservedV2 sc ∧
+    (∀ u m, reservedV2 {sc with unchecked := u, overflow := m} = reservedV2 sc) ∧
+    reservedV2 (receiveReader d sc) = reservedV2 sc := by
+  refine ⟨rfl, fun _ _ => rfl, funext fun f => ?_⟩
+  have names f : (receiveReader d sc).funs.all (·.1 != f) = sc.funs.all (·.1 != f) := by
+    simp only [receiveReader, List.all_map]; congr 1; funext p; simp only [Function.comp]; split <;> rfl
+  simp only [reservedV2, charge, leadV2, SliceCodings.settled, PassCodings.codingIn, CallCodings.coding, names]
+
+omit [FreshNames] in
+/-- The premises of `slice_resume`, and that of `decode_tuple` where no function is named `abi.decode`. -/
+theorem reserved_slice : reservedV2 sc "abi.decode" ≤ reservedV2 sc "#sliceDecode" ∧ reservedV2 sc sliceViewName = 0 ∧
+    (DecodeLexLift.Undeclared sc "abi.decode" → reservedV2 sc abiDecodeName ≤ reservedV2 sc "abi.decode") := by
+  refine ⟨?_, ?_, fun free => by rw [EntryEnumNames.charged_one (f := "abi.decode") (by decide) free]; exact reservedV2_le_one ..⟩
+  · simp [reservedV2, charge, leadV2, SliceCodings.settled, callValueName]
+  · rw [reservedV2, charge, if_neg (by decide), leadV2_other (by decide), LeadingCount.lead_other (by decide)]
+
+omit [FreshNames] in
+private theorem nat_rel (a b : Nat) : InvImage WellFoundedRelation.rel sizeOf a b ↔ a < b := Iff.rfl
+
+/-! ## Where the component rises -/
+/-- `abi.encode(x).length == 0`. -/
+abbrev empty : RawExpr := .binop .eqB (.field (.call "abi.encode" [.name "x"]) "length") (.num 0)
+/-- The arguments of `string.concat(a, b)`. -/
+abbrev pair : List RawExpr := [.name "a", .name "b"]
+
+omit [FreshNames] in
+/-- **The component rises at `require(abi.encode(x).length == 0, string.concat(a, b));`** from the statement to the hoist of its reason,
+while the leading count ties, so the hoist is not below the statement at the repaired rank, whatever stands after the component. No function may be
+named `abi.encode` or `string.concat`. -/
+theorem require_rises {B : ElabScope → DispatchReserve.Scheme} {q : Call → ElabScope → Nat}
+    (free : ∀ f ∈ ["abi.encode", "string.concat"], DecodeLexLift.Undeclared sc f) :
+    DispatchReserve.value leadingV2 (.hoist (.call "string.concat" pair)) sc =
+      DispatchReserve.value leadingV2 (.stmt (.requireErr empty "string.concat" pair)) sc ∧
+    spread reservedV2 (.stmt (.requireErr empty "string.concat" pair)) sc < spread reservedV2 (.hoist (.call "string.concat" pair)) sc ∧
+    ¬ WellFoundedRelation.rel (repaired leadingV2 (spread reservedV2) B q (.hoist (.call "string.concat" pair)) sc)
+      (repaired leadingV2 (spread reservedV2) B q (.stmt (.requireErr empty "string.concat" pair)) sc) := by
+  have one f (h : f ∈ ["abi.encode", "string.concat"]) : reservedV2 sc f = 1 := EntryEnumNames.charged_one
+    ((by decide : ∀ f ∈ ["abi.encode", "string.concat"], f ∈ callValueName :: CallCodings.coders) f h)
+    (by rw [if_neg ((by decide : ∀ f ∈ ["abi.encode", "string.concat"], f ≠ "#sliceDecode") f h)]; exact free f h)
+  have lead : DispatchReserve.value leadingV2 (.hoist (.call "string.concat" pair)) sc =
+      DispatchReserve.value leadingV2 (.stmt (.requireErr empty "string.concat" pair)) sc := by
+    have w : (leadingV2 sc).w = OutputCodings.callWeights (reservedV2 sc) := rfl
+    have u : (leadingV2 sc).unit = 0 := rfl
+    simp [DispatchReserve.value, DispatchReserve.Scheme.weight, RawStmt.flatMapDeep_eq, RawStmt.exprs, RawStmt.blocks, roots, most,
+      peak, exprPotential, exprPotentials, w, u, OutputCodings.callWeights, one]
+  have up : spread reservedV2 (.stmt (.requireErr empty "string.concat" pair)) sc < spread reservedV2 (.hoist (.call "string.concat" pair)) sc := by
+    simp [spread, DispatchReserve.charged, RawStmt.flatMapDeep_eq, RawStmt.exprs, RawStmt.blocks, roots, most, wide, wides, one]
+  refine ⟨lead, up, fun low => ?_⟩
+  simp only [WellFoundedRelation.rel, Prod.lex_def, Prod.mk.injEq, nat_rel] at low; omega
+
+/-- After `uint x; string memory a = "a"; string memory b = "a";` production asks for the hoist of `string.concat(a, b)` at that statement: every other request
+is answered by production's own arms. -/
+private def reached (C : Contract) : Option String :=
+  match (do
+    let _ ← elabStmtsP C (.decl (.named "uint") "x" none ::
+      ["a", "b"].map fun x => .declMemory (.named "string") x (some (.call "string" [.bytesLit [97]])))
+    knotF C (fun
+      | .hoist (.call "string.concat" [.name "a", .name "b"]) => throw "reached"
+      | .hoist e => Solidity.hoist C e
+      | .stmt s => elabStmtP C s
+      | .callRet f as res w t c rn sf => elabCallRet C f as res w t c rn sf)
+      (.stmt (.requireErr empty "string.concat" pair))) { funs := [] } ([], 0) {} with
+  | .ok _ => none | .error e => some e
+#guard reached { vars := [] } == some "reached"
+
+/-! ## The repair -/
+/-- **The self call of a `try`**, around one call of `#callValue`. -/
+def selfRoots (s : RawStmt) : List RawExpr := roots s ++
+  match s with | .tryCall _ g .. => [.call g [.call callValueName []]] | _ => []
+
+/-- **The repaired rank with the calls that a statement makes**: `entryValue r` is the leading count. -/
+abbrev entered (r : RawStmt → List RawExpr) (S : ElabScope → DispatchReserve.Scheme) (D : Call → ElabScope → Nat)
+    (B : ElabScope → DispatchReserve.Scheme) (q : Call → ElabScope → Nat) : Call → ElabScope → ((Nat × Nat) × Nat) × Nat :=
+  lex (lex (lex (entryValue r S) D) (DispatchReserve.value B)) q
+
+omit [FreshNames] in
+theorem selfRoots_base : Base selfRoots := fun s h => by cases s <;> first | rfl | cases h
+
+/-- Statements of the decoder are quiet: they raise no error and make no call. -/
+theorem generated_quiet {e : RawExpr} {s : RawStmt} (g : HoistBuiltinDecreases.Decode.DecodeGenerated C R e s) : Quiet s := by
+  obtain ⟨args, rfl⟩ : ∃ args, e = .call abiDecodeName args := by cases g <;> exact ⟨_, rfl⟩
+  obtain ⟨_, _, _, _, _, ⟨_, _, _, rfl⟩ | h⟩ := DecodeCodings.generated_named g
+  · intro q none; simp [RawStmt.flatMapDeep_eq, RawStmt.blocks, none]
+  · clear g; induction h with
+    | loop _ _ ih => intro q none; rw [RawStmt.flatMapDeep_eq, none _ rfl]; simpa [RawStmt.blocks] using fun t ht => ih t ht q none
+    | _ => intro q none; simp [RawStmt.flatMapDeep_eq, RawStmt.blocks, none]
+
+variable {r : RawStmt → List RawExpr} {S B : ElabScope → DispatchReserve.Scheme} {D : Call → ElabScope → Nat} {q : Call → ElabScope → Nat}
+  {h : ElabScope → String → Nat}
+
+/-- **The decoder bounds pass to the entered rank**, for every `Base r`. -/
+theorem entered_decodes (base : Base r) (bounds : DecodeLexLift.DecodeBounds C R (repaired S D B q)) :
+    DecodeLexLift.DecodeBounds C R (entered r S D B q) := by
+  refine ⟨bounds.request, fun sc e s free g => ?_⟩
+  have none := generated_quiet g (withErrors r) fun t h => by
+    rw [withErrors, base t (by cases t <;> first | rfl | cases h)]; cases t <;> first | rfl | cases h
+  have plain := generated_quiet g roots fun t h => by cases t <;> first | rfl | cases h
+  obtain ⟨a, rfl⟩ : ∃ a, e = .call abiDecodeName a := by cases g <;> exact ⟨_, rfl⟩
+  have same : entryValue r S (.stmt s) sc = DispatchReserve.value S (.stmt s) sc := by
+    simp only [EntryStatementValue.entryValue, valueAt, none, DispatchReserve.value, DispatchReserve.Scheme.weight, plain]
+  have low := bounds.statement sc _ s free g
+  simp only [WellFoundedRelation.rel, Prod.lex_def, Prod.mk.injEq, nat_rel, same] at low ⊢
+  exact low
+
+omit [FreshNames] in
+/-- A drop of the entry value is a drop of the entered rank. -/
+theorem entered_first {i j : Call} {sc sc' : ElabScope} (low : entryValue r S i sc' < entryValue r S j sc) :
+    WellFoundedRelation.rel (entered r S D B q i sc') (entered r S D B q j sc) := by
+  simp only [WellFoundedRelation.rel, Prod.lex_def, Prod.mk.injEq, nat_rel]; omega
+
+/-- **The error statements at the entered rank**, custom error or not, for heads that cost at least their call. -/
+theorem entered_errors [DecidableRel (WellFoundedRelation.rel (α := ((Nat × Nat) × Nat) × Nat))] (base : Base r)
+    (shape : ∀ sc, S sc = DispatchReserve.scheme (reservedV2 sc) (h sc) .leading) (heads : ∀ sc f, reservedV2 sc f ≤ h sc f)
+    (top : ∀ sc, h {sc with top := false} = h sc) :
+    (∀ b f as sc st, StatementRequireErrorGeneralOrder.Bounds C (fun _ a => ∀ sc, count (reservedV2 sc) a = 0)
+      (entered r S D B q) b f as sc st) ∧
+    StatementRevertErrorGeneralOrder.RevertErrorBounds C (fun _ a => ∀ sc, count (reservedV2 sc) a = 0) (entered r S D B q) := by
+  have m sc : EntryStatementValue.Meets (fun _ a => ∀ sc, count (reservedV2 sc) a = 0) r S sc (reservedV2 sc) (h sc) :=
+    { free := (reserved_fit (R := fun _ _ => False) nofun).free, enter := heads sc
+      callValue := by rw [show reservedV2 sc callValueName = _ from if_pos rfl]; omega
+      base, shape := shape sc, top := by rw [shape, shape, top]; rfl, output := fun a b o => o sc ▸ Nat.zero_le _ }
+  exact ⟨fun b f as sc st => EntryStatementValue.requireErr_bounds (m sc) fun _ _ => entered_first,
+    EntryStatementValue.revertErr_bounds (EntryEnumNames.outputs _ C) (fun sc => ⟨_, _, m sc⟩) fun _ _ _ _ => entered_first⟩
+
+/-- **The repair**, for every `Base r`: with heads that cost at least their call, the rank with the entry value first, then the
+component, meets the decoder bounds and the bounds of the two error statements, in every contract, for outputs
+that count nothing at `reservedV2` (as in every measured knot, `EntryEnumNames.outputs`). -/
+theorem repair (base : Base r) (heads : ∀ sc f, reservedV2 sc f ≤ h sc f) (top : ∀ sc, h {sc with top := false} = h sc) :
+    let R := fun (_ a : RawExpr) => ∀ sc, count (reservedV2 sc) a = 0
+    let p := entered r (fun sc => DispatchReserve.scheme (reservedV2 sc) (h sc) .leading) (spread reservedV2) DispatchReserve.payment
+      (FreshCallValue.refined C)
+    DecodeLexLift.DecodeBounds C R p ∧ (∀ b f as sc st, StatementRequireErrorGeneralOrder.Bounds C R p b f as sc st) ∧
+      StatementRevertErrorGeneralOrder.RevertErrorBounds C R p :=
+  ⟨entered_decodes base (EntryEnumNames.reserved_bounds DecodeDeclaredSlice.leadV2_le_one (fun sc f two free => EntryEnumNames.charged_one
+      ((by decide : ∀ f ∈ ["abi.decode", abiDecodeName], f ∈ callValueName :: CallCodings.coders) f two)
+      (by rwa [if_neg ((by decide : ∀ f ∈ ["abi.decode", abiDecodeName], f ≠ "#sliceDecode") f two)]))
+    (fun _ _ => (absurd · (by decide))) fun _ _ zero sc => ⟨zero sc ▸ Nat.zero_le _, zero sc⟩),
+    entered_errors base (fun _ => rfl) heads top⟩
+
+omit [FreshNames] in
+/-- **The self call of a `try` at `selfRoots`** is below the statement, whatever the name `g` costs. -/
+theorem entered_self (shape : ∀ sc, S sc = DispatchReserve.scheme (reservedV2 sc) (h sc) .leading) {e : RawExpr} {g : String}
+    {args raw : List RawExpr} {rets : List (RawTy × String)} {ok err pnc other : List RawStmt} {code : Option String} {targets : Bool}
+    (simple : ∀ a ∈ raw, TryDecreases.SimpleRaw a) :
+    WellFoundedRelation.rel (entered selfRoots S D B q (.callRet g raw none 256 targets false false true) sc)
+      (entered selfRoots S D B q (.stmt (.tryCall e g args rets ok err code pnc other)) sc) := by
+  refine entered_first ?_
+  have free : exprPotentials (OutputCodings.callWeights (reservedV2 sc)) raw ≤ 0 := potentials_le _ _ _ fun a ha => by
+    have := simple a ha; unfold TryDecreases.SimpleRaw at this
+    split at this <;> first | contradiction | simp [exprPotential, OutputCodings.callWeights]
+  have one : 0 < reservedV2 sc callValueName := by rw [show reservedV2 sc callValueName = _ from if_pos rfl]; omega
+  simp only [EntryStatementValue.entryValue, valueAt, DispatchReserve.value, RawStmt.flatMapDeep_eq _ (.tryCall ..), withErrors, selfRoots, roots, errorRoots, List.nil_append, List.append_nil,
+    List.cons_append, most, shape, DispatchReserve.scheme, DispatchReserve.Scheme.root, exprPotentials, exprPotential]
+  simp only [OutputCodings.callWeights] at *; omega
+end Reserved
 
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntrySpreadStatement.passes_keep' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms passes_keep
@@ -1165,4 +1365,20 @@ end Rest
 #guard_msgs (whitespace := lax) in #print axioms decode_tuple
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntrySpreadStatement.slice_resume' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms slice_resume
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntrySpreadStatement.reserved_fit' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms reserved_fit
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntrySpreadStatement.reserved_plain' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms reserved_plain
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntrySpreadStatement.reserved_reader' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms reserved_reader
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntrySpreadStatement.reserved_slice' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms reserved_slice
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntrySpreadStatement.require_rises' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms require_rises
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntrySpreadStatement.selfRoots_base' does not depend on any axioms -/
+#guard_msgs (whitespace := lax) in #print axioms selfRoots_base
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntrySpreadStatement.repair' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms repair
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntrySpreadStatement.entered_self' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms entered_self
 end Solidity.ElabKnotLaws.RankClosed.EntrySpreadStatement
