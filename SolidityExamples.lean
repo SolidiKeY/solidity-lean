@@ -1300,6 +1300,14 @@ import Solidity.Examples.Stress.Base64Lib.Codec
 import Solidity.Examples.Stress.Base64Lib.Import
 import Solidity.Examples.Stress.Base64Lib.Publish
 import Solidity.Examples.Stress.Base64Lib.Specs
+import Solidity.Examples.Stress.ClonesFactory
+import Solidity.Examples.Stress.ClonesFactory.Address
+import Solidity.Examples.Stress.ClonesFactory.Blockers
+import Solidity.Examples.Stress.ClonesFactory.Clone
+import Solidity.Examples.Stress.ClonesFactory.Deterministic
+import Solidity.Examples.Stress.ClonesFactory.Initialize
+import Solidity.Examples.Stress.ClonesFactory.Salt
+import Solidity.Examples.Stress.ClonesFactory.Source
 import Solidity.Examples.Stress.DoubleEndedQueue
 import Solidity.Examples.Stress.DoubleEndedQueue.Contract
 import Solidity.Examples.Stress.DoubleEndedQueue.Full
@@ -1326,6 +1334,12 @@ import Solidity.Examples.Stress.PaymentChannel
 import Solidity.Examples.Stress.PaymentChannel.Close
 import Solidity.Examples.Stress.PaymentChannel.Contract
 import Solidity.Examples.Stress.PaymentChannel.Paths
+import Solidity.Examples.Stress.PredictionMarket
+import Solidity.Examples.Stress.PredictionMarket.Books
+import Solidity.Examples.Stress.PredictionMarket.Runs
+import Solidity.Examples.Stress.PredictionMarket.Solvency
+import Solidity.Examples.Stress.PredictionMarket.Source
+import Solidity.Examples.Stress.PredictionMarket.Specs
 import Solidity.Examples.Stress.RebasingToken
 import Solidity.Examples.Stress.RebasingToken.Allowance
 import Solidity.Examples.Stress.RebasingToken.Contract

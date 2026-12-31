@@ -974,6 +974,14 @@ Stress.Base64Lib.Codec	237445	c06a57018b78f631
 Stress.Base64Lib.Import	26488	c06a57018b78f631
 Stress.Base64Lib.Publish	701612	c06a57018b78f631
 Stress.Base64Lib.Specs	849522	c06a57018b78f631
+Stress.ClonesFactory	121075	c06a57018b78f631
+Stress.ClonesFactory.Address	9026	c06a57018b78f631
+Stress.ClonesFactory.Blockers	294462	c06a57018b78f631
+Stress.ClonesFactory.Clone	133257	c06a57018b78f631
+Stress.ClonesFactory.Deterministic	255777	c06a57018b78f631
+Stress.ClonesFactory.Initialize	100730	c06a57018b78f631
+Stress.ClonesFactory.Salt	315036	c06a57018b78f631
+Stress.ClonesFactory.Source	57512	c06a57018b78f631
 Stress.DoubleEndedQueue	33113	c06a57018b78f631
 Stress.DoubleEndedQueue.Contract	15511	c06a57018b78f631
 Stress.DoubleEndedQueue.Full	290446	c06a57018b78f631
@@ -1000,6 +1008,12 @@ Stress.PaymentChannel	1887255	c06a57018b78f631
 Stress.PaymentChannel.Close	3012400	c06a57018b78f631
 Stress.PaymentChannel.Contract	68540	c06a57018b78f631
 Stress.PaymentChannel.Paths	32258	c06a57018b78f631
+Stress.PredictionMarket	307777	c06a57018b78f631
+Stress.PredictionMarket.Books	527013	c06a57018b78f631
+Stress.PredictionMarket.Runs	178652	c06a57018b78f631
+Stress.PredictionMarket.Solvency	90363	c06a57018b78f631
+Stress.PredictionMarket.Source	42507	c06a57018b78f631
+Stress.PredictionMarket.Specs	678898	c06a57018b78f631
 Stress.RebasingToken	350989	c06a57018b78f631
 Stress.RebasingToken.Allowance	1120206	c06a57018b78f631
 Stress.RebasingToken.Contract	191303	c06a57018b78f631

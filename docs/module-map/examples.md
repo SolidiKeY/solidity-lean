@@ -635,6 +635,14 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Stress/Base64Lib/Specs.lean` | [st-base64-lib.md](examples.d/st-base64-lib.md) |  |
 | `Examples/Stress/Base64Lib/Codec.lean` | [st-base64-lib.md](examples.d/st-base64-lib.md) |  |
 | `Examples/Stress/Base64Lib/Publish.lean` | [st-base64-lib.md](examples.d/st-base64-lib.md) |  |
+| `Examples/Stress/ClonesFactory.lean` | [st-clones-factory.md](examples.d/st-clones-factory.md) |  |
+| `Examples/Stress/ClonesFactory/Source.lean` | [st-clones-factory.md](examples.d/st-clones-factory.md) |  |
+| `Examples/Stress/ClonesFactory/Deterministic.lean` | [st-clones-factory.md](examples.d/st-clones-factory.md) |  |
+| `Examples/Stress/ClonesFactory/Clone.lean` | [st-clones-factory.md](examples.d/st-clones-factory.md) |  |
+| `Examples/Stress/ClonesFactory/Initialize.lean` | [st-clones-factory.md](examples.d/st-clones-factory.md) |  |
+| `Examples/Stress/ClonesFactory/Salt.lean` | [st-clones-factory.md](examples.d/st-clones-factory.md) |  |
+| `Examples/Stress/ClonesFactory/Address.lean` | [st-clones-factory.md](examples.d/st-clones-factory.md) |  |
+| `Examples/Stress/ClonesFactory/Blockers.lean` | [st-clones-factory.md](examples.d/st-clones-factory.md) |  |
 | `Examples/Stress/DoubleEndedQueue.lean`, `Examples/Stress/DoubleEndedQueue/` | [st-double-ended-queue.md](examples.d/st-double-ended-queue.md) |  |
 | `Examples/Stress/ERC1967Proxy.lean` | [st-erc1967-proxy.md](examples.d/st-erc1967-proxy.md) |  |
 | `Examples/Stress/ERC1967Proxy/UpgradeToAndCall.lean` | [st-erc1967-proxy.md](examples.d/st-erc1967-proxy.md) |  |
@@ -651,6 +659,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Stress/PaymentChannel/Contract.lean` | [st-payment-channel.md](examples.d/st-payment-channel.md) |  |
 | `Examples/Stress/PaymentChannel/Paths.lean` | [st-payment-channel.md](examples.d/st-payment-channel.md) |  |
 | `Examples/Stress/PaymentChannel/Close.lean` | [st-payment-channel.md](examples.d/st-payment-channel.md) |  |
+| `Examples/Stress/PredictionMarket.lean`, `Examples/Stress/PredictionMarket/` | [st-prediction-market.md](examples.d/st-prediction-market.md) |  |
 | `Examples/Stress/RebasingToken*` | [st-rebasing-token.md](examples.d/st-rebasing-token.md) |  |
 | `Examples/Stress/SlashingStaking.lean` | [st-slashing-staking.md](examples.d/st-slashing-staking.md) |  |
 | `Examples/Stress/SlashingStaking/Source.lean` | [st-slashing-staking.md](examples.d/st-slashing-staking.md) |  |
