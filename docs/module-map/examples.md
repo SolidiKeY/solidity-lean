@@ -659,6 +659,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Stress/PaymentChannel/Contract.lean` | [st-payment-channel.md](examples.d/st-payment-channel.md) |  |
 | `Examples/Stress/PaymentChannel/Paths.lean` | [st-payment-channel.md](examples.d/st-payment-channel.md) |  |
 | `Examples/Stress/PaymentChannel/Close.lean` | [st-payment-channel.md](examples.d/st-payment-channel.md) |  |
+| `Examples/Stress/PredictionMarket.lean`, `Examples/Stress/PredictionMarket/` | [st-prediction-market.md](examples.d/st-prediction-market.md) |  |
 | `Examples/Stress/RebasingToken*` | [st-rebasing-token.md](examples.d/st-rebasing-token.md) |  |
 | `Examples/Stress/SlashingStaking.lean` | [st-slashing-staking.md](examples.d/st-slashing-staking.md) |  |
 | `Examples/Stress/SlashingStaking/Source.lean` | [st-slashing-staking.md](examples.d/st-slashing-staking.md) |  |

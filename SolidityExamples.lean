@@ -1334,6 +1334,12 @@ import Solidity.Examples.Stress.PaymentChannel
 import Solidity.Examples.Stress.PaymentChannel.Close
 import Solidity.Examples.Stress.PaymentChannel.Contract
 import Solidity.Examples.Stress.PaymentChannel.Paths
+import Solidity.Examples.Stress.PredictionMarket
+import Solidity.Examples.Stress.PredictionMarket.Books
+import Solidity.Examples.Stress.PredictionMarket.Runs
+import Solidity.Examples.Stress.PredictionMarket.Solvency
+import Solidity.Examples.Stress.PredictionMarket.Source
+import Solidity.Examples.Stress.PredictionMarket.Specs
 import Solidity.Examples.Stress.RebasingToken
 import Solidity.Examples.Stress.RebasingToken.Allowance
 import Solidity.Examples.Stress.RebasingToken.Contract
