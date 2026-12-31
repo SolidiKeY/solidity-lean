@@ -1304,6 +1304,10 @@ import Solidity.Examples.Stress.RebasingToken.Contract
 import Solidity.Examples.Stress.RebasingToken.Shares
 import Solidity.Examples.Stress.RebasingToken.Transfer
 import Solidity.Examples.Stress.RebasingToken.TransferFrom
+import Solidity.Examples.Stress.SlashingStaking
+import Solidity.Examples.Stress.SlashingStaking.Blockers
+import Solidity.Examples.Stress.SlashingStaking.Books
+import Solidity.Examples.Stress.SlashingStaking.Source
 import Solidity.Examples.Stress.VaultVirtualShares
 import Solidity.Examples.Stress.VaultVirtualShares.Contract
 import Solidity.Examples.Stress.VaultVirtualShares.Flows
