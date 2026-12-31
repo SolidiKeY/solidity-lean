@@ -1,0 +1,42 @@
+{
+ "Solidity/Examples/NonVacuity/GhostErasure.lean:Solidity.Examples.NonVacuity.GhostErasure.body_erases": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/GhostErasure.lean:Solidity.Examples.NonVacuity.GhostErasure.body_names_ghost": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/GhostErasure.lean:Solidity.Examples.NonVacuity.GhostErasure.body_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/GhostErasure.lean:Solidity.Examples.NonVacuity.GhostErasure.dropWritesSrc_hoare": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/GhostErasure.lean:Solidity.Examples.NonVacuity.GhostErasure.noted_erases": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/GhostErasure.lean:Solidity.Examples.NonVacuity.GhostErasure.noted_names_ghost": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/GhostErasure.lean:Solidity.Examples.NonVacuity.GhostErasure.noted_seven": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/GhostErasure.lean:Solidity.Examples.NonVacuity.GhostErasure.wrong_erasure": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
