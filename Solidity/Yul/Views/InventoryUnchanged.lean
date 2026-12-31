@@ -1,4 +1,4 @@
-import Solidity.Yul.Views.InventorySequential
+import Solidity.Yul.Views.InventoryRealization
 
 namespace Solidity.Yul.Views
 
@@ -80,53 +80,5 @@ theorem runInventoryUpdates_unchanged {E : Source.Env} {Γ : Source.RCtx} {origi
       rw [heapPutConcrete_run s _ _ (heap_ty_of_get s.2.heap u.entry.id _ _ found),heap_write_unchanged s.2.heap _ _ _ found,withSourceHeap_unchanged]
     rw [runInventoryUpdates,Source.Hoare.run_bind,first]
     exact ih (fun v member => same v (List.mem_cons_of_mem _ member))
-
-theorem decodeInventoryUpdate_unchanged {E : Source.Env} {origin h : Source.Heap E.layout}
-    (allocated : Placement origin) (p : Placement h) (history : RetainedAllocation allocated p)
-    (es : List (MixedHeapEntry p)) (coverage : CoversMixedHeap es) (e : MixedHeapEntry p)
-    (supported : InventoryTypeSupported E e.ty) (m : ByteView) (reads : e.image.Reads m (p.address e.id)) :
-    ∃ u, decodeInventoryUpdate allocated p es e m = some u ∧ h.get u.entry.id = some ⟨u.entry.ty,u.object.data⟩ := by
-  obtain ⟨o,decoded,same⟩ := decodeInventoryObject_unchanged p es coverage e supported m reads
-  have shape : o.shape = p.shape e.id := memoryShape_unique (same ▸ o.shaped) (p.typed e.id _ _ e.found)
-  have present : (h.cells e.id).isSome := by change (h.get e.id).isSome = true; rw [e.found]; rfl
-  have capacity : o.shape.size ≤ (allocated.shape e.id).size := by rw [shape]; exact history.fits e.id present
-  refine ⟨⟨e,o,capacity⟩,?_,?_⟩
-  · unfold decodeInventoryUpdate
-    rw [decoded]
-    change (if fits : o.shape.size ≤ (allocated.shape e.id).size then some (OwnedInventoryUpdate.mk e o fits) else none) = some (OwnedInventoryUpdate.mk e o capacity)
-    rw [dif_pos capacity]
-  · change h.get e.id = some ⟨e.ty,o.data⟩
-    rw [same]; exact e.found
-
-theorem decodeInventoryUpdates_unchanged {E : Source.Env} {origin h : Source.Heap E.layout}
-    (allocated : Placement origin) (p : Placement h) (history : RetainedAllocation allocated p)
-    (es : List (MixedHeapEntry p)) (coverage : CoversMixedHeap es) (entries : List (MixedHeapEntry p))
-    (supported : ∀ e ∈ entries, InventoryTypeSupported E e.ty) (m : ByteView)
-    (reads : ∀ e ∈ entries, e.image.Reads m (p.address e.id)) :
-    ∃ us, decodeInventoryUpdates allocated p es entries m = some us ∧
-      ∀ u ∈ us, h.get u.entry.id = some ⟨u.entry.ty,u.object.data⟩ := by
-  induction entries with
-  | nil => exact ⟨[],rfl,fun u member => by cases member⟩
-  | cons e entries ih =>
-    obtain ⟨u,one,old⟩ := decodeInventoryUpdate_unchanged allocated p history es coverage e (supported e List.mem_cons_self) m (reads e List.mem_cons_self)
-    obtain ⟨rest,tail,same⟩ := ih (fun v member => supported v (List.mem_cons_of_mem _ member)) (fun v member => reads v (List.mem_cons_of_mem _ member))
-    refine ⟨u::rest,?_,?_⟩
-    · unfold decodeInventoryUpdates
-      rw [one,tail]
-      rfl
-    · intro v member
-      rcases List.mem_cons.mp member with eq | later
-      · subst v; exact old
-      · exact same v later
-
-theorem inventoryStateWriteback_unchanged {E : Source.Env} {Γ : Source.RCtx} {origin : Source.Heap E.layout}
-    (s : Source.EMState E Γ) (allocated : Placement origin) (p : Placement s.2.heap)
-    (history : RetainedAllocation allocated p) (es : List (MixedHeapEntry p)) (coverage : CoversMixedHeap es)
-    (supported : ∀ e ∈ es, InventoryTypeSupported E e.ty) (m : ByteView)
-    (reads : ∀ e ∈ es, e.image.Reads m (p.address e.id)) :
-    inventoryStateWriteback s allocated p history es m = some (.ok (),s) := by
-  obtain ⟨us,decoded,same⟩ := decodeInventoryUpdates_unchanged allocated p history es coverage es supported m reads
-  unfold inventoryStateWriteback
-  rw [decoded,Option.map_some,runInventoryUpdates_unchanged us s same]
 
 end Solidity.Yul.Views

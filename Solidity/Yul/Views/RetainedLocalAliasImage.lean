@@ -1,5 +1,6 @@
 import Solidity.Yul.Views.RetainedLocalAlias
-import Solidity.Yul.Views.RetainedEntryImage
+import Solidity.Yul.Views.RetainedArrayAgreement
+import Solidity.Yul.Views.RetainedEntryRun
 
 /-! Existing captured declaration images after actual local alias assignment.
 The input is the current static registration view, not a final inventory law.
@@ -9,8 +10,8 @@ namespace Solidity.Yul.Views.RetainedLocalAliasImage
 open Solidity.Backend.MemoryOps
 
 /-- Expanded dynamic snapshots retain every statically computed registration. -/
-theorem registration_mem_snapshot {E τ b child active a r fixed history scopes length}
-    (image : @CapturedArrayImage E τ b child active a r fixed history scopes length)
+theorem registration_mem_snapshot {E τ b child active a r fixed visits length}
+    (image : @RetainedArrayImage E τ b child active a r fixed visits length)
     (m c) (member : c ∈ image.registrations) : c ∈ image.snapshot m := by
   first | (simp only;done) | skip
   rcases List.mem_cons.mp member with same | inside
@@ -24,8 +25,7 @@ theorem source_inventory {E τ b child active Γ σ} (G : Source.Glob E) (F : So
     (s : Source.EMState E Γ) (dst src : Source.Idx Γ σ) (prior : List (EntryReferenceScope E))
     (layout : @RetainedArrayLayout E τ b child active F.this) (fixed : Roadmap.Evm.Fixed)
     (history : RetainedIndexHistory layout) (length : Roadmap.Word)
-    (image : CapturedArrayImage layout fixed history
-      (captureEvaluatedValue G F (n+2) (sourceLocalAlias dst src) prior s).2 length)
+    (image : RetainedArrayImage layout fixed (capturedVisitIndices layout history (captureEvaluatedValue G F (n+2) (sourceLocalAlias dst src) prior s).2) length)
     (m : SlotView)
     (view : finiteView image.registrations (s.2.ex.world.accounts F.this).storage m) :
     image.sourceInventory? (F:=F) ((RetainedLocalAlias.value G F n dst src).run s).2=
