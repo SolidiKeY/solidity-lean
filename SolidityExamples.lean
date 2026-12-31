@@ -1032,6 +1032,7 @@ import Solidity.Examples.NonVacuity.CertificateCheck
 import Solidity.Examples.NonVacuity.ElabKernelTotal
 import Solidity.Examples.NonVacuity.SessionOrigin
 import Solidity.Examples.NonVacuity.SurfaceLowering
+import Solidity.Examples.NonVacuity.WordLevelPipeline
 import Solidity.Examples.Notation
 import Solidity.Examples.Panic.Capture
 import Solidity.Examples.Panic.Eval
