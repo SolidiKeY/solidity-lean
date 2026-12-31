@@ -1032,6 +1032,7 @@ import Solidity.Examples.NonVacuity.CertificateCheck
 import Solidity.Examples.NonVacuity.ElabKernelTotal
 import Solidity.Examples.NonVacuity.InvariantFilter
 import Solidity.Examples.NonVacuity.PartialVerification
+import Solidity.Examples.NonVacuity.ReentrancyShowcase
 import Solidity.Examples.NonVacuity.SessionOrigin
 import Solidity.Examples.NonVacuity.StorageMemoryTaclets
 import Solidity.Examples.NonVacuity.SurfaceLowering
