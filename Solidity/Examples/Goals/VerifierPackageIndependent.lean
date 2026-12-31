@@ -113,7 +113,7 @@ def staleMembers (fresh : Snapshot) : List String × List String :=
 
 open Lean Elab Command in
 /--
-info: verifier 3064
+info: verifier 3065
 (top): LeanTeX SolidityCorpus SolidityVerifierControls SolkeyTestSuite
 LeanTeX: Basic Builtins Defs LatexChar LatexCmd MkAppN RuleSyntax
 Solidity: AST ERC7201 Eqns FreshNames Hashes Keccak KeySort RevertBytes Scope Secp256k1 Semantics Signature SpecSyntax Syntax TypeGraph Update
@@ -231,7 +231,7 @@ Solidity.Examples.Lowering.Sim.UncheckedV2: ProducerQuotRem
 Solidity.Examples.Lowering.Total: CaptureRationalExecution
 Solidity.Examples.MachineSpec: EnglishAuction Enum FundingRound Order PiggyBank PiggyBankProofs Purchase RefundEscrow Stages
 Solidity.Examples.MutationKills: AgentServer C3Linearization CalcMemRead CalcRuleSyntax CallFrames CallPatterns CallSummaries CallerModel CertificateCheck CheckedFrontend CleanTailFlow ConstantDepth ContractLifetime CoreSyntax DifferentialObservation DirectRuntime ElabAbiGenerators ElabHoisting ElabModifiersReturns ElabNumericTyping ElabSurface ExecutableAst FailureReports FastMode FixedPoint FrontendAdmission FrontendConstants FrontendDeclarations FrontendExprStmt FrontendStatic GhostState GoalPinChecker GoalTables HashKeccak LabelledOld LiteralGrammar LoopFrames MachineSpec MappingSums MutabilityReachable OverrideValidation QualifiedUnits SemRecursiveStorage SmtRefute SourceTyping SpecCollections SpecPredicates SpecStrength StatementGrammar StipendRule StorageLayout StorageRepresentation TacletShapes TokenSpec TypeGrammar TypingRuns
-Solidity.Examples.NonVacuity: CallPatterns CertificateCheck GhostErasure InvariantFilter PartialVerification ReentrancyShowcase StorageMemoryTaclets SurfaceLowering
+Solidity.Examples.NonVacuity: CallPatterns CertificateCheck GhostErasure InvariantFilter PartialVerification RecursiveDecreases ReentrancyShowcase StorageMemoryTaclets SurfaceLowering
 Solidity.Examples.Panic: Capture Eval GuardsArith GuardsState Origins ProvenanceControl ProvenanceEval ProvenanceUpdates Result SessionFrame SessionLaw Source
 Solidity.Examples.PartialVerification: AssemblyLocal Branches ExternalCall Sequence
 Solidity.Examples.PrecompileSpec: Blake2f Bls12381 Bn254 Keccak Pairing Sha2Ripemd

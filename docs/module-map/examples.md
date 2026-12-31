@@ -522,6 +522,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/NonVacuity/GhostErasure.lean` | [nv-ghost-erasure.md](examples.d/nv-ghost-erasure.md) |  |
 | `Examples/NonVacuity/InvariantFilter.lean` | [nv-invariant-filter.md](examples.d/nv-invariant-filter.md) |  |
 | `Examples/NonVacuity/PartialVerification.lean` | [nv-partial-verification.md](examples.d/nv-partial-verification.md) |  |
+| `Examples/NonVacuity/RecursiveDecreases.lean` | [nv-recursive-decreases.md](examples.d/nv-recursive-decreases.md) |  |
 | `Examples/NonVacuity/ReentrancyShowcase.lean` | [nv-reentrancy-showcase.md](examples.d/nv-reentrancy-showcase.md) |  |
 | `Examples/NonVacuity/StorageMemoryTaclets.lean` | [nv-storage-memory-taclets.md](examples.d/nv-storage-memory-taclets.md) |  |
 | `Examples/NonVacuity/SurfaceLowering.lean` | [nv-surface-lowering.md](examples.d/nv-surface-lowering.md) |  |
