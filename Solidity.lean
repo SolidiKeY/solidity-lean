@@ -2340,6 +2340,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryDeclaredCallValue
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryEncodeDecode
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryEnumNames
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryLastComponent
+import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryLevelStatement
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryOutside
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryPushLast
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryRank

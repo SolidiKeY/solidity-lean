@@ -1,0 +1,22 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryLevelStatement.lean:Solidity.ElabKnotLaws.RankClosed.EntryLevelStatement.loop_level": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryLevelStatement.lean:Solidity.ElabKnotLaws.RankClosed.EntryLevelStatement.named_comparisons": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryLevelStatement.lean:Solidity.ElabKnotLaws.RankClosed.EntryLevelStatement.requests_paid": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryLevelStatement.lean:Solidity.ElabKnotLaws.RankClosed.EntryLevelStatement.unchecked_last": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
