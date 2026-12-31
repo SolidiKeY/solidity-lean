@@ -220,7 +220,11 @@ theorem below_assoc :
 /-- So the comparisons at one are those at the other. -/
 theorem Compares.assoc : Compares C (Carries C (pair (pair a b) q)) (Below (pair (pair a b) q)) ↔
     Compares C (Carries C (pair a (pair b q))) (Below (pair a (pair b q))) := by
-  simp only [Carries, below_assoc]
+  have same : Below (pair (pair a b) q) = Below (pair a (pair b q)) :=
+    funext fun _ => funext fun _ => funext fun _ => propext below_assoc
+  have carried : Carries C (pair (pair a b) q) = Carries C (pair a (pair b q)) :=
+    funext fun _ => funext fun _ => funext fun _ => implies_congr rfl (propext below_assoc)
+  rw [same, carried]
 
 /-- **`n` between `a` and `b` with a last component `q`**, as between a leading count and a payment. -/
 theorem Compares.between_last
