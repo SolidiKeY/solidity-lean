@@ -80,6 +80,7 @@ Elab.KnotStable.RankClosed.BuiltinSlicesClosed	110445	c06a57018b78f631
 Elab.KnotStable.RankClosed.BuiltinTailClosed	19893	c06a57018b78f631
 Elab.KnotStable.RankClosed.CallCodings	22358	c06a57018b78f631
 Elab.KnotStable.RankClosed.CallLexLift	11376	c06a57018b78f631
+Elab.KnotStable.RankClosed.ComputableCharge	6401	c06a57018b78f631
 Elab.KnotStable.RankClosed.DeclaredCallValue	14848	c06a57018b78f631
 Elab.KnotStable.RankClosed.DeclaredCallValueAssembly	5106	c06a57018b78f631
 Elab.KnotStable.RankClosed.DeclaredCallValueCodings	12846	c06a57018b78f631
@@ -102,8 +103,12 @@ Elab.KnotStable.RankClosed.EncoderCosts	142255	c06a57018b78f631
 Elab.KnotStable.RankClosed.EncoderGeneratedLeading	5314	c06a57018b78f631
 Elab.KnotStable.RankClosed.EncoderReservedInputs	2655	c06a57018b78f631
 Elab.KnotStable.RankClosed.EncodingRoute	39149	c06a57018b78f631
+Elab.KnotStable.RankClosed.EntryRawPrelude	64120	c06a57018b78f631
+Elab.KnotStable.RankClosed.EntrySchemeLaws	22812	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntryScoped	58309	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntrySlices	32897	c06a57018b78f631
+Elab.KnotStable.RankClosed.EntryStatementPush	172861	c06a57018b78f631
+Elab.KnotStable.RankClosed.EntryStatementValue	101030	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntryTail	23404	c06a57018b78f631
 Elab.KnotStable.RankClosed.FreshCallValue	74156	c06a57018b78f631
 Elab.KnotStable.RankClosed.FreshCallValuePayment	2745	c06a57018b78f631
@@ -142,6 +147,7 @@ Elab.KnotStable.RankClosed.RaisedStatementEffects	21823	c06a57018b78f631
 Elab.KnotStable.RankClosed.RaisedStatementErrors	65475	c06a57018b78f631
 Elab.KnotStable.RankClosed.RaisedStatementInit	28502	c06a57018b78f631
 Elab.KnotStable.RankClosed.RaisedStatementOwn	22231	c06a57018b78f631
+Elab.KnotStable.RankClosed.RaisedStatementTuples	49540	c06a57018b78f631
 Elab.KnotStable.RankClosed.RaisedStatementWrites	221044	c06a57018b78f631
 Elab.KnotStable.RankClosed.ReasonTrailing	94252	c06a57018b78f631
 Elab.KnotStable.RankClosed.ReceiverPush	284542	c06a57018b78f631
