@@ -27,30 +27,35 @@ rises. This file compares the level at the requests of a hoist and of a call-ret
 * `HoistRoute` leaves out **three requests**: the internal call of `abi.decode`, the read that `#sliceAt` asks for,
   and the statements that open a `#sliceRaw` (`EntrySlices.OpensRaw`).
 * **Call-return requests**: no call of `#callValue(h, rest…)` is above it, undeclared (`reached_level`) or declared
-  (`declared_level`), so `last C t` drops at each (`callValue_last`). For another name `f` the level does not rise at
-  any shape of `NestedOrdinaryOutside.Shapes` that is not `Open` (`ordinary_level`), and `last C t` drops there if
-  `f` is undeclared and the parent is no constructor (`ordinary_last`). `Open` has the candidate that is called for
-  no result, if the arguments count nothing and the passes do not write its name; and, where they may write `f`,
-  every candidate and the chain of tests.
+  (`declared_level`), so `last C t` drops at each, from a parent that enters no body (`callValue_last`). For another
+  name `f` the level does not rise at any shape of `NestedOrdinaryOutside.Shapes` that is not `Open`
+  (`ordinary_level`), and `last C t` drops there if `f` is undeclared and the parent is no constructor
+  (`ordinary_last`). `Open` has the candidate that is called for no result, if the arguments count nothing and the
+  passes do not write its name; and, where they may write `f`, a candidate or chain of tests above the arguments.
+  The statements of an entered body are not treated: there the scope pays (`callBody_cut_agree`).
 
 **Where the level does rise.** "Raised" is `RaisedEntry.Raised`, which an undeclared name is, but for the names of
 `Written` and `#sliceV`.
 
 | request | the rise | the entry rank with `last C t` |
 |---|---|---|
-| `#abiDecode` of `abi.decode(x, T)` | by four (`decode_rises`) | no drop if both names are raised (`decode_fails`); an earlier drop if only `abi.decode` is, and `#abiDecode` costs less than the reserve (`decode_leads`) |
-| the read of `#sliceAt(view, ix)` | iff the tally of `view` is below that of `ix` plus two (`element_level`) | no drop if `#sliceAt` and `#sliceIndex` are raised and `ix` is as costly as `view` (`element_fails`) |
+| `#abiDecode` of `abi.decode(x, T)` | by four (`decode_rises`) | no drop if both names are raised (`decode_fails`); an earlier drop if only `abi.decode` is, and `#abiDecode` costs less than the reserve (`decode_leads`); otherwise open |
+| the read of `#sliceAt(view, ix)` | iff the tally of `view` is below that of `ix` plus two (`element_level`) | no drop if `#sliceAt` and `#sliceIndex` are raised and `ix` costs at least as much as `view`, by weight and by each potential (`element_fails`); otherwise open |
 | a candidate `g` for no result | by one, if `f` is not `Written` (`candidate_rises`) | an earlier drop if `f` is raised, `g` is not and costs less than the reserve (`candidate_leads`); otherwise open |
-| the chain of tests of `bool8()` | from zero (`tree_fails`), also from `.callRet` | no drop for charges that are zero at `bool8` |
-| an opening of `#sliceRaw` | at `nested`, for the total opener (`raw_rises`) | not treated |
+| the chain of tests of `bool8()` | from zero (`tree_fails`), also against `.callRet` | no drop for charges that are zero at `bool8` |
+| an opening of `#sliceRaw` | at `nested`, for the total opener (`raw_rises`) | not compared here; the count of opened slices put ahead drops at every opening if the two openers agree there (`EntryRawPrelude.prelude_below`) |
 
-By `rises` a rise of the level is one of `last C t`, unless the parent costs far more than the request. So
-`last C t` itself rises in the first row, at `element_fails` and at `tree_fails`, and the residual obligation is that a
-component before it drops there. The same is left at a candidate for no result where `f` is `#sliceV` or `g` is raised,
-as a declared `#callValue` is, and at the other candidates and chains below a name of `Written`.
-That production reaches the instances of the second and of the last two rows is not proved; `raw_rises` is about
-`inlineSliceOpenV2`, as the kernel cannot run `inlineSliceOpen`. A `count` with two more at `abi.decode`,
-`#sliceDecode` and `#sliceAt` might avoid the first two rows; that is not examined here.
+The first two rows ask that no charge is above its reserve. By `rises` a rise of the level is one of `last C t`,
+unless the parent costs far more than the request. So `last C t` itself rises in the first row, at `element_fails` and
+at `tree_fails`, and the residual obligation is that a component before it drops there. The same is left where the
+table says open, and at the other candidates and chains of `Open` below a name of `Written`.
+
+**Changes that might avoid it**, not examined here: a `count` with two more at `abi.decode`, `#sliceDecode` and
+`#sliceAt` for the first two rows; for the next two, a level read above a floor that such a candidate costs, as
+`EntryResidual.comp` reads the leading charge. The last row needs only the count of opened slices.
+
+That production reaches the instances of the table is not proved. `raw_rises` is about `inlineSliceOpenV2`, as the
+kernel cannot run `inlineSliceOpen`.
 
 No final rank is defined, and `Solidity.Goals.elabKernelTotal` is not proved here.
 -/
@@ -476,12 +481,12 @@ theorem callValue_last (base : Follows C t) :
       (fun _ => FreshCallValue.refined_pays C) free) fun _ => keep,
     fun known => .map₂ (fun _ => keep) declared_level (NestedCallLift.callValueBounds_iff_clauses.mp
       (RaisedDeclaredCallValue.refined_bounds known h rest res w rn sf))⟩
-/-- The statements of a dispatch through `f` that can be above it: a candidate called for no result where the arguments
-count nothing, and, at a name that the passes may write, any candidate and the chain of tests. -/
+/-- The statements of a dispatch through `f` that are above it: a candidate called for no result where the arguments
+count nothing, and, at a name that the passes may write, a candidate or chain of tests above the arguments. -/
 def Open (C : Contract) (M : Nat) (sc : ElabScope) (f : String) (args : List RawExpr) (res : Option (Var × PrimTy))
     (i : Call) : Prop :=
   (tallies C M args = 0 ∧ res = none ∧ ∃ g as, ¬ Written g ∧ i = .stmt (candidateCall none as g)) ∨
-    Written f ∧ ((∃ g as, i = .stmt (candidateCall res as g)) ∨
+    Written f ∧ 2 * tallies C M args < level C M i ∧ ((∃ g as, i = .stmt (candidateCall res as g)) ∨
       ∃ tag dst as cands, i = .stmt (CallArm.memoryChain tag dst as (memoryFail sc) cands))
 /-- **No other statement of a dispatch through `f` is above it.** -/
 theorem ordinary_level : Shapes C sc f args res fun i =>
@@ -492,9 +497,11 @@ theorem ordinary_level : Shapes C sc f args res fun i =>
     fun _ _ _ => ?_, fun _ _ _ _ => ?_, fun _ _ _ _ => ?_, fun _ r sl as n s ha _ _ hs => ?_⟩
   · have := capture_le (C := C) (M := M) hs; omega
   · left; flat
-  · refine (Classical.em (Written f)).elim (fun hf => .inr (.inr ⟨hf, .inr ⟨_, _, _, _, rfl⟩⟩)) fun hf => .inl ?_
+  · refine (Classical.em (Written f)).elim (fun hf => (Nat.lt_or_ge _ _).elim
+      (fun up => .inr (.inr ⟨hf, up, .inr ⟨_, _, _, _, rfl⟩⟩)) fun le => .inl (by rw [free hf]; omega)) fun hf => .inl ?_
     rw [paid hf]; exact names_chain ht hn (by omega) (by unfold memoryFail; split <;> simp)
-  · refine (Classical.em (Written f)).elim (fun hf => .inr (.inr ⟨hf, .inl ⟨_, _, rfl⟩⟩)) fun hf => ?_
+  · refine (Classical.em (Written f)).elim (fun hf => (Nat.lt_or_ge _ _).elim
+      (fun up => .inr (.inr ⟨hf, up, .inl ⟨_, _, rfl⟩⟩)) fun le => .inl (by rw [free hf]; omega)) fun hf => ?_
     have none := names_tally (C := C) (M := M) hn; have le := count_le g args.length
     rw [paid hf]
     rcases res with _ | ⟨x, q⟩
@@ -653,7 +660,7 @@ theorem element_fails (base : Follows C t) {T : String} {view : RawExpr} {v : Sl
 end Entry
 
 /-- **The chain of tests of `bool8()`** with a candidate `go`, below the hoist and below the call-return request:
-it meets the guards of the call tail, the level rises from zero, and both earlier components are zero at the
+it is a request of the call tail, the level rises from zero, and both earlier components are zero at the
 parent, for charges that are zero at `bool8`. So no component of the rank drops. -/
 theorem tree_fails : ∃ (C : Contract) (sc : ElabScope) (i : Call), TailRequest C R sc "bool8" [] i ∧
     ∀ t, Follows C t → ∀ j, (j = .hoist (.call "bool8" []) ∨ ∃ res w u c rn sf, j = .callRet "bool8" [] res w u c rn sf) →
