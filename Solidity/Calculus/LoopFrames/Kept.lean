@@ -299,8 +299,8 @@ theorem Outside.of_agree {body : Prog C Γ Γ₁} {H H' : HTy} {e : TEnv C H Γ}
   rw [Nat.sub_zero] at hw
   exact List.mem_filterMap.2 ⟨(t, i.toNat), hw, by simp only [Ctx.idx?_toNat, Option.map_some]⟩
 
-/-- **A turn from a head of the loop ends in one**: outside `F`, read where
-the loop starts, nothing changes. -/
+/-- **A turn from a head of the loop ends in one**: only places of `F`, read
+where the loop starts, and the locals the body writes change. -/
 theorem head_step {F : LoopFrame C Γ} {body : Prog C Γ Γ₁} (hF : body.admits F = true)
     {σ a : State C Γ} (hk : Keeps σ F σ a)
     (ha : TLocAgree 0 (Prog.writesAt 0 body) σ.env a.env) {o : Out C a.H Γ₁}
