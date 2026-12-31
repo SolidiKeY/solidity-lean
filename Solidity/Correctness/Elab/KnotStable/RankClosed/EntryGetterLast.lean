@@ -10,11 +10,12 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementPush
 
 * **The drop.** `site_drops`: at every site of `EntryPushLast.Site`, tied or not, for every contract and `FreshNames`. It
   assumes that `t` follows `refined C` (`Follows`) and that outputs raise neither the weight nor the tally (`Outputs`).
-* **The premise `Rest`** marks the sites of `x.push(f());` and `x.pop(f());`, which are not the subject of this file. It is not
-  open: `argument_drops` gives it from `Follows` and `Outputs`, whatever the receiver.
+* **The premise `Rest`** is the drop at the hoist of an argument where the prepared receiver is no call, as in `x.push(f());`
+  and `x.pop(f());`. That is the subject of another step and is not proved here. The file has only the argument hoisted after
+  a getter call (`argument_drops`).
 * **`Last`.** `site_last` and `asked_last` are what `EntryPushLast` and `EntryStatementPush` ask of a last component.
   `EntryPushLast.last_of` is not used: its premise `owed` fails at the request of `getter_stuck`.
-* **The fields.** `entry_fields` has `pushEmpty` and `receiverPush` at the entry rank, and `pop` under `Rest`. Besides `Follows`,
+* **The fields.** `entry_fields` has `pushEmpty` at the entry rank, and `receiverPush` and `pop` under `Rest`. Besides `Follows`,
   and `Outputs` at every scope, it assumes `OutputsKeep R` and `WithinV2 C R μ`. The definition for the final rank is
   `CallTrailing.last C (ReasonTrailing.trailing C)` (`trailing_fields`).
 * **The transfer.** Given that `t` drops, `transfer_iff` is the exact condition for the component to drop.
@@ -130,9 +131,9 @@ variable {R : RawExpr → RawExpr → Prop} {t : Call → ElabScope → Nat} {m 
   {sc' : ElabScope} {s : RawStmt}
 open EntryPushLast (own Plain Site)
 open EntryStatementPush (lateCopy)
-/-- **The drop at the hoist of an argument** that the passes leave, whatever the receiver. -/
-theorem argument_drops {Γ : ECtx} (base : Follows C t) (out : Outputs C R sc) (prep : Prepared C sc Γ (own m b args) (own m r bs))
-    (he : x ∈ bs) (q : Requests C R x i) : Below C t (.field b m) args sc i :=
+/-- **The drop at the hoist of an argument after a getter call**: the prepared receiver is a call. -/
+theorem argument_drops {Γ : ECtx} {g : String} {as : List RawExpr} (base : Follows C t) (out : Outputs C R sc)
+    (prep : Prepared C sc Γ (own m b args) (own m (.call g as) bs)) (he : x ∈ bs) (q : Requests C R x i) : Below C t (.field b m) args sc i :=
   requested base out (prepared_image (fun _ h => by cases h) prep x (.tail _ he)) q
 omit [FreshNames] in
 private theorem late_drops {T : RawTy} {y z : String} (base : Follows C t) : Below C t (.field b m) args sc (lateCopy T y z) := by
@@ -159,7 +160,7 @@ theorem site_drops {Γ : ECtx} {c : Nat} (base : Follows C t) (out : Outputs C R
   | receiver p _ q => exact .inl (requested base out (recv p) q)
   | @argument r _ _ _ p _ he q =>
     by_cases call : ∃ g as, r = .call g as
-    · exact .inl (argument_drops base out p he q)
+    · obtain ⟨g, as, rfl⟩ := call; exact .inl (argument_drops base out p he q)
     · exact .inr ⟨_, _, _, p, fun g as eq => call ⟨g, as, eq⟩, he, q⟩
   | getter p _ len to => exact .inl (result base out (recv p) to (Nat.le_of_eq len) ..)
   | @hoistedGetter r _ g as p _ _ to =>
@@ -169,7 +170,7 @@ theorem site_drops {Γ : ECtx} {c : Nat} (base : Follows C t) (out : Outputs C R
     refine .inl (falls base (prepared_image (fun _ h => by cases h) p _ (.tail _ (.head _)))
       (Nat.le_trans (requests_level out.tally q) (Nat.mul_le_mul_left 2 (out.tally _ _ to))) ?_)
     exact Nat.le_trans (ReceiverPush.request_cost (TailLexLift.requests_mono out.within q)).1 (Nat.le_trans (hoistCost_le _) (out.within _ _ to))
-/-- The argument sites, which `argument_drops` also settles: the drop at the hoist of `a` in `x.push(a);` or `x.pop(a);`, where `x` is no call once prepared. -/
+/-- The argument sites, a premise here: the drop at the hoist of `a` in `x.push(a);` or `x.pop(a);`, where `x` is no call once prepared. -/
 def Rest (C : Contract) (t : Call → ElabScope → Nat) (R : RawExpr → RawExpr → Prop) (m : String) (b : RawExpr) (args : List RawExpr)
     (sc : ElabScope) : Prop := ∀ Γ r args' x i, Prepared C sc Γ (own m b args) (own m r args') → Plain r → x ∈ args' →
   Requests C R x i → Below C t (.field b m) args sc i
@@ -190,6 +191,13 @@ theorem asked_last {V W : Call → ElabScope → Nat} (base : Follows C t) (out 
   | hoistedGetter p c plain to => exact site (.hoistedGetter p (calls c) plain to)
   | argument p _ q => exact argument_drops base out p (.head _) q
   | hoistedArgument p c plain to low q => exact site (.hoistedArgument p (calls c) plain to low q)
+/-- Without arguments nothing is left to `Rest`. -/
+theorem no_arguments : Rest C t R m b [] sc := by
+  rintro Γ r args' e i ⟨s₁, s₂, s₃, h₁, h₂, h₃, h₄⟩ _ he
+  have nil {F : RawExpr → Except String RawExpr} {b s} (h : (RawStmt.call b []).mapExprsM F = .ok s) : ∃ b', s = .call b' [] := by
+    obtain ⟨b', _, rfl, _, h⟩ := calls_ok h; cases h; exact ⟨b', rfl⟩
+  obtain ⟨_, rfl⟩ := nil h₁; obtain ⟨_, rfl⟩ := nil h₂; simp only [bytesStmt, RawStmt.mapExprsM, List.mapM_nil, pure_bind, bind_assoc] at h₃
+  obtain ⟨_, _, h₃⟩ := StmtDecreases.bind_ok h₃; cases h₃; obtain ⟨_, h⟩ := nil h₄; cases h; cases he
 /-! ## The fields -/
 section Entry
 open EntryStatementPush DispatchReserve StatementEmptyPushPopGeneralOrder ReceiverPushDecreasesV2
@@ -197,20 +205,23 @@ open StatementCasesV2 (Always)
 variable [DecidableRel (WellFoundedRelation.rel (α := (Nat × Nat) × Nat))]
 /-- The entry rank with `CallTrailing.last C t` as its last component. -/
 local notation "μ" => rank (value EntryStatementPush.leading) (value RaisedEntry.payment) (CallTrailing.last C t)
-/-- **The fields `pushEmpty`, `receiverPush` and `pop` at the entry rank.** `pop` is left the hoist of an argument in `x.pop(f());`. -/
+/-- **The fields `pushEmpty`, `receiverPush` and `pop` at the entry rank.** The last two assume `Rest` at their
+statements. -/
 theorem entry_fields (base : Follows C t) (keep : OutputsKeep R) (out : ∀ sc, Outputs C R sc) (within : WithinV2 C R μ) :
-    (∀ b, Always C μ (.call (.field b "push") [])) ∧ (∀ f as a, Always C μ (.call (.field (.call f as) "push") [a])) ∧
+    (∀ b, Always C μ (.call (.field b "push") [])) ∧
+    ((∀ f as a sc, Rest C t R "push" (.call f as) [a] sc) → ∀ f as a, Always C μ (.call (.field (.call f as) "push") [a])) ∧
     ((∀ b args sc, Rest C t R "pop" b args sc) → ∀ b args, Always C μ (.call (.field b "pop") args)) :=
   have P := entry_components keep (.refl _) (.refl _)
-  have own {m b args sc} : Rest C t R m b args sc := fun _ _ _ _ _ p _ he q => argument_drops base (out _) p he q
-  ⟨pushEmpty within fun _ => emptyBounds P (.inl rfl) fun _ => asked_last base (out _) own,
-    receiverPushV2 (receiverBounds P fun _ _ _ _ => asked_last base (out _) own) within,
+  ⟨pushEmpty within fun _ => emptyBounds P (.inl rfl) fun _ => asked_last base (out _) no_arguments,
+    fun rest => receiverPushV2 (receiverBounds P fun _ _ _ _ => asked_last base (out _) (rest _ _ _ _)) within,
     fun rest => pop within fun _ _ => emptyBounds P (.inr rfl) fun _ => asked_last base (out _) (rest _ _ _)⟩
 /-- **The instance for the final rank**, on `ReasonTrailing.trailing C`. -/
 theorem trailing_fields (keep : OutputsKeep R) (out : ∀ sc, Outputs C R sc) :
     let q := CallTrailing.last C (ReasonTrailing.trailing C)
     let ν := rank (value EntryStatementPush.leading) (value RaisedEntry.payment) q
-    WithinV2 C R ν → (∀ b, Always C ν (.call (.field b "push") [])) ∧ (∀ f as a, Always C ν (.call (.field (.call f as) "push") [a])) ∧
+    WithinV2 C R ν → (∀ b, Always C ν (.call (.field b "push") [])) ∧
+      ((∀ f as a sc, Rest C (ReasonTrailing.trailing C) R "push" (.call f as) [a] sc) →
+        ∀ f as a, Always C ν (.call (.field (.call f as) "push") [a])) ∧
       ((∀ b args sc, Rest C (ReasonTrailing.trailing C) R "pop" b args sc) → ∀ b args, Always C ν (.call (.field b "pop") args)) :=
   fun within => entry_fields (trailing_meets (sc := { funs := [] }) (Γ := [])).1 keep out within
 end Entry
