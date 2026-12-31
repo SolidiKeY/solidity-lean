@@ -10,10 +10,12 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementTupleCallTernary
 `counted`: the count `d` stands **first**, before the leading count `a` and the payment `b`. Of the charges they use `Fit` only.
 * **Types**: `typed_of_read`: what `abiTyExpr?` reads is `Typed`. Not every type in an emitted request is: `unread` (`true`). So the
   comparison is for all types, under `Held`, which `Typed` types meet at `Steady` data (`held_typed`).
-* **Scopes that declare `abi.decode`**: production makes the ordinary call, also from the resumed statement; `Asks` lists what it asks.
+* **Scopes that declare `abi.decode`**: production may refuse first, as where a declaration reads its own variable or at a check of the
+  targets. Otherwise it goes on to the ordinary call, also from the resumed statement. `Asks` lists what that call asks.
 * **`Opens`** fails at the leading charge raised from `leadV2`: `opens_fails`, at the view `crossed` where the scope declares none of
   its names. With the count first the prelude drops at both forms and every view (`prelude`). Both take `RawOpenAgrees`.
-* **Targets of the slice arm** are arbitrary in `prelude`, `resumed_le` and `resume`, which takes a certificate of the resumed statement.
+* **Targets and tails of the slice arm** are arbitrary in `prelude`, `resumed_le` and `resume`, which takes a certificate of the resumed
+  statement. The two theorems supply it for the tail `(T, …)` only.
 * **The names raised by `RaisedEntry.entry`** satisfy `Raises` where one of the two decoders is undeclared, and only there
   (`raises_iff`); `entry_fit` gives `Fit` in every scope. `EntryRank.frontRank` nests the same components otherwise.
 
@@ -390,7 +392,7 @@ structure Asks (C : Contract) (R : RawExpr → RawExpr → Prop) (sc : ElabScope
   argument : ∀ e ∈ args, ∀ i, Requests C R e i → P i
   result : ∀ as, HoistCallTailDecreases.Prepared R args as → as.length ≤ args.length →
     P (.callRet "abi.decode" as none 256 true false false false)
-/-- Production passes over the decoding arm and both dispatches through function values, and calls the function. -/
+/-- Bounds for the ordinary call: neither the decoding arm nor a dispatch through a function value applies. Production may refuse before. -/
 private theorem call_bounds {ts : List (Option RawExpr)} (declared : ¬ Undeclared sc "abi.decode") (plain : selfCall? s = none)
     (cost : hoistCost C (decoding v Ts) ≤ own C sc s) (asks : Asks C R sc args (Lower C d a b sc s))
     (write : ∀ rs : List (Var × LocalTy), rs.length = ts.length →
