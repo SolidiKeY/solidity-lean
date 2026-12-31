@@ -1,5 +1,6 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementErrors
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementAnyRank
+import Solidity.Syntax.Elab.ModifiedCallbackClosureV2.Stratified
 
 /-!
 # The comparison inputs of a statement, as three relations
@@ -8,7 +9,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementAnyRank
 requested child and its parent statement, each at its scope (`Edges`). The fields that speak of runs of the
 measured knot stay whole there, in `Runs`. Here the pairs of `Runs` are added, and all pairs but those of
 `Open` are sorted into three relations. `Holds Rel p` says that `p` drops strictly from the parent to the child at
-every pair.
+every pair. The theorems on inputs hold for any `p` in a type with a decidable well-founded relation.
 
 **The drops are hypotheses.** No comparison is proved at a concrete rank, no rank is defined, and
 `Solidity.Goals.elabKernelTotal` is not proved here.
@@ -189,8 +190,7 @@ theorem under_iff (same : scopePart C i sc' = scopePart C (.stmt s) sc) {st memo
   rw [same]
   refine ⟨fun h => ?_, .right _⟩
   cases h with
-  | left _ _ h => exact absurd h fun h =>
-      WellFoundedRelation.wf.fix (C := fun a => ¬ WellFoundedRelation.rel a a) (fun a ih h => ih a h h) _ h
+  | left _ _ h => exact absurd h (Stratified.irrefl _)
   | right _ h => exact h
 
 /-- Every request of `revert e(args);` has the scope part of the statement. -/
@@ -331,8 +331,8 @@ theorem own_of_inputs (core : CoreInputs C R p) (writes : WriteInputs C R p) (ca
     | .writes => writes.own f e
     | .calls => calls.own f e, { core, writes, calls with }⟩
 
-/-- **The Stmt arm's assumption** from the drops at the three relations, for a potential in any
-well-founded order. The drops, `WithinV2`, `Open` and `ResumeScoped` are hypotheses. -/
+/-- **The Stmt arm's assumption** from the drops at the three relations, for a potential in any type
+with a decidable well-founded relation. The drops, `WithinV2`, `Open` and `ResumeScoped` are hypotheses. -/
 theorem selected_of_drops (out : WithinV2 C R p) (kept : ResumeScoped C knot)
     (core : Holds (Core C R knot) p) (writes : Holds (Writes C R knot) p)
     (calls : Holds (Calls C R knot) p) (rest : Open C p) : StmtSelectedDecreases C p :=
