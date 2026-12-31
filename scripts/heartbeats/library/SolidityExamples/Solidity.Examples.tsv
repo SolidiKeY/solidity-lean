@@ -834,6 +834,7 @@ RedTeam.Hunt.InvariantFilter	420961	c06a57018b78f631
 RedTeam.Hunt.IrReader	65185	c06a57018b78f631
 RedTeam.Hunt.LabelsPredicates	56417	c06a57018b78f631
 RedTeam.Hunt.LibraryCalls	125561	c06a57018b78f631
+RedTeam.Hunt.LibraryCallsSourceAdmission	41985	c06a57018b78f631
 RedTeam.Hunt.LoopFrames	69245	c06a57018b78f631
 RedTeam.Hunt.LowLevelCalls	102482	c06a57018b78f631
 RedTeam.Hunt.MachineSpec	55988	c06a57018b78f631
