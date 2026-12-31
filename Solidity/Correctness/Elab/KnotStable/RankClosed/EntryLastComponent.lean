@@ -1,3 +1,4 @@
+import Solidity.Correctness.Elab.KnotStable.RankClosed.CallTrailing
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ReasonTrailing
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementClosed
 import Solidity.Correctness.Elab.KnotStable.RankClosed.PassCodings
@@ -44,8 +45,8 @@ whole structures ask that at every field of `Sites` and at every block, which is
   (`FreshCallValue.CapturePays`). That the leading and the payment component drop there is not proved.
 * **At the sites of `PassCostTrailing`**: the rank drops at `if (x[y] == b) {}` and at a computed reason (`sites_fall`),
   and keeps the drop of `refined C` at `prefix_rises`, where `pending C` loses it (`prefix_keeps`).
-* **No base in `Nat`** that drops with every drop of `refined C` drops from `if (x[y] == b) {}` to its hoist (`no_base`). So
-  such a base cannot replace a component in front of `refined C`; `level` is one choice of that component.
+* **No base of `CallTrailing`**, which is in `Nat` and drops with every drop of `refined C` (`Follows`), drops from
+  `if (x[y] == b) {}` to its hoist (`no_base`). So such a base cannot replace a component in front of `refined C`; `level` is one choice of that component.
 
 **Named premises.** `Shallow R`: an output of a hoist is no deeper than its input. It is not proved of production.
 In `tail_level` also: the call is no encoder, no declared function has a name that is counted, no member of a
@@ -785,9 +786,9 @@ theorem prefix_keeps (b w : String)
     simp [level, word, quiet, joined, deep, RawStmt.flatMapDeep_eq, RawStmt.blocks, asks, RawStmt.exprs, most, raise,
       PassCostTrailing.prefixStep, PassCostTrailing.prefixed, depth, depths, step_eq, fixed_eq, sup_zero,
       show ∀ p, toll "#bytesPrefix4" p = up p from writes.2.2 4, up])) (PassCostTrailing.prefix_rises b w).1
-/-- **No base in `Nat`** that drops with every drop of `refined C` drops from `if (x[y] == b) {}` to its hoist. -/
+/-- **No base of `CallTrailing`** drops from `if (x[y] == b) {}` to its hoist. -/
 theorem no_base {t : Call → ElabScope → Nat}
-    (follows : ∀ i j sc sc', FreshCallValue.refined C i sc < FreshCallValue.refined C j sc' → t i sc < t j sc') :
+    (follows : CallTrailing.Follows C t) :
     ¬ t (.hoist (RankPotential.byteAt (.name "y"))) sc < t (.stmt PassCostTrailing.test) sc :=
   Nat.lt_asymm (follows _ _ _ _ (PassCostTrailing.refined_rises "x").1)
 end Rank
