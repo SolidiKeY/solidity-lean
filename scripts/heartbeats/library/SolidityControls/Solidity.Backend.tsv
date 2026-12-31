@@ -16,7 +16,7 @@ AbiEntry.PayableRoutesControls	37096	c06a57018b78f631
 AbiEntry.RawTailGuardControls	10541
 AbiEntry.SelectorBranchesControls	57223	c06a57018b78f631
 AbiEntry.SelectorGateBodyControls	72180	c06a57018b78f631
-AbiEntry.SelectorMatchControls	6879
+AbiEntry.SelectorMatchControls	6879	c06a57018b78f631
 AbiEntry.SelectorRoutesControls	26956	c06a57018b78f631
 AbiEntry.ShortRoutesControls	38617	c06a57018b78f631
 AbiEntry.SignedBindingControls	230685	c06a57018b78f631

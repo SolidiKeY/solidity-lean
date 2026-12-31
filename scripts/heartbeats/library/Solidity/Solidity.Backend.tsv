@@ -6,7 +6,7 @@ AbiEntry.BoolBindingBodyInterface	338	c06a57018b78f631
 AbiEntry.BoolBindingInterface	554	c06a57018b78f631
 AbiEntry.BytesGate	21557	c06a57018b78f631
 AbiEntry.BytesGateInterface	270	c06a57018b78f631
-AbiEntry.CalldataWord	1599
+AbiEntry.CalldataWord	1599	c06a57018b78f631
 AbiEntry.CalldataWordInterface	48
 AbiEntry.CompositionInterface	280
 AbiEntry.Consumers	34078
@@ -48,7 +48,7 @@ AbiEntry.SelectorBranches	26910	c06a57018b78f631
 AbiEntry.SelectorBranchesInterface	402	c06a57018b78f631
 AbiEntry.SelectorGateBody	39989	c06a57018b78f631
 AbiEntry.SelectorGateBodyInterface	240	c06a57018b78f631
-AbiEntry.SelectorMatch	13734
+AbiEntry.SelectorMatch	13734	c06a57018b78f631
 AbiEntry.SelectorMatchInterface	331
 AbiEntry.SelectorRoutes	25232	c06a57018b78f631
 AbiEntry.SelectorRoutesInterface	277	c06a57018b78f631
@@ -1761,8 +1761,8 @@ Transient.State	1442
 Transient.TypedSource	4000
 Transient.WordControls	3899
 Transient.WordSource	2941
-TryCall.PanicEmitter	3401
-TryCall.PanicNormalization	3210
+TryCall.PanicEmitter	3401	c06a57018b78f631
+TryCall.PanicNormalization	3210	c06a57018b78f631
 TryCall.ProducerInterface	1383
 WorldCalls.Callbacks	1240	c06a57018b78f631
 WorldCalls.ClosedSourceConsumers	432	c06a57018b78f631
