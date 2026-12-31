@@ -33,8 +33,8 @@ them apart: below an opener (`opensView`) the view costs two, and each further c
 
 "Level" is "does not rise". `slices` and `routes` (members, early, decode, tail) carry bounds of a rank `p` over to
 `ahead net p`; the other rows compare `net` or `fare` alone. The drops and `floor_iff` assume `RawOpenAgrees`, not
-proved. The rows with outputs ask that these do not raise the measure (`Keeps`), as `outputs` gives. Encoders drop at
-`EntryDepthHoist.paid`; here a later component has to. `EntryDepthHoist.outside_callValue` is not restated: `callValue`
+proved. The rows with outputs ask that these do not raise the measure (`Keeps`), as `outputs` gives. Undeclared
+encoders drop at `EntryDepthHoist.paid`; here a later component has to drop. `EntryDepthHoist.outside_callValue` is not restated: `callValue`
 has the clauses from which `OutsideClosed.reached` proves it. **Left**: requests whose parent is a statement, but for
 two rows, and the other requests of a `.callRet`, as constructors and bodies of declared functions.
 -/
@@ -363,8 +363,8 @@ private theorem word_le {V : RawExpr → Prop} (hV : ∀ v, V v → fare v ≤ n
   | cell | row | item => simp_all [fare, spent]
   | field _ _ ih | newArr _ _ ih => exact ih
 open Encodings in
-/-- **No input and no statement of an encoder rises.** They drop at `EntryDepthHoist.encoding`; here the
-encoders are free. -/
+/-- **No input and no statement of an encoder rises**, declared or not. Those of an undeclared encoder
+drop at `EntryDepthHoist.encoding`; here the encoders are free. -/
 theorem encoding (keep : Keeps R) (selected : isEncoder f = true) :
     (∀ a, EncodeInput (.call f args) a → fare a ≤ fare (.call f args)) ∧
     ∀ s, EncodeGenerated R (.call f args) s → net (.stmt s) sc ≤ net (.hoist (.call f args)) sc := by
