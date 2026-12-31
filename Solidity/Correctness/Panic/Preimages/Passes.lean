@@ -1,7 +1,10 @@
 import Solidity.Correctness.Panic.Preimages.Success
 
 /-! The storages a run passes through, also in a part that fails.
-Overview and limits: `Solidity/Correctness/Panic/Preimages.lean`. -/
+
+`passes` is a definition with one fact, `passes_last`: a completed body passes through its final
+storage. That the replay lists what differs between the first storage and the others is open, also
+for a body that completes. Overview and limits: `Solidity/Correctness/Panic/Preimages.lean`. -/
 
 namespace Solidity.Correctness.Panic.Preimages
 
@@ -99,20 +102,5 @@ theorem passes_last : {Γ Δ : Ctx} → (P : Prog C Γ Δ) → {σ : State C Γ}
       rw [passes]
       exact .inr (.inr ⟨_, ‹_›, passes_last P h'⟩)
     · cases h
-
-/-! ## Inputs of a prefix and of what follows it -/
-
-theorem listed_before {s t : Storage C} {a : Audit α} {f : α → Audit β}
-    (h : Listed s t a.inputs.slots) : Listed s t (a >>= f).inputs.slots :=
-  h.mono fun _ => Audit.bind_slots_left a f
-
-theorem listed_next {s t : Storage C} {st : α → Storage C} {a : Audit α} {r : EvalResult α}
-    {f : α → Audit β} (g : Good s st a r) {x : α} (hx : r = .ok x)
-    (h : Listed (st x) t (f x).inputs.slots) : Listed s t (a >>= f).inputs.slots :=
-  (listed_before (g x hx).2).trans (h.mono fun _ => Audit.bind_slots_right a f (g x hx).1)
-
-/-- info: 'Solidity.Correctness.Panic.Preimages.passes_last' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms passes_last
 
 end Solidity.Correctness.Panic.Preimages

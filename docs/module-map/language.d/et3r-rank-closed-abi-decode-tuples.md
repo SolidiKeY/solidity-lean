@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/StatementAbiDecodeTuples.lean` | `tupleDecl` and `tupleAssign` prove selected decreases for the reached ordinary builtin `abi.decode` branch in any decidable well-founded order, from comparisons on `decodeDecls` and `decodeAssigns` at the tuple reader. |

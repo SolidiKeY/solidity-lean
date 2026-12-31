@@ -1,6 +1,6 @@
 import Solidity.Examples.Tactics.OpenLoops.RowsNine.Stage2
 
-/-! # Four checked walk iterations of the nine-row walk, checkpoint 3. -/
+/-! # Four certified segments of the nine-row walk, checkpoint 3. -/
 namespace Solidity.Examples.Tactics.OpenLoops.RowsNine.Stage3
 
 open scoped Solidity.Scoped

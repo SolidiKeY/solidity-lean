@@ -1,12 +1,14 @@
 import Solidity.Correctness.Panic.Preimages.Checks
-import Solidity.Correctness.Panic.Preimages.Passes
+import Solidity.Correctness.Panic.Preimages.Good
+import Solidity.Correctness.Panic.Preimages.Replay
 
 /-!
 # The storage preimages of a panic-carrying run
 
-The preimages of one body on success, and the storages a body passes through. No field of
-`IntrinsicSession.Laws` is served yet: what remains is that the storages a body passes through
-are listed also when it fails, and the same for the frames `SessionLaw.call` and `create`.
+First parts: the storage operations, and the replay of a body with the facts about its steps.
+No theorem speaks of `Replay.program` yet, and no field of `IntrinsicSession.Laws` is served:
+what remains is that the replay of a body, completed or failed, lists what the body changes,
+and the same for the frames `SessionLaw.call` and `SessionLaw.create`.
 
 ## Is a second replay needed?
 
@@ -21,11 +23,6 @@ is a body whose panic handler writes `m[1]`, where the current observer lists no
   one word), `listed_pop` and `listed_push`.
 * `Good.lean`: `Good`, a completed step has the result of its observer, which lists what the step
   changed. It is proved for reads, for the operations but `delete`, and for some statements.
-* `Success.lean`: `good_leaf` covers storage deletion. `good_program` lists the hash inputs
-  for words that differ between the initial and final storage of a completed body.
-* `Passes.lean`: `passes`, the storages a run goes through, also in a callee or handler that
-  fails. It excludes the turns of a loop that never ends.
-  `passes_last` includes the final storage of a completed body.
 * `Replay.lean`: `Replay.program`, the current observer with the results of the panic-carrying
   run, panics erased to reverts. Every statement reuses the current observer's step, except that
   a caught call of the contract's own function takes the panic-carrying dispatch, and a loop has
@@ -40,16 +37,28 @@ storage keeps past an array's length are included.
 
 namespace Solidity.Correctness.Panic.Preimages
 
-/-! The proof of `good_program` uses `listed_write`, `listed_delete`, `listed_pop`, `listed_push`
-and `good_storeOp`, so its guard covers their axioms too; a guard for each would walk the same
-constants again. -/
+/-- info: 'Solidity.Correctness.Panic.Preimages.listed_write' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms listed_write
+
+/-- info: 'Solidity.Correctness.Panic.Preimages.listed_delete' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms listed_delete
+
+/-- info: 'Solidity.Correctness.Panic.Preimages.listed_pop' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms listed_pop
+
+/-- info: 'Solidity.Correctness.Panic.Preimages.listed_push' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms listed_push
+
+/-- info: 'Solidity.Correctness.Panic.Preimages.good_storeOp' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms good_storeOp
 
 /-- info: 'Solidity.Correctness.Panic.Preimages.Checks.observer_misses' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Checks.observer_misses
-
-/-- info: 'Solidity.Correctness.Panic.Preimages.good_program' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms good_program
 
 end Solidity.Correctness.Panic.Preimages

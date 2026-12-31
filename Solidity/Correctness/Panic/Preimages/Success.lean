@@ -3,6 +3,11 @@ import Solidity.Correctness.Panic.Preimages.Replay
 import Solidity.Typing.TypedRunInv
 
 /-! On success, the replay of a body lists every storage word the body changes.
+
+`good_program` is the first theorem about `Replay.program`: a completed body has the result of its
+replay, which lists the hash inputs of each word that differs between the body's first and final
+storage. It says nothing about the storages in between, about a body that fails, or about the
+frames `SessionLaw.call` and `SessionLaw.create`, and serves no field of `IntrinsicSession.Laws`.
 Overview and limits: `Solidity/Correctness/Panic/Preimages.lean`. -/
 
 namespace Solidity.Correctness.Panic.Preimages
