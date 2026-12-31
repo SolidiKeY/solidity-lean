@@ -317,6 +317,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryPushLast
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryRankLaws
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryResidual
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntrySlicesField
+import Solidity.Correctness.Elab.KnotStable.RankClosed.EntrySpreadStatement
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementCore
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementErrors
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementInit
@@ -338,7 +339,6 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.PassPayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedEncodeDecode
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedSlices
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementCalls
-import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementCore
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementError
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementInit
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementPush
