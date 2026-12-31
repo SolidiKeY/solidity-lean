@@ -1,4 +1,3 @@
-import Solidity.Correctness.Elab.KnotStable.RankClosed.EncoderCosts
 import Solidity.Correctness.Elab.KnotStable.RankClosed.PassCostTrailing
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedDeclaredCallValue
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementCore
@@ -839,9 +838,9 @@ theorem last_builtins (base : Follows C t) (out : ∀ sc, Outputs C R sc) :
     transfer base (base _ _ _ _ low) (Nat.le_of_lt low) lev
   have b := RefinedPotential.refined_bounds C; have b' := RefinedPotential.refined_early C
   exact ⟨⟨fun sc _ _ h => go (b.request sc _ _ h) (Nat.mul_le_mul_left 2 (member_level h)),
-      fun sc _ _ h => go (b.statement sc _ _ (RankClosed.generated_mono (out sc).within h)) (generated_level (out sc).tally h)⟩,
+      fun sc _ _ h => go (b.statement sc _ _ (LexLift.generated_mono (out sc).within _ _ h)) (generated_level (out sc).tally h)⟩,
     ⟨fun sc _ _ h => go (b'.request sc _ _ h) (Nat.mul_le_mul_left 2 (early_level h)),
-      fun sc _ _ h => go (b'.statement sc _ _ (by cases h <;> first | exact .prefixBytes _ ‹_› ((out sc).within _ _ ‹_›) | exact .prefixStep _ ‹_› (by assumption) ‹_›))
+      fun sc _ _ h => go (b'.statement sc _ _ (LexLift.earlyGenerated_mono (out sc).within _ _ h))
         (early_generated_level (out sc).tally h)⟩⟩
 end Builtins
 
