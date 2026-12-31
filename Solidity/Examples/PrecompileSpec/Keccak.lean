@@ -632,8 +632,8 @@ theorem keccak256_length (M : List UInt8) :
   have w := (absorb_spec _ _ (M ++ padBytes M.length) zero_wf (padded_length M)).1
   rw [keccak256_blocks, squeeze_eq (by rw [w.1]; decide), List.length_map, List.length_range]
 
-/-- The word the EVM's `KECCAK256` and the source semantics share (`Roadmap.Evm.Fixed.keccak`) is
-the reference's 32 bytes, big-endian. -/
+/-- The word `keccakWord`, the instance of `Roadmap.Evm.Fixed.keccak`, is the reference's 32 bytes,
+big-endian. -/
 theorem keccakWord_spec (M : List UInt8) :
     Roadmap.Evm.keccakWord M = Keccak.ofBytes ((Ref.keccak256 M).map UInt8.toNat) := by
   have h := Storage.ofBytes_lt (Storage.keccak256_bytes (M.map UInt8.toNat)).1
@@ -647,7 +647,7 @@ The digests were computed with an independent tool, PyCryptodome's `Crypto.Hash.
 to the reference. -/
 
 /-- The 32 big-endian bytes of `n`. -/
-def hex (n : Nat) : List UInt8 := (List.range 32).map fun i => UInt8.ofNat (n >>> (8 * (31 - i)))
+def hex (n : Nat) : List UInt8 := (Roadmap.Evm.beFixed 32 n).map UInt8.ofNat
 
 theorem ref_vector {M : List UInt8} {n : Nat}
     (h : Keccak.keccak256 (M.map UInt8.toNat) = (hex n).map UInt8.toNat) : Ref.keccak256 M = hex n :=
