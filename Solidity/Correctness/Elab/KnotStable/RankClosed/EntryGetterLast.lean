@@ -326,11 +326,11 @@ private def asks (d stop : Bool) (Γ : ECtx) (s : RawStmt) : String := match kno
 /-- `f(x[y] == b).push();`, `f(x[y] == b).push(0);` and `f(x[y] == b).pop();`. -/
 private def sites : List RawStmt := [("push", []), ("push", [.num 0]), ("pop", [])].map fun (m, as) => own m (.call "f" [byteTest (.name "y")]) as
 -- A function value is asked for at the prepared argument, with no hoist before it.
-#guard sites.all fun s => [true, false].all fun stop =>
+#guard (sites).all fun s => [true, false].all fun stop =>
   asks false stop (byteCtx ++ [("f", .val .uint 256 [("#function(bool)returns(uint[]storage)", 0)])]) s ==
     s!"f([{EntryPushLast.raisedTest.toStr}])"
 -- At `byteCtx`, `f` declared or not, the byte read is hoisted first, and then `f` is asked for at captured names.
-#guard sites.all fun s => [true, false].all fun d => asks d true byteCtx s == s!"hoist {(byteAt (.name "y")).toStr}" &&
+#guard (sites).all fun s => [true, false].all fun d => asks d true byteCtx s == s!"hoist {(byteAt (.name "y")).toStr}" &&
   asks d false byteCtx s == "f([se3 == se0])"
 end Runs
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryGetterLast.site_last' depends on axioms: [propext, Classical.choice, Quot.sound] -/
