@@ -15,18 +15,20 @@ statement is one level above the hoist of its call, and so pays for unpaid names
 * `named_comparisons` and `computed_comparisons` are the two `Comparisons` in full, the second at a callee that
   is no name. They assume `Outputs`, and the second that the outputs of the knot at `last C t` are in `R`.
 * `trailing_meets`: `ReasonTrailing.trailing C` qualifies as `t`, with the drop at a prepared literal reason.
-* The landed bounds of `refined C` hold at `last C t` as well: the call tail (`last_tail`, under a condition on
-  the name of a called value), the built-ins with `ecrecover` and `erc7201`, declared or not (`last_builtins`),
-  every statement in a block, those of loops and `try` included (`last_nested`), `unchecked` and `requireMsg`
-  (`last_scopeBounds`), own expressions (`last_descent`), and the dispatches of a declared `#callValue`
-  (`last_callValueBounds`), or of an undeclared one through a captured callee (`last_pays`).
+* The landed bounds of `refined C` hold at `last C t` for: the call tail (`last_tail`) and the built-ins with
+  `ecrecover` and `erc7201`, declared or not (`last_builtins`), both for `Outputs`, the first under a condition on
+  the name of a called value; every statement in a block, those of loops and `try` included (`last_nested`);
+  `unchecked` and `requireMsg` (`last_scopeBounds`); own expressions under the condition of `refined_descent`
+  (`last_descent`); the dispatches of a declared `#callValue` (`last_callValueBounds`), and of an undeclared one
+  through a captured callee (`last_pays`).
 
-**Where it rises, at every base**: at `if (x[y] == b)`, `revert(arr[u + v])` and `require(c, arr[u + v])`, whose
-prepared requests cost more at `refined C` (`others_rise`, sites of `PassCostTrailing`), and at the chain of tests
-of a value that is called through a name of `TryPushCodings.Written`, such as `bool8` (`dispatch_rises`).
+**Where it rises, at every base**: at `if (x[y] == b)`, `revert(arr[u + v])` and `require(y == 0, arr[u + v])`,
+whose requests after the passes cost more at `refined C` (`others_rise`), and at some chain of tests below a call
+without arguments through a name of `TryPushCodings.Written`, as at `bool8()` (`dispatch_rises`, `bool8_rises`).
 
-Not treated: the other requests below the `.callRet` of a function that is not declared, own expressions that the
-passes changed, and lowered loops. `Solidity.Goals.elabKernelTotal` stays open.
+That the outputs of the knot meet `Outputs` is not proved here. Not treated, among others: the other requests below
+the `.callRet` of an undeclared function, own expressions that the passes changed, the operands of `try`, the step
+of a loop to its lowering, pushes, sends and tuples. `Solidity.Goals.elabKernelTotal` stays open.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.CallTrailing
 open Semantics ElabV2 ElabV3 ElabAgree ElabAgree.StmtDecreases RankPotential FreshCallValue
@@ -511,7 +513,7 @@ theorem level_le {m : Nat} : level C M (.stmt s) ≤ m ↔
   simp only [List.mem_append, List.mem_singleton, List.mem_flatMap]
   exact ⟨fun h => ⟨h _ (.inl rfl), fun b hb u hu x hx => h x (.inr ⟨b, hb, u, hu, hx⟩)⟩,
     fun ⟨h, g⟩ x hx => hx.elim (· ▸ h) fun ⟨b, hb, u, hu, hx⟩ => g b hb u hu x hx⟩
-/-- The test chain of a memory dispatch is no higher than its tag and the calls that it makes. -/
+/-- The test chain of a memory dispatch is no higher than its tag, its fallback and the calls that it makes, on names. -/
 theorem chain_level {tag : RawExpr} {fail : RawStmt} {m : Nat} (dst : String) (none : tallies C M as = 0)
     (ht : 2 * tally C M tag ≤ m) (hn : 2 * (as.length + 1) ≤ m) (hf : level C M (.stmt fail) ≤ m) :
     ∀ cands, level C M (.stmt (CallArm.memoryChain tag dst as fail cands)) ≤ m
@@ -530,14 +532,15 @@ private theorem fail_level {fail : RawStmt} (h : fail = .revert ∨ fail = CallA
   rcases h with rfl | rfl
   · simp [level_leaf (s := .revert) rfl, top, RawStmt.exprs, tallies]
   · simp only [CallArm.panicRevert, level_leaf (s := .revertRaw _) rfl, top, RawStmt.exprs, tallies, none]; omega
-/-- **No request of the call tail is above the call**, if outputs do not raise the tally. -/
+/-- **No request of the call tail is above the call**, if outputs do not raise the tally and no value is
+called through a name of `Written`. -/
 theorem tail_level (out : ∀ a b, R a b → tally C M b ≤ tally C M a) (r : TailRequest C R sc f as i)
     (paid : ∀ h rest, HoistCallTailDecreases.ValueCall C sc f as h rest → ¬ TryPushCodings.Written f) :
     level C M i ≤ level C M (.hoist (.call f as)) := by
   have below {a} (h : a ∈ as) : 2 * tally C M a ≤ level C M (.hoist (.call f as)) := by
     have := tally_mem (C := C) (M := M) h; simp only [level, tally]; omega
   have value {h rest} (v : Callee sc f as h rest) : 2 * tally C M h ≤ level C M (.hoist (.call f as)) ∧ (∀ a ∈ rest, 2 * tally C M a ≤ level C M (.hoist (.call f as))) := by
-    obtain ⟨rfl, rfl⟩ | ⟨_, rfl, rfl⟩ := v
+    rcases v with ⟨rfl, rfl⟩ | ⟨_, rfl, rfl⟩
     · exact ⟨below List.mem_cons_self, fun a ha => below (List.mem_cons_of_mem _ ha)⟩
     · exact ⟨Nat.zero_le _, fun a ha => below ha⟩
   cases r with
@@ -673,7 +676,7 @@ theorem uncheck_level {n : Nat} (ss out : List RawStmt) (run : uncheckStmts ss =
            List.not_mem_nil, false_implies, implies_true, and_true] at *
          grind)
 /-- **From `unchecked { … }` to its rewritten statements**, at `last C t`. -/
-theorem last_unchecked (base : Follows C t) {ss body : List RawStmt} (run : uncheckStmts ss = .ok body) {u : RawStmt}
+private theorem last_unchecked (base : Follows C t) {ss body : List RawStmt} (run : uncheckStmts ss = .ok body) {u : RawStmt}
     (hu : u ∈ body) : last C t (.stmt u) {sc with unchecked := true, top := false} < last C t (.stmt (.unchecked ss)) sc := by
   have low := (RefinedPotential.refined_scopeBounds C).1.unchecked ss body sc run u hu
   exact transfer base (base _ _ _ _ low) (Nat.le_of_lt low)
@@ -683,8 +686,8 @@ end Uncheck
 section Tail
 omit [FreshNames]
 open HoistCallTailDecreases (Lowers ValueCall) open TailLexLift (TailRequest boundsV2_iff_requests boundsV2_mono)
-/-- **Every request of the call tail drops from the call**, if a value that is called through a name does not
-have one of `TryPushCodings.Written`. -/
+/-- **Every request of the call tail drops from the call**, for outputs that meet `Outputs`, if no value is called
+through a name of `TryPushCodings.Written`. -/
 theorem last_tail (base : Follows C t) (out : Outputs C R sc) (r : TailRequest C R sc f as i)
     (paid : ∀ h rest, ValueCall C sc f as h rest → ¬ TryPushCodings.Written f) :
     last C t i sc < last C t (.hoist (.call f as)) sc := by
@@ -719,7 +722,8 @@ theorem named_comparisons (base : Follows C t) (out : Outputs C R sc) :
     | operand ha r => exact (prepares (e := .name f) base out (named_image p)).1 _ ha i r
     | generated g => cases g
   · subst h; exact (rest _ p).2 q hq n _ _ _ _ _ _
-/-- **All comparisons of `StatementComputedCallGeneralOrder`** at a call of anything but a name. -/
+/-- **All comparisons of `StatementComputedCallGeneralOrder`** at a call of anything but a name, for
+outputs of the knot at `last C t` that are in `R`, which is to meet `Outputs`. -/
 theorem computed_comparisons (base : Follows C t) (out : Outputs C R sc)
     (keep : AnyHoistV2.WithinV2 C R (last C t)) (name : ∀ x, e ≠ .name x) :
     StatementComputedCallGeneralOrder.Comparisons C R (last C t) (.call e as) sc Γ := by
@@ -737,25 +741,8 @@ end Fields
 section Builtins
 omit [FreshNames]
 open HoistBuiltinDecreases
-private theorem unwritten (h : f = "ecrecover" ∨ f = "erc7201") : ¬ TryPushCodings.Written f := fun w => by
-  have : f.get 0 ≠ "uint".get 0 ∧ f.get 0 ≠ "int".get 0 ∧ f.get 0 ≠ "bytes".get 0 ∧ f ∉ TryPushCodings.fixedNames ∧
-      f.data.take 5 ∉ ["#abiB".data, "#byte".data] ∧ f.data.take 3 ∉ ["boo".data, "uin".data, "int".data] ∧
-      f ≠ "bool" ∧ f ≠ "address" := by rcases h with rfl | rfl <;> decide
-  obtain ⟨hu, hi, hb, fixed, mark, type, bool, address⟩ := this
-  have first {p : String} (hp : 0 < p.endPos.byteIdx) (hne : f.get 0 ≠ p.get 0) :=
-    HoistConditional.prefix_first_ne_export f p hp hne
-  cases w with
-  | type p n =>
-    cases p <;> (unfold tyName at type; split at type <;> simp [toString, PrimTy.toStr] at type)
-  | fixed h => exact fixed h
-  | bytePrefix n => simp at mark
-  | mark n => simp [abiBytesMark, toString] at mark
-  | primitive w =>
-    have narrow : narrowTy? f = none := by unfold narrowTy?; rw [first (by decide) hu, first (by decide) hi]; rfl
-    have bytes : bytesTy? f = none := by unfold bytesTy?; rw [first (by decide) hb]; rfl
-    have cast : castTy? f = none := by unfold castTy?; rw [narrow]; rcases h with rfl | rfl <;> rfl
-    simp [bytes, cast, bool, address] at w
-private theorem count_built (h : f = "ecrecover" ∨ f = "erc7201") (n : Nat) : count f n = n + 1 := if_neg (unwritten h)
+private theorem count_built (h : f = "ecrecover" ∨ f = "erc7201") (n : Nat) : count f n = n + 1 := if_neg fun w =>
+  PassCodings.coding_unwritten w (by rcases h with rfl | rfl <;> simp [CallCodings.coders])
 private theorem atom_tally {x : RawExpr} (h : ElabCaptureProof.CaptureAtom x) : tally C M x = 0 := by
   rcases ElabCaptureProof.captureAtom_cases x h with ⟨n, rfl⟩ | ⟨n, rfl⟩ | ⟨b, rfl⟩ | ⟨x, rfl⟩ | ⟨bs, rfl⟩
   all_goals first | exact literal_tally _ | rfl | simp only [tally]
@@ -830,7 +817,7 @@ private theorem early_generated_level (out : ∀ a b, R a b → tally C M b ≤ 
     obtain rfl | ⟨_, _, rfl⟩ := hs
     · leaf
     · unfold HoistBytesPrefix.step; written
-/-- **The bounds of the built-ins**, declared or not. -/
+/-- **The bounds of the built-ins**, declared or not, for outputs that meet `Outputs` in every scope. -/
 theorem last_builtins (base : Follows C t) (out : ∀ sc, Outputs C R sc) :
     BuiltinBoundsV2 (MemberRequest C) (Generated R) (last C t) ∧
       BuiltinBoundsV2 EarlyRequest (EarlyGenerated R) (last C t) := by
@@ -873,8 +860,8 @@ private theorem own_level (m : e ∈ ElabV3.statementCallExprs s) : 2 * tally C 
     · leaf; exact Nat.le_succ _
     · exact (statement_level _).1 _ m
   · exact (statement_level _).1 _ m
-/-- **The own expressions of a statement, and its call of a declared function**, as `refined_descent` and
-`refined_callStatement` have them. -/
+/-- **The own expressions of a statement**, where a direct one is charged its whole hoist, **and the `.callRet` of a
+declared function** other than `#callValue` that the statement calls directly. -/
 theorem last_descent (base : Follows C t) (m : e ∈ ElabV3.statementCallExprs s) :
     ((direct s = true → RankPotential.charge C sc true e = hoistCost C e) → last C t (.hoist e) sc < last C t (.stmt s) sc) ∧
     ∀ f as res w u c rn sf, e = .call f as → f ≠ callValueName → sc.funs.any (·.1 == f) = true → direct s = true →
@@ -923,8 +910,8 @@ theorem last_callValueBounds (base : Follows C t) (h : RawExpr) (rest : List Raw
 section Residual
 omit [FreshNames]
 open TailLexLift (TailRequest) open PassCostTrailing (test element wrapped zero)
-/-- **Other statements still rise, at every base**: `if (x[y] == b)` to the hoist of `uint8(#bytesIndex(x, y, 32))`,
-and `revert(arr[u + v])` and `require(c, arr[u + v])` in `unchecked` to the holder of the wrapped reason. -/
+/-- **Three other statements rise, at every base** (`PassCostTrailing` has how production reaches them): `if (x[y] == b)` to the hoist of `uint8(#bytesIndex(x, y, 32))`,
+and `revert(arr[u + v])` and `require(y == 0, arr[u + v])` in `unchecked` to the holder of the wrapped reason. -/
 theorem others_rise (base : Follows C t) (x : String) :
     last C t (.stmt test) sc < last C t (.hoist (byteAt (.name "y"))) sc ∧
     (∀ w, w = RawStmt.revertReason ∨ w = RawStmt.revertRaw →
@@ -938,13 +925,13 @@ theorem others_rise (base : Follows C t) (x : String) :
     rcases h with rfl | rfl | rfl | rfl <;> simp [level, RawStmt.flatMapDeep_eq, top, RawStmt.blocks, RawStmt.exprs, tally,
       tallies, test, element, zero, byteTest]
   exact ⟨go a (none (by simp)), fun w h => go (b w h) (none (by rcases h with rfl | rfl <;> simp)), go c (none (by simp))⟩
-/-- **And so does the dispatch through a name of `Written`**, such as `bool8()`, at every base: the hypothesis of
-`last_tail` on names is needed. -/
-theorem dispatch_rises (base : Follows C t) {g : String} (v : HoistCallTailDecreases.ValueCall C sc f [] (.name f) [])
+/-- **So does a chain of tests below a call without arguments** through a name of `Written`, at every base, where a
+function with another name is in scope. -/
+theorem dispatch_rises {g : String} (v : HoistCallTailDecreases.ValueCall C sc f [] (.name f) [])
     (w : TryPushCodings.Written f) (hg : ¬ TryPushCodings.Written g) (known : sc.funs.any (·.1 == g) = true)
     (room : 0 < C.funs.length) (dst : String) (k : Nat) : ∃ i, TailRequest C R sc f [] i ∧
-      last C t (.hoist (.call f [])) sc < last C t i sc := by
-  refine ⟨_, .dispatchTree dst (ys := []) (cands := [(g, k)]) v (.inl rfl) rfl room (by simpa using known), ?_⟩
+      ∀ t, Follows C t → last C t (.hoist (.call f [])) sc < last C t i sc := by
+  refine ⟨_, .dispatchTree dst (ys := []) (cands := [(g, k)]) v (.inl rfl) rfl room (by simpa using known), fun t base => ?_⟩
   generalize hi : Call.stmt _ = i
   have high : 1 ≤ level C (params sc) i := by
     subst hi; simp only [CallArm.memoryChain, List.foldr_cons, List.map_nil]
@@ -960,6 +947,23 @@ theorem dispatch_rises (base : Follows C t) {g : String} (v : HoistCallTailDecre
   have := charge_mono base high (Nat.le_refl (refined C i sc))
   simp only [last, show level C (params sc) (.hoist (.call f [])) = 0 by simp [level, tally, tallies, written w], charge] at *
   omega
+/-- **An instance**: `bool8()`, with one function `#callValue` in scope. That production reaches it is evaluated in
+`EntryTailDispatch`, not proved. So the condition of `last_tail` cannot be dropped. -/
+theorem bool8_rises (R : RawExpr → RawExpr → Prop) : ∃ C sc i, TailRequest C R sc "bool8" [] i ∧
+    ∀ t, Follows C t → last C t (.hoist (.call "bool8" [])) sc < last C t i sc := by
+  have first {s : String} (hs : 0 < s.endPos.byteIdx) (ne : "bool8".get 0 ≠ s.get 0) :=
+    HoistConditional.prefix_first_ne_export "bool8" s hs ne
+  have cast : castTy? "bool8" = none := by unfold castTy? narrowTy?; rw [first (by decide) (by decide), first (by decide) (by decide)]; rfl
+  have early : Conversion.earlierBuiltin "bool8" = false := by unfold Conversion.earlierBuiltin; rw [first (by decide) (by decide)]; decide
+  let sc := LeadingCount.declares callValueName; let C : Contract := { vars := [], funs := sc.funs }
+  have v : HoistCallTailDecreases.ValueCall C sc "bool8" [] (.name "bool8") [] := by
+    refine ⟨⟨⟨?_, ?_, by rw [early, Bool.and_false]⟩, ?_, ?_⟩, .inr ⟨?_, rfl, rfl⟩, ?_⟩
+    case refine_3 => simp only [Conversion.select, early, cast]; decide
+    case refine_6 => rintro _ ⟨⟩; decide
+    all_goals first | rfl | decide
+  have ⟨i, r, h⟩ := dispatch_rises (R := R) (g := callValueName) v (.type .bool 8)
+    (DispatchReserve.callable_written _ · (.inl rfl)) (by decide) (by decide) "x" 1
+  exact ⟨C, sc, i, r, h⟩
 end Residual
 
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.CallTrailing.charges_rewriting' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -990,6 +994,6 @@ end Residual
 #guard_msgs (whitespace := lax) in #print axioms last_callValueBounds
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.CallTrailing.others_rise' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms others_rise
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.CallTrailing.dispatch_rises' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms dispatch_rises
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.CallTrailing.bool8_rises' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms bool8_rises
 end Solidity.ElabKnotLaws.RankClosed.CallTrailing

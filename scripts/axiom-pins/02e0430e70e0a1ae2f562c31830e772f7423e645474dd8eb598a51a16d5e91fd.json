@@ -1,4 +1,9 @@
 {
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/CallTrailing.lean:Solidity.ElabKnotLaws.RankClosed.CallTrailing.bool8_rises": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/CallTrailing.lean:Solidity.ElabKnotLaws.RankClosed.CallTrailing.charges_rewriting": [
   "Classical.choice",
   "Quot.sound",
@@ -10,11 +15,6 @@
   "propext"
  ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/CallTrailing.lean:Solidity.ElabKnotLaws.RankClosed.CallTrailing.computed_last": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/CallTrailing.lean:Solidity.ElabKnotLaws.RankClosed.CallTrailing.dispatch_rises": [
   "Classical.choice",
   "Quot.sound",
   "propext"
