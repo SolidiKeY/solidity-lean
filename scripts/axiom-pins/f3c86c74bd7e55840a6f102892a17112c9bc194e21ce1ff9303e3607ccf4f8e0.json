@@ -1,0 +1,29 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryDepthDispatch.lean:Solidity.ElabKnotLaws.RankClosed.EntryDepthDispatch.callValue": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryDepthDispatch.lean:Solidity.ElabKnotLaws.RankClosed.EntryDepthDispatch.drops_statement": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryDepthDispatch.lean:Solidity.ElabKnotLaws.RankClosed.EntryDepthDispatch.encoding": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryDepthDispatch.lean:Solidity.ElabKnotLaws.RankClosed.EntryDepthDispatch.floor_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryDepthDispatch.lean:Solidity.ElabKnotLaws.RankClosed.EntryDepthDispatch.routes": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryDepthDispatch.lean:Solidity.ElabKnotLaws.RankClosed.EntryDepthDispatch.slices": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

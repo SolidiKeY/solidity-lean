@@ -307,6 +307,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/DecodeLexLift.lean` | [et3r-rank-closed-decode-lex-lift.md](language.d/et3r-rank-closed-decode-lex-lift.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/DecodeScopedRoute.lean` | [et3r-rank-closed-decode-scoped-route.md](language.d/et3r-rank-closed-decode-scoped-route.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/DecoderReservedComparisons.lean` | [et3r-rank-closed-decoder-reserved-compar.md](language.d/et3r-rank-closed-decoder-reserved-compar.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/EntryDepthDispatch.lean` | [et3r-rank-closed-depth-dispatch.md](language.d/et3r-rank-closed-depth-dispatch.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntryDepthHoist.lean` | [et3r-rank-closed-depth-hoist-routes.md](language.d/et3r-rank-closed-depth-hoist-routes.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/DispatchReserve.lean` | [et3r-rank-closed-dispatch-reserve.md](language.d/et3r-rank-closed-dispatch-reserve.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/Dispatch.lean` | [et3r-rank-closed-dispatch.md](language.d/et3r-rank-closed-dispatch.md) |  |
@@ -386,6 +387,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/RaisedStatementErrors.lean` | [et3r-rank-closed-raised-stmt-errors.md](language.d/et3r-rank-closed-raised-stmt-errors.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/RaisedStatementInit.lean` | [et3r-rank-closed-raised-stmt-init.md](language.d/et3r-rank-closed-raised-stmt-init.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/RaisedStatementOwn.lean` | [et3r-rank-closed-raised-stmt-own.md](language.d/et3r-rank-closed-raised-stmt-own.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/RaisedStatementTry.lean` | [et3r-rank-closed-raised-stmt-try.md](language.d/et3r-rank-closed-raised-stmt-try.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/RaisedStatementTuples.lean` | [et3r-rank-closed-raised-stmt-tuples.md](language.d/et3r-rank-closed-raised-stmt-tuples.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/RaisedStatementWrites.lean` | [et3r-rank-closed-raised-stmt-writes.md](language.d/et3r-rank-closed-raised-stmt-writes.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/ReasonTrailing.lean` | [et3r-rank-closed-reason-trailing.md](language.d/et3r-rank-closed-reason-trailing.md) |  |
