@@ -172,6 +172,7 @@ Elab.KnotStable.RankClosed.PassPaymentCharges	278969	c06a57018b78f631
 Elab.KnotStable.RankClosed.RaisedDeclaredCallValue	4694	c06a57018b78f631
 Elab.KnotStable.RankClosed.RaisedEncodeDecode	37601	c06a57018b78f631
 Elab.KnotStable.RankClosed.RaisedEntry	42147	c06a57018b78f631
+Elab.KnotStable.RankClosed.RaisedScopedEntry	57825	c06a57018b78f631
 Elab.KnotStable.RankClosed.RaisedSlices	20649	c06a57018b78f631
 Elab.KnotStable.RankClosed.RaisedStatementCalls	37034	c06a57018b78f631
 Elab.KnotStable.RankClosed.RaisedStatementCore	70910	c06a57018b78f631
