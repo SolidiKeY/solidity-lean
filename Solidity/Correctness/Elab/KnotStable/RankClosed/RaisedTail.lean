@@ -1,5 +1,7 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.BuiltinTailClosed
+import Solidity.Correctness.Elab.KnotStable.RankClosed.EntrySchemeLaws
 import Solidity.Correctness.Elab.KnotStable.RankClosed.OutputRelation
+import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementTuples
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RefinedPotential
 
 /-!
@@ -7,7 +9,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.RefinedPotential
 
 `rank K u C` is `BuiltinTailClosed.raisedRank K C` with a parameter `u` for `LeadingCount.lead`. `K`
 holds `#callValue` and no name in `TryPushCodings.Written`, and `u` is at most one, and zero on those
-names (`Admissible`); `callable_admissible` is the instance `Callable`, `LeadingCount.lead`.
+names (`RaisedStatementTuples.Admissible`; its instance is `Callable`, `LeadingCount.lead`).
 
 For outputs `R` that raise neither charge nor the weight (`Outputs`), each comparison of
 `BuiltinTailClosed.TailComparisons` holds at the rank under the guards of its field: the first two
@@ -31,15 +33,18 @@ namespace Solidity.ElabKnotLaws.RankClosed.RaisedTail
 open Semantics ElabV2 ElabV3 ElabV3.StructLiterals ElabAgree HoistCallTailDecreases CallArm
 open ElabAgree.CallDispatchConditional ElabAgree.HoistConditional DispatchReserve
 open ElabLoopMeasure (stmtCount)
-open LoopCodings (most peak_le)
+open LoopCodings (peak_le)
 open LoopPayment (hoistWeights)
-open OutputCodings (count Silent)
+open OutputCodings (Silent)
+open EntrySchemeLaws (silent_written)
+open RaisedStatementTuples (Admissible Entry Suits callable_admissible leadingS leading_suits paymentS
+  payment_suits)
 open RankPotential (Within)
 open RefinedPotential (refined_tailBoundsV2)
 open FreshCallValue (refined)
 open SlicePayment (sliced)
 open TailCodings (Aligned Declared)
-open TailLexLift (TailRequest pair pays_iff requests_mono prepared_mono)
+open TailLexLift (TailRequest pays_iff requests_mono prepared_mono)
 open TryPushCodings (Written)
 
 /-! ## The rank -/
@@ -47,42 +52,18 @@ open TryPushCodings (Written)
 variable {K : String → Prop} {u : ElabScope → String → Nat} {C : Contract}
   {R : RawExpr → RawExpr → Prop} {sc : ElabScope} {f : String} {args : List RawExpr} {i : Call}
 
-/-- The leading scheme. -/
-noncomputable abbrev leadingScheme (K : String → Prop) (u : ElabScope → String → Nat) :
-    ElabScope → Scheme := raised K 1 u .leading
-
-/-- The payment scheme: `sliced hoistWeights.call` with a reserve of three. -/
-noncomputable abbrev paymentScheme (K : String → Prop) : ElabScope → Scheme :=
-  raised K 3 (fun _ => sliced hoistWeights.call) .payment
-
 /-- **The raised common rank.** -/
 noncomputable abbrev rank (K : String → Prop) (u : ElabScope → String → Nat) (C : Contract) :
     Call → ElabScope → (Nat × Nat) × Nat :=
-  pair (pair (value (leadingScheme K u)) (value (paymentScheme K))) (refined C)
+  TailLexLift.pair (TailLexLift.pair (value (leadingS K u)) (value (paymentS K))) (refined C)
 
-/-- What is asked of `K` and `u`. -/
-structure Admissible (K : String → Prop) (u : ElabScope → String → Nat) : Prop where
-  callValue : K callValueName
-  unwritten : ∀ f, Written f → ¬ K f
-  free : ∀ sc f, Written f → u sc f = 0
-  low : ∀ sc f, u sc f ≤ 1
-
-/-- **The working instance.** -/
-theorem callable_admissible : Admissible Callable LeadingCount.lead :=
-  ⟨.inl rfl, callable_written, fun _ _ h => LeadingCount.lead_other (PassCodings.coding_unwritten h),
-    fun _ f => (charges_low f).1⟩
+example : rank K LeadingCount.lead C = BuiltinTailClosed.raisedRank K C := rfl
 
 /-- What is asked of the outputs: they raise neither charge, nor the weight. -/
 structure Outputs (K : String → Prop) (u : ElabScope → String → Nat) (C : Contract)
     (R : RawExpr → RawExpr → Prop) : Prop where
-  leading : ∀ e a, R e a → ∀ sc, count (charge K 1 (u sc)) a ≤ count (charge K 1 (u sc)) e
-  payment : LoopPaymentCharges.OutputsKeep (charge K 3 (sliced hoistWeights.call)) R
+  charges : ∀ sc, RaisedStatementTuples.Outputs K u R sc
   within : ∀ e a, R e a → Within C e a
-
-/-- **Entering the call of `f`**: at both schemes its head costs no more than its call. -/
-def Entry (K : String → Prop) (u : ElabScope → String → Nat) (sc : ElabScope) (f : String) : Prop :=
-  (leadingScheme K u sc).head f ≤ (leadingScheme K u sc).w.call f ∧
-    (paymentScheme K sc).head f ≤ (paymentScheme K sc).w.call f
 
 /-- **`Entry` holds exactly** for names in `K` and those whose charges reach both reserves. -/
 theorem entry_iff : Entry K u sc f ↔ K f ∨ 1 ≤ u sc f ∧ 3 ≤ sliced hoistWeights.call f := by
@@ -101,35 +82,6 @@ theorem entry_lead : Entry K LeadingCount.lead sc f ↔ K f := by
 
 /-! ## One component -/
 
-/-- A hoist, or a statement that makes no call of its own. -/
-private def Plain : Call → Prop
-  | .hoist _ => True
-  | .callRet .. => False
-  | .stmt s => s.flatMapDeep roots = []
-
-private theorem requests_plain {a : RawExpr} (r : Requests C R a i) : Plain i := by
-  induction r with
-  | call | named => trivial
-  | operand _ _ ih => exact ih
-  | generated g =>
-    cases g with
-    | power T r i _ _ hs | shortCircuit x _ _ hs | ternary T x _ hs =>
-      simp only [powerBlock, List.mem_cons, List.not_mem_nil, or_false] at hs
-      rcases hs with rfl | rfl | rfl <;>
-        simp [Plain, RawStmt.flatMapDeep_eq, RawStmt.blocks, roots]
-    | assign | opAssign => simp [Plain, RawStmt.flatMapDeep_eq, RawStmt.blocks, roots]
-
-/-- There the charge of heads is not read. -/
-private theorem plain_free {c h : ElabScope → String → Nat} {p : Part} (plain : Plain i) :
-    value (fun sc => scheme (c sc) (h sc) p) i sc =
-      value (fun sc => scheme (c sc) (fun _ => 0) p) i sc := by
-  cases i with
-  | hoist => cases p <;> rfl
-  | callRet => exact plain.elim
-  | stmt s =>
-    simp only [value, Scheme.weight, show s.flatMapDeep roots = [] from plain, most]
-    cases p <;> rfl
-
 /-- What a value call reads is an operand of the call. -/
 private theorem callee_operand {h e : RawExpr} {rest : List RawExpr}
     (v : ValueCall C sc f args h rest) (he : e = h ∨ e ∈ rest ∨ ∃ z, e = .name z) :
@@ -139,32 +91,19 @@ private theorem callee_operand {h e : RawExpr} {rest : List RawExpr}
 
 /-- What the comparisons use of a component, at the scope of the call. -/
 private structure Fits [FreshNames] (C : Contract) (R : RawExpr → RawExpr → Prop)
-    (S : ElabScope → Scheme) (sc : ElabScope) : Prop where
-  pays : ∀ f, Pays (S sc) sc f
-  asks : ∀ {a i}, Requests C R a i → value S i sc ≤ exprPotential (S sc).w a
-  keeps : ∀ e a, R e a → exprPotential (S sc).w a ≤ exprPotential (S sc).w e
+    (S : ElabScope → Scheme) (sc : ElabScope) : Prop extends Suits C R S sc where
   callValue : ∀ g, (S sc).w.call g ≤ (S sc).w.call callValueName
   unary : (S sc).w.unary = 0
 
 private theorem leading_fits [FreshNames] (A : Admissible K u) (O : Outputs K u C R)
-    (sc : ElabScope) : Fits C R (leadingScheme K u) sc where
-  pays := raised_pays (A.low sc)
-  asks r := Nat.le_trans (Nat.le_of_eq ((plain_free (requests_plain r)).trans
-      (value_count (fun sc => charge K 1 (u sc)) _ sc)))
-    (TryPushCodings.requests_le (TryPushCodings.count_conditions fun f h =>
-      (if_neg (A.unwritten f h)).trans (A.free sc f h)) (fun e a h => O.leading e a h sc) r)
-  keeps e a h := O.leading e a h sc
+    (sc : ElabScope) : Fits C R (leadingS K u) sc where
+  toSuits := leading_suits A (O.charges sc)
   callValue g := raised_declared A.callValue (A.low sc g)
   unary := rfl
 
 private theorem payment_fits [FreshNames] (A : Admissible K u) (O : Outputs K u C R)
-    (sc : ElabScope) : Fits C R (paymentScheme K) sc where
-  pays := raised_pays fun f => (charges_low (sc := sc) f).2
-  asks r := Nat.le_trans (Nat.le_of_eq ((plain_free (requests_plain r)).trans
-      (congrFun (congrFun (value_payment _) _) sc)))
-    (StatementLexLift.stays_nat_iff.mp (LoopPaymentCharges.requests_stays (sc := sc)
-      ((if_neg (A.unwritten _ (.fixed (by decide)))).trans (by decide)) O.payment r))
-  keeps := O.payment
+    (sc : ElabScope) : Fits C R (paymentS K) sc where
+  toSuits := payment_suits A (O.charges sc)
   callValue g := raised_declared A.callValue (charges_low (sc := sc) g).2
   unary := rfl
 
@@ -379,29 +318,27 @@ theorem outputs [FreshNames] {α : Type} [WellFoundedRelation α]
     [DecidableRel (WellFoundedRelation.rel (α := α))] (μ : Call → ElabScope → α) (C : Contract)
     (A : Admissible K u) :
     ∃ R, HoistBuiltinDecreases.OutputsWithin R (knotWith μ C) ∧ Outputs K u C R := by
-  have written {f} (h : Silent f) : Written f :=
-    h.elim (.primitive <| .inr <| .inl ·) (·.elim (.fixed <| · ▸ by decide) (.primitive <| .inl ·))
-  have silent (r c f) (h : Silent f) : charge K r c f = c f := if_neg (A.unwritten f (written h))
+  have silent (r c f) (h : Silent f) : charge K r c f = c f := if_neg (A.unwritten f (silent_written h))
   have landed := OutputsPaymentCharges.sliced_landed
   exact ⟨_, OutputRelation.outputsWithin_scoped μ C (fun sc => charge K 1 (u sc))
       (fun _ => charge K 3 (sliced hoistWeights.call))
-      (fun sc f h => (silent 1 _ f h).trans (A.free sc f (written h)))
+      (fun sc f h => (silent 1 _ f h).trans (A.free sc f (silent_written h)))
       (fun _ f h => (silent 3 _ f h).trans (by
         have := OutputsPaymentCharges.sliced_silent f h; have := landed f; omega))
       (fun _ f => Nat.le_trans (landed f) (charge_le _ f).1),
-    ⟨fun _ _ h sc => (h.2 sc).1, fun _ _ h => (h.2 { funs := [] }).2, fun _ _ h => h.1⟩⟩
+    ⟨fun sc => ⟨fun _ _ h => (h.2 sc).1, fun _ _ h => (h.2 sc).2⟩, fun _ _ h => h.1⟩⟩
 
 /-! ## `Entry` is needed -/
 
 private theorem leading_le (low : Lowers (rank K u C) sc f args i) :
-    value (leadingScheme K u) i sc ≤ value (leadingScheme K u) (.hoist (.call f args)) sc := by
+    value (leadingS K u) i sc ≤ value (leadingS K u) (.hoist (.call f args)) sc := by
   rcases pays_iff.mpr low with low | ⟨tie, _⟩
   · exact (pays_iff.mpr low).elim Nat.le_of_lt fun h => Nat.le_of_eq h.1
   · exact Nat.le_of_eq (congrArg Prod.fst tie)
 
 private theorem payment_le (low : Lowers (rank K u C) sc f args i)
-    (keep : value (leadingScheme K u) (.hoist (.call f args)) sc ≤ value (leadingScheme K u) i sc) :
-    value (paymentScheme K) i sc ≤ value (paymentScheme K) (.hoist (.call f args)) sc := by
+    (keep : value (leadingS K u) (.hoist (.call f args)) sc ≤ value (leadingS K u) i sc) :
+    value (paymentS K) i sc ≤ value (paymentS K) (.hoist (.call f args)) sc := by
   rcases pays_iff.mpr low with low | ⟨tie, _⟩
   · exact (pays_iff.mpr low).elim (fun h => absurd h (Nat.not_lt.mpr keep)) fun h => Nat.le_of_lt h.2
   · exact Nat.le_of_eq (congrArg Prod.snd tie)
