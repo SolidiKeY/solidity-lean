@@ -538,6 +538,7 @@ import Solidity.Examples.Stress.HookedToken
 import Solidity.Examples.Stress.PaymentChannel
 import Solidity.Examples.Stress.PredictionMarket
 import Solidity.Examples.Stress.RebasingToken
+import Solidity.Examples.Stress.RewardAccumulator
 import Solidity.Examples.Stress.SlashingStaking
 import Solidity.Examples.Stress.VaultVirtualShares
 import Solidity.Examples.Stress.VoteEscrow
