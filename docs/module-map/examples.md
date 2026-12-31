@@ -528,6 +528,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Calculus/PortedMemory.lean` | [ported-memory-controls.md](examples.d/ported-memory-controls.md) |  |
 | `Examples/Calculus/PortedStorage.lean` | [ported-storage-controls.md](examples.d/ported-storage-controls.md) |  |
 | `Examples/PredicateSpec/Declarations.lean` | [predicate-label-core.md](examples.d/predicate-label-core.md) |  |
+| `Examples/PrecompileSpec/Bn254.lean` | [ps-bn254.md](examples.d/ps-bn254.md) |  |
 | `Examples/SumInvariants/Withdrawal.lean` | [pull-payment-solvency.md](examples.d/pull-payment-solvency.md) |  |
 | `Examples/MachineSpec/Purchase.lean` | [purchase-machine.md](examples.d/purchase-machine.md) |  |
 | `Examples/Reentrancy/PushPull.lean` | [push-or-pull-refund.md](examples.d/push-or-pull-refund.md) |  |
