@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/Stress/PredictionMarket.lean:Solidity.Examples.Stress.PredictionMarket.solvent": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
