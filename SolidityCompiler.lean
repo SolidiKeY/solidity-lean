@@ -336,6 +336,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.OrdinaryOutsideReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.OutsidePaymentCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.PassCostTrailing
 import Solidity.Correctness.Elab.KnotStable.RankClosed.PassPayment
+import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedEncodeDecode
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementCore
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementInit
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementPush

@@ -2399,6 +2399,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.PassCostTrailing
 import Solidity.Correctness.Elab.KnotStable.RankClosed.PassPayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.PassPaymentCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedDeclaredCallValue
+import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedEncodeDecode
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedEntry
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementCore
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementEffects
