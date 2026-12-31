@@ -60,6 +60,18 @@ variable {S : ElabScope → Scheme} {sc : ElabScope} {f : String} {as args : Lis
 /-! ## The uses of `roots` -/
 section Roots
 
+/-- **The value of a request of an expression does not depend on the heads**, as it is a hoist or a
+statement with no call statement in it (`StatementOwnReserve.requests_roots`): it is that of the component
+with free heads. -/
+theorem requested_value {u : String → Nat} {p : Part} {K : String → Prop} {r : Nat}
+    {v : ElabScope → String → Nat} (same : charge K r (v sc) = u) (h : Requests C R e i) :
+    value (raised K r v p) i sc = value (fun _ => scheme u (fun _ => 0) p) i sc := by
+  subst same
+  rcases StatementOwnReserve.requests_roots h with ⟨_, rfl⟩ | ⟨s, rfl, rootless⟩
+  · cases p <;> rfl
+  · simp only [value, raised, Scheme.weight, rootless, most]
+    cases p <;> rfl
+
 /-- The late copy of a reference argument is free, at any light scheme; `EntryStatementCalls.copy_free` is
 the case where a head costs what its call costs. -/
 theorem copy_free (L : Light (S sc)) (T : RawTy) (x y : String) :
@@ -151,6 +163,34 @@ theorem payment_meets [FreshNames] {u : String → Nat} (out : ∀ f, TryPushCod
 
 variable [FreshNames] {S : Scheme} {w : ExprWeights} {Γ : ECtx}
 
+/-- The function-value pass keeps the name of a call. -/
+theorem fnPure_head {f : String} {as : List RawExpr} {e : RawExpr}
+    (run : fnPure C Γ (.call f as) = .ok e) : ∃ xs, e = .call f xs := by
+  cases as with
+  | nil => rw [fnPure_call_nil] at run; cases run; exact ⟨_, rfl⟩
+  | cons h as =>
+    by_cases h₁ : (f == "abi.encodeCall") = true
+    · rw [fnPure_encodeCall C Γ f h as h₁] at run; dsimp only at run
+      repeat' first
+        | (cases run; done)
+        | (cases run; exact ⟨_, rfl⟩)
+        | split at run
+        | obtain ⟨_, _, run⟩ := bind_ok run
+    · by_cases h₂ : (encodeBuiltin f && (lookupBy f C.funs).isNone) = true
+      · rw [fnPure_encodeBuiltin C Γ f h as h₁ h₂] at run
+        obtain ⟨_, _, run⟩ := bind_ok run
+        cases run; exact ⟨_, rfl⟩
+      · by_cases h₃ : (f == callValueName) = true
+        · rw [fnPure_callValue C Γ f h as h₁ h₂ h₃] at run; dsimp only at run
+          repeat' first
+            | (cases run; exact ⟨_, rfl⟩)
+            | split at run
+            | obtain ⟨_, _, run⟩ := bind_ok run
+        · rw [fnPure_call_cons C Γ f h as h₁ h₂ h₃] at run
+          obtain ⟨_, _, run⟩ := bind_ok run
+          obtain ⟨_, _, run⟩ := bind_ok run
+          cases run; exact ⟨_, rfl⟩
+
 variable (M : Meets C R S sc)
 include M
 
@@ -158,9 +198,8 @@ private theorem fn_args {ordered typed : List RawExpr} (run : fnArgs C Γ f orde
     exprPotentials S.w typed ≤ exprPotentials S.w ordered := by
   unfold fnArgs at run
   split at run
-  · obtain rfl := eq_of_beq ‹_›
-    obtain ⟨v, hv, run⟩ := bind_ok run
-    obtain ⟨xs, rfl⟩ := EntryStatementCalls.fnPure_value hv
+  · obtain ⟨v, hv, run⟩ := bind_ok run
+    obtain ⟨xs, rfl⟩ := fnPure_head hv
     cases run
     have := M.fn Γ _ _ hv
     simp only [exprPotential] at this; omega
@@ -456,7 +495,7 @@ theorem Meets.computed {S : Scheme} (M : Meets C R S sc) (name : ∀ x, e ≠ .n
     cases hv : fnPure C Γ (.call callValueName (e' :: args')) with
     | error _ => rw [hv] at h₂; cases h₂
     | ok v =>
-      obtain ⟨xs, rfl⟩ := EntryStatementCalls.fnPure_value hv
+      obtain ⟨xs, rfl⟩ := fnPure_head hv
       have fn := M.fn Γ _ _ hv
       rw [hv] at h₂; cases h₂
       obtain ⟨bs, rfl, hb⟩ := call_bytes h₃
