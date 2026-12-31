@@ -350,6 +350,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/EntryTail.lean` | [et3r-rank-closed-entry-tail.md](language.d/et3r-rank-closed-entry-tail.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntryTupleLast.lean` | [et3r-rank-closed-entry-tuple-last.md](language.d/et3r-rank-closed-entry-tuple-last.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/StatementErrorReserve.lean` | [et3r-rank-closed-error-reserve.md](language.d/et3r-rank-closed-error-reserve.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/SendWriteTargets.lean` | [et3r-rank-closed-final-core-send-targets.md](language.d/et3r-rank-closed-final-core-send-targets.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/FreshCallValuePayment.lean` | [et3r-rank-closed-fresh-call-value-payment.md](language.d/et3r-rank-closed-fresh-call-value-payment.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/FreshCallValue.lean` | [et3r-rank-closed-fresh-call-value.md](language.d/et3r-rank-closed-fresh-call-value.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/FreshOutsideOperands.lean` | [et3r-rank-closed-fresh-outside-operands.md](language.d/et3r-rank-closed-fresh-outside-operands.md) |  |
