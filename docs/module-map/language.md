@@ -331,10 +331,11 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/EntryStatementPush.lean` | [et3r-rank-closed-entry-stmt-push.md](language.d/et3r-rank-closed-entry-stmt-push.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntryStatementTry.lean` | [et3r-rank-closed-entry-stmt-try.md](language.d/et3r-rank-closed-entry-stmt-try.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntryStatementTupleDecode.lean` | [et3r-rank-closed-entry-stmt-tuple-decode.md](language.d/et3r-rank-closed-entry-stmt-tuple-decode.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/EntryStatementTuples.lean` | [et3r-rank-closed-entry-stmt-tuples.md](language.d/et3r-rank-closed-entry-stmt-tuples.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntryStatementValue.lean` | [et3r-rank-closed-entry-stmt-value.md](language.d/et3r-rank-closed-entry-stmt-value.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntryStatementWrites.lean` | [et3r-rank-closed-entry-stmt-writes.md](language.d/et3r-rank-closed-entry-stmt-writes.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntryTail.lean` | [et3r-rank-closed-entry-tail.md](language.d/et3r-rank-closed-entry-tail.md) |  |
-| `Correctness/Elab/KnotStable/RankClosed/EntryStatementTry.lean` | [et3r-rank-closed-entry-stmt-try.md](language.d/et3r-rank-closed-entry-stmt-try.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/EntryTryPaid.lean` | [et3r-rank-closed-entry-try-paid.md](language.d/et3r-rank-closed-entry-try-paid.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/FreshCallValuePayment.lean` | [et3r-rank-closed-fresh-call-value-payment.md](language.d/et3r-rank-closed-fresh-call-value-payment.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/FreshCallValue.lean` | [et3r-rank-closed-fresh-call-value.md](language.d/et3r-rank-closed-fresh-call-value.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/FreshOutsideOperands.lean` | [et3r-rank-closed-fresh-outside-operands.md](language.d/et3r-rank-closed-fresh-outside-operands.md) |  |

@@ -165,14 +165,12 @@ set_option hygiene false in
 /-- The continuation `j` keeps `G`, if the next one does (`h`). -/
 local macro "join " j:ident h:term : tactic =>
   `(tactic| (intros; simp -zeta only [$j:ident]; follow $h))
-
 private theorem parts_local {s : RawStmt} (own : G s) : Each G (LowerKernel.loopParts s).2.2.1 ∧
     Each G (LowerKernel.loopParts s).2.2.2.1 ∧ Each G (LowerKernel.loopBody s) := by
   have inner := L.inner own
   cases s <;> simp only [LowerKernel.loopParts, LowerKernel.loopBody, each_nil, true_and, and_true]
   all_goals simp only [RawStmt.blocks, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at inner
   all_goals first | exact inner | exact ⟨inner.1, inner.2.2, inner.2.1⟩
-
 variable [FreshNames]
 private theorem finish_local {spec : RawLoopSpec} {c : RawExpr} {init upd : List RawStmt}
     (isDo : Bool) {body : LowerM (List RawStmt × List Abrupt)} (hi : Each G init) (hu : Each G upd)
@@ -199,7 +197,6 @@ private theorem finish_local {spec : RawLoopSpec} {c : RawExpr} {init upd : List
   clear_value j2; have h1 : ∀ a c h i y, Each G a → Each G i → Good G (j1 a c h i y) := by join j1 h2
   clear_value j1; have h0 : ∀ a c h i y, Each G a → Each G i → Good G (j0 a c h i y) := by join j0 h1
   clear_value j0; simp only [before, iter]; follow h0
-
 private theorem loop_local {s : RawStmt} (own : G s) (list : ∀ ss, LowerKernel.listMeasure ss < LowerKernel.loopMeasure s → Each G ss →
     Runs (lowerList none ss) fun out => Each G out.1)
     (again : ∀ t, LowerKernel.loopMeasure t < LowerKernel.loopMeasure s → G t → Good G (lowerLoop none t)) : Good G (lowerLoop none s) := by
@@ -213,7 +210,6 @@ private theorem loop_local {s : RawStmt} (own : G s) (list : ∀ ss, LowerKernel
         each_cons.mpr ⟨(block _).mpr hb, each_nil.mpr trivial⟩⟩)))
   · simp only [g, Bool.false_eq_true, if_false, pure_bind]
     exact finish_local L _ hi hu (list _ (LowerKernel.loop_body_lt s) hb)
-
 private theorem kernel_local (m : Nat) : (∀ ss, LowerKernel.listMeasure ss = m → Each G ss → Runs (lowerList none ss) fun out => Each G out.1) ∧
     (∀ s, LowerKernel.stmtMeasure s = m → G s → Runs (lowerStmt none s) fun out => G out.1) ∧
     ∀ s, LowerKernel.loopMeasure s = m → G s → Runs (lowerLoop none s) fun out => G out.1 := by
@@ -322,11 +318,10 @@ theorem structural {c h : ElabScope → String → Nat} {p : Part} (shape : S = 
 /-- **At `rootsV2`** the rewrite raises nothing. -/
 theorem structuralV2 {c h : ElabScope → String → Nat} {p : Part} (kept : Kept fun sc => scheme (c sc) (h sc) p) :
     Structural (entryValue rootsV2 fun sc => scheme (c sc) (h sc) p) := structural rfl kept fun ss body sc run t ht => by
-  have low := StatementStructuralReserve.unchecked kept ss body sc run t ht
+  have low := StatementStructuralReserve.unchecked kept ss body sc run t ht; have same := kept.unchecked sc
   have self := SelfCallHeads.unchecked_added (c := c sc) (k := h sc) (p := p) ss body run t ht
   have := Nat.mul_le_mul_left (scheme (c sc) (h sc) p).unit
     (Nat.le_trans (mem_le ht).1 (Nat.le_of_eq (uncheckStmts_loopCount ss body run)))
-  have same := kept.unchecked sc
   have eq (S i sc) : valueAt rootsV2 S i sc = SelfCallHeads.valueV2 S i sc := by cases i <;> rfl
   simp only [eq, SelfCallHeads.valueV2, SelfCallHeads.weightV2_eq, value, stmtCount] at same low this ⊢
   simp only [same] at low ⊢; omega
@@ -366,8 +361,7 @@ inductive Holds (r : RawStmt → List RawExpr) (f : String) (args : List RawExpr
 /-- Such an entry pays for a head on the arguments, if a call of `f` does. -/
 theorem Holds.pays {i : Call} (h : Holds r f args i) (enter : (S sc).head f ≤ (S sc).w.call f) :
     (S sc).head f + exprPotentials (S sc).w args ≤ entryValue r S i sc := by
-  have call : (S sc).head f + exprPotentials (S sc).w args ≤ exprPotential (S sc).w (.call f args) := by
-    simp only [exprPotential]; omega
+  have call : (S sc).head f + exprPotentials (S sc).w args ≤ exprPotential (S sc).w (.call f args) := by simp only [exprPotential]; omega
   cases h with
   | ret => exact Nat.le_refl _
   | hoist => exact call

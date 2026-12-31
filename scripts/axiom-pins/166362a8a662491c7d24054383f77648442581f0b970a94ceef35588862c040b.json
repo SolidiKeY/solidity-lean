@@ -1,0 +1,7 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryTryPaid.lean:_private.Solidity.Correctness.Elab.KnotStable.RankClosed.EntryTryPaid.0.Solidity.ElabKnotLaws.RankClosed.EntryTryPaid.used": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
