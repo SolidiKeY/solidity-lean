@@ -362,6 +362,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementUpdateReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StructuralWeight
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDeclaredReachedPayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDeclaredReserve
+import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDispatchReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailEntryAnyRank
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailLanded
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TryPushPayment

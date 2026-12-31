@@ -70,7 +70,7 @@ Remaining.FixedMatrix	471558	c06a57018b78f631
 Remaining.FixedMatrix.Checks	69446	c06a57018b78f631
 Remaining.FixedMatrix.Memory	7614	c06a57018b78f631
 Remaining.FixedMatrix.Storage	4688	c06a57018b78f631
-Remaining.LoopsDoWhile	227840	c06a57018b78f631
+Remaining.LoopsDoWhile	227841	c06a57018b78f631
 Remaining.LoopsDoWhile.ConditionReadsBodyFlag	221451	c06a57018b78f631
 Remaining.LoopsDoWhile.FirstIteration	7761	c06a57018b78f631
 Remaining.LoopsDoWhile.Residual	717	c06a57018b78f631
@@ -83,7 +83,7 @@ Remaining.LoopsReturn.Instance	7563	c06a57018b78f631
 Remaining.LoopsSpecPrefix	94620	c06a57018b78f631
 Remaining.LoopsSpecPrefix.Read	749	c06a57018b78f631
 Remaining.LoopsUnwound	21170	c06a57018b78f631
-Remaining.LoopsUnwound.Continue	328119	c06a57018b78f631
+Remaining.LoopsUnwound.Continue	328118	c06a57018b78f631
 Remaining.LoopsUnwound.Kept	19053	c06a57018b78f631
 Remaining.LoopsUnwound.Settled	93079	c06a57018b78f631
 Remaining.LoopsUnwound.Turns	2330	c06a57018b78f631
