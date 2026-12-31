@@ -9,10 +9,17 @@ import Solidity.Correctness.Panic.SessionLaw.Creation
 storage that differs from the first one only in listed words (`call_lists`, `create_lists`). One
 that fails, also in its settlement or return decoder, rolls the world back, and the storages its
 body passed through are still listed (`call_rollback`, `create_rollback`). The last section has
-the preimages of a list of frames. No session is defined here and no registered goal is stated.
+the preimages of a list of frames; its lemmas are those of `IntrinsicSession/Spec.lean` for the
+current observer, here for `callInputs` and `createInputs`. No session is defined here and no
+registered goal is stated.
+
+The preimages of a call are those of its body: hashes of storage that the return decoder reads are
+not included, as in the current observer (`Goals/IntrinsicStorage.lean`).
 
 The overview `Solidity/Correctness/Panic/Preimages.lean` describes the parts before `Success.lean`:
 the bodies and frames that it says remain are treated in `Success.lean`, `Failure.lean` and here.
+So is the remark in `SessionLaw.lean` that the preimages of a frame have no panic-carrying
+counterpart: `callInputs` and `createInputs` are that counterpart.
 
 ## Which field of `IntrinsicSession.Laws` uses what
 

@@ -108,17 +108,19 @@ example : ∃ next reference,
     rw [← this, five]; decide +kernel
   · cases run
 
-/-- A list of frames that starts with the call of `write_lists` has its hash input among the slot
-preimages, so among the preimages of every longer list, with what the start stores. -/
+/-- The call of `write_lists`, as a list of one frame, has its hash input among the slot preimages.
+Every longer list has it among its preimages, with what the start stores. -/
 example (stored : List Roadmap.Bytes) (more : List (Frame catalog)) :
     let f : Frame catalog :=
       ⟨world.resetTransient, .call ⟨self⟩ (entry (.cons write .nil)), context⟩
-    encoded (.entry 1 0) ∈ preimages stored (f :: more) ∧
+    encoded (.entry 1 0) ∈ slotPreimages stored [f] ∧
+      encoded (.entry 1 0) ∈ preimages stored (f :: more) ∧
       ∀ b ∈ stored, b ∈ preimages stored (f :: more) := by
   intro f
   obtain ⟨_, _, _, listed⟩ := write_lists
   have grows := preimages_prefix (stored := stored) (List.prefix_append [f] more)
-  exact ⟨grows.subset (slotPreimages_sub (frame_slotPreimages (List.mem_singleton_self f) listed)),
+  have slot := frame_slotPreimages (stored := stored) (List.mem_singleton_self f) listed
+  exact ⟨slot, grows.subset (slotPreimages_sub slot),
     fun _ mem => slotPreimages_sub (stored_slotPreimages mem)⟩
 
 end Solidity.Correctness.Panic.Preimages.Checks
