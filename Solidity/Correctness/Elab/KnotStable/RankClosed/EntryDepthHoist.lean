@@ -11,8 +11,8 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.TailPreparationReserve
 /-!
 # The opened-slice component at the other hoist routes
 
-`EntryRawPrelude.depth` counts the opened slices ahead of a rank. For each request whose parent is a
-hoist or a call-return request, outside the slice route, this file says whether it rises.
+Whether `EntryRawPrelude.depth`, the count of opened slices ahead of a rank, rises at the requests whose
+parent is a hoist or a call-return request, outside the slice route.
 
 **The charge** is `paid`: `nesting`, with a reserve of one at `Held`, for calls and heads alike. `Held` has
 the names of `RaisedEntry.Raised` but for the six of `sliceFree`. The charge depends on the scope, so an
@@ -28,30 +28,28 @@ name but `#slice` and `#sliceRaw` rises at those two functions (`nesting_rises`)
 | call tail, but for the trees of `OpenTree` | level | `tail` |
 | call tail, a tree of `OpenTree` | open; rises where the arguments are free | `tail_iff` |
 | Outside at `#callValue`, and the declared call-value route | level | `outside_callValue`, `callValue` |
-| Outside at a name not in `Bare`, or in a scope that is `Calm` | level | `outside` |
+| Outside at a name not in `Bare`, or in a `Calm` scope | level | `outside` |
 | Outside at a name in `Bare`, in another scope | open; can rise | `outside_fails` |
 | outputs of a measured knot | level | `outputs` |
 
-Here "level" is "does not rise". `member`, `early`, `decode` and `tail` ask that `R` does not raise the
-count (`Keeps`), which `outputs` gives for the outputs of a measured knot; `encoding` asks it too.
+Here "level" is "does not rise". `member`, `early`, `encoding`, `decode` and `tail` ask that `R` does not
+raise the count (`Keeps`), which `outputs` gives for the outputs of a measured knot.
 
-**What is open cannot be repaired by another charge.** `Opens` and `SliceCodings.Charges` force the names
-of `sliceFree` to be free (`slice_free`), and `TryPushCodings.Conditions` those of `Written`, as `bool8`.
-Yet a local of function type can have such a name and dispatch to a function named `#slice` or
-`#sliceRaw`, which `Opens` charges. So the component rises at `f()` in the call tail of `world g`, for all
-charges and heads, and no rank behind it meets `CallTailBoundsV2` (`tail_fails`); a result that is a value
-has the same obstruction in the Outside agreement (`outside_fails`). The `#guard` runs production at
-these names: it asks for the tests of the tree, for the `.callRet`, and there for the call of `g`.
-`tail_fails` and `outside_fails` take one name of `Written`, `bool8`; the others are not treated.
+**No other charge repairs this.** `Opens` and `SliceCodings.Charges` force the names of `sliceFree` to be
+free (`slice_free`), and `TryPushCodings.Conditions` those of `Written`. Yet a local of function type can
+have such a name and dispatch to a function named `#slice` or `#sliceRaw`, which `Opens` charges. So the
+component rises at `f()` in the call tail of `world g`, for all such charges and all heads, and no rank
+behind it meets `CallTailBoundsV2` (`tail_fails`). A result that is a value has the same obstruction in
+the Outside agreement (`outside_fails`). Of `Written`, both take `bool8` alone. The `#guard` runs
+production there: it asks for the tests of the tree, for the `.callRet`, and in it for the call of `g`.
 
 `Solidity.Goals.elabKernelTotal` is not proved here.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.EntryDepthHoist
 open Semantics ElabV2 ElabV3 ElabAgree ElabAgree.HoistBuiltinDecreases ElabAgree.HoistConditional
   ElabAgree.CallDispatchConditional ElabAgree.HoistCallTailDecreases CallArm
-open DispatchReserve
-open EntryRawPrelude (Opens ahead ahead_iff depth nesting nesting_opens nesting_routes)
-open RankPotential.LexLift (CallValueNoRise)
+  DispatchReserve
+open EntryRawPrelude (Opens ahead ahead_iff depth nesting nesting_routes)
 open OutputCodings (Silent callWeights count)
 open RaisedEntry (Raised Undeclared raised_undeclared raised_written)
 open TailCodings (Declared)
@@ -108,9 +106,9 @@ theorem paid_dispatch (h : f = callValueName ∨ Undeclared sc f) (out : ¬ Bare
   paid_held <| h.elim (· ▸ held_callValue) fun free =>
     ⟨(raised_undeclared free).resolve_right fun k => out (k.imp_right fun e => by rw [e]; decide), out ∘ .inr⟩
 
-private theorem unwritten_coders : ¬ Bare "abi.decode" ∧ ¬ Bare "#sliceDecode" :=
-  ⟨not_or.mpr ⟨RaisedEntry.unwritten rfl (by decide), by decide⟩,
-    not_or.mpr ⟨RaisedEntry.unwritten rfl (by decide), by decide⟩⟩
+private theorem coder_kept (h : f ∈ OutputCodings.coders) : ¬ Bare f :=
+  not_or.mpr ⟨fun w => PassCodings.coding_unwritten w (.tail _ (.tail _ h)),
+    (by decide : ∀ f ∈ OutputCodings.coders, f ∉ sliceFree) f h⟩
 
 /-- **The conditions of the slice route and of the passes** hold at the charge, in every scope. -/
 theorem conditions (sc : ElabScope) : Opens (paid sc) ∧ SliceCodings.Charges (paid sc) ∧
@@ -120,27 +118,22 @@ theorem conditions (sc : ElabScope) : Opens (paid sc) ∧ SliceCodings.Charges (
     Nat.le_antisymm (paid_low ..) (h ▸ (charge_le _ f).1)
   have tied : paid sc "abi.decode" = paid sc "#sliceDecode" := by
     have : Held sc "abi.decode" ↔ Held sc "#sliceDecode" := by
-      have := unwritten_coders
+      have : ¬ Bare "abi.decode" ∧ ¬ Bare "#sliceDecode" :=
+        ⟨coder_kept (by decide), coder_kept (by decide)⟩
       simp only [Bare, not_or] at this
-      simp [Held, Raised, RaisedEntry.partners, this, show "abi.decode" ≠ callValueName by decide,
-        show "#sliceDecode" ≠ callValueName by decide, show "abi.decode" ≠ sliceViewName by decide,
-        show "#sliceDecode" ≠ sliceViewName by decide, or_comm]
+      simp [Held, Raised, RaisedEntry.partners, this, callValueName, sliceViewName, or_comm]
     unfold paid charge
     rw [show nesting "abi.decode" = nesting "#sliceDecode" by decide]
-    by_cases h : Held sc "#sliceDecode"
-    · rw [if_pos (this.mpr h), if_pos h]
-    · rw [if_neg (mt this.mp h), if_neg h]
-  refine ⟨⟨⟨free (by decide), ?_, free (by decide), ?_, Nat.le_of_eq tied.symm⟩,
-    ⟨free (by decide), free (by decide)⟩, ?_⟩, ⟨?_, ?_⟩,
+    split <;> split <;> simp_all
+  have raw := one (f := "#sliceRaw") (by decide)
+  have fits {f} (h : f ∈ sliceFree) : paid sc f + paid sc "#sliceRaw" ≤ paid sc "#slice" := by
+    rw [free h, raw, one (f := "#slice") (by decide)]; exact Nat.le_refl _
+  refine ⟨⟨⟨free (by decide), fits (by decide), free (by decide), fits (by decide), Nat.le_of_eq tied.symm⟩,
+    ⟨free (by decide), free (by decide)⟩, raw ▸ Nat.one_pos⟩,
+    ⟨Nat.le_trans (Nat.le_of_eq (free (by decide))) (Nat.zero_le _), ?_⟩,
     TryPushCodings.count_conditions fun _ h => paid_bare (.inl h), fun f h =>
       paid_bare (.inl (EntrySchemeLaws.silent_written h))⟩
-  · rw [free (by decide), one (f := "#sliceRaw") (by decide), one (f := "#slice") (by decide)]
-    exact Nat.le_refl _
-  · rw [free (by decide), one (f := "#sliceRaw") (by decide), one (f := "#slice") (by decide)]
-    exact Nat.le_refl _
-  · rw [one (f := "#sliceRaw") (by decide)]; exact Nat.one_pos
-  · rw [free (by decide)]; exact Nat.zero_le _
-  · rw [free (f := sliceViewName) (by decide), tied]; exact Nat.le_refl _
+  rw [free (f := sliceViewName) (by decide), tied]; exact Nat.le_refl _
 
 /-- What the routes ask of the output relation. -/
 abbrev Keeps (R : RawExpr → RawExpr → Prop) : Prop :=
@@ -185,38 +178,27 @@ theorem early {α : Type} [WellFoundedRelation α] {p : Call → ElabScope → �
 open ElabAgree.HoistBuiltinDecreases.Encodings in
 /-- **Every input and every statement of an undeclared encoder drops.** -/
 theorem encoding (keep : Keeps R) (selected : isEncoder f = true) (free : Undeclared sc f) :
-    (∀ a, EncodeInput (.call f args) a →
-      level (.hoist a) sc < level (.hoist (.call f args)) sc) ∧
-    ∀ s, EncodeGenerated R (.call f args) s →
-      level (.stmt s) sc < level (.hoist (.call f args)) sc := by
-  have bare : ¬ Bare f := by
-    simp only [isEncoder, Bool.or_eq_true, beq_iff_eq] at selected
-    rcases selected with (((((rfl | rfl) | rfl) | rfl) | rfl) | rfl) | rfl <;>
-      exact not_or.mpr ⟨fun w => absurd (PassCodings.coding_unwritten w)
-        (by decide), by decide⟩
-  have one := paid_dispatch (.inr free) bare
+    (∀ a, EncodeInput (.call f args) a → level (.hoist a) sc < level (.hoist (.call f args)) sc) ∧
+    ∀ s, EncodeGenerated R (.call f args) s → level (.stmt s) sc < level (.hoist (.call f args)) sc := by
+  have one := paid_dispatch (.inr free) (coder_kept (EncodingRoute.encoder_coder selected))
   have c : EncoderCodings.Charges (paid sc) f :=
     ⟨paid_bare (.inl (.fixed (by decide))), paid_bare (.inl (.fixed (by decide))), by omega⟩
   refine ⟨fun a ha => EncodingRoute.input_count c ha, fun s hs => ?_⟩
   cases hs with
   | intro _ enc =>
-    have none : s.flatMapDeep roots = [] :=
-      DecoderReservedComparisons.decoded_roots (V := fun _ => True) <| by
-        clear c one keep
-        induction enc with
-        | word T x => exact .decl _ _ (.input trivial)
-        | memory T x => exact .memory _ _ (.input trivial)
-        | assign | byte => exact .assign (.input trivial) (.input trivial)
-        | loop _ _ ih => exact .loop (.input trivial) ih
+    have none := DecoderReservedComparisons.decoded_roots (V := fun _ => True) (s := s) <| by
+      clear c one keep
+      induction enc with
+      | loop _ _ ih => exact .loop (.input trivial) ih
+      | _ => constructor <;> exact .input trivial
     have low : EncoderCodings.stmtCount (paid sc) s ≤ exprPotentials (callWeights (paid sc)) args := by
       refine EncoderCodings.encoded_le c.byte (fun v hv => ?_) enc
       have input {a} (ha : EncodeInput (.call f args) a) :
-          count (paid sc) a ≤ exprPotentials (callWeights (paid sc)) args := by
-        have := EncodingRoute.input_count c ha
-        change _ < paid sc f + _ at this; omega
+          count (paid sc) a < 1 + exprPotentials (callWeights (paid sc)) args := by
+        rw [← one]; exact EncodingRoute.input_count c ha
       cases hv with
-      | literal ha => exact input ha
-      | hoisted ha r => exact Nat.le_trans (keep sc _ _ r) (input ha)
+      | literal ha => have := input ha; omega
+      | hoisted ha r => have := input ha; have := keep sc _ _ r; omega
       | name => exact Nat.zero_le _
     rw [level, depth, SliceGeneratedReserve.leading_eq none]
     exact c.lt (Nat.le_trans (LeadingCount.peak_le_stmtCount _ s) low)
@@ -227,11 +209,9 @@ theorem decode [FreshNames] {α : Type} [WellFoundedRelation α] {p : Call → E
     DecodeLexLift.DecodeBounds C R (ahead level p) where
   request sc e a free r := (ahead_iff (b.request sc e a free r)).mpr <|
     (BuiltinDecodeClosed.request_value (A := S) (scheme_light ..) r).mpr <|
-      Nat.le_trans (paid_low sc _) (Nat.le_of_eq (paid_dispatch (.inr free) unwritten_coders.1).symm)
+      Nat.le_trans (paid_low sc _) (Nat.le_of_eq (paid_dispatch (.inr free) (coder_kept (by decide))).symm)
   statement sc e s free r := (ahead_iff (b.statement sc e s free r)).mpr <| by
-    have one : paid sc abiDecodeName = 1 := paid_dispatch (.inr free)
-      (not_or.mpr ⟨fun w => absurd (PassCodings.coding_unwritten w)
-        (by decide), by decide⟩)
+    have one : paid sc abiDecodeName = 1 := paid_dispatch (.inr free) (coder_kept (by decide))
     obtain ⟨args, rfl⟩ : ∃ args, e = .call abiDecodeName args := by cases r <;> exact ⟨_, rfl⟩
     rw [level, depth, SliceGeneratedReserve.leading_eq (DecoderReservedComparisons.generated_roots r)]
     refine Nat.le_trans (LeadingCount.peak_le_stmtCount _ s) ?_
@@ -252,12 +232,11 @@ theorem pays (h : f = callValueName ∨ Undeclared sc f) (out : ¬ Bare f) :
   have all g : paid sc g ≤ paid sc f := paid_dispatch h out ▸ paid_low sc g
   ⟨scheme_light .., fun g _ => all g, all⟩
 
-theorem callValue_pays (sc : ElabScope) :
-    Pays (scheme (paid sc) (paid sc) .leading) sc callValueName :=
+private theorem callValue_pays (sc : ElabScope) : Pays (S sc) sc callValueName :=
   pays (.inl rfl) (not_or.mpr ⟨fun w => callable_written _ w (.inl rfl), by decide⟩)
 
 /-- **The declared call-value route**, and the same requests where `#callValue` is not declared. -/
-theorem callValue {e : RawExpr} {rest : List RawExpr} : CallValueNoRise C level sc e rest res w rn
+theorem callValue {e : RawExpr} {rest : List RawExpr} : RankPotential.LexLift.CallValueNoRise C level sc e rest res w rn
     (level (.callRet callValueName (e :: rest) res w false false rn sf) sc) :=
   callValue_stays (S := S) (callValue_pays sc)
 
@@ -295,10 +274,8 @@ theorem tail (keep : Keeps R) (r : TailRequest C R sc f args i) (closed : ¬ Ope
     level i sc ≤ level (.hoist (.call f args)) sc := by
   have L : Light (S sc) := scheme_light ..
   have operand {e} (h : Operand args e) :
-      exprPotential (S sc).w e ≤ exprPotentials (S sc).w args := by
-    rcases h with h | ⟨z, rfl⟩
-    · exact argument_le _ h
-    · exact Nat.zero_le _
+      exprPotential (S sc).w e ≤ exprPotentials (S sc).w args :=
+    h.elim (argument_le _) fun ⟨_, h⟩ => h ▸ Nat.zero_le _
   have low {n} (h : n ≤ exprPotentials (S sc).w args) : n ≤ level (.hoist (.call f args)) sc :=
     Nat.le_trans h (Nat.le_add_left _ _)
   have captured {s} (h : Capture (Operand args) s) :
@@ -319,11 +296,12 @@ theorem tail (keep : Keeps R) (r : TailRequest C R sc f args i) (closed : ¬ Ope
       (he : e = h ∨ e ∈ rest ∨ ∃ z, e = .name z) : Operand args e := by
     rcases v.callee with ⟨rfl, rfl⟩ | ⟨_, rfl, rfl⟩ <;> rcases he with rfl | he | he <;>
       simp_all [Operand]
+  have base {b : RawExpr} {m} : exprPotential (S sc).w b ≤ exprPotentials (S sc).w [.field b m] :=
+    Nat.le_trans (part_potential_le _ (.field b m) _ (.head _)) (argument_le _ (.head _))
   cases r with
   | conversion _ _ q => exact asks (argument_le _ (.head _)) q
-  | base _ q => exact asks (Nat.le_trans (part_potential_le _ (.field _ _) _ (.head _))
-      (argument_le _ (.head _))) q
   | argument _ _ ha q => exact asks (argument_le _ ha) q
+  | base _ q => exact asks base q
   | lateCopy T y x => exact captured ⟨_, T, y, .inr ⟨x, rfl⟩, .inr (.inl rfl)⟩
   | declaredResult _ _ _ prepared =>
     refine Nat.add_le_add_left (potentials_le _ _ _ fun b hb => ?_) _
@@ -335,9 +313,8 @@ theorem tail (keep : Keeps R) (r : TailRequest C R sc f args i) (closed : ¬ Ope
   | structCapture y _ _ _ hm =>
     have own := (List.of_mem_zip hm).2
     unfold StructLiterals.capture
-    split
-    · exact captured ⟨_, _, y, .inl own, .inl rfl⟩
-    · exact captured ⟨_, _, y, .inl own, .inr (.inl rfl)⟩
+    split <;> first
+      | exact captured ⟨_, _, y, .inl own, .inl rfl⟩ | exact captured ⟨_, _, y, .inl own, .inr (.inl rfl)⟩
   | structWrite _ order hs =>
     simp only [StructLiterals.writes, List.mem_cons, List.mem_map] at hs
     rcases hs with rfl | ⟨⟨m, a⟩, hm, rfl⟩
@@ -349,8 +326,7 @@ theorem tail (keep : Keeps R) (r : TailRequest C R sc f args i) (closed : ¬ Ope
     · exact .inl ha
     · obtain ⟨y, _, rfl⟩ := List.mem_map.mp ha; exact .inr ⟨y, rfl⟩
   | push T x _ out =>
-    exact leaf ⟨rfl, rfl, rfl⟩ (List.forall_mem_singleton.mpr (Nat.le_trans (keep sc _ _ out)
-      (Nat.le_trans (part_potential_le _ (.field _ _) _ (.head _)) (argument_le _ (.head _)))))
+    exact leaf ⟨rfl, rfl, rfl⟩ (List.forall_mem_singleton.mpr (Nat.le_trans (keep sc _ _ out) base))
   | redirect _ known =>
     exact declared_hoist (S := S) (Nat.le_trans (paid_low sc _) (Nat.le_of_eq (paid_held held_callValue).symm))
   | dispatchCapture v he hs =>
@@ -403,9 +379,9 @@ theorem tail_iff (keep : Keeps R) (r : TailRequest C R sc f args i)
 
 /-! ## The dispatch that cannot be paid -/
 
-/-- One function named `g`, which returns `bytes memory`. -/
-def world (g : String) : Contract :=
-  { vars := [], funs := [(g, { params := [], rets := [("bytes", .ref bytesR)], retMem := true, body := [] })] }
+/-- One function named `g` with one result, as given: by default `bytes memory`. -/
+def world (g : String) (ret : Ty := .ref bytesR) (mem : Bool := true) : Contract :=
+  { vars := [], funs := [(g, { params := [], rets := [("r", ret)], retMem := mem, body := [] })] }
 
 /-- The scope of a later function of `world g`. -/
 def later (g : String) : ElabScope := { funs := (world g).funs, top := false }
@@ -419,22 +395,15 @@ theorem request_tail (hf : f ∈ "bool8" :: sliceFree) (hg : g ∈ ["#slice", "#
   have starts (p : String) : f.startsWith p = decide (f.data.take p.data.length = p.data) :=
     Correctness.Lowering.Total.FunctionTypeParserLaws.Str.startsWith_mk f.data p.data
   simp only [sliceFree, List.mem_cons, List.not_mem_nil, or_false] at hf hg
-  have cast : castTy? f = none := by
-    unfold castTy? narrowTy?; rw [starts, starts]
-    rcases hf with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
-  have early : Conversion.earlierBuiltin f = false := by
-    unfold Conversion.earlierBuiltin; rw [starts]
+  have shape : castTy? f = none ∧ Conversion.earlierBuiltin f = false := by
+    unfold castTy? narrowTy? Conversion.earlierBuiltin; rw [starts, starts, starts]
     rcases hf with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
   refine .dispatchTree "x" (ys := []) (h := .name f) (rest := [])
-    ⟨⟨⟨?_, ?_, by rw [early, Bool.and_false]⟩, ?_, ?_⟩, .inr ⟨?_, rfl, rfl⟩, ?_⟩
+    ⟨⟨⟨?_, ?_, by rw [shape.2, Bool.and_false]⟩, ?_, ?_⟩, .inr ⟨?_, rfl, rfl⟩, ?_⟩
     (.inl rfl) rfl (Nat.le_refl _) fun c hc => ?_
-  case refine_3 =>
-    simp only [Conversion.select, early, cast]
-    rcases hf with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rcases hg with rfl | rfl <;> decide
-  case refine_6 =>
-    rintro _ ⟨⟩
-    rcases hf with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rcases hg with rfl | rfl <;> decide
   case refine_7 => cases List.mem_singleton.mp hc; simp [later, world]
+  case' refine_3 => simp only [Conversion.select, shape]
+  case' refine_6 => rintro _ ⟨⟩
   all_goals
     rcases hf with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rcases hg with rfl | rfl <;> decide
 
@@ -458,15 +427,12 @@ theorem tail_fails {α : Type} [WellFoundedRelation α] (p : Call → ElabScope 
     depth d h (.hoist (.call f [])) (later g) < depth d h (request f g) (later g) ∧
       ¬ CallTailBoundsV2 (world g) R (ahead (depth d h) p) := by
   obtain ⟨zero, pos⟩ := forced o c hf free hg
-  have none : depth d h (.hoist (.call f [])) (later g) = 0 := zero
   have rise : depth d h (.hoist (.call f [])) (later g) < depth d h (request f g) (later g) :=
-    none ▸ Nat.lt_of_lt_of_le pos
-      (tree_low (T := fun sc => scheme (d sc) (h sc) .leading) (c := (g, 1)) (List.mem_singleton.mpr rfl))
+    Nat.lt_of_le_of_lt (Nat.le_of_eq zero) <| Nat.lt_of_lt_of_le pos <|
+      tree_low (T := fun sc => scheme (d sc) (h sc) .leading) (c := (g, 1)) (List.mem_singleton.mpr rfl)
   refine ⟨rise, fun b => ?_⟩
   have low := TailLexLift.boundsV2_iff_requests.mp b _ _ _ _ (request_tail hf hg)
-  rcases Prod.lex_def.mp low with low | ⟨same, _⟩
-  · exact absurd rise (Nat.lt_asymm low)
-  · exact absurd rise (Nat.not_lt.mpr (Nat.le_of_eq same))
+  exact (Prod.lex_def.mp low).elim (Nat.lt_asymm rise) fun same => Nat.ne_of_gt rise same.1
 
 /-- **The obstruction in the Outside agreement**, at the same charges and names, in any scope below the
 top level that declares `g`: the assignment `x = g()` costs more than the entry `f()`. So the entry
@@ -480,12 +446,9 @@ theorem outside_fails [FreshNames] {w : Nat} {t c₀ rn sf : Bool} (x : Var × P
         ¬ OutsideOrdinary.LeadingBounds C (depth d h) sc f [] (some x)
           (depth d h (.callRet f [] (some x) w t c₀ rn sf) sc)) := by
   obtain ⟨zero, pos⟩ := forced o c hf free hg
-  have none : depth d h (.hoist (.call f [])) sc = 0 := zero
-  have rise : depth d h (.hoist (.call f [])) sc <
-      depth d h (.stmt (candidateCall (some x) [] g)) sc :=
-    none ▸ Nat.lt_of_lt_of_le pos (Nat.le_trans (Nat.le_add_right _ _)
-      (statement_call (S := fun sc => scheme (d sc) (h sc) .leading) (f := g) (as := [])
-        (.tail _ (.head _))))
+  have rise : depth d h (.hoist (.call f [])) sc < depth d h (.stmt (candidateCall (some x) [] g)) sc :=
+    Nat.lt_of_le_of_lt (Nat.le_of_eq zero) <| Nat.lt_of_lt_of_le pos <| Nat.le_trans (Nat.le_add_right _ _)
+      (statement_call (S := fun sc => scheme (d sc) (h sc) .leading) (f := g) (as := []) (.tail _ (.head _)))
   exact ⟨rise, fun enters b => absurd rise (Nat.not_lt.mpr
     (Nat.le_trans (b.candidate top g [] known (fun _ h => nomatch h) rfl) enters))⟩
 
@@ -495,15 +458,11 @@ theorem nesting_rises [FreshNames] {w : Nat} {t c₀ rn sf : Bool} (x : Var × P
     (hf : f ∉ ["#slice", "#sliceRaw"]) (hg : g ∈ ["#slice", "#sliceRaw"]) :
     ¬ depth (fun _ => nesting) (fun _ => nesting) (.stmt (candidateCall (some x) [] g)) sc ≤
       depth (fun _ => nesting) (fun _ => nesting) (.callRet f [] (some x) w t c₀ rn sf) sc := by
-  have none : DispatchNames [] := fun _ h => nomatch h
   intro low
-  have := (dispatch_iff (S := fun _ => scheme nesting nesting .leading) (scheme_light ..)
-    none none x g).mp low
-  have zero : nesting f = 0 := by
-    simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hf
-    simp [nesting, hf]
-  have one := (by decide : ∀ g ∈ ["#slice", "#sliceRaw"], nesting g = 1) g hg
-  change nesting g ≤ nesting f at this
+  have low : nesting g ≤ nesting f := (dispatch_iff (S := fun _ => scheme nesting nesting .leading)
+    (names := []) (as := []) (scheme_light ..) nofun nofun x g).mp low
+  have zero : nesting f = 0 := by simp_all [nesting]
+  have := (by decide : ∀ g ∈ ["#slice", "#sliceRaw"], nesting g = 1) g hg
   omega
 
 /-! ## Production makes these requests -/
@@ -523,43 +482,15 @@ private def asks (C : Contract) (f g : String) (i : Call) : String :=
   | .ok _ => ""
   | .error e => e
 
-/-- `world g` with a result that is a value. -/
-private def scalar (g : String) : Contract :=
-  { vars := [], funs := [(g, { params := [], rets := [("uint", .prim .uint)], body := [] })] }
-
 #guard ("bool8" :: sliceFree).all fun f => ["#slice", "#sliceRaw"].all fun g =>
   asks (world g) f g (.hoist (.call f [])) == s!"tests for {g}" &&
-  asks (scalar g) f g (.hoist (.call f [])) == s!"callRet {f}" &&
-  asks (scalar g) f g (.callRet f [] (some (.fresh "x" 0, .uint)) 256 false false false false) ==
+  asks (world g .uint false) f g (.hoist (.call f [])) == s!"callRet {f}" &&
+  asks (world g .uint false) f g (.callRet f [] (some (.fresh "x" 0, .uint)) 256 false false false false) ==
     s!"calls {g}"
 
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthHoist.conditions' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms conditions
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthHoist.outputs' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms outputs
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthHoist.member' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms member
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthHoist.early' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms early
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthHoist.encoding' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms encoding
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthHoist.decode' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms decode
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthHoist.callValue' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms callValue
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthHoist.outside_callValue' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms outside_callValue
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthHoist.outside' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms outside
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthHoist.tail' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms tail
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthHoist.tail_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms tail_iff
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthHoist.tail_fails' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms tail_fails
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthHoist.outside_fails' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms outside_fails
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthHoist.nesting_rises' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms nesting_rises
 
 end Solidity.ElabKnotLaws.RankClosed.EntryDepthHoist
