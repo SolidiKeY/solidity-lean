@@ -27,12 +27,14 @@ fail it at the first component, and `#sliceCopy` at the second (`leading_admitte
 **So `StatementRequireErrorGeneralOrder.Bounds` fails at `require(true, string.concat());`** in every
 contract that declares neither an error nor a function `string.concat`, at every reader whose scope has
 no function of that name (`no_bounds`). A candidate repair, neither applied nor proved here, charges one
-unit for the call of `f` at `.requireErr c f as` in the leading component: `max c (1 + as)`.
+unit for the call of `f` at `.requireErr c f as` in the leading component: `max c (1 + as)`. It
+leaves the rise of the payment at `#sliceCopy` open.
 
-**The other requests** follow from the bounds of `RaisedStatementErrors`, whose premises hold at both
+**The other requests** are bounded by `RaisedStatementErrors`. Its premise `Charges` holds at both
 components if hoisted values do not rise (`reserved_charges`, with the hypotheses `LeadingKeeps` and
-`PaymentKeeps` of `StatementOwnReserve`). The bounds on `revert e(as);` also take the output relation of
-the knot (`OutputsWithin`).
+`PaymentKeeps` of `StatementOwnReserve`). That is not enough by itself: the bounds on `require(c, f(as));`
+also take the condition on `f`, and those on `revert e(as);` the output relation of the knot
+(`OutputsWithin`).
 * `requireErr_le`: under the condition on `f` (`Paid`, void at a declared error) no request of
   `require(c, f(as));` rises. `condition_le`: without it, nor what the condition requests.
   `requireErr_bounds` gives `Bounds` from a last component that drops at ties.
@@ -43,7 +45,7 @@ the knot (`OutputsWithin`).
 * `free_drops`: a request that is free at both drops where the statement pays at one. Such are the
   reverts of a literal and of a name (`revert_free`), the capture of a free value (`holder_value`) and
   of the encoded data (`memory_free`). The statements of the encoder are free at the first component
-  where every hoisted value is (`encode_free`).
+  where every hoisted value is, given `OutputsWithin` (`encode_free`).
 
 The other requests have no strict descent here: the hoists of the condition, the reason and the
 arguments, and the statements of the branches. `RevertErrorBounds` is not assembled: it needs the
@@ -345,8 +347,10 @@ end Rises
 
 /-! ## The other requests
 
-`RaisedStatementErrors` bounds every request of the two statements for a scheme that meets its
-`Charges`. Here the two components do, and what its bounds leave open is read at them. -/
+`RaisedStatementErrors` bounds the requests of the two statements for a scheme that meets its `Charges`,
+under further premises: `CallPaid` for `require(c, f(as));`, and `OutputsWithin` for `revert e(as);`, whose
+bound also allows the source loops of the request. `Charges` alone is not enough: `concat_rises` has no
+hypothesis on outputs. Here the two components meet `Charges`, and the bounds are read at them. -/
 section Requests
 open RaisedStatementErrors (CallPaid Charges Component Last Passed Reads RequireSite RevertSite loops
   value_reads)
@@ -395,7 +399,7 @@ theorem reserved_charges (count : LeadingKeeps Reserved R) (pay : PaymentKeeps R
       (fun _ _ h => LeadingCount.lead_other (PassCodings.coding_unwritten h)) (fun _ => rfl) count) sc,
     held_charges (RaisedStatementErrors.payment_part out pay) sc⟩
 
-/-- **The premises of the landed fields**, at the two components. -/
+/-- The premise `Component` of the landed fields, at the two components; the fields take further ones. -/
 theorem reserved_components (count : LeadingKeeps Reserved R) (pay : PaymentKeeps Reserved R) :
     Component C R (value leading) ∧ Component C R (value payment) :=
   ⟨⟨_, value_reads _, fun sc => ⟨(reserved_charges count pay sc).1, rfl⟩⟩,

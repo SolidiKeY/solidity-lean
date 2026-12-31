@@ -1,8 +1,13 @@
-import Solidity.Finish
+import Solidity.Examples.Goals.Finish.Axioms
 
 /-! Check the exact seven-component statement and its proof. -/
 
 namespace Solidity.Goals
+
+open Solidity.Controls.VerifierPackage
+
+-- Classify with the recorded axioms (`Finish/Axioms.lean`).
+attribute [local command_elab Solidity.Goal.«command#roadmap_goal_»] AxiomRecord.roadmapGoal
 
 /--
 info: proved Solidity.Goals.projectFinished ← Solidity.Finish.project_finished plan fl-finish-line
@@ -25,11 +30,11 @@ run_cmd liftTermElabM do
   let conj := components.pop.foldr (fun c acc => mkAnd (mkConst c) acc) (mkConst components.back!)
   unless (← getConstInfo ``projectFinished).value! == conj do
     throwError "projectFinished is not the conjunction of its seven components"
-  let st ← Solidity.Goal.status e
+  let st ← AxiomRecord.recordedStatus e
   unless st == .proved do throwError "finish line theorem is {st.label}"
   for c in components do
     let some ce := es.find? (·.decl == c) | throwError "component {c} lost"
-    let cs ← Solidity.Goal.status ce
+    let cs ← AxiomRecord.recordedStatus ce
     unless cs == .proved do throwError "finish line claimed with component {c} {cs.label}"
 
 end Solidity.Goals

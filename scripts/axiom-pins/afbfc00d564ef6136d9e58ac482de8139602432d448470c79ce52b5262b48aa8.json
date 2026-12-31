@@ -1,9 +1,4 @@
 {
- "Solidity/Examples/MachineSpec/PiggyBankProofs.lean:Solidity.Examples.MachineSpec.not_proved_external": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
  "Solidity/Examples/MachineSpec/PiggyBankProofs.lean:Solidity.Examples.MachineSpec.proved_constructor": [
   "Classical.choice",
   "Quot.sound",
@@ -14,7 +9,7 @@
   "Quot.sound",
   "propext"
  ],
- "Solidity/Examples/MachineSpec/PiggyBankProofs.lean:Solidity.Examples.MachineSpec.spec_addMoney_of_enum": [
+ "Solidity/Examples/MachineSpec/PiggyBankProofs.lean:Solidity.Examples.MachineSpec.spec_addMoney": [
   "Classical.choice",
   "Quot.sound",
   "propext"

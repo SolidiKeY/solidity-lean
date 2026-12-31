@@ -1,5 +1,6 @@
 import Lean.Elab.Command
 import Solidity.Precompiles.Osaka
+import Solidity.Semantics.Nondeterminism.Fork
 
 /-!
 # Precompile hunt: malformed and extreme inputs
@@ -27,6 +28,10 @@ this hunt from the EIPs (not in the repository).
 | Point encoding flags, proof at infinity | 4844 | `decompress_flags`, pins in `Kzg` |
 
 No theorem here is about the group law, the pairing or a hash value: those are only run.
+
+The World checks exercise the fork-specific stipend outcome (`World.stipend_outcomes`),
+an empty success at the exact cost (`World.exact_gas`), nonempty returndata
+(`World.identity_result`), and an affordable malformed input (`World.malformed_result`).
 -/
 
 namespace Solidity.HuntPrecompiles
@@ -481,13 +486,60 @@ x-coordinate 0 has order 3, so refusing it is right. -/
 #guard Bls12381.curve1.mul 3 (.aff 0 2) == .inf
 end Kzg
 
+namespace World
+
+open Solidity.Roadmap (Outcome)
+open Solidity.Semantics.Nondeterminism (ForkSpec)
+
+/-- P256VERIFY at the stipend fails on Osaka and falls through on Prague.
+The shared ECRECOVER address fails at the stipend on both forks. -/
+theorem stipend_outcomes :
+    let osaka := ForkSpec.osaka
+    let prague := ForkSpec.prague
+    osaka.precompileOutcome? Osaka.fixed 0x100 [] osaka.gas.callStipend = some (.revert []) ∧
+    prague.precompileOutcome? Osaka.fixed 0x100 [] prague.gas.callStipend = none ∧
+    osaka.precompileOutcome? Osaka.fixed 1 [] osaka.gas.callStipend = some (.revert []) ∧
+    prague.precompileOutcome? Osaka.fixed 1 [] prague.gas.callStipend = some (.revert []) := by
+  decide +kernel
+
+/-- The Osaka table answers the empty P256VERIFY input with an empty success
+at the exact cost. One less unit of gas gives an empty revert. -/
+theorem exact_gas :
+    let gas := Osaka.gas .p256Verify []
+    ForkSpec.osaka.precompileOutcome? Osaka.fixed 0x100 [] gas = some (.success []) ∧
+    ForkSpec.osaka.precompileOutcome? Osaka.fixed 0x100 [] (gas - 1) = some (.revert []) := by
+  decide +kernel
+
+/-- Prague preserves the identity table's nonempty payload and gas threshold for this input. -/
+theorem identity_result :
+    let input : Bytes := [17, 34, 51]
+    let gas := Osaka.gas .identity input
+    ForkSpec.prague.precompileOutcome? Osaka.fixed 4 input gas =
+      (Osaka.run .identity input).map Outcome.success ∧
+    ForkSpec.prague.precompileOutcome? Osaka.fixed 4 input (gas - 1) = some (.revert []) := by
+  decide +kernel
+
+/-- Invalid BLAKE2F input fails even when the forwarded gas covers its cost. -/
+theorem malformed_result :
+    Osaka.run .blake2f [] = none ∧
+    ForkSpec.osaka.precompileOutcome? Osaka.fixed 9 [] (Osaka.gas .blake2f []) =
+      some (.revert []) := by
+  decide +kernel
+
+end World
+
 open Lean Elab Command in
 run_elab do
-  for (name, info) in (← getEnv).constants.map₂.toList do
+  let env ← getEnv
+  let allowed := [``propext, ``Classical.choice, ``Quot.sound]
+  -- Keep the visited constants across theorems so shared dependencies are traversed once.
+  let mut seen : CollectAxioms.State := {}
+  for (name, info) in env.constants.map₂.toList do
     if (`Solidity.HuntPrecompiles).isPrefixOf name && info matches .thmInfo _ then
-      let dependencies ← collectAxioms name
-      unless dependencies.all [``propext, ``Classical.choice, ``Quot.sound].contains do
-        throwError "unexpected logical dependencies for {name}: {dependencies}"
+      seen := (((CollectAxioms.collect name).run env).run seen).2
+      let unexpected := seen.axioms.filter fun dependency => !allowed.contains dependency
+      unless unexpected.isEmpty do
+        throwError "unexpected logical dependencies for {name}: {unexpected}"
 
 end Solidity.HuntPrecompiles
 

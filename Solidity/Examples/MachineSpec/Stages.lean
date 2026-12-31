@@ -102,10 +102,10 @@ example : Staged.funs.map (fun p => (p.1, p.2.spec.ensures)) =
 example : Staged.ctor.map (·.spec.ensures) =
     some [.member .uint (.name "stage") [E "AcceptingBlindedBids", E "AnotherStage"]] := rfl
 
-/-- The fact, an invariant: owed by the constructor and every function, and assumed by
-the functions. -/
-example : Staged.inv = [.imp (.member .uint (.name "stage") [E "AnotherStage"]) (.bool false)] :=
-  rfl
+/-- The invariants, that `stage` is a declared state and the fact: owed by the constructor and
+every function, and assumed by the functions. -/
+example : Staged.inv = [.member .uint (.name "stage") ((stages.states Unstaged).map E),
+    .imp (.member .uint (.name "stage") [E "AnotherStage"]) (.bool false)] := rfl
 
 /-- `Finished` is the only state that no transition leaves for another state. -/
 example : (stages.states Unstaged).filter (fun S =>
@@ -183,19 +183,21 @@ theorem before_of_early {Γ : Ctx} {σ : State Staged Γ} {b : Tm Staged Γ (.va
     rw [Option.bind_some, e] at h
     cases h
 
-/-- An obligation that owes `early b`, after the invariant `ι`, gives the one that owes
+/-- An obligation that owes `early b`, after the invariants `ι` and `ι'`, gives the one that owes
 `before b`. -/
 theorem of_early {Γ Δ Γ' Γ₀ : Ctx} {pre : Fml Staged Γ} {U : Upd Staged Γ Δ}
     {P : Prog Staged Δ Γ'} {κ : Frames Staged Γ' Γ₀} {b : Tm Staged Γ₀ (.val .uint)}
-    {ι φ : Fml Staged Γ₀}
+    {ι ι' φ : Fml Staged Γ₀}
     (hv : ∀ σ, holds σ (.imp pre (.upd .box U
-      (.modal .box P κ (.and ι (.and (early b) φ)))))) :
-    ∀ σ, holds σ (.imp pre (.upd .box U (.modal .box P κ (.and ι (.and (before b) φ))))) :=
+      (.modal .box P κ (.and ι (.and ι' (.and (early b) φ))))))) :
+    ∀ σ, holds σ (.imp pre (.upd .box U (.modal .box P κ (.and ι (.and ι' (.and (before b) φ)))))) :=
   fun σ hp =>
   Upd.afterT_imp (hv σ hp) fun _ h' =>
-    Modality.afterRunTR_imp h' fun _ h => ⟨h.1, before_of_early h.2.1, h.2.2⟩
+    Modality.afterRunTR_imp h' fun _ h => ⟨h.1, h.2.1, before_of_early h.2.2.1, h.2.2.2⟩
 
-/-! ## The obligations, the kept deadlines included -/
+/-! ## The obligations, the kept deadlines included
+
+Each `steps` is the bound `sol_prove?` reports, which saves the tries with smaller ones. -/
 
 open scoped Scoped
 
@@ -207,20 +209,20 @@ first deadline. -/
 theorem spec_bid : ⊨ᶠ spec[Staged]{bid} := by
   refine of_early (of_unbooked (fun _ _ _ h => h) ?_)
   show Fml.Valid _
-  sol_prove
+  sol_prove (steps := 256)
 
 /-- `reveal() timedTransitions atStage(RevealBids) {}`: 0, 1 -> 1, before the second deadline. -/
 theorem spec_reveal : ⊨ᶠ spec[Staged]{reveal} := by
   refine of_early ?_
   show Fml.Valid _
-  sol_prove
+  sol_prove (steps := 256)
 
 /-- `g() timedTransitions atStage(AnotherStage) transitionNext {}`: 0, 1, 2 -> 3. -/
-theorem spec_g : ⊨ᶠ spec[Staged]{g} := by sol_prove
+theorem spec_g : ⊨ᶠ spec[Staged]{g} := by sol_prove (steps := 512)
 /-- `h() timedTransitions atStage(AreWeDoneYet) transitionNext {}`: 3 -> 4. -/
-theorem spec_h : ⊨ᶠ spec[Staged]{h} := by sol_prove
+theorem spec_h : ⊨ᶠ spec[Staged]{h} := by sol_prove (steps := 512)
 /-- `i() timedTransitions atStage(Finished) {}`: 4 -> 4. -/
-theorem spec_i : ⊨ᶠ spec[Staged]{i} := by sol_prove
+theorem spec_i : ⊨ᶠ spec[Staged]{i} := by sol_prove (steps := 256)
 
 /-! ## The generated clauses imply the hand-written ones
 

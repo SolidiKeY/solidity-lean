@@ -1,0 +1,22 @@
+{
+ "Solidity/Examples/Stress/GovernorTimelock.lean:Solidity.Examples.Stress.GovernorTimelock.constructor_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/GovernorTimelock.lean:Solidity.Examples.Stress.GovernorTimelock.setGuardian_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/GovernorTimelock.lean:Solidity.Examples.Stress.GovernorTimelock.setTimelockDelay_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/GovernorTimelock.lean:Solidity.Examples.Stress.GovernorTimelock.setVotingSettings_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
