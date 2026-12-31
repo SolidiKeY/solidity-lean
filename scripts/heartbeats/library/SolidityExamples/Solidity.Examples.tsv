@@ -741,6 +741,7 @@ NonVacuity.ElabKernelTotal	143706	c06a57018b78f631
 NonVacuity.InvariantFilter	729767	c06a57018b78f631
 NonVacuity.PartialVerification	21087	c06a57018b78f631
 NonVacuity.SessionOrigin	280949	c06a57018b78f631
+NonVacuity.StorageMemoryTaclets	146144	c06a57018b78f631
 NonVacuity.SurfaceLowering	52417	c06a57018b78f631
 NonVacuity.WordLevelPipeline	28411	c06a57018b78f631
 Notation	47001
