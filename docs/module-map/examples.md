@@ -404,6 +404,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/FeeOnTransfer.lean` | [fee-on-transfer-total.md](examples.d/fee-on-transfer-total.md) |  |
 | `Examples/TotalSpecs/FeeSplit.lean` | [fee-split-total.md](examples.d/fee-split-total.md) |  |
 | `Examples/RedTeam/Hunt/LibraryCallsSourceAdmission.lean` | [fix-library-admission-source-refusals.md](examples.d/fix-library-admission-source-refusals.md) |  |
+| `Examples/RedTeam/Hunt/AddressChecksumAdmission.lean` | [fix-literal-grammar-address-checksum-res.md](examples.d/fix-literal-grammar-address-checksum-res.md) |  |
 | `Examples/RedTeam/Hunt/StipendCheckedCharge.lean` | [fix-world-checked-operator-charge.md](examples.d/fix-world-checked-operator-charge.md) |  |
 | `Examples/SumInvariants/FixedRateVault.lean` | [fixed-rate-vault-solvency.md](examples.d/fixed-rate-vault-solvency.md) |  |
 | `Examples/DecreasesSpec/Measures.lean` | [function-decreases-core.md](examples.d/function-decreases-core.md) |  |
