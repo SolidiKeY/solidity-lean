@@ -1071,6 +1071,12 @@ Stress.Subscriptions.Charge	566425	c06a57018b78f631
 Stress.Subscriptions.Keeps	330859	c06a57018b78f631
 Stress.Subscriptions.Parts	242060	c06a57018b78f631
 Stress.Subscriptions.Refusals	1002561	c06a57018b78f631
+Stress.TokenStream	157914	c06a57018b78f631
+Stress.TokenStream.Admin	787315	c06a57018b78f631
+Stress.TokenStream.Contract	55466	c06a57018b78f631
+Stress.TokenStream.Leaf	36872	c06a57018b78f631
+Stress.TokenStream.Views	979465	c06a57018b78f631
+Stress.TokenStream.Withdraw	1786621	c06a57018b78f631
 Stress.UpgradeableBeacon	241079	c06a57018b78f631
 Stress.UpgradeableBeacon.Model	419348	c06a57018b78f631
 Stress.VaultVirtualShares	542724	c06a57018b78f631
