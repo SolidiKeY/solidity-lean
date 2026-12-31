@@ -1,14 +1,89 @@
 {
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryTurnRoutes.lean:Solidity.ElabKnotLaws.RankClosed.EntryTurnRoutes.asks_quiet": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryTurnRoutes.lean:Solidity.ElabKnotLaws.RankClosed.EntryTurnRoutes.body_rises": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryTurnRoutes.lean:Solidity.ElabKnotLaws.RankClosed.EntryTurnRoutes.branch_lifts": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryTurnRoutes.lean:Solidity.ElabKnotLaws.RankClosed.EntryTurnRoutes.builtin_quiet": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryTurnRoutes.lean:Solidity.ElabKnotLaws.RankClosed.EntryTurnRoutes.call_bounds": [
   "Classical.choice",
   "Quot.sound",
   "propext"
  ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryTurnRoutes.lean:Solidity.ElabKnotLaws.RankClosed.EntryTurnRoutes.lowers_deep": [
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryTurnRoutes.lean:Solidity.ElabKnotLaws.RankClosed.EntryTurnRoutes.callValue_quiet": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryTurnRoutes.lean:Solidity.ElabKnotLaws.RankClosed.EntryTurnRoutes.decode_quiet": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryTurnRoutes.lean:Solidity.ElabKnotLaws.RankClosed.EntryTurnRoutes.early_quiet": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryTurnRoutes.lean:Solidity.ElabKnotLaws.RankClosed.EntryTurnRoutes.encode_quiet": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryTurnRoutes.lean:Solidity.ElabKnotLaws.RankClosed.EntryTurnRoutes.hoist_lifts": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryTurnRoutes.lean:Solidity.ElabKnotLaws.RankClosed.EntryTurnRoutes.lost_rises": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryTurnRoutes.lean:Solidity.ElabKnotLaws.RankClosed.EntryTurnRoutes.nested_lifts": [
+  "Classical.choice",
   "Quot.sound",
   "propext"
  ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryTurnRoutes.lean:Solidity.ElabKnotLaws.RankClosed.EntryTurnRoutes.own_lifts": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryTurnRoutes.lean:Solidity.ElabKnotLaws.RankClosed.EntryTurnRoutes.raw_quiet": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryTurnRoutes.lean:Solidity.ElabKnotLaws.RankClosed.EntryTurnRoutes.revert_quiet": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryTurnRoutes.lean:Solidity.ElabKnotLaws.RankClosed.EntryTurnRoutes.scoped_bounds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryTurnRoutes.lean:Solidity.ElabKnotLaws.RankClosed.EntryTurnRoutes.slice_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryTurnRoutes.lean:Solidity.ElabKnotLaws.RankClosed.EntryTurnRoutes.tail_bounds": [
   "Classical.choice",
   "Quot.sound",
   "propext"

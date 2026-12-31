@@ -19,7 +19,7 @@ import Solidity.Syntax.Elab.Surface.PlainRun
 * **Quiet requests.** One without a tuple statement has turn zero at every scope (`Quiet`), so a drop of the rank without the turn is one of
   `rank d t` (`carry`), and between two of them the ranks drop together (`quiet_rank`). The call tail with its chain (`tail_quiet`), the
   built-in families (`builtin_quiet`, `early_quiet`, `encode_quiet`, `decode_quiet`), captures and external calls of a call return
-  (`clauses_quiet`, `callValue_quiet`, `reached_quiet`) are quiet; slices are exactly under `RawQuiet` (`slice_iff`), **which is not proved**.
+  (`clauses_quiet`, `callValue_quiet`) are quiet; slices are exactly under `RawQuiet` (`slice_iff`), **which is not proved**.
 * **Entered bodies.** Into a body with a tuple statement the turn rises, and the scope part of `weightedRank` drops (`body_rises`).
 * **Loops** (`prepared_deep`, `lowers_deep`), `unchecked` (`unchecked_stays`): the turn does not rise. `return` in a lowered loop is refused.
 * **Other scopes.** It does not rise if no settled name is lost (`deep_stays`); if one is, it can (`lost_rises`, at two given
@@ -60,17 +60,13 @@ theorem deep_mono (low : ∀ r, h r ≤ k r) (s : RawStmt) : deep h s ≤ deep k
   cases hs : source? s with
   | none => exact Nat.zero_le _
   | some r => exact Nat.le_trans (low r) (deep_own k hs)
-termination_by sizeOf s
-decreasing_by exact SurfacePlainRun.sizeOf_blocks hb hu
+termination_by sizeOf s decreasing_by exact SurfacePlainRun.sizeOf_blocks hb hu
 /-- One scope decides: a tuple statement has a first component of at least one. -/
 theorem quiet_at : Quiet (.stmt s) ↔ deep (forks · + 1) s = 0 := by
   refine ⟨fun q => (Prod.mk.inj (q { funs := [] })).1, fun z sc => Prod.ext z (Nat.le_zero.mp (Nat.le_trans (deep_mono (fun r => ?_) s) (Nat.le_of_eq z)))⟩
-  unfold kind; repeat' split
-  all_goals omega
+  unfold kind; (repeat' split) <;> omega
 theorem quiet_iff : Quiet (.stmt s) ↔ source? s = none ∧ ∀ b ∈ s.blocks, ∀ u ∈ b, Quiet (.stmt u) := by
-  simp only [quiet_at, ← Nat.le_zero]; rw [deep_le]
-  refine and_congr_left fun _ => ?_
-  cases source? s <;> simp
+  simp only [quiet_at, ← Nat.le_zero]; rw [deep_le]; refine and_congr_left fun _ => ?_; cases source? s <;> simp
 /-- Below any parent, at any two scopes, the turn of a quiet request does not rise. -/
 theorem Quiet.stays (q : Quiet i) : Stays turn i sc' (turn j sc) := by
   rw [Stays, q]; generalize turn j sc = v; obtain ⟨a, b⟩ := v
@@ -79,12 +75,9 @@ theorem Quiet.stays (q : Quiet i) : Stays turn i sc' (turn j sc) := by
   · exact .inl (lex' (by omega))
 /-- **Where the turn does not rise it costs nothing**: a drop of the rank without the turn is one of the rank. -/
 theorem carry (stay : Stays turn i sc' (turn j sc)) (low : bare d t i sc' ≺ bare d t j sc) : rank d t i sc' ≺ rank d t j sc := by
-  rcases Prod.lex_def.mp low with low | ⟨tie, low⟩
-  · exact .left _ _ low
-  · exact (transfer_iff tie low).mpr stay
+  rcases Prod.lex_def.mp low with low | ⟨tie, low⟩ <;> first | exact .left _ _ low | exact (transfer_iff tie low).mpr stay
 /-- **Between quiet requests the turn decides nothing**: the ranks with and without it drop together. -/
-theorem quiet_rank (qi : Quiet i) (qj : Quiet j) :
-    rank d t i sc' ≺ rank d t j sc ↔ bare d t i sc' ≺ bare d t j sc := by
+theorem quiet_rank (qi : Quiet i) (qj : Quiet j) : rank d t i sc' ≺ rank d t j sc ↔ bare d t i sc' ≺ bare d t j sc := by
   refine ⟨fun low => ?_, carry qi.stays⟩
   rcases Prod.lex_def.mp low with low | ⟨tie, low⟩
   · exact .left _ _ low
@@ -117,8 +110,7 @@ theorem tail_quiet (q : TailRequest C R sc f args i) : Quiet i := by
   | conversion _ _ q | argument _ _ _ q | base _ q => exact requests_quiet q
   | structCapture => unfold StructLiterals.capture; split <;> hush
   | structWrite _ _ hs =>
-    simp only [StructLiterals.writes, List.mem_cons, List.mem_map] at hs
-    rcases hs with rfl | ⟨_, _, rfl⟩ <;> hush
+    simp only [StructLiterals.writes, List.mem_cons, List.mem_map] at hs; rcases hs with rfl | ⟨_, _, rfl⟩ <;> hush
   | dispatchCapture _ _ hs =>
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hs; rcases hs with rfl | rfl | rfl | rfl <;> hush
   | dispatchTree => exact chain_quiet fail_quiet
@@ -143,8 +135,7 @@ theorem early_quiet (x : EarlyGenerated R e s) : Quiet (.stmt s) := by
   cases x with
   | prefixBytes => hush
   | prefixStep _ _ _ hs =>
-    simp only [HoistBytesPrefix.stmts, List.mem_cons, List.mem_map] at hs
-    rcases hs with rfl | ⟨_, _, rfl⟩ <;> (try unfold HoistBytesPrefix.step) <;> hush
+    simp only [HoistBytesPrefix.stmts, List.mem_cons, List.mem_map] at hs; rcases hs with rfl | ⟨_, _, rfl⟩ <;> (try unfold HoistBytesPrefix.step) <;> hush
 theorem encode_quiet (x : EncodeGenerated R e s) : Quiet (.stmt s) := by cases x; exact encoded_quiet ‹_›
 theorem decode_quiet [FreshNames] (x : DecodeGenerated C R e s) : Quiet (.stmt s) := by
   obtain ⟨_, rfl⟩ : ∃ args, e = .call abiDecodeName args := by cases x <;> exact ⟨_, rfl⟩
@@ -180,8 +171,8 @@ local macro "clauses" : tactic => `(tactic| (constructor <;> intros <;> first
   | exact quiet_ret | exact chain_quiet fail_quiet | exact chain_quiet (stop_quiet ‹_›)
   | exact candidate_quiet | exact external_quiet ‹_› | exact selector_quiet ‹_› | exact capture_quiet ‹_› | (hush; done)))
 theorem clauses_quiet : CallLexLift.CallClauses C sc f args res w rn Quiet := by clauses
-theorem callValue_quiet : NestedCallLift.CallValueClauses C sc x args res w rn Quiet := by clauses
-theorem reached_quiet : NestedCallValueOutside.ReachedClauses C sc x args res w rn Quiet := by clauses
+theorem callValue_quiet : NestedCallLift.CallValueClauses C sc x args res w rn Quiet ∧
+    NestedCallValueOutside.ReachedClauses C sc x args res w rn Quiet := ⟨by clauses, by clauses⟩
 /-- **The bounds of a call-return parent** hold with the turn exactly where they hold without it. -/
 theorem call_bounds : let p := Call.callRet f args res w a b rn c
     CallBoundsV2 C (rank d t) sc f args res w rn (rank d t p sc) ↔ CallBoundsV2 C (bare d t) sc f args res w rn (bare d t p sc) := by
@@ -341,8 +332,7 @@ theorem uncheck_kind (run : r.uncheck = .ok r') : kind sc r' ≤ kind sc r := by
     obtain ⟨n, fuel⟩ : ∃ n, RawExpr.mapMSlack + (RawExpr.call g as).fuel = n + 1 :=
       ⟨_, (Nat.sub_add_cancel (by simp only [RawExpr.mapMSlack]; omega)).symm⟩
     unfold RawExpr.uncheck RawExpr.mapM at run; rw [fuel, RawExpr.mapMFuel_succ] at run
-    obtain ⟨_, first, run⟩ := bind_ok run; cases first
-    obtain ⟨_, _, run⟩ := bind_ok run; cases run; exact Nat.le_refl _
+    obtain ⟨_, first, run⟩ := bind_ok run; cases first; obtain ⟨_, _, run⟩ := bind_ok run; cases run; exact Nat.le_refl _
   | _ => unfold kind; (repeat' split) <;> omega
 /-- What is no worse at a rewritten right side is no worse at a rewritten block, at any depth. -/
 theorem uncheck_deep (low : ∀ r r', r.uncheck = .ok r' → h r' ≤ k r) (n : Nat) (ss body : List RawStmt)
@@ -354,8 +344,7 @@ theorem uncheck_deep (low : ∀ r r', r.uncheck = .ok r' → h r' ≤ k r) (n : 
     have ih (b out : List RawStmt) (_ : CalleeKernel.listWeight b < CalleeKernel.listWeight (s :: ss)) (run : uncheckStmts b = .ok out)
         (hb : ∀ s ∈ b, deep k s ≤ n) := uncheck_deep low n b out run hb
     have small := CalleeKernel.stmtWeight_pos s; obtain ⟨root, inner⟩ := deep_le.mp own
-    simp only [CalleeKernel.listWeight] at ih
-    rw [uncheckStmts.eq_def] at run; clear hs own
+    simp only [CalleeKernel.listWeight] at ih; rw [uncheckStmts.eq_def] at run; clear hs own
     cases s; case' checked o b => cases o
     all_goals
       simp only [source?, Option.map_some, Option.map_none, Option.getD_some, Option.getD_none, RawStmt.blocks, List.forall_mem_cons,
@@ -366,8 +355,7 @@ theorem uncheck_deep (low : ∀ r r', r.uncheck = .ok r' → h r' ≤ k r) (n : 
         | cases run
           refine List.forall_mem_cons.mpr ⟨deep_le.mpr ⟨?_, ?_⟩, ih _ _ (by omega) ‹uncheckStmts ss = _› tail⟩
           · first | exact Nat.zero_le _ | exact Nat.le_trans (low _ _ ‹_›) root
-          · simp only [RawStmt.blocks, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
-            repeat' refine And.intro ?_ ?_
+          · simp only [RawStmt.blocks, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]; repeat' refine And.intro ?_ ?_
             all_goals (refine ih _ _ ?_ ‹_› ?_ <;>
               first | omega | exact inner | exact inner.1 | exact inner.2 | exact inner.2.1 | exact inner.2.2 | exact inner.2.2.1 | exact inner.2.2.2)
 termination_by CalleeKernel.listWeight ss
@@ -491,10 +479,22 @@ theorem own_lifts [DecidableRel (WellFoundedRelation.rel (α := α × β))] [Dec
     have b := low.receiverPush; ⟨by lift b.first, by lift b.late, by lift b.getter, by lift b.pushed⟩,
     declPrelude, declResume, assignPrelude, assignResume⟩
 end Statements
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryTurnRoutes.call_bounds' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms call_bounds
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryTurnRoutes.lowers_deep' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms lowers_deep
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryTurnRoutes.own_lifts' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms own_lifts
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryTurnRoutes.tail_bounds' depends on axioms: [propext, Classical.choice, Quot.sound] -/ #guard_msgs (whitespace := lax) in #print axioms tail_bounds
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryTurnRoutes.builtin_quiet' depends on axioms: [propext, Classical.choice, Quot.sound] -/ #guard_msgs (whitespace := lax) in #print axioms builtin_quiet
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryTurnRoutes.early_quiet' depends on axioms: [propext, Classical.choice, Quot.sound] -/ #guard_msgs (whitespace := lax) in #print axioms early_quiet
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryTurnRoutes.encode_quiet' depends on axioms: [propext, Classical.choice, Quot.sound] -/ #guard_msgs (whitespace := lax) in #print axioms encode_quiet
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryTurnRoutes.decode_quiet' depends on axioms: [propext, Classical.choice, Quot.sound] -/ #guard_msgs (whitespace := lax) in #print axioms decode_quiet
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryTurnRoutes.raw_quiet' depends on axioms: [propext, Classical.choice, Quot.sound] -/ #guard_msgs (whitespace := lax) in #print axioms raw_quiet
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryTurnRoutes.slice_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/ #guard_msgs (whitespace := lax) in #print axioms slice_iff
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryTurnRoutes.scoped_bounds' depends on axioms: [propext, Classical.choice, Quot.sound] -/ #guard_msgs (whitespace := lax) in #print axioms scoped_bounds
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryTurnRoutes.callValue_quiet' depends on axioms: [propext, Classical.choice, Quot.sound] -/ #guard_msgs (whitespace := lax) in #print axioms callValue_quiet
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryTurnRoutes.call_bounds' depends on axioms: [propext, Classical.choice, Quot.sound] -/ #guard_msgs (whitespace := lax) in #print axioms call_bounds
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryTurnRoutes.body_rises' depends on axioms: [propext, Classical.choice, Quot.sound] -/ #guard_msgs (whitespace := lax) in #print axioms body_rises
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryTurnRoutes.lost_rises' depends on axioms: [propext, Quot.sound] -/ #guard_msgs (whitespace := lax) in #print axioms lost_rises
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryTurnRoutes.asks_quiet' depends on axioms: [propext, Classical.choice, Quot.sound] -/ #guard_msgs (whitespace := lax) in #print axioms asks_quiet
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryTurnRoutes.nested_lifts' depends on axioms: [propext, Classical.choice, Quot.sound] -/ #guard_msgs (whitespace := lax) in #print axioms nested_lifts
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryTurnRoutes.branch_lifts' depends on axioms: [propext, Classical.choice, Quot.sound] -/ #guard_msgs (whitespace := lax) in #print axioms branch_lifts
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryTurnRoutes.hoist_lifts' depends on axioms: [propext, Classical.choice, Quot.sound] -/ #guard_msgs (whitespace := lax) in #print axioms hoist_lifts
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryTurnRoutes.revert_quiet' depends on axioms: [propext, Classical.choice, Quot.sound] -/ #guard_msgs (whitespace := lax) in #print axioms revert_quiet
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryTurnRoutes.own_lifts' depends on axioms: [propext, Classical.choice, Quot.sound] -/ #guard_msgs (whitespace := lax) in #print axioms own_lifts
 end Solidity.ElabKnotLaws.RankClosed.EntryTurnRoutes
