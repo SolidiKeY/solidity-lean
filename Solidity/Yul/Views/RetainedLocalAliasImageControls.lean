@@ -13,17 +13,17 @@ theorem rai_visits (pipeline : Roadmap.Pipeline) :
 theorem rai_elements_ready : (rhLayout.prepareElements? agFixed [1,0]).isSome := by decide
 def raiElements := (rhLayout.prepareElements? agFixed [1,0]).get rai_elements_ready
 
-def raiImage (pipeline : Roadmap.Pipeline) : CapturedArrayImage rhLayout agFixed [] (raCaptured pipeline).2 0 :=
+def raiImage (pipeline : Roadmap.Pipeline) : RetainedArrayImage rhLayout agFixed (capturedVisitIndices rhLayout [] (raCaptured pipeline).2) 0 :=
   ⟨raiElements,by rw [rai_visits];exact Option.get_mem rai_elements_ready⟩
 
 theorem rai_prepared (pipeline : Roadmap.Pipeline) :
-    prepareCapturedArrayImage? rhLayout agFixed [] (raCaptured pipeline).2 0=some (raiImage pipeline) :=
-  CapturedArrayImage.prepared _
+    prepareRetainedArrayImage? rhLayout agFixed (capturedVisitIndices rhLayout [] (raCaptured pipeline).2) 0=some (raiImage pipeline) :=
+  RetainedArrayImage.prepared _
 
 def raiPaths (pipeline : Roadmap.Pipeline) := (raiImage pipeline).snapshot rhRaw0
 
 theorem rai_indices (pipeline : Roadmap.Pipeline) : (raiImage pipeline).elements.map Sigma.fst=[1,0] := by
-  rw [CapturedArrayImage.visited,rai_visits]
+  rw [RetainedArrayImage.visited,rai_visits]
 
 theorem rai_coordinates (pipeline : Roadmap.Pipeline) :
     (raiPaths pipeline).map (fun c => (c.path.steps,c.slot.val,c.field.offset,c.field.width))=
@@ -63,9 +63,9 @@ theorem rai_separated (pipeline : Roadmap.Pipeline) : packedSeparationCheck (rai
 
 /-- Pure unchanged snapshot writeback preserves the WHOLE administrative store. -/
 theorem rai_unchanged (pipeline : Roadmap.Pipeline) :
-    capturedSnapshotWriteback (raiImage pipeline) rhRaw0 (raAfter.2.ex.world.accounts account).storage=
+    retainedSnapshotWriteback (raiImage pipeline) rhRaw0 (raAfter.2.ex.world.accounts account).storage=
       some ((raAfter.2.ex.world.accounts account).storage,packedMask (raiPaths pipeline) rhRaw0) :=
-  capturedSnapshot_unchanged (raiImage pipeline) rhRaw0 _ (rai_separated pipeline) (rai_view pipeline)
+  retainedSnapshot_unchanged (raiImage pipeline) rhRaw0 _ (rai_separated pipeline) (rai_view pipeline)
 
 theorem rai_reencode (pipeline : Roadmap.Pipeline) :
     finiteEncode (raiPaths pipeline) (raAfter.2.ex.world.accounts account).storage

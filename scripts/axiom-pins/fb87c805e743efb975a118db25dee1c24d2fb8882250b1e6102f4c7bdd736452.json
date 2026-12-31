@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/Stress/HookedToken.lean:Solidity.Examples.Stress.HookedToken.hook_reentered": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

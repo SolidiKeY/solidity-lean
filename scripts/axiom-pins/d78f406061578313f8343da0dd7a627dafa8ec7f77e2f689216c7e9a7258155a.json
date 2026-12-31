@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/Stress/Base64Lib/Publish.lean:Solidity.Examples.Stress.Base64Lib.publish_one": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

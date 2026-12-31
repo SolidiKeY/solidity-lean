@@ -1,3 +1,4 @@
+import Solidity.Yul.Views.HeapPreparationMemOK
 import Solidity.Yul.Views.RetainedResidualGeometry
 import Solidity.Yul.Views.RetainedByteControls
 
@@ -37,7 +38,7 @@ theorem empty_supported (a : Nat) (ty : Source.STy) (data : Source.Data heapByte
         cases found
 
 theorem empty_prepared : prepareHeapInventory retainedEmptyPlacement=.ok (generatedHeapEntries retainedEmptyPlacement) :=
-  ownerMemOK_prepares_inventory byteHeap.ty emptyState retainedEmptyPlacement actual_resize_MemOK.2.2 empty_supported
+  heapInventory.owner_prepares byteHeap.ty emptyState retainedEmptyPlacement actual_resize_MemOK.2.2 empty_supported
 
 theorem padding_checked : residualWindowCheck retainedEmptyPlacement (generatedHeapEntries retainedEmptyPlacement) 160 3=true :=
   (residualWindowCheck_iff _ _ _ _).mpr ⟨by decide,Or.inr (Or.inr (by decide)),padding_geometry⟩

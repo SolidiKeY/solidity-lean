@@ -1,5 +1,6 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntrySlices
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryTail
+import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryTupleLast
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ReceiverPush
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementLiteralTuples
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementTupleDispatch
@@ -27,8 +28,11 @@ count, the payment and `refined C`, with head charges equal to the call charges,
 * `raised_selected`: the instance at `EntrySlices.entryRank`, for the names of `RaisedEntry.Raised`.
   `raised_calm`: in a scope of source names the candidates are free, as `entry_le` asks.
 
-**Left open**: `Room` is a premise, not proved for every tuple statement, and so is `Paid`, which leaves out
-a chain from a name of `Written` or `#sliceV` with a candidate, and targets that the leading count
+**The rank does not fall at every request that `Reached` lists**: not from `(a[0][1], b) = (1, 2);`
+(`deep_stays`), nor from `(b, y) = (x[y], 1);` with a `bytes32` `x` (`byte_stays`). That the rank does not
+fall is `EntryTupleLast.recorded_misses`; what is added is that `Reached` lists both, with what the passes
+write. So `Room` fails at both. The `#guard`s of that module run production to both. `Paid` leaves
+out a chain from a name of `Written` or `#sliceV` with a candidate, and targets that the leading count
 charges next to a chain. This does not prove `Solidity.Goals.elabKernelTotal`.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.EntryStatementTuples
@@ -47,6 +51,7 @@ open StatementLexLift (rel_iff)
 open TryPushCodings (Written)
 open RankPotential (potential stmtCost hoistCost charges weight weights unit Within)
 open FreshCallValue (refined)
+open EntryTupleLast (pairOf deepPlace recorded recorded_misses)
 
 /-! ## What a tuple statement requests -/
 
@@ -832,6 +837,97 @@ theorem raised_calm (source : ∀ g, sc.funs.any (·.1 == g) = true → g.get 0 
     simpa [eq_of_beq eq] using List.all_eq_true.mp free d hd
   · rw [DecodeDeclaredSlice.leadV2_outside fun h => (source _ h).1 (by decide)]
     exact LeadingCount.lead_declared own
+
+/-! ### Two ordinary statements at which the rank does not fall -/
+
+omit [FreshNames] in
+/-- `EntryTupleLast.recorded_misses` at the entry rank, whose two charges are paired first. -/
+private theorem recorded_stays {x : String} {p : RawStmt × RawStmt} (hp : p ∈ recorded x) :
+    ¬ WellFoundedRelation.rel (rank C (leadingE K) (paymentE K) (.stmt p.2) sc)
+      (rank C (leadingE K) (paymentE K) (.stmt p.1) sc) := fun low => by
+  refine recorded_misses (C := C) (sc := sc) (A := leadingE K) (B := paymentE K) ⟨_, _, _, rfl⟩ ⟨_, _, _, rfl⟩ p hp ?_
+  rcases Prod.lex_def.mp low with h | ⟨h, l⟩
+  · rcases Prod.lex_def.mp h with h | ⟨h, m⟩
+    · exact Prod.lex_def.mpr (.inl h)
+    · exact Prod.lex_def.mpr (.inr ⟨h, Prod.lex_def.mpr (.inl m)⟩)
+  · obtain ⟨h, m⟩ := Prod.mk.inj h
+    exact Prod.lex_def.mpr (.inr ⟨h, Prod.lex_def.mpr (.inr ⟨m, l⟩)⟩)
+
+/-- `(a[0][1], b) = (1, 2);` -/
+abbrev deepPair : RawStmt := pairOf deepPlace (.name "b") (.tuple [.num 1, .num 2])
+/-- `a` is a `uint[][] memory` and `b` a `uint`. -/
+def deepCtx : ECtx := [("a", .mem (.array (.ref (.array (.prim .uint))))), ("b", .val .uint)]
+
+private theorem deep_prepared (C : Contract) (sc : ElabScope) : Prepared C sc deepCtx deepPair deepPair := by
+  have typed : widthPath? C deepCtx (.name "a") =
+      some ([], "", .ref (.array (.ref (.array (.prim .uint))))) := rfl
+  have inner : widthPath? C deepCtx (.index (.name "a") (.num 0)) =
+      some ([], "[]", .ref (.array (.prim .uint))) := rfl
+  have none : bytesOf? C deepCtx (.name "a") = none ∧
+      bytesOf? C deepCtx (.index (.name "a") (.num 0)) = none := ⟨rfl, rfl⟩
+  refine ⟨deepPair, deepPair, deepPair, ?_, ?_, ?_, ?_⟩
+  · have a : deepPlace.orderNamed sc.funs = pure deepPlace := rfl
+    have e : (RawExpr.tuple [.num 1, .num 2]).orderNamed sc.funs = pure (.tuple [.num 1, .num 2]) := rfl
+    simp only [deepPair, pairOf, RawStmt.mapExprsM, List.mapM_cons, List.mapM_nil, Option.mapM, a, e,
+      (orderNamed_leaves _).2.1]; rfl
+  · simp only [deepPair, pairOf, deepPlace, RawStmt.mapExprsM, List.mapM_cons, List.mapM_nil, Option.mapM, fnPure_index,
+      fnPure_tuple, (fnPure_other C _).1, (fnPure_other C _).2.1]; rfl
+  · simp only [deepPair, pairOf, deepPlace, bytesStmt, RawStmt.mapExprsM, List.mapM_cons, List.mapM_nil, Option.mapM,
+      bytesPure_index, bytesPure_tuple, (bytesPure_other C _).1, (bytesPure_other C _).2.1, none, typed, inner,
+      toBytesAt?]; rfl
+  · simp only [deepPair, pairOf, deepPlace, RawStmt.mapExprsM, List.mapM_cons, List.mapM_nil, Option.mapM, narrowPure_index,
+      (narrowPure_other C _ _).1, (narrowPure_other C _ _).2.1, (narrowPure_other C _ _).2.2.2.2.1, typed, inner]; rfl
+
+/-- **The rank does not fall from `(a[0][1], b) = (1, 2);` to the write `a[0][1] = x;`** of the captured
+value: both charges are zero at the statement, and the last component does not drop. The arm is the
+literal arm of `elabTupleWith`. So some bound on the targets is needed. -/
+theorem deep_stays (C : Contract) (x : String) (sc : ElabScope) :
+    Reached C R sc deepCtx deepPair (.stmt (.assign deepPlace (.name x))) ∧
+      ¬ WellFoundedRelation.rel
+        (rank C (leadingE K) (paymentE K) (.stmt (.assign deepPlace (.name x))) sc)
+        (rank C (leadingE K) (paymentE K) (.stmt deepPair) sc) := by
+  refine ⟨.request (deep_prepared C sc) (.assign _ _) (.component (.write x (.head _) rfl)),
+    recorded_stays (x := x) (p := (_, _)) (.head _)⟩
+
+/-- `(b, y) = (x[y], 1);` -/
+abbrev bytePair : RawStmt :=
+  pairOf (.name "b") (.name "y") (.tuple [.index (.name "x") (.name "y"), .num 1])
+/-- What the passes leave of it: `(b, y) = (uint8(#bytesIndex(x, y, 32)), 1);` -/
+def byteWritten : RawStmt :=
+  .tupleAssign [some (.name "b"), some (.name "y")] (.tuple [RankPotential.byteAt (.name "y"), .num 1])
+
+private theorem byte_prepared (C : Contract) (sc : ElabScope) :
+    Prepared C sc RankPotential.byteCtx bytePair byteWritten := by
+  have word : bytesOf? C RankPotential.byteCtx (.name "x") = some 32 := by
+    rw [bytesOf?_name]; simp [localBytes?, RankPotential.byteCtx, lookupBy, LocalTy.shape]
+  have element : bytesPure C RankPotential.byteCtx (.index (.name "x") (.name "y")) =
+      pure (RankPotential.byteAt (.name "y")) := by
+    rw [bytesPure_index]
+    simp only [(bytesPure_other C _).2.1, word, RawExpr.hasIncDec, RawExpr.any, pure_bind]; rfl
+  refine ⟨bytePair, bytePair, byteWritten, ?_, ?_, ?_, ?_⟩
+  · have e : (RawExpr.tuple [.index (.name "x") (.name "y"), .num 1]).orderNamed sc.funs =
+      pure (.tuple [.index (.name "x") (.name "y"), .num 1]) := rfl
+    simp only [bytePair, pairOf, RawStmt.mapExprsM, List.mapM_cons, List.mapM_nil, Option.mapM, e,
+      (orderNamed_leaves _).2.1]; rfl
+  · simp only [bytePair, pairOf, RawStmt.mapExprsM, List.mapM_cons, List.mapM_nil, Option.mapM, fnPure_index,
+      fnPure_tuple, (fnPure_other C _).1, (fnPure_other C _).2.1]; rfl
+  · simp only [bytesStmt, RawStmt.mapExprsM, List.mapM_cons, List.mapM_nil, Option.mapM, element,
+      bytesPure_tuple, (bytesPure_other C _).1, (bytesPure_other C _).2.1]; rfl
+  · simp only [byteWritten, RankPotential.byteAt, RawStmt.mapExprsM, List.mapM_cons, List.mapM_nil,
+      Option.mapM, (narrowPure_other C _ _).2.1,
+      (narrowPure_other C _ _).2.2.2.2.1, pure_bind]; rfl
+
+/-- **The rank does not fall from `(b, y) = (x[y], 1);` to the capture `bytes1 z = x[y];`**, for a
+`bytes32` `x`: the passes make `x[y]` a cast of an internal call, both in `Written`, and the capture
+costs more than the statement. The targets are names, so `Room` fails here through the passes alone. -/
+theorem byte_stays (C : Contract) (sc : ElabScope) (z : String) :
+    let i := Call.stmt (.decl (.named "bytes1") z (some (RankPotential.byteAt (.name "y"))))
+    Reached C R sc RankPotential.byteCtx bytePair i ∧
+      ¬ WellFoundedRelation.rel (rank C (leadingE K) (paymentE K) i sc)
+        (rank C (leadingE K) (paymentE K) (.stmt bytePair) sc) := by
+  intro i
+  refine ⟨.request (byte_prepared C sc) (.assign _ _) (.component (.value _ z (.head _) rfl)),
+    recorded_stays (x := z) (p := (_, _)) (.tail _ (.head _))⟩
 end Entry
 end Requests
 
@@ -845,5 +941,9 @@ end Requests
 #guard_msgs (whitespace := lax) in #print axioms raised_selected
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryStatementTuples.raised_calm' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms raised_calm
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryStatementTuples.deep_stays' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms deep_stays
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryStatementTuples.byte_stays' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms byte_stays
 
 end Solidity.ElabKnotLaws.RankClosed.EntryStatementTuples
