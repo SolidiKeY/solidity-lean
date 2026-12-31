@@ -1,4 +1,5 @@
-import Solidity.Keccak
+import Solidity.Roadmap.Evm
+import Solidity.Storage.HashedKeccak
 
 /-!
 # Keccak-256 against FIPS 202
@@ -13,8 +14,8 @@ SHA-3's suffix `01`; `padBytes` is that padding in bytes (`pad_spec`).
   `2^64` (`WF`) and the 24 round indices; `Keccak.round` is their composition (`round_steps`).
 * `absorb_block`, `padded_length`, `keccak256_blocks`: the sponge absorbs whole blocks only.
 * `keccak256_length`: the hash of a byte string has 32 bytes.
-
-Not here: the bijection of the round function, the boundary examples, the opcode's gas.
+* `rnd_bijective`, `round_bijective`: the round is a bijection, of `Ref` and on `WF` lanes.
+* `opcodeGas_cap`: the gas formula's bound on the input; boundary examples precede it.
 -/
 
 namespace Solidity.KeccakSpec
@@ -266,6 +267,149 @@ theorem permute_spec {a : List Nat} (h : WF a) : WF (Keccak.permute a) ∧
     bits (Keccak.permute a) = (List.range 24).foldl (fun A ir => Ref.rnd ir A) (bits a) :=
   rounds_spec h 24 (Nat.le_refl _)
 
+/-! ## The round is a bijection -/
+
+/-- The parity of a column. -/
+def parity (A : State) (x : Fin 5) (z : Fin 64) : Bool :=
+  A x 0 z ^^ A x 1 z ^^ A x 2 z ^^ A x 3 z ^^ A x 4 z
+
+/-- θ with its two column shifts as parameters: `theta = thetaBy 1 1`. -/
+def thetaBy (a : Fin 5) (b : Fin 64) (A : State) : State := fun x y z =>
+  A x y z ^^ (parity A (x - a) z ^^ parity A (x + a) (z - b))
+
+theorem parity_thetaBy (a : Fin 5) (b : Fin 64) (A : State) (x : Fin 5) (z : Fin 64) :
+    parity (thetaBy a b A) x z =
+      (parity A x z ^^ (parity A (x - a) z ^^ parity A (x + a) (z - b))) := by
+  have h : ∀ a b c d e s : Bool, ((a ^^ s) ^^ (b ^^ s) ^^ (c ^^ s) ^^ (d ^^ s) ^^ (e ^^ s)) =
+      ((a ^^ b ^^ c ^^ d ^^ e) ^^ s) := by decide
+  exact h ..
+
+theorem thetaBy_twice (a : Fin 5) (b : Fin 64) (A : State) :
+    thetaBy a b (thetaBy a b A) = thetaBy (a + a) (b + b) A := by
+  funext x y z
+  have e1 : x - a - a = x - (a + a) := by grind
+  have e2 : x + a + a = x + (a + a) := by grind
+  have e3 : x - a + a = x := by grind
+  have e4 : x + a - a = x := by grind
+  have e5 : z - b - b = z - (b + b) := by grind
+  have h : ∀ p q r s t u : Bool, ((p ^^ (q ^^ r)) ^^ ((q ^^ (t ^^ s)) ^^ (r ^^ (s ^^ u)))) =
+      (p ^^ (t ^^ u)) := by decide
+  rw [thetaBy, parity_thetaBy, parity_thetaBy, e1, e2, e3, e4, e5]
+  exact h ..
+
+theorem thetaBy_thrice (A : State) : thetaBy 4 0 (thetaBy 4 0 (thetaBy 4 0 A)) = A := by
+  rw [thetaBy_twice]
+  funext x y z
+  have h0 : z - 0 = z := by grind
+  rw [thetaBy, parity_thetaBy, parity_thetaBy, thetaBy]
+  match x with
+  | 0 | 1 | 2 | 3 | 4 =>
+    simp only [Fin.reduceAdd, Fin.reduceSub, h0]
+    generalize A _ y z = p, parity A 0 z = q, parity A 1 z = r, parity A 2 z = s,
+      parity A 3 z = t, parity A 4 z = u
+    revert p q r s t u; decide
+
+theorem theta_bijective : Function.Injective Ref.theta ∧ Function.Surjective Ref.theta := by
+  have h1 (A) : Ref.theta (Ref.theta A) = thetaBy 2 2 A := thetaBy_twice 1 1 A
+  have h2 := thetaBy_twice 2 2
+  have h4 := thetaBy_twice 4 4
+  have h8 := thetaBy_twice 3 8
+  have h16 := thetaBy_twice 1 16
+  have h32 := thetaBy_twice 2 32
+  constructor
+  · intro A B h
+    have e : ∀ A, thetaBy 4 0 (thetaBy 4 0 (thetaBy 2 32 (thetaBy 1 16 (thetaBy 3 8 (thetaBy 4 4
+        (thetaBy 2 2 (Ref.theta (Ref.theta A)))))))) = A := fun A => by
+      rw [h1, h2]; erw [h4, h8, h16, h32, thetaBy_thrice]
+    rw [← e A, ← e B, h]
+  · intro B
+    exact ⟨Ref.theta (thetaBy 2 2 (thetaBy 4 4 (thetaBy 3 8 (thetaBy 1 16 (thetaBy 2 32
+      (thetaBy 4 0 (thetaBy 4 0 B))))))), by
+      rw [h1, h2]; erw [h4, h8, h16, h32, thetaBy_thrice]⟩
+
+theorem bijective_of_inverse {f : State → State} (g : State → State) (l : ∀ A, g (f A) = A)
+    (r : ∀ A, f (g A) = A) : Function.Injective f ∧ Function.Surjective f :=
+  ⟨fun A B h => by rw [← l A, ← l B, h], fun B => ⟨g B, r B⟩⟩
+
+theorem rho_bijective : Function.Injective Ref.rho ∧ Function.Surjective Ref.rho := by
+  refine bijective_of_inverse
+    (fun A x y z => A x y (z + Fin.ofNat 64 (rotations.getD (x + 5 * y) 0))) ?_ ?_ <;>
+  · intro A; funext x y z
+    simp only [rho_closed]
+    congr 1; grind
+
+theorem pi_bijective : Function.Injective Ref.pi ∧ Function.Surjective Ref.pi := by
+  refine bijective_of_inverse (fun A x y z => A y (2 * (x - y)) z) ?_ ?_ <;>
+  · intro A; funext x y z
+    simp only [Ref.pi]
+    congr 1 <;> revert x y <;> decide
+
+theorem chi_bijective : Function.Injective Ref.chi ∧ Function.Surjective Ref.chi := by
+  refine bijective_of_inverse (fun A x y z => A x y z ^^ (!A (x + 1) y z &&
+    (A (x + 2) y z ^^ (!A (x + 3) y z && A (x + 4) y z)))) ?_ ?_ <;>
+  · intro A; funext x y z
+    match x with
+    | 0 | 1 | 2 | 3 | 4 =>
+      simp only [Ref.chi, Fin.reduceAdd]
+      generalize A 0 y z = a, A 1 y z = b, A 2 y z = c, A 3 y z = d, A 4 y z = e
+      revert a b c d e
+      decide
+
+theorem iota_bijective (ir : Nat) :
+    Function.Injective (Ref.iota ir) ∧ Function.Surjective (Ref.iota ir) := by
+  refine bijective_of_inverse (Ref.iota ir) ?_ ?_ <;>
+  · intro A; funext x y z
+    simp only [Ref.iota]
+    split <;> simp
+
+theorem rnd_bijective (ir : Nat) :
+    Function.Injective (Ref.rnd ir) ∧ Function.Surjective (Ref.rnd ir) := by
+  constructor
+  · intro A B h
+    exact theta_bijective.1 (rho_bijective.1 (pi_bijective.1 (chi_bijective.1
+      ((iota_bijective ir).1 h))))
+  · intro E
+    obtain ⟨D, rfl⟩ := (iota_bijective ir).2 E
+    obtain ⟨C, rfl⟩ := chi_bijective.2 D
+    obtain ⟨B, rfl⟩ := pi_bijective.2 C
+    obtain ⟨A, rfl⟩ := rho_bijective.2 B
+    obtain ⟨S, rfl⟩ := theta_bijective.2 A
+    exact ⟨S, rfl⟩
+
+theorem bits_injective {a b : List Nat} (ha : WF a) (hb : WF b) (h : bits a = bits b) : a = b := by
+  refine List.ext_getElem (ha.1.trans hb.1.symm) fun i h1 h2 => ?_
+  have hi : i < 25 := ha.1 ▸ h1
+  have g : a.getD i 0 = b.getD i 0 := Nat.eq_of_testBit_eq fun z => by
+    by_cases hz : z < 64
+    · have := congrFun (congrFun (congrFun h ⟨i % 5, by omega⟩) ⟨i / 5, by omega⟩) ⟨z, hz⟩
+      simpa only [bits, Nat.mod_add_div] using this
+    · have hp : 2 ^ 64 ≤ 2 ^ z := Nat.pow_le_pow_right (by decide) (by omega)
+      rw [Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le (ha.2 i) hp),
+        Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le (hb.2 i) hp)]
+  simpa [List.getD, h1, h2] using g
+
+theorem bits_surjective (A : State) : ∃ a, WF a ∧ bits a = A := by
+  let w (i : Nat) : Nat := (BitVec.ofBoolListLE ((List.finRange 64).map
+    (A (Fin.ofNat 5 i) (Fin.ofNat 5 (i / 5))))).toNat
+  refine ⟨(List.range 25).map w, wf_mapRange _ fun i _ => ?_, ?_⟩
+  · exact Nat.lt_of_lt_of_eq (BitVec.isLt _) (by simp)
+  · funext x y z
+    have e1 : Fin.ofNat 5 (x + 5 * y) = x := Fin.ext (lane_mod x y)
+    have e2 : Fin.ofNat 5 ((x + 5 * y) / 5) = y := Fin.ext (by rw [lane_div]; exact Nat.mod_eq_of_lt y.2)
+    simp only [bits]
+    rw [getD_mapRange (lane_lt x y)]
+    simp only [w, BitVec.testBit_toNat, BitVec.getLsbD_ofBoolListLE, e1, e2]
+    simp
+
+theorem round_bijective {ir : Nat} (hr : ir < 24) (b : List Nat) (hb : WF b) :
+    ∃ a, (WF a ∧ Keccak.round a (roundConsts.getD ir 0) = b) ∧
+      ∀ a', WF a' ∧ Keccak.round a' (roundConsts.getD ir 0) = b → a' = a := by
+  obtain ⟨A, hA⟩ := (rnd_bijective ir).2 (bits b)
+  obtain ⟨a, ha, rfl⟩ := bits_surjective A
+  obtain ⟨w, e⟩ := round_spec ha hr
+  refine ⟨a, ⟨ha, bits_injective w hb (e.trans hA)⟩, fun a' ⟨ha', e'⟩ => bits_injective ha' ha ?_⟩
+  exact (rnd_bijective ir).1 (by rw [← (round_spec ha' hr).2, e', hA])
+
 /-! ## Strings, bytes and lanes -/
 
 theorem getD_flatMap {α β : Type} (f : α → List β) (c : Nat) (d : β) (hc : 0 < c) :
@@ -488,9 +632,83 @@ theorem keccak256_length (M : List UInt8) :
   have w := (absorb_spec _ _ (M ++ padBytes M.length) zero_wf (padded_length M)).1
   rw [keccak256_blocks, squeeze_eq (by rw [w.1]; decide), List.length_map, List.length_range]
 
+/-- The word the EVM's `KECCAK256` and the source semantics share (`Roadmap.Evm.Fixed.keccak`) is
+the reference's 32 bytes, big-endian. -/
+theorem keccakWord_spec (M : List UInt8) :
+    Roadmap.Evm.keccakWord M = Keccak.ofBytes ((Ref.keccak256 M).map UInt8.toNat) := by
+  have h := Storage.ofBytes_lt (Storage.keccak256_bytes (M.map UInt8.toNat)).1
+  rw [keccak256_length, (by decide : 256 ^ 32 = 2 ^ 256)] at h
+  rw [← keccak256_spec]; exact Nat.mod_eq_of_lt h
+
+/-! ## Boundary controls
+
+The digests were computed with an independent tool, PyCryptodome's `Crypto.Hash.keccak`
+(`digest_bits=256`); the kernel evaluates the implementation and `keccak256_spec` carries the value to the reference. -/
+
+/-- The 32 big-endian bytes of `n`. -/
+def hex (n : Nat) : List UInt8 := (List.range 32).map fun i => UInt8.ofNat (n >>> (8 * (31 - i)))
+
+theorem ref_vector {M : List UInt8} {n : Nat}
+    (h : Keccak.keccak256 (M.map UInt8.toNat) = (hex n).map UInt8.toNat) : Ref.keccak256 M = hex n :=
+  List.map_inj_right (fun _ _ => UInt8.toNat_inj.1) |>.1 ((keccak256_spec M).symm.trans h)
+
+/-- Empty input. -/
+example : Ref.keccak256 [] =
+    hex 0xc5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470 :=
+  ref_vector (by decide +kernel)
+
+/-- Short input, one zero byte. -/
+theorem ref_zero : Ref.keccak256 [0] =
+    hex 0xbc36789e7a1e281436464229828f817d6612f7b477d66591ff96a9e064bcc98a :=
+  ref_vector (by decide +kernel)
+
+/-- One byte short of a block: the padding is the single byte `0x81`. -/
+example : padBytes 135 = [0x81] ∧ Ref.keccak256 (List.replicate 135 97) =
+    hex 0x34367dc248bbd832f4e3e69dfaac2f92638bd0bbd18f2912ba4ef454919cf446 :=
+  ⟨by decide, ref_vector (by decide +kernel)⟩
+
+/-- A full block: the padding is a second block. -/
+example : (padBytes 136).length = 136 ∧ Ref.keccak256 (List.replicate 136 97) =
+    hex 0xa6c4d403279fe3e0af03729caada8374b5ca54d8065329a3ebcaeb4b60aa386e :=
+  ⟨padBytes_length 136, ref_vector (by decide +kernel)⟩
+
+/-- No overlong input: FIPS 202 bounds no length, unlike SHA-256's `2^64` bits. -/
+example : (Keccak.keccak256 ((List.replicate (2 ^ 64) 0).map UInt8.toNat)).length = 32 :=
+  keccak256_length _
+
+/-- An excluded input: `512` is no byte, and it does not hash as `512 % 256 = 0`. -/
+example : Keccak.keccak256 [512] ≠ Keccak.keccak256 [0] := by
+  rw [show [0] = [(0 : UInt8)].map UInt8.toNat from rfl, keccak256_spec, ref_zero]
+  decide +kernel
+
+/-- The Yellow Paper's gas of `KECCAK256` on `size` bytes at offset `0` of an empty memory: `30`,
+`6` a word, and the memory's expansion.  The hash is an opcode, not a precompile: it has no
+address and never fails, so gas alone bounds its input.  The repository models no opcode gas; this
+is the schedule's formula, tied to no machine. -/
+def opcodeGas (size : Nat) : Nat :=
+  let w := (size + 31) / 32
+  30 + 6 * w + (3 * w + w * w / 512)
+
+example : opcodeGas 0 = 30 ∧ opcodeGas 1 = 39 ∧ opcodeGas 32 = 39 ∧ opcodeGas 33 = 48 := by decide
+
+/-- Under Osaka's transaction gas cap (EIP-7825) no transaction hashes more than 2892992 bytes at
+once. -/
+theorem opcodeGas_cap (size : Nat) (h : ∀ cap ∈ Roadmap.Evm.osaka.txGasCap, opcodeGas size ≤ cap) :
+    size ≤ 2892992 := by
+  have h : opcodeGas size ≤ 2 ^ 24 := h _ rfl
+  refine Nat.le_of_not_lt fun hs => ?_
+  have hw : 90407 ≤ (size + 31) / 32 := by omega
+  have := Nat.mul_le_mul hw hw
+  simp only [opcodeGas] at h
+  omega
+
+example : opcodeGas 2892992 ≤ 2 ^ 24 := by decide
+
 /-- info: 'Solidity.KeccakSpec.keccak256_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms keccak256_spec
 /-- info: 'Solidity.KeccakSpec.keccak256_length' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms keccak256_length
+/-- info: 'Solidity.KeccakSpec.round_bijective' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms round_bijective
 
 end Solidity.KeccakSpec
