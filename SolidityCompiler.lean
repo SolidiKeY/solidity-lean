@@ -307,15 +307,13 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.EarlyGeneratedReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EncoderReservedInputs
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryCoderFields
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryDeclaredCallValue
+import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryDepthHoist
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryEncodeDecode
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryEnumNames
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryLastComponent
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryOutside
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryPushLast
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryRank
-import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryRawPrelude
-import Solidity.Correctness.Elab.KnotStable.RankClosed.EntrySchemeLaws
-import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryScoped
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntrySlices
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntrySlicesField
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementCalls
@@ -329,7 +327,6 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementTupleDecode
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementTuples
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementValue
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementWrites
-import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryTail
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryTailDispatch
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryTupleLast
 import Solidity.Correctness.Elab.KnotStable.RankClosed.FreshCallValuePaymentCharges
@@ -360,7 +357,6 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementTupleClosed
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDeclaredReachedPayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDeclaredReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailLanded
-import Solidity.Correctness.Elab.KnotStable.RankClosed.TailPreparationReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TryPushPayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TryPushReserve
 import Solidity.Correctness.Elab.KnotV2Assembled
