@@ -1,3 +1,4 @@
+import Solidity.Yul.Views.HeapPreparationMemOK
 import Solidity.Yul.Views.AllocatedObjectMemory
 import Solidity.Yul.Views.AllocationPhysicalControls
 
@@ -86,7 +87,7 @@ theorem om_array_every_H (H) (ok : Source.MemOK mixedEnv H mixedState) : Source.
 theorem om_array_full_map_state_reserved : encodeMixedHeap omArrayPlacement (generatedHeapEntries omArrayPlacement) omArrayRaw=omArrayRaw ∧
     enumeratedMemoryWriteback omArrayState omArrayPlacement omArrayPlacement (retainInitial _ _) omArrayRaw=
       .ok (some (.ok (),omArrayState)) ∧ ReservedOK omArrayRaw 1922 := by
-  have before := ownerMemOK_prepares_inventory mixedHeap.ty omStructState omStructPlacement
+  have before := heapInventory.owner_prepares mixedHeap.ty omStructState omStructPlacement
     (om_struct_every_H _ mixed_actual_MemOK) om_struct_heap_support
   have reads := objectAllocationView_image_reads mixedHeap mixedPlacement mixedStruct rfl (.strct 5) (.strct _)
     1665 1825 (by decide) (heap_later_fresh _ _ 1665 (by decide)) (by decide) _ generated_mixed_prepared
@@ -108,7 +109,7 @@ theorem om_array_observer (off : Nat) (w : Roadmap.Word) (read : ObjectWord omAr
     mload omArrayRaw (1826+off)=w :=
   objectAllocationView_source_word omStructState.2.heap omStructPlacement omArrayData rfl (.array true 2) (.array 2 _ _)
     1826 1922 (by decide) (heap_later_fresh _ _ 1826 (by decide)) (by decide) _
-    (ownerMemOK_prepares_inventory mixedHeap.ty omStructState omStructPlacement (om_struct_every_H _ mixed_actual_MemOK) om_struct_heap_support)
+    (heapInventory.owner_prepares mixedHeap.ty omStructState omStructPlacement (om_struct_every_H _ mixed_actual_MemOK) om_struct_heap_support)
     omStructRaw omArrayRaw (fun e _ => om_struct_raw_reads e) om_array_step 7 omArrayTy omArrayData rfl off w read
 
 theorem om_struct_residual (i : Nat) (outside : i<1665 ∨ 1825≤i) (notFree : i<64 ∨ 96≤i) : omStructRaw i=mixedPhysical i := by

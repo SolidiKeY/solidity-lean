@@ -1,0 +1,12 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/HoistCallTailDecreases.lean:Solidity.ElabAgree.HoistCallTailDecreases.callTailBelow": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/HoistCallTailDecreases.lean:Solidity.ElabAgree.HoistCallTailDecreases.callTailBelow_of_outputs": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

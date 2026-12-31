@@ -4,6 +4,7 @@ import Solidity.Source.SemanticsExamples
 namespace Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerEffectRing
 open Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerEffectRing
 open Solidity.Source.SemanticsExamples
+local notation "srcGlob" => G0
 open Solidity.Lowering.V07
 open Solidity.Correctness.Lowering.Sim
 open Solidity.Goals.Shrink.Lowering
@@ -51,7 +52,7 @@ def shape : Except String Bool := do
 
 /-- The legacy Source RHS reads the old right local, then writes seven. -/
 theorem source_rhs (fuel : Nat) :
-    (Source.evalE (G0 .legacy) {F0 with checked := false} (fuel + 4)
+    (Source.evalE (srcGlob .legacy) {F0 with checked := false} (fuel + 4)
       (.binary .sub (.assign (.local (.there .here))
         (.local (.there (.there .here)))) (.local (.there .here)))).run source =
       (.ok (.val (.int 5 (by decide))),
@@ -70,7 +71,7 @@ theorem candidate_run (fuel : Nat) : candidate.runF fuel target =
 /-- The typed unchecked Source block keeps both writes and its complete memo
 state. Its destination is five, whereas the producer control above yields zero. -/
 theorem source_block :
-    (Source.execS (G0 .legacy) F0 12 0 none
+    (Source.execS (srcGlob .legacy) F0 12 0 none
       (.block typed.toR) source.1).run (.nil, source.2) =
       (.ok (.normal ((source.1.set (.there .here) (.int 7 (by decide))).set
         .here (.int 5 (by decide)))), (.nil, source.2)) := by
@@ -102,7 +103,7 @@ theorem initial_globals : diagramV3.globRel source.2 target := by
   · intro _
     rfl
 
-theorem initial_frame : FrameRel (G0 .legacy) F0 target :=
+theorem initial_frame : FrameRel (srcGlob .legacy) F0 target :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- At every target horizon, the complete candidate result violates the
@@ -110,7 +111,7 @@ published final-state relation at the destination slot. Actual producer
 provenance remains the executable probe above, not a premise of this theorem. -/
 theorem candidate_not_final (fuel : Nat) :
     ¬ diagramV3.Final mapping .refl
-      ((Source.execS (G0 .legacy) F0 12 0 none
+      ((Source.execS (srcGlob .legacy) F0 12 0 none
         (.block typed.toR) source.1).run (.nil, source.2))
       (candidate.runF fuel target) := by
   rw [source_block, candidate_run]
@@ -143,7 +144,7 @@ private def aliasTyped : Source.ItemsD sourceContext aliasLocals aliasItems alia
 its complete Source result is destination5 and operand7. This theorem does not
 assert an end-to-end production receipt. -/
 theorem alias_source_block :
-    (Source.execS (G0 .legacy) F0 12 0 none
+    (Source.execS (srcGlob .legacy) F0 12 0 none
       (.block aliasTyped.toR) source.1).run (.nil, source.2) =
       (.ok (.normal ((source.1.set (.there .here) (.int 7 (by decide))).set
         .here (.int 5 (by decide)))), (.nil, source.2)) := source_block

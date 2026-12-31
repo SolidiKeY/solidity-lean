@@ -1,0 +1,47 @@
+{
+ "Solidity/Examples/TotalSpecs/Queue.lean:Solidity.Examples.TotalSpecs.Queue.front_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Queue.lean:Solidity.Examples.TotalSpecs.Queue.inc_int128": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Queue.lean:Solidity.Examples.TotalSpecs.Queue.popFront_port": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Queue.lean:Solidity.Examples.TotalSpecs.Queue.popFront_port_refuted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Queue.lean:Solidity.Examples.TotalSpecs.Queue.popFront_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Queue.lean:Solidity.Examples.TotalSpecs.Queue.popFront_true_not_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Queue.lean:Solidity.Examples.TotalSpecs.Queue.pushBack_port": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Queue.lean:Solidity.Examples.TotalSpecs.Queue.pushBack_port_refuted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Queue.lean:Solidity.Examples.TotalSpecs.Queue.pushBack_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

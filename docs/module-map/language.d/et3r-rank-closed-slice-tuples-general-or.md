@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/StatementSliceTuplesGeneralOrder.lean` | Selected decreases for slice-decode tuple declarations and assignments in a general well-founded order, from comparisons at the reached prelude and selected ABI continuation sites. |

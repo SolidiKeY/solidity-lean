@@ -1,0 +1,144 @@
+{
+ "schemaVersion": 2,
+ "family": "SolkeyMisc",
+ "workloads": [
+  {
+   "input": "Solidity/Examples/Benchmark/SolkeyMisc/DocsBallot.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "5817eefcc60b296fd5a126369423edef2ea14e4f31481f169c17d13c2cdee0ad",
+    "fixture": "fixtures/SolkeyMisc/DocsBallot.sol",
+    "fixtureSha256": "0a63fd0e780eefd4801323f168081bcb83cafe2b495cbf247c13f13de7aab2e7"
+   },
+   "workload": {
+    "path": "SolkeyMisc/DocsBallotState.sol",
+    "sha256": "d30b14fc5106f77a2d967004006c4c1173c847890a8d80009f5a7ea35c270d05"
+   },
+   "contract": "DocsBallotState",
+   "operations": [
+    {
+     "contract": "DocsBallot",
+     "signature": "winningProposal()"
+    }
+   ],
+   "state": {
+    "storage": {
+     "chairperson": "4097",
+     "voters": {
+      "entries": [],
+      "default": {
+       "weight": "0",
+       "voted": false,
+       "delegate": "0",
+       "vote": "0"
+      }
+     },
+     "proposals": [
+      {
+       "name": "7",
+       "voteCount": "1"
+      },
+      {
+       "name": "8",
+       "voteCount": "2"
+      }
+     ]
+    },
+    "transaction": {
+     "msgSender": "4097",
+     "selfAddress": "4098",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "0",
+    "ledger": []
+   }
+  },
+  {
+   "input": "Solidity/Examples/Benchmark/SolkeyMisc/FunctionModifier.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "23991cd70b6e9564de98946ba4a54fc2e7211531ccb7503b30568c741570d307",
+    "fixture": "fixtures/SolkeyMisc/FunctionModifier.sol",
+    "fixtureSha256": "177d89f9256d9fe8d309ddecca7eb380b406184819b29d53775d9ff8285f5223"
+   },
+   "workload": {
+    "path": "SolkeyMisc/FunctionModifierState.sol",
+    "sha256": "9d18ad71b4fe881a7e6ecd433fe55182253c54266f80b83cd15e546ef3b96fad"
+   },
+   "contract": "FunctionModifierState",
+   "operations": [
+    {
+     "contract": "FunctionModifier",
+     "signature": "decrement(uint256)"
+    }
+   ],
+   "state": {
+    "storage": {
+     "owner": "4097",
+     "x": "10",
+     "locked": false
+    },
+    "transaction": {
+     "msgSender": "4097",
+     "selfAddress": "4098",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "0",
+    "ledger": []
+   }
+  },
+  {
+   "input": "Solidity/Examples/Benchmark/SolkeyMisc/TimeLock.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "85f8b29902f7204994a6b7cbaf19511f00c169a177cc840e0744b6d12c332cab",
+    "fixture": "fixtures/SolkeyMisc/TimeLock.sol",
+    "fixtureSha256": "2840102ac62196afda375e0c0ee5d1b82eca606060199c799b7cefcfb45ccdef"
+   },
+   "workload": {
+    "path": "SolkeyMisc/TimeLockState.sol",
+    "sha256": "dadbf29c67c78cea68d653aefad601966843fbb022ae998cc84689a5264bb05e"
+   },
+   "contract": "TimeLockState",
+   "operations": [
+    {
+     "contract": "TimeLock",
+     "signature": "increaseLockTime(uint256)"
+    }
+   ],
+   "state": {
+    "storage": {
+     "balances": {
+      "entries": [
+       [
+        "4097",
+        "4"
+       ]
+      ],
+      "default": "0"
+     },
+     "lockTime": {
+      "entries": [
+       [
+        "4097",
+        "9"
+       ]
+      ],
+      "default": "0"
+     },
+     "timeNow": "3"
+    },
+    "transaction": {
+     "msgSender": "4097",
+     "selfAddress": "4098",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "0",
+    "ledger": []
+   }
+  }
+ ]
+}

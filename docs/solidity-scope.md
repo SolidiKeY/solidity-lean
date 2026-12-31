@@ -83,20 +83,20 @@ and the [restriction audit](feature-work/roadmap-g04-restrictions.md#6-open-scop
 A question label names its document: Profile (profile and pins), Interfaces
 (interface specification), Restrictions (restriction audit), and in the second
 round Ledger (obligation ledger), Frontend (frontend specification) and EVM
-(EVM specification), each with that document's question number. The four Profile rows the
-[feature manifest](solidity-features.json) cites keep the manifest's label,
-which `scripts/solidity-feature-audit.py` matches in these tables.
+(EVM specification), each with that document's question number.
+`scripts/solidity-feature-audit.py` translates the labels stored in the
+[feature manifest](solidity-features.json) to these.
 These decisions close no proof obligation. The requirements below apply to
 the pins, the manifest and the interface-specification statements.
 
 | Question | Decision |
 |---|---|
-| G00 Q1 — the 30 recorded exclusions | Superseded by the [full-scope decision](#full-scope-decision-2026-11-04). Originally: all 30 confirmed as approved exclusions (for example assembly/Yul, gas, `delegatecall`, low-level calls, selfdestruct, salted creation, raw code, physical layout, logs, extra block/transaction fields). |
-| G00 Q2 — premises of the 23 `abstract` rows | Approved: opaque hashes and `ecrecover`, and `msg`/`block`/`this`/balance values as universally quantified inputs. Not approved: `worldAssumptions` and the payment-acceptance boolean, which must be replaced or proposed again. The no-callback reading must become a proved special case (not yet proved; Interfaces Q4). The remaining abstract rows follow Interfaces Q4 and Q8. |
+| Profile Q1 — the 30 recorded exclusions | Superseded by the [full-scope decision](#full-scope-decision-2026-11-04). Originally: all 30 confirmed as approved exclusions (for example assembly/Yul, gas, `delegatecall`, low-level calls, selfdestruct, salted creation, raw code, physical layout, logs, extra block/transaction fields). |
+| Profile Q2 — premises of the 23 `abstract` rows | Approved: opaque hashes and `ecrecover`, and `msg`/`block`/`this`/balance values as universally quantified inputs. Not approved: `worldAssumptions` and the payment-acceptance boolean, which must be replaced or proposed again. The no-callback reading must become a proved special case (not yet proved; Interfaces Q4). The remaining abstract rows follow Interfaces Q4 and Q8. |
 | Profile Q3 — EVM fork | Osaka, for the pinned semantics and the compiled bytecode. |
 | Profile Q4 — settings | Revised in the second round below: solc's two pipelines only. The frozen profile is solc 0.8.38; 0.8.34 fixtures are SolKey compatibility checks only. |
 | Profile Q5 — `creationCode`/`runtimeCode` | The bytes this compiler produces, read from the interface specification's whole-input `Artifact` table, which the source semantics takes as a parameter. |
-| G00 Q6 — fixed-point types | Full fixed-point support, beyond the acceptance boundary of pinned solc. |
+| Profile Q6 — fixed-point types | Full fixed-point support, beyond the acceptance boundary of pinned solc. |
 | Interfaces Q1 — source resources | Idealized source: unbounded fuel and recursion. |
 | Interfaces Q2 — fixed EVM limits | Resource exhaustion is a failure the source allows (see the follow-up rows below), not an observation; internal calls keep their frames in memory, so recursion depth is bounded only by gas. The code-size limits (EIP-170, EIP-3860) are a recorded idealization: the theorem assumes any code size deploys. |
 | Interfaces Q3 / Restrictions Q1 — hash collisions | A per-run premise that the preimages hashed by the execution prefix do not collide, plus a random-oracle lemma bounding the probability of a collision (about q²/2²⁵⁷ for q hashes). Global injectivity stays forbidden. |
@@ -149,7 +149,7 @@ documents.
 
 | Question | Decision |
 |---|---|
-| G00 Q4 (revised) / Frontend Q2 — settings | solc's two pipelines only: the legacy order with the pragma's ABI coder (v1 or v2), and the via-IR order with coder v2. The other six `EvalOrder` flag combinations are not in the profile. |
+| Profile Q4 (revised) / Frontend Q2 — settings | solc's two pipelines only: the legacy order with the pragma's ABI coder (v1 or v2), and the via-IR order with coder v2. The other six `EvalOrder` flag combinations are not in the profile. |
 | EVM Q2 — Osaka gas caps | EIP-7825's per-transaction cap and the block gas limit are a recorded idealization, like EIP-170/EIP-3860; this refines "Follow-up — gas exhaustion" above, which still holds for a gas limit chosen too low. |
 | EVM Q1 — forced ether | The environment may credit the system's balance (block beneficiary, a foreign `SELFDESTRUCT`, withdrawals) between transactions and during environment frames; the ledger records these credits and the source lets the own balance grow. |
 | EVM Q3 — stipend payments to our own instances | A compiler-independent source cost rule decides which `receive`/fallback bodies fit the 2300-gas stipend; the source fails the payment otherwise, and the compiler is proved to fit every body the rule admits. The rule assumes cold (EIP-2929) access costs, and for a body it does not admit the compiled payment must fail too (compiler-enforced), so the two sides agree. This is a carve-out: gas stays an unobserved quantity (Profile Q1), and for these payments the rule, not "Follow-up — nested-frame failures", decides the outcome; Interfaces Q7 concerns environment callees only. |

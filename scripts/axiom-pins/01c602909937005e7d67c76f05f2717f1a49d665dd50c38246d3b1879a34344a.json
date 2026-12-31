@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/SumInvariants/Fund.lean:Solidity.Examples.SumInvariants.Fund.pinned": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

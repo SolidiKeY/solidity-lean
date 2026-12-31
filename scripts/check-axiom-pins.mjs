@@ -1,10 +1,13 @@
 #!/usr/bin/env node
-// Roadmap G07: the axiom inventory of every `#guard_msgs`-pinned
-// `#print axioms` in the tracked Lean sources
+// Roadmap G07: the axiom inventory of tracked `#guard_msgs`-pinned
+// `#print axioms` commands and the scoped RankPotential batch
 // (docs/feature-work/roadmap-g07-gates.md, "Axiom inventory").
 //
 // Lean checks each pin when it builds the file; this gate checks the pins
-// themselves against `scripts/g07-axiom-pins.json`:
+// themselves against the recorded inventory, the validated union of the tracked
+// fragments (`scripts/g07-axiom-pins.d/`, `scripts/axiom-pins/`; `readInventory`).
+// The combined `scripts/g07-axiom-pins.json` is an untracked local copy that
+// `scripts/coord-tools/fragments.sh` writes; no check reads it.
 // - a pinned theorem may depend only on `propext`, `Classical.choice` and
 //   `Quot.sound` (a pin that records `sorryAx` or a new axiom still passes
 //   `#guard_msgs`, so the build alone does not catch it);
@@ -14,8 +17,8 @@
 //   Baseline matching never suppresses any error above.
 //
 // Usage: node scripts/check-axiom-pins.mjs [--write]
-// Exit 0 = inventory matches, 1 = drift or a non-standard axiom.
-import { readFileSync, writeFileSync, readdirSync, statSync, lstatSync, existsSync, mkdirSync, unlinkSync } from "node:fs";
+// Exit 0 = inventory matches, 1 = drift, a non-standard axiom or invalid fragments.
+import { readFileSync, writeFileSync, readdirSync, statSync, lstatSync, mkdirSync, unlinkSync } from "node:fs";
 import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
@@ -25,30 +28,68 @@ import { blankLean } from "./check-trust.mjs";
 import { loadDriftBaseline, changeKey } from "./axiom-pin-drift-baseline.mjs";
 
 export const STANDARD = ["propext", "Classical.choice", "Quot.sound"];
-const INVENTORY = "scripts/g07-axiom-pins.json";
 
 // Pins in one file: [{ name, target, axioms }]. A pin is a
 // `#guard_msgs (opts)? in #print axioms X` outside comments, with the doc
 // comment that ends right before it; `name` is the printed name, which must
-// end with `X`.
-export function pins(text) {
+// end with `X`. The RankPotential example also accepts named batch rows.
+// Location mode includes UTF-16 source spans for the relocation inventory.
+const rankPotentialFile = "Solidity/Examples/ElabTotal/RankPotential.lean";
+
+export function pins(text, file, { locations = false } = {}) {
   const out = [];
   const clean = blankLean(text);
   const re = /#guard_msgs\s*(?:\([^)]*\)\s*)?in\s+#print\s+axioms\s+(\S+)/gu;
   for (const m of clean.matchAll(re)) {
     const before = text.slice(0, m.index).replace(/\s+$/u, "");
     let doc = null;
+    let start = m.index;
     if (before.endsWith("-/")) {
-      const start = before.lastIndexOf("/--");
-      const body = start < 0 ? null : before.slice(start + 3, -2);
-      if (body !== null && !body.includes("-/")) doc = body.replace(/\s+/gu, " ");
+      const docStart = before.lastIndexOf("/--");
+      const body = docStart < 0 ? null : before.slice(docStart + 3, -2);
+      if (body !== null && !body.includes("-/")) {
+        start = docStart;
+        doc = body.replace(/\s+/gu, " ");
+      }
     }
     const dep = doc?.match(/'(\S+)' depends on axioms: \[([^\]]*)\]/u);
     const none = doc?.match(/'(\S+)' does not depend on any axioms/u);
     const target = m[1];
-    if (dep) out.push({ name: dep[1], target, axioms: dep[2].split(",").map((a) => a.trim()).filter(Boolean).sort() });
-    else if (none) out.push({ name: none[1], target, axioms: [] });
-    else out.push({ name: target, target, axioms: null });
+    const name = dep?.[1] ?? none?.[1] ?? target;
+    const axioms = dep ? dep[2].split(",").map(a => a.trim()).filter(Boolean).sort() : none ? [] : null;
+    const location = locations ? { start, end: m.index + m[0].length, form: "guard" } : {};
+    out.push({ name, target, axioms, ...location });
+  }
+  if (file === rankPotentialFile) {
+    // This local command closes the example namespace. Requiring that exact
+    // layout also refuses rows in a string, quoted identifier or quotation.
+    const commands = [...clean.matchAll(/^#rank_potential_axioms\b/gmu)];
+    if (commands.length > 1) throw new Error(`${file}: multiple RankPotential pin blocks`);
+    const seen = new Set(out.map(({ name }) => name));
+    const ident = "[A-Za-z_][A-Za-z0-9_']*(?:\\.[A-Za-z_][A-Za-z0-9_']*)*";
+    const row = new RegExp(`^\\s*(${ident})\\s*:\\s*\\[\\s*((?:${ident}(?:\\s*,\\s*${ident})*)?)\\s*\\]`, "u");
+    for (const command of commands) {
+      if (/^[ \t]*#exit\b/mu.test(clean.slice(0, command.index)))
+        throw new Error(`${file}: #exit precedes RankPotential axiom pins`);
+      const body = clean.slice(command.index).match(/^#rank_potential_axioms(?:\s+compare_canonical)?\s*\{([^}]*)\}\s+end Solidity\.Examples\.ElabTotal\.RankPotential\s*$/u);
+      if (!body || !body[1].trim()) throw new Error(`${file}: malformed RankPotential pin block`);
+      let start = command.index + body[0].indexOf("{") + 1;
+      let rest = body[1];
+      while (rest.trim()) {
+        const match = row.exec(rest);
+        if (!match) throw new Error(`${file}: malformed RankPotential axiom pin`);
+        const [, name, expected] = match;
+        if (seen.has(name)) throw new Error(`${file}: duplicate axiom pin for ${name}`);
+        seen.add(name);
+        const axioms = expected ? expected.split(",").map(a => a.trim()).sort() : [];
+        if (new Set(axioms).size !== axioms.length) throw new Error(`${file}: duplicate axiom for ${name}`);
+        const end = start + match[0].length;
+        const location = locations ? { start: start + match[0].search(/\S/u), end, form: "batch-row" } : {};
+        out.push({ name, target: name, axioms, ...location });
+        start = end;
+        rest = rest.slice(match[0].length);
+      }
+    }
   }
   return out;
 }
@@ -190,6 +231,13 @@ export function validateFragments(files, eligible, digest = sourceDigest) {
   return { parts, merged };
 }
 
+// The recorded inventory, for every reader. Absent fragments are an error, never an empty record.
+export function readInventory(root) {
+  const files = readFragmentFiles(root);
+  if (!Object.keys(files).length) throw new Error(`no pin fragments under ${fragmentRoots.join(" or ")}`);
+  return validateFragments(files, legacyPaths(root)).merged;
+}
+
 export function groupFragments(obj, eligible, digest = sourceDigest) {
   validatePinObject(obj);
   const parts = {}, sources = new Map();
@@ -234,7 +282,7 @@ export function collect(root) {
     }
   })("");
   const found = new Map();
-  for (const file of files) for (const pin of pins(readFileSync(join(root, file), "utf8")))
+  for (const file of files) for (const pin of pins(readFileSync(join(root, file), "utf8"), file))
     found.set(`${file}:${pin.name}`, { ...pin, file });
   return found;
 }
@@ -259,13 +307,11 @@ if (main && process.argv.includes("--fragment-op")) {
 } else if (main) {
   const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
   const found = collect(root);
-  const path = join(root, INVENTORY);
-  if (process.argv.includes("--write")) {
-    const obj = Object.fromEntries([...found].sort(([a], [b]) => a.localeCompare(b)).map(([n, { axioms }]) => [n, axioms]));
-    writeFragments(root, obj);
-    writeFileSync(path, compactInventory(obj));
-  }
-  const recorded = existsSync(path) ? validatePinObject(parseUnique(readFileSync(path, "utf8"), INVENTORY)) : {};
+  if (process.argv.includes("--write"))
+    writeFragments(root, Object.fromEntries([...found].sort(([a], [b]) => a.localeCompare(b)).map(([n, { axioms }]) => [n, axioms])));
+  let recorded;
+  try { recorded = readInventory(root); }
+  catch (error) { console.log(`ERROR  pin fragments: ${error.message}`); process.exit(1); }
   const { errors, notes, changes } = compare(found, recorded);
   let allowed = new Set();
   try { allowed = loadDriftBaseline(root, STANDARD); }

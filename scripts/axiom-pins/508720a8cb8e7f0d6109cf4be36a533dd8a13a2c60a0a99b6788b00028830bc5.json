@@ -1,0 +1,17 @@
+{
+ "Solidity/Semantics/Surface/LowerCorrect/Sequence.lean:Solidity.XLower.ProgOk.cons": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Sequence.lean:Solidity.XLower.ProgOk.nil": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Sequence.lean:Solidity.XLower.seqCases": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

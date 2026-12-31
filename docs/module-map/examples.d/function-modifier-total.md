@@ -1,0 +1,1 @@
+| `Examples/TotalSpecs/FunctionModifier.lean` | FunctionModifier: total specifications of `changeOwner` and of `decrement`, whose recursive call meets its own lock; a locked call reverts; two calls by `total_contract`; without `i <= 1` the specification is false. |

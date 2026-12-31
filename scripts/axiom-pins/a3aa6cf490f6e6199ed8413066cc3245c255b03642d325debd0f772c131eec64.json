@@ -1,0 +1,22 @@
+{
+ "Solidity/Examples/Semantics/Surface/Fuel.lean:Solidity.SurfaceFuel.nestedBreak_runs": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Semantics/Surface/Fuel.lean:Solidity.XProg.run_of_runF": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Semantics/Surface/Fuel.lean:Solidity.XProg.runTop_of_runTopF": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Semantics/Surface/Fuel.lean:Solidity.XStmt.run_of_runF": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

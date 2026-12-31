@@ -1,0 +1,53 @@
+{
+ "Solidity/Examples/MutationKills/ConstantDepth.lean:Solidity.Examples.MutationKills.ConstantDepth.acyclicB_all_decls": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ConstantDepth.lean:Solidity.Examples.MutationKills.ConstantDepth.constDeps_nonconst": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ConstantDepth.lean:Solidity.Examples.MutationKills.ConstantDepth.diamond_orders": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ConstantDepth.lean:Solidity.Examples.MutationKills.ConstantDepth.duplicate_rank": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ConstantDepth.lean:Solidity.Examples.MutationKills.ConstantDepth.evalConst_eq_of_levels": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ConstantDepth.lean:Solidity.Examples.MutationKills.ConstantDepth.immutable_not_const": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ConstantDepth.lean:Solidity.Examples.MutationKills.ConstantDepth.inherited_rank": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ConstantDepth.lean:Solidity.Examples.MutationKills.ConstantDepth.iter_bound_tight": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ConstantDepth.lean:Solidity.Examples.MutationKills.ConstantDepth.lookup_private": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ConstantDepth.lean:Solidity.Examples.MutationKills.ConstantDepth.lookupPath_exact": [],
+ "Solidity/Examples/MutationKills/ConstantDepth.lean:Solidity.Examples.MutationKills.ConstantDepth.mem_iter_iff_reach": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ConstantDepth.lean:Solidity.Examples.MutationKills.ConstantDepth.private_passed_over": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ConstantDepth.lean:Solidity.Examples.MutationKills.ConstantDepth.reach_iff_walk": [],
+ "Solidity/Examples/MutationKills/ConstantDepth.lean:Solidity.Examples.MutationKills.ConstantDepth.walk_one_iff": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/ConstantDepth.lean:Solidity.Examples.MutationKills.ConstantDepth.walk_zero_iff": []
+}

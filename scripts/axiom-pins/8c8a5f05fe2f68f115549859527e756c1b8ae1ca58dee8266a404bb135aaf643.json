@@ -1,0 +1,62 @@
+{
+ "Solidity/Examples/SumInvariants/HardhatToken.lean:Solidity.Examples.SumInvariants.HardhatToken.balance_le_supply": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/HardhatToken.lean:Solidity.Examples.SumInvariants.HardhatToken.balanceOf_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/HardhatToken.lean:Solidity.Examples.SumInvariants.HardhatToken.constructor_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/HardhatToken.lean:Solidity.Examples.SumInvariants.HardhatToken.constructor_succeeds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/HardhatToken.lean:Solidity.Examples.SumInvariants.HardhatToken.credit_fits": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/HardhatToken.lean:Solidity.Examples.SumInvariants.HardhatToken.credit_reverts": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/HardhatToken.lean:Solidity.Examples.SumInvariants.HardhatToken.moves_of_writes": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/HardhatToken.lean:Solidity.Examples.SumInvariants.HardhatToken.pair_le_sum": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/HardhatToken.lean:Solidity.Examples.SumInvariants.HardhatToken.pair_le_supply": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/HardhatToken.lean:Solidity.Examples.SumInvariants.HardhatToken.transfer_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/HardhatToken.lean:Solidity.Examples.SumInvariants.HardhatToken.transfer_pair": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/HardhatToken.lean:Solidity.Examples.SumInvariants.HardhatToken.transfer_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/HardhatToken.lean:Solidity.Examples.SumInvariants.HardhatToken.transfer_succeeds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

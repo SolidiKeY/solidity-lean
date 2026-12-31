@@ -1,0 +1,17 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/PassPayment.lean:Solidity.ElabKnotLaws.RankClosed.PassPayment.loop_field": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/PassPayment.lean:Solidity.ElabKnotLaws.RankClosed.PassPayment.own_stays": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/PassPayment.lean:Solidity.ElabKnotLaws.RankClosed.PassPayment.prepared_peak": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

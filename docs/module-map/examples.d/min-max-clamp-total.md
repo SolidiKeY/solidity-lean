@@ -1,0 +1,1 @@
+| `Examples/TotalSpecs/MinMax.lean` | Total specifications of `max`, `min` and `clamp` (they never revert); by them at the diamond, `clamp` twice is `clamp` once, and `clamp` is `min` of `max` on a nonempty interval; the lower bound without its premise refuted. |

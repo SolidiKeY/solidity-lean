@@ -1,0 +1,57 @@
+{
+ "Solidity/Examples/Semantics/Surface/LoweredInvariant.lean:Solidity.LoweredInvariant.break_checked": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Semantics/Surface/LoweredInvariant.lean:Solidity.LoweredInvariant.Checked.goInv_head": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Semantics/Surface/LoweredInvariant.lean:Solidity.LoweredInvariant.Checked.run_post": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Semantics/Surface/LoweredInvariant.lean:Solidity.LoweredInvariant.Checked.source_head": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Semantics/Surface/LoweredInvariant.lean:Solidity.LoweredInvariant.cont_checked": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Semantics/Surface/LoweredInvariant.lean:Solidity.LoweredInvariant.eff_checked": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Semantics/Surface/LoweredInvariant.lean:Solidity.LoweredInvariant.goInv_exit": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Semantics/Surface/LoweredInvariant.lean:Solidity.LoweredInvariant.goInv_not_kept": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Semantics/Surface/LoweredInvariant.lean:Solidity.LoweredInvariant.ret_checked": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Semantics/Surface/LoweredInvariant.lean:Solidity.LoweredInvariant.runs": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Semantics/Surface/LoweredInvariant.lean:Solidity.LoweredInvariant.weakened_fails": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

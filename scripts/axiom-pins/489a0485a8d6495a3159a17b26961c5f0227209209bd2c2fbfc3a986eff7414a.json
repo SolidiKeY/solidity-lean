@@ -1,0 +1,7 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EncoderGeneratedLeading.lean:Solidity.ElabKnotLaws.RankClosed.EncoderGeneratedLeading.statements_below": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

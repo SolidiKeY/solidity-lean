@@ -1,31 +1,19 @@
 {
- "Solidity/Yul/Compilation/ConditionalCompilation.lean:Solidity.Yul.Compilation.ConditionalCompilation.Artifact.completion_iff": [
+ "Solidity/Yul/Compilation/ConditionalCompilation.lean:Solidity.Yul.Compilation.ConditionalCompilation.artifact": [
   "Classical.choice",
   "Quot.sound",
   "propext"
  ],
- "Solidity/Yul/Compilation/ConditionalCompilation.lean:Solidity.Yul.Compilation.ConditionalCompilation.Artifact.model_to_source": [
+ "Solidity/Yul/Compilation/ConditionalCompilation.lean:Solidity.Yul.Compilation.ConditionalCompilation.machine": [
   "Classical.choice",
   "Quot.sound",
   "propext"
  ],
- "Solidity/Yul/Compilation/ConditionalCompilation.lean:Solidity.Yul.Compilation.ConditionalCompilation.Artifact.normal_to_model": [
-  "Classical.choice",
+ "Solidity/Yul/Compilation/ConditionalCompilation.lean:Solidity.Yul.Compilation.ConditionalCompilation.source_false": [
   "Quot.sound",
   "propext"
  ],
- "Solidity/Yul/Compilation/ConditionalCompilation.lean:Solidity.Yul.Compilation.ConditionalCompilation.Artifact.selected": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Yul/Compilation/ConditionalCompilation.lean:Solidity.Yul.Compilation.ConditionalCompilation.Artifact.source_to_model": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Yul/Compilation/ConditionalCompilation.lean:Solidity.Yul.Compilation.ConditionalCompilation.Artifact.test_run": [
-  "Classical.choice",
+ "Solidity/Yul/Compilation/ConditionalCompilation.lean:Solidity.Yul.Compilation.ConditionalCompilation.source_true": [
   "Quot.sound",
   "propext"
  ]

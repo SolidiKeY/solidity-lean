@@ -1,0 +1,12 @@
+{
+ "Solidity/Examples/Stress/PaymentChannel/Close.lean:Solidity.Examples.Stress.PaymentChannel.close_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/PaymentChannel/Close.lean:Solidity.Examples.Stress.PaymentChannel.withdraw_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

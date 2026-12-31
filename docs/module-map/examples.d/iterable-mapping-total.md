@@ -1,0 +1,1 @@
+| `Examples/TotalSpecs/IterableMapping.lean` | Total specifications of the iterable mapping (`Examples/Benchmark/SolkeyData/IterableMapping.lean`) and its class invariants, with the port's obligations they give. |

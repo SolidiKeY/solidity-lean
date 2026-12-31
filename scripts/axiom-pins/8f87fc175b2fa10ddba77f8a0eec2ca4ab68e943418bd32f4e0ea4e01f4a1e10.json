@@ -1,0 +1,12 @@
+{
+ "Solidity/Semantics/Surface/LowerCorrect/Relation.lean:Solidity.XLower.lowerLoopsCorrect_of_cases": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Relation.lean:Solidity.XLower.ProgOk.lowerLoops_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

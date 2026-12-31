@@ -1,0 +1,51 @@
+{
+ "Solidity/Examples/SumInvariants/FixedRateVault.lean:Solidity.Examples.SumInvariants.FixedRateVault.callback_needs_premise": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/FixedRateVault.lean:Solidity.Examples.SumInvariants.FixedRateVault.deposit_backed": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/FixedRateVault.lean:Solidity.Examples.SumInvariants.FixedRateVault.deposit_enter": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/FixedRateVault.lean:Solidity.Examples.SumInvariants.FixedRateVault.holder_paid": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/FixedRateVault.lean:Solidity.Examples.SumInvariants.FixedRateVault.holder_unpaid": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/FixedRateVault.lean:Solidity.Examples.SumInvariants.FixedRateVault.initial_backed": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/FixedRateVault.lean:Solidity.Examples.SumInvariants.FixedRateVault.self_deposit_uncovered": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/FixedRateVault.lean:Solidity.Examples.SumInvariants.FixedRateVault.withdraw_backed": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/FixedRateVault.lean:Solidity.Examples.SumInvariants.FixedRateVault.withdraw_callback": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/FixedRateVault.lean:Solidity.Examples.SumInvariants.FixedRateVault.withdraw_enter": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

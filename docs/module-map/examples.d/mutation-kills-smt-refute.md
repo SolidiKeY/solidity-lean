@@ -1,0 +1,1 @@
+| `Examples/MutationKills/SmtRefute.lean` | Solver-free checks on the SMT refuter's definitions (`Tools/SmtRefute/`) that fail under the mutants its modules and pins accepted: query text, answers and models read back, candidate storage, and `refuteLeaf`/`refute`/`main` against a shell script in place of the solver. |

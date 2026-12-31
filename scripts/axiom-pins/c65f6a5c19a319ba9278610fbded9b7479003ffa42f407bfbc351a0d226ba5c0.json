@@ -1,0 +1,37 @@
+{
+ "Solidity/Examples/TotalSpecs/CircuitBreaker.lean:Solidity.Examples.TotalSpecs.CircuitBreaker.deposit_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/CircuitBreaker.lean:Solidity.Examples.TotalSpecs.CircuitBreaker.toggle_not_total_true": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/CircuitBreaker.lean:Solidity.Examples.TotalSpecs.CircuitBreaker.toggle_other": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/CircuitBreaker.lean:Solidity.Examples.TotalSpecs.CircuitBreaker.toggle_other_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/CircuitBreaker.lean:Solidity.Examples.TotalSpecs.CircuitBreaker.toggle_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/CircuitBreaker.lean:Solidity.Examples.TotalSpecs.CircuitBreaker.toggleTwice": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/CircuitBreaker.lean:Solidity.Examples.TotalSpecs.CircuitBreaker.withdraw_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

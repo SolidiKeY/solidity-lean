@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/Try.lean` | The Stmt arm at `try`/`catch` at `RankPotential.potential`: each field of `TryBounds`, with `attempt` and `check` reduced to one inequality each and counterexamples for them and for `operand`; the arm's decreases (`try_decreases`) are conditional on `AttemptRoom`, `CheckRoom` and `OperandRoom`. |

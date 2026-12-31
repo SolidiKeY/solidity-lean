@@ -1,0 +1,12 @@
+{
+ "Solidity/Examples/DecreasesSpec/Groups.lean:Solidity.DecreasesSpec.Reads.entry": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/DecreasesSpec/Groups.lean:Solidity.Examples.DecreasesSpec.down_returns": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

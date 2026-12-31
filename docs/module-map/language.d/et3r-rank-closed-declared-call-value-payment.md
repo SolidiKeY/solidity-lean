@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/DeclaredCallValuePayment.lean` | Loop payment stays bounded at the declared `#callValue` sites for a selected name (`named_stays`), callee declaration (`callee_stays`), external member call (`member_stays`), operand capture (`capture_stays`) and memory destination (`destination_stays`). |
