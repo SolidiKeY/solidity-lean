@@ -1,0 +1,7 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryShallowCall.lean:Solidity.ElabKnotLaws.RankClosed.EntryShallowCall.call_layer": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
