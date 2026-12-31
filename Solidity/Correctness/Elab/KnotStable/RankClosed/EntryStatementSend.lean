@@ -35,7 +35,8 @@ reserve 1 and `sliced hoistWeights.call` with the reserve 3, at raised names `K 
 * `write_fails`: at `(y, ) = 0.call{value: 0}("");` the writes of the outcome tie in all three components,
   at any charges, contract and scope. Production asks for them only after a usable body of `receive`.
 * `body_fails`: where a plain `receive` is declared and hoisting may keep the literal 0, the receive
-  request does not drop there either, even if the statement pays for the head exactly.
+  request does not drop there either, even if the statement pays for the head exactly. Here and in the
+  next case the charges meet `Meets`.
 * `operand_fails`: the receiver `x[y]` of a `bytes32` ties in the first two components, and the call that
   the passes write for it rises in the last.
 
@@ -172,7 +173,7 @@ theorem amount_le [FreshNames] (h : Meets c)
     exact ⟨rfl, rfl, rfl, rfl⟩
   simpa [peak, RawStmt.exprs, most, peaks, RawStmt.blocks] using peak_low (p := p) h prep
 
-/-- **What hoisting requests costs no more than its expression.** -/
+/-- **What hoisting requests costs no more than its expression**, if hoisted values cost no more. -/
 theorem request_cost [FreshNames] (h : Meets c) (keep : OutputsKeep c p R sc) (q : Requests C R e i) :
     value (priced c p) i sc ≤ exprPotential (priced c p sc).w e := by
   have free : value (priced c p) i sc = value (RaisedStatementEffects.freed (priced c p)) i sc := by
@@ -302,7 +303,8 @@ abbrev Fits [FreshNames] (C : Contract) (T : Option RawTy) (x r a : RawExpr) (sc
       (T = none ∨ (∃ n, x' = .name n) → RankPotential.charge C sc true x' < room C T x r a sc)
 
 /-- **The last component drops at every site** if every prepared receiver, amount and target stays in the
-charge of the send: the receiver may reach it, the amount and the target may not. -/
+charge of the send (the receiver may reach it, the amount and the target may not) and hoisted values weigh
+no more than their sources (`Within`). -/
 theorem last [FreshNames] (narrow : ∀ e v, R e v → Within C e v) (fits : Fits C T x r a sc) :
     Arm C R T x r a sc fun i sc' => refined C i sc' < refined C (.stmt (.send T x r a true)) sc := by
   have write {Γ x' r' a'} (prep : Prepared C sc Γ (.send T x r a true) (.send T x' r' a' true))
@@ -414,7 +416,8 @@ theorem write_fails (y : String) : ¬ Arm C R T (.name y) (.num 0) (.num 0) sc f
   simp only [one, last] at low; omega
 
 /-- **Nor to the receive request**, where a declared `receive` passes the guards and hoisting may keep
-the literal 0, even if the statement pays for the head: at most the charge of the head is not enough. -/
+the literal 0, at charges that meet `Meets`, even if the statement pays for the head: at most the charge of
+the head is not enough. -/
 theorem body_fails (h₁ : Meets c₁) (h₂ : Meets c₂) (refl : R (.num 0) (.num 0)) {d : FunDecl}
     (found : sc.funs.find? (·.1 == "receive") = some ("receive", d))
     (plain : (d.params.isEmpty && d.rets.isEmpty && d.mods.isEmpty) = true)
@@ -454,8 +457,8 @@ private theorem byte_prepared (y : String) : Prepared C sc byteCtx
       (narrowPure_other C sc.unchecked byteCtx).1, (narrowPure_other C sc.unchecked byteCtx).2.1,
       narrowPure_call, List.mapM_cons, List.mapM_nil, pure_bind] <;> rfl
 
-/-- **An operand that a pass rewrites can rise in the last component**, while the other two tie: the
-receiver `x[y]` of a `bytes32` becomes `uint8(#bytesIndex(x, y, 32))`. -/
+/-- **An operand that a pass rewrites can rise in the last component**, while the other two tie at charges
+that meet `Meets`: the receiver `x[y]` of a `bytes32` becomes `uint8(#bytesIndex(x, y, 32))`. -/
 theorem operand_fails (h₁ : Meets c₁) (h₂ : Meets c₂) (y : String) :
     ¬ Arm C R T (.name y) (.index (.name "x") (.name "y")) (.num 0) sc fun i sc' =>
       WellFoundedRelation.rel (rank c₁ c₂ (refined C) i sc')
