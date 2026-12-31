@@ -1,15 +1,5 @@
 {
- "Solidity/Yul/Compilation/MultiSwitchCompilation.lean:Solidity.Yul.Compilation.MultiSwitchCompilation.Artifact.normal_to_model": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Yul/Compilation/MultiSwitchCompilation.lean:Solidity.Yul.Compilation.MultiSwitchCompilation.Artifact.source_to_model": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Yul/Compilation/MultiSwitchCompilation.lean:Solidity.Yul.Compilation.MultiSwitchCompilation.compile": [
+ "Solidity/Yul/Compilation/MultiSwitchCompilation.lean:Solidity.Yul.Compilation.MultiSwitchCompilation.artifact": [
   "Classical.choice",
   "Quot.sound",
   "propext"

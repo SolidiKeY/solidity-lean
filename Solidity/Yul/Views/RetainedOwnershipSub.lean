@@ -1,5 +1,7 @@
 import Solidity.Yul.Views.RetainedOwnershipPlan
 
+/-! One checked write run on suspended callee locals. The caller's retained history is
+not a component of the step: nothing here infers it from the callee. -/
 namespace Solidity.Yul.Views
 
 theorem actualSubApply_run {E Γ Δ} (F : Source.Fr) (op : Source.Op E.layout E.lay E.lay)
@@ -21,32 +23,32 @@ theorem actualSubApply_run {E Γ Δ} (F : Source.Fr) (op : Source.Op E.layout E.
 
 /-- One ACTUAL sub-local source operation, and complement writes gated by that
 same result. Suspended caller history is not inferred from callee locals. -/
-def RetainedOwnershipPlan.subStep {E τ b child active Γ F layout fixed history written value s r}
-    (p : @RetainedOwnershipPlan E τ b child active Γ F layout fixed history written value s r)
+def Generic.CheckedWrite.subStep {E Γ F written value s r}
+    (p : @Generic.CheckedWrite E Γ F written value s r)
     {Δ : Source.RCtx} (callee : Source.Locals E.layout Δ) :=
   let source := (Source.EM.sub (Γ := Γ) callee (Source.applyOp F p.sourceOp)).run s
-  (source,(match source.1 with | .error _ => r | .ok _ => residualRun r p.updates),history)
+  (source,(match source.1 with | .error _ => r | .ok _ => residualRun r p.updates))
 
-theorem RetainedOwnershipPlan.sub_nonstatic {E τ b child active Γ F layout fixed history written value s r}
-    (p : @RetainedOwnershipPlan E τ b child active Γ F layout fixed history written value s r)
+theorem Generic.CheckedWrite.sub_nonstatic {E Γ F written value s r}
+    (p : @Generic.CheckedWrite E Γ F written value s r)
     {Δ : Source.RCtx} (callee : Source.Locals E.layout Δ) (static : F.static=false) :
-    p.subStep callee = ((.ok ((),callee),(s.1,{s.2 with ex:=s.2.ex.apply p.sourceOp})),residualRun r p.updates,history) := by
+    p.subStep callee = ((.ok ((),callee),(s.1,{s.2 with ex:=s.2.ex.apply p.sourceOp})),residualRun r p.updates) := by
   unfold subStep
   rw [actualSubApply_run,static]
   rfl
 
-theorem RetainedOwnershipPlan.sub_static {E τ b child active Γ F layout fixed history written value s r}
-    (p : @RetainedOwnershipPlan E τ b child active Γ F layout fixed history written value s r)
+theorem Generic.CheckedWrite.sub_static {E Γ F written value s r}
+    (p : @Generic.CheckedWrite E Γ F written value s r)
     {Δ : Source.RCtx} (callee : Source.Locals E.layout Δ) (static : F.static=true) :
-    p.subStep callee = ((.error (.revert []),s),r,history) := by
+    p.subStep callee = ((.error (.revert []),s),r) := by
   unfold subStep
   rw [actualSubApply_run,static]
   rfl
 
-theorem RetainedOwnershipPlan.sub_same_store {E τ b child active Γ F layout fixed history written value s r}
-    (p : @RetainedOwnershipPlan E τ b child active Γ F layout fixed history written value s r)
+theorem Generic.CheckedWrite.sub_same_store {E Γ F written value s r}
+    (p : @Generic.CheckedWrite E Γ F written value s r)
     {Δ : Source.RCtx} (callee : Source.Locals E.layout Δ) :
-    (p.subStep callee).1.2=p.step.1.2 ∧ (p.subStep callee).2=(p.step.2,history) := by
+    (p.subStep callee).1.2=p.step.1.2 ∧ (p.subStep callee).2=p.step.2 := by
   cases static : F.static
   · rw [p.sub_nonstatic callee static,p.nonstatic static]
     exact ⟨rfl,rfl⟩
@@ -55,16 +57,16 @@ theorem RetainedOwnershipPlan.sub_same_store {E τ b child active Γ F layout fi
 
 /-- WHOLE map transport is derived for the same actual sub operation, not a
 separately assumed pair of source/residual executions. -/
-theorem RetainedOwnershipPlan.sub_reencode {E τ b child active Γ F layout fixed history written value s r}
-    (p : @RetainedOwnershipPlan E τ b child active Γ F layout fixed history written value s r)
+theorem Generic.CheckedWrite.sub_reencode {E Γ F written value s r}
+    (p : @Generic.CheckedWrite E Γ F written value s r)
     {Δ : Source.RCtx} (callee : Source.Locals E.layout Δ) (static : F.static=false) :
     finiteEncode p.next ((p.subStep callee).1.2.2.ex.world.accounts F.this).storage
-      (fun q => (p.subStep callee).2.1.cells (complementKey false F.this q))=some p.nextRaw := by
+      (fun q => (p.subStep callee).2.cells (complementKey false F.this q))=some p.nextRaw := by
   rw [(p.sub_same_store callee).1,(p.sub_same_store callee).2]
   exact p.reencode static
 
-theorem RetainedOwnershipPlan.sub_MemOK {E τ b child active Γ F layout fixed history written value s r}
-    (p : @RetainedOwnershipPlan E τ b child active Γ F layout fixed history written value s r)
+theorem Generic.CheckedWrite.sub_MemOK {E Γ F written value s r}
+    (p : @Generic.CheckedWrite E Γ F written value s r)
     {Δ : Source.RCtx} (callee : Source.Locals E.layout Δ) (H : Source.HeapTy) (ok : Source.MemOK E H s) :
     Source.MemOK E H (p.subStep callee).1.2 := by
   rw [(p.sub_same_store callee).1]
