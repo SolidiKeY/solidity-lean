@@ -1,5 +1,5 @@
 {
- "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedStatementLoops.lean:Solidity.ElabKnotLaws.RankClosed.RaisedStatementLoops.callable_loop": [
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedStatementLoops.lean:Solidity.ElabKnotLaws.RankClosed.RaisedStatementLoops.callable_loopV2": [
   "Classical.choice",
   "Quot.sound",
   "propext"
