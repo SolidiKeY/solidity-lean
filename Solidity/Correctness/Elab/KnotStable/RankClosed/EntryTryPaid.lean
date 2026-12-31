@@ -2,6 +2,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryRank
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementCore
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementTry
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementValue
+import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementTry
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SelfCallHeads
 /-!
 # One statement value for the self calls and the custom errors
@@ -14,12 +15,16 @@ for any `r` with the conditions they name: `Base` (only calls, `try` and sends h
 * **`try`.** `follows`, `self_paid` at every scheme, so `tryCall` with last component `tried C`; `entry_tryCall`.
 * **Source loops.** `prepared`, `lowered`: no rise to the prepared loop and each lowered statement. `loop_drops`, `entry_loop`: the leading
   component does not rise and the payment drops, if `K` has no name that the passes write. `lowers_local` is the induction of
-  `StatementLoopLowerReserve.lowers_roots` for any property of statements, as that one reads only `roots`.
+  `StatementLoopLowerReserve.lowers_roots`, which reads only `roots`, for each property with `Local`: at a statement without roots it is
+  the property of its blocks, a statement passes it on to its blocks, and a `try` keeps it when clauses that have it replace its own.
 * **Nested statements.** `structural` at any `r`, for a scheme with `Kept` where the rewrite of `unchecked` raises nothing at `r`; `entry_structural`.
 * **External calls.** `external_noRise`: from the `.callRet` or hoist of `f(args)`, or a statement with it as a root or as an own expression
   (`Holds`), to the `try` or selector chain written for it, if `f` pays, a call of it costs its head, and receiver and arguments cost no
-  more. `entry_external` asks of `f` that it is raised. That production writes only these statements is not proved here.
-* **Errors.** `requireErr`, `revertErr` under `error_meets`; that hoisting returns nothing that counts more is a premise, also of `entry_errors`.
+  more. `entry_external` asks of `f` that it is raised. These two output relations hold no send, so no bound here is about a send written
+  for a call, and that production writes only their statements is not proved here.
+* **Errors.** `requireErr`, `revertErr` take `Meets` for a relation `O` of what hoisting returns. `error_meets` proves it if no pair of `O`
+  counts more (`output`), all that is left at the entry schemes (`entry_errors`). `revertErr` also takes `OutputsWithin`, that the runs at
+  the common rank return only what `O` relates. Neither premise is proved here.
 
 **An external call can tie.** Where `g` is raised, as most undeclared names, `x.g()` and its `try` tie at `rootsV2` in both components
 (`external_ties`) and `tried C` rises, so there is no drop (`external_fails`); a `#guard` has a run that makes the request. So `rootsV2` is enough
@@ -92,9 +97,7 @@ theorem follows {r : List (Name × FunDecl) → RawStmt → List RawExpr} (base 
     Follows R S fun i sc => entryValue (r sc.funs) S i sc :=
   fun funs => ⟨_, entry_reads (base funs), fun _ _ same => by subst same; rfl⟩
 theorem root_le (h : .call f as ∈ r s) : (S sc).head f + exprPotentials (S sc).w as ≤ entryValue r S (.stmt s) sc :=
-  have : (S sc).root (.call f as) ≤ most (S sc).root (s.flatMapDeep (withErrors r)) := most_le.mp (Nat.le_refl _) _ (by
-    rw [RawStmt.flatMapDeep_eq]; exact List.mem_append_left _ (List.mem_append_left _ h))
-  Nat.le_trans this (Nat.le_trans (Nat.le_max_right _ _) (Nat.le_add_right _ _))
+  RaisedStatementTry.root_le (ρ := withErrors r) (by rw [RawStmt.flatMapDeep_eq]; exact List.mem_append_left _ (List.mem_append_left _ h))
 /-- **`SelfPaid` at every scheme**, for a root function that has the self call where `g` is declared. -/
 theorem self_paid {r : List (Name × FunDecl) → RawStmt → List RawExpr} (own : ∀ funs, funs.any (·.1 == g) = true → .call g args ∈ r funs tryStmt) :
     SelfPaid C S (fun i sc => entryValue (r sc.funs) S i sc) g tryStmt sc :=
@@ -123,20 +126,19 @@ structure Local (G : RawStmt → Prop) : Prop where
   inner : ∀ {s}, G s → ∀ b ∈ s.blocks, ∀ t ∈ b, G t
   clauses : ∀ {e g as rets ok err code pnc other ok' err' pnc' other'},
     G (.tryCall e g as rets ok err code pnc other) → (∀ b ∈ [ok', err', pnc', other'], ∀ t ∈ b, G t) → G (.tryCall e g as rets ok' err' code pnc' other')
-/-- Read private names of `LoopCodings`, instead of copying them; its `Obs` is `Runs` here. -/
-local elab "from_codings " ids:ident* : command =>
+/-- Read private names of a module of `RankClosed`, instead of copying them; the `Obs` of `LoopCodings` is `Runs` here. -/
+local elab "from_private " m:ident ids:ident* : command =>
   Lean.Elab.Command.modifyScope fun s => { s with openDecls := ids.toList.map (fun id => Lean.OpenDecl.explicit
-    (if id.getId = `Obs then `Runs else id.getId) (Lean.mkPrivateNameCore `Solidity.Correctness.Elab.KnotStable.RankClosed.LoopCodings
-      (`Solidity.ElabKnotLaws.RankClosed.LoopCodings ++ id.getId))) ++ s.openDecls }
-from_codings Obs obs_pure obs_bind obs_any obs_throw obs_outside
-theorem Within.iff : Within q T n s ↔ (∀ e ∈ q s, T.root e ≤ n) ∧ ∀ b ∈ s.blocks, ∀ t ∈ b, Within q T n t := by
-  unfold Within; rw [RawStmt.flatMapDeep_eq]; simp only [List.mem_append, List.mem_flatMap]; grind
+    (if id.getId = `Obs then `Runs else id.getId) (Lean.mkPrivateNameCore (`Solidity.Correctness.Elab.KnotStable.RankClosed ++ m.getId)
+      (`Solidity.ElabKnotLaws.RankClosed ++ m.getId ++ id.getId))) ++ s.openDecls }
+from_private LoopCodings Obs obs_pure obs_bind obs_any obs_throw obs_outside
+from_private EntryStatementValue within_iff
 private theorem quiet (base : Base r) (s) (h : Makes s = false) : withErrors r s = [] := by
   rw [withErrors, base s (by cases s <;> first | rfl | cases h)]; cases s <;> first | rfl | cases h
 theorem errors_local (base : Base r) (steady : Steady r) : Local (Within (withErrors r) T n) where
-  node s h := by rw [Within.iff, quiet base s h]; exact ⟨(·.2), fun h => ⟨nofun, h⟩⟩
-  inner h := (Within.iff.mp h).2
-  clauses h inner := Within.iff.mpr ⟨by simpa [withErrors, errorRoots, steady _ _ _ _ _ _ _ _ _ [] [] [] []] using (Within.iff.mp h).1, inner⟩
+  node s h := by rw [within_iff, quiet base s h]; exact ⟨(·.2), fun h => ⟨nofun, h⟩⟩
+  inner h := (within_iff.mp h).2
+  clauses h inner := within_iff.mpr ⟨by simpa [withErrors, errorRoots, steady _ _ _ _ _ _ _ _ _ [] [] [] []] using (within_iff.mp h).1, inner⟩
 section Lower
 variable {G : RawStmt → Prop}
 /-- `G` holds of each statement. -/
@@ -331,7 +333,7 @@ theorem entry_structural : Structural (entryValue rootsV2 EntryRank.leading) ∧
 /-! ## External calls -/
 private theorem external_within {s : RawStmt} (base : Base r) (h : GeneratedExtCall e g as s)
     (own : ∀ x ∈ r s, (S sc).root x ≤ n) : Within (withErrors r) (S sc) n s := by
-  cases h <;> refine Within.iff.mpr ⟨by simpa [withErrors, errorRoots] using own, ?_⟩ <;>
+  cases h <;> refine within_iff.mpr ⟨by simpa [withErrors, errorRoots] using own, ?_⟩ <;>
     simp [RawStmt.blocks, Within, RawStmt.flatMapDeep, quiet base, Makes]
 private theorem fits_le {s : RawStmt} (fit : DispatchReserve.Fits (S sc) n s) (within : Within (withErrors r) (S sc) n s) :
     entryValue r S (.stmt s) sc ≤ n := by
@@ -351,7 +353,7 @@ theorem selector (base : Base r) (alone : Alone r) (L : Light (S sc)) {sl : Stri
   induction h with
   | other x => exact ext x (by simpa [exprPotentials, exprPotential, L.atom] using heads _)
   | test g _ _ x ih =>
-    exact Within.iff.mpr ⟨by rw [quiet base _ rfl]; exact nofun, by simpa [RawStmt.blocks] using ⟨ext x (heads g), ih⟩⟩
+    exact within_iff.mpr ⟨by rw [quiet base _ rfl]; exact nofun, by simpa [RawStmt.blocks] using ⟨ext x (heads g), ih⟩⟩
 /-- **The entries that hold the call `f(args)`**: its `.callRet` and its hoist, and a statement that has it as a root
 or as an expression. -/
 inductive Holds (r : RawStmt → List RawExpr) (f : String) (args : List RawExpr) : Call → Prop
@@ -464,8 +466,8 @@ theorem declared_drops {res w t c rn sf} (free : sc.funs.any (·.1 == g) = false
     entryValue (declaredRoots sc.funs) S (.callRet callValueName (.field e g :: as) res w t c rn sf) sc :=
   external_drops (declared_base _) L h pos fun x hx => by cases h <;> simp [declaredRoots, free] at hx
 /-! ## The two error statements -/
-/-- **The conditions of `requireErr_bounds` and `revertErr_bounds` hold at the leading component**, if `K` has `#callValue`, no
-name that the passes write, and is the same below the top, and hoisting returns nothing that counts more (`output`). -/
+/-- **`Meets` holds at the leading component**, if `K` has `#callValue`, no name that the passes write, and is the same below the
+top, and no pair of `O` counts more (`output`). It is the premise of `requireErr`; `revertErr` needs `OutputsWithin` too. -/
 theorem error_meets {O : RawExpr → RawExpr → Prop} (base : Base r) (unwritten : ∀ f, Written f → ¬ K sc f)
     (callValue : K sc callValueName) (below : K {sc with top := false} = K sc)
     (output : ∀ a b, O a b → count (costs K .leading sc) b ≤ count (costs K .leading sc) a) :
@@ -474,7 +476,7 @@ theorem error_meets {O : RawExpr → RawExpr → Prop} (base : Base r) (unwritte
   callValue := by simp only [costs, DispatchReserve.charge, if_pos callValue]; omega
   base; shape := rfl; output
   top := by simp only [final, costs, below]; rfl
-/-- **At the entry schemes only `output` is left.** -/
+/-- **At the entry schemes `Meets` needs only `output`.** -/
 theorem entry_errors {O : RawExpr → RawExpr → Prop}
     (output : ∀ a b, O a b → count (costs Raised .leading sc) b ≤ count (costs Raised .leading sc) a) :
     Meets O rootsV2 (final Raised .leading) sc (costs Raised .leading sc) (costs Raised .leading sc) :=
@@ -484,7 +486,7 @@ theorem requireErr [FreshNames] {O : RawExpr → RawExpr → Prop} {st : ECtx ×
     (m : Meets O r (final K .leading) sc (costs K .leading sc) (costs K .leading sc)) :
     StatementRequireErrorGeneralOrder.Bounds C O (common r K last) c f as sc st :=
   EntryStatementValue.requireErr_bounds m fun _ _ low => rel_iff.mpr (.first (rel_iff.mpr (.first low)))
-/-- **`revert f(as);` at the common rank**, likewise. -/
+/-- **`revert f(as);` at the common rank**, if also the runs at this rank return only what `O` relates (`out`). -/
 theorem revertErr [FreshNames] {O : RawExpr → RawExpr → Prop} [DecidableRel (WellFoundedRelation.rel (α := (Nat × Nat) × Nat))]
     (out : HoistBuiltinDecreases.OutputsWithin O (knotWith (weightedRank C (common r K last)) C))
     (m : ∀ sc, Meets O r (final K .leading) sc (costs K .leading sc) (costs K .leading sc)) :

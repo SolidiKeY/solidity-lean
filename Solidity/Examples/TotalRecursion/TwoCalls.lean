@@ -327,4 +327,19 @@ run_elab do
     unless dependencies.all [``propext, ``Classical.choice, ``Quot.sound].contains do
       throwError "unexpected axioms of {name}: {dependencies}"
 
+/-- info: 'Solidity.Examples.TotalRecursion.TwoCalls.moves_measured' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms moves_measured
+
+/-- info: 'Solidity.Examples.TotalRecursion.TwoCalls.moves_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms moves_total
+
+/-- info: 'Solidity.Examples.TotalRecursion.TwoCalls.moves_value' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms moves_value
+
+/-- info: 'Solidity.Examples.TotalRecursion.TwoCalls.moves_succ' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms moves_succ
+
+/-- info: 'Solidity.Examples.TotalRecursion.TwoCalls.stuck_refused' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms stuck_refused
+
 end Solidity.Examples.TotalRecursion.TwoCalls
