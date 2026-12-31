@@ -367,7 +367,8 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDeclaredReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailEntryAnyRank
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailLanded
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TryPushPayment
-import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.BytesCall
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Codec
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Rank
 import Solidity.Correctness.Elab.KnotV2SliceDecode
 import Solidity.Correctness.Elab.ModifiedCallbackAssemblyV2
 import Solidity.Correctness.Elab.ModifiedCallbackClosureV2
