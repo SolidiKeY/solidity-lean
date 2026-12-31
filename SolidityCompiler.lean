@@ -323,6 +323,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementTupleDecode
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementValue
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementWrites
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryTail
+import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryTailDispatch
 import Solidity.Correctness.Elab.KnotStable.RankClosed.FreshCallValuePaymentCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.FreshOutsideOperands
 import Solidity.Correctness.Elab.KnotStable.RankClosed.FreshOutsideReserve
@@ -336,6 +337,10 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementInit
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementOwn
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementTuples
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementWrites
+<<<<<<< HEAD
+=======
+import Solidity.Correctness.Elab.KnotStable.RankClosed.ReasonTrailing
+>>>>>>> origin/cloud/plan-et3r-rank-closed-entry-tail--1230/et3r-rank-closed-entry-tail-dispatch~1
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedEntryClosed
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedGeneratedReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedReservedRequests
@@ -350,7 +355,6 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementTupleAbi
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementTupleCallTernary
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDeclaredReachedPayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDeclaredReserve
-import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDispatchPaymentCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailLanded
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailPreparationReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TryPushPayment
