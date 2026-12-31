@@ -236,7 +236,7 @@ DecisionArithmetic	1	c06a57018b78f631
 DecisionArrayCore	14863	c06a57018b78f631
 DecisionArrayGaps	64491	c06a57018b78f631
 DecisionArrayReasons	2208	c06a57018b78f631
-DecisionArrayReplay	283445	c06a57018b78f631
+DecisionArrayReplay	133270	c06a57018b78f631
 DecisionArrays	1	c06a57018b78f631
 DecisionBoundedInstance	5779	c06a57018b78f631
 DecisionBoundedInstanceSearch	4973	c06a57018b78f631
@@ -448,7 +448,7 @@ Goals.Plan	1	c06a57018b78f631
 Goals.Playground	2571	c06a57018b78f631
 Goals.ProseCalibrated	5708	c06a57018b78f631
 Goals.RecursiveDecreases	4923	c06a57018b78f631
-Goals.ReentrancyShowcase	53622	c06a57018b78f631
+Goals.ReentrancyShowcase	52508	c06a57018b78f631
 Goals.Shrink	16
 Goals.SolkeyTaclets	743	c06a57018b78f631
 Goals.SoundnessRedTeam	23977	c06a57018b78f631
@@ -743,7 +743,7 @@ NonVacuity.GhostErasure	66936	c06a57018b78f631
 NonVacuity.InvariantFilter	729767	c06a57018b78f631
 NonVacuity.PartialVerification	21087	c06a57018b78f631
 NonVacuity.RecursiveDecreases	325272	c06a57018b78f631
-NonVacuity.ReentrancyShowcase	61880	c06a57018b78f631
+NonVacuity.ReentrancyShowcase	61160	c06a57018b78f631
 NonVacuity.SessionOrigin	280949	c06a57018b78f631
 NonVacuity.SolkeyTacletsGoal	111233	c06a57018b78f631
 NonVacuity.StorageMemoryTaclets	146144	c06a57018b78f631
@@ -865,7 +865,7 @@ RedTeam.Hunt.Precompiles	53658	c06a57018b78f631
 RedTeam.Hunt.ProgressTheorems	88402	c06a57018b78f631
 RedTeam.Hunt.RecursiveMeasures	591150	c06a57018b78f631
 RedTeam.Hunt.RecursiveStorage	17397	c06a57018b78f631
-RedTeam.Hunt.ReentrancyGuards	142741	c06a57018b78f631
+RedTeam.Hunt.ReentrancyGuards	141823	c06a57018b78f631
 RedTeam.Hunt.RefutationReplay	138454	c06a57018b78f631
 RedTeam.Hunt.Scoping	239418	c06a57018b78f631
 RedTeam.Hunt.SpecCollections	82329	c06a57018b78f631
@@ -902,14 +902,14 @@ RedTeam.Trust.HeadlineAxioms	56254	c06a57018b78f631
 RedTeam.Typing.BytesIntMix	1459	c06a57018b78f631
 RedTeam.Typing.EnumConversions	1626	c06a57018b78f631
 RedTeam.Typing.Mutability	1508	c06a57018b78f631
-Reentrancy.CrossFunction	87472	c06a57018b78f631
+Reentrancy.CrossFunction	87166	c06a57018b78f631
 Reentrancy.Locked	94007	c06a57018b78f631
-Reentrancy.MintLimit	415165	c06a57018b78f631
+Reentrancy.MintLimit	414603	c06a57018b78f631
 Reentrancy.NoLock	5072	c06a57018b78f631
 Reentrancy.Position	8233	c06a57018b78f631
-Reentrancy.PushPull	553295	c06a57018b78f631
-Reentrancy.ReadOnly	242490	c06a57018b78f631
-Reentrancy.Vault	353812	c06a57018b78f631
+Reentrancy.PushPull	551338	c06a57018b78f631
+Reentrancy.ReadOnly	241876	c06a57018b78f631
+Reentrancy.Vault	351990	c06a57018b78f631
 Roadmap.V16.AbiEntryConsumer	945
 Roadmap.V16.CalculusConsumer	2220
 Roadmap.V16.CallbackConsumers	688
@@ -952,8 +952,16 @@ SolkeyOpen.SolcPayments	122772
 SolkeyOpen.SolcSmtControlFlow	4625
 SolkeyOpen.SolcStructsMappings	1568
 SolkeyOpen.SolcTypes	41590
-Source.AggregateTraversal	1478
+Source.AggregateTraversal	1478	c06a57018b78f631
+Source.AssumptionV2EventApproximation	879	c06a57018b78f631
+Source.AssumptionV2EventCallbacks	2138	c06a57018b78f631
+Source.AssumptionV2EventControl	43830	c06a57018b78f631
 Source.AssumptionV2EventExpressions	54207	c06a57018b78f631
+Source.AssumptionV2EventFamily	76816	c06a57018b78f631
+Source.AssumptionV2EventHorizon	26272	c06a57018b78f631
+Source.AssumptionV2EventRuntime	66534	c06a57018b78f631
+Source.AssumptionV2EventSuccessor	56976	c06a57018b78f631
+Source.AssumptionV2EventSuccessorCorollary	25661	c06a57018b78f631
 Source.DispatchTraversal	33081	c06a57018b78f631
 Source.ModifierTraversal	3989
 Source.StaticDepthElaborated	102053
@@ -1184,7 +1192,7 @@ Tactics.CallbackRuns	4190	c06a57018b78f631
 Tactics.CallbackStrategy	1982468	c06a57018b78f631
 Tactics.CallbackUnwk	18009
 Tactics.CallbackWk	2187
-Tactics.CallerModel	93985	c06a57018b78f631
+Tactics.CallerModel	92967	c06a57018b78f631
 Tactics.Calls	946260
 Tactics.Chains	200030	c06a57018b78f631
 Tactics.Checked	629570

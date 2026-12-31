@@ -55,8 +55,8 @@ CallbackSound.Calls	88341	c06a57018b78f631
 CallbackSound.Payments	25681	c06a57018b78f631
 CallbackSound.Rules	44814	c06a57018b78f631
 CallerModel	12979	c06a57018b78f631
-CallerModelRun	229433	c06a57018b78f631
-CallerModelValid	15103	c06a57018b78f631
+CallerModelRun	38114	c06a57018b78f631
+CallerModelValid	14488	c06a57018b78f631
 CapturePayments	16510
 ChainGen	48075	c06a57018b78f631
 ChainKit	25695
