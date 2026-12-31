@@ -340,13 +340,11 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementCore
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementInit
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementLoops
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementPush
-import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementTry
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementTuples
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementWrites
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedEntryClosed
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedGeneratedReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedReservedRequests
-import Solidity.Correctness.Elab.KnotStable.RankClosed.SelfCallHeads
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceOpenBounds
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceReservedRequests
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementAnyRank

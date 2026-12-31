@@ -1,16 +1,19 @@
+import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementTry
+import Solidity.Correctness.Elab.KnotStable.RankClosed.SelfCallHeads
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementLoopPrepareReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementLoopLowerReserve
 
 /-!
 # Source loops at the raised rank, with the calls that statements make as a parameter
 
-`DispatchReserve.value` charges a statement for its expressions, for its source loops and for the
-calls that `roots` reads off call statements in it. `valueOn rt` has a function `rt` in place of
-`roots`. This file compares, at one reader, a source loop with its prepared loop (`LoopPrepared`) and
-with each statement that the prepared loop is lowered to (`Lowers`).
+`RaisedStatementTry.valueAt rt` is `DispatchReserve.value` with a function `rt` in place of `roots`,
+which reads off a statement the calls that it is charged for. This file compares, at one reader, a
+source loop with its prepared loop (`LoopPrepared`) and with each statement that the prepared loop is
+lowered to (`Lowers`).
 
 `LoopRoots` is all that is used of `rt`; its conditions are not shown to be necessary. `roots_loops`
-proves them for `roots`, `LoopRoots.append` for two functions side by side.
+proves them for `roots`, `LoopRoots.append` for two functions side by side, and `rootsV2_loops` for
+`SelfCallHeads.rootsV2`, which adds the self calls of `try` and of a send.
 
 * **Preparation.** The passes rewrite only the loop's own expressions and no nested statement, so they
   keep the calls read off it (`roots_prepared`). The component does not rise if they do not raise the
@@ -24,47 +27,33 @@ proves them for `roots`, `LoopRoots.append` for two functions side by side.
 * **Both.** `raised_loop` puts them together at the raised form: the leading count with a reserve of
   one does not rise, the payment with a reserve of three drops strictly. The names `K` whose calls are
   raised must include none of `TryPushCodings.Written`; that `K` holds `#callValue` is not needed.
-  `callable_loop` is the case of `value` and `Callable`, and `raised_rank` has any last component.
+  `raised_rank` has any last component, and `callable_loopV2` is the case of `valueV2` and `Callable`.
 
 At `rt = roots` the two steps are those of `StatementLoopPrepareReserve` and
-`StatementLoopLowerReserve`, which this file generalises; their count of loops and guard are used here.
+`StatementLoopLowerReserve`, which this file generalises. That case is not restated; the count of loops
+and the guard of a prepared loop are used from there.
 
 No bound here assumes `OutputsKeep` or `RawOpens`. `Solidity.Goals.elabKernelTotal` stays open.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.RaisedStatementLoops
 open Semantics ElabV2 ElabV3 ElabAgree StmtDecreases ElabLoopMeasure
 open LoopCodings (most peak most_le LoweringTerms PassesKeep exprPotential_terms lowers_peak)
-open LoopPayment (hoistWeights)
-open SlicePayment (sliced)
 open StatementLexLift (pair rel_iff stays_nat_iff)
 open PassPaymentCharges (passes_keep)
 open StatementLoopPrepareReserve (count_prepared)
 open StatementLoopLowerReserve (prepared_loop)
-open DispatchReserve
+open RaisedStatementTry (valueAt leading payment)
+open SelfCallHeads (selfRoots rootsV2 valueV2)
+open DispatchReserve hiding leading payment
 
 /-! ## The component at a reading of calls -/
 
 variable {rt rt' : RawStmt → List RawExpr} {S : ElabScope → Scheme} {K : String → Prop}
 
-/-- `DispatchReserve.value` with the calls that `rt` reads off statements in place of `roots`. -/
-def valueOn (rt : RawStmt → List RawExpr) (S : ElabScope → Scheme) : Call → ElabScope → Nat
-  | .stmt s, sc => max (peak (exprPotential (S sc).w) s) (most (S sc).root (s.flatMapDeep rt)) +
-      (S sc).unit * stmtCount s
-  | i, sc => value S i sc
-
-/-- The leading component of the raised rank: every head, and each call of a name in `K`, costs at
-least one. -/
-noncomputable abbrev raisedLeading (K : String → Prop) := raised K 1 LeadingCount.lead .leading
-/-- The payment of the raised rank: they cost at least three. -/
-noncomputable abbrev raisedPayment (K : String → Prop) :=
-  raised K 3 (fun _ => sliced hoistWeights.call) .payment
-
 /-- From `s` to `t`, the leading component does not rise and the payment drops strictly. -/
 abbrev RaisedDrop (rt : RawStmt → List RawExpr) (K : String → Prop) (sc : ElabScope) (t s : RawStmt) :=
-  valueOn rt (raisedLeading K) (.stmt t) sc ≤ valueOn rt (raisedLeading K) (.stmt s) sc ∧
-    valueOn rt (raisedPayment K) (.stmt t) sc < valueOn rt (raisedPayment K) (.stmt s) sc
-
-theorem valueOn_roots : valueOn roots S = value S := by funext i sc; cases i <;> rfl
+  valueAt rt (leading K) (.stmt t) sc ≤ valueAt rt (leading K) (.stmt s) sc ∧
+    valueAt rt (payment K) (.stmt t) sc < valueAt rt (payment K) (.stmt s) sc
 
 /-- **What is used of `rt`** at the statements that the passes and the lowering of a loop write. -/
 structure LoopRoots (rt : RawStmt → List RawExpr) : Prop where
@@ -122,9 +111,9 @@ theorem roots_prepared (none : ∀ s, sourceLoop s = true → rt s = []) (source
 charge of an expression. -/
 theorem value_prepared (none : ∀ s, sourceLoop s = true → rt s = [])
     (keep : PassesKeep C (exprPotential (S sc).w) sc Γ s) (source : sourceLoop s = true)
-    (prep : LoopPrepared C sc Γ s s') : valueOn rt S (.stmt s') sc ≤ valueOn rt S (.stmt s) sc := by
+    (prep : LoopPrepared C sc Γ s s') : valueAt rt S (.stmt s') sc ≤ valueAt rt S (.stmt s) sc := by
   have := keep s' prep
-  simp only [valueOn, roots_prepared none source prep, count_prepared prep]
+  simp only [valueAt, roots_prepared none source prep, count_prepared prep]
   omega
 end Passes
 
@@ -373,7 +362,7 @@ theorem lowers_roots (low : Lowers sc s ss) :
 lowered to. At `unit = 0` this is `≤`. -/
 theorem value_lowers (L : LoweringTerms (exprPotential (S sc).w)) (source : sourceLoop s = true)
     (low : Lowers sc s ss) : ∀ t ∈ ss,
-      valueOn rt S (.stmt t) sc + (S sc).unit ≤ valueOn rt S (.stmt s) sc := fun t ht => by
+      valueAt rt S (.stmt t) sc + (S sc).unit ≤ valueAt rt S (.stmt s) sc := fun t ht => by
   have own := lowers_peak L low t ht
   have calls : most (S sc).root (t.flatMapDeep rt) ≤ most (S sc).root (s.flatMapDeep rt) :=
     most_le.mpr fun r hr => most_le.mp (Nat.le_refl _) r (lowers_roots E low t ht r hr)
@@ -383,7 +372,7 @@ theorem value_lowers (L : LoweringTerms (exprPotential (S sc).w)) (source : sour
   have := (mem_le ht).1
   have := Nat.mul_le_mul_left (S sc).unit (show stmtCount t + 1 ≤ stmtCount s by omega)
   rw [Nat.mul_add, Nat.mul_one] at this
-  simp only [valueOn]
+  simp only [valueAt]
   omega
 
 /-! ## At the raised form -/
@@ -391,8 +380,8 @@ theorem value_lowers (L : LoweringTerms (exprPotential (S sc).w)) (source : sour
 /-- **Preparation at the raised rank**: neither component rises. -/
 theorem raised_prepared (out : ∀ f, TryPushCodings.Written f → ¬ K f) (source : sourceLoop s = true)
     (prep : LoopPrepared C sc Γ s s') :
-    valueOn rt (raisedLeading K) (.stmt s') sc ≤ valueOn rt (raisedLeading K) (.stmt s) sc ∧
-      valueOn rt (raisedPayment K) (.stmt s') sc ≤ valueOn rt (raisedPayment K) (.stmt s) sc :=
+    valueAt rt (leading K) (.stmt s') sc ≤ valueAt rt (leading K) (.stmt s) sc ∧
+      valueAt rt (payment K) (.stmt s') sc ≤ valueAt rt (payment K) (.stmt s) sc :=
   ⟨value_prepared E.source (PassCodings.passesKeep (reserved_passes out sc).2 sc s) source prep,
     value_prepared E.source (passes_keep (reserved_passes out sc).1 sc s) source prep⟩
 
@@ -400,8 +389,8 @@ theorem raised_prepared (out : ∀ f, TryPushCodings.Written f → ¬ K f) (sour
 payment drops strictly. -/
 theorem raised_lowers (source : sourceLoop s = true) (low : Lowers sc s ss) :
     ∀ t ∈ ss, RaisedDrop rt K sc t s := fun t ht =>
-  ⟨value_lowers E (S := raisedLeading K) (exprPotential_terms rfl rfl rfl rfl) source low t ht,
-    value_lowers E (S := raisedPayment K) (exprPotential_terms rfl rfl rfl rfl) source low t ht⟩
+  ⟨value_lowers E (S := leading K) (exprPotential_terms rfl rfl rfl rfl) source low t ht,
+    value_lowers E (S := payment K) (exprPotential_terms rfl rfl rfl rfl) source low t ht⟩
 
 /-- **The source loop at the raised rank**: from a `while`, `for` or `do … while` loop to every
 statement that its prepared loop is lowered to, the leading component does not rise and the payment
@@ -416,33 +405,28 @@ theorem raised_loop (out : ∀ f, TryPushCodings.Written f → ¬ K f) (source :
 /-- **The field `loop` of `StmtBoundsV2`** at the two components before any last one, `q`. -/
 theorem raised_rank (out : ∀ f, TryPushCodings.Written f → ¬ K f) (q : Call → ElabScope → Nat)
     (source : sourceLoop s = true) (prep : LoopPrepared C sc Γ s s') (low : Lowers sc s' ss) :
-    let rank := pair (pair (valueOn rt (raisedLeading K)) (valueOn rt (raisedPayment K))) q
+    let rank := pair (pair (valueAt rt (leading K)) (valueAt rt (payment K))) q
     ∀ t ∈ ss, WellFoundedRelation.rel (rank (.stmt t) sc) (rank (.stmt s) sc) := fun t ht =>
   have both := raised_loop E out source prep low t ht
   rel_iff.mpr (.first (rel_iff.mpr (.of_stays (stays_nat_iff.mpr both.1) both.2)))
 
 end Lowering
 
-/-- **The source loop at `DispatchReserve.value` and `Callable`**, the working instance. -/
-theorem callable_loop [FreshNames] {C : Contract} {Γ : ECtx} {sc : ElabScope} {s s' : RawStmt}
-    {ss : List RawStmt} (source : sourceLoop s = true) (prep : LoopPrepared C sc Γ s s')
-    (low : Lowers sc s' ss) : ∀ t ∈ ss,
-    value (raisedLeading Callable) (.stmt t) sc ≤ value (raisedLeading Callable) (.stmt s) sc ∧
-      value (raisedPayment Callable) (.stmt t) sc < value (raisedPayment Callable) (.stmt s) sc := by
-  simpa only [valueOn_roots] using raised_loop roots_loops callable_written source prep low
-
-/-! ## A run -/
-
-/-- The calls of a `try` and of a send, which `roots` leaves out. -/
-private def selfCalls : RawStmt → List RawExpr
-  | .tryCall _ g as .. => [.call g as]
-  | .send _ _ _ a true => [.call "receive" [a]]
-  | _ => []
-/-- A reading that also charges these calls meets the conditions. -/
-example : LoopRoots fun s => roots s ++ selfCalls s := by
-  refine roots_loops.append ?_
+/-- **The calls of `roots` and the self calls of `try` and of a send meet the conditions.** -/
+theorem rootsV2_loops : LoopRoots rootsV2 := by
+  refine roots_loops.append (rt' := selfRoots) ?_
   constructor <;> intros <;> first | rfl | exact List.Subset.refl _ | skip
   rename_i s h; cases s <;> first | rfl | cases h
+
+/-- **The source loop at `SelfCallHeads.valueV2` and `Callable`**, which also charges self calls. -/
+theorem callable_loopV2 [FreshNames] {C : Contract} {Γ : ECtx} {sc : ElabScope} {s s' : RawStmt}
+    {ss : List RawStmt} (source : sourceLoop s = true) (prep : LoopPrepared C sc Γ s s')
+    (low : Lowers sc s' ss) : ∀ t ∈ ss,
+    valueV2 (leading Callable) (.stmt t) sc ≤ valueV2 (leading Callable) (.stmt s) sc ∧
+      valueV2 (payment Callable) (.stmt t) sc < valueV2 (payment Callable) (.stmt s) sc :=
+  raised_loop rootsV2_loops callable_written source prep low
+
+/-! ## A run -/
 
 /-- `for (i(); ; u()) { do { if (b) { a(); break; } p().g(); } while (d); while (x++) { w(); }
 if (e) break; try this.t() { v(); } catch {} }`: the update runs behind a guard. -/
@@ -456,7 +440,7 @@ private def sample : RawStmt :=
 -- `sample` is lowered: the heads of its seven calls are kept, and no other head occurs.
 #guard match lowerLoops none [sample] {funs := []} ([], 0) {} with
   | .ok ((out, _), _) =>
-    let heads (s : RawStmt) := (s.flatMapDeep fun s => roots s ++ selfCalls s).map fun
+    let heads (s : RawStmt) := (s.flatMapDeep rootsV2).map fun
       | .call f _ => f | _ => ""
     (heads sample).length == 7 && (out.flatMap heads).all (heads sample).contains &&
       (heads sample).all (out.flatMap heads).contains
@@ -471,8 +455,8 @@ private def sample : RawStmt :=
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementLoops.raised_rank' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms raised_rank
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementLoops.callable_loop' depends on
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementLoops.callable_loopV2' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms callable_loop
+#guard_msgs (whitespace := lax) in #print axioms callable_loopV2
 
 end Solidity.ElabKnotLaws.RankClosed.RaisedStatementLoops
