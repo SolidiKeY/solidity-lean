@@ -21,7 +21,9 @@ import Solidity.Syntax.Elab.Surface.PlainRun
   built-in families (`builtin_quiet`, `early_quiet`, `encode_quiet`, `decode_quiet`), captures and external calls of a call return
   (`clauses_quiet`, `callValue_quiet`) are quiet; slices are exactly under `RawQuiet` (`slice_iff`), **which is not proved**.
 * **Entered bodies.** Into a body with a tuple statement the turn rises, and the scope part of `weightedRank` drops (`body_rises`).
-* **Loops** (`prepared_deep`, `lowers_deep`), `unchecked` (`unchecked_stays`): the turn does not rise. `return` in a lowered loop is refused.
+* **Loops as statements** (`prepared_deep`, `lowers_deep`): the turn does not rise at `lowerLoops none`, the route of `Lowers`. A callee body is
+  lowered with `lowerLoops (some …)`, which can turn a `return` into a tuple assignment; only `body_rises` speaks of its statements.
+* **`unchecked`** (`unchecked_stays`): the turn does not rise if every settled name stays settled, as in `nested_lifts`, which keeps the functions.
 * **Other scopes.** It does not rise if no settled name is lost (`deep_stays`); if one is, it can (`lost_rises`, at two given
   scopes; no request of production is shown to do so). So of the requests treated, only entered bodies are shown to raise it.
 * **Statements.** `nested_lifts`, `branch_lifts`, `hoist_lifts`, `try_lifts` carry the comparisons without the turn over. `own_lifts` does so for
@@ -207,8 +209,7 @@ local macro "follow " h:ident : tactic => `(tactic| repeat' first
   | (with_reducible apply $h <;> fits) | (with_reducible apply obs_pure'; fits) | (with_reducible apply obs_any'; intro x) | split | extract_lets)
 /-- A condition with an increment, moved into the body as `if (!c) break;`. -/
 private theorem rewrite_keeps (guard : LowerKernel.loopGuard s = true) (hs : deep h s ≤ n) : deep h (LowerKernel.loopRewrite s) ≤ n := by
-  cases s <;> simp only [LowerKernel.loopGuard, LowerKernel.loopParts, Bool.false_and, Bool.false_eq_true] at guard
-  have body := (keep_iff.mp hs).2 _ List.mem_cons_self
+  cases s <;> simp only [LowerKernel.loopGuard, LowerKernel.loopParts, Bool.false_and, Bool.false_eq_true] at guard; have body := (keep_iff.mp hs).2 _ List.mem_cons_self
   exact keep_iff.mpr ⟨Nat.zero_le _, fun b hb => List.mem_singleton.mp hb ▸ by fits⟩
 private theorem parts_keep (hs : deep h s ≤ n) : Keeps h n (LowerKernel.loopParts s).2.2.1 ∧
     Keeps h n (LowerKernel.loopParts s).2.2.2.1 ∧ Keeps h n (LowerKernel.loopBody s) := by
@@ -284,7 +285,7 @@ private theorem kernel_keeps (m : Nat) :
         exact (ih _ (LowerKernel.loop_rewrite_lt s hg)).2.2 _ rfl (rewrite_keeps hg hn)
       · simp only [hg, Bool.false_eq_true, if_false, pure_bind]; obtain ⟨hi, hu, hb⟩ := parts_keep hn
         exact finish_keeps _ hi hu ((ih _ (LowerKernel.loop_body_lt s)).1 _ rfl hb)
-/-- **Lowering a loop assigns no new right side to a tuple**: no measure `h` of right sides rises, at any depth. -/
+/-- **Lowering a loop as a statement** (`lowerLoops none`, not a callee body) assigns no new right side to a tuple: no measure `h` of right sides rises, at any depth. -/
 theorem lowers_deep (low : Lowers sc s ss) : ∀ u ∈ ss, deep h u ≤ deep h s := by
   obtain ⟨st, m, st', m', run⟩ := low; unfold lowerLoops at run
   obtain ⟨⟨⟨out', st₁⟩, m₁⟩, run, eq⟩ := StmtDecreases.bind_ok run
@@ -314,9 +315,9 @@ theorem lost_rises {ts} (was : settledName sc g = true) (lost : settledName sc' 
 theorem deep_stays (low : ∀ h, deep h u ≤ deep h s) (names : Settles sc sc') : Stays turn (.stmt u) sc' (turn (.stmt s) sc) := by
   have a := low (forks · + 1); have b := Nat.le_trans (deep_mono (kind_mono names) u) (low (kind sc))
   simp only [Stays, turn, Prod.mk.injEq]; exact Classical.byCases .inr fun ne => .inl (lex' (by omega))
-private theorem fold_keep {a b : RawExpr} (run : a.foldConst = .ok b) : b = a ∨ ∃ n, b = .num n ∨ b = .unop .neg (.num n) := by
-  unfold RawExpr.foldConst at run; split at run; · cases run; exact .inl rfl
-  split at run <;> cases run; split <;> exact .inr ⟨_, by first | exact .inl rfl | exact .inr rfl⟩
+private theorem fold_keep {a b : RawExpr} (run : a.foldConst = .ok b) : b = a ∨ ∃ n, b = .num n ∨ b = .unop .neg (.num n) :=
+  (ElabHoist.foldConst_same_or_lit a b run).imp_right fun lit => by
+    unfold RawExpr.isLit at lit; split at lit <;> first | exact ⟨_, .inl rfl⟩ | exact ⟨_, .inr rfl⟩ | cases lit
 /-- **The unchecked rewrite nests no conditional deeper.** -/
 theorem uncheck_forks (run : r.uncheck = .ok r') : forks r' ≤ forks r := by
   refine mapMFuel_keep' constructors' ?_ _ _ _ run
@@ -358,14 +359,13 @@ theorem uncheck_deep (low : ∀ r r', r.uncheck = .ok r' → h r' ≤ k r) (n : 
             all_goals (refine ih _ _ ?_ ‹_› ?_ <;>
               first | omega | exact inner | exact inner.1 | exact inner.2 | exact inner.2.1 | exact inner.2.2 | exact inner.2.2.1 | exact inner.2.2.2)
 termination_by CalleeKernel.listWeight ss
-/-- **From `unchecked { ss }` to a rewritten statement** the turn does not rise. -/
+/-- **From `unchecked { ss }` to a rewritten statement** the turn does not rise, if no settled name is lost. -/
 theorem unchecked_stays (run : uncheckStmts ss = .ok body) (hs : s ∈ body) (names : Settles sc sc') :
     Stays turn (.stmt s) sc' (turn (.stmt (.unchecked ss)) sc) := by
   have whole (k) : ∀ u ∈ ss, deep k u ≤ deep k (.unchecked ss) := (deep_le.mp (Nat.le_refl _)).2 ss (.head _)
   have a := uncheck_deep (h := (forks · + 1)) (k := (forks · + 1)) (fun _ _ q => Nat.succ_le_succ (uncheck_forks q)) _ _ _ run (whole _) s hs
   have b := uncheck_deep (h := kind sc') (k := kind sc) (fun _ _ q => Nat.le_trans (kind_mono names _) (uncheck_kind q)) _ _ _ run (whole _) s hs
   simp only [Stays, turn, Prod.mk.injEq]; exact Classical.byCases .inr fun ne => .inl (lex' (by omega))
-/-! ## The statement families -/
 private theorem quiet_low (q : Quiet i) (low : bare d t i sc' ≺ bare d t j sc) : rank d t i sc' ≺ rank d t j sc := carry q.stays low
 /-- Into a block, below the top or in another mode. -/
 theorem nested_low {b} (hb : b ∈ s.blocks) (hu : u ∈ b) (same : sc'.funs = sc.funs)
