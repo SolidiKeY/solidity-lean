@@ -876,6 +876,7 @@ RedTeam.Statements.InFragmentNames	6465	c06a57018b78f631
 RedTeam.Statements.LoweringV2	43194	c06a57018b78f631
 RedTeam.Statements.SessionLiftAddress	68856	c06a57018b78f631
 RedTeam.Statements.SessionLiftPanic	239167	c06a57018b78f631
+RedTeam.Statements.SessionLiftV2Names	231320	c06a57018b78f631
 RedTeam.StorageLayout.BoolPacking	2163	c06a57018b78f631
 RedTeam.Syntax.LiteralFolding	1869	c06a57018b78f631
 RedTeam.Syntax.NegNegPrinter	1578	c06a57018b78f631
