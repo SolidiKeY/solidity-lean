@@ -336,6 +336,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/EntrySlices.lean` | [et3r-rank-closed-entry-slices.md](language.d/et3r-rank-closed-entry-slices.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntryStatementCalls.lean` | [et3r-rank-closed-entry-stmt-calls.md](language.d/et3r-rank-closed-entry-stmt-calls.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntryStatementCore.lean` | [et3r-rank-closed-entry-stmt-core.md](language.d/et3r-rank-closed-entry-stmt-core.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/EntryStatementErrors.lean` | [et3r-rank-closed-entry-stmt-errors.md](language.d/et3r-rank-closed-entry-stmt-errors.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntryStatementInit.lean` | [et3r-rank-closed-entry-stmt-init.md](language.d/et3r-rank-closed-entry-stmt-init.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntryStatementOwn.lean` | [et3r-rank-closed-entry-stmt-own.md](language.d/et3r-rank-closed-entry-stmt-own.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntryStatementPush.lean` | [et3r-rank-closed-entry-stmt-push.md](language.d/et3r-rank-closed-entry-stmt-push.md) |  |
