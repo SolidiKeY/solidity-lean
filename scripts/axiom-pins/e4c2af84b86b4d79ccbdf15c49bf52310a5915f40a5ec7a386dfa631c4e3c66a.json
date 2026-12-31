@@ -1,4 +1,8 @@
 {
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryResidual.lean:Solidity.ElabKnotLaws.RankClosed.EntryResidual.Calm.inherits": [
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryResidual.lean:Solidity.ElabKnotLaws.RankClosed.EntryResidual.conditions": [
   "Classical.choice",
   "Quot.sound",
@@ -9,11 +13,32 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryResidual.lean:Solidity.ElabKnotLaws.RankClosed.EntryResidual.declaredCallValue": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryResidual.lean:Solidity.ElabKnotLaws.RankClosed.EntryResidual.default_quiet": [
   "propext"
  ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryResidual.lean:Solidity.ElabKnotLaws.RankClosed.EntryResidual.final_callValue": [
   "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryResidual.lean:Solidity.ElabKnotLaws.RankClosed.EntryResidual.front_dispatch": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryResidual.lean:Solidity.ElabKnotLaws.RankClosed.EntryResidual.front_enters": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryResidual.lean:Solidity.ElabKnotLaws.RankClosed.EntryResidual.front_parts": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryResidual.lean:Solidity.ElabKnotLaws.RankClosed.EntryResidual.Front.inherits": [
   "Quot.sound",
   "propext"
  ],
