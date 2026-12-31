@@ -14,27 +14,12 @@
   "Quot.sound",
   "propext"
  ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementErrors.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementErrors.kept": [
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementErrors.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementErrors.requireErr_stays": [
   "Classical.choice",
   "Quot.sound",
   "propext"
  ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementErrors.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementErrors.nested_le": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementErrors.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementErrors.paid_eq": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementErrors.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementErrors.required_iff": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementErrors.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementErrors.reverted_iff": [
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementErrors.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementErrors.revertErr_stays": [
   "Classical.choice",
   "Quot.sound",
   "propext"
@@ -44,7 +29,8 @@
   "Quot.sound",
   "propext"
  ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementErrors.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementErrors.valueOf_roots": [
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementErrors.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementErrors.suits": [
+  "Classical.choice",
   "Quot.sound",
   "propext"
  ]
