@@ -978,6 +978,10 @@ Stress.RebasingToken.Contract	191303	c06a57018b78f631
 Stress.RebasingToken.Shares	525061	c06a57018b78f631
 Stress.RebasingToken.Transfer	487496	c06a57018b78f631
 Stress.RebasingToken.TransferFrom	1066040	c06a57018b78f631
+Stress.SlashingStaking	268968	c06a57018b78f631
+Stress.SlashingStaking.Blockers	719812	c06a57018b78f631
+Stress.SlashingStaking.Books	229412	c06a57018b78f631
+Stress.SlashingStaking.Source	75474	c06a57018b78f631
 Stress.VaultVirtualShares	542724	c06a57018b78f631
 Stress.VaultVirtualShares.Contract	79834	c06a57018b78f631
 Stress.VaultVirtualShares.Flows	922067	c06a57018b78f631
