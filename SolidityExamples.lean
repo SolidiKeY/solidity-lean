@@ -1316,6 +1316,12 @@ import Solidity.Examples.Stress.ERC1967Proxy.Limits
 import Solidity.Examples.Stress.ERC1967Proxy.UpgradeToAndCall
 import Solidity.Examples.Stress.GovernorTimelock
 import Solidity.Examples.Stress.GovernorTimelock.Blockers
+import Solidity.Examples.Stress.HookedToken
+import Solidity.Examples.Stress.HookedToken.Callbacks
+import Solidity.Examples.Stress.HookedToken.Model
+import Solidity.Examples.Stress.HookedToken.MoveClauses
+import Solidity.Examples.Stress.HookedToken.Sum
+import Solidity.Examples.Stress.HookedToken.SupplyClauses
 import Solidity.Examples.Stress.PaymentChannel
 import Solidity.Examples.Stress.PaymentChannel.Close
 import Solidity.Examples.Stress.PaymentChannel.Contract
