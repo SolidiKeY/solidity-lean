@@ -1,0 +1,34 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/OutsideAnyRank.lean:Solidity.ElabKnotLaws.RankClosed.OutsideAnyRank.call_cut_agree": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/OutsideAnyRank.lean:Solidity.ElabKnotLaws.RankClosed.OutsideAnyRank.Compares.between": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/OutsideAnyRank.lean:Solidity.ElabKnotLaws.RankClosed.OutsideAnyRank.Compares.between_last": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/OutsideAnyRank.lean:Solidity.ElabKnotLaws.RankClosed.OutsideAnyRank.Compares.front": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/OutsideAnyRank.lean:Solidity.ElabKnotLaws.RankClosed.OutsideAnyRank.Compares.outsideAgree": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/OutsideAnyRank.lean:Solidity.ElabKnotLaws.RankClosed.OutsideAnyRank.lex_cut_agree": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/OutsideAnyRank.lean:Solidity.ElabKnotLaws.RankClosed.OutsideAnyRank.outsideAgree_lex": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
