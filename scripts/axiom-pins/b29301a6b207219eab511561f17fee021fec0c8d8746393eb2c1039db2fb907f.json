@@ -1,0 +1,27 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EncoderAnyRank.lean:Solidity.ElabKnotLaws.RankClosed.EncoderAnyRank.ahead_repaired_trans": [],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EncoderAnyRank.lean:Solidity.ElabKnotLaws.RankClosed.EncoderAnyRank.encoding_field": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EncoderAnyRank.lean:Solidity.ElabKnotLaws.RankClosed.EncoderAnyRank.nesting_stays": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EncoderAnyRank.lean:Solidity.ElabKnotLaws.RankClosed.EncoderAnyRank.statements_below_of_transfer": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EncoderAnyRank.lean:Solidity.ElabKnotLaws.RankClosed.EncoderAnyRank.statementsBelow_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EncoderAnyRank.lean:Solidity.ElabKnotLaws.RankClosed.EncoderAnyRank.Transfer.ahead": [
+  "Quot.sound",
+  "propext"
+ ]
+}
