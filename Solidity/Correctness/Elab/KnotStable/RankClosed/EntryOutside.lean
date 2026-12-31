@@ -1,3 +1,4 @@
+import Solidity.Correctness.Elab.KnotStable.RankClosed.DecodeDeclaredSlice
 import Solidity.Correctness.Elab.KnotStable.RankClosed.OutsideClosed
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedEntry
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ReasonTrailing
@@ -23,16 +24,19 @@ pay. Here an undeclared callee need not pay if it is `Unpaid`: a name of
   residual asks no more than needed; `outsideAgree` is the direction to use. `outsideAgree_iff_of_kept` is
   the same for any two leading components, in place of schemes, from the conditions at `#callValue` and
   the bounds at the other names that are not `Unpaid`.
-* `entry_outside` is the case of the entry charges `RaisedEntry.leading` and `RaisedEntry.payment`, with
-  `ReasonTrailing.trailing C` last (`trailing_transfers`). Its `Residual` is not decided here.
+* `entry_outside` is the case of the entry charges: `A` is `RaisedEntry.entry` with reserve 1 at
+  `DecodeDeclaredSlice.leadV2`, `B` is `RaisedEntry.payment`, and `q` is any component with the
+  transfers, such as `ReasonTrailing.trailing C` (`trailing_transfers`). `entry_reserved` serves other
+  bounded charges, `LeadingCount.lead` included. `Residual` at the entry charges is not decided here.
 
 **`Residual` can be false under these conditions.** Where the head of an `Unpaid` name is free at both
 schemes and `B` charges a function in scope, the bounds of `residual_of_shapes` fail in every contract
 (`free_candidate_fails`). The `#guard` at the end runs such a parent, at two schemes that are `Reserved`: a
 call through a local named `bool8` whose only candidate is `#sliceCopy`. The measured knot returns and its
 cut an error, so by evaluation `Residual` is false for that contract, with the default fresh names; no
-theorem here states that. A rank that is to meet it needs other charges at these names. All hypotheses
-hold at `DispatchReserve.raised`, where every name pays (an example).
+theorem here states that. Those schemes are computable stand-ins, not the entry charges. At the entry
+charges the bounds fail at the same callee (`entry_candidate_fails`), so `residual_of_shapes` does not give
+the residual there. All hypotheses hold at `DispatchReserve.raised`, where every name pays (an example).
 The conditions are meant for the plan step `et3r-rank-open-discharge`, which is to choose `A`, `B` and `q`.
 No final rank is chosen here, and nothing here proves `Solidity.Goals.elabKernelTotal`.
 -/
@@ -42,8 +46,10 @@ open DispatchReserve (Scheme Light Pays Head value)
 open FreshCallValue (CutAgrees Undeclared Keeps CapturePays)
 open NestedCallValueOutside (AgreesUndeclared Kept)
 open NestedOrdinaryOutside (NestedLow Shapes)
-open StatementLexLift (pair rel_iff)
+open StatementLexLift (rel_iff)
 open TryPushCodings (Written)
+
+local notation "pair" => StatementLexLift.pair
 
 variable [FreshNames] {C : Contract} {sc : ElabScope} {f : String} {args : List RawExpr}
   {res : Option (Var × PrimTy)} {w : Nat} {t rn sf : Bool}
@@ -267,14 +273,14 @@ theorem entry_reserved {u : ElabScope → String → Nat} {p : DispatchReserve.P
 theorem trailing_transfers (C : Contract) : Transfers C (ReasonTrailing.trailing C) :=
   ⟨ReasonTrailing.trailing_keeps C, fun _ => ReasonTrailing.trailing_pays C⟩
 
-/-- **`OutsideAgree` at the entry charges, with `trailing C` last, is exactly its residual.** -/
-theorem entry_outside (C : Contract) :
-    let p := pair (pair (value RaisedEntry.leading) (value RaisedEntry.payment))
-      (ReasonTrailing.trailing C)
+/-- **`OutsideAgree` at the entry charges is exactly its residual**, for any last component with the
+transfers. The leading charge is `leadV2`. -/
+theorem entry_outside (T : Transfers C q) :
+    let p := pair (pair (value (RaisedEntry.entry 1 DecodeDeclaredSlice.leadV2 .leading))
+      (value RaisedEntry.payment)) q
     OutsideAgree C p ↔ Residual C p :=
-  outsideAgree_iff (fun sc => entry_reserved fun g => (DispatchReserve.charges_low (sc := sc) g).1)
-    (fun sc => entry_reserved fun g => (DispatchReserve.charges_low (sc := sc) g).2)
-    (trailing_transfers C)
+  outsideAgree_iff (fun sc => entry_reserved (DecodeDeclaredSlice.leadV2_le_one sc))
+    (fun sc => entry_reserved fun g => (DispatchReserve.charges_low (sc := sc) g).2) T
 
 /-! ## Where the residual fails -/
 
@@ -295,6 +301,22 @@ theorem free_candidate_fails {g : String} (b : Light (B sc))
     exact absurd (free ▸ low) (Nat.not_lt_zero _)
   · have := (DispatchReserve.dispatch_iff b none none x g).mp low
     omega
+
+/-- **At the entry charges the bounds fail** at `bool8()`, where `#sliceCopy` is in scope. -/
+theorem entry_candidate_fails (top : sc.top = false)
+    (scope : sc.funs.any (·.1 == "#sliceCopy") = true) (x : Var × PrimTy) :
+    let c := value (RaisedEntry.entry 1 DecodeDeclaredSlice.leadV2 .leading)
+    let m := value RaisedEntry.payment
+    ¬ Shapes C sc "bool8" [] (some x) (NestedLow c m sc
+      (c (.callRet "bool8" [] (some x) w t false rn sf) sc)
+      (m (.callRet "bool8" [] (some x) w t false rn sf) sc)) := by
+  have free : ¬ RaisedEntry.Raised sc "bool8" := RaisedEntry.raised_written (.type .bool 8)
+  refine free_candidate_fails (DispatchReserve.scheme_light ..) ?_ ?_ top scope ?_ x <;>
+    simp only [RaisedEntry.entry, DispatchReserve.scheme_call]
+  · rw [DispatchReserve.charge, if_neg free, DecodeDeclaredSlice.leadV2_other (by decide),
+      LeadingCount.lead_other (by decide)]
+  · rw [DispatchReserve.charge, if_neg free]; decide
+  · exact Nat.lt_of_lt_of_le (by decide) (DispatchReserve.charge_le (r := 3) _ "#sliceCopy").1
 
 /-- A computable scheme where a call and a head cost the same: the charges `u`, raised to `r` at the
 undeclared names other than `bool8`, a name of `Written`. -/
@@ -353,5 +375,7 @@ example (C : Contract) :
 #guard_msgs (whitespace := lax) in #print axioms entry_outside
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryOutside.free_candidate_fails' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms free_candidate_fails
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryOutside.entry_candidate_fails' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms entry_candidate_fails
 
 end Solidity.ElabKnotLaws.RankClosed.EntryOutside
