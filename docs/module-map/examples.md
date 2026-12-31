@@ -371,6 +371,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/CleanTailFlow/Check.lean` | [ct1a-clean-tail-flow.md](examples.d/ct1a-clean-tail-flow.md) |  |
 | `Examples/DecisionResidue.lean` | [decision-residue-controls.md](examples.d/decision-residue-controls.md) |  |
 | `Examples/TotalSpecs/DocsBallot.lean` | [docs-ballot-total.md](examples.d/docs-ballot-total.md) |  |
+| `Examples/LoopFrames/Kept.lean` | [dv2-fine-loop-frames.md](examples.d/dv2-fine-loop-frames.md) |  |
 | `Examples/TotalRecursion/TwoCalls.lean` | [dv3g-two-call-recursion-total.md](examples.d/dv3g-two-call-recursion-total.md) |  |
 | `Examples/TotalRecursion/Accumulator.lean` | [dv3h-accumulator-recursion-total.md](examples.d/dv3h-accumulator-recursion-total.md) |  |
 | `Examples/SpecPredicates/Permits.lean` | [dv4g-two-argument-predicate.md](examples.d/dv4g-two-argument-predicate.md) |  |
