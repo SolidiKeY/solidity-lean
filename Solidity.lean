@@ -2345,6 +2345,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryLevelStatement
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryOutside
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryPushLast
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryRank
+import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryRankLaws
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryRawPrelude
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryResidual
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntrySchemeLaws
@@ -2403,6 +2404,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementEffects
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementErrors
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementInit
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementOwn
+import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementTry
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementTuples
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementWrites
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ReasonTrailing
@@ -2465,6 +2467,8 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementTupleEntry
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementTupleFallback
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementTupleTail
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementUncheckedPushGeneralOrder
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementUpdateReserve
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StructuralWeight
 import Solidity.Correctness.Elab.KnotStable.RankClosed.Tail
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailAlignedRoute
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailClauses
@@ -2501,8 +2505,10 @@ import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Builtin
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.CallTail
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Charge
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Conflicts
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Bytes
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Congr
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Fn
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.FnCall
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Layer
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Named
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Names
