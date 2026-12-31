@@ -7,7 +7,7 @@ import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Nat
 # A last component that drops where hoists are prepared
 
 The common rank of the elaborator compares a leading component, a payment and `FreshCallValue.refined C`.
-On a tie of the first two, `refined C` rises where a pass writes conditionals: from `if (x[y] == b) {}` to its
+On a tie of the first two, `refined C` can rise where a pass writes calls: from `if (x[y] == b) {}` to its
 hoist. `level` is a component to stand in front of it. It is a pair of numbers in lexicographic order, and
 depends on neither the contract nor the scope.
 
@@ -42,11 +42,11 @@ whole structures ask that at every field of `Sites` and at every block, which is
   name to the selector chain (`chain`); from a `.callRet` of `#callValue` to a call statement of its dispatch
   (`FreshCallValue.CapturePays`). That the leading and the payment component drop there is not proved.
 * **No base in `Nat`** that drops with every drop of `refined C` drops where `refined C` rises (`no_base`). So
-  `level` has to stand in front of `refined C`.
+  such a base cannot replace a component in front of `refined C`; `level` is one choice of that component.
 
 **Named premises.** `Shallow R`: an output of a hoist is no deeper than its input. It is not proved of production.
-In `tail_level` also: the call is no encoder, no declared function has a name that is counted, and no member
-of a struct literal is called `selector` or `address`.
+In `tail_level` also: the call is no encoder, no declared function has a name that is counted, no member of a
+struct literal is called `selector` or `address`, and a selector chain is requested only by `#callValue`.
 
 **Not treated**: the encoder, decoder and slice arms, `sourceLoop` before it is lowered, the statements that
 `unchecked` rewrites, `try` and the dispatch of a `.callRet`. `Solidity.Goals.elabKernelTotal` is not proved.
@@ -566,7 +566,7 @@ theorem member_level (q : MemberRequest C e a ∨ EarlyRequest e a) (n : ∀ f a
   · simp only [depth, fixed_eq, Le]; omega
   · simp only [erc7201Synth, depth, depths, fixed_eq, step_eq, id, sup_zero, Le]; omega
   · simp only [depth, depths, writes, sup_zero, Le]; omega
-/-- **The statements that a hoist writes** at a structural node or a built-in are not above it. -/
+/-- **The statements of `Generated` and `EarlyGenerated`** are not above the hoist, if no output is deeper. -/
 theorem generated_level (out : ∀ a b, R a b → Le (depth b) (depth a)) (g : Generated R e s ∨ EarlyGenerated R e s) :
     Le (level (.stmt s)) (depth e) := by
   have atom {e} (h : ElabCaptureProof.CaptureAtom e) : Le (depth e) (0, 0) := by
@@ -771,7 +771,7 @@ end Rank
 section Tail
 open TailLexLift (TailRequest)
 variable {α : Type} [WellFoundedRelation α] {d : Call → ElabScope → α} {q : Call → ElabScope → Nat} {Γ : ECtx}
-/-- **At any statement**, but the declaration of a word read from hashed bytes, every drop of `q` to what
+/-- **At any statement** but a declaration of the form `T x = y.m` (`word`), every drop of `q` to what
 its own expressions request is kept. -/
 theorem asked_keeps [FreshNames] (out : Shallow R) (prep : Prepared C sc Γ s t) (he : e ∈ t.exprs) (hi : Requests C R e i)
     (dark : word s = false) (stay : Stays d i sc' (d (.stmt s) sc)) (low : q i sc' < q (.stmt s) sc) :
@@ -814,7 +814,8 @@ private theorem chain_level {cands : List (String × Nat)} (names : ∀ c ∈ ca
       List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true, and_true]
     refine ⟨?_, ⟨?_, by rw [call]; exact Nat.zero_le _⟩, ih⟩ <;> simp only [depth, step_eq, id, sup_zero] <;> omega
 /-- **The call tail**: no request is above the call, but for an encoder, and for the selector chain of a
-function value that is called by its name. -/
+function value that is called by its name; if no declared function has a counted name and no member of a struct
+literal is `selector` or `address`. -/
 theorem tail_level (out : Shallow R) (r : TailRequest C R sc f as i) (code : encoder f = false)
     (names : ∀ g, sc.funs.any (·.1 == g) = true → counted g = false)
     (members : ∀ m ∈ C.structFields f, m.1 ≠ "selector" ∧ m.1 ≠ "address")
