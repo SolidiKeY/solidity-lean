@@ -33,10 +33,10 @@ elaborated build, so it was not used.
   declaration of a kept goal module and each pinned proof. It overconnects, so it gives
   an estimate only and does not prove that a deletion is safe.
 - **Variant A (compiler parked).** Areas `Backend`, `Yul` and `Lowering` are removed.
-  The goals in `scripts/lean-budget/allow.json` `closure.parked_goals` (H9970) are not
-  kept, so the 12 goal modules whose goals are all parked are dropped, together with
-  their `Examples/Goals` checks. Imports from kept modules into removed modules are cut
-  and listed as `broken_imports`.
+  The goals in `scripts/lean-budget/allow.json` `closure.parked_goals` (parked by the user)
+  are not kept, so the 12 goal modules whose goals are all parked are dropped, together with
+  their `Examples/Goals` checks. Imports from kept modules into removed modules are cut and
+  listed as `broken_imports`.
 - **Variant B (compiler kept).** Nothing is removed and every registered goal is kept.
 
 ## Figures
@@ -129,20 +129,21 @@ WordLevel.
 
 ## Decision and cut list
 
-**`Q-EC1-COMPILER`: B now (H11648).** The compiler stays on master. Variant A is
+**`Q-EC1-COMPILER`: B now (the user's decision).** The compiler stays on master. Variant A is
 revisited after the unparked compiler goals finish.
 
-**The cut list that ec2a–ec2d take as input is `outside-B.tsv`**, measured at `8bacf623`:
-7,004 modules and 1,066,610 lines. It keeps every registered goal and the compiler
-modules those goals import. Re-run `reach.py --cone --base <the commit ec2 cuts>` at each
-lane's base, because master moves. The ec2 lane creates the archive tag
-`archive/full-before-end-cleanup` from the commit it cuts (H10287).
+**The cut list that the removal steps take as input is `outside-B.tsv`**, measured at
+`8bacf623`: 7,004 modules and 1,066,610 lines. It keeps every registered goal and the
+compiler modules those goals import. Re-run
+`reach.py --cone --base <the commit the removal cuts>` at each lane's base, because master
+moves. The removal lane creates the archive tag `archive/full-before-end-cleanup` from the
+commit it cuts, as the user decided.
 
-**`Q-EC1-FINISH`: B (H11649).** `finishProofs` keeps `projectFinished`'s list, with the
-undeclared `Solidity.Correctness.Lowering.lowerLoops_correct` replaced by its declared
-name. That edit belongs to a goal step scoped to `Solidity/Goals/EndCleanup.lean`, not to
-ec1. The nearest declared theorem is
+**`Q-EC1-FINISH`: B (the user's decision).** `finishProofs` keeps `projectFinished`'s list,
+with the undeclared `Solidity.Correctness.Lowering.lowerLoops_correct` replaced by its
+declared name. That edit belongs to a goal step scoped to `Solidity/Goals/EndCleanup.lean`,
+not to this measurement. The nearest declared theorem is
 `Solidity.Correctness.Lowering.lowerLoopsFamily_correct : Loops.LoopFamilyCorrect`
-(`Correctness/Lowering/Loops/Correct.lean:63`). It does not prove `lowerLoopsCorrect`,
-which is still `Unstated` in `Goals/Loops.lean`, so that step has to confirm the name.
+(`Correctness/Lowering/Loops/Correct.lean:63`). It does not prove `lowerLoopsCorrect`, which
+is still `Unstated` in `Goals/Loops.lean`, so that step has to confirm the name.
 `endCleanupPreserves` stays blocked until the compiler proofs land.

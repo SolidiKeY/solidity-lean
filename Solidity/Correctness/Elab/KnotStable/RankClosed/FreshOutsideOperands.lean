@@ -6,9 +6,14 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.NestedCallValueOutside
 # Operand bounds for an undeclared `#callValue` parent
 
 `kept` proves `Keep` for the reached capture, destination, named call, callee declaration
-and external member call at scoped leading and payment charges. It takes the reached
-`memoryChain`, `captured` and `clash` comparisons as inputs. `et3r-rank-open-discharge`
-supplies these inputs at its reserved charges and uses `NestedCallValueOutside.refined_outside`.
+and external member call at scoped leading and payment charges. The reached comparisons for
+`memoryChain`, `captured` and `clash` remain open hypotheses.
+
+For some `FreshNames`, the unreserved leading count rises at a captured call whose fresh name
+spells `abi.encode`. See `DispatchReserve.fresh_count_rises` for a witness in a scope declaring
+`#callValue`. For a clashing result assignment with receiver `.num 0` and no further arguments,
+`FreshCallValuePaymentCharges.free_of_loop_le` shows that payment non-rise requires a zero
+payment charge for `#callValue`.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.FreshOutsideOperands
 open Semantics ElabV2 ElabAgree.CallDispatchConditional CallArm

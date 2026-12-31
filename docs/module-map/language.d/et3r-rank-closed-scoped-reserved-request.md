@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/ScopedReservedRequests.lean` | `member_request` and `early_request` prove the scoped hoist request comparisons at the reserved leading count and payment followed by the refined potential. |

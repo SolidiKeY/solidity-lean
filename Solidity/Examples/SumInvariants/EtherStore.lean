@@ -71,11 +71,10 @@ theorem sendPaid {R : State C Γ → Prop} {pv : Idx Γ (.val .bool)} {r a : Val
     (h : ∀ addr amt, r.evalT σ = .ok addr → a.evalT σ = .ok amt → σ.canPay addr amt = true →
       R ((σ.pay addr amt.1).setLocal pv (true : Bool)))
     (refused : R (σ.setLocal pv (false : Bool))) : After σ (TRun.send pv r a) R := by
-  intro o hr; obtain ⟨addr, h₁, hr⟩ := tbind_ok_inv hr; obtain ⟨amt, h₂, hr⟩ := tbind_ok_inv hr
-  cases hr; unfold Solidity.sendT
-  cases hp : σ.canPay addr amt with
-  | true => exact h _ _ h₁ h₂ hp
-  | false => exact refused
+  intro o hr
+  rcases TRun.send_cases pv r a σ with ⟨e, hs⟩ | ⟨o₁, ht, hs⟩ | hs <;> rw [hs] at hr <;> cases hr
+  · exact paid (R := fun t => R (t.setLocal pv (true : Bool))) h o₁ ht
+  · exact refused
 end Any
 
 /-! ## What a committed call did -/

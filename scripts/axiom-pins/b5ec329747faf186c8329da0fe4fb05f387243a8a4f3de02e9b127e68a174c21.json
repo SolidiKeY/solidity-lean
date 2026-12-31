@@ -1,0 +1,40 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryRawPrelude.lean:Solidity.ElabKnotLaws.RankClosed.EntryRawPrelude.ahead_bounds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryRawPrelude.lean:Solidity.ElabKnotLaws.RankClosed.EntryRawPrelude.Drops.added": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryRawPrelude.lean:Solidity.ElabKnotLaws.RankClosed.EntryRawPrelude.malformed_first": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryRawPrelude.lean:Solidity.ElabKnotLaws.RankClosed.EntryRawPrelude.nesting_routes": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryRawPrelude.lean:Solidity.ElabKnotLaws.RankClosed.EntryRawPrelude.prelude_below": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryRawPrelude.lean:Solidity.ElabKnotLaws.RankClosed.EntryRawPrelude.prelude_statement": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryRawPrelude.lean:Solidity.ElabKnotLaws.RankClosed.EntryRawPrelude.rawBounds_leadV2": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryRawPrelude.lean:Solidity.ElabKnotLaws.RankClosed.EntryRawPrelude.slices_fail": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
