@@ -12,7 +12,7 @@ EditorFeaturesProposal	17565
 EditorFeaturesProposalV2	2929	c06a57018b78f631
 ElabKernelTotalV2	18	c06a57018b78f631
 ElabTotal	6895	c06a57018b78f631
-EndCleanup	3470	c06a57018b78f631
+EndCleanup	3912	c06a57018b78f631
 Endpoint	13
 ExternalCallPatterns	485	c06a57018b78f631
 FailureReportsReadable	3706
@@ -37,7 +37,7 @@ LoweringSession	2451
 LoweringSessionV2	2245	c06a57018b78f631
 LoweringSim	28
 LoweringUncheckedEntryV2	869
-MachineSpecs	525	c06a57018b78f631
+MachineSpecs	534	c06a57018b78f631
 OffCriticalPath	21	c06a57018b78f631
 OracleRatchetGated	67025
 Panic	15	c06a57018b78f631

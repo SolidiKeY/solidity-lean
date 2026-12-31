@@ -368,6 +368,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Summaries/CallChain.lean` | [cs-examples.md](examples.d/cs-examples.md) |  |
 | `Examples/Summaries/StorageChain.lean` | [cs-examples.md](examples.d/cs-examples.md) |  |
 | `Examples/Summaries/Support.lean` | [cs-examples.md](examples.d/cs-examples.md) |  |
+| `Examples/CleanTailFlow/Check.lean` | [ct1a-clean-tail-flow.md](examples.d/ct1a-clean-tail-flow.md) |  |
 | `Examples/DecisionResidue.lean` | [decision-residue-controls.md](examples.d/decision-residue-controls.md) |  |
 | `Examples/TotalSpecs/DocsBallot.lean` | [docs-ballot-total.md](examples.d/docs-ballot-total.md) |  |
 | `Examples/TotalRecursion/TwoCalls.lean` | [dv3g-two-call-recursion-total.md](examples.d/dv3g-two-call-recursion-total.md) |  |
@@ -403,6 +404,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/PartialVerification/ExternalCall.lean` | [external-hole-client.md](examples.d/external-hole-client.md) |  |
 | `Examples/TotalSpecs/FeeOnTransfer.lean` | [fee-on-transfer-total.md](examples.d/fee-on-transfer-total.md) |  |
 | `Examples/TotalSpecs/FeeSplit.lean` | [fee-split-total.md](examples.d/fee-split-total.md) |  |
+| `Examples/RedTeam/Hunt/LibraryCallsSourceAdmission.lean` | [fix-library-admission-source-refusals.md](examples.d/fix-library-admission-source-refusals.md) |  |
+| `Examples/RedTeam/Hunt/StipendCheckedCharge.lean` | [fix-world-checked-operator-charge.md](examples.d/fix-world-checked-operator-charge.md) |  |
 | `Examples/SumInvariants/FixedRateVault.lean` | [fixed-rate-vault-solvency.md](examples.d/fixed-rate-vault-solvency.md) |  |
 | `Examples/DecreasesSpec/Measures.lean` | [function-decreases-core.md](examples.d/function-decreases-core.md) |  |
 | `Examples/DecreasesSpec/Groups.lean` | [function-decreases-core.md](examples.d/function-decreases-core.md) |  |
@@ -422,6 +425,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/LinkedList.lean` | [linked-list-total.md](examples.d/linked-list-total.md) |  |
 | `Correctness/Lowering/Loops/Refusals.lean` | [lower-loops-refusals.md](examples.d/lower-loops-refusals.md) |  |
 | `Examples/Lowering/Loops/Refusals.lean` | [lower-loops-refusals.md](examples.d/lower-loops-refusals.md) |  |
+| `Examples/RedTeam/Statements/LoweringV2.lean` | [lowering-session-refutation.md](examples.d/lowering-session-refutation.md) |  |
 | `Examples/RedTeam/Statements/SessionLiftAddress.lean` | [ls1-session-lift-address-witness.md](examples.d/ls1-session-lift-address-witness.md) |  |
 | `Examples/BenchmarkCorpus/MachineSpec/PurchaseTransitions.lean`, `Examples/BenchmarkCorpus/MachineSpec/SimpleAuctionTransitions.lean`, `Examples/BenchmarkCorpus/MachineSpec/OzTransitions.lean` | [machine-port-transition-facts.md](examples.d/machine-port-transition-facts.md) |  |
 | `Examples/TotalSpecs/MinMax.lean` | [min-max-clamp-total.md](examples.d/min-max-clamp-total.md) |  |
@@ -607,6 +611,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Reentrancy/MintLimit.lean` | [rx5-mint-limit-callback.md](examples.d/rx5-mint-limit-callback.md) |  |
 | `Examples/TotalSpecs/Saturating.lean` | [saturating-total.md](examples.d/saturating-total.md) |  |
 | `Examples/TotalSpecs/SendContract.lean` | [send-contract-total.md](examples.d/send-contract-total.md) |  |
+| `Examples/RedTeam/Statements/SessionLiftV2Names.lean` | [session-lift-refused-creation.md](examples.d/session-lift-refused-creation.md) |  |
 | `Examples/SumInvariants/Fund.lean` | [si21-fund-withdraw-solvency.md](examples.d/si21-fund-withdraw-solvency.md) |  |
 | `Examples/SumInvariants/SimpleAuction.lean` | [si22-simple-auction-solvency.md](examples.d/si22-simple-auction-solvency.md) |  |
 | `Examples/SumInvariants/ERC1155Supply.lean` | [si27-erc1155-supply-hook.md](examples.d/si27-erc1155-supply-hook.md) |  |
