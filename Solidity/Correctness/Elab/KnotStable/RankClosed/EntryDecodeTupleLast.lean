@@ -5,25 +5,29 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementCore
 /-!
 # A last component that drops at the tuple statements that decode
 
-`EntryStatementTupleDecode` has `refined C` last, which need not drop for `(a[i], b) = abi.decode(d, (T, U));`. Here the last
-component is that of `EntryTupleLast`: its turn, then any `t`. It is stated there for right sides that do not decode; it drops
-here too, so nothing new is defined. **The order of the layers** is `rank (front a b) t`: leading, payment, turn, `t`.
+`EntryStatementTupleDecode` has `refined C` last, which need not drop where a target is costly (`write_ties` there).
+Here the last component is that of `EntryTupleLast`: its turn, then any `t`. It is stated there for right sides that do
+not decode; it drops here too, so nothing new is defined. **The order of the layers** is `rank (front a b) t`: leading,
+payment, turn, `t`.
 
-* **The requests** are `Reached`: the capture of the data, the declarations, the writes. No one has a tuple (`emitted_free`),
-  so its turn is zero, and that of a tuple statement is positive. So `reached_lower` holds for every `t`, with `Ready` alone.
-* `tupleDecode` is the arm of `abi.decode` for a declaration and an assignment, where the scope does not declare it. It asks for
-  neither `Light` nor `Steady`, nor that the types are `Typed`.
-* `tupleSlice` is the arm of `#sliceDecode`, under `Opens`, at a scope that does not settle this name. Of `t` it asks that what
-  is below it at the resumed statement is below it at the slice form; for `refined C` that is `refined_last`.
-* **Where a drop of `t` stays one.** `EntryTupleLast.transfer_iff`: exactly where the turn does not rise. It ties from a hoist
-  to a statement that it generates (`requests_tie` there). `resumed_stays` is the exact condition from `#sliceDecode` to the
-  statement that it resumes with, and `unchecked_stays` the step to the rewritten body of `unchecked`.
-* `ties` has the families where `refined C` alone does not drop. `steady_fails`: `Steady` is false at a view that the opener
-  returns, where the passes raise `abi.encode(this.g)`. This view has a length that is no number, so that a Solidity program
-  gets there is not claimed.
+* **The requests** are `Reached`: the capture of the data, the declarations, the writes. None assigns a tuple
+  (`emitted_free`), so its turn is zero, and that of a tuple statement is positive. So `reached_lower` holds for every
+  `t`, with `Ready` alone.
+* `tupleDecode` is the arm of `abi.decode` for a declaration and an assignment, at `Ready` charges, where the scope does
+  not declare it. It asks for neither `Light` nor `Steady`, nor that the types are `Typed`.
+* `tupleSlice` is the arm of `#sliceDecode`, at `Ready` charges and under `Opens`. The scope is assumed not to declare
+  `abi.decode` nor to settle `#sliceDecode`. Of `t` it asks that what is below it at the resumed statement is below it
+  at the slice form; for `refined C` that is `refined_last`.
+* **Where a drop of `t` stays one.** `EntryTupleLast.transfer_iff`: exactly where the turn does not rise. It ties from a
+  hoist to a statement that it generates (`requests_tie` there). `resumed_stays` is the exact condition from
+  `#sliceDecode` to the statement that it resumes with, where `abi.decode` is not settled, and `unchecked_stays` the
+  step to the rewritten body of `unchecked`.
+* `ties`: if `refined C` alone does not drop at a request, then that is in one of three families. `steady_fails`:
+  `Steady` is false at a view that the opener returns, where the passes raise `abi.encode(this.g)`. This view has a
+  length that is no number, so that a Solidity program gets there is not claimed.
 
-**Open**: `Opens`, scopes that declare `abi.decode` or `#sliceDecode`, and lowered loops. An inlined body can raise the turn; the
-scope part has to pay there. **`Solidity.Goals.elabKernelTotal` is not proved here.**
+**Open**: `Opens`, scopes that declare `abi.decode` or `#sliceDecode`, and lowered loops. An inlined body can raise the
+turn; the scope part has to pay there. **`Solidity.Goals.elabKernelTotal` is not proved here.**
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.EntryDecodeTupleLast
 open Semantics ElabV2 ElabV3 ElabAgree RankPotential
@@ -36,8 +40,8 @@ open DispatchReserve (Part Scheme value roots scheme_call) open LoopCodings (mos
 open ElabAgree.StmtArmConditional (StmtSelectedDecreasesAt) open StatementLexLift (Stays)
 
 variable {C : Contract} {funs : List (Name × FunDecl)} {sc sc' : ElabScope} {a b : ElabScope → String → Nat}
-  {s s₁ s₂ u v : RawStmt} {d e : RawExpr} {x : String} {Ts ls : List RawExpr}
-  {tuple : RawExpr → RawStmt} {view : RawExpr} {rest : List RawExpr} {i j : Call} {n : Nat} {Γ : ECtx}
+  {s u v : RawStmt} {d e : RawExpr} {x : String} {Ts : List RawExpr}
+  {tuple : RawExpr → RawStmt} {view : RawExpr} {rest : List RawExpr} {i : Call} {n : Nat} {Γ : ECtx}
   {β : Type} [WellFoundedRelation β] [DecidableRel (WellFoundedRelation.rel (α := β))] {t : Call → ElabScope → β}
 
 /-! ## What a decoding tuple emits -/
@@ -86,7 +90,7 @@ private theorem Tuple.exprs (F : Tuple tuple) : ∃ ls, ∀ e, (tuple e).exprs =
   obtain ⟨_, rfl⟩ | ⟨ls, rfl⟩ := F
   · exact ⟨[], fun e => ⟨rfl, rfl, rfl, rfl, rfl⟩⟩
   · exact ⟨_, fun e => ⟨rfl, rfl, rfl, rfl, rfl⟩⟩
-/-- **No emitted statement has a tuple**, so its turn is zero. -/
+/-- **No emitted statement assigns a tuple**, so its turn is zero. -/
 theorem emitted_free (out : Emits C s u d Ts x) : turn (.stmt u) sc = (0, 0) := by
   obtain ⟨_, _, shape⟩ := out.shape; cases shape <;> simp [turn, deep_flat, RawStmt.blocks, source?]
 
@@ -170,7 +174,7 @@ theorem tupleDecode [FreshNames] (F : Tuple tuple) (r : Ready a b sc) (free : sc
 
 /-! ## The arm of `#sliceDecode` -/
 /-- **From `#sliceDecode` to the statement it resumes with**, where `abi.decode` is not declared, the turn stays exactly
-where the scope does not settle `#sliceDecode` or a conditional of the view is gone. -/
+where the scope does not settle `#sliceDecode` or conditionals nest less deep in the right side of the resumed statement. -/
 theorem resumed_stays (F : Tuple tuple) (free : settledName sc "abi.decode" = false) {v : SliceView} {pre : List RawStmt}
     (run : inlineSliceOpen x view = .ok (v, pre)) :
     Stays turn (.stmt (resumed tuple rest v)) sc (turn (.stmt (tuple (.call "#sliceDecode" (view :: rest)))) sc) ↔
@@ -214,8 +218,8 @@ private theorem chain {x y z : (Nat × Nat) × (Nat × Nat) × β} (low : WellFo
     · exact Prod.lex_def.mpr (.inl (h ▸ turn))
   · exact Prod.lex_def.mpr (.inl (h ▸ first))
 /-- **The arm of `#sliceDecode`**, at any targets: both premises of `tupleDeclSlice` and `tupleAssignSlice` at the scope.
-The statements that open the view drop in the leading count, under `Opens`. For the resumed statement the scope must not
-settle `#sliceDecode` (`resumed_stays`), and what is below `t` there must be below `t` at the slice form (`last`). -/
+The scope must not declare `abi.decode`, and the charges are `Ready`. The statements that open the view drop in the leading
+count, under `Opens`. For the resumed statement the scope is assumed not to settle `#sliceDecode` (`slice`), and what is below `t` there must be below `t` at the slice form (`last`). -/
 theorem tupleSlice [FreshNames] (F : Tuple tuple) (r : Ready a b sc) (free : sc.funs.all (·.1 != "abi.decode") = true)
     (opens : Opens a sc .leading view) (slice : settledName sc "#sliceDecode" = false)
     (last : ∀ x v pre, inlineSliceOpen x view = .ok (v, pre) → ∀ i sc', WellFoundedRelation.rel (t i sc')
@@ -309,7 +313,7 @@ private theorem deep_right {h : RawExpr → Nat} (k : Nat) : ∀ s, CalleeKernel
     refine and_congr (by unfold right; cases source? s <;> simp) ⟨fun low e ⟨b, hb, u, hu, he⟩ => ?_, fun low b hb u hu => ?_⟩
     · exact most_le.mp ((ih _ (below hb hu) u rfl).mp (low b hb u hu)) e he
     · exact (ih _ (below hb hu) u rfl).mpr (most_le.mpr fun e he => low e ⟨b, hb, u, hu, he⟩)
-/-- **From an `unchecked` block to a statement of its rewritten body** the turn does not rise. -/
+/-- **From an `unchecked` block to a statement of its rewritten body** the turn does not rise, if the functions in scope are the same. -/
 theorem unchecked_stays (same : sc'.funs = sc.funs) (ss out : List RawStmt) (run : uncheckStmts ss = .ok out) (mem : v ∈ out) :
     Stays turn (.stmt v) sc' (turn (.stmt (.unchecked ss)) sc) := by
   have low {h : RawExpr → Nat} (keep : ∀ a b : RawExpr, a.uncheck = .ok b → h b ≤ h a) :
@@ -344,13 +348,13 @@ theorem unchecked_stays (same : sc'.funs = sc.funs) (ss out : List RawStmt) (run
     unfold RawExpr.isLit at lit; split at lit <;> first | exact Nat.zero_le _ | cases lit
 
 /-! ## Where the old component does not drop -/
-/-- **The families**: where `refined C` does not drop from a tuple statement with right side `e` to an emitted one, that
-is the capture of the data, below which the leading count drops, or a write whose target costs what the tuple owes, or
-its request does. With `e` the slice form this covers the resumed statement. -/
+/-- **The families**: if `refined C` does not drop from a tuple statement with right side `e` to an emitted one, then that is the
+capture of the data, or a write whose target costs what the tuple owes, or its own request costs that much. `s` is the tuple
+statement after the passes. With `e` the slice form this covers what the resumed statement emits. -/
 theorem ties (F : Tuple tuple) (out : Emits C s u d Ts x)
     (high : refined C (.stmt (tuple e)) sc ≤ refined C (.stmt u) sc) : u = .declMemory (.named "bytes") x (some d) ∨
       (∃ l i, l ∈ s.exprs ∧ u = .assign l (request C x d Ts i) ∧ own C sc (tuple e) ≤ RankPotential.charge C sc true l) ∨
-      ∃ i, own C sc (tuple e) ≤ weight C (request C x d Ts i) := by
+      ∃ i, request C x d Ts i ∈ u.exprs ∧ own C sc (tuple e) ≤ weight C (request C x d Ts i) := by
   obtain ⟨ls, eq, shape⟩ := out.shape
   have high := Nat.le_trans high (FreshCallValue.refined_le _ _)
   have low : refined C (.stmt (tuple e)) sc = 4 * (1 + max (own C sc (tuple e)) 0) := by
@@ -360,11 +364,11 @@ theorem ties (F : Tuple tuple) (out : Emits C s u d Ts x)
   cases shape <;> try simp only [potential, stmtCost, own, direct, RankPotential.nested, statementCallExprs, RawStmt.exprs,
     Option.toList, charges] at high
   case capture => exact .inl rfl
-  case decl i _ | memory i _ => exact .inr (.inr ⟨i, by have := le false i; omega⟩)
+  case decl i _ | memory i _ => exact .inr (.inr ⟨i, by simp [RawStmt.exprs], by have := le false i; omega⟩)
   case write l i mem _ =>
     by_cases h : o ≤ RankPotential.charge C sc true l
     · exact .inr (.inl ⟨l, i, by rw [eq]; exact List.mem_append_left _ mem, rfl, h⟩)
-    · exact .inr (.inr ⟨i, by have := le true i; omega⟩)
+    · exact .inr (.inr ⟨i, by simp [RawStmt.exprs], by have := le true i; omega⟩)
 variable {e' : RawExpr} {g y : String}
 private theorem encoded [FreshNames] (free : lookupBy "abi.encode" C.funs = none) (run : fnPure C Γ e = .ok e')
     (ty : rawFnTyOfExpr? C Γ e = some y) (parts : fnParts? y = some ([], [], true)) :
@@ -379,11 +383,11 @@ private theorem viewed [FreshNames] (run : fnPure C Γ e = .ok e') :
   rw [decoding, fnPure_call_cons C Γ _ _ _ (by decide) (no (by decide)) (by decide),
     fnPure_call_cons C Γ _ _ _ (by decide) (no (by decide)) (by decide)]
   simp only [List.mapM_cons, List.mapM_nil, fnPure_tuple, fnPure_other C Γ, run]; rfl
-/-- `contract C { function g() public {} }`, and a view of `b` from `abi.encode(this.g)` on. -/
+/-- `contract C { function g() public {} }`, and the view of `b` from 0 with length `abi.encode(this.g)`. -/
 def one : Contract := { vars := [], funs := [("g", { params := [], body := [] })] }
 @[inherit_doc one] def gaining : RawExpr := .call sliceViewName [.name "b", .num 0, .call "abi.encode" [.field (.name "this") "g"]]
 /-- **`Steady` fails at a view**: `fnPure` writes `bytes24` and the function value into the length. The leading and the
-payment component tie at the declaration of `y`, and `refined C` rises. The opener returns the view as it stands. -/
+payment component tie at the declaration of `y` for the charge `raised`, and `refined C` rises. The opener returns the view as it stands. -/
 theorem steady_fails [FreshNames] : let types := [RawExpr.name "uint"]; let vs := [some (RawTy.named "uint", "y")]
     let s := decoding gaining types; let sc : ElabScope := { funs := [] }
     (∃ v, inlineSliceOpen "x" (.call "#sliceDesc" [.name "b", .num 0, .call "abi.encode" [.field (.name "this") "g"]]) = .ok (v, []) ∧

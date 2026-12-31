@@ -1,0 +1,22 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryDecodeTupleLast.lean:Solidity.ElabKnotLaws.RankClosed.EntryDecodeTupleLast.steady_fails": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryDecodeTupleLast.lean:Solidity.ElabKnotLaws.RankClosed.EntryDecodeTupleLast.tupleDecode": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryDecodeTupleLast.lean:Solidity.ElabKnotLaws.RankClosed.EntryDecodeTupleLast.tupleSlice": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryDecodeTupleLast.lean:Solidity.ElabKnotLaws.RankClosed.EntryDecodeTupleLast.unchecked_stays": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
