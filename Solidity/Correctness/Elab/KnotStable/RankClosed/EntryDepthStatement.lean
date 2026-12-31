@@ -1,14 +1,9 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryRawPrelude
-import Solidity.Correctness.Elab.KnotStable.RankClosed.EntrySchemeLaws
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementPush
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementValue
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementCore
-import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementTuples
-import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementAbiDecodeTuples
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementClosed
-import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementEmptyPushPopGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementLoopLowerReserve
-import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementLoopNested
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementLoopPrepareReserve
 
 /-!
@@ -22,8 +17,9 @@ only the names of the functions in scope are read, the slice charges hold, the i
 and hoisting returns nothing that counts more. Heads cost what calls do.
 
 **Two statement values**: the first is `DispatchReserve.value`; the repaired one, `entry d`, is `EntryStatementValue.entryValue` with the
-self calls of `try` and of sends as further base calls (`paid`). Theorems with `Between` hold at both and at values between them;
-the others say at which value they hold.
+self calls of `try` and of sends as further base calls (`paid`). Theorems with `Between` hold at both (`Charges.between`), and at any
+value that meets all of `Between`. Lying between the two is only part of it: the value must also not rise to a statement in a block
+or of a rewritten `unchecked` block, which the bounds alone do not give. The others say at which value they hold.
 **Neither value is shown to work for every family**: `require` is settled at the
 repaired one, and source loops are settled at the first one only.
 
@@ -43,20 +39,17 @@ namespace Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement
 open Semantics ElabV2 ElabV3 DispatchReserve
 open ElabAgree hiding entryValue
 open ElabAgree.CallDispatchConditional CallArm
-open ElabAgree.StmtDecreases (Prepared Passed Pushes Left Reaches CallBelow LoopPrepared Lowers loopHoists
-  receiveReader sourceLoop)
-open ElabAgree.HoistCallTailDecreases (Requests Output Callee)
-open ElabAgree.ReceiverPushDecreases (Received getterCall)
-open LoopCodings (most peak most_le peak_le)
+open ElabAgree.StmtDecreases (Prepared Left Reaches CallBelow LoopPrepared Lowers sourceLoop)
+open ElabAgree.HoistCallTailDecreases (Requests)
+open LoopCodings (most peak most_le)
 open ElabLoopMeasure (stmtCount)
 open TryPushCodings (Written)
 open OutputCodings (count callWeights)
-open EntryStatementValue (Base Meets Paid Quiet base_roots entryValue entryValue_le_iff errorRoots paid_of_none
-  request_le valueAt valueAt_le withErrors)
-open EntryRawPrelude (ahead ahead_iff Opens nesting)
-open EntryStatementPush (Asked own Calls)
-open StatementClosed (Own Nested Chosen)
-open AnyHoistV2 (BranchBoundsV2 HoistBoundsV2 WithinV2)
+open EntryStatementValue (Base Meets Quiet base_roots entryValue request_le valueAt valueAt_le)
+open EntryRawPrelude (ahead ahead_iff)
+open EntryStatementPush (own)
+open StatementClosed (Nested)
+open AnyHoistV2 (BranchBoundsV2 HoistBoundsV2)
 
 /-- Read private lemmas of landed modules, instead of copying them. -/
 local elab "from_module " m:ident n:ident ids:ident* : command =>
@@ -65,11 +58,6 @@ local elab "from_module " m:ident n:ident ids:ident* : command =>
       (`Solidity.Correctness.Elab.KnotStable.RankClosed ++ m.getId)
       (`Solidity.ElabKnotLaws.RankClosed ++ n.getId ++ id.getId))) ++ s.openDecls }
 from_module EntryStatementValue EntryStatementValue Meets.quiet operands_low prepared_low
-from_module StatementLoopNested StatementLoopNested loopHoists_count
-from_module TryPushCodings TryPushCodings narrowNode_le
-from_module RaisedStatementTuples RaisedStatementTuples heads_unread keccak_free keccak_prepared
-from_module StatementAbiDecodeTuples StatementAbiDecodeTuples captureData
-from_module EntryRawPrelude EntryRawPrelude reached_raw
 
 variable [FreshNames]
 
@@ -265,7 +253,8 @@ theorem Charges.loop (H : Charges R d) (source : sourceLoop s = true) (prep : Lo
 
 variable (d) in
 /-- **What the comparisons use of the value** `D` of the component: it lies between `DispatchReserve.value` and
-the repaired value, and does not rise to a statement in a block or of a rewritten `unchecked` block. -/
+the repaired value, and does not rise to a statement in a block or of a rewritten `unchecked` block. The bounds do not imply
+the last two. -/
 structure Between (D : Call → ElabScope → Nat) : Prop where
   low : ∀ i sc, val i sc ≤ D i sc
   high : ∀ i sc, D i sc ≤ entry d i sc
