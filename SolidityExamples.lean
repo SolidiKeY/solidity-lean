@@ -1359,6 +1359,11 @@ import Solidity.Examples.Stress.SlashingStaking
 import Solidity.Examples.Stress.SlashingStaking.Blockers
 import Solidity.Examples.Stress.SlashingStaking.Books
 import Solidity.Examples.Stress.SlashingStaking.Source
+import Solidity.Examples.Stress.Subscriptions
+import Solidity.Examples.Stress.Subscriptions.Charge
+import Solidity.Examples.Stress.Subscriptions.Keeps
+import Solidity.Examples.Stress.Subscriptions.Parts
+import Solidity.Examples.Stress.Subscriptions.Refusals
 import Solidity.Examples.Stress.VaultVirtualShares
 import Solidity.Examples.Stress.VaultVirtualShares.Contract
 import Solidity.Examples.Stress.VaultVirtualShares.Flows

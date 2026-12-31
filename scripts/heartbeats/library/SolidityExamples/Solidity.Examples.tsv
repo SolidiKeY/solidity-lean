@@ -1033,6 +1033,11 @@ Stress.SlashingStaking	268968	c06a57018b78f631
 Stress.SlashingStaking.Blockers	719812	c06a57018b78f631
 Stress.SlashingStaking.Books	229412	c06a57018b78f631
 Stress.SlashingStaking.Source	75474	c06a57018b78f631
+Stress.Subscriptions	286971	c06a57018b78f631
+Stress.Subscriptions.Charge	566425	c06a57018b78f631
+Stress.Subscriptions.Keeps	330859	c06a57018b78f631
+Stress.Subscriptions.Parts	242060	c06a57018b78f631
+Stress.Subscriptions.Refusals	1002561	c06a57018b78f631
 Stress.VaultVirtualShares	542724	c06a57018b78f631
 Stress.VaultVirtualShares.Contract	79834	c06a57018b78f631
 Stress.VaultVirtualShares.Flows	922067	c06a57018b78f631
