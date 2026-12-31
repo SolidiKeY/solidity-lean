@@ -1,10 +1,15 @@
 {
- "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryGetterLast.lean:Solidity.ElabKnotLaws.RankClosed.EntryGetterLast.dispatch_charge": [
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryGetterLast.lean:Solidity.ElabKnotLaws.RankClosed.EntryGetterLast.arithmetic_drops": [
+  "Classical.choice",
   "Quot.sound",
   "propext"
  ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryGetterLast.lean:Solidity.ElabKnotLaws.RankClosed.EntryGetterLast.entry_fields": [
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryGetterLast.lean:Solidity.ElabKnotLaws.RankClosed.EntryGetterLast.component_fields": [
   "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryGetterLast.lean:Solidity.ElabKnotLaws.RankClosed.EntryGetterLast.dispatch_charge": [
   "Quot.sound",
   "propext"
  ],
@@ -20,6 +25,10 @@
  ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryGetterLast.lean:Solidity.ElabKnotLaws.RankClosed.EntryGetterLast.trailing_capped": [
   "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryGetterLast.lean:Solidity.ElabKnotLaws.RankClosed.EntryGetterLast.value_unhoisted": [
   "Quot.sound",
   "propext"
  ]
