@@ -4,6 +4,20 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntrySpreadHoist.lean:Solidity.ElabKnotLaws.RankClosed.EntrySpreadHoist.early_request": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntrySpreadHoist.lean:Solidity.ElabKnotLaws.RankClosed.EntrySpreadHoist.keeps_of_zero": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntrySpreadHoist.lean:Solidity.ElabKnotLaws.RankClosed.EntrySpreadHoist.member_request": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/EntrySpreadHoist.lean:Solidity.ElabKnotLaws.RankClosed.EntrySpreadHoist.member_statement": [
   "Classical.choice",
   "Quot.sound",
