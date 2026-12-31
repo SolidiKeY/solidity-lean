@@ -350,6 +350,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/EntryStatementWrites.lean` | [et3r-rank-closed-entry-stmt-writes.md](language.d/et3r-rank-closed-entry-stmt-writes.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntryTailDispatch.lean` | [et3r-rank-closed-entry-tail-dispatch.md](language.d/et3r-rank-closed-entry-tail-dispatch.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntryTail.lean` | [et3r-rank-closed-entry-tail.md](language.d/et3r-rank-closed-entry-tail.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/EntryTryPaid.lean` | [et3r-rank-closed-entry-try-paid.md](language.d/et3r-rank-closed-entry-try-paid.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntryTryRoom.lean` | [et3r-rank-closed-entry-try-room.md](language.d/et3r-rank-closed-entry-try-room.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntryTupleLast.lean` | [et3r-rank-closed-entry-tuple-last.md](language.d/et3r-rank-closed-entry-tuple-last.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntryWritesCharge.lean` | [et3r-rank-closed-entry-writes-charge.md](language.d/et3r-rank-closed-entry-writes-charge.md) |  |
