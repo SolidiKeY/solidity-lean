@@ -1,19 +1,19 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementValue
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementCore
+import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementStructural
 
 /-!
 # The power charge at structural statement requests
 
 `keeps_power` bounds the added root of a single successful unchecked rewrite. The push
 keeps its operator and rewrites its two operands independently. `root_bounds` uses that
-local fact to bound the maximum added root at the five structural readers of
-`StmtBoundsV2`, with the recursive transport supplied as `RootTransport`.
+local fact with `RaisedStatementStructural.uncheck_roots` to bound the maximum added root
+at the five structural readers of `StmtBoundsV2`.
 `structural` uses the landed added-root assembly for the expression and source-loop charges
 at the value used by `EntryWritesCharge.loops`.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.EntryPowerStructural
 open Semantics ElabV2 ElabV3 ElabAgree DispatchReserve
-open ElabLoopMeasure (stmtCount)
 open LoopCodings (most most_le)
 open RankPotential (bind_ok)
 open EntryStatementValue (valueAt)
@@ -56,24 +56,13 @@ theorem keeps_power (eqs : PowerRoots rs) (c k : String → Nat) (p : Part) :
          cases run)
     all_goals simp only [eqs, most, Nat.zero_le]
 
-/-- The structural transport from the charge of a single unchecked rewrite to its descendants.
-The interface matches `RaisedStatementStructural.uncheck_roots`. -/
-def RootTransport (rs : RawStmt → List RawExpr) : Prop :=
-  ∀ g, Keeps g rs → ∀ {ss body}, uncheckStmts ss = .ok body → ∀ n,
-    (∀ s ∈ ss, most g (s.flatMapDeep rs) ≤ n) →
-    ∀ t ∈ body, most g (t.flatMapDeep rs) ≤ n
-
-/-- The transport already available from the raised structural core. -/
-theorem core_transport : RootTransport rs :=
-  fun _ keep {ss body} run _ low => RaisedStatementCore.uncheck_deep keep ss body run low
-
 /-- The maximum added root charge at a statement. -/
 def rootCharge (rs : RawStmt → List RawExpr) (S : ElabScope → Scheme) : Call → ElabScope → Nat
   | .stmt s, sc => most (S sc).root (s.flatMapDeep rs)
   | _, _ => 0
 
 /-- The added root maximum does not rise at any of the five structural readers. -/
-theorem root_bounds (eqs : PowerRoots rs) (transport : RootTransport rs)
+theorem root_bounds (eqs : PowerRoots rs)
     (kept : Kept fun sc => scheme (c sc) (k sc) p) :
     Structural (rootCharge rs fun sc => scheme (c sc) (k sc) p) := by
   let S := fun sc => scheme (c sc) (k sc) p
@@ -90,7 +79,7 @@ theorem root_bounds (eqs : PowerRoots rs) (transport : RootTransport rs)
     checked := fun o ss sc _ t ht => nested (s := .checked o ss) (.head _) ht (kept.checked o sc)
     unchecked := fun ss body sc run t ht => by
       simp only [rootCharge, kept.unchecked sc]
-      exact transport _ (keeps_power eqs (c sc) (k sc) p) run _
+      exact RaisedStatementStructural.uncheck_roots (keeps_power eqs (c sc) (k sc) p) run
         (fun s hs => nested_deep (s := .unchecked ss) (.head _) hs) t ht }
 
 private theorem mem_deep_append (a b : RawStmt → List RawExpr) (x : RawExpr) (s : RawStmt) :
