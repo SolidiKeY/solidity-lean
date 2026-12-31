@@ -365,6 +365,7 @@ import Solidity.Examples.PrecompileSpec.Blake2f
 import Solidity.Examples.PrecompileSpec.Bls12381
 import Solidity.Examples.PrecompileSpec.Bn254
 import Solidity.Examples.PrecompileSpec.Keccak
+import Solidity.Examples.PrecompileSpec.Pairing
 import Solidity.Examples.PrecompileSpec.Sha2Ripemd
 import Solidity.Examples.Preconditions
 import Solidity.Examples.PredicateSpec.Declarations
