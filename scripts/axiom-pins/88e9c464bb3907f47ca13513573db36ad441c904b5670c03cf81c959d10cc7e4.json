@@ -1,0 +1,11 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementAnyRank.lean:Solidity.ElabKnotLaws.RankClosed.StatementAnyRank.own": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementAnyRank.lean:Solidity.ElabKnotLaws.RankClosed.StatementAnyRank.selected": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
