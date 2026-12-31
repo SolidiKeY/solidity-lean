@@ -1401,8 +1401,10 @@ import Solidity.Examples.Stress.SlashingStaking.Source
 import Solidity.Examples.Stress.SocialRecovery
 import Solidity.Examples.Stress.SocialRecovery.Clauses
 import Solidity.Examples.Stress.SocialRecovery.Contract
+import Solidity.Examples.Stress.SocialRecovery.Gaps
 import Solidity.Examples.Stress.SocialRecovery.Guardians
 import Solidity.Examples.Stress.SocialRecovery.Owner
+import Solidity.Examples.Stress.SocialRecovery.Reverts
 import Solidity.Examples.Stress.Subscriptions
 import Solidity.Examples.Stress.Subscriptions.Charge
 import Solidity.Examples.Stress.Subscriptions.Keeps
