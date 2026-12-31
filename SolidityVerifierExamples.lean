@@ -549,6 +549,7 @@ import Solidity.Examples.Stress.SlashingStaking
 import Solidity.Examples.Stress.Subscriptions.Charge
 import Solidity.Examples.Stress.Subscriptions.Keeps
 import Solidity.Examples.Stress.Subscriptions.Refusals
+import Solidity.Examples.Stress.UpgradeableBeacon
 import Solidity.Examples.Stress.VaultVirtualShares
 import Solidity.Examples.Stress.VoteEscrow
 import Solidity.Examples.StringLaws

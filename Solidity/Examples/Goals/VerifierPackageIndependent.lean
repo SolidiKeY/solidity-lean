@@ -113,7 +113,7 @@ def staleMembers (fresh : Snapshot) : List String × List String :=
 
 open Lean Elab Command in
 /--
-info: verifier 3024
+info: verifier 3026
 (top): LeanTeX SolidityCorpus SolidityVerifierControls SolkeyTestSuite
 LeanTeX: Basic Builtins Defs LatexChar LatexCmd MkAppN RuleSyntax
 Solidity: AST ERC7201 Eqns FreshNames Hashes Keccak KeySort RevertBytes Scope Secp256k1 Semantics Signature SpecSyntax Syntax TypeGraph Update
@@ -257,7 +257,7 @@ Solidity.Examples.Source: AggregateTraversal AssumptionV2EventApproximation Assu
 Solidity.Examples.Source.DispatchTraversal: CalldataSpecial EmptySpecial Getter NamedAdmission NamedSelectedChild
 Solidity.Examples.SpecCollections: Definedness Eval Laws Notation Print Sets Symbols Term Values
 Solidity.Examples.SpecPredicates: Calls Closed GlobalUpdates Layered Limited Meaning Permits Printed Rewriting Solvent TotalUpdates UseLemma
-Solidity.Examples.Stress: Base64Lib CdpVault DoubleEndedQueue ERC1967Proxy GovernorTimelock HookedToken LendingPool PaymentChannel PredictionMarket RebasingToken RewardAccumulator SlashingStaking Subscriptions VaultVirtualShares VoteEscrow
+Solidity.Examples.Stress: Base64Lib CdpVault DoubleEndedQueue ERC1967Proxy GovernorTimelock HookedToken LendingPool PaymentChannel PredictionMarket RebasingToken RewardAccumulator SlashingStaking Subscriptions UpgradeableBeacon VaultVirtualShares VoteEscrow
 Solidity.Examples.Stress.Base64Lib: Codec Import Publish Specs
 Solidity.Examples.Stress.CdpVault: Blockers Contract Liquidate Run Specs
 Solidity.Examples.Stress.ClonesFactory: Blockers Clone Deterministic Initialize Salt Source
@@ -272,6 +272,7 @@ Solidity.Examples.Stress.RebasingToken: Allowance Contract Shares Transfer Trans
 Solidity.Examples.Stress.RewardAccumulator: Contract Property
 Solidity.Examples.Stress.SlashingStaking: Blockers Books Source
 Solidity.Examples.Stress.Subscriptions: Charge Keeps Parts Refusals
+Solidity.Examples.Stress.UpgradeableBeacon: Model
 Solidity.Examples.Stress.VaultVirtualShares: Contract Flows Gaps Reverts
 Solidity.Examples.Stress.VoteEscrow: Cells Contract Run Views
 Solidity.Examples.SumInvariants: Accounting Burnable Capped CappedSupply Coin DocsBallot ERC1155Supply ERC721Ownership EnglishAuction Escrow EtherStore FeeOnTransfer FixedRateVault Fund GovernorCounting HardhatToken KingOfEther Multisig Operations Pausable PaymentSplitter RefundEscrow RoleMint SimpleAuction StakingPool StakingRewards SwcWallet Tokens TwoPools Vault Voting Withdrawal WrappedEther
