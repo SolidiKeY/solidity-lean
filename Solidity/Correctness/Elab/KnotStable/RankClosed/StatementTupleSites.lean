@@ -463,6 +463,8 @@ theorem fields_ahead [DecidableRel (WellFoundedRelation.rel (α := Nat × α))]
 #guard_msgs (whitespace := lax) in #print axioms fields
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementTupleSites.fields_transfer' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms fields_transfer
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementTupleSites.ahead_drops' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms ahead_drops
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementTupleSites.fields_ahead' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms fields_ahead
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementTupleSites.Related.reached' depends on axioms: [propext, Quot.sound] -/
