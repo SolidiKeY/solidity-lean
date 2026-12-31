@@ -32,18 +32,19 @@ that the old rank drops where nothing before it does; that a drop of `q` is one 
 repair is chosen. The statement bounds are not treated, and `Solidity.Goals.elabKernelTotal` stays open.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.RankTransfer
-open Semantics ElabV2 ElabAgree ElabAgree.HoistBuiltinDecreases
+open Semantics ElabV2 ElabAgree ElabAgree.HoistBuiltinDecreases ElabAgree.HoistBuiltinDecreases.Decode
 open RankPotential.LexLift (lex_trans)
-open StatementLexLift (pair Stays rel_iff falls_nat_iff stays_nat_iff)
+open StatementLexLift (Stays rel_iff falls_nat_iff stays_nat_iff)
+open StatementLexLift renaming pair → lex
 
 variable {δ α : Type} [WellFoundedRelation δ] [WellFoundedRelation α] {D : Call → ElabScope → δ}
   {p : Call → ElabScope → α} {A S B q q' : Call → ElabScope → Nat} {i j : Call} {sc sc' : ElabScope}
 
 /-! ## The shape and the cases -/
 
-/-- The old rank `pair (pair A B) q` with `S` after `A`, and `q` for its last component. -/
+/-- The old rank `lex (lex A B) q` with `S` after `A`, and `q` for its last component. -/
 abbrev inserted (A S B q : Call → ElabScope → Nat) : Call → ElabScope → ((Nat × Nat) × Nat) × Nat :=
-  pair (pair (pair A S) B) q
+  lex (lex (lex A S) B) q
 
 /-- The same behind `D`. For `D` in `Nat` this is `EntryRawPrelude.ahead D (inserted A S B q)`. -/
 abbrev fronted (D : Call → ElabScope → δ) (A S B q : Call → ElabScope → Nat) :
@@ -60,7 +61,7 @@ inductive Inserted (A S B q q' : Call → ElabScope → Nat) (i : Call) (sc : El
   | lead (low : A i sc < A j sc')
   | component (le : A i sc ≤ A j sc') (low : S i sc < S j sc')
   | old (le : S i sc ≤ S j sc')
-      (low : WellFoundedRelation.rel (pair (pair A B) q i sc) (pair (pair A B) q j sc'))
+      (low : WellFoundedRelation.rel (lex (lex A B) q i sc) (lex (lex A B) q j sc'))
       (last : q i sc < q j sc' → q' i sc < q' j sc')
 
 /-- **The cases with `D` in front of `T`**: `D` drops, or it `Stays` and `T` holds. -/
@@ -103,7 +104,8 @@ theorem inserted_iff : WellFoundedRelation.rel (inserted A S B q i sc) (inserted
   · obtain ⟨tie, b⟩ := Prod.mk.inj tie
     exact old (Prod.mk.inj tie).1 (Prod.mk.inj tie).2 (.inr ⟨b, low⟩)
 
-/-- **What a drop is with `D` before any rank `p`**, exactly. -/
+/-- **What a drop is with `D` before any rank `p`**, exactly. `EntryRawPrelude.ahead_iff` is about a `D` in
+`Nat` where `p` drops. -/
 theorem front_iff : WellFoundedRelation.rel (TailLexLift.pair D p i sc) (TailLexLift.pair D p j sc') ↔
     Front D (fun i sc j sc' => WellFoundedRelation.rel (p i sc) (p j sc')) i sc j sc' :=
   Prod.lex_def.trans ⟨fun h => h.imp_right fun h => ⟨.inr h.1, h.2⟩,
@@ -193,8 +195,8 @@ example (cases : depth d h i sc < depth d h j sc' ∨
 /-- **At `EntryEnumNames.repaired`**, with the count of wide calls inserted and the last component
 replaced. -/
 example (le : spread u i sc ≤ spread u j sc') (last : q i sc < q j sc' → q' i sc < q' j sc')
-    (low : WellFoundedRelation.rel (pair (pair (value U) (value V)) q i sc)
-      (pair (pair (value U) (value V)) q j sc')) :
+    (low : WellFoundedRelation.rel (lex (lex (value U) (value V)) q i sc)
+      (lex (lex (value U) (value V)) q j sc')) :
     WellFoundedRelation.rel (repaired U (spread u) V q' i sc) (repaired U (spread u) V q' j sc') :=
   inserted_below _ _ _ _ (.old le low last)
 
@@ -207,6 +209,34 @@ example (request : ∀ sc e a, SliceRequest R e a →
       (TailLexLift.pair D (ahead (depth d h) (repaired U (spread u) V q'))) :=
   builtinBounds (front_below (front_below inserted_below)) request statement
 
+/-- **The slice route at the whole shape**, for a count `D`: the cases of `fronted_drops` at each request
+that it bounds, for the scoped structural relations and those of the slices. -/
+example [FreshNames] {D : Call → ElabScope → Nat} {k : DecodeKnot C} (out : OutputsWithin R k)
+    (operand : ∀ sc e a, ScopedEntryRoute.ScopedRequest C sc e a →
+      Front D (Inserted A S B q q') (.hoist a) sc (.hoist e) sc)
+    (generated : ∀ sc e s, ScopedEntryRoute.ScopedGenerated R sc e s →
+      Front D (Inserted A S B q q') (.stmt s) sc (.hoist e) sc)
+    (request : ∀ sc e a, SliceRequest R e a → Front D (Inserted A S B q q') (.hoist a) sc (.hoist e) sc)
+    (statement : ∀ sc e s, SliceGenerated R e s → Front D (Inserted A S B q q') (.stmt s) sc (.hoist e) sc)
+    (f : String) (args : List RawExpr) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (selected : f ≠ "#array") (dedicated : Conversion.dedicated f args = true) :=
+  have low := front_below (D := D) (inserted_below (A := A) (S := S) (B := B) (q := q) (q' := q'))
+  ScopedEntryRoute.sliceEntry_below ahead_trans (scopedBounds low operand generated)
+    (builtinBounds low request statement) out f args sc st memo selected dedicated
+
+/-- **The bounds of the decoder and of the call tail at the whole shape.** -/
+example [FreshNames]
+    (request : ∀ sc e a, DecodeLexLift.Undeclared sc "abi.decode" → DecodeRequest C e a →
+      Front D (Inserted A S B q q') (.hoist a) sc (.hoist e) sc)
+    (statement : ∀ sc e s, DecodeLexLift.Undeclared sc abiDecodeName → DecodeGenerated C R e s →
+      Front D (Inserted A S B q q') (.stmt s) sc (.hoist e) sc)
+    (tail : ∀ sc f args i, TailLexLift.TailRequest C R sc f args i → TailAlignedRoute.Placed R args i →
+      Front D (Inserted A S B q q') i sc (.hoist (.call f args)) sc) :
+    DecodeLexLift.DecodeBounds C R (fronted D A S B q') ∧
+      TailAlignedRoute.AlignedTailBounds C R (fronted D A S B q') :=
+  have low := front_below inserted_below
+  ⟨decodeBounds low request statement, alignedTailBounds low tail⟩
+
 end Instances
 
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.RankTransfer.fronted_drops' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -217,13 +247,13 @@ end Instances
 #guard_msgs (whitespace := lax) in #print axioms front_below
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.RankTransfer.fronted_trans' does not depend on any axioms -/
 #guard_msgs (whitespace := lax) in #print axioms fronted_trans
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.RankTransfer.scopedBounds' does not depend on any axioms -/
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.RankTransfer.scopedBounds' depends on axioms: [propext] -/
 #guard_msgs (whitespace := lax) in #print axioms scopedBounds
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.RankTransfer.builtinBounds' does not depend on any axioms -/
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.RankTransfer.builtinBounds' depends on axioms: [propext] -/
 #guard_msgs (whitespace := lax) in #print axioms builtinBounds
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.RankTransfer.decodeBounds' does not depend on any axioms -/
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.RankTransfer.decodeBounds' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms decodeBounds
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.RankTransfer.alignedTailBounds' does not depend on any axioms -/
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.RankTransfer.alignedTailBounds' depends on axioms: [propext] -/
 #guard_msgs (whitespace := lax) in #print axioms alignedTailBounds
 
 end Solidity.ElabKnotLaws.RankClosed.RankTransfer
