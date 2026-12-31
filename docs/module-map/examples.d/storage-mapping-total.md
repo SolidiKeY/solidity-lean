@@ -1,0 +1,1 @@
+| `Examples/TotalSpecs/StorageMapping.lean` | Total specifications with `requires true` of the `SimpleStorage` and `Mapping` ports; `set` then `get` at the diamond; on runs, overwriting, `remove` as `set` to 0, and commuting `set`s with the counterexample to equal storages. |

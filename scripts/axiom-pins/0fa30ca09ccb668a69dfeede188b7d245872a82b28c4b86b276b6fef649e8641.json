@@ -1,0 +1,22 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/DecodeCodings.lean:Solidity.ElabKnotLaws.RankClosed.DecodeCodings.coder_enum_stays": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/DecodeCodings.lean:Solidity.ElabKnotLaws.RankClosed.DecodeCodings.codings_drop_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/DecodeCodings.lean:Solidity.ElabKnotLaws.RankClosed.DecodeCodings.decode_drops": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/DecodeCodings.lean:Solidity.ElabKnotLaws.RankClosed.DecodeCodings.generated_args": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

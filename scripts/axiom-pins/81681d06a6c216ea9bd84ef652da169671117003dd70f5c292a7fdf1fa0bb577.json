@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/TotalSpecs/OZReentrancyGuard.lean:Solidity.Examples.TotalSpecs.OZReentrancyGuard.pinned": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

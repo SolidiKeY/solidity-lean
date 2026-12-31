@@ -1,0 +1,57 @@
+{
+ "Solidity/Examples/LabelledOld/Entries.lean:Solidity.Examples.LabelledOld.Entries.aliased_kept_fails": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/LabelledOld/Entries.lean:Solidity.Examples.LabelledOld.Entries.aliased_moved_fails": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/LabelledOld/Entries.lean:Solidity.Examples.LabelledOld.Entries.aliased_paid_fails": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/LabelledOld/Entries.lean:Solidity.Examples.LabelledOld.Entries.early_feeTaken_fails": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/LabelledOld/Entries.lean:Solidity.Examples.LabelledOld.Entries.ends": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/LabelledOld/Entries.lean:Solidity.Examples.LabelledOld.Entries.ends_aliased": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/LabelledOld/Entries.lean:Solidity.Examples.LabelledOld.Entries.others_correct": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/LabelledOld/Entries.lean:Solidity.Examples.LabelledOld.Entries.program_correct": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/LabelledOld/Entries.lean:Solidity.Examples.LabelledOld.Entries.room_needed": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/LabelledOld/Entries.lean:Solidity.Examples.LabelledOld.Entries.room_needed_aliased": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/LabelledOld/Entries.lean:Solidity.Examples.LabelledOld.Entries.settled_correct": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

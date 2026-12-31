@@ -1,0 +1,31 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailDeclaredReachedPaymentCharges.lean:Solidity.ElabKnotLaws.RankClosed.TailDeclaredReachedPaymentCharges.bounds": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailDeclaredReachedPaymentCharges.lean:Solidity.ElabKnotLaws.RankClosed.TailDeclaredReachedPaymentCharges.declaredResult": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailDeclaredReachedPaymentCharges.lean:Solidity.ElabKnotLaws.RankClosed.TailDeclaredReachedPaymentCharges.landed_bounds": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailDeclaredReachedPaymentCharges.lean:Solidity.ElabKnotLaws.RankClosed.TailDeclaredReachedPaymentCharges.landed_declaredResult": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailDeclaredReachedPaymentCharges.lean:Solidity.ElabKnotLaws.RankClosed.TailDeclaredReachedPaymentCharges.result_reached": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailDeclaredReachedPaymentCharges.lean:Solidity.ElabKnotLaws.RankClosed.TailDeclaredReachedPaymentCharges.sliced_bounds": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailDeclaredReachedPaymentCharges.lean:Solidity.ElabKnotLaws.RankClosed.TailDeclaredReachedPaymentCharges.sliced_declaredResult": [
+  "Quot.sound",
+  "propext"
+ ]
+}

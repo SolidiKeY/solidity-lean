@@ -1,0 +1,1 @@
+| `Examples/MutationKills/BackendTransient.lean` | Laws of `Backend/Transient/` definitions (stores, frames, instruction and payload evaluators, call observation, the Source callback fixture) that surviving mutants of those definitions break. |

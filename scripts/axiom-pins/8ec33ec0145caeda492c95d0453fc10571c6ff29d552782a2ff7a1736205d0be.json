@@ -1,0 +1,21 @@
+{
+ "Solidity/Examples/MutationKills/CalcMemRead.lean:Solidity.MutationKillsCalcMemRead.boundedIn_sort": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/CalcMemRead.lean:Solidity.MutationKillsCalcMemRead.fresh_length_past_writes": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/CalcMemRead.lean:Solidity.MutationKillsCalcMemRead.hash_of_known_bytes": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/CalcMemRead.lean:Solidity.MutationKillsCalcMemRead.member_apart_element": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/CalcMemRead.lean:Solidity.MutationKillsCalcMemRead.storage_read_noticed": [
+  "propext"
+ ]
+}

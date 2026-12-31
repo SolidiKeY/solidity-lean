@@ -1,4 +1,5 @@
 import Solidity.Yul.Views.PathIntSource
+import Solidity.Yul.Views.DynamicLengthCodec
 
 namespace Solidity.Yul.Views
 

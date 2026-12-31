@@ -1,0 +1,82 @@
+{
+ "Solidity/Examples/MutationKills/IrEvaluator.lean:Solidity.Examples.MutationKills.IrEvaluator.arguments_right_to_left": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/IrEvaluator.lean:Solidity.Examples.MutationKills.IrEvaluator.assignAll_in_order": [],
+ "Solidity/Examples/MutationKills/IrEvaluator.lean:Solidity.Examples.MutationKills.IrEvaluator.break_ends_loop": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/IrEvaluator.lean:Solidity.Examples.MutationKills.IrEvaluator.break_erase": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/IrEvaluator.lean:Solidity.Examples.MutationKills.IrEvaluator.compilerSha256_catalog": [],
+ "Solidity/Examples/MutationKills/IrEvaluator.lean:Solidity.Examples.MutationKills.IrEvaluator.compilerVersion_catalog": [],
+ "Solidity/Examples/MutationKills/IrEvaluator.lean:Solidity.Examples.MutationKills.IrEvaluator.dataoffset_missing": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/IrEvaluator.lean:Solidity.Examples.MutationKills.IrEvaluator.groups_of_branches": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/IrEvaluator.lean:Solidity.Examples.MutationKills.IrEvaluator.groups_of_loops": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/IrEvaluator.lean:Solidity.Examples.MutationKills.IrEvaluator.groups_of_objects": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/IrEvaluator.lean:Solidity.Examples.MutationKills.IrEvaluator.halt_kept": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/IrEvaluator.lean:Solidity.Examples.MutationKills.IrEvaluator.leave_in_body": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/IrEvaluator.lean:Solidity.Examples.MutationKills.IrEvaluator.leave_in_init": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/IrEvaluator.lean:Solidity.Examples.MutationKills.IrEvaluator.leave_in_post": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/IrEvaluator.lean:Solidity.Examples.MutationKills.IrEvaluator.let_zero": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/IrEvaluator.lean:Solidity.Examples.MutationKills.IrEvaluator.linkersymbol_missing": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/IrEvaluator.lean:Solidity.Examples.MutationKills.IrEvaluator.loadimmutable_missing": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/IrEvaluator.lean:Solidity.Examples.MutationKills.IrEvaluator.loop_erase_run": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/IrEvaluator.lean:Solidity.Examples.MutationKills.IrEvaluator.loop_update": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/IrEvaluator.lean:Solidity.Examples.MutationKills.IrEvaluator.matching_case_only": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/IrEvaluator.lean:Solidity.Examples.MutationKills.IrEvaluator.opErase_evm": [],
+ "Solidity/Examples/MutationKills/IrEvaluator.lean:Solidity.Examples.MutationKills.IrEvaluator.opErase_name": [],
+ "Solidity/Examples/MutationKills/IrEvaluator.lean:Solidity.Examples.MutationKills.IrEvaluator.selectData_first": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/IrEvaluator.lean:Solidity.Examples.MutationKills.IrEvaluator.setimmutable_all": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/IrEvaluator.lean:Solidity.Examples.MutationKills.IrEvaluator.take_append": [],
+ "Solidity/Examples/MutationKills/IrEvaluator.lean:Solidity.Examples.MutationKills.IrEvaluator.unsupported_stuck": [
+  "Quot.sound",
+  "propext"
+ ]
+}

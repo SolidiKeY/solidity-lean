@@ -1,0 +1,37 @@
+{
+ "Solidity/Examples/Reentrancy/CrossFunction.lean:Solidity.Examples.Reentrancy.CrossFunction.Full.guards": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Reentrancy/CrossFunction.lean:Solidity.Examples.Reentrancy.CrossFunction.Full.once": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Reentrancy/CrossFunction.lean:Solidity.Examples.Reentrancy.CrossFunction.Full.reachAny_eq": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Reentrancy/CrossFunction.lean:Solidity.Examples.Reentrancy.CrossFunction.once_not_any": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Reentrancy/CrossFunction.lean:Solidity.Examples.Reentrancy.CrossFunction.Partial.not_all_guarded": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Reentrancy/CrossFunction.lean:Solidity.Examples.Reentrancy.CrossFunction.Partial.once_fails": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Reentrancy/CrossFunction.lean:Solidity.Examples.Reentrancy.CrossFunction.Partial.once_not_nonReentrant": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/TailDispatchPayment.lean` | Loop payment stays bounded at struct literals and memory-dispatch captures, and at a storage push under `OutputsKeep`; `redirect` and `dispatchTree` with their exact charge, the weakest condition (on the declared names, or for `dispatchTree` also on the charge of the call), and the requests that raise it. |

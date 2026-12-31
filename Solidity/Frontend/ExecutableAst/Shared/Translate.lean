@@ -772,6 +772,13 @@ def validateMetadata (j : Json) : Except String Unit := do
         throw "a malformed resolved operator function annotation"
       unless id > 0 do throw "an operator alias must name a positive declaration identity"
       throw "compact verifier: unsupported operator alias"
+    -- `statementsStep` selects the array's `push` and `pop` by name; a function
+    -- attached by `using for` has its own positive declaration identity
+    if let some callee := J.opt n "expression" then
+      if J.kind n == "FunctionCall" && J.kind callee == "MemberAccess" then
+        if let some name := J.str? callee "memberName" then
+          if (name == "push" || name == "pop") && !nativeMember callee then
+            throw s!"compact verifier: member call `{name}` is not the array builtin"
 
 /-- Standalone expression admission: one legacy decode, then metadata checks.
 A legacy refusal is returned before any new metadata refusal is considered. -/

@@ -1,0 +1,1 @@
+| `Examples/MutationKills/FrontendExprStmt.lean` | Facts of the expression and statement readers of `Frontend/SolcJson/Body.lean` that surviving mutants of those readers break: theorems for the total ones, `#guard` for the `partial` ones. |
