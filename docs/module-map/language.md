@@ -293,6 +293,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/BuiltinTailClosed.lean` | [et3r-rank-closed-builtin-tail-closed.md](language.d/et3r-rank-closed-builtin-tail-closed.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/CallCodings.lean` | [et3r-rank-closed-call-codings.md](language.d/et3r-rank-closed-call-codings.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/CallLexLift.lean` | [et3r-rank-closed-call-lex-lift.md](language.d/et3r-rank-closed-call-lex-lift.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/CallTrailing.lean` | [et3r-rank-closed-call-trailing.md](language.d/et3r-rank-closed-call-trailing.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/ComputableCharge.lean` | [et3r-rank-closed-computable-charge.md](language.d/et3r-rank-closed-computable-charge.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/StatementComputedCallGeneralOrder.lean` | [et3r-rank-closed-computed-call-general-o.md](language.d/et3r-rank-closed-computed-call-general-o.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/DeclaredCallValueAssembly.lean` | [et3r-rank-closed-declared-call-value-ass.md](language.d/et3r-rank-closed-declared-call-value-ass.md) |  |
@@ -418,6 +419,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/StatementStructural.lean` | [et3r-rank-closed-stmt-structural.md](language.d/et3r-rank-closed-stmt-structural.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/StatementTupleClosed.lean` | [et3r-rank-closed-stmt-tuple-fields.md](language.d/et3r-rank-closed-stmt-tuple-fields.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/StatementStorageInitGeneralOrder.lean` | [et3r-rank-closed-storage-init-general-order.md](language.d/et3r-rank-closed-storage-init-general-order.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/StructuralWeight.lean` | [et3r-rank-closed-structural-weight.md](language.d/et3r-rank-closed-structural-weight.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/TailAlignedRoute.lean` | [et3r-rank-closed-tail-aligned-route.md](language.d/et3r-rank-closed-tail-aligned-route.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/TailClauses.lean` | [et3r-rank-closed-tail-clauses.md](language.d/et3r-rank-closed-tail-clauses.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/TailCodings.lean` | [et3r-rank-closed-tail-codings.md](language.d/et3r-rank-closed-tail-codings.md) |  |
