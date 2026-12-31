@@ -519,6 +519,7 @@ import Solidity.Examples.Goals.ExternalCallPatterns
 import Solidity.Examples.Goals.FailureReportsReadable
 import Solidity.Examples.Goals.FastModeAgrees
 import Solidity.Examples.Goals.Finish
+import Solidity.Examples.Goals.Finish.Axioms
 import Solidity.Examples.Goals.FrontendValidation
 import Solidity.Examples.Goals.GenericYulViewsPreserve
 import Solidity.Examples.Goals.GhostErasure
@@ -1179,6 +1180,7 @@ import Solidity.Examples.RedTeam.Statements.InFragmentNames
 import Solidity.Examples.RedTeam.Statements.LoweringV2
 import Solidity.Examples.RedTeam.Statements.SessionLiftAddress
 import Solidity.Examples.RedTeam.Statements.SessionLiftPanic
+import Solidity.Examples.RedTeam.Statements.SessionLiftV2Names
 import Solidity.Examples.RedTeam.StorageLayout.BoolPacking
 import Solidity.Examples.RedTeam.StorageLayout.ReferenceChecks
 import Solidity.Examples.RedTeam.Syntax.LiteralFolding
@@ -1271,6 +1273,7 @@ import Solidity.Examples.SpecCollections.Eval
 import Solidity.Examples.SpecCollections.Laws
 import Solidity.Examples.SpecCollections.Notation
 import Solidity.Examples.SpecCollections.Print
+import Solidity.Examples.SpecCollections.Sets
 import Solidity.Examples.SpecCollections.Symbols
 import Solidity.Examples.SpecCollections.Term
 import Solidity.Examples.SpecCollections.Values
