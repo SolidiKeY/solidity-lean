@@ -71,6 +71,34 @@ viaIR alignment gap (`copiesBeforeEffects`). Reference-source/target ordering
 also has documented limits. Zero-modulus ADDMOD/MULMOD behavior differs between
 the source failure abstraction and raw opcodes.
 
+## Memory structs that hold a mapping
+
+`MappingCopy` in `Solidity/Examples/RedTeam/Hunt/DeleteCopies.lean` records a
+program that Source accepts and solc refuses. With
+`struct M { uint n; mapping(uint => uint) m; } M s;` the function body is
+`s.n = 4; M memory k; s = k; return s.n;`.
+
+- **Source.** The unit passes the static checker's predicate (`well_formed`) and
+  elaborates (`accepted`, `body_eq`). `M` has no memory fields in the model,
+  because its mapping has no memory type, so the object of `k` is empty and
+  `s = k` writes no member. In the evaluated via-IR run `f` returns 4 and `s.n`
+  is still 4 (`copy_writes_nothing`), although `k` was never written: copying a
+  default `n` would leave 0.
+- **One struct deeper.** With `struct W { M i; uint z; } W s;` the body
+  `s.i.n = 4; s.z = 5; W memory k; s = k;` copies in part: `s.z` becomes 0 and
+  `s.i.n` stays 4. Two `#guard` runs of the source text (`partialCopy`), legacy
+  and via-IR, check this; it is not a theorem.
+- **solc 0.8.38.** Both pipelines refuse both programs at the declaration of
+  `k`, with TypeError 4061: "Type struct T.M memory is only valid in storage
+  because it contains a (nested) mapping." (`T.W` in the second program). The
+  difference is therefore acceptance, not two results of a compiled copy; solc
+  has no run to compare.
+
+The typed `sol[D]{ … }` front end refuses `M memory m;` as solc does. The witness
+covers local declarations only, not parameters or returns of such a type. The
+gap is open: Source neither refuses the declaration nor requires a mapping-free
+type in the rule for this copy (`Typed.assignCopy`).
+
 ## Modifier placeholder frames
 
 Legacy reuses parameter/return slots across placeholders; viaIR uses distinct
