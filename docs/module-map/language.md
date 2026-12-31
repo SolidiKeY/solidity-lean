@@ -317,6 +317,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/BuiltinEncodingClosed.lean` | [et3r-rank-closed-encoding-field.md](language.d/et3r-rank-closed-encoding-field.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EncodingRoute.lean` | [et3r-rank-closed-encoding-route.md](language.d/et3r-rank-closed-encoding-route.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntryCoderFields.lean` | [et3r-rank-closed-entry-coder-fields.md](language.d/et3r-rank-closed-entry-coder-fields.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/EntryDeclaredCallValue.lean` | [et3r-rank-closed-entry-declared.md](language.d/et3r-rank-closed-entry-declared.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntryEncodeDecode.lean` | [et3r-rank-closed-entry-encode-decode.md](language.d/et3r-rank-closed-entry-encode-decode.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntryEnumNames.lean` | [et3r-rank-closed-entry-enum-names.md](language.d/et3r-rank-closed-entry-enum-names.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntryPushLast.lean` | [et3r-rank-closed-entry-push-last.md](language.d/et3r-rank-closed-entry-push-last.md) |  |
@@ -331,6 +332,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/EntryStatementPush.lean` | [et3r-rank-closed-entry-stmt-push.md](language.d/et3r-rank-closed-entry-stmt-push.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntryStatementTry.lean` | [et3r-rank-closed-entry-stmt-try.md](language.d/et3r-rank-closed-entry-stmt-try.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntryStatementTupleDecode.lean` | [et3r-rank-closed-entry-stmt-tuple-decode.md](language.d/et3r-rank-closed-entry-stmt-tuple-decode.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/EntryStatementTuples.lean` | [et3r-rank-closed-entry-stmt-tuples.md](language.d/et3r-rank-closed-entry-stmt-tuples.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntryStatementValue.lean` | [et3r-rank-closed-entry-stmt-value.md](language.d/et3r-rank-closed-entry-stmt-value.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntryStatementWrites.lean` | [et3r-rank-closed-entry-stmt-writes.md](language.d/et3r-rank-closed-entry-stmt-writes.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntryTailDispatch.lean` | [et3r-rank-closed-entry-tail-dispatch.md](language.d/et3r-rank-closed-entry-tail-dispatch.md) |  |
