@@ -172,8 +172,10 @@ Elab.KnotStable.RankClosed.RaisedDeclaredCallValue	4694	c06a57018b78f631
 Elab.KnotStable.RankClosed.RaisedEncodeDecode	37601	c06a57018b78f631
 Elab.KnotStable.RankClosed.RaisedEntry	42147	c06a57018b78f631
 Elab.KnotStable.RankClosed.RaisedSlices	20649	c06a57018b78f631
+Elab.KnotStable.RankClosed.RaisedStatementCalls	37034	c06a57018b78f631
 Elab.KnotStable.RankClosed.RaisedStatementCore	70910	c06a57018b78f631
 Elab.KnotStable.RankClosed.RaisedStatementEffects	21823	c06a57018b78f631
+Elab.KnotStable.RankClosed.RaisedStatementError	49483	c06a57018b78f631
 Elab.KnotStable.RankClosed.RaisedStatementErrors	65475	c06a57018b78f631
 Elab.KnotStable.RankClosed.RaisedStatementInit	28502	c06a57018b78f631
 Elab.KnotStable.RankClosed.RaisedStatementOwn	22231	c06a57018b78f631
@@ -210,6 +212,7 @@ Elab.KnotStable.RankClosed.StatementAllGasSendGeneralOrder	9360	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementAnyRank	85068	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementAssignGeneralOrder	272934	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementAssignReserve	52108	c06a57018b78f631
+Elab.KnotStable.RankClosed.StatementCallReserve	158166	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementCases	27592	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementCasesV2	14121	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementClosed	60696	c06a57018b78f631
@@ -408,6 +411,7 @@ Lowering.Loops.ReturnFamily	3898
 Lowering.Loops.ReturnThen	109576
 Lowering.Loops.Returns	13014
 Lowering.Loops.Statement	17
+Lowering.Loops.StudyTarget	2377	c06a57018b78f631
 Lowering.Loops.WhileBreak	4087
 Lowering.Loops.WhileContinue	14521
 Lowering.Loops.WhileReset	11435
