@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Audit what is derived of solkey's `TestSuite.sol` (no Lean is run):
+# Audit what is derived of solkey's `TestSuite.sol`. The generator also checks
+# named taclet specifications with Lean using Lake cache isolation:
 #
 #   1. trust: no `native_decide`, `decide +native`, `sorry`, `admit`,
 #      `maxHeartbeats` or `skipKernelTC` in the code (not the comments or

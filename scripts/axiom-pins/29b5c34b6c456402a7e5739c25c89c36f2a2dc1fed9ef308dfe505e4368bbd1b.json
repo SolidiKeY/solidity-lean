@@ -1,0 +1,57 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailDispatchReserve.lean:Solidity.ElabKnotLaws.RankClosed.TailDispatchReserve.callValue_fits": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailDispatchReserve.lean:Solidity.ElabKnotLaws.RankClosed.TailDispatchReserve.dispatchCapture": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailDispatchReserve.lean:Solidity.ElabKnotLaws.RankClosed.TailDispatchReserve.dispatchTree": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailDispatchReserve.lean:Solidity.ElabKnotLaws.RankClosed.TailDispatchReserve.dispatchTree_fails": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailDispatchReserve.lean:Solidity.ElabKnotLaws.RankClosed.TailDispatchReserve.dispatchTree_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailDispatchReserve.lean:Solidity.ElabKnotLaws.RankClosed.TailDispatchReserve.not_aligned": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailDispatchReserve.lean:Solidity.ElabKnotLaws.RankClosed.TailDispatchReserve.plain_fits": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailDispatchReserve.lean:Solidity.ElabKnotLaws.RankClosed.TailDispatchReserve.push": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailDispatchReserve.lean:Solidity.ElabKnotLaws.RankClosed.TailDispatchReserve.redirect": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailDispatchReserve.lean:Solidity.ElabKnotLaws.RankClosed.TailDispatchReserve.structCapture": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailDispatchReserve.lean:Solidity.ElabKnotLaws.RankClosed.TailDispatchReserve.structWrite": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

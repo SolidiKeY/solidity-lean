@@ -23,8 +23,7 @@ feature 28).  Each layer is relabeled in turn (`Fml.tk3_complete`). -/
 #guard_msgs in #eval [namesThreeKinds, namesThreeKindsBad].map verdict
 
 theorem namesThreeKindsBad_covered : namesThreeKindsBad.hashCovered = true := by
-  have hk : namesThreeKindsBad.coveredK3 .ripemd160 .keccak .sha256 = true := by
-    decide +kernel
+  have hk : namesThreeKindsBad.coveredK3 .ripemd160 .keccak .sha256 = true := names_covered_joint.1
   let T : HashTry Names :=
     tryK3 .ripemd160 .keccak .sha256 (by decide) (by decide) (by decide)
   have hc : T.covers = Fml.coveredK3 .ripemd160 .keccak .sha256 := rfl
