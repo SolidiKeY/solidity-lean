@@ -39,7 +39,7 @@ held index, the copy loop). `Counts R d h D` is what is asked of the count `D`: 
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.SlicesAnyRank
 open Semantics ElabV2 ElabV3 ElabAgree ElabAgree.HoistBuiltinDecreases
-  ElabAgree.HoistConditional RankCompose
+  ElabAgree.HoistConditional RankCompose SliceOpenDepth
 open DispatchReserve (Scheme roots scheme value)
 open EntryRawPrelude (Opens ahead ahead_iff depth depth_hoist nesting nesting_opens nesting_routes)
 open EntrySlices (Keeps OpensRaw)
@@ -104,7 +104,10 @@ theorem Edge.quiet (edge : Edge R e (.stmt s)) : Quiet s := by
   | held => simp [RawStmt.flatMapDeep_eq, RawStmt.blocks, none]
   | copy T L j r _ hc hs =>
     revert s
-    cases hc <;> simp [sliceCopyBody, RawStmt.flatMapDeep_eq, RawStmt.blocks, none]
+    cases hc <;>
+      simp only [sliceCopyBody, List.cons_append, List.nil_append, List.forall_mem_cons,
+        List.not_mem_nil, false_implies, implies_true, and_true] <;>
+      simp [RawStmt.flatMapDeep_eq, RawStmt.blocks, none]
 
 /-- **Nor is one that the slice route writes**, the opening prelude included. -/
 theorem route_quiet (agrees : RawOpenAgrees) (gen : SliceGenerated R e s) : Quiet s := by
@@ -175,7 +178,7 @@ theorem Counts.edge (c : Counts R d h D) (edge : Edge R e i) : D i sc ≤ D (.ho
     rw [SliceGeneratedReserve.leading_eq (SliceGeneratedReserve.held_roots ..)]
     simp only [LoopCodings.peak, RawStmt.exprs, Option.toList, LoopCodings.most, Nat.max_zero]
     exact Nat.le_trans (c.output sc _ _ out) (Nat.le_trans
-      (argument_le (callWeights (d sc)) (as := [off, len, ix, past]) (by simp)) (Nat.le_add_left _ _))
+      (argument_le (callWeights (d sc)) (args := [off, len, ix, past]) (by simp)) (Nat.le_add_left _ _))
   | copy T L j r run hc hs =>
     exact (SliceGeneratedReserve.copy_le (u := fun _ _ => 2) (k := h) (Nat.le_refl _) run T L j r
       hc hs).1
@@ -198,7 +201,9 @@ abbrev Field [FreshNames] (C : Contract) (p : Call → ElabScope → α) (k : De
   ∀ f args sc st memo, f ≠ "#array" → Conversion.dedicated f args = true →
     SliceEntryBelow (weightedRank C p) (weightedRank C p (.hoist (.call f args)) sc) k f args sc st memo
 
-example [FreshNames] {k : DecodeKnot C} (routes : OpenRoutes C p k) : Field C p k := routes.slices
+/-- It is the field, word for word. -/
+example [FreshNames] {k : DecodeKnot C} (routes : OpenRoutes C p k) (slices : Field C p k) :
+    OpenRoutes C p k := { routes with slices }
 
 /-- **The field with the count before any rank `p`**, from the comparisons of `p` at the other edges. -/
 theorem slices [FreshNames] {k : DecodeKnot C} (trans : Transitive α)
@@ -284,7 +289,7 @@ theorem leading_rises (agrees : RawOpenAgrees) (at_ : RaisedEntry.Undeclared sc 
   simp only [s, r, value, nested, SlicePayment.startAt, LoopCodings.peak, LoopCodings.most,
     RawStmt.exprs, Option.toList, exprPotential, exprPotentials, charged, charged',
     (EntryRank.light sc).1.atom]
-  have index : (EntryRank.leading sc).w.index = 0 := rfl
+  have unary : (EntryRank.leading sc).w.unary = 0 := rfl
   omega
 
 /-- **So no rank with that count in front has the slice bounds**, whatever comes after it, a count of opened
@@ -307,6 +312,8 @@ abbrev entryRank (D l m q : Call → ElabScope → Nat) : Call → ElabScope →
 section Entry
 variable {l m q : Call → ElabScope → Nat}
 
+example : entryRank D (value EntryRank.leading) (value RaisedEntry.payment) q = EntryRank.frontRank D q := rfl
+
 /-- **The comparisons of the first two entry components**, those of `EntrySlices` at `refined C`: the
 leading count drops, or neither rises. -/
 theorem entry_low (first : Reads l EntryRank.leading) (second : Reads m RaisedEntry.payment)
@@ -319,8 +326,10 @@ theorem entry_low (first : Reads l EntryRank.leading) (second : Reads m RaisedEn
     cases edge with
     | request h => exact (EntrySlices.entry_bounds keep within).1 _ _ _ h
     | held off len past x out => exact EntrySlices.held keep within tr off len past x out
-    | copy T L j r run hc hs => exact EntrySlices.copy
-        (Nat.le_trans (by decide) (DispatchReserve.charge_le _ "#sliceCopy").1) tr T run hc hs
+    | copy T L j r run hc hs =>
+      exact EntrySlices.copy
+        (Nat.le_trans (show 2 ≤ SlicePayment.sliced LoopPayment.hoistWeights.call "#sliceCopy" by decide)
+          (DispatchReserve.charge_le _ "#sliceCopy").1) tr T run hc hs
   rw [first.edge edge, first.hoist, second.edge edge, second.hoist]
   exact NestedOrdinaryOutside.stays_pair_iff.mp (rel_iff.mp low).stays
 
@@ -337,7 +346,8 @@ theorem entry_bounds_iff (c : Counts R d h D) (agrees : RawOpenAgrees)
       D i sc < D (.hoist e) sc ∨ D i sc = D (.hoist e) sc ∧ (l i sc < l (.hoist e) sc ∨
         l i sc = l (.hoist e) sc ∧ (m i sc < m (.hoist e) sc ∨
           m i sc = m (.hoist e) sc ∧ q i sc < q (.hoist e) sc)) := by
-    simp only [rel_iff, StatementLexLift.falls_nat_iff, Falls, Prod.mk.injEq]
+    have nat (a b : Nat) : WellFoundedRelation.rel a b ↔ a < b := .rfl
+    simp only [rel_iff, Falls, Prod.mk.injEq, nat]
     omega
   refine bounds_iff.trans ⟨fun B sc e i edge => ?_, fun low => ⟨fun sc e i edge => ?_, fun sc e s o =>
     (order ..).mpr (.inl (c.opening agrees o))⟩⟩
@@ -351,7 +361,8 @@ theorem last_of_transfers (within : ∀ e a, R e a → Within C e a) (tr : Slice
     (edge : Edge R e i) : q i sc < q (.hoist e) sc := by
   cases edge with
   | request h => exact tr.request _ _ _ h (SliceCodings.request_strict within h)
-  | held off len past x out => exact tr.statement _ _ _ (.held off len past x out)
+  | held off len past x out =>
+    exact tr.statement _ _ _ (.held off len past x out)
       (SliceDecodeCosts.sliceIndex_held x (within _ _ out))
   | copy T L j r run hc hs => exact EntrySlices.copy_last tr T run hc hs
 
@@ -402,8 +413,7 @@ example [FreshNames] {r : RawStmt → List RawExpr} (base : Base r) (agrees : Ra
 
 end Entry
 
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.SlicesAnyRank.bounds_iff' depends on
-  axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.SlicesAnyRank.bounds_iff' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms bounds_iff
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.SlicesAnyRank.route_quiet' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
