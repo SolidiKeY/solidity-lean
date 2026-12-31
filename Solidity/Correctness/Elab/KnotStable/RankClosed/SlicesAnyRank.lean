@@ -17,15 +17,17 @@ held index, the copy loop). `Counts R d h D` is what is asked of the count `D`: 
 * **The count first.** It drops at every opening prelude (`Counts.opening`) and rises at no other edge
   (`Counts.edge`), so there is no request to exempt. `ahead_bounds_iff`: what a rank `p` behind it owes is
   exactly a drop at each other edge where the count ties. `slices` is the field, for `p` in any transitive
-  well-founded order, from `Below R p`: the comparisons of `p` at the constructors of `Edge`.
+  well-founded order, from `Below R p` (the comparisons of `p` at the constructors of `Edge`), `Counts`,
+  `RawOpenAgrees`, `ScopedEntryRoute.MemberScoped` at the whole rank and `OutputsWithin R` at the knot.
 * **The count behind components `a`.** `behind_bounds_iff`: the exact condition on `a` at an opening prelude is
-  that it drops or is equal, for components in `Nat` that one drops with none before it rising, or that none
-  rises. `slices_behind` is the field. `front_of_nodes`: a count at charges that meet the conditions of the opener
+  that it drops or is equal; for two components in `Nat`, that the first drops or neither rises (example).
+  `slices_behind` is the field, from the hypotheses of `slices` and this condition. `front_of_nodes`: a count at charges that meet the conditions of the opener
   meets it, such as the leading count with a reserve at `#callValue` only.
 * **The raised leading count does not.** `leading_rises`: `EntryRank.leading` rises at a prelude of a view with
-  three nested reads, in each scope that declares neither `#sliceAt` nor `#sliceRaw`. So the bounds
-  fail for every rank with it in front (`leading_front_fails`): the count has to come before it. That a checked
-  source opens such a view is not claimed.
+  three nested reads, in each scope that declares neither `#sliceAt` nor `#sliceRaw`. So the slice bounds
+  fail for every rank whose drops do not let it rise (`leading_front_fails`), such as `EntryRank.rank q`: a component
+  that drops there, as the count does, has to come before it. That the field itself fails at such a rank, or that
+  a checked source opens such a view, is not shown.
 * **The statement value.** No statement of the route is or holds an error statement (`route_errorless`), nor a call,
   `try` or send (`route_quiet`). So `EntryStatementValue.entryValue` reads the same there (`Reads.of_entry`), and
   each component may be either value.
@@ -41,9 +43,9 @@ namespace Solidity.ElabKnotLaws.RankClosed.SlicesAnyRank
 open Semantics ElabV2 ElabV3 ElabAgree ElabAgree.HoistBuiltinDecreases
   ElabAgree.HoistConditional RankCompose SliceOpenDepth
 open DispatchReserve (Scheme roots scheme value)
-open EntryRawPrelude (Opens ahead ahead_iff depth depth_hoist nesting nesting_opens nesting_routes)
+open EntryRawPrelude (Opens ahead depth depth_hoist nesting nesting_opens nesting_routes)
 open EntrySlices (Keeps OpensRaw)
-open EntryStatementValue (Base Quiet entryValue errorRoots withErrors)
+open EntryStatementValue (Base Quiet entryValue errorRoots)
 open FreshCallValue (refined)
 open OutputCodings (Silent callWeights count)
 open RankPotential (Within)
@@ -196,7 +198,8 @@ theorem ahead_bounds_iff (c : Counts R d h D) (agrees : RawOpenAgrees) :
   · exact Prod.lex_def.mpr ((Nat.lt_or_eq_of_le (c.edge edge)).imp_right fun tie =>
       ⟨tie, low sc e i edge tie⟩)
 
-/-- The field `RankCompose.OpenRoutes.slices` at the rank `p`. -/
+/-- The field `RankCompose.OpenRoutes.slices` at the rank `p`, in any order (`SliceCodings.SlicesBelow` is the case
+of two components in `Nat`). -/
 abbrev Field [FreshNames] (C : Contract) (p : Call → ElabScope → α) (k : DecodeKnot C) : Prop :=
   ∀ f args sc st memo, f ≠ "#array" → Conversion.dedicated f args = true →
     SliceEntryBelow (weightedRank C p) (weightedRank C p (.hoist (.call f args)) sc) k f args sc st memo
@@ -211,6 +214,14 @@ theorem slices [FreshNames] {k : DecodeKnot C} (trans : Transitive α)
     (agrees : RawOpenAgrees) (low : Below R p) : Field C (ahead D p) k :=
   ScopedEntryRoute.sliceEntry_below (lex_trans Nat.lt_trans trans) members
     ((ahead_bounds_iff c agrees).mpr fun sc e i edge _ => low sc e i edge) out
+
+/-- The rank `ahead (depth d h) p` of `EntryRawPrelude` itself. -/
+example [FreshNames] {k : DecodeKnot C} (trans : Transitive α)
+    (members : MemberScoped C R (ahead (depth d h) p)) (out : OutputsWithin R k)
+    (opens : ∀ sc, Opens (d sc)) (charges : ∀ sc, SliceCodings.Charges (d sc))
+    (output : ∀ sc e a, R e a → count (d sc) a ≤ count (d sc) e) (agrees : RawOpenAgrees)
+    (low : Below R p) : Field C (ahead (depth d h) p) k :=
+  slices trans members out ⟨opens, charges, output, .of_value _⟩ agrees low
 
 /-! ## The count behind other components -/
 
@@ -261,7 +272,7 @@ example (agrees : RawOpenAgrees) (o : OpensRaw e s) : Stays (value DecodeDeclare
     (.stmt s) sc (value DecodeDeclaredSlice.leadingV2 (.hoist e) sc) :=
   front_of_nodes (EntryRawPrelude.leadV2_nodes sc (by decide)) agrees o
 
-/-- A bound that reads through a slice of `b` three times, one inside the other. -/
+/-- A view whose start reads through a slice of `b` three times, one inside the other. -/
 private def nested : RawExpr :=
   let z : RawExpr := .call "#slice" [.name "b", .num 0, .num 0]
   SlicePayment.startAt (.index z (.index z (.index z (.num 0))))
@@ -292,15 +303,21 @@ theorem leading_rises (agrees : RawOpenAgrees) (at_ : RaisedEntry.Undeclared sc 
   have unary : (EntryRank.leading sc).w.unary = 0 := rfl
   omega
 
-/-- **So no rank with that count in front has the slice bounds**, whatever comes after it, a count of opened
-slices included. -/
-theorem leading_front_fails (agrees : RawOpenAgrees) :
-    ¬ BuiltinBoundsV2 (SliceRequest R) (SliceGenerated R)
-      (TailLexLift.pair (value EntryRank.leading) p) := fun B => by
+/-- **So no rank whose drops do not let that count rise has the slice bounds.** -/
+theorem leading_front_fails (agrees : RawOpenAgrees) (front : ∀ i j sc,
+      WellFoundedRelation.rel (p i sc) (p j sc) → value EntryRank.leading i sc ≤ value EntryRank.leading j sc) :
+    ¬ BuiltinBoundsV2 (SliceRequest R) (SliceGenerated R) p := fun B => by
   obtain ⟨e, s, o, rise⟩ := leading_rises (sc := { funs := [] }) agrees rfl rfl
-  rcases Prod.lex_def.mp ((bounds_iff.mp B).2 _ e s o) with low | ⟨same, -⟩
-  · exact Nat.lt_asymm rise low
-  · exact Nat.ne_of_gt rise same
+  exact Nat.not_le.mpr rise (front _ _ _ ((bounds_iff.mp B).2 _ e s o))
+
+/-- That count before any rank, one with the count of opened slices included, and the entry rank without it. -/
+example (agrees : RawOpenAgrees) {q : Call → ElabScope → Nat} :
+    ¬ BuiltinBoundsV2 (SliceRequest R) (SliceGenerated R) (TailLexLift.pair (value EntryRank.leading) p) ∧
+      ¬ BuiltinBoundsV2 (SliceRequest R) (SliceGenerated R) (EntryRank.rank q) :=
+  ⟨leading_front_fails agrees fun _ _ _ low =>
+      (Prod.lex_def.mp low).elim Nat.le_of_lt fun h => Nat.le_of_eq h.1,
+    leading_front_fails agrees fun _ _ _ low =>
+      (NestedOrdinaryOutside.stays_pair_iff.mp (rel_iff.mp low).stays).elim Nat.le_of_lt (·.1)⟩
 
 /-! ## The entry schemes behind the count -/
 
