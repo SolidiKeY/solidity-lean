@@ -629,6 +629,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/SolmateERC20.lean` | [solmate-erc20-total.md](examples.d/solmate-erc20-total.md) |  |
 | `Examples/Tactics/SpecArithReading.lean` | [spec-arith-reading.md](examples.d/spec-arith-reading.md) |  |
 | `Examples/TotalSpecs/Sqrt.lean` | [sqrt-total.md](examples.d/sqrt-total.md) |  |
+| `Examples/Stress/DoubleEndedQueue.lean`, `Examples/Stress/DoubleEndedQueue/` | [st-double-ended-queue.md](examples.d/st-double-ended-queue.md) |  |
 | `Examples/Stress/PaymentChannel.lean` | [st-payment-channel.md](examples.d/st-payment-channel.md) |  |
 | `Examples/Stress/PaymentChannel/Contract.lean` | [st-payment-channel.md](examples.d/st-payment-channel.md) |  |
 | `Examples/Stress/PaymentChannel/Paths.lean` | [st-payment-channel.md](examples.d/st-payment-channel.md) |  |
