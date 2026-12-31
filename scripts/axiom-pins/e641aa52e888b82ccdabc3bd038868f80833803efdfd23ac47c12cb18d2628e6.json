@@ -9,27 +9,7 @@
   "Quot.sound",
   "propext"
  ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryFloorCall.lean:Solidity.ElabKnotLaws.RankClosed.EntryFloorCall.callValue_stays": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryFloorCall.lean:Solidity.ElabKnotLaws.RankClosed.EntryFloorCall.dispatch_stays": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryFloorCall.lean:Solidity.ElabKnotLaws.RankClosed.EntryFloorCall.leading_iff": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryFloorCall.lean:Solidity.ElabKnotLaws.RankClosed.EntryFloorCall.loop_stays": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryFloorCall.lean:Solidity.ElabKnotLaws.RankClosed.EntryFloorCall.outputs_stay": [
   "Classical.choice",
   "Quot.sound",
   "propext"
@@ -40,11 +20,6 @@
   "propext"
  ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryFloorCall.lean:Solidity.ElabKnotLaws.RankClosed.EntryFloorCall.result_stays": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryFloorCall.lean:Solidity.ElabKnotLaws.RankClosed.EntryFloorCall.unchecked_stays": [
   "Classical.choice",
   "Quot.sound",
   "propext"
