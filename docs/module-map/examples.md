@@ -692,6 +692,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/SumInvariants/StakingPool.lean` | [staking-pool-sum-invariant.md](examples.d/staking-pool-sum-invariant.md) |  |
 | `Examples/TotalSpecs/StaticDispatch.lean` | [static-dispatch-total.md](examples.d/static-dispatch-total.md) |  |
 | `Examples/TotalSpecs/StorageMapping.lean` | [storage-mapping-total.md](examples.d/storage-mapping-total.md) |  |
+| `Examples/Stress/AmmRouter.lean` | [stress-amm-router.md](examples.d/stress-amm-router.md) |  |
 | `Examples/SumInvariants/Operations.lean` | [sum-invariants.md](examples.d/sum-invariants.md) |  |
 | `Examples/SumInvariants/Accounting.lean` | [sum-invariants.md](examples.d/sum-invariants.md) |  |
 | `Examples/SumInvariants/Tokens.lean` | [sum-invariants.md](examples.d/sum-invariants.md) |  |

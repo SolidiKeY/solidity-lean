@@ -1295,6 +1295,10 @@ import Solidity.Examples.SpecPredicates.TotalUpdates
 import Solidity.Examples.SpecPredicates.UseLemma
 import Solidity.Examples.StaticCallOrder
 import Solidity.Examples.StaticLinear
+import Solidity.Examples.Stress.AmmRouter
+import Solidity.Examples.Stress.AmmRouter.Rules
+import Solidity.Examples.Stress.AmmRouter.Swap
+import Solidity.Examples.Stress.AmmRouter.Variant
 import Solidity.Examples.Stress.Base64Lib
 import Solidity.Examples.Stress.Base64Lib.Codec
 import Solidity.Examples.Stress.Base64Lib.Import

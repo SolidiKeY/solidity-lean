@@ -523,6 +523,7 @@ import Solidity.Examples.SpecPredicates.Solvent
 import Solidity.Examples.SpecPredicates.TotalUpdates
 import Solidity.Examples.StaticCallOrder
 import Solidity.Examples.StaticLinear
+import Solidity.Examples.Stress.AmmRouter
 import Solidity.Examples.Stress.Base64Lib
 import Solidity.Examples.Stress.CdpVault
 import Solidity.Examples.Stress.ClonesFactory.Blockers
