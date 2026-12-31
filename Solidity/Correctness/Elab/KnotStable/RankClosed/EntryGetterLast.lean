@@ -9,23 +9,29 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementPush
 `f(x[y] == b).push();` and its like. The landed `CallTrailing.last C t` drops there, so no new component is defined.
 
 * **The drop.** `site_drops`: at every site of `EntryPushLast.Site`, tied or not, for every contract and `FreshNames`. It
-  assumes that `t` follows `refined C` (`Follows`) and that outputs raise neither the weight nor the tally (`Outputs`). The
-  hoist of an argument after a receiver that is no call is left to the premise `Rest`.
+  assumes that `t` follows `refined C` (`Follows`) and that outputs raise neither the weight nor the tally (`Outputs`).
+* **The premise `Rest`** marks the sites of `x.push(f());` and `x.pop(f());`, which are not the subject of this file. It is not
+  open: `argument_drops` gives it from `Follows` and `Outputs`, whatever the receiver.
 * **`Last`.** `site_last` and `asked_last` are what `EntryPushLast` and `EntryStatementPush` ask of a last component.
   `EntryPushLast.last_of` is not used: its premise `owed` fails at the request of `getter_stuck`.
-* **The fields.** `entry_fields` has `pushEmpty` and `receiverPush` at the entry rank, and `pop` under `Rest`. The definition for
-  the final rank is `CallTrailing.last C (ReasonTrailing.trailing C)` (`trailing_fields`).
+* **The fields.** `entry_fields` has `pushEmpty` and `receiverPush` at the entry rank, and `pop` under `Rest`. Besides `Follows`,
+  and `Outputs` at every scope, it assumes `OutputsKeep R` and `WithinV2 C R μ`. The definition for the final rank is
+  `CallTrailing.last C (ReasonTrailing.trailing C)` (`trailing_fields`).
 * **The transfer.** Given that `t` drops, `transfer_iff` is the exact condition for the component to drop.
   `CallTrailing.transfer` needs only that the level does not rise. It does not at a hoist (`CallTrailing.requests_level`), nor
-  from a `.callRet` of `#callValue` to what its capture or dispatch writes (`dispatch_level`). Not compared: the `.callRet` of
-  another name, the entry of a function body, the lowering of a loop, and what `unchecked { … }` writes.
+  from a `.callRet` of `#callValue` to what its capture or dispatch writes (`dispatch_level`). At the `.callRet`
+  of another name the bound can fail by one: a candidate `g(as);` is a statement, and so one level above the hoist of its call.
+  Not compared: the entry of a function body, the lowering of a loop, what `unchecked { … }` writes, `try`, and the late copies
+  and modular arithmetic of other statements.
 * **The ties.** `entry_ties`: at `f(x[y] == b).push();` both entry components tie at the getter call of the prepared argument,
   for every `f`, and at the hoist of `uint8(#bytesIndex(x, y, 32))` exactly where a call of `f` is free.
 * **The runs.** `hoistCallArgsWith` returns the arguments of a function value as they are (`value_unhoisted`). In the runs
   evaluated below, the getter is asked for at the prepared argument where `f` is a local function value, and at captured names,
-  after that hoist, where `f` is declared or unknown. No theorem says so of every run.
+  after that hoist, where `f` is declared or unknown. So at `byteCtx`, the context of `getter_stuck`, these runs do not make its
+  request; with the function value in context they do, and there only the ties of `entry_ties` are proved. No theorem speaks of
+  every run.
 
-The premises on the outputs are not proved here, and `Solidity.Goals.elabKernelTotal` stays open.
+The premises on the outputs are not proved here, nor that one `R` meets them all, and `Solidity.Goals.elabKernelTotal` stays open.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.EntryGetterLast
 open Semantics ElabV2 ElabV3 ElabAgree RankPotential CallTrailing
@@ -124,8 +130,8 @@ variable {R : RawExpr → RawExpr → Prop} {t : Call → ElabScope → Nat} {m 
   {sc' : ElabScope} {s : RawStmt}
 open EntryPushLast (own Plain Site)
 open EntryStatementPush (lateCopy)
-/-- The hoist of an argument that the passes leave. -/
-private theorem argument_drops {Γ : ECtx} (base : Follows C t) (out : Outputs C R sc) (prep : Prepared C sc Γ (own m b args) (own m r bs))
+/-- **The drop at the hoist of an argument** that the passes leave, whatever the receiver. -/
+theorem argument_drops {Γ : ECtx} (base : Follows C t) (out : Outputs C R sc) (prep : Prepared C sc Γ (own m b args) (own m r bs))
     (he : x ∈ bs) (q : Requests C R x i) : Below C t (.field b m) args sc i :=
   requested base out (prepared_image (fun _ h => by cases h) prep x (.tail _ he)) q
 omit [FreshNames] in
@@ -136,7 +142,7 @@ private theorem late_drops {T : RawTy} {y z : String} (base : Follows C t) : Bel
   have := unit_le_reserve (C := C) callValueName (.field b m :: args).length
   show 2 ≤ weight C (.call callValueName (.field b m :: args)); simp only [weight, unit] at *; omega
 /-- **`CallTrailing.last C t` drops at every site of `b.push(…);` and `b.pop(…);`**, tied or not, except that the hoist of an argument
-after a receiver that is no call is left open. -/
+after a receiver that is no call is only named, being the subject of another step. -/
 theorem site_drops {Γ : ECtx} {c : Nat} (base : Follows C t) (out : Outputs C R sc) (h : Site C R Γ m b args sc i c) :
     Below C t (.field b m) args sc i ∨
       ∃ r args' x, Prepared C sc Γ (own m b args) (own m r args') ∧ Plain r ∧ x ∈ args' ∧ Requests C R x i := by
@@ -163,7 +169,7 @@ theorem site_drops {Γ : ECtx} {c : Nat} (base : Follows C t) (out : Outputs C R
     refine .inl (falls base (prepared_image (fun _ h => by cases h) p _ (.tail _ (.head _)))
       (Nat.le_trans (requests_level out.tally q) (Nat.mul_le_mul_left 2 (out.tally _ _ to))) ?_)
     exact Nat.le_trans (ReceiverPush.request_cost (TailLexLift.requests_mono out.within q)).1 (Nat.le_trans (hoistCost_le _) (out.within _ _ to))
-/-- What is left of the argument sites: the drop at the hoist of `a` in `x.push(a);` or `x.pop(a);`, where `x` is no call once prepared. -/
+/-- The argument sites, which `argument_drops` also settles: the drop at the hoist of `a` in `x.push(a);` or `x.pop(a);`, where `x` is no call once prepared. -/
 def Rest (C : Contract) (t : Call → ElabScope → Nat) (R : RawExpr → RawExpr → Prop) (m : String) (b : RawExpr) (args : List RawExpr)
     (sc : ElabScope) : Prop := ∀ Γ r args' x i, Prepared C sc Γ (own m b args) (own m r args') → Plain r → x ∈ args' →
   Requests C R x i → Below C t (.field b m) args sc i
