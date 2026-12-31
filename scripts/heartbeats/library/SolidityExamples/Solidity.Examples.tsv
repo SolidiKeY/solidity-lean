@@ -983,6 +983,10 @@ Stress.DoubleEndedQueue.Rest	333170	c06a57018b78f631
 Stress.DoubleEndedQueue.Reverts	32249	c06a57018b78f631
 Stress.DoubleEndedQueue.Views	659750	c06a57018b78f631
 Stress.DoubleEndedQueue.Wrap	12340	c06a57018b78f631
+Stress.ERC1967Proxy	330936	c06a57018b78f631
+Stress.ERC1967Proxy.ContractWide	101109	c06a57018b78f631
+Stress.ERC1967Proxy.Limits	236232	c06a57018b78f631
+Stress.ERC1967Proxy.UpgradeToAndCall	331556	c06a57018b78f631
 Stress.GovernorTimelock	271339	c06a57018b78f631
 Stress.GovernorTimelock.Blockers	765436	c06a57018b78f631
 Stress.PaymentChannel	1887255	c06a57018b78f631

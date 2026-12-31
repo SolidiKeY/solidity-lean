@@ -524,6 +524,8 @@ import Solidity.Examples.StaticCallOrder
 import Solidity.Examples.StaticLinear
 import Solidity.Examples.Stress.Base64Lib
 import Solidity.Examples.Stress.DoubleEndedQueue
+import Solidity.Examples.Stress.ERC1967Proxy.Limits
+import Solidity.Examples.Stress.ERC1967Proxy.UpgradeToAndCall
 import Solidity.Examples.Stress.GovernorTimelock
 import Solidity.Examples.Stress.GovernorTimelock.Blockers
 import Solidity.Examples.Stress.GovernorTimelock.Flatten.ReadPast

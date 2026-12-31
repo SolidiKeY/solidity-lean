@@ -8,12 +8,13 @@ import Solidity.Calculus.Closers
 /-!
 # Reads past writes at symbolic keys
 
-A read `find(save(s, p, v), q)` is the read of `s` where `p` and `q` part at a
-member, whether or not the mapping keys before it are equal (`parts`): with
+A read `find(save(s, p, v), q)` is the read of `s` where `p` and `q` part at
+some step, whether or not the mapping keys before it are equal (`parts`): with
 `SegT.diverges` a symbolic key ends the comparison, so `proposals[x].eta` and
 `proposals[y].voteEnd` are not told apart.  `readPast` takes a read past the
-writes of a storage, `plainTm` every read of a term, and `substT` reads a term
-before an update.  Each has its denotation theorem.
+last writes of a storage, `plainTm` the storage reads of a term, and `substT`
+reads a term before an update.  Each has its denotation theorem, that of
+`substT` for terms that are values.
 -/
 
 namespace Solidity.Examples.Stress.GovernorTimelock.Flatten
@@ -160,7 +161,7 @@ def byDenote {a b s : Srt} : Op2 C a b s → Bool
   | _ => true
 
 /-- `SegT.diverges` going on past a symbolic key: two paths part at a later
-member whether or not the keys are equal. -/
+step whether or not the keys are equal. -/
 def segsPart : List SegT → List SegT → Bool
   | x :: a, y :: b => x.apart y == some true || segsPart a b
   | _, _ => false
@@ -203,7 +204,7 @@ theorem findOnSave_parts {s : Tm C Γ .st} {T : Ty} {P : PrimTy} {p : Tm C Γ (.
     some ((s.denote σ).word (q.denote σ))
   rw [Obs.copyTo, Obs.save_word_frame _ _ hn]
 
-/-- A term that has a value in every state. -/
+/-- A check, by its form, that a term has a value in every state. -/
 def valued {P : PrimTy} : Tm C Γ (.val P) → Bool
   | .pvV _ | .app0 (.lit _) | .app0 (.env _) | .app2 .find _ _ => true
   | _ => false
@@ -230,7 +231,8 @@ def trimStep {P : PrimTy} (q : Tm C Γ (.path (.prim P))) {a b c k : Srt} :
     if parts p q then s' else if T = .prim P then .app3 .save s' p v else .app3 .save s p v
   | o, s, p, v, _ => .app3 o s p v
 
-/-- A storage without the writes that part from `q`. -/
+/-- A storage without its last writes that part from `q`, down to the first
+operation that is no save, or a save of no word that does not part. -/
 def trim {P : PrimTy} (q : Tm C Γ (.path (.prim P))) : {k : Srt} → Tm C Γ k → Tm C Γ k
   | _, .app3 o s p v => trimStep q o s p v (trim q s)
   | _, t => t
@@ -352,7 +354,7 @@ theorem plain2_denote (σ : State C Γ) {a b s : Srt} (o : Op2 C a b s) (x : Tm 
   | _ => rfl
 
 /-- Checks of mapping keys erased (`m[i]@S` is `m[i]`) and reads taken past
-the writes they leave, in a whole term. -/
+the writes they leave, but not in what a memory read, `anon` or `netOf` is of. -/
 def plainTm : {k : Srt} → Tm C Γ k → Tm C Γ k
   | _, .app1 o x => .app1 o (plainTm x)
   | _, .app2 o x y => if byDenote o then plain2 o (plainTm x) (plainTm y) else .app2 o x y
@@ -382,7 +384,8 @@ theorem plainTm_denote (σ : State C Γ) : {k : Srt} → (t : Tm C Γ k) →
     simp only [Tm.denote, hx, hy, hz]
   | _, .pvV _ | _, .pvP _ | _, .pvS _ | _, .pvI _ | _, .netOf _ _ | _, .app0 _ | _, .pvZ _ => rfl
 
-/-- A term read before an update of the storage and the locals. -/
+/-- A term read before an update of the locals and the storage, or of the locals
+and then the memory; `none` for any other. -/
 def substT {Γ Δ : Ctx} (U : Upd C Γ Δ) {k : Srt} (t : Tm C Δ k) : Option (Tm C Γ k) :=
   match stOf U with
   | some (.app0 .storage) => (Tm.substP U.held none none t).map plainTm
