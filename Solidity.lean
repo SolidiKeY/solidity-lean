@@ -2345,6 +2345,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryEncodeDecode
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryEnumNames
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryErrorLoops
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryLastComponent
+import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryLevelHoist
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryOutside
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryPushLast
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryRank
@@ -2370,6 +2371,8 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementValue
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementWrites
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryTail
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryTailDispatch
+import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryTryPaid
+import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryTryRoom
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryTupleLast
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryTupleSpecial
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryWritesCharge
@@ -3114,6 +3117,9 @@ import Solidity.Correctness.Panic.Provenance.Control
 import Solidity.Correctness.Panic.Provenance.Eval
 import Solidity.Correctness.Panic.Provenance.Updates
 import Solidity.Correctness.Panic.Session.Checks
+import Solidity.Correctness.Panic.Session.Current
+import Solidity.Correctness.Panic.Session.Iterate
+import Solidity.Correctness.Panic.Session.Machine
 import Solidity.Correctness.Panic.Session.Step
 import Solidity.Correctness.Panic.SessionFrame
 import Solidity.Correctness.Panic.SessionLaw
