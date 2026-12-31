@@ -74,9 +74,9 @@ until its `spec[N]{f}` is derived.
 | `NestedArrays.sol` | 17 | 0 | 0 | 2 | 0 | 19 |
 | `Payments.sol` | 16 | 0 | 0 | 1 | 3 | 20 |
 | `RequireAssert.sol` | 15 | 0 | 0 | 0 | 0 | 15 |
-| `Storage.sol` | 118 | 0 | 2 | 1 | 0 | 121 |
+| `Storage.sol` | 120 | 0 | 0 | 1 | 0 | 121 |
 | `StorageArrays.sol` | 180 | 0 | 1 | 30 | 0 | 211 |
-| **all** | **729** | **13** | **16** | **61** | **4** | **823** |
+| **all** | **731** | **13** | **14** | **61** | **4** | **823** |
 
 ## The other suites
 
