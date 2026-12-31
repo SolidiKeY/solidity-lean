@@ -164,10 +164,6 @@ theorem mrhs_blind {R : RefTy} (r : MRhs C Γ R) (σ : State C Γ) {N : Ledger} 
     TRes.Rel SameG (r.evalT σ) (r.evalT (swap σ N)) := by
   cases r <;> simp only [MRhs.evalT, mpath_swap, spath_swap] <;> blind
 
-theorem opStore_blind (op : BinOp) {p : PrimTy} (r : SRef C (.prim p)) (v : p.Denote) :
-    Blind (Γ := Γ) fun σ => opStoreT σ op r v := fun σ N e => by
-  dsimp only [opStoreT]; blind
-
 theorem storeT_blind (op : BinOp) {p : PrimTy} (l : OpLoc C Γ p) (v : p.Denote) :
     Blind fun σ => l.storeT σ op v := fun σ N e => by
   cases l <;> simp only [OpLoc.storeT, loc_swap, mloc_swap, opStoreT, opMemT] <;> blind
