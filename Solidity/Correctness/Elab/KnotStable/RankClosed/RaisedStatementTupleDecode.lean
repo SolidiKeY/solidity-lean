@@ -1,0 +1,390 @@
+import Solidity.Correctness.Elab.KnotStable.RankClosed.DecoderReservedComparisons
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementAbiDecodeTuples
+
+/-!
+# Tuple statements that decode: the emitted statements at a rank of three components
+
+The statements are `T a, … = abi.decode(d, (…))` and `l, … = abi.decode(d, (…))`. The rank is
+`triple F G q`, compared in the order `F`, `G`, `q`.
+
+* `Emitted` holds of every statement that the arm emits (`emitted_decl`, `emitted_assign`).
+* `emitted_iff`: under `Fits`, neither `F` nor `G` rises at an emitted statement, so it is lower exactly
+  if `q` drops where both tie (`Tail`). `Fits` assumes that the two passes before the arm do not raise
+  the costliest expression (`Kept`).
+* `tupleDecl` and `tupleAssign` give the field of the arm for any `q`, from `Fits` and `Tail`, where
+  `abi.decode` is undeclared and the right side passes to `abi.decode(d, (…))` (`decode`);
+  `decode_shape` proves the latter for data and a list of types.
+* `emitted_refined_iff` is the exact drop of `refined C` at an emitted statement, once the data and the
+  component requests cost less than the statement: the target of a write has to cost less as well.
+
+The emitted statements come from the two pure passes, not from an elaborated output, so no output
+relation occurs. Only `flat_roots` and `value_reads` look at `roots`: another reading of the calls
+needs its own `Reads`.
+
+Not here: `Fits` at the raised rank, a proof of `Tail` for `refined C`, and the `#sliceDecode` forms.
+`Solidity.Goals.elabKernelTotal` is not proved here.
+-/
+namespace Solidity.ElabKnotLaws.RankClosed.RaisedStatementTupleDecode
+open Semantics ElabV2 ElabV3 ElabAgree RankPotential
+open ElabAgree.StmtArmConditional (StmtSelectedDecreasesAt)
+open ElabAgree.StmtDecreases (Below Under)
+open DispatchReserve (Scheme value roots)
+open LoopCodings (most most_le)
+open StatementLexLift (rel_iff falls_nat_iff)
+open StatementAbiDecodeTuples (decodeDecls decodeAssigns)
+open FreshCallValue (refined selfCall?)
+
+/-! ## Reading a component at the statements of these arms -/
+
+/-- The forms compared here: a declaration or assignment, or a tuple of them. -/
+def flat : RawStmt → Bool
+  | .decl .. | .declMemory .. | .assign .. | .tupleDecl .. | .tupleAssign .. => true
+  | _ => false
+
+/-- `F` charges a flat statement for its costliest expression, by the weights `w`. -/
+def Reads (F : Call → ElabScope → Nat) (w : ElabScope → ExprWeights) : Prop :=
+  ∀ s sc, flat s = true → F (.stmt s) sc = most (exprPotential (w sc)) s.exprs
+
+/-- A flat statement makes no call of its own. -/
+theorem flat_roots {s : RawStmt} (h : flat s = true) : s.flatMapDeep roots = [] := by
+  cases s <;> first
+    | (cases h; done)
+    | rw [RawStmt.flatMapDeep_eq] <;> rfl
+
+/-- **The component of any scheme reads flat statements.** -/
+theorem value_reads (S : ElabScope → Scheme) : Reads (value S) fun sc => (S sc).w := fun s sc h => by
+  rw [value, Scheme.weight, flat_roots h]
+  cases s <;> first
+    | (cases h; done)
+    | simp only [LoopCodings.peak, ElabLoopMeasure.stmtCount, most, Nat.max_zero, Nat.mul_zero,
+        Nat.add_zero]
+
+/-! ## The emitted statements -/
+
+variable {C : Contract} {x : String} {d : RawExpr} {ts ls : List RawExpr} {t : RawStmt} {w : ExprWeights}
+
+/-- The request for component `i`. -/
+abbrev component (C : Contract) (x : String) (d : RawExpr) (ts : List RawExpr) (i : Nat) : RawExpr :=
+  (abiDecodeHeads C x ts (if d.isSliceView then d else .name x)).2 i
+
+/-- A family with every statement that the arm emits (`emitted_decl`, `emitted_assign`),
+with the targets `ls` after both passes. -/
+inductive Emitted (C : Contract) (x : String) (d : RawExpr) (ts ls : List RawExpr) : RawStmt → Prop
+  | capture : d.isSliceView = false → Emitted C x d ts ls (.declMemory (.named "bytes") x (some d))
+  | decl (T y i) : Emitted C x d ts ls (.decl T y (some (component C x d ts i)))
+  | memory (T y i) : Emitted C x d ts ls (.declMemory T y (some (component C x d ts i)))
+  | write (l i) : l ∈ ls → Emitted C x d ts ls (.assign l (component C x d ts i))
+
+private theorem emitted_append {rest : List RawStmt} (h : t ∈ (if d.isSliceView then []
+    else [RawStmt.declMemory (.named "bytes") x (some d)]) ++ rest) :
+    Emitted C x d ts ls t ∨ t ∈ rest := by
+  refine (List.mem_append.mp h).imp_left fun h => ?_
+  split at h
+  · cases h
+  · cases List.mem_singleton.mp h; exact .capture (by simp_all)
+
+theorem emitted_decl {vs : List (Option (RawTy × String))} (h : t ∈ decodeDecls C x vs d ts) :
+    Emitted C x d ts [] t := by
+  refine (emitted_append h).elim id fun h => ?_
+  obtain ⟨⟨v, i⟩, _, eq⟩ := List.mem_filterMap.mp h
+  cases v with
+  | none => cases eq
+  | some v =>
+    obtain ⟨T, y⟩ := v
+    simp only [Option.map] at eq
+    split at eq
+    · split at eq <;> cases eq
+      · exact .memory _ _ _
+      · exact .decl _ _ _
+    · cases eq; exact .memory _ _ _
+
+theorem emitted_assign {ls : List (Option RawExpr)} (h : t ∈ decodeAssigns C x ls d ts) :
+    Emitted C x d ts (ls.filterMap id) t := by
+  refine (emitted_append h).elim id fun h => ?_
+  obtain ⟨⟨l, i⟩, mem, eq⟩ := List.mem_filterMap.mp h
+  cases l with
+  | none => cases eq
+  | some l =>
+    cases eq
+    exact .write _ _ (List.mem_filterMap.mpr ⟨some l, List.fst_mem_of_mem_zipIdx mem, rfl⟩)
+
+theorem Emitted.isFlat (h : Emitted C x d ts ls t) : flat t = true := by cases h <;> rfl
+
+/-- What the weights have to meet at the component requests. -/
+structure Decodes (w : ExprWeights) : Prop where
+  atom : w.atom = 0
+  component : w.call abiDecodeName ≤ w.call "abi.decode"
+
+private theorem index_le (atom : w.atom = 0) (ts : List RawExpr) (i : Nat) :
+    exprPotential w ts[i]! ≤ exprPotentials w ts := by
+  by_cases h : i < ts.length
+  · rw [getElem!_pos ts i h]; exact argument_le w (List.getElem_mem h)
+  · rw [getElem!_neg ts i h]; exact Nat.le_trans (Nat.le_of_eq atom) (Nat.zero_le _)
+
+/-- A component request costs no more than the decoding. -/
+theorem component_le (D : Decodes w) (i : Nat) :
+    exprPotential w (component C x d ts i) ≤ exprPotential w (.call "abi.decode" [d, .tuple ts]) := by
+  have type := index_le D.atom ts i
+  have charge := D.component
+  have atom := D.atom
+  simp only [component, abiDecodeHeads]
+  split <;> simp only [exprPotential, exprPotentials] <;> omega
+
+theorem Emitted.le (D : Decodes w) (h : Emitted C x d ts ls t) : most (exprPotential w) t.exprs ≤
+    most (exprPotential w) (ls ++ [.call "abi.decode" [d, .tuple ts]]) := by
+  have low := most_le.mp (Nat.le_refl
+    (most (exprPotential w) (ls ++ [.call "abi.decode" [d, .tuple ts]])))
+  have decode := low _ (List.mem_append_right _ (List.mem_singleton.mpr rfl))
+  refine most_le.mpr fun e he => ?_
+  cases h with
+  | capture =>
+    cases List.mem_singleton.mp he
+    exact Nat.le_trans (Nat.le_trans (argument_le w List.mem_cons_self) (Nat.le_add_left _ _)) decode
+  | decl T y i | memory T y i =>
+    cases List.mem_singleton.mp he; exact Nat.le_trans (component_le D i) decode
+  | write l i mem =>
+    simp only [RawStmt.exprs, List.mem_cons, List.not_mem_nil, or_false] at he
+    rcases he with rfl | rfl
+    · exact low _ (List.mem_append_left _ mem)
+    · exact Nat.le_trans (component_le D i) decode
+
+/-! ## The comparison at the rank, up to its last component -/
+
+variable {F G q : Call → ElabScope → Nat} {A B : ElabScope → ExprWeights} {s : RawStmt} {sc : ElabScope}
+
+/-- The rank with the components `F`, `G` and `q`, compared in this order. -/
+abbrev triple (F G q : Call → ElabScope → Nat) : Call → ElabScope → (Nat × Nat) × Nat :=
+  StatementLexLift.pair (StatementLexLift.pair F G) q
+
+/-- **The residual at `t`**: where the first two components tie, the last one drops. -/
+def Tail (F G q : Call → ElabScope → Nat) (s : RawStmt) (sc : ElabScope) (t : RawStmt) : Prop :=
+  F (.stmt t) sc = F (.stmt s) sc → G (.stmt t) sc = G (.stmt s) sc → q (.stmt t) sc < q (.stmt s) sc
+
+/-- **`Tail` is exact** where neither of the first two components rises. -/
+theorem rel_iff_tail (first : F (.stmt t) sc ≤ F (.stmt s) sc) (second : G (.stmt t) sc ≤ G (.stmt s) sc) :
+    WellFoundedRelation.rel (triple F G q (.stmt t) sc) (triple F G q (.stmt s) sc) ↔
+      Tail F G q s sc t := by
+  rw [rel_iff, StatementLexLift.Falls, rel_iff, falls_nat_iff, Prod.mk.injEq, Tail]
+  omega
+
+/-- The two passes before the decoder arm do not raise the costliest expression of `s`. -/
+def Kept [FreshNames] (C : Contract) (w : ExprWeights) (sc : ElabScope) (s : RawStmt) : Prop :=
+  ∀ Γ s₁ s₂, s.mapExprsM (·.orderNamed sc.funs) = .ok s₁ → s₁.mapExprsM (fnPure C Γ) = .ok s₂ →
+    most (exprPotential w) s₂.exprs ≤ most (exprPotential w) s.exprs
+
+section Selected
+variable [FreshNames] {Γ : ECtx} {s₁ s₂ : RawStmt}
+
+/-- **No emitted statement raises a component** that reads `w` and that the passes keep. -/
+theorem emitted_stays (read : Reads F A) (D : Decodes (A sc)) (keep : Kept C (A sc) sc s)
+    (hs : flat s = true) (one : s.mapExprsM (·.orderNamed sc.funs) = .ok s₁)
+    (two : s₁.mapExprsM (fnPure C Γ) = .ok s₂)
+    (rhs : s₂.exprs = ls ++ [.call "abi.decode" [d, .tuple ts]]) (h : Emitted C x d ts ls t) :
+    F (.stmt t) sc ≤ F (.stmt s) sc := by
+  rw [read _ _ h.isFlat, read _ _ hs]
+  exact Nat.le_trans (h.le D) (rhs ▸ keep _ _ _ one two)
+
+/-- What the first two components need at the scope `sc` and the statement `s`. -/
+structure Fits (C : Contract) (F G : Call → ElabScope → Nat) (A B : ElabScope → ExprWeights)
+    (sc : ElabScope) (s : RawStmt) : Prop where
+  readF : Reads F A
+  readG : Reads G B
+  decodeF : Decodes (A sc)
+  decodeG : Decodes (B sc)
+  keepF : Kept C (A sc) sc s
+  keepG : Kept C (B sc) sc s
+
+/-- **The exact comparison at each emitted statement.** -/
+theorem emitted_iff (fits : Fits C F G A B sc s)
+    (hs : flat s = true) (one : s.mapExprsM (·.orderNamed sc.funs) = .ok s₁)
+    (two : s₁.mapExprsM (fnPure C Γ) = .ok s₂)
+    (rhs : s₂.exprs = ls ++ [.call "abi.decode" [d, .tuple ts]]) (h : Emitted C x d ts ls t) :
+    WellFoundedRelation.rel (triple F G q (.stmt t) sc) (triple F G q (.stmt s) sc) ↔
+      Tail F G q s sc t :=
+  rel_iff_tail (emitted_stays fits.readF fits.decodeF fits.keepF hs one two rhs h)
+    (emitted_stays fits.readG fits.decodeG fits.keepG hs one two rhs h)
+
+/-- **A tuple declaration that decodes**, at an undeclared `abi.decode`, from `Tail` at the
+statements that production emits. -/
+theorem tupleDecl (vs : List (Option (RawTy × String))) (r : RawExpr) (st : ECtx × Nat) (memo : CallMemo)
+    (fits : Fits C F G A B sc (.tupleDecl vs r))
+    (noSlice : ∀ view rest, r ≠ .call "#sliceDecode" (view :: rest))
+    (free : sc.funs.all (·.1 != "abi.decode") = true)
+    (decode : ∀ r₁ r₂, r.orderNamed sc.funs = .ok r₁ → fnPure C st.1 r₁ = .ok r₂ →
+      ∃ d ts, r₂ = .call "abi.decode" [d, .tuple ts])
+    (tail : ∀ Γ s₁ d ts, (RawStmt.tupleDecl vs r).mapExprsM (·.orderNamed sc.funs) = .ok s₁ →
+      s₁.mapExprsM (fnPure C Γ) = .ok (.tupleDecl vs (.call "abi.decode" [d, .tuple ts])) →
+      vs.length = ts.length → ∀ x, ∀ t ∈ decodeDecls C x vs d ts, Tail F G q (.tupleDecl vs r) sc t) :
+    StmtSelectedDecreasesAt C (triple F G q) (.tupleDecl vs r) sc st memo := by
+  refine StatementAbiDecodeTuples.tupleDecl vs r sc st memo noSlice free decode
+    fun Γ r₁ d ts one two arity x t ht => ?_
+  have one' : (RawStmt.tupleDecl vs r).mapExprsM (·.orderNamed sc.funs) = .ok (.tupleDecl vs r₁) := by
+    simp only [RawStmt.mapExprsM, one]; rfl
+  have two' : (RawStmt.tupleDecl vs r₁).mapExprsM (fnPure C Γ) =
+      .ok (.tupleDecl vs (.call "abi.decode" [d, .tuple ts])) := by
+    simp only [RawStmt.mapExprsM, two]; rfl
+  exact (emitted_iff fits rfl one' two' rfl (emitted_decl ht)).mpr (tail _ _ _ _ one' two' arity x t ht)
+
+/-- **A tuple assignment that decodes**, with the targets after both passes. -/
+theorem tupleAssign (ls : List (Option RawExpr)) (r : RawExpr) (st : ECtx × Nat) (memo : CallMemo)
+    (fits : Fits C F G A B sc (.tupleAssign ls r))
+    (noSlice : ∀ view rest, r ≠ .call "#sliceDecode" (view :: rest))
+    (free : sc.funs.all (·.1 != "abi.decode") = true)
+    (decode : ∀ r₁ r₂, r.orderNamed sc.funs = .ok r₁ → fnPure C st.1 r₁ = .ok r₂ →
+      ∃ d ts, r₂ = .call "abi.decode" [d, .tuple ts])
+    (tail : ∀ Γ s₁ ls₂ d ts, (RawStmt.tupleAssign ls r).mapExprsM (·.orderNamed sc.funs) = .ok s₁ →
+      s₁.mapExprsM (fnPure C Γ) = .ok (.tupleAssign ls₂ (.call "abi.decode" [d, .tuple ts])) →
+      ls₂.length = ts.length →
+      ∀ x, ∀ t ∈ decodeAssigns C x ls₂ d ts, Tail F G q (.tupleAssign ls r) sc t) :
+    StmtSelectedDecreasesAt C (triple F G q) (.tupleAssign ls r) sc st memo :=
+  StatementAbiDecodeTuples.tupleAssign ls r sc st memo noSlice free decode
+    fun _ _ _ _ _ _ one two arity x t ht =>
+      (emitted_iff fits rfl one two rfl (emitted_assign ht)).mpr (tail _ _ _ _ _ one two arity x t ht)
+
+end Selected
+
+/-! ## The passes keep the shape of the request -/
+
+/-- The callback of `RawExpr.orderNamed` at the forms used here. -/
+private theorem order_call {funs : List (Name × FunDecl)} {f : String} (mod : ModOp.ofName? f = none)
+    {as : List RawExpr} {e : RawExpr} (run : (RawExpr.call f as).orderNamed funs = .ok e) :
+    ∃ (g : RawExpr → Except String RawExpr) (as' : List RawExpr), as.mapM g = .ok as' ∧
+      e = .call f as' ∧ (∀ us e, g (.tuple us) = .ok e → ∃ us', e = .tuple us') ∧
+      (∀ h b bs e, ModOp.ofName? h = none → g (.call h (b :: bs)) = .ok e →
+        ∃ b' bs', e = .call h (b' :: bs')) := by
+  obtain ⟨n, fuel⟩ : ∃ n, RawExpr.mapMSlack + (RawExpr.call f as).fuel = n + 1 + 1 :=
+    ⟨_, (Nat.sub_add_cancel (m := 2) (by unfold RawExpr.mapMSlack; omega)).symm⟩
+  unfold RawExpr.orderNamed RawExpr.mapM at run
+  rw [fuel, RawExpr.mapMFuel_succ] at run
+  obtain ⟨c, step, run⟩ := bind_ok run
+  have shape : c = .call f as := by
+    simp only [mod, ite_self] at step; cases step; rfl
+  subst shape
+  obtain ⟨as', args, eq⟩ := bind_ok run
+  cases eq
+  refine ⟨_, as', args, rfl, fun us e h => ?_, fun h b bs e none run => ?_⟩
+  · rw [RawExpr.mapMFuel_succ] at h
+    obtain ⟨_, step, h⟩ := bind_ok h
+    cases step
+    obtain ⟨us', _, eq⟩ := bind_ok h
+    cases eq; exact ⟨_, rfl⟩
+  · rw [RawExpr.mapMFuel_succ] at run
+    obtain ⟨c, step, run⟩ := bind_ok run
+    have shape : c = .call h (b :: bs) := by
+      simp only [none, ite_self] at step; cases step; rfl
+    subst shape
+    obtain ⟨_, args, eq⟩ := bind_ok run
+    cases eq
+    rw [List.mapM_cons] at args
+    obtain ⟨b', _, args⟩ := bind_ok args
+    obtain ⟨bs', _, args⟩ := bind_ok args
+    cases args; exact ⟨b', bs', rfl⟩
+
+/-- **Both passes keep `abi.decode(d, (…))`**, and a slice view as its data. -/
+theorem decode_shape [FreshNames] {Γ : ECtx} {funs : List (Name × FunDecl)} {d₀ r₁ r₂ : RawExpr}
+    {ts₀ : List RawExpr} (one : (RawExpr.call "abi.decode" [d₀, .tuple ts₀]).orderNamed funs = .ok r₁)
+    (two : fnPure C Γ r₁ = .ok r₂) : ∃ d ts, r₂ = .call "abi.decode" [d, .tuple ts] ∧
+      ((∃ a as, d₀ = .call sliceViewName (a :: as)) → d.isSliceView = true) := by
+  obtain ⟨g, as', args, rfl, tuples, views⟩ := order_call (by decide) one
+  simp only [List.mapM_cons, List.mapM_nil, pure_bind] at args
+  obtain ⟨d₁, hd, args⟩ := bind_ok args
+  obtain ⟨_, args, eq⟩ := bind_ok args
+  obtain ⟨T, ht, args⟩ := bind_ok args
+  cases args; cases eq
+  obtain ⟨ts₁, rfl⟩ := tuples _ _ ht
+  rw [fnPure_call_cons C Γ _ _ _ (by decide)
+    (by rw [show encodeBuiltin "abi.decode" = false by decide]; simp) (by decide)] at two
+  obtain ⟨d₂, hd₂, two⟩ := bind_ok two
+  simp only [List.mapM_cons, List.mapM_nil, pure_bind] at two
+  obtain ⟨_, args, eq⟩ := bind_ok two
+  obtain ⟨T, ht₂, args⟩ := bind_ok args
+  cases args; cases eq
+  rw [fnPure_tuple] at ht₂
+  obtain ⟨ts₂, _, eq⟩ := bind_ok ht₂
+  cases eq
+  refine ⟨_, _, rfl, ?_⟩
+  rintro ⟨a, as, rfl⟩
+  obtain ⟨a₁, as₁, rfl⟩ := views _ _ _ _ (by decide) hd
+  rw [fnPure_call_cons C Γ _ _ _ (by decide)
+    (by rw [show encodeBuiltin sliceViewName = false by decide]; simp) (by decide)] at hd₂
+  obtain ⟨_, _, hd₂⟩ := bind_ok hd₂
+  obtain ⟨_, _, hd₂⟩ := bind_ok hd₂
+  cases hd₂; rfl
+
+/-! ## The last component: `refined C` -/
+
+section Potential
+
+/-- **The exact drop of `refined C`** at a statement `t` that is not a captured `#callValue` and holds
+no block, below a statement `s` of that kind. -/
+private theorem refined_iff (ht : selfCall? t = none) (hs : selfCall? s = none)
+    (flatT : flat t = true) (flatS : flat s = true) :
+    refined C (.stmt t) sc < refined C (.stmt s) sc ↔ own C sc t < own C sc s := by
+  have none (s : RawStmt) (h : flat s = true) : nested C sc s = 0 := by
+    cases s <;> first | (cases h; done) | simp only [nested]
+  simp only [refined, ht, hs, stmtCost, none _ flatT, none _ flatS]
+  omega
+
+/-- An assignment's target costs less than `n`. Nothing is asked of a declaration. -/
+def TargetBelow (C : Contract) (sc : ElabScope) (n : Nat) (t : RawStmt) : Prop :=
+  ∀ l e, t = .assign l e → RankPotential.charge C sc true l < n
+
+/-- **`refined C` at an emitted statement**: once the data and the component requests cost less than
+`s`, it drops exactly when an assignment's target costs less as well. -/
+theorem emitted_refined_iff (hs : selfCall? s = none) (flatS : flat s = true)
+    (data : d.isSliceView = false → t = .declMemory (.named "bytes") x (some d) →
+      hoistCost C d < own C sc s)
+    (request : ∀ i, hoistCost C (component C x d ts i) < own C sc s) (h : Emitted C x d ts ls t) :
+    refined C (.stmt t) sc < refined C (.stmt s) sc ↔ TargetBelow C sc (own C sc s) t := by
+  have call (i : Nat) : ∃ as, component C x d ts i = .call abiDecodeName as := ⟨_, rfl⟩
+  have none : selfCall? t = none := by
+    cases h with
+    | write l i mem =>
+      obtain ⟨as, eq⟩ := call i
+      rw [eq]; cases l <;> simp [selfCall?, show abiDecodeName ≠ callValueName by decide]
+    | _ => rfl
+  rw [refined_iff none hs h.isFlat flatS]
+  cases h with
+  | capture view =>
+    refine iff_of_true ?_ fun _ _ eq => nomatch eq
+    have := data view rfl
+    simpa [own, direct, charges, RankPotential.charge, statementCallExprs, RawStmt.exprs] using this
+  | decl T y i | memory T y i =>
+    refine iff_of_true ?_ fun _ _ eq => nomatch eq
+    have := request i
+    simpa [own, direct, charges, RankPotential.charge, statementCallExprs, RawStmt.exprs] using this
+  | write l i mem =>
+    have low : RankPotential.charge C sc true (component C x d ts i) < own C sc s := by
+      refine Nat.lt_of_le_of_lt ?_ (request i)
+      obtain ⟨as, eq⟩ := call i
+      rw [eq]
+      refine Nat.le_trans (charge_le _) (Nat.le_of_eq ?_)
+      rw [SliceDecodeCosts.call_cost (k := 1) rfl (by decide) (by decide) (by decide),
+        call_weight_of_cost (n := 1) rfl (by decide)]
+    have eq : own C sc (.assign l (component C x d ts i)) =
+        max (RankPotential.charge C sc true l) (RankPotential.charge C sc true (component C x d ts i)) := by
+      simp only [own, direct, charges, statementCallExprs, RawStmt.exprs, Nat.max_zero]
+    rw [eq, Nat.max_lt]
+    exact ⟨fun h _ _ eq => by cases eq; exact h.1, fun h => ⟨h _ _ rfl, low⟩⟩
+
+end Potential
+
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementTupleDecode.emitted_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms emitted_iff
+
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementTupleDecode.tupleDecl' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms tupleDecl
+
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementTupleDecode.tupleAssign' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms tupleAssign
+
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementTupleDecode.emitted_refined_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms emitted_refined_iff
+
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementTupleDecode.value_reads' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms value_reads
+
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementTupleDecode.decode_shape' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms decode_shape
+
+end Solidity.ElabKnotLaws.RankClosed.RaisedStatementTupleDecode

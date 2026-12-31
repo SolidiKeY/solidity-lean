@@ -399,6 +399,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/RaisedStatementSend.lean` | [et3r-rank-closed-raised-stmt-send.md](language.d/et3r-rank-closed-raised-stmt-send.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/RaisedStatementStructural.lean` | [et3r-rank-closed-raised-stmt-structural.md](language.d/et3r-rank-closed-raised-stmt-structural.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/RaisedStatementTry.lean` | [et3r-rank-closed-raised-stmt-try.md](language.d/et3r-rank-closed-raised-stmt-try.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/RaisedStatementTupleDecode.lean` | [et3r-rank-closed-raised-stmt-tuple-decod.md](language.d/et3r-rank-closed-raised-stmt-tuple-decod.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/RaisedStatementTuples.lean` | [et3r-rank-closed-raised-stmt-tuples.md](language.d/et3r-rank-closed-raised-stmt-tuples.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/RaisedStatementWrites.lean` | [et3r-rank-closed-raised-stmt-writes.md](language.d/et3r-rank-closed-raised-stmt-writes.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/RankTransfer.lean` | [et3r-rank-closed-rank-transfer.md](language.d/et3r-rank-closed-rank-transfer.md) |  |
