@@ -23,8 +23,11 @@ EIP-150's forwarding (`osaka_forward`), and the precompile table
 in `Solidity/Semantics/Nondeterminism/ForkAgreement.lean`, and the stipend
 rule's in `Solidity/Semantics/Nondeterminism/ForkStipend.lean`.
 
-**What is a parameter, and what is not.** The parameter is a record. Only
-the stipend rule (`ForkStipend.lean`) and the controls read it so far. The
+**What is a parameter, and what is not.** The parameter is a record. The
+stipend rule (`ForkStipend.lean`) and the precompile outcome boundary
+(`ForkSpec.precompileOutcome?`) read it. Nothing in the Source semantics calls
+that boundary yet, so `succeeds` and `not_fixed` in
+`Solidity/Examples/RedTeam/Hunt/Nondeterminism.lean` still show the defect. The
 cold and warm access costs and the `SSTORE` sentry are recorded for X03 and
 read by nothing yet. The rest of D2's schedule is not a field: memory
 expansion, refunds, code deposit, creation and intrinsic costs, precompile
@@ -235,6 +238,35 @@ def pin? (F : ForkSpec) : Option Evm.Pin :=
 
 /-- The gas a call forwards at most. -/
 def forward (F : ForkSpec) (g : Nat) : Nat := g - g / F.gas.forwardDivisor
+
+/-- Resolve a precompile call at the callee outcome boundary. `gas` is the
+gas already forwarded to the callee. `none` leaves ordinary dispatch to the
+caller. An enabled precompile with insufficient gas or a fixed-table failure
+returns an empty revert. A successful empty byte string remains a success.
+The fork decides only which precompiles exist: answers and gas are `fixed`'s, so
+a fork with another `modexp` price or bound needs its own `fixed`. -/
+def precompileOutcome? (F : ForkSpec) (fixed : Evm.Fixed) (callee : Address)
+    (input : Bytes) (gas : Nat) : Option Outcome := do
+  let p ← Evm.Precompile.ofAddress? callee.val
+  if F.precompile p then
+    if fixed.precompileGas p input ≤ gas then
+      some (match fixed.precompile p input with
+        | some data => .success data
+        | none => .revert [])
+    else some (.revert [])
+  else none
+
+/-- An enabled address with enough forwarded gas reports the fixed answer. -/
+theorem precompileOutcome?_of_enabled (F : ForkSpec) (fixed : Evm.Fixed) (callee : Address)
+    (p : Evm.Precompile) (input : Bytes) (gas : Nat)
+    (address : Evm.Precompile.ofAddress? callee.val = some p)
+    (enabled : F.precompile p = true) (affordable : fixed.precompileGas p input ≤ gas) :
+    F.precompileOutcome? fixed callee input gas =
+      some (match fixed.precompile p input with
+        | some data => .success data
+        | none => .revert []) := by
+  simp only [precompileOutcome?, address, bind, Option.bind_some, enabled, ↓reduceIte,
+    if_pos affordable]
 
 /-! ### Osaka is an instance -/
 
