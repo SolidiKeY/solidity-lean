@@ -669,6 +669,12 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Stress/LendingPool/Operations.lean` | [st-lending-pool.md](examples.d/st-lending-pool.md) |  |
 | `Examples/Stress/LendingPool/Properties.lean` | [st-lending-pool.md](examples.d/st-lending-pool.md) |  |
 | `Examples/Stress/LendingPool/Gaps.lean` | [st-lending-pool.md](examples.d/st-lending-pool.md) |  |
+| `Examples/Stress/NftMarketplace.lean` | [st-nft-marketplace.md](examples.d/st-nft-marketplace.md) |  |
+| `Examples/Stress/NftMarketplace/Contract.lean` | [st-nft-marketplace.md](examples.d/st-nft-marketplace.md) |  |
+| `Examples/Stress/NftMarketplace/Clauses.lean` | [st-nft-marketplace.md](examples.d/st-nft-marketplace.md) |  |
+| `Examples/Stress/NftMarketplace/Specs.lean` | [st-nft-marketplace.md](examples.d/st-nft-marketplace.md) |  |
+| `Examples/Stress/NftMarketplace/Sales.lean` | [st-nft-marketplace.md](examples.d/st-nft-marketplace.md) |  |
+| `Examples/Stress/NftMarketplace/Blockers.lean` | [st-nft-marketplace.md](examples.d/st-nft-marketplace.md) |  |
 | `Examples/Stress/PaymentChannel.lean` | [st-payment-channel.md](examples.d/st-payment-channel.md) |  |
 | `Examples/Stress/PaymentChannel/Contract.lean` | [st-payment-channel.md](examples.d/st-payment-channel.md) |  |
 | `Examples/Stress/PaymentChannel/Paths.lean` | [st-payment-channel.md](examples.d/st-payment-channel.md) |  |

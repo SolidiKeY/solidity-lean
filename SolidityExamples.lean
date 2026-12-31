@@ -1361,6 +1361,12 @@ import Solidity.Examples.Stress.LendingPool.Operations
 import Solidity.Examples.Stress.LendingPool.Properties
 import Solidity.Examples.Stress.MerkleDistributor
 import Solidity.Examples.Stress.MerkleDistributor.Runs
+import Solidity.Examples.Stress.NftMarketplace
+import Solidity.Examples.Stress.NftMarketplace.Blockers
+import Solidity.Examples.Stress.NftMarketplace.Clauses
+import Solidity.Examples.Stress.NftMarketplace.Contract
+import Solidity.Examples.Stress.NftMarketplace.Sales
+import Solidity.Examples.Stress.NftMarketplace.Specs
 import Solidity.Examples.Stress.PaymentChannel
 import Solidity.Examples.Stress.PaymentChannel.Close
 import Solidity.Examples.Stress.PaymentChannel.Contract

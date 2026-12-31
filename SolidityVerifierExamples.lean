@@ -551,6 +551,7 @@ import Solidity.Examples.Stress.LendingPool.Gaps
 import Solidity.Examples.Stress.LendingPool.Operations
 import Solidity.Examples.Stress.LendingPool.Properties
 import Solidity.Examples.Stress.MerkleDistributor
+import Solidity.Examples.Stress.NftMarketplace
 import Solidity.Examples.Stress.PaymentChannel
 import Solidity.Examples.Stress.PredictionMarket
 import Solidity.Examples.Stress.RebasingToken
