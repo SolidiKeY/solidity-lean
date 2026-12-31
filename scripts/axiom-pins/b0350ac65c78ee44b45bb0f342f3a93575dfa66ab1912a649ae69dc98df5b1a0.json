@@ -4,12 +4,37 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntrySpreadHoist.lean:Solidity.ElabKnotLaws.RankClosed.EntrySpreadHoist.dispatch_rises": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntrySpreadHoist.lean:Solidity.ElabKnotLaws.RankClosed.EntrySpreadHoist.encoding_statement": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/EntrySpreadHoist.lean:Solidity.ElabKnotLaws.RankClosed.EntrySpreadHoist.member_statement": [
   "Classical.choice",
   "Quot.sound",
   "propext"
  ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/EntrySpreadHoist.lean:Solidity.ElabKnotLaws.RankClosed.EntrySpreadHoist.outside_shapes": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntrySpreadHoist.lean:Solidity.ElabKnotLaws.RankClosed.EntrySpreadHoist.prelude_rises": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntrySpreadHoist.lean:Solidity.ElabKnotLaws.RankClosed.EntrySpreadHoist.raised_decoder": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntrySpreadHoist.lean:Solidity.ElabKnotLaws.RankClosed.EntrySpreadHoist.raised_tail": [
   "Classical.choice",
   "Quot.sound",
   "propext"
@@ -25,6 +50,11 @@
   "propext"
  ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/EntrySpreadHoist.lean:Solidity.ElabKnotLaws.RankClosed.EntrySpreadHoist.tail_request": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntrySpreadHoist.lean:Solidity.ElabKnotLaws.RankClosed.EntrySpreadHoist.unpaid_rises": [
   "Classical.choice",
   "Quot.sound",
   "propext"
