@@ -2311,6 +2311,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.BuiltinSlicesClosed
 import Solidity.Correctness.Elab.KnotStable.RankClosed.BuiltinTailClosed
 import Solidity.Correctness.Elab.KnotStable.RankClosed.CallCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.CallLexLift
+import Solidity.Correctness.Elab.KnotStable.RankClosed.CallTrailing
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ComputableCharge
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValue
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValueAssembly
@@ -2401,6 +2402,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementEffects
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementErrors
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementInit
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementOwn
+import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementTry
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementTuples
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementWrites
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ReasonTrailing
@@ -2463,6 +2465,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementTupleEntry
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementTupleFallback
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementTupleTail
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementUncheckedPushGeneralOrder
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StructuralWeight
 import Solidity.Correctness.Elab.KnotStable.RankClosed.Tail
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailAlignedRoute
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailClauses
