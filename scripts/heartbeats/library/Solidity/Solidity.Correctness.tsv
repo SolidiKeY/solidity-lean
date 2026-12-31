@@ -153,6 +153,7 @@ Elab.KnotStable.RankClosed.OutsideOrdinary	29646	c06a57018b78f631
 Elab.KnotStable.RankClosed.OutsidePayment	33466	c06a57018b78f631
 Elab.KnotStable.RankClosed.OutsidePaymentCharges	57053	c06a57018b78f631
 Elab.KnotStable.RankClosed.PassCodings	45732	c06a57018b78f631
+Elab.KnotStable.RankClosed.PassCostTrailing	184271	c06a57018b78f631
 Elab.KnotStable.RankClosed.PassPayment	286184	c06a57018b78f631
 Elab.KnotStable.RankClosed.PassPaymentCharges	278969	c06a57018b78f631
 Elab.KnotStable.RankClosed.RaisedDeclaredCallValue	4694	c06a57018b78f631
