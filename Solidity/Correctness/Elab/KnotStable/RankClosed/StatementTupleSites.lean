@@ -366,9 +366,9 @@ theorem comparisons_iff : Comparisons C p ↔
       | component arity c => exact tail.component _ rfl arity _ c
       | conditional c a b => exact tail.conditional c a b rfl
       | callee typed => exact tail.callee _ _ _ rfl typed
-      | valueDispatch typed q => exact dispatch_iff.mp (tail.valueDispatch _ _ _ rfl typed) _ q
+      | valueDispatch typed q => exact Iff.mp dispatch_iff (tail.valueDispatch _ _ _ rfl typed) _ q
       | namedDispatch miss free typed q =>
-        exact dispatch_iff.mp (tail.namedDispatch _ _ _ rfl miss free typed) _ q
+        exact Iff.mp dispatch_iff (tail.namedDispatch _ _ _ rfl miss free typed) _ q
   · rintro ⟨low, call⟩
     have tail {s sc direct ts st r} (arrives : Arrives C sc s direct ts st r) :
         TailComparisons C p s ts direct sc st r := by
@@ -377,9 +377,9 @@ theorem comparisons_iff : Comparisons C p ↔
       · rintro es rfl arity t c; exact low (.component arity c)
       · rintro c a b rfl; exact low (.conditional c a b)
       · rintro h rest ty rfl typed; exact low (.callee typed)
-      · rintro h rest ty rfl typed; exact dispatch_iff.mpr fun _ q => low (.valueDispatch typed q)
+      · rintro h rest ty rfl typed; exact Iff.mpr dispatch_iff fun _ q => low (.valueDispatch typed q)
       · rintro f args ty rfl miss free typed
-        exact dispatch_iff.mpr fun _ q => low (.namedDispatch miss free typed q)
+        exact Iff.mpr dispatch_iff fun _ q => low (.namedDispatch miss free typed q)
       · rintro f args rfl fall cast; exact call _ _ _ _ _ _ _ arrives fall cast
     constructor
     · intro vs r sc early free Γ r₁ d ts one two arity x t m
