@@ -2440,6 +2440,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementComputedCallGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementEmptyPushPopGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementErrorReserve
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementInitReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementLexLift
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementLiteralTuples
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementLoopLowerReserve
