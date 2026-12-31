@@ -1,0 +1,50 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryOutside.lean:Solidity.ElabKnotLaws.RankClosed.EntryOutside.callValue_outside": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryOutside.lean:Solidity.ElabKnotLaws.RankClosed.EntryOutside.entry_candidate_fails": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryOutside.lean:Solidity.ElabKnotLaws.RankClosed.EntryOutside.entry_outside": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryOutside.lean:Solidity.ElabKnotLaws.RankClosed.EntryOutside.free_candidate_fails": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryOutside.lean:Solidity.ElabKnotLaws.RankClosed.EntryOutside.nested_cut_agree": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryOutside.lean:Solidity.ElabKnotLaws.RankClosed.EntryOutside.outsideAgree": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryOutside.lean:Solidity.ElabKnotLaws.RankClosed.EntryOutside.outsideAgree_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryOutside.lean:Solidity.ElabKnotLaws.RankClosed.EntryOutside.outsideAgree_iff_of_kept": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryOutside.lean:Solidity.ElabKnotLaws.RankClosed.EntryOutside.residual_of_shapes": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryOutside.lean:Solidity.ElabKnotLaws.RankClosed.EntryOutside.untyped_run": [
+  "Quot.sound",
+  "propext"
+ ]
+}
