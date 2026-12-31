@@ -1,3 +1,4 @@
+import Solidity.Yul.Views.HeapPreparationMemOK
 import Solidity.Yul.Views.ObjectAllocationPhysicalView
 
 namespace Solidity.Yul.Views
@@ -43,7 +44,7 @@ theorem retainedObjectAllocation_physical {E Γ} {origin : Source.Heap E.layout}
   let nextHistory := retainAllocated (h := s.2.heap) allocated p history data shape shaped base free after fresh fits
   obtain ⟨raw,step⟩ := Option.isSome_iff_exists.mp (objectAllocationView_complete s.2.heap p data memory shape shaped
     base free currentAfter currentFresh fits m supportedNew inner valid)
-  have prepared := ownerMemOK_prepares_inventory H s p ok supportedOld
+  have prepared := heapInventory.owner_prepares H s p ok supportedOld
   have physical := objectAllocationView_computed s.2.heap p data memory shape shaped base free currentAfter currentFresh fits
     _ prepared m raw reads step
   have ready : prepareHeapInventory q=.ok (generatedHeapEntries q) := physical.1
