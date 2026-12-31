@@ -1,0 +1,45 @@
+{
+ "Solidity/Examples/MutationKills/BackendPasses.lean:Solidity.MutationKillsBackendPasses.callStatement_call": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendPasses.lean:Solidity.MutationKillsBackendPasses.effect_selfbalance": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendPasses.lean:Solidity.MutationKillsBackendPasses.family_unmeasured": [],
+ "Solidity/Examples/MutationKills/BackendPasses.lean:Solidity.MutationKillsBackendPasses.frameWords_slot": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendPasses.lean:Solidity.MutationKillsBackendPasses.input_free": [],
+ "Solidity/Examples/MutationKills/BackendPasses.lean:Solidity.MutationKillsBackendPasses.numeric_slot": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendPasses.lean:Solidity.MutationKillsBackendPasses.ofBase_machine": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendPasses.lean:Solidity.MutationKillsBackendPasses.operands_stop": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendPasses.lean:Solidity.MutationKillsBackendPasses.oracle_other": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendPasses.lean:Solidity.MutationKillsBackendPasses.payload_eq_some": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendPasses.lean:Solidity.MutationKillsBackendPasses.reservesFrame_false": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendPasses.lean:Solidity.MutationKillsBackendPasses.statement_structural": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/TailAlignedRoute.lean` | The call-tail bounds with aligned arguments in the declared-result clause, implied by `CallTailBoundsV2`, and the statement of `OpenRoutes.tail` from them for a knot whose hoisted outputs respect `R`, also at a lexicographic pair; the bounds are proved for no potential. |

@@ -1,0 +1,27 @@
+{
+ "Solidity/Examples/TotalSpecs/ArrayRemoveByShifting.lean:Solidity.Examples.TotalSpecs.ArrayRemoveByShifting.closed_removeTarget_valid": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ArrayRemoveByShifting.lean:Solidity.Examples.TotalSpecs.ArrayRemoveByShifting.open_removeTarget_valid": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ArrayRemoveByShifting.lean:Solidity.Examples.TotalSpecs.ArrayRemoveByShifting.open_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ArrayRemoveByShifting.lean:Solidity.Examples.TotalSpecs.ArrayRemoveByShifting.remove_true_not_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ArrayRemoveByShifting.lean:Solidity.Examples.TotalSpecs.ArrayRemoveByShifting.testTarget_valid": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

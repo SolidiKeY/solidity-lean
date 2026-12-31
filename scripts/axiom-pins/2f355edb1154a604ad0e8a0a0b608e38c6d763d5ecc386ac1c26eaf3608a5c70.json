@@ -1,0 +1,62 @@
+{
+ "Solidity/Examples/NonVacuity/ReentrancyShowcase.lean:Solidity.Examples.NonVacuity.ReentrancyShowcase.half_lock_fails": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/ReentrancyShowcase.lean:Solidity.Examples.NonVacuity.ReentrancyShowcase.half_noLiquidation_fails": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/ReentrancyShowcase.lean:Solidity.Examples.NonVacuity.ReentrancyShowcase.inv_contingent": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/ReentrancyShowcase.lean:Solidity.Examples.NonVacuity.ReentrancyShowcase.liquidate_completes": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/ReentrancyShowcase.lean:Solidity.Examples.NonVacuity.ReentrancyShowcase.liquidate_inv_reverts": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/ReentrancyShowcase.lean:Solidity.Examples.NonVacuity.ReentrancyShowcase.take_any_changes_storage": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/ReentrancyShowcase.lean:Solidity.Examples.NonVacuity.ReentrancyShowcase.take_completes_inv": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/ReentrancyShowcase.lean:Solidity.Examples.NonVacuity.ReentrancyShowcase.take_inv_storage": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/ReentrancyShowcase.lean:Solidity.Examples.NonVacuity.ReentrancyShowcase.take_runs_through_callback": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/ReentrancyShowcase.lean:Solidity.Examples.NonVacuity.ReentrancyShowcase.take_top_changes_storage": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/ReentrancyShowcase.lean:Solidity.Examples.NonVacuity.ReentrancyShowcase.take_with_reverted_callbacks": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/ReentrancyShowcase.lean:Solidity.Examples.NonVacuity.ReentrancyShowcase.unlocked_call_completes": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

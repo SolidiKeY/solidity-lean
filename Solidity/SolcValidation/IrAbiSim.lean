@@ -13,8 +13,8 @@ effect is `calldataload(headStart)`, and it returns that word. The validator
 `validator_revert_t_uint256` never fires for a `uint256` (its cleanup is the
 identity), which `validator_body` proves.
 
-What a calldata word means (the ABI relation to source arguments) is G01's and
-is not asserted here.
+What a calldata word means (the ABI relation to source arguments) is not
+asserted here.
 -/
 namespace Solidity.SolcValidation.IrSyntax
 open Solidity.SolcValidation

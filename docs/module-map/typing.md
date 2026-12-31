@@ -31,3 +31,4 @@ Canonical descriptions and source links are in the linked fragments.
 | `Typing/CleanTailFlow/Live.lean` | [ct1a-clean-tail-flow.md](typing.d/ct1a-clean-tail-flow.md) |  |
 | `Typing/CleanTailFlow/Steps.lean` | [ct1a-clean-tail-flow.md](typing.d/ct1a-clean-tail-flow.md) |  |
 | `Typing/CleanTailFlow/Leaves.lean` | [ct1a-clean-tail-flow.md](typing.d/ct1a-clean-tail-flow.md) |  |
+| `Typing/CleanTailFlow/Sound.lean` | [ct1a-clean-tail-flow.md](typing.d/ct1a-clean-tail-flow.md) |  |

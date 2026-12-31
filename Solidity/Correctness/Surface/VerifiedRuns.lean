@@ -10,9 +10,9 @@ The calculus proves a modality over the lowered block `s` of a surface body
 about `X.runTop`, the run of the body with its jumps.
 
 **Conditional.** Every theorem that takes `correct : LowerLoopsCorrect` holds
-only under that hypothesis, which is not proved here: it is the open goal
-`Solidity.Goals.lowerLoopsCorrectV2`, owned by the plan step
-`ss4e-surface-lower-assembly`, whose proof discharges it.
+only under that hypothesis, which is not discharged here:
+`Solidity.XProg.lowerLoops_correct` (`Semantics/Surface/LowerCorrect.lean`)
+proves it.
 
 * **Box** (`box_lowered_iff`): `X.runTop` does not panic, and each normal end
   satisfies the postcondition.  Every other halt (`revert`, `revertWith`,

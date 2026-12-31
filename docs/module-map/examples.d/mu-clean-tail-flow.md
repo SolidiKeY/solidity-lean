@@ -1,0 +1,1 @@
+| `Examples/MutationKills/CleanTailFlow.lean` | Properties of the flow-sensitive clean-tail check (`Stmt.flow` at value and memory declarations and at recursive calls) that surviving mutants break, and that `Goals.cleanTailFlowCheck` (acceptance of what `exposesNone` accepts, and soundness) is equivalent to its soundness half, the other being proved. |

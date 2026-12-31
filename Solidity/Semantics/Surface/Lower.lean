@@ -165,8 +165,7 @@ def XProg.lowerLoops {Γ Δ : Ctx} (X : XProg C Γ Δ) : Except String (Stmt C �
 
 /-- **The loop lowering is correct**: wherever it succeeds, its block runs
 as the surface body does from every state: the same final state, halt or
-`diverge`.  Stated here, not proved: the open goal
-`Solidity.Goals.lowerLoopsCorrectV2`. -/
+`diverge`.  Proved by `XProg.lowerLoops_correct` (`LowerCorrect.lean`). -/
 def LowerLoopsCorrect : Prop :=
   ∀ (C : Contract) (Γ Δ : Ctx) (X : XProg C Γ Δ) (s : Stmt C Γ Γ) (σ : State C Γ),
     X.lowerLoops = .ok s → s.run σ = X.runTop σ

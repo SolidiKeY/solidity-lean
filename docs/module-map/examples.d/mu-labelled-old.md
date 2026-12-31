@@ -1,0 +1,1 @@
+| `Examples/MutationKills/LabelledOld.lean` | Mutation testing of the labelled old states: properties of claims, captures, refusals, snapshot names, and where runs and control paths come to claims, each false after the change of the definition its docstring names. |
