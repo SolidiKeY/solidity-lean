@@ -7,8 +7,8 @@ is granted to released indices, nor is global capture/physical adequacy claimed.
 namespace Solidity.Yul.Views.RetainedLoopPayloadReadback
 
 theorem source_payload {E Γ τ b child active} (F : Source.Fr)
-    {layout : @RetainedArrayLayout E τ b child active F.this} {fixed history scopes length}
-    (image : CapturedArrayImage layout fixed history scopes length) (raw : SlotView)
+    {layout : @RetainedArrayLayout E τ b child active F.this} {fixed visits length}
+    (image : RetainedArrayImage layout fixed visits length) (raw : SlotView)
     (state : Source.EMState E Γ) (operation : Source.Op E.layout E.lay E.lay)
     (static : F.static=false) (checked : packedSeparationCheck (image.snapshot raw)=true)
     (prepared : finiteAccountWrite? F.this (image.snapshot raw) raw=some operation)
@@ -34,8 +34,8 @@ theorem source_payload {E Γ τ b child active} (F : Source.Fr)
   exact RetainedLoopRefresh.source_view F image raw state operation static checked prepared c (covered c live)
 
 theorem sequence_payload {E Γ τ b child active} (F : Source.Fr)
-    {layout : @RetainedArrayLayout E τ b child active F.this} {fixed history scopes length}
-    (image : CapturedArrayImage layout fixed history scopes length) (raw : SlotView)
+    {layout : @RetainedArrayLayout E τ b child active F.this} {fixed visits length}
+    (image : RetainedArrayImage layout fixed visits length) (raw : SlotView)
     (state : Source.EMState E Γ)
     (first second : Source.Op E.layout E.lay E.lay) (error : Source.Halt)
     (static : F.static=false) (checked : packedSeparationCheck (image.snapshot raw)=true)

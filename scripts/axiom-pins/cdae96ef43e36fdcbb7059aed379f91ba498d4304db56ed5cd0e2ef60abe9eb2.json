@@ -1,0 +1,35 @@
+{
+ "Solidity/Examples/MutationKills/BackendInternalFlow.lean:Solidity.Examples.MutationKills.BackendInternalFlow.callEvents_answer": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendInternalFlow.lean:Solidity.Examples.MutationKills.BackendInternalFlow.codeEquality_self": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendInternalFlow.lean:Solidity.Examples.MutationKills.BackendInternalFlow.compile_callOnce": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendInternalFlow.lean:Solidity.Examples.MutationKills.BackendInternalFlow.emissionAt_heapCost": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendInternalFlow.lean:Solidity.Examples.MutationKills.BackendInternalFlow.emissionAt_need": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendInternalFlow.lean:Solidity.Examples.MutationKills.BackendInternalFlow.familyAgreement_at": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendInternalFlow.lean:Solidity.Examples.MutationKills.BackendInternalFlow.familyCoverage_at": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendInternalFlow.lean:Solidity.Examples.MutationKills.BackendInternalFlow.height_else": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendInternalFlow.lean:Solidity.Examples.MutationKills.BackendInternalFlow.height_rest": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendInternalFlow.lean:Solidity.Examples.MutationKills.BackendInternalFlow.toAddress_of_lt": [
+  "propext"
+ ]
+}

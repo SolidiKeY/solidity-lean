@@ -1,0 +1,1 @@
+| `Examples/TotalSpecs/OpenWordOperations.lean` | Three obligations `Examples/SolkeyOpen/` leaves open, settled: `creationF3`/`creationF4` (`creationData \|= 0x300`, `\|= 0x4000`) and `checkedCalledByUncheckedWraps` (checked `add16` inside an `unchecked` sum). Exact runs, validity, and derivations whose leaf is proved by hand; the closer rules they lack are stated, not added. |

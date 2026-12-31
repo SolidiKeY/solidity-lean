@@ -1,0 +1,54 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementLoopNested.lean:Solidity.ElabKnotLaws.RankClosed.StatementLoopNested.clause": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementLoopNested.lean:Solidity.ElabKnotLaws.RankClosed.StatementLoopNested.clauseRequests": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementLoopNested.lean:Solidity.ElabKnotLaws.RankClosed.StatementLoopNested.emittedOwn": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementLoopNested.lean:Solidity.ElabKnotLaws.RankClosed.StatementLoopNested.loop_field": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementLoopNested.lean:Solidity.ElabKnotLaws.RankClosed.StatementLoopNested.loop_field_at": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementLoopNested.lean:Solidity.ElabKnotLaws.RankClosed.StatementLoopNested.loop_leading": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementLoopNested.lean:Solidity.ElabKnotLaws.RankClosed.StatementLoopNested.loop_leading_at": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementLoopNested.lean:Solidity.ElabKnotLaws.RankClosed.StatementLoopNested.loop_payment": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementLoopNested.lean:Solidity.ElabKnotLaws.RankClosed.StatementLoopNested.preparedOwn": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementLoopNested.lean:Solidity.ElabKnotLaws.RankClosed.StatementLoopNested.reserve_sliced": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementLoopNested.lean:Solidity.ElabKnotLaws.RankClosed.StatementLoopNested.reserved_support": [
+  "propext"
+ ]
+}

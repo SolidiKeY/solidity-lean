@@ -1,0 +1,1 @@
+| `Examples/TotalSpecs/ERC4626.lean` | ERC4626: total specifications of `_convertToShares` and `_convertToAssets`; the port's `roundTrip` and `deposit_price` proved by two floor laws; a typed state where the round trip loses. |

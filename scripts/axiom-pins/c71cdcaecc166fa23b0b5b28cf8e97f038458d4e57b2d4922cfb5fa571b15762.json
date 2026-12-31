@@ -1,0 +1,110 @@
+{
+ "Solidity/Examples/SumInvariants/StakingPool.lean:Solidity.Examples.SumInvariants.StakingPool.constructor_establishes": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/StakingPool.lean:Solidity.Examples.SumInvariants.StakingPool.constructor_succeeds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/StakingPool.lean:Solidity.Examples.SumInvariants.StakingPool.debitTotal_succeeds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/StakingPool.lean:Solidity.Examples.SumInvariants.StakingPool.duration_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/StakingPool.lean:Solidity.Examples.SumInvariants.StakingPool.earned_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/StakingPool.lean:Solidity.Examples.SumInvariants.StakingPool.getReward_callback": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/StakingPool.lean:Solidity.Examples.SumInvariants.StakingPool.getReward_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/StakingPool.lean:Solidity.Examples.SumInvariants.StakingPool.lastTime_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/StakingPool.lean:Solidity.Examples.SumInvariants.StakingPool.min_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/StakingPool.lean:Solidity.Examples.SumInvariants.StakingPool.rewardPerToken_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/StakingPool.lean:Solidity.Examples.SumInvariants.StakingPool.stake_callback": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/StakingPool.lean:Solidity.Examples.SumInvariants.StakingPool.stake_eq_zero": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/StakingPool.lean:Solidity.Examples.SumInvariants.StakingPool.stake_false_token": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/StakingPool.lean:Solidity.Examples.SumInvariants.StakingPool.stake_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/StakingPool.lean:Solidity.Examples.SumInvariants.StakingPool.stake_le_total": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/StakingPool.lean:Solidity.Examples.SumInvariants.StakingPool.unpooled_debitTotal_fails": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/StakingPool.lean:Solidity.Examples.SumInvariants.StakingPool.unpooled_withdraw_fails": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/StakingPool.lean:Solidity.Examples.SumInvariants.StakingPool.withdraw_callback": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/StakingPool.lean:Solidity.Examples.SumInvariants.StakingPool.withdraw_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/StakingPool.lean:Solidity.Examples.SumInvariants.StakingPool.withdraw_needs_callee": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/StakingPool.lean:Solidity.Examples.SumInvariants.StakingPool.withdraw_succeeds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/StakingPool.lean:Solidity.Examples.SumInvariants.StakingPool.withdraw_total_checked": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

@@ -1,0 +1,1 @@
+| `Examples/MutationKills/GoalTables.lean` | Refusals by the checkers inside `specStrengthChecked`, `counterexamplesReplayed`, `failureReportsReadable` and `agentServerAgrees`, mostly of small bad tables or rows, that fail under mutants the existing checks accepted; and two tables accepted against the words of a docstring. |

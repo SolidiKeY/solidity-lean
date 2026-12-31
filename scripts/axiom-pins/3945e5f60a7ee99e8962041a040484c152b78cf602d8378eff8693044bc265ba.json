@@ -1,0 +1,49 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/Loops.lean:Solidity.ElabKnotLaws.RankClosed.Loops.clause_fails": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/Loops.lean:Solidity.ElabKnotLaws.RankClosed.Loops.clause_obstruction": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/Loops.lean:Solidity.ElabKnotLaws.RankClosed.Loops.clausePays_of_kept": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/Loops.lean:Solidity.ElabKnotLaws.RankClosed.Loops.loop_fails": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/Loops.lean:Solidity.ElabKnotLaws.RankClosed.Loops.loop_obstruction": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/Loops.lean:Solidity.ElabKnotLaws.RankClosed.Loops.loop_surcharge_unbounded": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/Loops.lean:Solidity.ElabKnotLaws.RankClosed.Loops.loopBounds_iff": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/Loops.lean:Solidity.ElabKnotLaws.RankClosed.Loops.loopPays_empty": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/Loops.lean:Solidity.ElabKnotLaws.RankClosed.Loops.loweredLoop_decreases": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/Loops.lean:Solidity.ElabKnotLaws.RankClosed.Loops.potential_body": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/Loops.lean:Solidity.ElabKnotLaws.RankClosed.Loops.sourceLoop_decreases": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

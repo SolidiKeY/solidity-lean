@@ -1,0 +1,52 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/PassCodings.lean:Solidity.ElabKnotLaws.RankClosed.PassCodings.codingIn_conditions": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/PassCodings.lean:Solidity.ElabKnotLaws.RankClosed.PassCodings.codingIn_loop_step": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/PassCodings.lean:Solidity.ElabKnotLaws.RankClosed.PassCodings.codings_loop_step": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/PassCodings.lean:Solidity.ElabKnotLaws.RankClosed.PassCodings.fnPure_raises_sum": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/PassCodings.lean:Solidity.ElabKnotLaws.RankClosed.PassCodings.orderNamed_raises_sum": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/PassCodings.lean:Solidity.ElabKnotLaws.RankClosed.PassCodings.own_le": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/PassCodings.lean:Solidity.ElabKnotLaws.RankClosed.PassCodings.passesKeep": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/PassCodings.lean:Solidity.ElabKnotLaws.RankClosed.PassCodings.prepared_peak": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/PassCodings.lean:Solidity.ElabKnotLaws.RankClosed.PassCodings.scoped_sum_raises": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/PassCodings.lean:Solidity.ElabKnotLaws.RankClosed.PassCodings.sum_kept_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

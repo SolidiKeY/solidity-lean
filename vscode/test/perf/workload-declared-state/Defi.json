@@ -214,6 +214,41 @@
     "balance": "0",
     "ledger": []
    }
+  },
+  {
+   "input": "Solidity/Examples/Benchmark/Defi/UniswapV2Library.lean",
+   "baseline": {
+    "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+    "inputSha256": "033be7dec6ef5168713843d513407fc80d39bd4b489e6722e4dbc2feaf1acf1f",
+    "fixture": "fixtures/Defi/UniswapV2Library.sol",
+    "fixtureSha256": "c4e35385872ad17d0c2e9299c0ee54e5460eaff393d094eeede01558c2dc5c83"
+   },
+   "workload": {
+    "path": "Defi/UniswapV2LibraryState.sol",
+    "sha256": "c6d05b46d02ccb47dc20205fffb8e0ef472cd0c0c0aa94ed658d952db924bb2a"
+   },
+   "contract": "UniswapV2LibraryState",
+   "operations": [
+    {
+     "contract": "UniswapV2Library",
+     "signature": "getAmountOut(uint256,uint256,uint256)"
+    }
+   ],
+   "state": {
+    "storage": {
+     "amount": "100",
+     "reserveIn": "1000",
+     "reserveOut": "2000"
+    },
+    "transaction": {
+     "msgSender": "4097",
+     "selfAddress": "4098",
+     "msgValue": "0",
+     "timestamp": "0"
+    },
+    "balance": "0",
+    "ledger": []
+   }
   }
  ]
 }

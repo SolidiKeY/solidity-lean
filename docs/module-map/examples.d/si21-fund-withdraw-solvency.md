@@ -1,0 +1,1 @@
+| `Examples/SumInvariants/Fund.lean` | Fund: `withdraw` keeps `sum(shares)` at most the contract's balance and under it commits exactly when the caller accepts the payment; the port's net clause holds for a caller other than the contract and fails when the contract calls itself; the transfer callee's premise. |

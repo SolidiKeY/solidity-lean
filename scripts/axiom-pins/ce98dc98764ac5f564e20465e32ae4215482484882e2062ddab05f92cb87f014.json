@@ -1,0 +1,27 @@
+{
+ "Solidity/Examples/TotalSpecs/ERC721.lean:Solidity.Examples.TotalSpecs.ERC721.burn_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ERC721.lean:Solidity.Examples.TotalSpecs.ERC721.mint_returns": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ERC721.lean:Solidity.Examples.TotalSpecs.ERC721.mint_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ERC721.lean:Solidity.Examples.TotalSpecs.ERC721.transfer_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ERC721.lean:Solidity.Examples.TotalSpecs.ERC721.unauthorized_not_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

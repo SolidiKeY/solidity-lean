@@ -1,0 +1,99 @@
+{
+ "Solidity/Semantics/Surface/LowerCorrect/SequenceShape.lean:Solidity.XLower.guard_ext": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/SequenceShape.lean:Solidity.XLower.guard_run_false": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/SequenceShape.lean:Solidity.XLower.guard_run_true": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/SequenceShape.lean:Solidity.XLower.join_guard_ext": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/SequenceShape.lean:Solidity.XLower.join_guard_run_false": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/SequenceShape.lean:Solidity.XLower.join_guard_run_rest_halt": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/SequenceShape.lean:Solidity.XLower.join_guard_run_rest_ok": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/SequenceShape.lean:Solidity.XLower.join_guard_run_true": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/SequenceShape.lean:Solidity.XLower.join_run_head_halt": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/SequenceShape.lean:Solidity.XLower.join_run_head_ok": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/SequenceShape.lean:Solidity.XLower.join_run_rest_halt": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/SequenceShape.lean:Solidity.XLower.join_run_rest_ok": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/SequenceShape.lean:Solidity.XProg.lower_cons_ok_iff": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/SequenceShape.lean:Solidity.XProg.lower_nil": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/SequenceShape.lean:Solidity.XProg.run_cons": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/SequenceShape.lean:Solidity.XProg.run_cons_halt": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/SequenceShape.lean:Solidity.XProg.run_cons_jump": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/SequenceShape.lean:Solidity.XProg.run_cons_normal_halt": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/SequenceShape.lean:Solidity.XProg.run_cons_normal_jump": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/SequenceShape.lean:Solidity.XProg.run_cons_normal_ok": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/SequenceShape.lean:Solidity.XProg.run_nil": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

@@ -1,0 +1,42 @@
+{
+ "Solidity/Examples/MutationKills/BackendCreation.lean:Solidity.MutationKillsBackendCreation.checkImmutableTable_patches": [],
+ "Solidity/Examples/MutationKills/BackendCreation.lean:Solidity.MutationKillsBackendCreation.combinedArtifact_deployable": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendCreation.lean:Solidity.MutationKillsBackendCreation.effect_unsupported": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendCreation.lean:Solidity.MutationKillsBackendCreation.fromAssembly_refs_in_runtime": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendCreation.lean:Solidity.MutationKillsBackendCreation.fromAssembly_unlinked_refused": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendCreation.lean:Solidity.MutationKillsBackendCreation.immutablePatch?_exact": [],
+ "Solidity/Examples/MutationKills/BackendCreation.lean:Solidity.MutationKillsBackendCreation.linkedArtifact_closed": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendCreation.lean:Solidity.MutationKillsBackendCreation.no_exec_past_end": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendCreation.lean:Solidity.MutationKillsBackendCreation.patchedArtifact_origin": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendCreation.lean:Solidity.MutationKillsBackendCreation.resolve_known": [
+  "Quot.sound"
+ ],
+ "Solidity/Examples/MutationKills/BackendCreation.lean:Solidity.MutationKillsBackendCreation.sourceRange_length": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

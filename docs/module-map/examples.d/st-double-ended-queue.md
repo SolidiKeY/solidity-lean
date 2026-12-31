@@ -1,0 +1,1 @@
+| `Examples/Stress/DoubleEndedQueue.lean`, `Examples/Stress/DoubleEndedQueue/` | Stress test: an owned deque with wrapping `int128` indices, imported from its `.sol`. Every function's clauses, the revert conditions, the results of `at` and `length`, and the verifier's blockers (`Gaps.lean`). |

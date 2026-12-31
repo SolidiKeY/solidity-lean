@@ -12,12 +12,12 @@ def pcuRun := (Source.setCell packedStepFrame pcuPath.path (some pcuValue)).run 
 
 theorem pcu_view : finiteView (rccImage.snapshot rhRaw0)
     (pcuRun.2.2.ex.world.accounts account).storage (raw pcuPath pcuValue rhRaw0) :=
-  source_view packedStepFrame rccRun.1.2 _ pcuPath rlc_payload ((packedSeparationCheck_iff _).mp (rai_separated .legacy)) rhRaw0 rcc_view pcuValue rfl rfl
+  source_view packedStepFrame rccRun.1.2 _ pcuPath rlc_payload ((packedSeparationCheck_iff _).mp rcc_separated) rhRaw0 rcc_view pcuValue rfl rfl
 
 theorem pcu_reencode : finiteEncode (rccImage.snapshot rhRaw0)
     (pcuRun.2.2.ex.world.accounts account).storage (packedMask (rccImage.snapshot rhRaw0) rhRaw0)=
       some (raw pcuPath pcuValue rhRaw0) :=
-  source_reencode packedStepFrame rccRun.1.2 _ pcuPath rlc_payload ((packedSeparationCheck_iff _).mp (rai_separated .legacy)) rhRaw0 rcc_view pcuValue rfl rfl
+  source_reencode packedStepFrame rccRun.1.2 _ pcuPath rlc_payload ((packedSeparationCheck_iff _).mp rcc_separated) rhRaw0 rcc_view pcuValue rfl rfl
 
 theorem pcu_padding : packedMask (rccImage.snapshot rhRaw0) (raw pcuPath pcuValue rhRaw0)=
     packedMask (rccImage.snapshot rhRaw0) rhRaw0 := complement _ _ rlc_payload _ _

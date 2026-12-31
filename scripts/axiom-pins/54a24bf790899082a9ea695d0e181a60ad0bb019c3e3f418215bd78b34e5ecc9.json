@@ -1,0 +1,16 @@
+{
+ "Solidity/Examples/MutationKills/BackendMemory.lean:Solidity.MutationKillsBackendMemory.calldataBoolPayload_reference": [],
+ "Solidity/Examples/MutationKills/BackendMemory.lean:Solidity.MutationKillsBackendMemory.calldataUintPayload_reference": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendMemory.lean:Solidity.MutationKillsBackendMemory.calldataUints_missing": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendMemory.lean:Solidity.MutationKillsBackendMemory.fixedUintDecrementOp_isPre": [],
+ "Solidity/Examples/MutationKills/BackendMemory.lean:Solidity.MutationKillsBackendMemory.fixedUintIncrementOp_isPre": [],
+ "Solidity/Examples/MutationKills/BackendMemory.lean:Solidity.MutationKillsBackendMemory.nestedStorageHeaderValue_shadow": [
+  "propext"
+ ]
+}

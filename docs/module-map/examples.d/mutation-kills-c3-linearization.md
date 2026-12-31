@@ -1,0 +1,1 @@
+| `Examples/MutationKills/C3Linearization.lean` | Properties of the C3 definitions (`Env.merge`, `Env.linearize`; `residual`, `fuelBound`, `CommonOrder`, `nameAt`, `GoodId`, `Controls.choiceFamily`, control units) that fail under the mutants the existing modules accepted, or refused only by a proof's form; and why the other surviving mutants are equivalent. |

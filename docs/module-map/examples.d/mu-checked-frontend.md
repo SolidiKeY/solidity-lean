@@ -1,0 +1,1 @@
+| `Examples/MutationKills/CheckedFrontend.lean` | Properties of `Frontend/Checked/` definitions (lexer, parser, precedence, printer, rendering, certificate) that fail under the one-change mutants the dependent modules accepted. |

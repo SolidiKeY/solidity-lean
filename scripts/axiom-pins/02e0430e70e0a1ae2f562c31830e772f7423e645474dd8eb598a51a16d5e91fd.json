@@ -1,0 +1,32 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/CallTrailing.lean:Solidity.ElabKnotLaws.RankClosed.CallTrailing.charges_rewriting": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/CallTrailing.lean:Solidity.ElabKnotLaws.RankClosed.CallTrailing.computed_last": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/CallTrailing.lean:Solidity.ElabKnotLaws.RankClosed.CallTrailing.last_pays": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/CallTrailing.lean:Solidity.ElabKnotLaws.RankClosed.CallTrailing.named_last": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/CallTrailing.lean:Solidity.ElabKnotLaws.RankClosed.CallTrailing.statement_level": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/CallTrailing.lean:Solidity.ElabKnotLaws.RankClosed.CallTrailing.trailing_meets": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

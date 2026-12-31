@@ -1,0 +1,12 @@
+{
+ "Solidity/Examples/MutationKills/FastMode.lean:Solidity.Examples.MutationKills.FastMode.arithmeticLeaf_valid": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FastMode.lean:Solidity.Examples.MutationKills.FastMode.pays_valid": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

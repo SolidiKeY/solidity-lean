@@ -1,0 +1,23 @@
+{
+ "Solidity/Semantics/Surface/LowerCorrect/DoWhile.lean:Solidity.XLower.DoWhile.leave_sim": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/DoWhile.lean:Solidity.XLower.DoWhile.loop_rel": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/DoWhile.lean:Solidity.XLower.DoWhile.LoopRel.next": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/DoWhile.lean:Solidity.XLower.DoWhile.turn_rel": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/DoWhile.lean:Solidity.XLower.doWhileCase": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

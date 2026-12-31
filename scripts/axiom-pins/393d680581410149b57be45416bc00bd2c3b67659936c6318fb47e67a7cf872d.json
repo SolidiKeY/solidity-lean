@@ -1,0 +1,82 @@
+{
+ "Solidity/Semantics/Surface/LowerCorrect/Flags.lean:Solidity.Idx.ext_trans": [],
+ "Solidity/Semantics/Surface/LowerCorrect/Flags.lean:Solidity.Out.map_cat_cat": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Flags.lean:Solidity.Prog.join_run_error": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Flags.lean:Solidity.Prog.join_run_ok": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Flags.lean:Solidity.State.thin_trans_ofExt": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Flags.lean:Solidity.XLower.assign_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Flags.lean:Solidity.XLower.clear_eval": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Flags.lean:Solidity.XLower.Flags.not_mem_ext": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Flags.lean:Solidity.XLower.get_set_flag": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Flags.lean:Solidity.XLower.goOn_eval": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Flags.lean:Solidity.XLower.guard_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Flags.lean:Solidity.XLower.join_guard_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Flags.lean:Solidity.XLower.not_mem_inner": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Flags.lean:Solidity.XLower.set_cons_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Flags.lean:Solidity.XLower.set_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Flags.lean:Solidity.XLower.up_set": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Flags.lean:Solidity.XLower.up_set_ne": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Flags.lean:Solidity.XLower.vand_eval": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Flags.lean:Solidity.XLower.vnot_eval": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

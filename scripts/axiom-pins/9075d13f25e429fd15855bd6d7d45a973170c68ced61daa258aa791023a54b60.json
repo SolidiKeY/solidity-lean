@@ -1,0 +1,56 @@
+{
+ "Solidity/Examples/TotalSpecs/CeilDiv.lean:Solidity.Examples.TotalSpecs.CeilDiv.ceil_least": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/CeilDiv.lean:Solidity.Examples.TotalSpecs.CeilDiv.ceil_of_dvd": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/CeilDiv.lean:Solidity.Examples.TotalSpecs.CeilDiv.ceil_of_not_dvd": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/CeilDiv.lean:Solidity.Examples.TotalSpecs.CeilDiv.ceilDiv_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/CeilDiv.lean:Solidity.Examples.TotalSpecs.CeilDiv.ceilDivTarget_valid": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/CeilDiv.lean:Solidity.Examples.TotalSpecs.CeilDiv.div_zero_reverts": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/CeilDiv.lean:Solidity.Examples.TotalSpecs.CeilDiv.frame_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/CeilDiv.lean:Solidity.Examples.TotalSpecs.CeilDiv.keeps_storage": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/CeilDiv.lean:Solidity.Examples.TotalSpecs.CeilDiv.not_total_of_ne": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/CeilDiv.lean:Solidity.Examples.TotalSpecs.CeilDiv.pos_call": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/CeilDiv.lean:Solidity.Examples.TotalSpecs.CeilDiv.zero_zero_call": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
