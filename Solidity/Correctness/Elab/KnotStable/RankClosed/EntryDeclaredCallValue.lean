@@ -1,5 +1,5 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DecodeDeclaredSlice
-import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValue
+import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedDeclaredCallValue
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedEntry
 
 /-!
@@ -137,14 +137,14 @@ theorem declaredCallValue
     have keep := (sites_stay (w := w) (rn := rn) (sf := sf) (first sc declared)
       (one sc h rest res declared)).map₂ (fun _ a b => NestedOrdinaryOutside.stays_pair_iff.mpr
         (.inr ⟨a, b⟩)) (sites_stay (sf := sf) (second sc declared) (two sc h rest res declared))
-    have drop := (callValueBounds_iff_clauses.mp
-      (DeclaredCallValue.callValueBounds C h rest res w rn sf sc declared)).mono
-        fun _ => RefinedPotential.transfer (C := C) (sc' := sc) fun ⟨_, _, e⟩ => by simp at e
+    have drop := callValueBounds_iff_clauses.mp
+      (RaisedDeclaredCallValue.refined_bounds (C := C) declared h rest res w rn sf)
     exact callValueBounds_iff.mpr (keep.map₂ (fun _ stays low =>
       stays.imp_right fun tie => ⟨tie, low tie⟩)
       ((last h rest res w rn sf sc declared).map₂ (fun _ t low tie => t tie low) drop))
 
-/-- **The declared route at any two schemes** that pay at `#callValue`, at the landed value. -/
+/-- **The declared route at any two schemes** that pay at `#callValue`, at the landed value.
+`RaisedDeclaredCallValue.declaredCallValue` is the case `q := refined C`. -/
 theorem schemes
     (first : ∀ sc, sc.funs.all (·.1 != callValueName) = false → Pays (A sc) sc callValueName)
     (second : ∀ sc, sc.funs.all (·.1 != callValueName) = false → Pays (B sc) sc callValueName)
@@ -178,7 +178,7 @@ theorem entry_rank (C : Contract)
 /-- **The same before `refined C`**, for every contract. -/
 theorem entry_refined (C : Contract) :
     RankCompose.DeclaredCallValue C (rank (value leading) (value payment) (refined C)) :=
-  entry_rank C (transfer_refined _)
+  RaisedDeclaredCallValue.declaredCallValue (fun sc _ => (entry_pays sc).1) fun sc _ => (entry_pays sc).2
 
 /-! ## A statement value that charges more calls -/
 
