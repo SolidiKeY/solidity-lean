@@ -1122,6 +1122,7 @@ import Solidity.Examples.RedTeam.Hunt.FunctionValues
 import Solidity.Examples.RedTeam.Hunt.Getters
 import Solidity.Examples.RedTeam.Hunt.GhostState
 import Solidity.Examples.RedTeam.Hunt.Grammars
+import Solidity.Examples.RedTeam.Hunt.ImportLocationSuffix
 import Solidity.Examples.RedTeam.Hunt.InheritanceOverrides
 import Solidity.Examples.RedTeam.Hunt.InlineAssembly
 import Solidity.Examples.RedTeam.Hunt.InternalDispatch
