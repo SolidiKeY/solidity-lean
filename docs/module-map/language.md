@@ -322,8 +322,10 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/EntrySchemeLaws.lean` | [et3r-rank-closed-entry-scheme-laws.md](language.d/et3r-rank-closed-entry-scheme-laws.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntryScoped.lean` | [et3r-rank-closed-entry-scoped.md](language.d/et3r-rank-closed-entry-scoped.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntrySlices.lean` | [et3r-rank-closed-entry-slices.md](language.d/et3r-rank-closed-entry-slices.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/EntryStatementCalls.lean` | [et3r-rank-closed-entry-stmt-calls.md](language.d/et3r-rank-closed-entry-stmt-calls.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntryStatementPush.lean` | [et3r-rank-closed-entry-stmt-push.md](language.d/et3r-rank-closed-entry-stmt-push.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntryStatementValue.lean` | [et3r-rank-closed-entry-stmt-value.md](language.d/et3r-rank-closed-entry-stmt-value.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/EntryStatementWrites.lean` | [et3r-rank-closed-entry-stmt-writes.md](language.d/et3r-rank-closed-entry-stmt-writes.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntryTail.lean` | [et3r-rank-closed-entry-tail.md](language.d/et3r-rank-closed-entry-tail.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/FreshCallValuePayment.lean` | [et3r-rank-closed-fresh-call-value-payment.md](language.d/et3r-rank-closed-fresh-call-value-payment.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/FreshCallValue.lean` | [et3r-rank-closed-fresh-call-value.md](language.d/et3r-rank-closed-fresh-call-value.md) |  |
