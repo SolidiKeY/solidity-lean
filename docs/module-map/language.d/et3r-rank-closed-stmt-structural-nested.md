@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/StatementStructuralNested.lean` | `block`, `branch`, `body`, `checked` and `unchecked` descend at the scoped nested rank. `TieBounds` supplies the reserved payment comparison on a leading tie and the trailing drop on a double tie. |

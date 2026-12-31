@@ -1,0 +1,59 @@
+{
+ "Solidity/Semantics/Surface/LowerCorrect/Thinning.lean:Solidity.Out.Hides.cat": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Thinning.lean:Solidity.Out.Hides.drop": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Thinning.lean:Solidity.Out.map_thin_cat": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Thinning.lean:Solidity.Out.map_thin_error": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Thinning.lean:Solidity.Out.thin_drop": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Thinning.lean:Solidity.Prog.run_thin": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Thinning.lean:Solidity.State.get_setLocal_all": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Thinning.lean:Solidity.State.thin_adopt": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Thinning.lean:Solidity.State.thin_drop": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Thinning.lean:Solidity.State.thin_setLocal": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Thinning.lean:Solidity.Stmt.run_thin": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Thinning.lean:Solidity.Thin.Drops.over": [],
+ "Solidity/Semantics/Surface/LowerCorrect/Thinning.lean:Solidity.TRun.hides_seq": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Thinning.lean:Solidity.TRun.thin_seq": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Thinning.lean:Solidity.TRun.Thins.cat": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Thinning.lean:Solidity.TWkRel.iff_thin": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/LowerCorrect/Thinning.lean:Solidity.Val.evalT_of_thin": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

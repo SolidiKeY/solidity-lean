@@ -1,0 +1,52 @@
+{
+ "Solidity/Examples/MutationKills/FrontendCallMetadata.lean:Solidity.Examples.MutationKills.FrontendCallMetadata.array_parameter_qualifiers": [],
+ "Solidity/Examples/MutationKills/FrontendCallMetadata.lean:Solidity.Examples.MutationKills.FrontendCallMetadata.base_member_kinds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FrontendCallMetadata.lean:Solidity.Examples.MutationKills.FrontendCallMetadata.call_shapes": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FrontendCallMetadata.lean:Solidity.Examples.MutationKills.FrontendCallMetadata.declaration_shapes": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FrontendCallMetadata.lean:Solidity.Examples.MutationKills.FrontendCallMetadata.external_first_qualifiers": [],
+ "Solidity/Examples/MutationKills/FrontendCallMetadata.lean:Solidity.Examples.MutationKills.FrontendCallMetadata.internal_member_with_callback_is_external": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FrontendCallMetadata.lean:Solidity.Examples.MutationKills.FrontendCallMetadata.largest_argument": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FrontendCallMetadata.lean:Solidity.Examples.MutationKills.FrontendCallMetadata.largest_yul_literal": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FrontendCallMetadata.lean:Solidity.Examples.MutationKills.FrontendCallMetadata.modifier_type_refused": [],
+ "Solidity/Examples/MutationKills/FrontendCallMetadata.lean:Solidity.Examples.MutationKills.FrontendCallMetadata.mutability_disagreements": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FrontendCallMetadata.lean:Solidity.Examples.MutationKills.FrontendCallMetadata.nonpayable_qualifier_refused": [],
+ "Solidity/Examples/MutationKills/FrontendCallMetadata.lean:Solidity.Examples.MutationKills.FrontendCallMetadata.second_group_needs_returns": [],
+ "Solidity/Examples/MutationKills/FrontendCallMetadata.lean:Solidity.Examples.MutationKills.FrontendCallMetadata.static_targets": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FrontendCallMetadata.lean:Solidity.Examples.MutationKills.FrontendCallMetadata.unreadable_provenance_refusal": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

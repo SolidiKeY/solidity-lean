@@ -3,7 +3,7 @@
 
 The governance model rows describe intrinsic models, not verification of the
 complete original contracts. Complete original sources, metadata and full
-executable models remain obligations (H1709/H1743). Unsupported original-source
+executable models remain obligations. Unsupported original-source
 behavior remains **UNKNOWN**, even where a reduced model has proved verdicts.
 
 | Existing model | Complete-original obligation retained |
@@ -17,13 +17,13 @@ behavior remains **UNKNOWN**, even where a reduced model has proved verdicts.
 | `Examples/Benchmark/Governance/AccessControl.lean`, `Examples/Benchmark/Governance/GovernorCounting.lean` | Complete inherited OpenZeppelin behavior, including the original role/observation and Governor dependencies; simplified storage and entrypoints do not discharge it. |
 
 These model paths identify coverage boundaries, not the hash-verified producer
-inventory or a grant of producer ownership. H1735 permits registration only from
+inventory or a grant of producer ownership. Registration is permitted only from
 producer inventory SHA256
 `51519b19fd43a19e6b193624056596e8865320e0fac8df098e99e244fbf8f877`.
 Exact disjoint producer ownership, a reviewed interface and explicitly approved
 semantic/exclusion scope are prerequisites to implementation. This fragment
-publishes no API and grants no implementation lease. H16 Source single-writer
-ownership and H22 frozen Core ExtCall remain unchanged.
+publishes no API and grants no implementation lease. Source single-writer
+ownership and the frozen Core ExtCall remain unchanged.
 
 Typed ExtCall already exists. Empty-calldata grammar and dispatch through active
 `C.funs` do not establish foreign/original payload support. Yul outcome tags,
@@ -41,7 +41,7 @@ do not establish whole-program acceptance or any compiler/EVM claim.
 
 The target in `Goals/BenchmarkCorpus.lean` requires its own approved statement;
 this documentation fragment neither supplies nor weakens that statement.
-The statement drafting brief (H7310) is full-original correctness for complete
+The statement drafting brief is full-original correctness for complete
 pinned contracts and import closures, faithful executable observations and every
 retained original specification. Unsupported behavior prevents closure; sound
 verdict reporting alone is insufficient. This brief is not a bound Lean statement
@@ -51,7 +51,7 @@ new exclusion or discharge of any existing obligation follows from this map.
 
 #### Retained producer boundaries and approval dependencies
 
-The H1735 inventory identified above is historical prerequisite evidence,
+The producer inventory identified above is historical prerequisite evidence,
 not a current lease or assignment record. Its old pending `plan-edit` action and
 old governance lease must not be replayed as current instructions. The current
 lease covers only this fragment; no goal-module edit is assigned here.
@@ -59,7 +59,7 @@ Registration alone supplies no coverage or completion credit for the originals.
 
 Prerequisite reconciliation uses the existing native route and reuses registrations
 for bounded, named Codex reviews/producers with exact disjoint scopes, including
-`Goals/BenchmarkCorpus.lean` (H7326). This does not extend this fragment's lease.
+`Goals/BenchmarkCorpus.lean`. This does not extend this fragment's lease.
 Keep `benchmarkCorpus` Unstated and preserve its existing goal declaration and
 difficulty until the separate semantic/interface/exact-theorem review authorizes
 binding. A planner request or successful kick establishes neither allocation nor
@@ -68,7 +68,7 @@ original obligations, UNKNOWN ledger and DutchAuction exclusion.
 
 | Retained boundary | Existing producer paths requiring owner review | Required interface/approval boundary before implementation |
 | --- | --- | --- |
-| Original admission and termination/transfer | `Source/Resolve.lean`; `Syntax/Raw.lean`; `Syntax/Grammar.lean`; `Syntax/Scoped.lean`; `Syntax/Elab/Stmt.lean`; `Semantics/Run.lean` | Separate Source, syntax/elaboration, execution and corresponding calculus ownership must be made disjoint by the scheduler. Preserve the Source selfdestruct exclusion and H16/H22; review any proposed admission change and its complete termination/transfer observations before approval. A Yul outcome tag is insufficient. |
+| Original admission and termination/transfer | `Source/Resolve.lean`; `Syntax/Raw.lean`; `Syntax/Grammar.lean`; `Syntax/Scoped.lean`; `Syntax/Elab/Stmt.lean`; `Semantics/Run.lean` | Separate Source, syntax/elaboration, execution and corresponding calculus ownership must be made disjoint by the scheduler. Preserve the Source selfdestruct exclusion, Source single-writer ownership and the frozen Core ExtCall; review any proposed admission change and its complete termination/transfer observations before approval. A Yul outcome tag is insufficient. |
 | Original payloads, foreign interfaces and APIs | `Syntax/Grammar.lean`; `Syntax/Elab/Stmt.lean`; `Semantics/Run.lean`, with Source admission reviewed by its single writer | Review the complete payload path and actual callee association, including arbitrary calldata and inherited APIs. Existing typed ExtCall, empty-calldata value calls and active-contract function lookup are not proof of foreign-interface support. No replacement interface is approved. |
 | Snapshot/index/Boolean/payment model leaves | `Examples/Benchmark/Governance/Multisig.lean`; `Examples/Benchmark/Governance/EnglishAuction.lean`, with corresponding calculus/closer producers to be identified by their owners | Reuse existing generic interfaces and preserve full specifications, old-state snapshots, aliasing, recipient and failure-credit observations. The historical inventory identifies no exact disjoint calculus/closer file assignment; this map must not invent one. |
 
@@ -77,7 +77,7 @@ write scopes. No current owner identity, child ID, published API or live
 implementation writer is inferred from historical metadata. The native scheduler
 must provide exact disjoint assignments and reviewed interface deliveries before
 implementation; factory/decide retains administrative responsibility. Semantic
-changes and exclusions still require explicit approval under H117. Frozen consumer
+changes and exclusions still require explicit approval. Frozen consumer
 prompts, goals, scopes and leases are unchanged.
 
 #### Retained model-obligation ledger
@@ -265,7 +265,7 @@ Candidate destinations are written as plain text, not citations to existing file
 They separate delivery surfaces; they do not establish that additive files alone
 can implement missing language/semantic support. Existing producer files above
 remain dependencies under their existing ownership. Any required change to
-Source must use its H16 single writer; any frozen-v1 change needs a separate
+Source must use its single writer; any frozen-v1 change needs a separate
 scope decision. R11's possible additive v2 route does not approve these designs.
 
 | Missing obligation | Required producer → consumer interface | Exact candidate new delivery paths |
@@ -325,7 +325,7 @@ these exact endpoints does not alone establish the richer observations required
 by the original governance specifications.
 
 The old Contracts header describes logs as excluded. This does not grant this
-lane an exclusion: `docs/solidity-scope.md` records that the earlier G00
+lane an exclusion: `docs/solidity-scope.md` records that the earlier
 exclusions were reopened by the full-scope decision, and the complete-original
 governance requirement expressly retains events. Conversely, that general
 reopening does not remove this assignment's retained DutchAuction selfdestruct
@@ -346,7 +346,7 @@ state, resource-prefix and both-direction pass/specification transport.
 Neither proposal below authorizes a duplicate event/log carrier or restates
 these existing laws for individual contracts.
 
-H8206 selects A below as the detailed-design target beside the unchanged
+A below is selected as the detailed-design target beside the unchanged
 roadmap interfaces. B is retained for comparison, not as a pending selection
 or a disproved approach. The concrete semantic laws and signatures still require
 owner review through cards 2036/2045; these descriptions are not Lean exports.
@@ -375,10 +375,10 @@ drafting route alone neither approves its eventual semantic laws nor binds
 
 #### Additive v2 review draft: actual-execution obligations
 
-Selected design target under H8206: develop A using the existing YQ6
+Selected design target: develop A using the existing YQ6
 observation carrier for mixed event/log ordering and its ordered rollback laws.
-R11 (H314, narrowed H1392) supplies the additive-v2 permission; H8206 supplies
-the representation selection. Neither supplies the missing semantic-law proofs,
+R11 supplies the additive-v2 permission; the selection of A supplies
+the representation. Neither supplies the missing semantic-law proofs,
 interface approval, implementation lease or exact-theorem adoption. Every v1
 body and statement remains unchanged; B is retained only as design history.
 

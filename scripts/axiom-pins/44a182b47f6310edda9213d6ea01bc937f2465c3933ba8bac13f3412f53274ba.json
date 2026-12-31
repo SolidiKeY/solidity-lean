@@ -1,0 +1,27 @@
+{
+ "Solidity/Examples/TotalSpecs/Withdrawal.lean:Solidity.Examples.TotalSpecs.Withdrawal.becomeRichest_needs_fit": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Withdrawal.lean:Solidity.Examples.TotalSpecs.Withdrawal.becomeRichest_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Withdrawal.lean:Solidity.Examples.TotalSpecs.Withdrawal.becomeRichest_valid": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Withdrawal.lean:Solidity.Examples.TotalSpecs.Withdrawal.withdraw_diamond_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Withdrawal.lean:Solidity.Examples.TotalSpecs.Withdrawal.withdraw_returns_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

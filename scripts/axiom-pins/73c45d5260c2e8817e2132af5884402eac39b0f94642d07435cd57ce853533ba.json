@@ -1,0 +1,24 @@
+{
+ "Solidity/Examples/MutationKills/HashKeccak.lean:Solidity.MutationKillsHashKeccak.absorb_nil": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/HashKeccak.lean:Solidity.MutationKillsHashKeccak.constantHash_hash": [],
+ "Solidity/Examples/MutationKills/HashKeccak.lean:Solidity.MutationKillsHashKeccak.evalZ_off_zArith": [],
+ "Solidity/Examples/MutationKills/HashKeccak.lean:Solidity.MutationKillsHashKeccak.lazyQueries_append": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/HashKeccak.lean:Solidity.MutationKillsHashKeccak.rotl32_lt": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/HashKeccak.lean:Solidity.MutationKillsHashKeccak.rotl32_zero": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/HashKeccak.lean:Solidity.MutationKillsHashKeccak.sha3_135": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/HashKeccak.lean:Solidity.MutationKillsHashKeccak.sponge_one_byte_pad": [
+  "propext"
+ ]
+}

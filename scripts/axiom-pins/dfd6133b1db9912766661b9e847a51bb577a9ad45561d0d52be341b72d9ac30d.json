@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/ElabTotal/TryDecreases.lean:Solidity.Examples.ElabTotal.TryDecreases.weight_try": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

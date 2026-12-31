@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/MutationKills/YulComposition.lean:Solidity.Examples.MutationKills.YulComposition.pinned": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

@@ -1,0 +1,1 @@
+| `Examples/MutationKills/ElabSurface.lean` | Laws of `XProg.join` (`join_nil`) and, on embedded intrinsic programs, of `XProg.withOF` and `XStmt.withOF` (`surface_withOF`, `block_withOF`), and printed surface programs or refusals of fixed bodies, which surviving mutants of `Syntax/Elab/Surface/Elab.lean` break. |

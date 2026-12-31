@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/Reentrancy/MintLimit.lean:Solidity.Examples.Reentrancy.MintLimit.mint_limit": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

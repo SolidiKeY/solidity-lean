@@ -1,0 +1,1 @@
+| `Semantics/Surface/LowerCorrect/DoWhileTarget.lean` | The lowered `do … while` alone, not related to the surface run: its iteration `XLower.DoWhile.iter` and block `lowered`, the inversion `lower_ok_iff`, the block's run as `TLoop.run` from the declared flags (`block_run`), and the run equations of one iteration (`turn_run`, one per end and halt). |

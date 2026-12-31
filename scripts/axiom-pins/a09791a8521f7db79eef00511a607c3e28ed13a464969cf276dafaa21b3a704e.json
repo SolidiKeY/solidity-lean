@@ -1,0 +1,12 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/ReasonTrailing.lean:Solidity.ElabKnotLaws.RankClosed.ReasonTrailing.not_tieDrops": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/ReasonTrailing.lean:Solidity.ElabKnotLaws.RankClosed.ReasonTrailing.tieDrops_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

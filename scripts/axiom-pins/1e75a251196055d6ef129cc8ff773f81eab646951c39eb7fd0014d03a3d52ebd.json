@@ -1,0 +1,11 @@
+{
+ "Solidity/Syntax/Elab/Surface/Plain.lean:Solidity.elabXProgS_plain": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/Surface/Plain.lean:Solidity.elabXProgS_plain_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

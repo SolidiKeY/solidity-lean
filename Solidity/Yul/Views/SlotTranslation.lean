@@ -1,5 +1,4 @@
 import Solidity.Yul.Views.RecursiveStorageChecked
-import Solidity.Yul.Views.RecursiveRootLegacy
 
 namespace Solidity.Yul.Views
 

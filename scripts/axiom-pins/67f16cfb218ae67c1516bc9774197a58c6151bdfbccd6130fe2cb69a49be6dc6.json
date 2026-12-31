@@ -1,0 +1,50 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/ScopedEntryClosed.lean:Solidity.ElabKnotLaws.RankClosed.ScopedEntryClosed.callable_outputCharges": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/ScopedEntryClosed.lean:Solidity.ElabKnotLaws.RankClosed.ScopedEntryClosed.Calm.outputs": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/ScopedEntryClosed.lean:Solidity.ElabKnotLaws.RankClosed.ScopedEntryClosed.Calm.summed": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/ScopedEntryClosed.lean:Solidity.ElabKnotLaws.RankClosed.ScopedEntryClosed.earlyScoped_raised": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/ScopedEntryClosed.lean:Solidity.ElabKnotLaws.RankClosed.ScopedEntryClosed.earlyScoped_rank": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/ScopedEntryClosed.lean:Solidity.ElabKnotLaws.RankClosed.ScopedEntryClosed.memberScoped_raised": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/ScopedEntryClosed.lean:Solidity.ElabKnotLaws.RankClosed.ScopedEntryClosed.memberScoped_rank": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/ScopedEntryClosed.lean:Solidity.ElabKnotLaws.RankClosed.ScopedEntryClosed.outputsWithin_raised": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/ScopedEntryClosed.lean:Solidity.ElabKnotLaws.RankClosed.ScopedEntryClosed.outputsWithin_rank": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/ScopedEntryClosed.lean:Solidity.ElabKnotLaws.RankClosed.ScopedEntryClosed.reserved_value_le": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/SumInvariants/GovernorCounting.lean:Solidity.Examples.SumInvariants.GovernorCounting.results": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

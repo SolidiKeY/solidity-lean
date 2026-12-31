@@ -1,0 +1,46 @@
+{
+ "Solidity/Examples/MutationKills/MachineSpec.lean:Solidity.Examples.MutationKills.MachineSpec.constructor_param_ne": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/MachineSpec.lean:Solidity.Examples.MutationKills.MachineSpec.enum_declared": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/MachineSpec.lean:Solidity.Examples.MutationKills.MachineSpec.env_not_persistent": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/MachineSpec.lean:Solidity.Examples.MutationKills.MachineSpec.fact_states": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/MachineSpec.lean:Solidity.Examples.MutationKills.MachineSpec.no_run_of_requires": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/MachineSpec.lean:Solidity.Examples.MutationKills.MachineSpec.no_run_of_revert": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/MachineSpec.lean:Solidity.Examples.MutationKills.MachineSpec.param_ne_enum": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/MachineSpec.lean:Solidity.Examples.MutationKills.MachineSpec.param_ne_var": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/MachineSpec.lean:Solidity.Examples.MutationKills.MachineSpec.state_has_origin": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

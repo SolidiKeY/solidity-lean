@@ -1,0 +1,37 @@
+{
+ "Solidity/Examples/TotalSpecs/OpenTryStorage.lean:Solidity.Examples.TotalSpecs.OpenTryStorage.split_of_success": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/OpenTryStorage.lean:Solidity.Examples.TotalSpecs.OpenTryStorage.tryMultipleCatchClausesSuccess_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/OpenTryStorage.lean:Solidity.Examples.TotalSpecs.OpenTryStorage.tryMultipleCatchClausesSuccess_refuted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/OpenTryStorage.lean:Solidity.Examples.TotalSpecs.OpenTryStorage.trySuccessKeepsStorageUnsound_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/OpenTryStorage.lean:Solidity.Examples.TotalSpecs.OpenTryStorage.trySuccessKeepsStorageUnsound_refuted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/OpenTryStorage.lean:Solidity.Examples.TotalSpecs.OpenTryStorage.trySuccessRunsCallee_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/OpenTryStorage.lean:Solidity.Examples.TotalSpecs.OpenTryStorage.trySuccessRunsCallee_refuted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

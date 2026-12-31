@@ -1,0 +1,31 @@
+{
+ "Solidity/Examples/SumInvariants/EnglishAuction.lean:Solidity.Examples.SumInvariants.EnglishAuction.always_solvent": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/EnglishAuction.lean:Solidity.Examples.SumInvariants.EnglishAuction.auctionEnd_keeps_callback": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/EnglishAuction.lean:Solidity.Examples.SumInvariants.EnglishAuction.covers": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/EnglishAuction.lean:Solidity.Examples.SumInvariants.EnglishAuction.insolvent_refund": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/EnglishAuction.lean:Solidity.Examples.SumInvariants.EnglishAuction.late_bid_uncovered": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/EnglishAuction.lean:Solidity.Examples.SumInvariants.EnglishAuction.withdraw_keeps_callback": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

@@ -1,0 +1,27 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/DeclaredCallValueRemainingPaymentCharges.lean:Solidity.ElabKnotLaws.RankClosed.DeclaredCallValueRemainingPaymentCharges.captured_field_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/DeclaredCallValueRemainingPaymentCharges.lean:Solidity.ElabKnotLaws.RankClosed.DeclaredCallValueRemainingPaymentCharges.dispatch_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/DeclaredCallValueRemainingPaymentCharges.lean:Solidity.ElabKnotLaws.RankClosed.DeclaredCallValueRemainingPaymentCharges.Landed.raised": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/DeclaredCallValueRemainingPaymentCharges.lean:Solidity.ElabKnotLaws.RankClosed.DeclaredCallValueRemainingPaymentCharges.memoryChain_field_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/DeclaredCallValueRemainingPaymentCharges.lean:Solidity.ElabKnotLaws.RankClosed.DeclaredCallValueRemainingPaymentCharges.Sliced.raised": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

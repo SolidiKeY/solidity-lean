@@ -1,0 +1,27 @@
+{
+ "Solidity/Examples/MutationKills/YulWorld.lean:Solidity.Examples.MutationKills.YulWorld.appendLog_exact": [],
+ "Solidity/Examples/MutationKills/YulWorld.lean:Solidity.Examples.MutationKills.YulWorld.callBuiltin_other": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulWorld.lean:Solidity.Examples.MutationKills.YulWorld.constructorFrame_not_static": [],
+ "Solidity/Examples/MutationKills/YulWorld.lean:Solidity.Examples.MutationKills.YulWorld.createAddress_nonce": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulWorld.lean:Solidity.Examples.MutationKills.YulWorld.interactionEvents_map": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulWorld.lean:Solidity.Examples.MutationKills.YulWorld.logBuiltin_other": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulWorld.lean:Solidity.Examples.MutationKills.YulWorld.observeYul_exact": [],
+ "Solidity/Examples/MutationKills/YulWorld.lean:Solidity.Examples.MutationKills.YulWorld.port_acceptOutput_iff": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulWorld.lean:Solidity.Examples.MutationKills.YulWorld.returndataBuiltin_other": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulWorld.lean:Solidity.Examples.MutationKills.YulWorld.terminalBuiltin_other": [
+  "propext"
+ ]
+}

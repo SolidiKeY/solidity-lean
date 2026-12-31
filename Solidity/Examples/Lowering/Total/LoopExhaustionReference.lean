@@ -8,6 +8,7 @@ namespace Solidity.Examples.Lowering.Total.LoopExhaustionReference
 open Solidity.Roadmap Solidity.Correctness.Lowering.Total
 
 open Correctness.Lowering.Total.LoopExhaustionReference
+local notation "srcGlob" => Source.SemanticsExamples.G0
 
 /-- The expected receipt is justified by the actual Source literal evaluation. -/
 def literalReceipt (s : SourceProgram) (e : SourceExecution s) (label : String) : Refusal s.env :=
@@ -36,7 +37,7 @@ because the witness executes only a literal guard and an empty continuation. -/
 def emptySource : SourceProgram := ⟨E0, [], false, .body, [], [], .nil⟩
 open Source.SemanticsExamples in
 def emptyInput : SourceExecution emptySource :=
-  ⟨G0 .legacy, F0, 0, none, (.nil, Source.St.init E0), none, true⟩
+  ⟨srcGlob .legacy, F0, 0, none, (.nil, Source.St.init E0), none, true⟩
 /-- The unannotated execution completes with its full original snapshot. -/
 theorem empty_complete : execute (Program.ofSource emptySource) emptyInput 2 =
     (.ok (.normal .nil), (.nil, emptyInput.initial.2)) := rfl
@@ -64,7 +65,7 @@ open Source.SemanticsExamples in
 def overflowSource : SourceProgram := ⟨E0, [], false, .body, [u8], [u8], .nil⟩
 open Source.SemanticsExamples in
 def overflowInput : SourceExecution overflowSource :=
-  ⟨G0 .legacy, F0, 0, none, (l255, Source.St.init E0), none, true⟩
+  ⟨srcGlob .legacy, F0, 0, none, (l255, Source.St.init E0), none, true⟩
 open Source.SemanticsExamples in
 /-- A guard that panics is an ordinary Source failure, not assumption refusal.
 The exact panic bytes and complete failed state survive unchanged. -/
@@ -265,7 +266,7 @@ private def decodedEmpty : SourceProgram :=
 
 open Source.SemanticsExamples in
 private def decodedEmptyInput : SourceExecution decodedEmpty :=
-  let original := G0 .legacy
+  let original := srcGlob .legacy
   let program : Source.Program decodedEmpty.env := {
     body := fun _ => none
     consts := fun _ => none

@@ -1,0 +1,1 @@
+| `Examples/TotalSpecs/StaticDispatch.lean` | Total specifications along chains of internal calls (a hook, an explicit base call, a `super` chain in a constructor), each caller by its callee's; storage kept, and the control where `super` is the own parent. |
