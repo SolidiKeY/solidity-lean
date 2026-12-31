@@ -793,11 +793,8 @@ theorem Asks.low [FreshNames] (F : Fit R r g k sc) (keeps : RaisedStatementCore.
   | flag b prep name => exact up ((F.send_le prep).1 name b)
   | receive _ _ _ _ _ _ prep out => exact up ((F.send_le prep).2 _ out ..)
   | tuple h => exact F.tuple_le h
-/-- The body of `receive` is read with the names of the send. -/
-theorem receive_names (d : FunDecl) (f : String) : (StmtDecreases.receiveReader d sc).funs.any (·.1 == f) = sc.funs.any (·.1 == f) := by
-  simp only [StmtDecreases.receiveReader, List.any_map]; congr 1; funext p; simp only [Function.comp]; split <;> rfl
 /-- **`leading` and `calls` rise at none of them**, at every reader that has the names of the statement's, for outputs without effects.
-A list other than `roots` needs the premises of `Asks.low`. -/
+For the body of `receive`, `EntryStatementSend.receive_names` says so, with `all` for `any`. A list other than `roots` needs the premises of `Asks.low`. -/
 theorem Asks.stays [FreshNames] {sc' : ElabScope} (calm : ∀ e a, R e a → a.hasIncDec = false)
     (names : ∀ f, sc'.funs.any (·.1 == f) = sc.funs.any (·.1 == f)) (h : Asks C R sc s i) :
     leading i sc' ≤ leading (.stmt s) sc ∧ calls i sc' ≤ calls (.stmt s) sc := by
