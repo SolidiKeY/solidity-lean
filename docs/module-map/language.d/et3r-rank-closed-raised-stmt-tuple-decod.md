@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/RaisedStatementTupleDecode.lean` | tuple statements that decode, at a rank of three components: `tupleDecl` and `tupleAssign` for any last component, under `Fits` and `Tail`; `emitted_iff` and `emitted_refined_iff` are the exact comparisons at an emitted statement |
