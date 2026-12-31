@@ -206,6 +206,7 @@ Elab.KnotStable.RankClosed.StatementAbiDecodeTuples	42671	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementAllGasSendGeneralOrder	9360	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementAnyRank	85068	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementAssignGeneralOrder	272934	c06a57018b78f631
+Elab.KnotStable.RankClosed.StatementAssignReserve	52108	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementCases	27592	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementCasesV2	14121	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementClosed	60696	c06a57018b78f631
