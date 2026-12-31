@@ -163,13 +163,13 @@ theorem scoped_bounds {Q G} (quiet : ∀ sc e s, G sc e s → Quiet (.stmt s)) :
     ScopedEntryRoute.ScopedBounds Q G (rank d t) ↔ ScopedEntryRoute.ScopedBounds Q G (bare d t) :=
   ⟨fun b => ⟨fun _ _ _ q => (quiet_rank quiet_hoist quiet_hoist).mp (b.1 _ _ _ q), fun _ _ _ q => (quiet_rank (quiet _ _ _ q) quiet_hoist).mp (b.2 _ _ _ q)⟩,
     fun b => ⟨fun _ _ _ q => carry quiet_hoist.stays (b.1 _ _ _ q), fun _ _ _ q => carry (quiet _ _ _ q).stays (b.2 _ _ _ q)⟩⟩
-/-! ## The call returns -/
-section Calls
-variable [FreshNames] {res : Option (Var × PrimTy)} {w : Nat} {rn a b c : Bool} {x : RawExpr}
 /-- One request in each clause: a call return, a generated tree or statement, or a capture. -/
 local macro "clauses" : tactic => `(tactic| (constructor <;> intros <;> first
   | exact quiet_ret | exact chain_quiet fail_quiet | exact chain_quiet (stop_quiet ‹_›)
   | exact candidate_quiet | exact external_quiet ‹_› | exact selector_quiet ‹_› | exact capture_quiet ‹_› | (hush; done)))
+/-! ## The call returns -/
+section Calls
+variable [FreshNames] {res : Option (Var × PrimTy)} {w : Nat} {rn a b c : Bool} {x : RawExpr}
 theorem clauses_quiet : CallLexLift.CallClauses C sc f args res w rn Quiet := by clauses
 theorem callValue_quiet : NestedCallLift.CallValueClauses C sc x args res w rn Quiet ∧
     NestedCallValueOutside.ReachedClauses C sc x args res w rn Quiet := ⟨by clauses, by clauses⟩
@@ -198,7 +198,6 @@ private theorem keep_iff : deep h s ≤ n ↔ ((source? s).map h).getD 0 ≤ n �
 private theorem keeps_nil : Keeps h n [] := fun _ m => nomatch m
 private theorem keeps_append : Keeps h n (ss ++ body) ↔ Keeps h n ss ∧ Keeps h n body := List.forall_mem_append
 private theorem keeps_cons : Keeps h n (s :: ss) ↔ deep h s ≤ n ∧ Keeps h n ss := List.forall_mem_cons
-set_option hygiene false in
 /-- Reduce the depths of statements that are no tuple statements to those of their blocks. -/
 local macro "fits" : tactic => `(tactic| simp only [keeps_append, keeps_cons, keeps_nil, keep_iff, RawStmt.declBool, RawStmt.setBool, source?,
   Option.map_none, Option.getD_none, Nat.zero_le, RawStmt.blocks, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true, true_and, *])
