@@ -1,0 +1,58 @@
+{
+ "Solidity/Examples/GhostState/MappingTotal.lean:Solidity.Examples.GhostState.MappingTotal.add_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/GhostState/MappingTotal.lean:Solidity.Examples.GhostState.MappingTotal.entry_le_total": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/GhostState/MappingTotal.lean:Solidity.Examples.GhostState.MappingTotal.erase_add": [
+  "propext"
+ ],
+ "Solidity/Examples/GhostState/MappingTotal.lean:Solidity.Examples.GhostState.MappingTotal.erase_move": [
+  "propext"
+ ],
+ "Solidity/Examples/GhostState/MappingTotal.lean:Solidity.Examples.GhostState.MappingTotal.erase_moveCounted": [
+  "propext"
+ ],
+ "Solidity/Examples/GhostState/MappingTotal.lean:Solidity.Examples.GhostState.MappingTotal.erase_take": [
+  "propext"
+ ],
+ "Solidity/Examples/GhostState/MappingTotal.lean:Solidity.Examples.GhostState.MappingTotal.move_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/GhostState/MappingTotal.lean:Solidity.Examples.GhostState.MappingTotal.move_self_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/GhostState/MappingTotal.lean:Solidity.Examples.GhostState.MappingTotal.moveCounted_breaks": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/GhostState/MappingTotal.lean:Solidity.Examples.GhostState.MappingTotal.reached_entry": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/GhostState/MappingTotal.lean:Solidity.Examples.GhostState.MappingTotal.reached_sum": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/GhostState/MappingTotal.lean:Solidity.Examples.GhostState.MappingTotal.take_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/GhostState/MappingTotal.lean:Solidity.Examples.GhostState.MappingTotal.take_reverts": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

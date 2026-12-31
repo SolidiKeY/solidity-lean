@@ -18,3 +18,4 @@ Canonical descriptions and source links are in the linked fragments.
 | `Precompiles/Osaka.lean` | [00-base.md](precompiles.d/00-base.md) |  |
 | `Stipend/Rule.lean` | [00-base.md](precompiles.d/00-base.md) |  |
 | `Bridge/SolidityBridge/PrecompileAgreement/{Bytes,Controls,Gas,Header,Identity}` | [00-base.md](precompiles.d/00-base.md) |  |
+| `Examples/PrecompileSpec/Blake2f.lean` | [ps-blake2f.md](precompiles.d/ps-blake2f.md) |  |

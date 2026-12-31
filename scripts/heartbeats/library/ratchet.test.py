@@ -1328,6 +1328,104 @@ exec /usr/bin/git "$@"
                 with self.assertRaisesRegex(ValueError, "input changed"):
                     tools.verify_snapshot()
 
+    def test_collection_watches_shared_config_through_linked_worktree_rewrites(self):
+        tools = self.inventory_tools()
+        linked = self.root.parent / "config-writer"
+
+        def git(*args, cwd=self.root):
+            ratchet.subprocess.check_call(["git", *args], cwd=cwd, env={"PATH": os.defpath})
+
+        ignore = self.root.parent / "exclude"
+        ignore.write_text("Visible.lean\n")
+        (self.root / "Visible.lean").touch()
+        git("add", "A", "scripts", "lakefile.toml")
+        git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.org", "commit", "-qm", "base")
+        git("worktree", "add", "-q", "--detach", str(linked), "HEAD")
+        config = self.root / ".git/config"
+        original = config.read_bytes()
+
+        actual_run = subprocess.run
+        tools.observer_path = tools.plugin
+        tools.paths["A.Top"].touch()
+        tools.oleans = lambda _modules: {"A.Top": tools.digest(tools.paths["A.Top"])}
+        for change in ("identical", "persistent", "restored by rename", "restored in place",
+                       "restored through a watched alias"):
+            directory = self.root.parent / change
+
+            def replay(argv, *args, **kwargs):
+                if argv[0] != tools.lean or "--setup" not in argv:
+                    return actual_run(argv, *args, **kwargs)
+                setup_path = Path(argv[argv.index("--setup") + 1])
+                self.assertEqual(setup_path.name, "A.Top.setup.json")
+                initial = config.stat()
+                if change == "identical":
+                    git("config", "--local", "core.bare", "false", cwd=linked)
+                    self.assertNotEqual(config.stat().st_ino, initial.st_ino)
+                    with subprocess.Popen(["git", "config", "--local", "--get", "core.bare"], cwd=linked,
+                                          env={"PATH": os.defpath}, stdout=subprocess.PIPE) as reader:
+                        self.assertEqual(tools.git_sources(tools.child), tools.git_names)
+                        self.assertEqual(reader.communicate()[0].strip(), b"false")
+                        self.assertEqual(reader.returncode, 0)
+                elif change == "persistent":
+                    git("config", "--local", "heartbeat.fixture", "changed", cwd=linked)
+                elif change == "restored through a watched alias":
+                    alias = self.root.parent / "config-alias"
+                    git("config", "--local", "core.bare", "false", cwd=linked)
+                    tools.git_names_watch.verify()
+                    os.link(config, alias)
+                    alias.write_bytes(original + b"\n[core]\nexcludesFile = " + os.fsencode(ignore) + b"\n")
+                elif change == "restored in place":
+                    config.write_bytes(original + b"\n[core]\nexcludesFile = " + os.fsencode(ignore) + b"\n")
+                else:
+                    git("config", "--local", "core.excludesFile", str(ignore), cwd=linked)
+                if change.startswith("restored"):
+                    self.assertNotIn("Visible.lean", tools.git_sources(tools.child)[0])
+                if change == "restored by rename":
+                    git("config", "--local", "--unset", "core.excludesFile", cwd=linked)
+                elif change == "restored in place":
+                    config.write_bytes(original)
+                elif change == "restored through a watched alias":
+                    alias.write_bytes(original)
+                    alias.unlink()
+                (setup_path.parent / "A.Top.tsv").write_text("1\t1\t17\teoi\n")
+                return subprocess.CompletedProcess(argv, 0)
+
+            with self.subTest(change=change), mock.patch.object(ratchet, "Tools", return_value=tools), \
+                 mock.patch.object(subprocess, "run", side_effect=replay):
+                if change == "identical":
+                    self.assertIn("A.Top", ratchet.collect(directory, ["A.Top"]))
+                else:
+                    with self.assertRaisesRegex(ValueError, "input changed"):
+                        ratchet.collect(directory, ["A.Top"])
+                    self.assertFalse((directory / "records/A.Top.sha256").exists())
+            if change == "persistent":
+                self.assertNotEqual(config.read_bytes(), original)
+            else:
+                self.assertEqual(config.read_bytes(), original)
+            self.assertEqual(tools.git_sources(tools.child), tools.git_names)
+            config.write_bytes(original)
+
+    def test_collection_ignores_config_read_storm(self):
+        tools = self.inventory_tools()
+        limit_path = Path("/proc/sys/fs/inotify/max_queued_events")
+        limit = int(limit_path.read_text()) if limit_path.is_file() else 16384
+        git_dir = self.root / ".git"
+
+        def replay(_tools, module, dest, inputs):
+            # Alternate names so a directory-wide OPEN watch cannot
+            # coalesce consecutive notifications for these read-only opens.
+            paths = git_dir / "config", git_dir / "HEAD"
+            for _ in range(limit // 2 + 1):
+                for path in paths:
+                    with path.open("rb"):
+                        pass
+            (dest / f"{module}.tsv").write_text("1\t1\t17\teoi\n")
+            return True
+
+        with mock.patch.object(ratchet, "Tools", return_value=tools), \
+             mock.patch.object(ratchet, "measure", side_effect=replay):
+            self.assertIn("A.Top", ratchet.collect(self.root.parent / "read-storm", ["A.Top"]))
+
     def test_shared_lake_cache_entries_are_bound_by_content(self):
         # H11425: other builds on the host add, touch and hard-link entries of
         # the toolchain Lake cache and the record store without changing bytes.

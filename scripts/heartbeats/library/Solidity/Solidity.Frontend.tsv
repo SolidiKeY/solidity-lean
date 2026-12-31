@@ -74,7 +74,7 @@ ExecutableAst.Shared.Compose	912	c06a57018b78f631
 ExecutableAst.Shared.Intrinsic	2867	c06a57018b78f631
 ExecutableAst.Shared.ObligationCapture	478	c06a57018b78f631
 ExecutableAst.Shared.Scope	2483
-ExecutableAst.Shared.Translate	47138	c06a57018b78f631
+ExecutableAst.Shared.Translate	47754	c06a57018b78f631
 ExecutableCounterexampleMetadataV2	40491	c06a57018b78f631
 ExpressionUniqueness.Accepted	290	c06a57018b78f631
 ExpressionUniqueness.AddControls	3358
