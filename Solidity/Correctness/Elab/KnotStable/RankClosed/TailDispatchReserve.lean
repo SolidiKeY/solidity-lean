@@ -3,12 +3,14 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.LoopPaymentV2
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RefinedPotential
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailAlignedRoute
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDispatchAssembly
+import Solidity.Correctness.Elab.KnotStable.RankClosed.TailPreparationReserve
 
 /-!
 # Struct, push and dispatch tail descent at the reserved rank
 
-`rank C` nests `DispatchReserve.value` at the reserved leading and payment schemes before
-`FreshCallValue.refined C`. The six comparisons of `TailDispatchAssembly` are instantiated there,
+`TailPreparationReserve.rank C` nests `DispatchReserve.value` at the reserved leading and payment schemes
+before `FreshCallValue.refined C`, and `TailPreparationReserve.tailCount` is the count premise of the
+assembly at the scoped leading charge. The six comparisons of `TailDispatchAssembly` are instantiated there,
 each at the scope and under the guards of its `TailLexLift.TailRequest` constructor:
 
 * `structCapture`, `structWrite`, `redirect` and `dispatchCapture` hold without a further premise.
@@ -34,18 +36,19 @@ The transfers do not use the landed bounds they are given: each reserved compari
 namespace Solidity.ElabKnotLaws.RankClosed.TailDispatchReserve
 open Semantics ElabV2 ElabV3 ElabV3.StructLiterals ElabAgree HoistCallTailDecreases CallArm
 open RankPotential (Within)
-open TailLexLift (pair TailRequest)
+open TailLexLift (TailRequest)
 open StatementLexLift (Stays stays_nat_iff)
 open DispatchReserve (Scheme Light Fits scheme_light scheme_call charge charges_low weight_le
   capture_le chain_le fail_le held_declared declared_hoist)
 open LoopPayment (hoistWeights)
 open SlicePayment (sliced)
 open TailDispatchAssembly (Tie tree)
+open TailPreparationReserve (rank tailCount)
 
 variable {C : Contract} {R : RawExpr → RawExpr → Prop} {S : ElabScope → Scheme} {sc : ElabScope}
   {f : String} {args rest : List RawExpr} {h : RawExpr} {i : Call}
 
-/-! ## The rank -/
+/-! ## The components and the output bounds -/
 
 /-- The reserved leading component. -/
 noncomputable abbrev lead : Call → ElabScope → Nat := DispatchReserve.value DispatchReserve.leading
@@ -53,24 +56,12 @@ noncomputable abbrev lead : Call → ElabScope → Nat := DispatchReserve.value 
 /-- The reserved payment. -/
 noncomputable abbrev pay : Call → ElabScope → Nat := DispatchReserve.value DispatchReserve.payment
 
-/-- **The nested rank**: the reserved leading component, the reserved payment, `refined C`. -/
-noncomputable abbrev rank (C : Contract) : Call → ElabScope → (Nat × Nat) × Nat :=
-  pair (pair lead pay) (FreshCallValue.refined C)
-
-/-- The count of calls at the scoped leading charge, summed over subexpressions. -/
-abbrev count (sc : ElabScope) : RawExpr → Nat := TailCodings.count (LeadingCount.lead sc)
-
-/-- **The premise of the assembly at the scoped leading charge.** -/
-theorem count_tail (sc : ElabScope) : TailCodings.TailCount (TailCodings.Declared sc) (count sc) :=
-  (TailCodings.count_tail_iff _).mpr
-    ⟨LeadingCount.lead_other (by decide), fun _ => LeadingCount.lead_declared⟩
-
 /-- **The bounds on the output relation that `push` asks for** at the scope `sc`: a hoisted value has
 no more than its source of the scoped count, the landed payment, both reserved charges and the weight.
 Assumed, not proved. The fields `count` and `landed` serve only the premises `keepCount` and
 `keepPayment` of the assembly. -/
 structure OutputBounds (C : Contract) (R : RawExpr → RawExpr → Prop) (sc : ElabScope) : Prop where
-  count : TailCodings.Keeps (count sc) R
+  count : TailCodings.Keeps (TailCodings.count (LeadingCount.lead sc)) R
   landed : LoopPayment.OutputsKeep R
   leading : TailCodings.Keeps (exprPotential (DispatchReserve.leading sc).w) R
   payment : TailCodings.Keeps (exprPotential (DispatchReserve.payment sc).w) R
@@ -199,7 +190,7 @@ theorem structCapture {m : (Name × Ty) × RawExpr} {n : Name} (y : String)
     (literal : Literal C sc f args) (order : C.evalOrder.binaryLeftToRight = true)
     (name : C.structName? f = some n) (member : m ∈ (C.structFields f).zip args) :
     Lowers (rank C) sc f args (.stmt (StructLiterals.capture n m y)) :=
-  TailDispatchAssembly.structCapture (count_tail sc) y literal order name member
+  TailDispatchAssembly.structCapture (tailCount sc) y literal order name member
     (fun _ => capture_stays (lead_light sc) y member)
     (fun _ _ => capture_stays (pay_light sc) y member)
     fun _ _ => refined_drop (.structCapture y literal order name member)
@@ -209,7 +200,7 @@ theorem structWrite {values : List RawExpr} {x : String} {s : RawStmt} (literal 
     (order : C.evalOrder.binaryLeftToRight = false ∧ values = args ∨
       C.evalOrder.binaryLeftToRight = true ∧ ∃ ys : List String, values = ys.map .name)
     (member : s ∈ writes C f values x) : Lowers (rank C) sc f args (.stmt s) :=
-  TailDispatchAssembly.structWrite (count_tail sc) literal order member
+  TailDispatchAssembly.structWrite (tailCount sc) literal order member
     (fun _ => write_stays (lead_light sc) rfl order member)
     (fun _ _ => write_stays (pay_light sc) rfl order member)
     fun _ _ => refined_drop (.structWrite literal order member)
@@ -218,7 +209,7 @@ theorem structWrite {values : List RawExpr} {x : String} {s : RawStmt} (literal 
 theorem push (bounds : OutputBounds C R sc) {b b' : RawExpr} (T : RawTy) (x : String)
     (dispatched : Dispatched C sc callValueName [.field b "push"]) (output : R b b') :
     Lowers (rank C) sc callValueName [.field b "push"] (.stmt (.declStoragePush T x b')) :=
-  TailDispatchAssembly.push (count_tail sc) bounds.count bounds.landed T x dispatched output
+  TailDispatchAssembly.push (tailCount sc) bounds.count bounds.landed T x dispatched output
     (fun _ => push_stays T x (bounds.leading _ _ output))
     (fun _ _ => push_stays T x (bounds.payment _ _ output))
     fun _ _ => refined_drop (.push T x dispatched (bounds.weight _ _ output))
@@ -230,7 +221,7 @@ theorem redirect {d : String} (dispatched : Dispatched C sc callValueName (.name
     Lowers (rank C) sc callValueName (.name d :: rest) (.hoist (.call d rest)) :=
   have paid := stays_nat_iff.mpr (declared_hoist (S := DispatchReserve.payment) (rest := rest)
     (held_declared (charges_low (sc := sc) d).2))
-  TailDispatchAssembly.redirect (count_tail sc) dispatched known
+  TailDispatchAssembly.redirect (tailCount sc) dispatched known
     (fun _ => stays_nat_iff.mpr (declared_hoist (held_declared (charges_low d).1)))
     (fun _ _ => paid) (fun _ _ => paid) fun _ _ => refined_drop (.redirect dispatched known)
 
@@ -239,7 +230,7 @@ theorem dispatchCapture {e : RawExpr} {T : RawTy} {y : String} {s : RawStmt}
     (value : ValueCall C sc f args h rest) (expr : e = h ∨ e ∈ rest ∨ ∃ z, e = .name z)
     (member : s ∈ [.decl T y (some e), .declMemory T y (some e), .declStorage T y (some e),
       .declMemory T y none]) : Lowers (rank C) sc f args (.stmt s) :=
-  TailDispatchAssembly.dispatchCapture (count_tail sc) value expr member
+  TailDispatchAssembly.dispatchCapture (tailCount sc) value expr member
     (fun _ => dispatchCapture_stays (lead_light sc) value expr member)
     (fun _ _ => dispatchCapture_stays (pay_light sc) value expr member)
     fun _ _ => refined_drop (.dispatchCapture value expr member)
@@ -284,7 +275,7 @@ theorem dispatchTree (dst : String) (value : ValueCall C sc f args h rest)
     (fits : TreeFits sc f args (tree sc tag dst ys cands) cands) :
     Lowers (rank C) sc f args (tree sc tag dst ys cands) :=
   have stays := tree_stays (ys := ys) (cands := cands) dst value expr
-  TailDispatchAssembly.dispatchTree (count_tail sc) dst value expr length size known
+  TailDispatchAssembly.dispatchTree (tailCount sc) dst value expr length size known
     (fun _ => stays.1.mpr fits.1) (fun tie _ => stays.2.mpr (fits.2 tie))
     (fun tie _ => stays.2.mpr (fits.2 tie))
     fun _ _ => refined_drop (.dispatchTree dst value expr length size known)
