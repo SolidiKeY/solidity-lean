@@ -1,0 +1,37 @@
+{
+ "Solidity/Examples/PrecompileSpec/Blake2f.lean:Solidity.Examples.PrecompileSpec.Blake2f.blake2f_eq_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/PrecompileSpec/Blake2f.lean:Solidity.Examples.PrecompileSpec.Blake2f.blake2f_isSome_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/PrecompileSpec/Blake2f.lean:Solidity.Examples.PrecompileSpec.Blake2f.blake2f_zero_rounds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/PrecompileSpec/Blake2f.lean:Solidity.Examples.PrecompileSpec.Blake2f.call_eq": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/PrecompileSpec/Blake2f.lean:Solidity.Examples.PrecompileSpec.Blake2f.call_isSome_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/PrecompileSpec/Blake2f.lean:Solidity.Examples.PrecompileSpec.Blake2f.F_final": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/PrecompileSpec/Blake2f.lean:Solidity.Examples.PrecompileSpec.Blake2f.F_zero_final_ne": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

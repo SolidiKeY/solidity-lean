@@ -1,0 +1,7 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/OrdinaryOutsideReserve.lean:Solidity.ElabKnotLaws.RankClosed.OrdinaryOutsideReserve.shapes": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
