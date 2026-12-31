@@ -18,7 +18,7 @@ every other head is free. At the schemes of `EntryStatementTuples.entry_le` and 
 | a hoist request of an operand of a `**` that is an argument | strict at the payment: `loop_unit_drops` |
 | the `.callRet`, if its head costs less than the call | strict: `result_drops` |
 | the chain of a dispatch through any name | does not rise exactly if no candidate costs more: `chain_iff` |
-| the chain of a dispatch through `#callValue` | does not rise: `callValue_covers` |
+| the chain of a dispatch through `#callValue` | does not rise: `chain_iff` with `callValue_covers` |
 | the same, if targets and candidates cost less than the reserve | strict: `callValue_drops` |
 
 **The named hypothesis** is the landed `StatementPushPopReserve.Outputs`: a value that the relation `R`
@@ -34,8 +34,8 @@ targets and requests that chain. The contract is raw syntax; that a parsed sourc
 not claimed.
 
 Not here: `Solidity.Goals.elabKernelTotal` is not proved. The decoding forms are left out, and so is a last
-component where both components tie. That includes a chain through `#callValue` whose targets or candidates
-cost the reserve.
+component where both components tie. For a chain through `#callValue` where neither component meets the
+premises of `callValue_drops`, no drop is claimed, and none for a `**` deeper in an argument.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.StatementTupleCallReserve
 open Semantics ElabV2 ElabV3 ElabAgree ElabAgree.CallDispatchConditional CallArm DispatchReserve
@@ -83,7 +83,8 @@ theorem callValue_covers (W : Weighs C R (held r u p) sc) (low : ∀ g, u sc g �
   obtain ⟨_, _, _, _, _, prep, form, _⟩ := d
   exact Nat.le_trans (held_declared (low c.1)) (Nat.le_trans (Nat.le_add_right _ _) (source_le W prep form))
 
-/-- **`Covers` at the reserved schemes**, where the candidates of every other name are free. -/
+/-- **`Covers` at the reserved schemes**, where the candidates of every other name are free. The landed
+`covers_reserved` is for schemes whose heads cost what their calls do; here only that of `#callValue` costs anything. -/
 theorem covers_held (W : Weighs C R (held r u p) sc) (low : ∀ g, u sc g ≤ r)
     (free : ∀ ts f args cands, Dispatched C sc Γ s ts f args cands → f ≠ callValueName →
       ∀ c ∈ cands, c.1 ≠ callValueName ∧ u sc c.1 = 0) : Covers C (held r u p) sc Γ s := by
