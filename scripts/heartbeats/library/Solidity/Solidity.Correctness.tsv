@@ -80,6 +80,7 @@ Elab.KnotStable.RankClosed.BuiltinSlicesClosed	110445	c06a57018b78f631
 Elab.KnotStable.RankClosed.BuiltinTailClosed	19893	c06a57018b78f631
 Elab.KnotStable.RankClosed.CallCodings	22358	c06a57018b78f631
 Elab.KnotStable.RankClosed.CallLexLift	11376	c06a57018b78f631
+Elab.KnotStable.RankClosed.ComputableCharge	6401	c06a57018b78f631
 Elab.KnotStable.RankClosed.DeclaredCallValue	14848	c06a57018b78f631
 Elab.KnotStable.RankClosed.DeclaredCallValueAssembly	5106	c06a57018b78f631
 Elab.KnotStable.RankClosed.DeclaredCallValueCodings	12846	c06a57018b78f631
@@ -102,6 +103,7 @@ Elab.KnotStable.RankClosed.EncoderCosts	142255	c06a57018b78f631
 Elab.KnotStable.RankClosed.EncoderGeneratedLeading	5314	c06a57018b78f631
 Elab.KnotStable.RankClosed.EncoderReservedInputs	2655	c06a57018b78f631
 Elab.KnotStable.RankClosed.EncodingRoute	39149	c06a57018b78f631
+Elab.KnotStable.RankClosed.EntryRawPrelude	64120	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntryScoped	58309	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntrySlices	32897	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntryStatementValue	101030	c06a57018b78f631
