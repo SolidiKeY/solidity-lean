@@ -9,7 +9,36 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryFloorStatement.lean:Solidity.ElabKnotLaws.RankClosed.EntryFloorStatement.charged_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryFloorStatement.lean:Solidity.ElabKnotLaws.RankClosed.EntryFloorStatement.charged_tail": [
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryFloorStatement.lean:Solidity.ElabKnotLaws.RankClosed.EntryFloorStatement.decode_stays": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryFloorStatement.lean:Solidity.ElabKnotLaws.RankClosed.EntryFloorStatement.encoder_rises": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryFloorStatement.lean:Solidity.ElabKnotLaws.RankClosed.EntryFloorStatement.errors_bounds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryFloorStatement.lean:Solidity.ElabKnotLaws.RankClosed.EntryFloorStatement.errors_drop": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryFloorStatement.lean:Solidity.ElabKnotLaws.RankClosed.EntryFloorStatement.errors_low": [
   "Classical.choice",
   "Quot.sound",
   "propext"
@@ -39,7 +68,17 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryFloorStatement.lean:Solidity.ElabKnotLaws.RankClosed.EntryFloorStatement.flag_rises": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryFloorStatement.lean:Solidity.ElabKnotLaws.RankClosed.EntryFloorStatement.level": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryFloorStatement.lean:Solidity.ElabKnotLaws.RankClosed.EntryFloorStatement.reason_rises": [
   "Classical.choice",
   "Quot.sound",
   "propext"

@@ -1,7 +1,9 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementCalls
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementPush
+import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementValue
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryTailDispatch
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementCore
+import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementErrors
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementInit
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementOwn
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementTuples
@@ -37,9 +39,21 @@ statement makes from `roots`. Here the list is a parameter `r` (`weighAt`, `ask`
   any list that `unchecked` and the loops do not raise, and `Asks.stays` gives `leading` and `calls`. `decode_stays` gives them where a
   tuple decodes, if no function in scope is named `abi.decode`, and `sites_stay` at `revert m;` and `require(c, m);`. The flag that a send
   declares must be a name there: the grammar writes one, but `StatementClosed.Own.sendWrite` and `.sendNested` ask it of no flag.
+* **Where a component rises** with the list `roots`. `reason_rises`: `leading`, at `require(c, string.concat(a, b));`, to the hoist of its
+  reason; production asks for it (a `#guard`, a run and no proof). `encoder_rises`: `loops`, at `revert f(x);` on names, to any statement
+  with a source loop, while `leading` and `calls` do not drop; production asks for one (the `#guard` of `EntryStatementValue`).
+  `flag_rises`: `leading`, at a send that declares a flag which is no name. That production makes that request is not established. The
+  repair is the premise of `Asks.flag`, so the two fields of `StatementClosed.Own` above must take it, or a list must charge the flag.
+* **The repair of the error statements** is additive: `charged` lists the call of the error around calls of `#callValue`, as `errorRoots`
+  of `EntryStatementValue` does for the entry scheme, with two at `revert` and four at `require` where that has one and two: enough for
+  `Steep`, a drop at `calls`. Then `leading` rises at none of their requests and `calls` drops at each (`errors_drop`), whatever `loops`
+  does, and the premises of both landed families hold (`errors_bounds`), if the outputs of the knot are in the relation `R` and have no
+  effect. No request of the call tail changes its value (`charged_tail`), so `comp_stays` holds as it stands. `charged` meets `Lists` and
+  `unchecked` does not raise it (`charged_keeps`).
 
-**Left open here**: the component `loops`; the statements that open the view of a slice; `require(c, e(as));` and `revert e(as);`; every
-strict drop; the write of a flag that is no name. That production makes no request of a statement but the listed ones is not proved here.
+**Left open here**: for the list `charged`, that lowering a source loop adds no call, the premise `adds` of `Asks.low`; `loops` but at error statements; the statements that open the view of a slice, at every component; every strict drop but
+`errors_drop` and the landed one of a lowered loop (`StatementLoopLowerReserve.lowers_payment`), so a drop where all three components tie is
+left to a later one. That production makes no request of a statement but the listed ones is not proved here.
 **`Solidity.Goals.elabKernelTotal` is not proved here.**
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.EntryFloorStatement
@@ -944,6 +958,410 @@ theorem decode_stays [FreshNames] {sc' : ElabScope} (calm : ∀ e a, R e a → a
       (zero (by decide) (by decide))) form opened⟩
 end Decodes
 
+
+/-! ## The error statements -/
+section Errors
+open StatementRequireErrorGeneralOrder (Bounds)
+open StatementRevertErrorGeneralOrder (EncodingReady RevertErrorBounds)
+open HoistBuiltinDecreases (Encoded Word OutputsWithin)
+open HoistBuiltinDecreases.EncoderStatements (standard_covered bytes_shape)
+open RaisedStatementErrors (Passed RequireSite RevertSite)
+open ElabControlProof (Obs obs_pure obs_bind)
+open HoistEncodeConditional (EncodingM)
+variable [FreshNames] {Γ : ECtx} {c : RawExpr} {j : Call} {sc' : ElabScope}
+
+omit [FreshNames] in
+private theorem casts (H : Conditions g) : LoopPreparationPeak.ByteCasts g where
+  literal _ _ := H.node_le rfl nofun
+  widen m n e _ := by unfold widenBytes; made H
+private theorem widened (H : Conditions g) (run : Widened C Γ f as bs) : most g bs ≤ most g as := by
+  unfold Widened at run; split at run
+  · exact run ▸ Nat.le_refl _
+  rename_i d _
+  have low : ∀ z ∈ d.params.zip as, g z.2 ≤ most g as := fun z hz => le_most (List.of_mem_zip hz).2
+  generalize d.params.zip as = zs at run low; generalize most g as = m at low
+  induction zs generalizing bs with
+  | nil => cases run; exact Nat.zero_le _
+  | cons z zs ih =>
+    rw [List.mapM_cons] at run; obtain ⟨b, head, run⟩ := bind_ok run; obtain ⟨cs, tail, ⟨⟩⟩ := bind_ok run
+    exact Nat.max_le.mpr ⟨Nat.le_trans (LoopPreparationPeak.toBytesAt_keep (casts H) _ _ _ _ head) (low z (.head _)),
+      ih tail fun z hz => low z (.tail _ hz)⟩
+private theorem after (H : Conditions g) (prep : StatementRequireErrorGeneralOrder.Prepared C sc Γ s s') :
+    s'.blocks = s.blocks ∧ most g s'.exprs ≤ most g s.exprs := by
+  obtain ⟨s₁, s₂, fn, bytes, narrow⟩ := prep
+  exact ⟨(RawStmt.mapExprsM_blocks _ _ _ narrow).trans <| (RawStmt.bytesStmt_blocks C Γ _ _ bytes).trans
+      (RawStmt.mapExprsM_blocks _ _ _ fn), (((PassCodings.mapExprsM_kept (TryPushCodings.fnPure_le H) fn).trans
+    (PassCodings.bytesStmt_kept H bytes)).trans (PassCodings.mapExprsM_kept (TryPushCodings.narrowPure_le H) narrow)).2⟩
+private theorem error_args (H : Conditions g) (run : ErrorArgs C sc Γ f args as) : most g as ≤ most g args := by
+  obtain ⟨_, _, _, _, order, wide, fn, bytes, narrow⟩ := run
+  exact Nat.le_trans (after H ⟨_, _, fn, bytes, narrow⟩).2 (Nat.le_trans (widened H wide)
+    (PassCodings.mapExprsM_kept (TryPushCodings.orderNamed_le H _) order).2)
+
+namespace Fit
+variable (F : Fit R r g k sc)
+include F
+omit [FreshNames] in
+private theorem word {V : RawExpr → Prop} (low : ∀ a, V a → g a ≤ n) (w : Word V e) : g e ≤ n := by
+  induction w with
+  | input h => exact low _ h
+  | _ => made F.1
+omit [FreshNames] in
+/-- A statement of the ABI encoder costs at most the values that it writes. -/
+theorem encoded {V : RawExpr → Prop} (low : ∀ a, V a → g a ≤ n) (enc : Encoded V t) : weighAt r g t ≤ n := by
+  induction enc with
+  | word _ _ k w =>
+    have := F.word low w
+    refine F.leaf rfl rfl (List.forall_mem_singleton.mpr ?_); unfold AbiKind.word; made F.1
+  | memory _ _ w => exact F.leaf rfl rfl (List.forall_mem_singleton.mpr (F.word low w))
+  | assign w w' => exact F.leaf rfl rfl (List.forall_mem_cons.mpr ⟨F.word low w, List.forall_mem_singleton.mpr (F.word low w')⟩)
+  | byte _ w w' =>
+    have := F.word (n := n) (V := fun _ => False) nofun w'
+    exact F.leaf rfl rfl (List.forall_mem_cons.mpr ⟨F.word low w, List.forall_mem_singleton.mpr (by made F.1)⟩)
+  | loop w _ ih =>
+    exact weighAt_le.mpr ⟨by simpa [RawStmt.exprs, RawLoopSpec.exprs] using F.word low w, by simp [F.still (.whileLoop ..) rfl],
+      List.forall_mem_singleton.mpr ih⟩
+/-- **`revert f(args);`**: every request costs at most the arguments, whatever `r` lists for the statement. -/
+theorem revert_site {K : DecodeKnot C} (within : OutputsWithin R K) (site : RevertSite C R K f args sc i sc') :
+    sc' = sc ∧ ask r g i ≤ most g args := by
+  cases site with
+  | argument run ha q => exact ⟨rfl, Nat.le_trans (F.request q) (Nat.le_trans (le_most ha) (error_args F.1 run))⟩
+  | @encode as _ _ values _ _ _ _ _ _ _ _ run ready reached =>
+    have low : ∀ v ∈ values, g v ≤ most g args := by
+      obtain ⟨_, _, _, _, _, _, _, _, _, eager, _⟩ := ready.prefixRun
+      refine (?_ : ElabControlProof.Obs (eagerArgsWith C (callBodyRec C K).hoist as false _) (fun out => ∀ v ∈ out.2, g v ≤ most g args)) _ _ _ _ _ _ eager
+      unfold eagerArgsWith
+      refine obs_bind (HoistBuiltinDecreases.obs_forIn (I := (∀ v ∈ ·.2, g v ≤ most g args)) _ _ nofun ?_) fun _ h => obs_pure h
+      rintro ⟨a, i⟩ ha v hv
+      refine obs_bind (P := (g ·.2 ≤ most g args)) (fun sc' st m v st' m' run' => Nat.le_trans
+        (F.keep _ _ (within a sc' v ⟨st, m, st', m', run'⟩)) (Nat.le_trans (le_most (List.fst_mem_of_mem_zipIdx ha)) (error_args F.1 run)))
+        fun ⟨Q, b⟩ hout => ?_
+      refine obs_bind (P := fun _ => True) (fun _ _ _ _ _ _ _ => trivial) fun _ _ => ?_
+      simp only [Bool.false_and, Bool.false_eq_true, if_false]
+      refine obs_bind (P := (g ·.2 ≤ most g args)) (fun _ _ _ _ _ _ run => ?_) fun out' hout' => obs_pure ?_
+      · rcases HoistCallTailDecreases.forceArg_output (R := fun a b => b = a) rfl _ _ _ _ _ _ _ run with ⟨x, h⟩ | h
+        · exact h ▸ F.name x
+        · exact h ▸ hout
+      rintro _ (⟨⟨⟩⟩ | ⟨⟨⟩⟩)
+      exact List.forall_mem_append.mpr ⟨hv, List.forall_mem_singleton.mpr hout'⟩
+    obtain ⟨same, enc⟩ := (standard_covered (V := (g · ≤ most g args)) false _ _ _ low (fun _ eq => by
+      cases eq; made F.1) _ sc _ _).1 _ _ _ _ _ reached
+    exact ⟨same, F.encoded (fun _ h => h) enc⟩
+  | memory run ready encoded shape reached =>
+    obtain ⟨x, rfl⟩ := ElabControlProof.encode_result_name C _ true false _ _ _ sc _ _ _ _ _ encoded
+    obtain ⟨same, enc⟩ := (bytes_shape (V := (· = .name x)) rfl _ sc _ _).1 _ _ _ _ _ reached
+    exact ⟨same, F.encoded (fun _ eq => by cases eq; exact F.name x) enc⟩
+/-- **`require(c, f(args));`**: every request costs at most the condition and the arguments, the error call of a name that is no custom
+error, or `revert f(as);` for arguments that cost no more. -/
+theorem require_site {st : ECtx × Nat} (site : RequireSite C R c f args sc st i sc')
+    (args_le : most g (c :: args) ≤ n) (call_le : lookupBy f C.errors = none → g (.call f args) ≤ n)
+    (error_le : ∀ bs, most g bs ≤ most g (c :: args) → weighAt r g (.revertErr f bs) ≤ n) : ask r g i ≤ n := by
+  have route {s} (pass : Passed C c f args sc st s) : most g s.exprs ≤ n ∧ ∀ b ∈ s.blocks, ∀ t ∈ b, weighAt r g t ≤ n := by
+    obtain ⟨s₀, ⟨c', os, bs, _, _, order, wide, last⟩, prep⟩ := pass
+    have ordered := (PassCodings.mapExprsM_kept (TryPushCodings.orderNamed_le F.1 _) order).2
+    have low := widened F.1 (widen_ok wide).1
+    simp only [RawStmt.exprs, most] at ordered args_le error_le
+    have evals : weighAt r g (.eval bs) ≤ n := F.leaf rfl rfl (most_le.mp (by show most g bs ≤ n; omega))
+    have rev : weighAt r g .revert ≤ n := F.fail (.inl rfl)
+    have err := error_le bs (by omega)
+    have ⟨same, keep⟩ := after F.1 prep; rw [same]
+    suffices most g s₀.exprs ≤ n ∧ ∀ b ∈ s₀.blocks, ∀ t ∈ b, weighAt r g t ≤ n from ⟨Nat.le_trans keep this.1, this.2⟩
+    rcases last with ⟨none, rfl⟩ | ⟨_, total, _, _, _, rfl⟩
+    · refine ⟨?_, nofun⟩
+      obtain ⟨_, _, order⟩ := bind_ok order; obtain ⟨os', each, ⟨⟩⟩ := bind_ok order
+      have wide := (widen_ok wide).1; simp only [Widened, none] at wide; subst wide
+      have := F.call f _ _ (maps (TryPushCodings.orderNamed_le F.1 _) each); have := call_le none
+      simp only [RawStmt.exprs, most]; omega
+    · unfold RawStmt.requireWith
+      repeat' split
+      all_goals exact ⟨by simp only [RawStmt.exprs, most]; omega, by simp [RawStmt.blocks, *]⟩
+  have own {s a} (pass : Passed C c f args sc st s) (h : a ∈ s.exprs) : g a ≤ n := Nat.le_trans (le_most h) (route pass).1
+  cases site with
+  | hoist pass ha q => exact Nat.le_trans (F.request q) (own pass ha)
+  | branch pass h => exact h.elim ((route pass).2 _ (.head _) _) ((route pass).2 _ (.tail _ (.head _)) _)
+  | literal pass => exact F.leaf rfl rfl (List.forall_mem_singleton.mpr (own pass (.tail _ (.head _))))
+  | holder x pass _ out => exact F.leaf rfl rfl (List.forall_mem_singleton.mpr (Nat.le_trans (F.keep _ _ out) (own pass (.tail _ (.head _)))))
+  | read => exact F.leaf rfl rfl (List.forall_mem_singleton.mpr (F.name _))
+end Fit
+end Errors
+
+/-! ## The repair: the error calls, listed -/
+/-- `as` inside a call of `#callValue`. -/
+abbrev held (as : List RawExpr) : RawExpr := .call callValueName as
+/-- **The calls to add at the two error statements**: the call of the error around two calls of `#callValue` on the arguments, and for
+`require` around four, on the condition too. -/
+def errorCalls : RawStmt → List RawExpr
+  | .revertErr f as => [.call f [held [held as]]]
+  | .requireErr c f as => [.call f [held [held [held [held (c :: as)]]]]]
+  | _ => []
+/-- `roots` with them. -/
+def charged (s : RawStmt) : List RawExpr := roots s ++ errorCalls s
+theorem charged_lists : Lists charged where
+  still s h := by unfold charged; rw [roots_lists.still s h]; cases s <;> first | rfl | cases h
+  calls _ _ h := List.mem_append_left _ h
+/-- **The call tail reads the same value**, so `comp_stays` holds for this list as it stands: the tail asks for no error statement. -/
+theorem charged_tail {G : ElabScope → RawExpr → Nat} {f : String} {args : List RawExpr} (h : TailLexLift.TailRequest C R sc f args i) :
+    compAt charged G k i sc = comp G k i sc := by
+  rw [← compAt_roots]
+  have same {s : RawStmt} (eq : s.flatMapDeep charged = s.flatMapDeep roots) : compAt charged G k (.stmt s) sc = compAt roots G k (.stmt s) sc := by
+    simp only [compAt, ask, weighAt, eq]
+  have leaf {s : RawStmt} (own : errorCalls s = []) (blocks : s.blocks = []) : compAt charged G k (.stmt s) sc = compAt roots G k (.stmt s) sc :=
+    same (by simp [RawStmt.flatMapDeep_eq, blocks, charged, own])
+  have asks {a i} (q : Requests C R a i) : compAt charged G k i sc = compAt roots G k i sc := by
+    rcases RaisedStatementOwn.requests_shape q with ⟨_, rfl⟩ | ⟨s, rfl, e⟩
+    · rfl
+    · exact same ((RaisedStatementOwn.emitted_none (fun s plain => by cases s <;> first | rfl | cases plain) e).trans
+        (RaisedStatementOwn.emitted_roots e).symm)
+  have chain (tag dst as) {fail : RawStmt} (h : fail.flatMapDeep charged = fail.flatMapDeep roots) (cs : List (String × Nat)) :
+      (CallArm.memoryChain tag dst as fail cs).flatMapDeep charged = (CallArm.memoryChain tag dst as fail cs).flatMapDeep roots := by
+    induction cs with
+    | nil => exact h
+    | cons c cs ih =>
+      have one l r : (RawStmt.assign l r).flatMapDeep charged = (RawStmt.assign l r).flatMapDeep roots := by
+        simp [RawStmt.flatMapDeep_eq, RawStmt.blocks, charged, errorCalls]
+      change (RawStmt.ite _ [.assign _ _] [CallArm.memoryChain tag dst as fail cs]).flatMapDeep charged = (RawStmt.ite _ [.assign _ _] [_]).flatMapDeep roots
+      rw [RawStmt.flatMapDeep_eq, RawStmt.flatMapDeep_eq (f := roots)]
+      simp [RawStmt.blocks, ih, one, charged, errorCalls]; rfl
+  cases h with
+  | conversion _ _ q | argument _ _ _ q | base _ q => exact asks q
+  | declaredResult | valueResult | redirect => rfl
+  | lateCopy | push => exact leaf rfl rfl
+  | structCapture => unfold ElabV3.StructLiterals.capture; split <;> exact leaf rfl rfl
+  | structWrite _ _ hs =>
+    simp only [ElabV3.StructLiterals.writes, List.mem_cons, List.mem_map] at hs
+    rcases hs with rfl | ⟨_, _, rfl⟩ <;> exact leaf rfl rfl
+  | dispatchCapture _ _ hs =>
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hs; rcases hs with rfl | rfl | rfl | rfl <;> exact leaf rfl rfl
+  | @dispatchTree _ _ _ _ tag dst ys cands _ _ _ _ _ =>
+    refine same (chain _ _ _ ?_ cands)
+    split <;> simp [RawStmt.flatMapDeep_eq, RawStmt.blocks, charged, errorCalls, CallArm.panicRevert]
+
+attribute [local irreducible] RawExpr.uncheck in
+/-- **The rewrite of `unchecked` does not raise its calls**, as `Fit.unchecked` asks. That lowering a source loop adds none, as `Fit.loop`
+asks, is not proved for this list. -/
+theorem charged_keeps (h : Conditions g) : RaisedStatementCore.Keeps g charged := by
+  have join {xs ys : List RawExpr} : most g (xs ++ ys) = max (most g xs) (most g ys) := by
+    induction xs with
+    | nil => exact (Nat.zero_max _).symm
+    | cons x xs ih => simp only [List.cons_append, most, ih, Nat.max_assoc]
+  intro s s' run
+  have base := roots_keeps h s s' run
+  have low := StatementCodings.uncheck_le (statements h)
+  have up {f as bs} (le : most g as ≤ most g bs) : most g [.call f as] ≤ most g [.call f bs] :=
+    Nat.max_le.mpr ⟨Nat.le_trans (h.call _ _ _ le) (Nat.le_max_left _ _), Nat.zero_le _⟩
+  unfold charged; rw [join, join]
+  refine Nat.max_le.mpr ⟨Nat.le_trans base (Nat.le_max_left _ _), Nat.le_trans ?_ (Nat.le_max_right _ _)⟩
+  cases s
+  case revertErr f as =>
+    rw [uncheckStmts.eq_def] at run
+    simp only [RawStmt.mapExprsM, bind_assoc, pure_bind] at run
+    obtain ⟨_, ha, run⟩ := bind_ok run; obtain ⟨_, _, run⟩ := bind_ok run; cases run
+    exact up (up (up (maps low ha)))
+  case requireErr c f as =>
+    rw [uncheckStmts.eq_def] at run
+    simp only [RawStmt.mapExprsM, bind_assoc, pure_bind] at run
+    obtain ⟨_, hc, run⟩ := bind_ok run; obtain ⟨_, ha, run⟩ := bind_ok run; obtain ⟨_, _, run⟩ := bind_ok run; cases run
+    have := low _ _ hc; have := maps low ha
+    exact up (up (up (up (up (by simp only [most]; omega)))))
+  all_goals
+    try cases ‹OFMode›
+    all_goals
+      rw [uncheckStmts.eq_def] at run
+      simp only [RawStmt.mapExprsM, bind_assoc, pure_bind] at run
+      first
+        | (cases run; done)
+        | (repeat' (obtain ⟨_, _, next⟩ := bind_ok run; clear run; have run := next; clear next)
+           cases run; exact Nat.zero_le _)
+
+section Repaired
+open HoistBuiltinDecreases (OutputsWithin)
+open RaisedStatementErrors (RequireSite RevertSite)
+variable [FreshNames] {c : RawExpr} {j : Call} {sc' : ElabScope} {st : ECtx × Nat}
+/-- **What makes the added calls cost more**: two calls of `#callValue` cost more than what they hold, and a call more than one of the
+same name on arguments that cost less, each above the floor. -/
+structure Steep (g : RawExpr → Nat) (k : Nat) : Prop where
+  holds : ∀ as, max k (most g as) < g (held [held as])
+  call : ∀ f as bs, max k (most g as) < most g bs → max k (g (.call f as)) < g (.call f bs)
+omit [FreshNames] in
+private theorem revert_eq : weighAt charged g (.revertErr f as) = max (most g as) (g (.call f [held [held as]])) := by
+  simp [weighAt, RawStmt.flatMapDeep_eq, charged, roots, errorCalls, peak, RawStmt.exprs, RawStmt.blocks, most]
+omit [FreshNames] in
+private theorem require_eq : weighAt charged g (.requireErr c f as) =
+    max (most g (c :: as)) (g (.call f [held [held [held [held (c :: as)]]]])) := by
+  simp [weighAt, RawStmt.flatMapDeep_eq, charged, roots, errorCalls, peak, RawStmt.exprs, RawStmt.blocks, most]
+/-- **With the added calls no request of the two error statements rises**, at any `Fit`, and each drops, above the floor, where `g` is
+`Steep`. -/
+theorem errors_low {K : DecodeKnot C} (F : Fit R charged g k sc) (within : OutputsWithin R K)
+    (site : (∃ f as, j = .stmt (.revertErr f as) ∧ RevertSite C R K f as sc i sc') ∨
+      ∃ c f as st, j = .stmt (.requireErr c f as) ∧ RequireSite C R c f as sc st i sc') :
+    ask charged g i ≤ ask charged g j ∧ (Steep g k → max k (ask charged g i) < ask charged g j) := by
+  have hold {xs} : most g xs ≤ g (held xs) := F.part (.call _ xs)
+  have mono {xs ys} (h : most g xs ≤ most g ys) : g (held [held xs]) ≤ g (held [held ys]) :=
+    F.call _ _ _ (Nat.max_le.mpr ⟨Nat.le_trans (F.call _ _ _ h) (Nat.le_max_left _ _), Nat.zero_le _⟩)
+  rcases site with ⟨f, as, rfl, site⟩ | ⟨c, f, as, st, rfl, site⟩ <;> change _ ≤ weighAt charged g _ ∧ (_ → _ < weighAt charged g _)
+  · have low := (F.revert_site within site).2
+    rw [revert_eq]; refine ⟨by omega, fun S => ?_⟩
+    have := S.holds as; have := F.mem (e := .call f [held [held as]]) (.head _); omega
+  · have one := hold (xs := c :: as); have two := hold (xs := [held (c :: as)]); have three := hold (xs := [held [held (c :: as)]])
+    have four := hold (xs := [held [held [held (c :: as)]]])
+    have top := F.mem (e := .call f [held [held [held [held (c :: as)]]]]) (.head _)
+    have args : most g as ≤ most g (c :: as) := Nat.le_max_right _ _
+    rw [require_eq]; simp only [most, Nat.max_zero] at one two three four args ⊢
+    constructor
+    · refine F.require_site site (Nat.le_max_left _ _) (fun _ => Nat.le_trans (F.call _ _ _ ?_) (Nat.le_max_right _ _)) fun bs low => ?_
+      · simp only [most]; omega
+      · rw [revert_eq]
+        have : g (held [held bs]) ≤ g (held [held (c :: as)]) := mono low
+        have := F.call f [held [held [held [held (c :: as)]]]] [held [held bs]] (by simp only [most]; omega)
+        simp only [most] at low; omega
+    · intro S
+      have base := S.holds (c :: as); have next := S.holds [held [held (c :: as)]]
+      simp only [most, Nat.max_zero] at base next
+      suffices ask charged g i ≤ g (.call f [held [held [held [held (c :: as)]]]]) - 1 by omega
+      have under {xs} (low : max k (most g xs) < g (held [held [held [held (c :: as)]]])) :
+          max k (g (.call f xs)) < g (.call f [held [held [held [held (c :: as)]]]]) :=
+        S.call f xs _ (by simp only [most, Nat.max_zero]; exact low)
+      refine F.require_site site (by simp only [most]; omega) (fun _ => ?_) fun bs low => ?_
+      · have := under (xs := as) (by omega); omega
+      · have : g (held [held bs]) ≤ g (held [held (c :: as)]) := mono low
+        have := under (xs := [held [held bs]]) (by simp only [most]; omega)
+        rw [revert_eq]; simp only [most] at low; omega
+omit [FreshNames] in
+/-- **`calls` is `Steep`.** -/
+theorem calls_steep : Steep (due (Spared sc) (DispatchReserve.charge (· = callValueName) 3
+    (SlicePayment.sliced LoopPayment.hoistWeights.call))) 1 where
+  holds as := by
+    have out : ¬ Written callValueName := (DispatchReserve.callable_written callValueName · (.inl rfl))
+    have three : DispatchReserve.charge (· = callValueName) 3 (SlicePayment.sliced LoopPayment.hoistWeights.call) callValueName = 3 := by
+      simp only [DispatchReserve.charge, if_true]; decide
+    have step m : max m 1 ≤ owed (Spared sc) (DispatchReserve.charge (· = callValueName) 3
+        (SlicePayment.sliced LoopPayment.hoistWeights.call)) callValueName m ∧ (0 < m → 3 + m ≤ owed (Spared sc)
+        (DispatchReserve.charge (· = callValueName) 3 (SlicePayment.sliced LoopPayment.hoistWeights.call)) callValueName m) := by
+      unfold owed; rw [if_neg out, three]; split <;> omega
+    simp only [due, dues, ← dues_most, Nat.max_zero]
+    generalize dues _ _ as = m
+    have one := step m; have two := (step _).2 (Nat.lt_of_lt_of_le (Nat.lt_of_lt_of_le Nat.zero_lt_one (Nat.le_max_right m 1)) one.1)
+    omega
+  call f as bs h := by
+    simp only [due, ← dues_most, owed] at h ⊢
+    repeat' split
+    all_goals omega
+/-- **The repair at the components**: with the added calls, `leading` rises at no request of the two error statements and `calls` drops
+at each, so what follows them, such as `loops`, is not compared there. -/
+theorem errors_drop {K : DecodeKnot C} (within : OutputsWithin R K) (calm : ∀ e a, R e a → a.hasIncDec = false)
+    (site : (∃ f as, j = .stmt (.revertErr f as) ∧ RevertSite C R K f as sc i sc') ∨
+      ∃ c f as st, j = .stmt (.requireErr c f as) ∧ RequireSite C R c f as sc st i sc') :
+    leadingAt charged i sc' ≤ leadingAt charged j sc ∧ callsAt charged i sc' < callsAt charged j sc := by
+  have ⟨F, H⟩ := fits charged_lists calm sc
+  have ⟨u, d⟩ := measure_names (sc := sc) (sc' := sc') fun f => by
+    rcases site with ⟨_, _, _, site⟩ | ⟨_, _, _, _, _, site⟩
+    · rw [(F.revert_site within site).1]
+    · cases site <;> rfl
+  have low := (errors_low F within site).1; have less := (errors_low H within site).2 calls_steep
+  simp only [compAt, u, d]; omega
+/-- **So both premises of the landed families hold**, in every order that puts a request first where `leading` does not rise and `calls`
+drops. -/
+theorem errors_bounds {α : Type} [WellFoundedRelation α] [DecidableRel (WellFoundedRelation.rel (α := α))] {ρ : Call → ElabScope → α}
+    (within : OutputsWithin R (knotWith (ElabV3.weightedRank C ρ) C)) (calm : ∀ e a, R e a → a.hasIncDec = false)
+    (first : ∀ i j sc' sc, leadingAt charged i sc' ≤ leadingAt charged j sc → callsAt charged i sc' < callsAt charged j sc →
+      WellFoundedRelation.rel (ρ i sc') (ρ j sc)) :
+    StatementRevertErrorGeneralOrder.RevertErrorBounds C R ρ ∧
+      ∀ c f as sc st, StatementRequireErrorGeneralOrder.Bounds C R ρ c f as sc st := by
+  have revert {f as sc i sc'} (site : RevertSite C R (knotWith (ElabV3.weightedRank C ρ) C) f as sc i sc') :
+      sc' = sc ∧ WellFoundedRelation.rel (ρ i sc') (ρ (.stmt (.revertErr f as)) sc) :=
+    have low := errors_drop within calm (.inl ⟨_, _, rfl, site⟩)
+    ⟨((fits charged_lists calm sc).1.revert_site within site).1, first _ _ _ _ low.1 low.2⟩
+  have require {c f as sc st i sc'} (site : RequireSite C R c f as sc st i sc') :
+      WellFoundedRelation.rel (ρ i sc') (ρ (.stmt (.requireErr c f as)) sc) :=
+    have low := errors_drop within calm (.inr ⟨_, _, _, _, rfl, site⟩); first _ _ _ _ low.1 low.2
+  exact ⟨{
+      argument := fun _ _ _ _ _ run _ ha _ q => (revert (.argument run ha q)).2
+      encode := fun _ _ _ _ _ run _ _ _ _ _ ready _ _ _ _ _ reached =>
+        have ⟨same, low⟩ := revert (.encode run ready reached); same ▸ .right _ (same ▸ low)
+      memory := fun _ _ _ _ _ run _ _ _ _ _ ready _ _ _ _ encoded shape _ _ _ _ _ reached =>
+        have ⟨same, low⟩ := revert (.memory run ready encoded shape reached); same ▸ .right _ (same ▸ low) }, fun _ _ _ _ _ => {
+      hoist := fun l p m q => require (.hoist ⟨_, l, p⟩ m q), branch := fun l p m => require (.branch ⟨_, l, p⟩ m)
+      literal := fun l p m => require (.literal ⟨_, l, p⟩ m), holder := fun x l p m r => require (.holder x ⟨_, l, p⟩ m r)
+      read := fun x l p m => require (.read x ⟨_, l, p⟩ m) }⟩
+end Repaired
+/-! ## Where a component rises with the landed list -/
+section Rises
+variable [FreshNames] {β : Type} [WellFoundedRelation β] {q : Call → ElabScope → β}
+omit [FreshNames] in
+private theorem rank_low {i j : Call} {sc' : ElabScope} (h : WellFoundedRelation.rel (EntryTailDispatch.rank q i sc') (EntryTailDispatch.rank q j sc)) :
+    leading i sc' < leading j sc ∨ leading i sc' = leading j sc ∧ (calls i sc' < calls j sc ∨ calls i sc' = calls j sc ∧ loops i sc' ≤ loops j sc) := by
+  rcases Prod.lex_def.mp h with h | ⟨a, h⟩
+  · exact .inl h
+  rcases Prod.lex_def.mp h with h | ⟨b, h⟩
+  · exact .inr ⟨a, .inl h⟩
+  exact .inr ⟨a, .inr ⟨b, (Prod.lex_def.mp h).elim Nat.le_of_lt fun h => Nat.le_of_eq h.1⟩⟩
+/-- The arguments of `string.concat(a, b)`. -/
+private abbrev two : List RawExpr := [.name "a", .name "b"]
+omit [FreshNames] in
+/-- The due of a reason that no function in scope declares. -/
+private theorem concat_two (free : ¬ Declared sc "string.concat") : due (fun _ => False) (coders sc) (.call "string.concat" two) = 2 := by
+  have : sc.funs.all (·.1 != "string.concat") = true := by
+    simp only [Declared, Bool.not_eq_true, List.any_eq_false, List.all_eq_true] at free ⊢; simpa [bne] using free
+  have one : coders sc "string.concat" = 1 := by
+    rw [EntryTailDispatch.coders, DispatchReserve.charge, if_neg (by simp [show ¬ "string.concat" = callValueName by decide])]
+    simp only [LeadingCount.lead, LeadingCount.counted, CallCodings.coding, this,
+      show LeadingCount.shares "string.concat" = [] by decide, show CallCodings.coders.contains "string.concat" = true by decide]; rfl
+  simp [due, dues, owed, one, show ¬ Written "string.concat" from fun w => PassCodings.coding_unwritten w (by decide)]
+omit [FreshNames] in
+/-- **`leading` rises at `require(c, string.concat(a, b));`** from the statement to the hoist of its reason, for a `c` that costs nothing
+and no function in scope of that name, so the rank does not drop. -/
+theorem reason_rises (free : ¬ Declared sc "string.concat") :
+    leading (.stmt (.requireErr (.name "c") "string.concat" two)) sc < leading (.hoist (.call "string.concat" two)) sc ∧
+    ¬ WellFoundedRelation.rel (EntryTailDispatch.rank q (.hoist (.call "string.concat" two)) sc)
+      (EntryTailDispatch.rank q (.stmt (.requireErr (.name "c") "string.concat" two)) sc) := by
+  have : leading (.hoist (.call "string.concat" two)) sc = 1 := by simp only [leading, comp, concat_two free]
+  have : leading (.stmt (.requireErr (.name "c") "string.concat" two)) sc = 0 := by
+    simp [leading, comp, weigh, RawStmt.flatMapDeep_eq, RawStmt.exprs, RawStmt.blocks, roots, peak, most, due]
+  exact ⟨by omega, fun low => by have := rank_low low; omega⟩
+omit [FreshNames] in
+/-- **`leading` rises at a send that declares its flag**, if the flag is no name, to the write of the flag: the statement does not list a
+declared flag among its expressions. This is why `Asks.flag` asks for a name. -/
+theorem flag_rises (free : ¬ Declared sc "string.concat") (T : RawTy) (b all : Bool) :
+    leading (.stmt (.send (some T) (.call "string.concat" two) (.name "r") (.name "a") all)) sc <
+      leading (.stmt (.assign (.call "string.concat" two) (.bool b))) sc := by
+  have : 1 ≤ leading (.stmt (.assign (.call "string.concat" two) (.bool b))) sc :=
+    Nat.le_sub_of_add_le (Nat.le_trans (Nat.le_of_eq (concat_two free).symm) (own_le (r := roots) (.head _)))
+  have : leading (.stmt (.send (some T) (.call "string.concat" two) (.name "r") (.name "a") all)) sc = 0 := by
+    simp [leading, comp, weigh, RawStmt.flatMapDeep_eq, RawStmt.exprs, RawStmt.blocks, roots, peak, most, due]
+  omega
+/-- After `bool c; string memory a = "a"; string memory b = "a";` production asks for that hoist at that statement: every other request is
+answered by production's own arms. This is a run, no proof. -/
+private def asked : Option String :=
+  let C : Contract := { vars := [] }
+  match (do
+    let _ ← elabStmtsP C (.decl (.named "bool") "c" none ::
+      ["a", "b"].map fun x => .declMemory (.named "string") x (some (.call "string" [.bytesLit [97]])))
+    knotF C (fun
+      | .hoist (.call "string.concat" [.name "a", .name "b"]) => throw "reached"
+      | .hoist e => Solidity.hoist C e
+      | .stmt s => elabStmtP C s
+      | .callRet f as res w t c rn sf => elabCallRet C f as res w t c rn sf)
+      (.stmt (.requireErr (.name "c") "string.concat" two))) { funs := [] } ([], 0) {} with
+  | .ok _ => none | .error e => some e
+#guard asked == some "reached"
+omit [FreshNames] in
+/-- **`loops` rises at `revert f(x, …);`** on names, to any statement with a source loop, such as one that an encoder writes, where `leading`
+and `calls` cannot drop. So the rank does not drop. -/
+theorem encoder_rises (loop : 0 < ElabLoopMeasure.stmtCount t) (names : ∀ a ∈ as, ∃ x, a = .name x) :
+    loops (.stmt (.revertErr f as)) sc < loops (.stmt t) sc ∧
+    ¬ WellFoundedRelation.rel (EntryTailDispatch.rank q (.stmt t) sc) (EntryTailDispatch.rank q (.stmt (.revertErr f as)) sc) := by
+  have none {g : RawExpr → Nat} (h : ∀ x, g (.name x) = 0) : most g as = 0 := Nat.le_zero.mp (most_le.mpr fun a ha => by
+    obtain ⟨x, rfl⟩ := names a ha; exact Nat.le_of_eq (h x))
+  have parent {g : RawExpr → Nat} (h : ∀ x, g (.name x) = 0) : weigh g (.revertErr f as) = 0 := by
+    simp [weigh, RawStmt.flatMapDeep_eq, RawStmt.exprs, RawStmt.blocks, roots, peak, most, none h]
+  have one : leading (.stmt (.revertErr f as)) sc = 0 := by simp [leading, comp, parent, due]
+  have two : calls (.stmt (.revertErr f as)) sc = 0 := by simp [calls, comp, parent, due]
+  have three : loops (.stmt (.revertErr f as)) sc = 0 := by
+    have : most (SlicePayment.cost fun _ => 0) as = 0 := none fun _ => rfl
+    simpa [loops, SlicePayment.paymentAt, SlicePayment.stmtCost, ElabLoopMeasure.stmtCount, peak, RawStmt.exprs] using this
+  have more : 0 < loops (.stmt t) sc := Nat.lt_of_lt_of_le loop (Nat.le_add_left _ _)
+  exact ⟨by omega, fun low => by have := rank_low low; omega⟩
+end Rises
+
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryFloorStatement.Fit.unchecked' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms Fit.unchecked
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryFloorStatement.roots_keeps' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -966,4 +1384,20 @@ end Decodes
 #guard_msgs (whitespace := lax) in #print axioms sites_stay
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryFloorStatement.decode_stays' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms decode_stays
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryFloorStatement.charged_tail' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms charged_tail
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryFloorStatement.charged_keeps' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms charged_keeps
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryFloorStatement.errors_low' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms errors_low
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryFloorStatement.errors_drop' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms errors_drop
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryFloorStatement.errors_bounds' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms errors_bounds
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryFloorStatement.reason_rises' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms reason_rises
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryFloorStatement.flag_rises' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms flag_rises
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryFloorStatement.encoder_rises' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms encoder_rises
 end Solidity.ElabKnotLaws.RankClosed.EntryFloorStatement
