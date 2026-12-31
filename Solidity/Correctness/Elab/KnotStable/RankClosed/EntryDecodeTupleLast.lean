@@ -64,12 +64,10 @@ private theorem Emits.shape (h : Emits C s u d Ts x) : ∃ ls, s.exprs = ls ++ [
     refine (List.mem_append.mp h).elim start fun h => ?_
     obtain ⟨⟨v, i⟩, mem, eq⟩ := List.mem_filterMap.mp h
   · obtain ⟨⟨T, y⟩, _, rfl⟩ := Option.map_eq_some_iff.mp eq
-    change Shape C x d Ts [] (match (T, y) with | (T, y) => match T with
-      | .named t => if dynBytesTy t || (C.structName? t).isSome
-          then .declMemory T y (some (request C x d Ts i)) else .decl T y (some (request C x d Ts i))
-      | _ => .declMemory T y (some (request C x d Ts i)))
-    repeat' split
-    all_goals first | exact .memory _ _ i | exact .decl _ _ i
+    have value T := Shape.decl (C := C) (x := x) (d := d) (Ts := Ts) (ls := []) T y i
+    have memory T := Shape.memory (C := C) (x := x) (d := d) (Ts := Ts) (ls := []) T y i
+    revert value memory; dsimp only [request]; generalize (abiDecodeHeads C x Ts _).2 i = q; intro value memory
+    cases T <;> dsimp only <;> (repeat' split) <;> first | exact memory _ | exact value _
   · obtain ⟨l, rfl, rfl⟩ := Option.map_eq_some_iff.mp eq
     exact .write _ i (List.mem_filterMap.mpr ⟨some l, List.fst_mem_of_mem_zipIdx mem, rfl⟩)
 /-- A bound of `g` on the expressions of `s` holds on an emitted statement, if a request costs no more than the decoding. -/
@@ -107,8 +105,7 @@ private theorem type_le {g : RawExpr → Nat} {gs : List RawExpr → Nat} (eq : 
     rw [eq]; cases i <;> simp only [List.getElem!_cons_succ, List.getElem!_cons_zero]; · omega
     have := ih ‹_›; omega
 private theorem flat_iff (h : Flat s) : val c p s sc ≤ n ↔ ∀ e ∈ s.exprs, Pot e ≤ n := by
-  rw [val, value, h.1, Nat.mul_zero, Nat.add_zero, DispatchReserve.weight_le, h.2.1, h.2.2]
-  exact ⟨(·.1), fun h => ⟨h, Nat.zero_le _, nofun⟩⟩
+  obtain ⟨one, two, three⟩ := h; simp only [val, value, one]; exact DispatchReserve.weight_le.trans (by simp [two, three, most])
 private theorem request_le (m : Meets (c sc)) (i : Nat) : Pot (request C x d Ts i) ≤ Pot (decoding d Ts) := by
   have := m.component
   have := type_le (Ts := Ts) (g := Pot) (gs := exprPotentials (same c p sc).w) (fun _ _ => by rw [exprPotentials]) i
