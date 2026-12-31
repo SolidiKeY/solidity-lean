@@ -29,13 +29,10 @@ namespace Solidity.ElabKnotLaws.RankClosed.EntryWritesCharge
 open Semantics ElabV2 ElabV3 ElabAgree ElabAgree.CallDispatchConditional CallArm HoistBuiltinDecreases LoopCodings OutputCodings
 open HoistCallTailDecreases (Requests Output Callee)
 open ElabAgree.StmtDecreases (settled isCall top_settled lift_ok Prepared Passed Pushes Appended Left Reaches CallBelow)
-open DispatchReserve (roots charge value)
-open EntryStatementValue (valueAt)
+open DispatchReserve (roots charge value) open EntryStatementValue (valueAt)
 open EntryStatementWrites (Charges Suits headed prepared_low)
-open TailCodings (Declared)
-open TryPushCodings (Written Conditions le_most)
-open StatementMemoryInitGeneralOrder (MemoryCallBounds)
-open StatementStorageInitGeneralOrder (ResultCall)
+open TailCodings (Declared) open TryPushCodings (Written Conditions le_most)
+open StatementMemoryInitGeneralOrder (MemoryCallBounds) open StatementStorageInitGeneralOrder (ResultCall)
 variable {g : RawExpr → Nat} {k n : Nat} {sc : ElabScope} {f : String} {as : List RawExpr}
 /-! ## The repair of `EntryTailDispatch`, copied until it lands -/
 /-- The most that `g` gives an expression of `s`, or a call that a call statement in `s` makes. -/
@@ -385,8 +382,7 @@ private theorem found_declared {p : Name × FunDecl} (found : sc.funs.find? (·.
   List.any_eq_true.mpr ⟨p, List.mem_of_find?_eq_some found, List.find?_some (p := fun x : Name × FunDecl => x.1 == f) found⟩
 section Reached
 variable [FreshNames] {k : DecodeKnot C} {P : SProg C} {e l l' r : RawExpr}
-  (calm : HoistBuiltinDecreases.OutputsWithin (fun _ a => a.hasIncDec = false) k)
-include calm
+  (calm : HoistBuiltinDecreases.OutputsWithin (fun _ a => a.hasIncDec = false) k) include calm
 /-- **What a memory initializer keeps**: a call left after a successful preparation has a declared callee, or a `Silent` one. -/
 theorem init_callee {T : RawTy} {x : String} (run : ElabAgree.Out sc ((callBodyRec C k).hoistStmt (.declMemory T x (some e)))
     (P, .declMemory T x (some (.call f as)))) : Declared sc f ∨ Silent f := by
@@ -423,8 +419,7 @@ private theorem top_callee {v} (run : ElabAgree.Out sc (hoistTopWith C (callBody
     rcases ElabHoist.foldConst_same_or_lit r e' fold with rfl | lit
     · cases e' <;> cases form <;> exact silent_of (h ▸ calm _ sc v run)
     · cases r <;> cases form <;> cases fold <;> cases lit
-private theorem whole_callee (run : ElabAgree.Out sc (hoistAssignWith C (callBodyRec C k).hoist l r) (P, .assign l' (.call f as))) :
-    Silent f := by
+private theorem whole_callee (run : ElabAgree.Out sc (hoistAssignWith C (callBodyRec C k).hoist l r) (P, .assign l' (.call f as))) : Silent f := by
   revert run; unfold hoistAssignWith
   run_tac do
     let goal ← Lean.Elab.Tactic.getMainGoal; let type ← Lean.Meta.deltaExpand (← goal.getType) (fun n => n.toString.endsWith ".hoistAssignPartsWith")
@@ -497,4 +492,9 @@ private def inits (e : RawExpr) : List RawStmt := [.declMemory (.array (.named "
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryWritesCharge.push_transfer' depends on axioms: [propext, Classical.choice, Quot.sound] -/ #guard_msgs (whitespace := lax) in #print axioms push_transfer
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryWritesCharge.power_rises' depends on axioms: [propext, Quot.sound] -/ #guard_msgs (whitespace := lax) in #print axioms power_rises
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryWritesCharge.assign_callee' depends on axioms: [propext, Quot.sound] -/ #guard_msgs (whitespace := lax) in #print axioms assign_callee
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryWritesCharge.kept_outputs' depends on axioms: [propext, Classical.choice, Quot.sound] -/ #guard_msgs (whitespace := lax) in #print axioms kept_outputs
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryWritesCharge.Sites.inputs' depends on axioms: [propext, Quot.sound] -/ #guard_msgs (whitespace := lax) in #print axioms Sites.inputs
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryWritesCharge.result_callee' depends on axioms: [propext, Quot.sound] -/ #guard_msgs (whitespace := lax) in #print axioms result_callee
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryWritesCharge.declared_chain' depends on axioms: [propext, Quot.sound] -/ #guard_msgs (whitespace := lax) in #print axioms declared_chain
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryWritesCharge.init_callee' depends on axioms: [propext, Quot.sound] -/ #guard_msgs (whitespace := lax) in #print axioms init_callee
 end Solidity.ElabKnotLaws.RankClosed.EntryWritesCharge
