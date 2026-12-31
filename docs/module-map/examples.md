@@ -610,6 +610,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Reentrancy/MintLimit.lean` | [rx5-mint-limit-callback.md](examples.d/rx5-mint-limit-callback.md) |  |
 | `Examples/TotalSpecs/Saturating.lean` | [saturating-total.md](examples.d/saturating-total.md) |  |
 | `Examples/TotalSpecs/SendContract.lean` | [send-contract-total.md](examples.d/send-contract-total.md) |  |
+| `Examples/RedTeam/Statements/SessionLiftV2Names.lean` | [session-lift-refused-creation.md](examples.d/session-lift-refused-creation.md) |  |
 | `Examples/SumInvariants/Fund.lean` | [si21-fund-withdraw-solvency.md](examples.d/si21-fund-withdraw-solvency.md) |  |
 | `Examples/SumInvariants/SimpleAuction.lean` | [si22-simple-auction-solvency.md](examples.d/si22-simple-auction-solvency.md) |  |
 | `Examples/SumInvariants/ERC1155Supply.lean` | [si27-erc1155-supply-hook.md](examples.d/si27-erc1155-supply-hook.md) |  |

@@ -1179,6 +1179,7 @@ import Solidity.Examples.RedTeam.Statements.InFragmentNames
 import Solidity.Examples.RedTeam.Statements.LoweringV2
 import Solidity.Examples.RedTeam.Statements.SessionLiftAddress
 import Solidity.Examples.RedTeam.Statements.SessionLiftPanic
+import Solidity.Examples.RedTeam.Statements.SessionLiftV2Names
 import Solidity.Examples.RedTeam.StorageLayout.BoolPacking
 import Solidity.Examples.RedTeam.StorageLayout.ReferenceChecks
 import Solidity.Examples.RedTeam.Syntax.LiteralFolding
