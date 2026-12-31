@@ -1,0 +1,12 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailAlignedRoute.lean:Solidity.ElabKnotLaws.RankClosed.TailAlignedRoute.alignedCallTailBelow": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailAlignedRoute.lean:Solidity.ElabKnotLaws.RankClosed.TailAlignedRoute.steadyAlignedCallTailBelow": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

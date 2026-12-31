@@ -61,8 +61,9 @@ way from the snapshot `tests/migration/solkey-taclets/solkey`, each file as
 above, read off `Solidity/Taclets/<File>/Report.lean` where a step has derived
 the file, else `pending`; the goal is `Solidity.Goals.solkeyTacletsDerived`
 (`Solidity/Goals/SolkeyTaclets.lean`). The two settled `Storage` specifications
-are checked against their named theorems in `Solidity/Taclets/Storage/Settled.lean`
-and `DerivedSpec.lean`; other specified rows remain pending until derived.
+are checked by Lean in an isolated cache against their named theorems in
+`Solidity/Taclets/Storage/Settled.lean` and `DerivedSpec.lean`. Other specified
+rows remain pending when their proof evidence is not resolved by this report.
 
 | File | derived | refuted | pending | unsupported | skip | total |
 |---|---:|---:|---:|---:|---:|---:|

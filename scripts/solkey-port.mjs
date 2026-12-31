@@ -1430,8 +1430,9 @@ function parityDoc(allRows, internal, commit, tacletRowList = []) {
     "above, read off `Solidity/Taclets/<File>/Report.lean` where a step has derived",
     "the file, else `pending`; the goal is `Solidity.Goals.solkeyTacletsDerived`",
     "(`Solidity/Goals/SolkeyTaclets.lean`). The two settled `Storage` specifications",
-    "are checked against their named theorems in `Solidity/Taclets/Storage/Settled.lean`",
-    "and `DerivedSpec.lean`; other specified rows remain pending until derived.",
+    "are checked by Lean in an isolated cache against their named theorems in",
+    "`Solidity/Taclets/Storage/Settled.lean` and `DerivedSpec.lean`. Other specified",
+    "rows remain pending when their proof evidence is not resolved by this report.",
     "",
     ...tacletTable,
     "",
@@ -1697,16 +1698,25 @@ const TACLET_GAPS = {
 };
 
 /** Settled specification obligations use names outside the generated problem namespace. */
-const TACLET_SPECS = {
-  "Storage.specArrayOfMappingsElement": "Solidity/Taclets/Storage/DerivedSpec.lean",
-  "Storage.specExistsWitnessBoundedByLength": "Solidity/Taclets/Storage/Settled.lean",
-};
+const TACLET_SPECS = new Set([
+  "Storage.specArrayOfMappingsElement",
+  "Storage.specExistsWitnessBoundedByLength",
+]);
 
-/** Rebuild the sources, then ask Lean to check both types and their axiom dependencies. */
+/** Run the evidence check in a private Lake cache, including in non-isolated audits. */
 let tacletSpecsChecked = false;
 function checkTacletSpecs() {
   if (tacletSpecsChecked) return;
-  const names = Object.keys(TACLET_SPECS).map((key) => key.split(".")[1]);
+  execFileSync("python3", ["-B", "scripts/coord-tools/lake-cache-isolate.py", "step",
+    "--target", "Solidity.Taclets.Storage.Settled", "--", process.execPath,
+    fileURLToPath(import.meta.url), "__check-taclet-specs"],
+    { cwd: ROOT, stdio: "pipe", maxBuffer: 64 * 1024 * 1024 });
+  tacletSpecsChecked = true;
+}
+
+/** Build the evidence and check both types and their axiom dependencies. */
+function checkTacletSpecsLean() {
+  const names = [...TACLET_SPECS].map((key) => key.split(".")[1]);
   // Settled imports DerivedSpec; Lake checks the source and dependency freshness first.
   execFileSync("lake", ["--quiet", "build", "Solidity.Taclets.Storage.Settled"],
     { cwd: ROOT, stdio: "pipe", maxBuffer: 64 * 1024 * 1024 });
@@ -1730,7 +1740,6 @@ function checkTacletSpecs() {
           (match && match[1].split(",").map((a) => a.trim()).filter(Boolean).some((a) => !allowed.has(a))))
         throw new Error(`${full}: missing or untrusted axiom report from Lean`);
     }
-    tacletSpecsChecked = true;
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -1825,10 +1834,9 @@ function tacletRows(file) {
       row = ["unsupported", TACLET_GAPS[`${file}.${fn.lean}`]];
     } else if (!lean) {
       row = ["pending", `no \`Solidity/Taclets/${file}/Report.lean\` yet`];
-    } else if (lean.other.get(fn.lean) === "specified" && TACLET_SPECS[`${file}.${fn.lean}`]) {
-      const module = TACLET_SPECS[`${file}.${fn.lean}`];
+    } else if (lean.other.get(fn.lean) === "specified" && TACLET_SPECS.has(`${file}.${fn.lean}`)) {
       checkTacletSpecs();
-      row = ["derived", `\`Solidity.Taclets.${file}.${fn.lean}\` (\`${module}\`)`];
+      row = ["derived", ""];
     } else if (lean.pending.has(fn.lean) || lean.other.get(fn.lean) === "specified") {
       row = ["pending", lean.pending.has(fn.lean) ? "not derived yet" : "specified: `spec[N]{f}` not derived yet"];
     } else if (lean.other.get(fn.lean) === "refuted") {
@@ -1900,7 +1908,10 @@ function tacletsSnapshot(repo, revision, destination) {
   return verifySnapshot(destination);
 }
 
-if (args[0] === "taclets-snapshot") {
+if (args[0] === "__check-taclet-specs") {
+  try { checkTacletSpecsLean(); }
+  catch (error) { console.error(error.message); process.exitCode = 1; }
+} else if (args[0] === "taclets-snapshot") {
   const [repo = join(ROOT, "../solkey"), revision = "HEAD",
     out = join(ROOT, "tests/migration/solkey-taclets/solkey")] = args.slice(1);
   try {
