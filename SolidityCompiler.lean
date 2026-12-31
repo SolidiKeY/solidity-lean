@@ -335,7 +335,6 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.FreshOutsideReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.OrdinaryOutsideReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.OutsideAnyRank
 import Solidity.Correctness.Elab.KnotStable.RankClosed.OutsidePaymentCharges
-import Solidity.Correctness.Elab.KnotStable.RankClosed.PassCostTrailing
 import Solidity.Correctness.Elab.KnotStable.RankClosed.PassPayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedEncodeDecode
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedSlices
@@ -781,7 +780,6 @@ import Solidity.Tools.RefuteFirst.SessionTest
 import Solidity.Tools.RefuteFirst.SyntaxTest
 import Solidity.TrustSurface.Closed
 import Solidity.TrustSurface.CompiledTwinMigrationV2
-import Solidity.Typing.CleanTailFlow.Leaves
 import Solidity.WordLevel.Extension.FixedArrayEvm
 import Solidity.WordLevel.Extension.LocalNot
 import Solidity.WordLevel.Extension.LocalSequence

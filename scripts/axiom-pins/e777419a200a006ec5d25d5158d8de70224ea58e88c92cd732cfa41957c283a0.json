@@ -3,6 +3,10 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementRequestSites.lean:Solidity.ElabKnotLaws.RankClosed.StatementRequestSites.computed_iff": [
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementRequestSites.lean:Solidity.ElabKnotLaws.RankClosed.StatementRequestSites.core_iff": [
   "Classical.choice",
   "Quot.sound",
