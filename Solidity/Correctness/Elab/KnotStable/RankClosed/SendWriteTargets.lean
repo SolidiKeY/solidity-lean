@@ -187,13 +187,11 @@ theorem transfer_iff (guarded : ∀ T x r a sc, Arm C R T x r a sc
     (Holds (OwnEdge C R .sendWrite) (rank d mid q) ∧
       Holds (OwnEdge C R .sendNested) (rank d mid q)) ↔ Transfer C d mid q := by
   rw [own_iff guarded]
-  constructor
-  · rintro ⟨write, nested⟩
-    exact ⟨fun _ _ _ _ _ _ _ _ _ prep no b => components_iff.mp (write _ _ _ _ _ _ _ _ _ prep no b),
-      fun _ _ _ _ _ _ _ _ _ prep no => components_iff.mp (nested _ _ _ _ _ _ _ _ _ prep no)⟩
-  · intro h
-    exact ⟨fun _ _ _ _ _ _ _ _ _ prep no b => components_iff.mpr (h.write _ _ _ _ _ _ _ _ _ prep no b),
-      fun _ _ _ _ _ _ _ _ _ prep no => components_iff.mpr (h.nested _ _ _ _ _ _ _ _ _ prep no)⟩
+  have split : (WriteResidual C (Components d mid q) ∧ NestedResidual C (Components d mid q)) ↔
+      Transfer C d mid q :=
+    ⟨fun h => ⟨h.1, h.2⟩, fun h => ⟨h.write, h.nested⟩⟩
+  rw [← split]
+  simp only [WriteResidual, NestedResidual, components_iff]
 
 /-- The prepared counterexample of `StatementSendReserve.odd_rises`, at the actual entry charges.
 The send pays zero in both components, while either reader charges the write the respective reserve. -/
