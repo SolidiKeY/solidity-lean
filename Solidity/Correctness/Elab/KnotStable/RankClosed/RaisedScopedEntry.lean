@@ -1,7 +1,10 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.BuiltinLoopPaymentCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DispatchReserve
+import Solidity.Correctness.Elab.KnotStable.RankClosed.EarlyGeneratedReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RefinedPotential
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedEntryAssembly
+import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedGeneratedReserve
+import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceGeneratedReserve
 
 /-!
 # The scoped member and early entry bounds at the raised rank
@@ -11,9 +14,10 @@ at the names in `K`, before `refined C`; `u` is the leading charge, `LeadingCoun
 file proves both fields of `ScopedEntryRoute.MemberScoped` and `EarlyScoped` there. The parent of
 each comparison is a hoist, so what a component charges heads matters only in a call statement.
 
-* `generated_rootless`, `early_rootless`: no statement of `Generated R` or `EarlyGenerated R`, and so
-  none of the scoped relations, has a dispatch root (`DispatchReserve.roots`), at any depth. Such
-  a statement costs its expressions and its loops, whatever the heads (`rootless_value`).
+* The statement comparisons use that no generated statement has a dispatch root
+  (`DispatchReserve.roots`), at any depth: `ScopedGeneratedReserve.generated_roots` and
+  `EarlyGeneratedReserve.roots_eq`. Such a statement costs its expressions and its loops, whatever
+  the heads (`SliceGeneratedReserve.leading_eq` and `payment_eq`).
 * `operand_below`, `named_below`: an operand, and the positional call of a call with named arguments,
   are below their parent in every scope, whatever calls and heads cost. Nothing is asked of `K`; the
   second asks that atoms are free (`DispatchReserve.Light`), as they are in each `scheme`.
@@ -27,6 +31,10 @@ each comparison is a hoist, so what a component charges heads matters only in a 
 * `raised_member`, `raised_early`: the fields at `rank K u C`, if `K` meets `Names`. `callable_member`
   and `callable_early` are those at `K = DispatchReserve.Callable` and `u = LeadingCount.lead`.
 
+At `u = LeadingCount.lead`, `rank K u C` unfolds to `ScopedEntryClosed.raisedRank K C`. If `K` meets
+`Names`, `member_requests` and `early_requests` are then the premises `MemberRequests` and
+`EarlyRequests` of `ScopedEntryClosed.memberScoped_raised` and `earlyScoped_raised`.
+
 `Names K` leaves out byte literals, the conversions `uint0`, `uint8`, …, `uint248`, `uint`, and
 `uint256` and `keccak256`; and `K` may hold `abi.encode` only with `ecrecover` and `erc7201`. At
 `LeadingCount.lead` **these conditions are also necessary** for the two fields together
@@ -38,8 +46,8 @@ The bounds on outputs are not discharged here, and `Solidity.Goals.elabKernelTot
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.RaisedScopedEntry
 open Semantics ElabV2 ElabV3 ElabAgree ElabAgree.HoistBuiltinDecreases
-open DispatchReserve (Callable Light Scheme charge charge_le raised roots scheme scheme_light value)
-open ElabLoopMeasure (stmtCount)
+open DispatchReserve (Callable Light Scheme charge charge_le raised scheme scheme_light value)
+open EarlyGeneratedReserve (roots_eq)
 open LoopCodings (most peak)
 open LoopPayment (hoistWeights)
 open NestedOrdinaryOutside (stays_pair_iff)
@@ -47,43 +55,13 @@ open OutputCodings (callWeights count)
 open RankPotential (Within)
 open RankPotential.LexLift (bounds_narrow early_narrow)
 open ScopedEntryRoute (EarlyScoped MemberScoped ScopedGenerated ScopedRequest Undeclared)
-open SlicePayment (cost paymentAt sliced)
+open ScopedGeneratedReserve (generated_roots)
+open SliceGeneratedReserve (leading_eq payment_eq)
+open SlicePayment (cost sliced)
 open StatementLexLift (pair rel_iff)
 
 variable {C : Contract} {R : RawExpr → RawExpr → Prop} {sc : ElabScope} {e a : RawExpr}
   {s : RawStmt} {S T : ElabScope → Scheme}
-
-/-! ## No generated statement has a dispatch root -/
-
-/-- **`Generated R`**: neither the statement nor one in its blocks has a dispatch root. -/
-theorem generated_rootless (h : Generated R e s) : s.flatMapDeep roots = [] := by
-  cases h with
-  | power _ _ body hs =>
-    cases body
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hs
-    rcases hs with rfl | rfl <;> simp [RawStmt.flatMapDeep, roots]
-  | conditional _ body hs =>
-    cases body <;> simp only [List.mem_cons, List.not_mem_nil, or_false] at hs
-    all_goals first
-      | (rcases hs with rfl | rfl <;> simp [RawStmt.flatMapDeep, roots])
-      | (subst hs; simp [RawStmt.flatMapDeep, roots])
-  | array hs | bytes _ hs =>
-    simp only [inlineArrayBody, bytesLiteralBody, List.mem_cons, List.mem_map] at hs
-    rcases hs with rfl | ⟨_, _, rfl⟩ <;> simp [RawStmt.flatMapDeep, roots]
-  | _ => simp [RawStmt.flatMapDeep, roots]
-
-/-- **`EarlyGenerated R`**, likewise. -/
-theorem early_rootless (h : EarlyGenerated R e s) : s.flatMapDeep roots = [] := by
-  cases h with
-  | prefixBytes => simp [RawStmt.flatMapDeep, roots]
-  | prefixStep _ _ _ hs =>
-    simp only [HoistBytesPrefix.stmts, List.mem_cons, List.mem_map] at hs
-    rcases hs with rfl | ⟨_, _, rfl⟩ <;> simp [HoistBytesPrefix.step, RawStmt.flatMapDeep, roots]
-
-/-- **Such a statement costs its expressions and its source loops**, whatever a head costs. -/
-theorem rootless_value (h : s.flatMapDeep roots = []) : value S (.stmt s) sc =
-    peak (exprPotential (S sc).w) s + (S sc).unit * stmtCount s := by
-  simp only [value, Scheme.weight, h, most, Nat.max_zero]
 
 /-! ## Operands and named arguments, at any charges -/
 
@@ -171,14 +149,6 @@ abbrev leading (c k : ElabScope → String → Nat) : Call → ElabScope → Nat
 abbrev payment (d : String → Nat) (l : ElabScope → String → Nat) : Call → ElabScope → Nat :=
   value fun sc => scheme d (l sc) .payment
 
-private theorem leading_peak (h : s.flatMapDeep roots = []) :
-    leading c k (.stmt s) sc ≤ peak (count (c sc)) s :=
-  Nat.le_of_eq ((rootless_value h).trans (congrArg (_ + ·) (Nat.zero_mul _)))
-
-private theorem payment_eq (h : s.flatMapDeep roots = []) :
-    payment d l (.stmt s) sc = paymentAt d (.stmt s) sc :=
-  (rootless_value h).trans (congrArg (_ + ·) (Nat.one_mul _))
-
 /-- **`MemberScoped`** at any charges that meet `Charges`, whatever heads cost. -/
 theorem member (first : Charges c) (second : Charges fun _ => d)
     (count : ∀ sc e a, R e a → count (c sc) a ≤ count (c sc) e)
@@ -190,12 +160,12 @@ theorem member (first : Charges c) (second : Charges fun _ => d)
       (RaisedScopedEntry.payment d l) q sc (.hoist e) (.hoist a) := fun _ =>
     ⟨N.request sc e a h, fun _ => last.request sc e a h⟩
   ScopedEntryAssembly.member_scoped first.conditions count (fun _ _ => rfl)
-    (fun _ _ _ h => leading_peak (generated_rootless h.2))
+    (fun _ _ _ h => Nat.le_of_eq (leading_eq (generated_roots h.2)))
     { operand := fun _ _ _ h => ask (.operand h)
       named := fun _ f ns args => ask (.named f ns args)
       recover := fun _ args _ => ask (.ecrecover args)
-      statement := fun sc e s h _ => ⟨by
-        rw [payment_eq (generated_rootless h.2)]; exact N.statement sc e s h.2,
+      statement := fun sc e s h _ => ⟨
+        Nat.le_trans (Nat.le_of_eq (payment_eq (generated_roots h.2))) (N.statement sc e s h.2),
         fun _ => last.statement sc e s h.2⟩ }
 
 /-- **`EarlyScoped`** at any charges that meet `Charges`, whatever heads cost. -/
@@ -209,11 +179,11 @@ theorem early (first : Charges c) (second : Charges fun _ => d)
       (RaisedScopedEntry.payment d l) q sc (.hoist e) (.hoist a) := fun _ =>
     ⟨N.request sc e a h, fun _ => last.request sc e a h⟩
   ScopedEntryAssembly.early_scoped first.conditions count (fun _ _ => rfl)
-    (fun _ _ _ _ h => leading_peak (early_rootless h))
+    (fun _ _ _ _ h => Nat.le_of_eq (leading_eq (roots_eq h)))
     { slot := fun _ a _ => ask (.erc7201 a)
       prefixWord := fun _ _ a _ w _ hf hn => ask (.prefixWord a w hf hn)
-      statement := fun sc e s _ h _ => ⟨by
-        rw [payment_eq (early_rootless h)]; exact N.statement sc e s h,
+      statement := fun sc e s _ h _ => ⟨
+        Nat.le_trans (Nat.le_of_eq (payment_eq (roots_eq h))) (N.statement sc e s h),
         fun _ => last.statement sc e s h⟩ }
 
 /-! ## At the raised rank -/
@@ -349,12 +319,11 @@ private theorem leads : LeadingCount.lead { funs := [] } "abi.encode" = 1 ∧
 private theorem bytes_needed (M : MemberScoped C R (before K q)) : ¬ K bytesLitName := fun h => by
   have shape : Generated R (.binop .pow (.num 0) (.num 0)) _ :=
     .power (x := .num 0) (y := .num 0) (.inl rfl) (.inl rfl) (.intro 256 "r" "i") (.tail _ (.head _))
-  have low := (not_above (M.statement { funs := [] } (.binop .pow (.num 0) (.num 0)) _
-    ⟨True.intro, shape⟩)).1
-  rw [rootless_value (generated_rootless shape)] at low
+  have low := Nat.le_trans (Nat.le_of_eq (leading_eq (generated_roots shape)).symm)
+    (not_above (M.statement { funs := [] } (.binop .pow (.num 0) (.num 0)) _ ⟨True.intro, shape⟩)).1
   have lit : charge K 1 (LeadingCount.lead { funs := [] }) bytesLitName ≤ 0 := by
     refine Nat.le_trans ?_ low
-    simp only [raised, scheme, callWeights, exprPotential, peak, LoopCodings.peaks, most,
+    simp only [callWeights, exprPotential, peak, LoopCodings.peaks, most,
       RawStmt.exprs, RawLoopSpec.exprs, RawExpr.bytesLit]
     omega
   rw [charge_in h] at lit; omega
@@ -431,8 +400,8 @@ theorem names_of_scoped {f : String} (hf : f.startsWith "#bytesPrefix" = true) (
   recover := recover_needed M
   slot := (slot_needed E).2
 
-/-- **`Names K` is exact at the raised rank** for the two fields together, at outputs that keep the three bounds and a `K` that
-leaves out a name of a byte prefix. -/
+/-- **`Names K` is exact at the raised rank** for the two fields together, at outputs that keep the
+three bounds and a `K` that leaves out a name of a byte prefix. -/
 theorem raised_iff {f : String} (hf : f.startsWith "#bytesPrefix" = true) (out : ¬ K f)
     (within : ∀ e a, R e a → Within C e a)
     (count : ∀ sc e a, R e a → count (charge K 1 (LeadingCount.lead sc)) a ≤
@@ -445,12 +414,6 @@ theorem raised_iff {f : String} (hf : f.startsWith "#bytesPrefix" = true) (out :
     ⟨raised_member names lead_charges within count payment,
       raised_early names lead_charges within count payment⟩⟩
 
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedScopedEntry.generated_rootless' depends on
-  axioms: [propext, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms generated_rootless
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedScopedEntry.early_rootless' depends on
-  axioms: [propext, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms early_rootless
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedScopedEntry.operand_below' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms operand_below

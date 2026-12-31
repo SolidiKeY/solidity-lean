@@ -18,14 +18,6 @@
   "Quot.sound",
   "propext"
  ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedScopedEntry.lean:Solidity.ElabKnotLaws.RankClosed.RaisedScopedEntry.early_rootless": [
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedScopedEntry.lean:Solidity.ElabKnotLaws.RankClosed.RaisedScopedEntry.generated_rootless": [
-  "Quot.sound",
-  "propext"
- ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedScopedEntry.lean:Solidity.ElabKnotLaws.RankClosed.RaisedScopedEntry.member": [
   "Classical.choice",
   "Quot.sound",
