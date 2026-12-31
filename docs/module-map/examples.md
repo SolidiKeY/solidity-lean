@@ -635,6 +635,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Stress/Base64Lib/Codec.lean` | [st-base64-lib.md](examples.d/st-base64-lib.md) |  |
 | `Examples/Stress/Base64Lib/Publish.lean` | [st-base64-lib.md](examples.d/st-base64-lib.md) |  |
 | `Examples/Stress/DoubleEndedQueue.lean`, `Examples/Stress/DoubleEndedQueue/` | [st-double-ended-queue.md](examples.d/st-double-ended-queue.md) |  |
+| `Examples/Stress/GovernorTimelock.lean` | [st-governor-timelock.md](examples.d/st-governor-timelock.md) |  |
+| `Examples/Stress/GovernorTimelock/Blockers.lean` | [st-governor-timelock.md](examples.d/st-governor-timelock.md) |  |
 | `Examples/Stress/PaymentChannel.lean` | [st-payment-channel.md](examples.d/st-payment-channel.md) |  |
 | `Examples/Stress/PaymentChannel/Contract.lean` | [st-payment-channel.md](examples.d/st-payment-channel.md) |  |
 | `Examples/Stress/PaymentChannel/Paths.lean` | [st-payment-channel.md](examples.d/st-payment-channel.md) |  |
