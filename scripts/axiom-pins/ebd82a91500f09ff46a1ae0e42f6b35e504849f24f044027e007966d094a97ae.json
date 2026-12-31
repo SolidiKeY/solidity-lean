@@ -1,0 +1,29 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RankTransfer.lean:Solidity.ElabKnotLaws.RankClosed.RankTransfer.alignedTailBounds": [
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RankTransfer.lean:Solidity.ElabKnotLaws.RankClosed.RankTransfer.builtinBounds": [
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RankTransfer.lean:Solidity.ElabKnotLaws.RankClosed.RankTransfer.decodeBounds": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RankTransfer.lean:Solidity.ElabKnotLaws.RankClosed.RankTransfer.front_below": [
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RankTransfer.lean:Solidity.ElabKnotLaws.RankClosed.RankTransfer.fronted_drops": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RankTransfer.lean:Solidity.ElabKnotLaws.RankClosed.RankTransfer.fronted_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RankTransfer.lean:Solidity.ElabKnotLaws.RankClosed.RankTransfer.fronted_trans": [],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RankTransfer.lean:Solidity.ElabKnotLaws.RankClosed.RankTransfer.scopedBounds": [
+  "propext"
+ ]
+}
