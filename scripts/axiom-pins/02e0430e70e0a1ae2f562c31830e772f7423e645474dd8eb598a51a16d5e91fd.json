@@ -4,7 +4,32 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/CallTrailing.lean:Solidity.ElabKnotLaws.RankClosed.CallTrailing.computed_comparisons": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/CallTrailing.lean:Solidity.ElabKnotLaws.RankClosed.CallTrailing.computed_last": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/CallTrailing.lean:Solidity.ElabKnotLaws.RankClosed.CallTrailing.dispatch_rises": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/CallTrailing.lean:Solidity.ElabKnotLaws.RankClosed.CallTrailing.last_builtins": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/CallTrailing.lean:Solidity.ElabKnotLaws.RankClosed.CallTrailing.last_callValueBounds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/CallTrailing.lean:Solidity.ElabKnotLaws.RankClosed.CallTrailing.last_descent": [
   "Classical.choice",
   "Quot.sound",
   "propext"
@@ -14,7 +39,27 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/CallTrailing.lean:Solidity.ElabKnotLaws.RankClosed.CallTrailing.last_scopeBounds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/CallTrailing.lean:Solidity.ElabKnotLaws.RankClosed.CallTrailing.last_tail": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/CallTrailing.lean:Solidity.ElabKnotLaws.RankClosed.CallTrailing.named_comparisons": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/CallTrailing.lean:Solidity.ElabKnotLaws.RankClosed.CallTrailing.named_last": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/CallTrailing.lean:Solidity.ElabKnotLaws.RankClosed.CallTrailing.others_rise": [
   "Classical.choice",
   "Quot.sound",
   "propext"
