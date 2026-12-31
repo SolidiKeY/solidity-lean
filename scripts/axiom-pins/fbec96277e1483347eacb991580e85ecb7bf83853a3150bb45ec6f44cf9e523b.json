@@ -1,0 +1,7 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementPush.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementPush.entry_families": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

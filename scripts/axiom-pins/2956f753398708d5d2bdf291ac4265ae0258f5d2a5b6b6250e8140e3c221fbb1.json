@@ -1,0 +1,12 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementTry.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementTry.paid_tryCall": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementTry.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementTry.refined_fails": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
