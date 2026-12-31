@@ -2369,6 +2369,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementWrites
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryTail
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryTailDispatch
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryTupleLast
+import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryWritesCharge
 import Solidity.Correctness.Elab.KnotStable.RankClosed.FreshCallValue
 import Solidity.Correctness.Elab.KnotStable.RankClosed.FreshCallValuePayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.FreshCallValuePaymentCharges
@@ -4685,6 +4686,7 @@ import Solidity.Site.Playground.GoalProof.ReturnPath
 import Solidity.Site.Playground.GoalProof.Transport.Checks
 import Solidity.Site.Playground.GoalProof.Transport.Eval
 import Solidity.Site.Playground.GoalProof.Transport.Map
+import Solidity.Site.Playground.GoalProof.Transport.Run
 import Solidity.Site.Playground.LoopReturn
 import Solidity.Site.Playground.LoopReturnClosed
 import Solidity.Site.Playground.LoopReturnUnroll

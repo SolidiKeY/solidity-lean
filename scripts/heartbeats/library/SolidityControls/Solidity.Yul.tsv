@@ -107,8 +107,8 @@ Compilation.NormalWordTransportControls	38148
 Compilation.NumericExecutionControls	38364
 Compilation.OpcodeLoweringControls	4186
 Compilation.OpenExpressionControls	6247	c06a57018b78f631
-Compilation.P20InterfaceV1Controls	28710
-Compilation.P20InterfaceV2Controls	1
+Compilation.P20InterfaceV1Controls	28760	c06a57018b78f631
+Compilation.P20InterfaceV2Controls	1	c06a57018b78f631
 Compilation.PhysicalHashControls	2753
 Compilation.PhysicalStoreControls	5322
 Compilation.PureAssignmentShapesControls	36173

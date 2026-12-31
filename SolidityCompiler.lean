@@ -326,8 +326,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementSend
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementTry
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementTupleDecode
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementTuples
-import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementWrites
-import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryTailDispatch
+import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryWritesCharge
 import Solidity.Correctness.Elab.KnotStable.RankClosed.FreshCallValuePaymentCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.FreshOutsideOperands
 import Solidity.Correctness.Elab.KnotStable.RankClosed.FreshOutsideReserve
@@ -599,6 +598,7 @@ import Solidity.Hash.MachineV2Bridge
 import Solidity.Language.FeatureInfo
 import Solidity.Lowering.G17.Conditional
 import Solidity.Lowering.G17.IndexBounds
+import Solidity.Lowering.P8.ConditionalAssembly
 import Solidity.Lowering.P8.ConditionalAssemblyV2
 import Solidity.Lowering.P8.DeclarationGraphCheck
 import Solidity.Lowering.P8.DeclarationGraphConstraints
