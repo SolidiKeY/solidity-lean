@@ -1,10 +1,20 @@
 {
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedTail.lean:Solidity.ElabKnotLaws.RankClosed.RaisedTail.comparisons_fail": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedTail.lean:Solidity.ElabKnotLaws.RankClosed.RaisedTail.declaredResult_fails": [
   "Classical.choice",
   "Quot.sound",
   "propext"
  ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedTail.lean:Solidity.ElabKnotLaws.RankClosed.RaisedTail.dispatchTree_fails": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedTail.lean:Solidity.ElabKnotLaws.RankClosed.RaisedTail.entry_lead": [
   "Classical.choice",
   "Quot.sound",
   "propext"

@@ -1,28 +1,20 @@
-import Solidity.Correctness.Elab.KnotStable.RankClosed.DispatchReserve
-import Solidity.Correctness.Elab.KnotStable.RankClosed.LoopPaymentV2
+import Solidity.Correctness.Elab.KnotStable.RankClosed.BuiltinTailClosed
 import Solidity.Correctness.Elab.KnotStable.RankClosed.OutputRelation
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RefinedPotential
-import Solidity.Correctness.Elab.KnotStable.RankClosed.TailAlignedRoute
 
 /-!
 # The call tail at the raised common rank
 
-`rank K u C` is `pair (pair leading payment) (FreshCallValue.refined C)`, where `leading` and
-`payment` are `DispatchReserve.value` at `raised K 1 u .leading` and at
-`raised K 3 (fun _ => sliced hoistWeights.call) .payment`. `K` holds `#callValue` and no name in
-`TryPushCodings.Written`, and `u` is at most one and zero on those names (`Admissible`);
-`callable_admissible` is the instance `Callable`, `LeadingCount.lead`.
+`rank K u C` is `BuiltinTailClosed.raisedRank K C` with a parameter `u` for `LeadingCount.lead`. `K`
+holds `#callValue` and no name in `TryPushCodings.Written`, and `u` is at most one, and zero on those
+names (`Admissible`); `callable_admissible` is the instance `Callable`, `LeadingCount.lead`.
 
-For outputs `R` that raise neither charge nor the weight (`Outputs`), each comparison holds at the
-rank under the guards of its constructor of `TailLexLift.TailRequest`: `conversion`, `argument`,
-`lateCopy`, `valueResult`, `base`, `structCapture`, `structWrite`, `push`, `redirect`,
-`dispatchCapture`, `dispatchTree`, and `declaredResult` with `Aligned` as a further guard, which its
-proof does not use. The first two components do not rise and `refined C` drops. `request` puts the
-twelve together, for one request. `outputs` gives an `R` with `Outputs` at every measured knot.
-
-`valueResult`, `declaredResult` and `dispatchTree` also assume `Entry K u sc f`: at both schemes the
-head of `f` costs no more than its call. `entry_mem` proves it for `f` in `K`, and `entry_iff` says
-when it holds; at `LeadingCount.lead` that is for no other name (`entry_lead`).
+For outputs `R` that raise neither charge nor the weight (`Outputs`), each comparison of
+`BuiltinTailClosed.TailComparisons` holds at the rank under the guards of its field: the first two
+components do not rise and `refined C` drops. `request` puts the twelve together, for one request, and
+`outputs` gives an `R` with `Outputs` at every measured knot. `valueResult`, `declaredResult` and
+`dispatchTree` also assume `Entry K u sc f`: at both schemes the head of `f` costs no more than its
+call. It holds for `f` in `K` (`entry_mem`), at `LeadingCount.lead` for no other name (`entry_lead`).
 
 **Some requests of `TailRequest` do not meet it, and there these three fail**, for every `K` and `u`
 that are `Admissible`, so at `Callable` too:
@@ -31,8 +23,9 @@ that are `Admissible`, so at `Callable` too:
 * `valueResult_fails` and `dispatchTree_fails`: at a function value named `#bytesIndex`, which no
   source can write.
 
-The residual is `K f`: for `et3r-rank-closed-raised-entry` it is not provable at every guarded name,
-so these names need a guard or another charge. `Solidity.Goals.elabKernelTotal` is not proved.
+So for some contract `BuiltinTailClosed.TailComparisons` fails at `raisedRank Callable C`, whatever
+`R` is, and `raisedTail` has no use there (`comparisons_fail`). These names need a guard or another
+charge. `Solidity.Goals.elabKernelTotal` is not proved.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.RaisedTail
 open Semantics ElabV2 ElabV3 ElabV3.StructLiterals ElabAgree HoistCallTailDecreases CallArm
@@ -331,8 +324,7 @@ theorem dispatchCapture {h e : RawExpr} {rest : List RawExpr} {T : RawTy} {y : S
       exact leaf_le rfl rfl rfl nofun)
     ((refined_tailBoundsV2 C).dispatchCapture _ _ _ _ _ v _ _ _ _ he hs)
 
-/-- **The tests of a memory dispatch**, with either failure statement. The candidates are paid by
-the call of `f`, so this asks the same `Entry` as the result. -/
+/-- **The tests of a memory dispatch**. The call of `f` pays the candidates, hence `Entry`. -/
 theorem dispatchTree {h tag : RawExpr} {rest : List RawExpr} (dst : String) {ys : List String}
     {cands : List (String × Nat)} (v : ValueCall C sc f args h rest)
     (ht : tag = h ∨ tag ∈ rest ∨ ∃ t, tag = .name t) (length : ys.length = rest.length)
@@ -346,9 +338,7 @@ theorem dispatchTree {h tag : RawExpr} {rest : List RawExpr} (dst : String) {ys 
         (Nat.le_trans (head enter) (Nat.le_add_right _ _))) known (by split <;> simp))
     ((refined_tailBoundsV2 C).dispatchTree _ _ _ _ _ v _ dst _ _ ht length size known)
 
-/-- **The result of a declared call on its prepared arguments**, which enters the `.callRet` of
-`f`. The guards are those of `TailDeclaredReached.Bounds.declaredResult`; the proof does not use
-`Aligned`. -/
+/-- **The result of a declared call on its prepared arguments**. `Aligned` is not used. -/
 theorem declaredResult {args' : List RawExpr} (res : Option (Var × PrimTy)) (w : Nat)
     (resNew : Bool) (d : Dispatched C sc f args) (ordinary : f ≠ callValueName)
     (declared : Declared sc f) (_ : Aligned R args args') (prepared : Prepared R args args')
@@ -360,7 +350,7 @@ theorem declaredResult {args' : List RawExpr} (res : Option (Var × PrimTy)) (w 
     ((refined_tailBoundsV2 C).declaredResult _ _ _ _ _ _ _ d ordinary declared
       (prepared_mono O.within prepared) length shape)
 
-/-- **The twelve together**, for one request with the premises of `TailAlignedRoute.AlignedTailBounds`:
+/-- **The twelve together**, for one request, with the premises of `AlignedTailBounds`:
 `Entry` is asked only where the request is a result or a chain of tests. -/
 theorem request (r : TailRequest C R sc f args i) (placed : TailAlignedRoute.Placed R args i)
     (enter : (∃ as res w t c₀ rn sf, i = .callRet f as res w t c₀ rn sf) ∨
@@ -456,17 +446,24 @@ theorem declaredResult_fails (A : Admissible K u) : ∃ (C : Contract) (sc : Ela
     .nil, no_entry A (.inl rfl), fun low => no_entry A (.inl rfl) (entry_of_result low)⟩
 
 /-- **`valueResult` fails** for a function value with an internal name, `#bytesIndex`. -/
-theorem valueResult_fails (A : Admissible K u) (x : Var × PrimTy) (w : Nat) : ∃ (C : Contract) (sc : ElabScope),
-    TailRequest C R sc "#bytesIndex" [] (.callRet "#bytesIndex" [] (some x) w false false true false) ∧
-    ¬ Entry K u sc "#bytesIndex" ∧
+theorem valueResult_fails (A : Admissible K u) (x : Var × PrimTy) (w : Nat) :
+    ∃ (C : Contract) (sc : ElabScope), (∀ R, TailRequest C R sc "#bytesIndex" []
+      (.callRet "#bytesIndex" [] (some x) w false false true false)) ∧ ¬ Entry K u sc "#bytesIndex" ∧
     ¬ Lowers (rank K u C) sc "#bytesIndex" []
       (.callRet "#bytesIndex" [] (some x) w false false true false) :=
-  ⟨{ vars := [] }, { funs := [] },
+  ⟨{ vars := [] }, { funs := [] }, fun _ =>
     .valueResult x w ⟨plain_call (.inr rfl) rfl, .inr ⟨rfl, rfl, rfl⟩, fun _ _ => rfl⟩,
     no_entry A (.inr rfl), fun low => no_entry A (.inr rfl) (entry_of_result low)⟩
 
-/-- **`dispatchTree` fails** there too, with one candidate in scope. It is named
-`#callValue` because every admissible `K` holds that name. -/
+/-- **For some contract the comparisons that `BuiltinTailClosed.raisedTail` assumes fail** at
+`Callable`, for every `R`: at the request of `valueResult_fails`. -/
+theorem comparisons_fail : ∃ C : Contract, ∀ R, ¬ BuiltinTailClosed.TailComparisons C R
+    (value (raised Callable 1 LeadingCount.lead .leading))
+    (value (raised Callable 3 (fun _ => sliced hoistWeights.call) .payment)) (refined C) :=
+  have ⟨C, _, r, _, no⟩ := valueResult_fails callable_admissible (.user "x", .uint) 256
+  ⟨C, fun R b => no (b.aligned _ _ _ _ (r R) .nil)⟩
+
+/-- **`dispatchTree` fails** there too, with one candidate in scope, which every `K` here holds. -/
 theorem dispatchTree_fails (A : Admissible K u) :
     ∃ (C : Contract) (sc : ElabScope) (s : RawStmt),
     s = CallArm.memoryChain (.name "#bytesIndex") "x" [] .revert [(callValueName, 1)] ∧
@@ -494,5 +491,9 @@ theorem dispatchTree_fails (A : Admissible K u) :
 #guard_msgs (whitespace := lax) in #print axioms declaredResult_fails
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedTail.dispatchTree_fails' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms dispatchTree_fails
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedTail.entry_lead' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms entry_lead
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedTail.comparisons_fail' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms comparisons_fail
 
 end Solidity.ElabKnotLaws.RankClosed.RaisedTail
