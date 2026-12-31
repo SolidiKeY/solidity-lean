@@ -1,10 +1,53 @@
 {
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryLastComponent.lean:Solidity.ElabKnotLaws.RankClosed.EntryLastComponent.asked_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryLastComponent.lean:Solidity.ElabKnotLaws.RankClosed.EntryLastComponent.called_falls": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryLastComponent.lean:Solidity.ElabKnotLaws.RankClosed.EntryLastComponent.generated_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryLastComponent.lean:Solidity.ElabKnotLaws.RankClosed.EntryLastComponent.keeps_iff": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryLastComponent.lean:Solidity.ElabKnotLaws.RankClosed.EntryLastComponent.loweredLoop": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryLastComponent.lean:Solidity.ElabKnotLaws.RankClosed.EntryLastComponent.member_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryLastComponent.lean:Solidity.ElabKnotLaws.RankClosed.EntryLastComponent.no_base": [
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryLastComponent.lean:Solidity.ElabKnotLaws.RankClosed.EntryLastComponent.prepared_depth": [
   "Classical.choice",
   "Quot.sound",
   "propext"
  ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryLastComponent.lean:Solidity.ElabKnotLaws.RankClosed.EntryLastComponent.prepared_invariants": [
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryLastComponent.lean:Solidity.ElabKnotLaws.RankClosed.EntryLastComponent.tail_level": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryLastComponent.lean:Solidity.ElabKnotLaws.RankClosed.EntryLastComponent.trailing_inputs": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryLastComponent.lean:Solidity.ElabKnotLaws.RankClosed.EntryLastComponent.transfer": [
+  "Classical.choice",
   "Quot.sound",
   "propext"
  ]

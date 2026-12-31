@@ -23,8 +23,33 @@ depends on neither the contract nor the scope.
 This file proves that **no pass before the hoists raises the depth** (`prepared_depth`): `orderNamed`, `fnPure`,
 `bytesPure` and `narrowPure`, for every contract, scope and typing context.
 
-It is the first of two parts. No comparison between two calls of the elaborator is proved here but the levels
-at the named sites, so nothing is claimed yet of the rank, and `Solidity.Goals.elabKernelTotal` is not proved.
+**The rank** is `closing d q`: any earlier components `d`, then `level`, then any `q` in `Nat`, lexicographically.
+`d` stands for the leading and the payment component and has to stay (`Stays`) at each site. The theorems on
+whole structures ask that at every field of `Sites` and at every block, which is more than they use.
+
+* **It drops, whatever `q` does,** from a statement to what its prepared expressions request: in the fields `own`,
+  `data` and `held` of `HoistBoundsV2` at any statements (`hoist_bounds`; `read` needs a drop of `q`), and in the low
+  inputs of `transfer` (`transfer`) and of a lowered loop (`loweredLoop`). So it does from a call statement to
+  its call (`called_falls`).
+* **A drop of `q` is kept** exactly where `level` does not rise, at a tie of `d` (`keeps`, `keeps_iff`). It does not
+  rise to a statement of a block (`nested`); in `BranchBoundsV2`, the revert of `requireReason` included
+  (`branch_bounds`); from any statement but `word` to what its expressions request (`asked_keeps`); from a hoist
+  to the requests of `MemberRequest` and `EarlyRequest`, but at an encoder (`member_keeps`), and to the
+  statements of `Generated` and `EarlyGenerated`, `#bytesPrefix` included (`generated_keeps`); in the call tail,
+  with the premises below (`tail_level`). `trailing_inputs` takes `ReasonTrailing.trailing C` for `q`.
+* **Where `level` can rise, so that `d` has to drop**: from the hoist of an encoder to its arguments and to the
+  statements that it writes; from `abi.decode` and slices to theirs; from a function value that is called by its
+  name to the selector chain (`chain`); from a `.callRet` of `#callValue` to a call statement of its dispatch
+  (`FreshCallValue.CapturePays`). That the leading and the payment component drop there is not proved.
+* **No base in `Nat`** that drops with every drop of `refined C` drops where `refined C` rises (`no_base`). So
+  `level` has to stand in front of `refined C`.
+
+**Named premises.** `Shallow R`: an output of a hoist is no deeper than its input. It is not proved of production.
+In `tail_level` also: the call is no encoder, no declared function has a name that is counted, and no member
+of a struct literal is called `selector` or `address`.
+
+**Not treated**: the encoder, decoder and slice arms, `sourceLoop` before it is lowered, the statements that
+`unchecked` rewrites, `try` and the dispatch of a `.callRet`. `Solidity.Goals.elabKernelTotal` is not proved.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.EntryLastComponent
 open Semantics ElabV2 ElabAgree ElabAgree.StmtDecreases LoopPreparationPeak
@@ -456,8 +481,439 @@ theorem prepared_invariants {a a' : RawLoopSpec} {c c' : RawExpr} {b : List RawS
   obtain ⟨_, h, h₃⟩ := bind_ok h₃; obtain ⟨_, _, rfl, k₃⟩ := mapped h; cases h₃
   obtain ⟨_, _, eq, k₄⟩ := mapped h₄; cases eq; omega
 end Passes
+
+/-! ## Requests -/
+theorem Le.fst (h : Le p q) : p.1 ≤ q.1 := by unfold Le at h; omega
+theorem rel_iff' : WellFoundedRelation.rel p q ↔ p.1 < q.1 ∨ p.1 = q.1 ∧ p.2 < q.2 := Prod.lex_def
+theorem toll_up (f : String) (h : Le p q) : Le (toll f p) (up q) := by
+  unfold toll Le up at *; repeat' split
+  all_goals (try dsimp only); omega
+private theorem level_top (s : RawStmt) :
+    Le (level (.stmt s)) (if quiet s = true then deep s else raise (joined s + 1) (deep s)) := by
+  unfold level Le; dsimp only; repeat' split
+  all_goals (try dsimp only); omega
+/-- Decide a goal at a statement that is written out, from the inequality `h` at every base. -/
+local macro "written " h:term : tactic => `(tactic| (
+  refine (level_top _).trans (le_iff.2 fun B => ?_); have low := $h B
+  simp only [quiet, deep, joined, RawStmt.flatMapDeep_eq, RawStmt.blocks, asks, RawStmt.exprs, RawLoopSpec.exprs, ↓literal_eq, writes,
+    fixed_eq, depth, depths, step_eq, id, sup_zero, zero_sup, List.flatMap_cons, List.flatMap_nil, List.append_nil,
+    List.cons_append, List.nil_append, Option.toList, List.map_nil, List.length_nil, most, Nat.max_self, enc_sup, enc_zero,
+    beq_self_eq_true, if_true, show (BinOp.or == BinOp.and) = false from rfl, Bool.false_eq_true, if_false,
+    String.reduceEq, or_self] at low ⊢
+  first
+    | (with_reducible refine raise_mono ?_; (try simp only [enc_sup, enc_zero]) <;> omega)
+    | (with_reducible refine enc_raise ?_; simp only [enc_sup]; omega) | omega
+    | (rw [enc_le] at *; simp only [up, raise, sup_fst] at *; omega)))
+/-- An operand is no deeper than its node, but for the arguments of an encoder. -/
+theorem part_level (ha : a ∈ HoistBuiltinDecreases.operands e) (n : ∀ f as, e = .call f as → encoder f = false) :
+    Le (depth a) (depth e) := le_iff.2 fun B => by
+  cases e with
+  | call f as =>
+    rw [depth, toll, n f as rfl]; have := depth_mem (B := B) ha; split <;> first | exact enc_up this | exact this
+  | _ =>
+    simp only [HoistBuiltinDecreases.operands, List.mem_cons, List.not_mem_nil, or_false, depth] at ha ⊢
+    try with_reducible first | refine le_step ?_ | refine enc_raise ?_
+    all_goals (try simp only [enc_sup]); (try rcases ha with rfl | rfl | rfl) <;> (try split) <;>
+      first | omega | exact enc_up (by omega)
+/-- **What hoisting `e` requests is no deeper**, if no output is. -/
+theorem requests_level (out : ∀ a b, R a b → Le (depth b) (depth a)) (h : Requests C R e i) : Le (level i) (depth e) := by
+  have output {a b} (o : Output R a b) : Le (depth b) (depth a) :=
+    o.elim (fun ⟨_, h⟩ => by subst h; simp only [depth, Le]; omega) (out _ _)
+  induction h with
+  | call => exact .refl _
+  | named f ns args => exact le_iff.2 fun _ => order_terms.select ..
+  | @operand e _ _ ha _ ih =>
+    exact ih.trans (part_level (by revert ha; cases e <;> first | exact id | exact nofun) (by rintro _ _ rfl; cases ha))
+  | generated g =>
+    cases g <;> try simp only [powerBlock, List.mem_cons, List.not_mem_nil, or_false] at *
+    case power ha hb hs =>
+      have := (output ha).fst; have := (output hb).fst; rcases hs with rfl | rfl <;> written fun _ => Nat.le_refl 0
+    case shortCircuit op _ _ _ _ short ha hs =>
+      cases op <;> cases short <;> rcases hs with rfl | rfl <;> written le_iff.1 (out _ _ ha)
+    case ternary hc hs => rcases hs with rfl | rfl | rfl <;> written le_iff.1 (out _ _ hc)
+    case assign o => written le_iff.1 (output o)
+    case opAssign => written fun _ => Nat.le_refl 0
+/-- **From a statement to one nested in it.** -/
+theorem nested_level {b : List RawStmt} (hb : b ∈ s.blocks) (ht : t ∈ b) : Le (level (.stmt t)) (level (.stmt s)) := by
+  have dark : word s = false ∧ quiet s = false := by cases s <;> first | exact ⟨rfl, rfl⟩ | cases hb
+  have inner (g : RawStmt → List RawExpr) : ∀ x ∈ t.flatMapDeep g, x ∈ s.flatMapDeep g := fun x hx => by
+    rw [RawStmt.flatMapDeep_eq (s := s)]
+    exact List.mem_append_right _ (List.mem_flatMap.2 ⟨b, hb, List.mem_flatMap.2 ⟨t, ht, hx⟩⟩)
+  have low : Le (deep t) (deep s) := le_iff.2 fun _ => depths_le.2 fun x hx => depth_mem (inner _ x hx)
+  have more : joined t ≤ joined s :=
+    most_le.2 fun x hx => most_le.1 (show joined s ≤ joined s from Nat.le_refl _) x (inner _ x hx)
+  refine (level_top t).trans ?_; rw [level, dark.1, dark.2]; simp only [Bool.false_eq_true, if_false]
+  unfold Le raise at *; dsimp only; split <;> (try dsimp only) <;> omega
+theorem deep_le (h : word s = false) : Le (deep s) (level (.stmt s)) := by
+  rw [level, h]; simp only [Bool.false_eq_true, if_false]; split <;> first | exact .refl _ | exact le_raise _ _
+/-- **Below a statement that is not `quiet`** is all that is no deeper than its expressions. -/
+theorem below (dark : word s = false ∧ quiet s = false) (h : Le p (raise (joined s) (deep s))) :
+    WellFoundedRelation.rel p (level (.stmt s)) := by
+  rw [rel_iff', level, dark.1, dark.2]; unfold Le raise at h; simp only [Bool.false_eq_true, if_false, raise]; omega
+
+/-! ## The arms of the hoist -/
+section Arms
+open HoistBuiltinDecreases (MemberRequest Generated EarlyRequest EarlyGenerated)
+private theorem holder_level {T y : String} : Le (level (.stmt (holder T y e))) (depth e) := by
+  rw [level]; simp only [holder, word, quiet, deep, RawStmt.flatMapDeep_eq, RawStmt.blocks, asks, RawStmt.exprs, Option.toList,
+    List.flatMap_nil, List.append_nil, depths, sup_zero, if_true, Bool.false_eq_true, if_false]; exact .refl _
+/-- **The members that a hoist asks for again** are no deeper, but for the arguments of an encoder. -/
+theorem member_level (q : MemberRequest C e a ∨ EarlyRequest e a) (n : ∀ f as, e = .call f as → encoder f = false) :
+    Le (depth a) (depth e) := by
+  rcases q with (h | _ | _) | ⟨a⟩ | ⟨a, w, hf, _⟩
+  · exact part_level h n
+  · exact le_iff.2 fun _ => order_terms.select ..
+  · simp only [depth, fixed_eq, Le]; omega
+  · simp only [erc7201Synth, depth, depths, fixed_eq, step_eq, id, sup_zero, Le]; omega
+  · simp only [depth, depths, writes, sup_zero, Le]; omega
+/-- **The statements that a hoist writes** at a structural node or a built-in are not above it. -/
+theorem generated_level (out : ∀ a b, R a b → Le (depth b) (depth a)) (g : Generated R e s ∨ EarlyGenerated R e s) :
+    Le (level (.stmt s)) (depth e) := by
+  have atom {e} (h : ElabCaptureProof.CaptureAtom e) : Le (depth e) (0, 0) := by
+    rcases ElabCaptureProof.captureAtom_cases e h with ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ <;>
+      simp only [depth, literal_eq] <;> exact .refl _
+  rcases g with g | g <;> cases g
+  case inl.power hx hy body hs =>
+    have : (depth _).1 ≤ 0 := (atom hx).fst; have : (depth _).1 ≤ 0 := (atom hy).fst
+    cases body; simp only [List.mem_cons, List.not_mem_nil, or_false] at hs
+    rcases hs with rfl | rfl <;> written fun _ => Nat.le_refl 0
+  case inl.shortLeft short h => cases ‹BinOp› <;> cases short <;> written le_iff.1 (out _ _ h)
+  case inl.shortRight short => cases ‹BinOp› <;> cases short <;> written fun _ => Nat.le_refl 0
+  case inl.conditional h body hs =>
+    cases body <;> simp only [List.mem_cons, List.not_mem_nil, or_false] at hs <;>
+      (first | rcases hs with rfl | rfl | skip) <;> (try subst hs) <;> written le_iff.1 (out _ _ h)
+  case inl.assign h held =>
+    rcases held with rfl | held
+    · written le_iff.1 (out _ _ h)
+    · written le_iff.1 (atom held)
+  case inl.opAssign => written fun _ => Nat.le_refl 0
+  case inl.array hs =>
+    simp only [inlineArrayBody, List.mem_cons, List.mem_map] at hs; rcases hs with rfl | ⟨⟨a, i⟩, mem, rfl⟩
+    · written fun _ => Nat.le_refl 0
+    · written fun B => depth_mem (B := B) (List.fst_mem_of_mem_zipIdx mem)
+  case inl.bytes lit hs =>
+    simp only [bytesLiteralBody, List.mem_cons, List.mem_map] at hs
+    rcases hs with rfl | ⟨_, _, rfl⟩ <;> written fun _ => Nat.le_refl 0
+  case inl.hashBytes kind _ _ _ h =>
+    exact (holder_level).trans ((out _ _ h).trans (part_level (.head _) (by rintro _ _ ⟨⟩; cases kind <;> decide)))
+  case inl.recoverBytes h =>
+    have := out _ _ h; simp only [depth, fixed_eq] at this; exact holder_level.trans (this.trans (by unfold Le; omega))
+  case inl.hashWord => rw [level, word]; simp only [if_true]; unfold Le; omega
+  case inr.prefixBytes f a a' x pre h =>
+    have hf : counted f = true := by simp [counted, pre]
+    refine holder_level.trans ((out _ _ h).trans (.trans ?_ (.trans (le_up _) (by
+      rw [depth, counted_eq hf]; exact .refl _))))
+    simp only [depths, sup_zero]; unfold HoistBytesPrefix.operand; split
+    · simp only [depth, depths, fixed_eq, sup_zero]; exact .refl _
+    · exact .refl _
+  case inr.prefixStep pre _ hs =>
+    rw [depth, counted_eq (by simp [counted, pre])]
+    simp only [HoistBytesPrefix.stmts, HoistBytesPrefix.step, List.mem_cons, List.mem_map] at hs
+    rcases hs with rfl | ⟨_, _, rfl⟩ <;> written fun _ => Nat.le_refl 0
+end Arms
+/-! ## The rank -/
+section Rank
+open HoistBuiltinDecreases (MemberRequest Generated EarlyRequest EarlyGenerated BuiltinBoundsV2)
+open AnyHoistV2 (HoistBoundsV2 BranchBoundsV2)
+variable {α : Type} [WellFoundedRelation α] {d : Call → ElabScope → α} {q : Call → ElabScope → Nat}
+/-- **The rank**: `d`, for the leading and the payment component, then `level`, then `q`. -/
+noncomputable abbrev closing (d : Call → ElabScope → α) (q : Call → ElabScope → Nat) :=
+  pair (fun i sc => (d i sc, level i)) q
+/-- **Where `level` drops** `d` only has to stay, whatever `q` does. -/
+theorem falls (stay : Stays d i sc' (d j sc)) (low : WellFoundedRelation.rel (level i) (level j)) :
+    WellFoundedRelation.rel (closing d q i sc') (closing d q j sc) :=
+  rel_iff.2 (.inl (Prod.lex_def.2 (stay.imp_right (⟨·, low⟩))))
+/-- **Where `level` does not rise** a drop of `q` is kept. -/
+theorem keeps (stay : Stays d i sc' (d j sc)) (le : Le (level i) (level j)) (low : q i sc' < q j sc) :
+    WellFoundedRelation.rel (closing d q i sc') (closing d q j sc) := by
+  rcases le with h | ⟨h, k⟩
+  · exact falls stay (rel_iff'.2 (.inl h))
+  · rcases Nat.lt_or_eq_of_le k with k | k
+    · exact falls stay (rel_iff'.2 (.inr ⟨h, k⟩))
+    · exact rel_iff.2 (stay.elim (fun s => .inl (Prod.lex_def.2 (.inl s)))
+        fun s => .inr ⟨Prod.ext s (Prod.ext h k), low⟩)
+/-- **And only there**, at a tie of `d`: the exact condition at every site where `q` drops. -/
+theorem keeps_iff (tie : d i sc' = d j sc) (low : q i sc' < q j sc) :
+    WellFoundedRelation.rel (closing d q i sc') (closing d q j sc) ↔ Le (level i) (level j) := by
+  have irrefl (x : α) : ¬ WellFoundedRelation.rel x x := fun h => (WellFoundedRelation.wf.apply x).rec
+    (motive := fun y _ => ¬ WellFoundedRelation.rel y y) (fun _ _ ih h => ih _ h h) h
+  refine ⟨fun h => ?_, fun le => keeps (.inr tie) le low⟩
+  rcases rel_iff.1 h with h | ⟨h, _⟩
+  · rcases Prod.lex_def.1 h with h | ⟨_, h⟩
+    · have h : WellFoundedRelation.rel (d i sc') (d j sc) := h; rw [tie] at h; exact absurd h (irrefl _)
+    · exact (rel_iff'.1 h).imp_right fun h => ⟨h.1, Nat.le_of_lt h.2⟩
+  · exact .inr ⟨congrArg (·.2.1) h, Nat.le_of_eq (congrArg (·.2.2) h)⟩
+/-- What is asked of the output relation: an output is no deeper than its input. -/
+def Shallow (R : RawExpr → RawExpr → Prop) : Prop := ∀ a b, R a b → Le (depth b) (depth a)
+
+variable {Γ : ECtx} {S : RawStmt → Prop}
+/-- What `require` with a reason or a message writes is no higher. -/
+private theorem revert_level (dark : word s = false ∧ quiet s = false) (h : Le (depth e) (deep s))
+    (ht : t = .revertReason e ∨ ∃ m, t = .revertMsg m) : Le (level (.stmt t)) (level (.stmt s)) := by
+  rw [level.eq_3 s, dark.1, dark.2]; unfold Le raise at *; rcases ht with rfl | ⟨m, rfl⟩ <;>
+    simp only [level, word, quiet, joined, deep, RawStmt.flatMapDeep_eq, RawStmt.blocks, asks, RawStmt.exprs,
+      List.flatMap_nil, List.append_nil, depths, sup_zero, most, raise, Bool.false_eq_true, if_false] at * <;> omega
+private theorem asked_falls [FreshNames] (out : Shallow R) (prep : Prepared C sc Γ s t) (he : e ∈ t.exprs)
+    (hi : Requests C R e i) (dark : word s = false ∧ quiet s = false) :
+    WellFoundedRelation.rel (level i) (level (.stmt s)) :=
+  below dark ((requests_level out hi).trans ((prepared_depth prep he).trans (le_raise _ _)))
+/-- **The hoists of a prepared statement**, at any statements `S`: `HoistBoundsV2` holds with any `q` that
+drops from `requireReason` to the revert that reads the holder. -/
+theorem hoist_bounds [FreshNames] (out : Shallow R)
+    (stay : StatementOwnNested.Sites C R S fun i sc s sc' => Stays d i sc (d (.stmt s) sc'))
+    (read : ∀ c m x sc, q (.stmt (.revertReason (.name x))) {sc with top := false} < q (.stmt (.requireReason c m)) sc) :
+    HoistBoundsV2 C R (closing d q) S where
+  own s s' Γ sc hs one prep e he i hi := falls (stay.hoistOwn _ _ _ _ hs one prep e he i hi)
+    (asked_falls out prep he hi (by cases s <;> first | exact ⟨rfl, rfl⟩ | cases one))
+  data w form m m' v x Γ sc hs prep hv := falls (stay.data w form m m' v x Γ sc hs prep hv) (by
+    rcases form with rfl | rfl <;> exact below ⟨rfl, rfl⟩ (holder_level.trans ((out _ _ hv).trans
+      ((prepared_depth prep (.head _)).trans (le_raise _ _)))))
+  held c c' m m' v x Γ sc hs prep hv := falls (stay.held c c' m m' v x Γ sc hs prep hv)
+    (below ⟨rfl, rfl⟩ (holder_level.trans ((out _ _ hv).trans
+      ((prepared_depth prep (.tail _ (.head _))).trans (le_raise _ _)))))
+  read c m x sc hs := keeps (stay.read c m x sc hs)
+    (revert_level ⟨rfl, rfl⟩ (by simp only [depth, Le]; omega) (.inl rfl)) (read c m x sc)
+/-- **To a statement of a block** every drop of `q` is kept, at any scopes. -/
+theorem nested {b : List RawStmt} (hb : b ∈ s.blocks) (ht : t ∈ b)
+    (stay : Stays d (.stmt t) sc' (d (.stmt s) sc)) (low : q (.stmt t) sc' < q (.stmt s) sc) :
+    WellFoundedRelation.rel (closing d q (.stmt t) sc') (closing d q (.stmt s) sc) :=
+  keeps stay (nested_level hb ht) low
+/-- **`BranchBoundsV2`** carries over from `q`, the revert of `requireReason` included. -/
+theorem branch_bounds [FreshNames] (stay : StatementOwnNested.Sites C R S fun i sc s sc' => Stays d i sc (d (.stmt s) sc'))
+    (inner : ∀ s sc, ∀ b ∈ s.blocks, ∀ t ∈ b, Stays d (.stmt t) {sc with top := false} (d (.stmt s) sc))
+    (low : BranchBoundsV2 C q) : BranchBoundsV2 C (closing d q) where
+  branch c t e sc s hs := hs.elim
+    (fun h => nested (.head _) h (inner (.ite c t e) sc _ (.head _) s h) (low.branch c t e sc s hs))
+    fun h => nested (.tail _ (.head _)) h (inner (.ite c t e) sc _ (.tail _ (.head _)) s h) (low.branch c t e sc s hs)
+  body a c ss sc t ht := nested (.head _) ht (inner (.loop a c ss) sc _ (.head _) t ht) (low.body a c ss sc t ht)
+  message c m sc := keeps (stay.message c m sc)
+    (revert_level (e := .num 0) ⟨rfl, rfl⟩ (by simp only [depth, Le]; omega) (.inr ⟨_, rfl⟩))
+    (low.message c m sc)
+  reason c c' m m' Γ sc prep lit := keeps (stay.reason c c' m m' Γ sc prep lit)
+    (revert_level ⟨rfl, rfl⟩ (prepared_depth prep (.tail _ (.head _))) (.inl rfl)) (low.reason c c' m m' Γ sc prep lit)
+/-- **The low input of `transfer`**, under its original guard: whatever `q` does. -/
+theorem transfer [FreshNames] (out : Shallow R) {b b' : RawExpr} {as as' : List RawExpr}
+    (prep : Prepared C sc Γ (.call (.field b "transfer") as) (.call (.field b' "transfer") as'))
+    (hi : Requests C R b' i ∨ ∃ a ∈ as', Requests C R a i)
+    (stay : Stays d i sc (d (.stmt (.call (.field b "transfer") as)) sc)) :
+    WellFoundedRelation.rel (closing d q i sc) (closing d q (.stmt (.call (.field b "transfer") as)) sc) := by
+  refine falls stay ?_
+  rcases hi with hi | ⟨a, ha, hi⟩
+  · refine below ⟨rfl, rfl⟩ ((requests_level out hi).trans (.trans ?_
+      ((prepared_depth prep (.head _)).trans (le_raise _ _))))
+    exact part_level (e := .field b' "transfer") (.head _) nofun
+  · exact asked_falls out prep (.tail _ ha) hi ⟨rfl, rfl⟩
+/-- Joining `n` conditions counts `n` conditionals. -/
+private theorem and_level (x : RawExpr) : ∀ xs : List RawExpr, (∀ y ∈ x :: xs, Le (depth y) p) →
+    Le (depth (.andAll xs x)) (raise xs.length p)
+  | [], h => h x (.head _)
+  | y :: ys, h => by
+    have one := h y (.tail _ (.head _))
+    have rest := and_level x ys fun z hz => h z ((List.mem_cons.1 hz).elim (· ▸ .head _) fun hz => .tail _ (.tail _ hz))
+    refine le_iff.2 fun B => ?_
+    rw [show RawExpr.andAll (y :: ys) x = .binop .and y (.andAll ys x) from rfl, depth, step_eq.2.2.1]
+    show _ ≤ enc B (raise 1 (raise ys.length p))
+    exact raise_mono (by rw [enc_sup]; exact Nat.max_le.2 ⟨enc_raise (le_iff.1 one B), le_iff.1 rest B⟩)
+/-- **The low input of `loweredLoop`**, under its original guard: the invariants that are joined are counted. -/
+theorem loweredLoop [FreshNames] (out : Shallow R) {a a' : RawLoopSpec} {c c' : RawExpr} {ss : List RawStmt}
+    (prep : Prepared C sc Γ (.loop a c ss) (.loop a' c' ss)) (he : e ∈ loopHoists a' c') (hi : Requests C R e i)
+    (stay : Stays d i sc (d (.stmt (.loop a c ss)) sc)) :
+    WellFoundedRelation.rel (closing d q i sc) (closing d q (.stmt (.loop a c ss)) sc) := by
+  refine falls stay (below ⟨rfl, rfl⟩ ((requests_level out hi).trans ?_))
+  have own {x} (hx : x ∈ a'.exprs ++ [c']) (k) : Le (depth x) (raise k (deep (.loop a c ss))) :=
+    (prepared_depth prep hx).trans (le_raise _ _)
+  have more : a.inv.length ≤ joined (.loop a c ss) := by
+    unfold joined; rw [RawStmt.flatMapDeep_eq]; exact Nat.le_max_left _ _
+  have dec : (loopNormal a').dec = a'.dec := by unfold loopNormal; split <;> rfl
+  have qinv : (loopNormal a').qinv = a'.qinv := by unfold loopNormal; split <;> rfl
+  rcases List.mem_cons.mp he with rfl | he
+  · exact own (by simp) _
+  simp only [clauseHoists, dec, qinv, List.mem_append] at he
+  rcases he with he | he | he
+  · have inv : (loopNormal a').inv = a'.inv ∨ (loopNormal a').inv = [.bool true] := by
+      unfold loopNormal; split <;> simp
+    rcases inv with inv | inv <;> rw [inv] at he
+    · cases h : a'.inv with
+      | nil => rw [h] at he; cases he
+      | cons i is =>
+        rw [h] at he; cases List.mem_singleton.1 he
+        have last : (i :: is).getLast?.getD i = (i :: is).getLast (by simp) := by
+          rw [List.getLast?_eq_getLast (by simp)]; rfl
+        refine .trans (and_level _ _ fun y hy => prepared_depth prep ?_) ?_
+        · have : y ∈ i :: is := (List.mem_cons.1 hy).elim (fun h => h ▸ last ▸ List.getLast_mem _) (List.dropLast_subset _ ·)
+          simp only [RawStmt.exprs, RawLoopSpec.exprs, h, List.mem_append]; exact .inl (.inl (.inl this))
+        · have := prepared_invariants prep; rw [h] at this; unfold Le raise; rw [List.length_dropLast]; dsimp only; omega
+    · cases List.mem_singleton.1 he; show Le (depth (.bool true)) _; rw [depth]; unfold Le; omega
+  · cases h : a'.dec with
+    | none => rw [h] at he; cases he
+    | some d =>
+      have low := own (x := d) (by simp [RawLoopSpec.exprs, h]) (joined (.loop a c ss))
+      rw [h] at he; split at he
+      · rename_i eq; cases eq; rw [depth] at low; exact (le_iff.2 fun B => depth_mem he).trans low
+      · cases List.mem_singleton.1 he; exact low
+  · exact own (by simp only [RawLoopSpec.exprs, List.mem_append]; exact .inl (.inl (.inr he))) _
+/-- **From a hoist to a member that it asks for again** a drop of `q` is kept, but at an encoder. -/
+theorem member_keeps (h : MemberRequest C e a ∨ EarlyRequest e a) (n : ∀ f as, e = .call f as → encoder f = false)
+    (stay : Stays d (.hoist a) sc (d (.hoist e) sc)) (low : q (.hoist a) sc < q (.hoist e) sc) :
+    WellFoundedRelation.rel (closing d q (.hoist a) sc) (closing d q (.hoist e) sc) := keeps stay (member_level h n) low
+/-- **From a hoist to a statement that it writes** at a structural node or a built-in of `Generated` or
+`EarlyGenerated`, the first conditional of `#bytesPrefix` among them, a drop of `q` is kept. -/
+theorem generated_keeps (out : Shallow R) (g : Generated R e s ∨ EarlyGenerated R e s)
+    (stay : Stays d (.stmt s) sc (d (.hoist e) sc)) (low : q (.stmt s) sc < q (.hoist e) sc) :
+    WellFoundedRelation.rel (closing d q (.stmt s) sc) (closing d q (.hoist e) sc) := keeps stay (generated_level out g) low
+/-- **No base in `Nat`** that drops with every drop of `refined C` drops where `refined C` rises. -/
+theorem no_base {t : Call → ElabScope → Nat}
+    (follows : ∀ i j sc sc', FreshCallValue.refined C i sc < FreshCallValue.refined C j sc' → t i sc < t j sc')
+    (rise : FreshCallValue.refined C j sc' < FreshCallValue.refined C i sc) : ¬ t i sc < t j sc' :=
+  Nat.lt_asymm (follows _ _ _ _ rise)
+end Rank
+/-! ## The call tail and call statements -/
+section Tail
+open TailLexLift (TailRequest)
+variable {α : Type} [WellFoundedRelation α] {d : Call → ElabScope → α} {q : Call → ElabScope → Nat} {Γ : ECtx}
+/-- **At any statement**, but the declaration of a word read from hashed bytes, every drop of `q` to what
+its own expressions request is kept. -/
+theorem asked_keeps [FreshNames] (out : Shallow R) (prep : Prepared C sc Γ s t) (he : e ∈ t.exprs) (hi : Requests C R e i)
+    (dark : word s = false) (stay : Stays d i sc' (d (.stmt s) sc)) (low : q i sc' < q (.stmt s) sc) :
+    WellFoundedRelation.rel (closing d q i sc') (closing d q (.stmt s) sc) :=
+  keeps stay ((requests_level out hi).trans ((prepared_depth prep he).trans (deep_le dark))) low
+/-- **Below a call statement** `e(as);` is every call whose arguments are no deeper than `e` and `as`, that of
+the function value included. -/
+theorem called_falls {bs : List RawExpr} (h : Le (depths bs) (depths (e :: as)))
+    (stay : Stays d i sc' (d (.stmt (.call e as)) sc))
+    (hi : level i = depth (.call f bs)) :
+    WellFoundedRelation.rel (closing d q i sc') (closing d q (.stmt (.call e as)) sc) := by
+  refine falls stay (below ⟨rfl, rfl⟩ (.trans ?_ (le_raise _ _))); rw [hi, depth]
+  refine (toll_up f h).trans (le_iff.2 fun B => ?_)
+  rw [show up (depths (e :: as)) = depth (.call callValueName (e :: as)) by simp only [depth, fixed_eq]]
+  refine depth_mem ?_; rw [RawStmt.flatMapDeep_eq]; exact List.mem_append_left _ (.head _)
+/-- The selector chain of a memory dispatch counts nothing first but the tests of its tag. -/
+private theorem chain_level {cands : List (String × Nat)} (names : ∀ c ∈ cands, counted c.1 = false) (tag : RawExpr)
+    (dst : String) (ys : List String) {fail : RawStmt} (h : fail = .revert ∨ fail = CallArm.panicRevert) :
+    (level (.stmt (CallArm.memoryChain tag dst (ys.map .name) fail cands))).1 ≤ (depth tag).1 := by
+  have fst {as n} : (depths as).1 ≤ n ↔ ∀ a ∈ as, (depth a).1 ≤ n := by
+    induction as <;> simp_all [depths, sup_fst, Nat.max_le]
+  have ys0 : (depths (ys.map .name)).1 = 0 := Nat.le_zero.1 (fst.2 fun a ha => by
+    obtain ⟨_, _, rfl⟩ := List.mem_map.1 ha; simp only [depth]; exact Nat.le_refl _)
+  suffices (deep (CallArm.memoryChain tag dst (ys.map .name) fail cands)).1 ≤ (depth tag).1 by
+    have := (level_top (CallArm.memoryChain tag dst (ys.map .name) fail cands)).fst
+    split at this <;> exact Nat.le_trans this ‹_›
+  refine fst.2 ?_
+  induction cands with
+  | nil =>
+    rcases h with rfl | rfl <;> simp [CallArm.memoryChain, CallArm.panicRevert, RawStmt.flatMapDeep_eq, RawStmt.blocks, asks,
+      RawStmt.exprs, literal_eq]
+  | cons c cs ih =>
+    have ih := ih fun c hc => names c (.tail _ hc)
+    have call : (depth (.call c.1 (ys.map .name))).1 = 0 := by
+      rw [depth, toll, names c (.head _)]; simp only [Bool.false_eq_true, if_false]; split <;> first | rfl | exact ys0
+    rw [CallArm.memoryChain, List.foldr_cons, ← CallArm.memoryChain, RawStmt.flatMapDeep_eq]
+    have one : (RawStmt.assign (.name dst) (.call c.1 (ys.map .name))).flatMapDeep asks =
+        [.name dst, .call c.1 (ys.map .name)] := by rw [RawStmt.flatMapDeep_eq]; rfl
+    simp only [one, RawStmt.blocks, asks, RawStmt.exprs, List.flatMap_cons, List.flatMap_nil, List.append_nil, List.forall_mem_append,
+      List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true, and_true]
+    refine ⟨?_, ⟨?_, by rw [call]; exact Nat.zero_le _⟩, ih⟩ <;> simp only [depth, step_eq, id, sup_zero] <;> omega
+/-- **The call tail**: no request is above the call, but for an encoder, and for the selector chain of a
+function value that is called by its name. -/
+theorem tail_level (out : Shallow R) (r : TailRequest C R sc f as i) (code : encoder f = false)
+    (names : ∀ g, sc.funs.any (·.1 == g) = true → counted g = false)
+    (members : ∀ m ∈ C.structFields f, m.1 ≠ "selector" ∧ m.1 ≠ "address")
+    (chain : ∀ tag dst ys fail cands, i = .stmt (CallArm.memoryChain tag dst ys fail cands) → f = callValueName) :
+    Le (level i) (depth (.call f as)) := by
+  have mem {a} (h : a ∈ as) : Le (depth a) (depth (.call f as)) := part_level h (by rintro _ _ ⟨⟩; exact code)
+  cases r
+  case conversion h => exact (requests_level out h).trans (mem (.head _))
+  case argument => exact (requests_level out ‹_›).trans (mem ‹_›)
+  case lateCopy => written fun _ => Nat.le_refl 0
+  case declaredResult prep _ _ =>
+    simp only [level, depth]; refine le_iff.2 fun B => toll_mono (depths_le.2 fun b hb => ?_)
+    rcases prep b hb with h | ⟨a, ha, ⟨x, rfl⟩ | h⟩
+    · exact depth_mem h
+    · simp only [depth, enc_zero, Nat.zero_le]
+    · exact Nat.le_trans (le_iff.1 (out _ _ h) B) (depth_mem ha)
+  case valueResult => exact .refl _
+  case structCapture =>
+    have := le_iff.1 (mem (List.of_mem_zip ‹_ ∈ List.zip _ _›).2)
+    unfold ElabV3.StructLiterals.capture; split <;> written this
+  case structWrite values _ _ _ _ _ =>
+    have hv := ‹_ ∨ _›; have hs := ‹_ ∈ ElabV3.StructLiterals.writes _ _ _ _›
+    have low : ∀ v ∈ values, Le (depth v) (depth (.call f as)) := fun v h => by
+      rcases hv with ⟨_, rfl⟩ | ⟨_, ys, rfl⟩
+      · exact mem h
+      · obtain ⟨_, _, rfl⟩ := List.mem_map.1 h; simp only [depth, Le]; omega
+    simp only [ElabV3.StructLiterals.writes, List.mem_cons, List.mem_map] at hs
+    rcases hs with rfl | ⟨m, hm, rfl⟩
+    · written fun _ => Nat.le_refl 0
+    · obtain ⟨n₁, n₂⟩ := members _ (List.of_mem_zip hm).1
+      have low := low _ (List.of_mem_zip hm).2
+      refine (level_top _).trans (le_iff.2 fun B => ?_)
+      simp only [quiet, if_true, deep, RawStmt.flatMapDeep_eq, RawStmt.blocks, asks, RawStmt.exprs, List.flatMap_nil,
+        List.append_nil, depths, sup_zero, enc_sup]
+      rw [depth.eq_5, if_neg (by simp [n₁, n₂]), depth, enc_zero, Nat.zero_max]; exact le_iff.1 low B
+  case base h => exact (requests_level out h).trans (.trans
+    (by simp only [depth, String.reduceEq, or_self, if_false]; exact .refl _) (mem (.head _)))
+  case push b b' _ _ _ h => have := (out _ _ h).fst; written fun _ => Nat.le_refl 0
+  case redirect g rest _ _ =>
+    simp only [level]; rw [depth, depth, fixed_eq.2.2.2.2.2.2.2.2.2.2.2.1, depths, depth, zero_sup]
+    exact toll_up g (.refl _)
+  case dispatchCapture h rest T y e s _ _ _ =>
+    have v := ‹HoistCallTailDecreases.ValueCall _ _ _ _ _ _›; have he := ‹_ ∨ _ ∨ _›; have hs := ‹_ ∈ [_, _, _, _]›
+    have low : Le (depth e) (depth (.call f as)) := by
+      rcases he with rfl | he | ⟨_, rfl⟩
+      · rcases v.callee with ⟨rfl, rfl⟩ | ⟨_, rfl, _⟩
+        · exact mem (.head _)
+        · simp only [depth, Le]; omega
+      · rcases v.callee with ⟨rfl, rfl⟩ | ⟨_, _, rfl⟩
+        · exact mem (.tail _ he)
+        · exact mem he
+      · simp only [depth, Le]; omega
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hs
+    rcases hs with rfl | rfl | rfl | rfl <;> written le_iff.1 low
+  case dispatchTree h rest tag dst ys cands _ _ _ _ _ =>
+    have v := ‹HoistCallTailDecreases.ValueCall _ _ _ _ _ _›; have ht := ‹_ ∨ _ ∨ _›
+    obtain rfl := chain _ _ _ _ _ rfl
+    have tagged : (depth tag).1 ≤ (depths as).1 := by
+      rcases ht with rfl | ht | ⟨_, rfl⟩ <;> rcases v.callee with ⟨_, rfl⟩ | ⟨_, rfl, rfl⟩
+      all_goals first
+        | (simp only [depth]; exact Nat.zero_le _)
+        | exact (le_iff.2 fun B => depth_mem (.head _)).fst
+        | exact (le_iff.2 fun B => depth_mem (.tail _ ht)).fst
+        | exact (le_iff.2 fun B => depth_mem ht).fst
+    have plain : ∀ c ∈ cands, sc.funs.any (·.1 == c.1) = true := ‹_›
+    refine .inl (Nat.lt_of_le_of_lt (chain_level (fun c hc => names c.1 (plain c hc)) _ _ _ (by split <;> simp)) ?_)
+    rw [depth, fixed_eq.2.2.2.2.2.2.2.2.2.2.2.1]; exact Nat.lt_succ_of_le tagged
+end Tail
+/-- **At `ReasonTrailing.trailing C`**: the hoists of a prepared statement, and the branches with the revert of
+`requireReason`. What is left is asked of `d` and of `R`. -/
+theorem trailing_inputs [FreshNames] {α : Type} [WellFoundedRelation α] {d : Call → ElabScope → α}
+    {S : RawStmt → Prop} (out : Shallow R)
+    (stay : StatementOwnNested.Sites C R S fun i sc s sc' => Stays d i sc (d (.stmt s) sc'))
+    (inner : ∀ s sc, ∀ b ∈ s.blocks, ∀ t ∈ b, Stays d (.stmt t) {sc with top := false} (d (.stmt s) sc)) :
+    AnyHoistV2.HoistBoundsV2 C R (closing d (ReasonTrailing.trailing C)) S ∧
+      AnyHoistV2.BranchBoundsV2 C (closing d (ReasonTrailing.trailing C)) :=
+  have ⟨b, body, message⟩ := ReasonTrailing.trailing_scopeBounds C
+  ⟨hoist_bounds out stay ReasonTrailing.read_drops, branch_bounds stay inner
+    ⟨b.branch, body, message, fun _ _ _ _ _ _ prep lit => ReasonTrailing.reason_drops prep lit⟩⟩
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryLastComponent.prepared_depth' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms prepared_depth
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryLastComponent.prepared_invariants' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms prepared_invariants
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryLastComponent.trailing_inputs' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms trailing_inputs
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryLastComponent.transfer' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms transfer
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryLastComponent.loweredLoop' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms loweredLoop
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryLastComponent.member_keeps' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms member_keeps
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryLastComponent.generated_keeps' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms generated_keeps
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryLastComponent.tail_level' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms tail_level
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryLastComponent.called_falls' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms called_falls
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryLastComponent.asked_keeps' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms asked_keeps
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryLastComponent.keeps_iff' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms keeps_iff
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryLastComponent.no_base' depends on axioms: [propext] -/
+#guard_msgs (whitespace := lax) in #print axioms no_base
 end Solidity.ElabKnotLaws.RankClosed.EntryLastComponent
