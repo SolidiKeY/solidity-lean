@@ -12,7 +12,8 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.TailAlignedRoute
 too (`result_callee`), and that of an assignment also one whose target the run reads as a value local (`assign_callee`). A declared callee gets a
 chain only as `#callValue` (`declared_chain`). Other names are dispatched, if at all, by the hoist of the right-hand side. Whether a `Silent` name is
 dispatched is left open: the comparisons hold for every callee.
-**The repair of the calls** is that of the lane `et3r-rank-closed-entry-tail-dispatch`, copied until `EntryTailDispatch` lands: `leading` and `calls`.
+**The repair of the calls** is that of the lane `et3r-rank-closed-entry-tail-dispatch`, copied until `EntryTailDispatch` lands: `calls`, and
+`leading` over `LeadingCount.lead`. The leading charge of `EntryRank`, `DecodeDeclaredSlice.leadV2`, is not treated.
 **The repair of `**`.** Production pushes `0 ** r` for an unchecked `b.push() **= r` with, say, a name `r`. The landed payment charges that `**`, so
 the input fails (`power_rises`; at the raised charges, `RaisedStatementWrites.push_power_rises`). `loops` lets the statement pay (`powerRoots`).
 **The result.** At the sites of the write statements (`Sites`) none of the three components rises (`stays`), for every contract, scope, choice of
@@ -209,8 +210,7 @@ theorem comp_sites [FreshNames] {G : ElabScope → RawExpr → Nat} (L : ∀ sc,
           | assumption | exact num _ | refine node rfl ?_
           | (simp only [RawExpr.parts, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]) | apply And.intro
 /-! ## The unchecked `b.push() **= r` -/
-/-- No call is charged: only `**` and source loops are, by the payment. -/
-abbrev free : Charges := fun _ _ _ => 0
+/-- No call is charged: only `**` and source loops are, by the payment. -/ abbrev free : Charges := fun _ _ _ => 0
 /-- **The added charge**: `b.push() **= r` pays for one more `**` over `b` and `r`. The call only carries it. -/
 def powerRoots : RawStmt → List RawExpr
   | .pushOpAssign .pow b r => [.call "uint" [.binop .pow b r]] | _ => []
