@@ -417,7 +417,7 @@ Goals.DocHistoryPurged	6145
 Goals.DocLintClean	150	c06a57018b78f631
 Goals.EditorFeatures	10
 Goals.EditorFeaturesProposalV2	3468	c06a57018b78f631
-Goals.EndCleanup	10270	c06a57018b78f631
+Goals.EndCleanup	10358	c06a57018b78f631
 Goals.Endpoint	8292
 Goals.ExternalCallPatterns	6571	c06a57018b78f631
 Goals.FailureReportsReadable	1404
@@ -434,7 +434,7 @@ Goals.LoopsProducer	13768
 Goals.LowerLoopsValidated	9	c06a57018b78f631
 Goals.LoweringSessionV2	1428	c06a57018b78f631
 Goals.MachineSpecs	161	c06a57018b78f631
-Goals.OffCriticalPath	50198	c06a57018b78f631
+Goals.OffCriticalPath	50249	c06a57018b78f631
 Goals.OpcodeEval	486	c06a57018b78f631
 Goals.OracleRatchetGated	1308
 Goals.Panic	9379	c06a57018b78f631
@@ -635,15 +635,15 @@ Lowering.Total.SuccessfulExpr.Capture.UDVT	14892	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Capture.UdvtInferV2	66319	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Normalize	285970
 Lowering.Total.SuccessfulExpr.Normalize.ShiftPower	279411
-MachineSpec.EnglishAuction	556315	c06a57018b78f631
-MachineSpec.Enum	437281	c06a57018b78f631
+MachineSpec.EnglishAuction	531091	c06a57018b78f631
+MachineSpec.Enum	529478	c06a57018b78f631
 MachineSpec.FundingRound	767387	c06a57018b78f631
-MachineSpec.Order	615310	c06a57018b78f631
-MachineSpec.PiggyBank	25924	c06a57018b78f631
-MachineSpec.PiggyBankProofs	512043	c06a57018b78f631
-MachineSpec.Purchase	353832	c06a57018b78f631
-MachineSpec.RefundEscrow	626154	c06a57018b78f631
-MachineSpec.Stages	1224177	c06a57018b78f631
+MachineSpec.Order	601197	c06a57018b78f631
+MachineSpec.PiggyBank	26195	c06a57018b78f631
+MachineSpec.PiggyBankProofs	548457	c06a57018b78f631
+MachineSpec.Purchase	311527	c06a57018b78f631
+MachineSpec.RefundEscrow	592423	c06a57018b78f631
+MachineSpec.Stages	1221845	c06a57018b78f631
 MemoryFloor	5894
 MemoryInstantiation	18787	c06a57018b78f631
 MemoryNegativeCountermodel	5996
@@ -827,6 +827,7 @@ RedTeam.Hunt.FunctionValues	38622	c06a57018b78f631
 RedTeam.Hunt.Getters	46146	c06a57018b78f631
 RedTeam.Hunt.GhostState	57910	c06a57018b78f631
 RedTeam.Hunt.Grammars	251145	c06a57018b78f631
+RedTeam.Hunt.ImportLocationSuffix	450	c06a57018b78f631
 RedTeam.Hunt.InheritanceOverrides	164633	c06a57018b78f631
 RedTeam.Hunt.InlineAssembly	236151	c06a57018b78f631
 RedTeam.Hunt.InternalDispatch	234988	c06a57018b78f631
@@ -837,7 +838,7 @@ RedTeam.Hunt.LibraryCalls	125561	c06a57018b78f631
 RedTeam.Hunt.LibraryCallsSourceAdmission	41985	c06a57018b78f631
 RedTeam.Hunt.LoopFrames	69245	c06a57018b78f631
 RedTeam.Hunt.LowLevelCalls	102482	c06a57018b78f631
-RedTeam.Hunt.MachineSpec	55988	c06a57018b78f631
+RedTeam.Hunt.MachineSpec	56520	c06a57018b78f631
 RedTeam.Hunt.Modifiers	134736	c06a57018b78f631
 RedTeam.Hunt.Mutability	138497	c06a57018b78f631
 RedTeam.Hunt.Nondeterminism	202603	c06a57018b78f631
@@ -872,8 +873,10 @@ RedTeam.Statement	27380	c06a57018b78f631
 RedTeam.Statements.BackendTotalZeroBound	10420	c06a57018b78f631
 RedTeam.Statements.GoalPinsUnsat	16204	c06a57018b78f631
 RedTeam.Statements.InFragmentNames	6465	c06a57018b78f631
+RedTeam.Statements.LoweringV2	43194	c06a57018b78f631
 RedTeam.Statements.SessionLiftAddress	68856	c06a57018b78f631
 RedTeam.Statements.SessionLiftPanic	239167	c06a57018b78f631
+RedTeam.Statements.SessionLiftV2Names	231320	c06a57018b78f631
 RedTeam.StorageLayout.BoolPacking	2163	c06a57018b78f631
 RedTeam.Syntax.LiteralFolding	1869	c06a57018b78f631
 RedTeam.Syntax.NegNegPrinter	1578	c06a57018b78f631
@@ -944,6 +947,7 @@ SpecCollections.Eval	4286	c06a57018b78f631
 SpecCollections.Laws	3524	c06a57018b78f631
 SpecCollections.Notation	21305	c06a57018b78f631
 SpecCollections.Print	28954	c06a57018b78f631
+SpecCollections.Sets	4436	c06a57018b78f631
 SpecCollections.Symbols	8469	c06a57018b78f631
 SpecCollections.Term	5882	c06a57018b78f631
 SpecCollections.Values	3654	c06a57018b78f631

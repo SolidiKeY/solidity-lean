@@ -532,6 +532,13 @@ KeY names are those of its own theories at solkey `5d04e53`, here
 | `getOfMapRemove` | same | Lean only | `map.key`: `mapGet(m, a)`, without the test for the removed key, where KeY answers `mapUndef`; undefined here |
 | `defMapEquality` | same | Lean only | `map.key`: equal domains are one equation of sets, not an equivalence at each key |
 | — | `getOfMapFilter` | Lean only | a restriction reads as the map |
+| `elementOfEmpty`, `elementOfUnion`, `elementOfIntersect`, `elementOfSetMinus` | same | Lean only | `locSetsRules.key`: the same right-hand sides, over values where KeY has locations |
+| `elementOfSingleton` | same | Lean only | `locSetsRules.key`: one equation, where KeY's location has an object and a field |
+| `subsetToElementOf` | same | Lean only | `locSetsRules.key`: also `wd` of the two sets, which the quantifier does not ask for |
+| `equalityToElementOf` | same | Lean only | `locSetsRules.key`: two inclusions, not an equivalence at each member |
+| `seqSwapPreservesSeqPerm` | `seqSwapPreservesMultiset` | Lean only | `seqPerm.key`: a rewrite of the multiset; KeY's `seqPerm(s, seqSwap(s, x, y))` with the indices in range |
+| — | `elementOfSetOf`, `elementOfMset`, `cardOfUnion`, `cardOfInsert`, `cardOfSetOf`, `cardOfMsetOf`, `cardOfMsetUnion`, `msetOfSeqConcat` | Lean only | members and cardinalities; KeY has no multiset and no cardinality of a location set |
+| — | `countOfSingleton`, `countOfMsetUnion`, `countOfMsetInter`, `countOfMsetMinus`, `countOfMsetUpd`, `equalityToCount`, `countOfSeqUpd` | Lean only | multiplicities |
 
 ## Update algebra (`updateRules.key`)
 

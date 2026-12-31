@@ -1122,6 +1122,7 @@ import Solidity.Examples.RedTeam.Hunt.FunctionValues
 import Solidity.Examples.RedTeam.Hunt.Getters
 import Solidity.Examples.RedTeam.Hunt.GhostState
 import Solidity.Examples.RedTeam.Hunt.Grammars
+import Solidity.Examples.RedTeam.Hunt.ImportLocationSuffix
 import Solidity.Examples.RedTeam.Hunt.InheritanceOverrides
 import Solidity.Examples.RedTeam.Hunt.InlineAssembly
 import Solidity.Examples.RedTeam.Hunt.InternalDispatch
@@ -1175,8 +1176,10 @@ import Solidity.Examples.RedTeam.Statement
 import Solidity.Examples.RedTeam.Statements.BackendTotalZeroBound
 import Solidity.Examples.RedTeam.Statements.GoalPinsUnsat
 import Solidity.Examples.RedTeam.Statements.InFragmentNames
+import Solidity.Examples.RedTeam.Statements.LoweringV2
 import Solidity.Examples.RedTeam.Statements.SessionLiftAddress
 import Solidity.Examples.RedTeam.Statements.SessionLiftPanic
+import Solidity.Examples.RedTeam.Statements.SessionLiftV2Names
 import Solidity.Examples.RedTeam.StorageLayout.BoolPacking
 import Solidity.Examples.RedTeam.StorageLayout.ReferenceChecks
 import Solidity.Examples.RedTeam.Syntax.LiteralFolding
@@ -1269,6 +1272,7 @@ import Solidity.Examples.SpecCollections.Eval
 import Solidity.Examples.SpecCollections.Laws
 import Solidity.Examples.SpecCollections.Notation
 import Solidity.Examples.SpecCollections.Print
+import Solidity.Examples.SpecCollections.Sets
 import Solidity.Examples.SpecCollections.Symbols
 import Solidity.Examples.SpecCollections.Term
 import Solidity.Examples.SpecCollections.Values

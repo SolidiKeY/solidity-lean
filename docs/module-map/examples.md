@@ -380,6 +380,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/SpecCollections/Laws.lean` | [dv7-spec-collections.md](examples.d/dv7-spec-collections.md) |  |
 | `Examples/SpecCollections/Notation.lean` | [dv7-spec-collections.md](examples.d/dv7-spec-collections.md) |  |
 | `Examples/SpecCollections/Print.lean` | [dv7-spec-collections.md](examples.d/dv7-spec-collections.md) |  |
+| `Examples/SpecCollections/Sets.lean` | [dv7-spec-collections.md](examples.d/dv7-spec-collections.md) |  |
 | `Examples/SpecCollections/Symbols.lean` | [dv7-spec-collections.md](examples.d/dv7-spec-collections.md) |  |
 | `Examples/SpecCollections/Term.lean` | [dv7-spec-collections.md](examples.d/dv7-spec-collections.md) |  |
 | `Examples/SpecCollections/Values.lean` | [dv7-spec-collections.md](examples.d/dv7-spec-collections.md) |  |
@@ -424,6 +425,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/LinkedList.lean` | [linked-list-total.md](examples.d/linked-list-total.md) |  |
 | `Correctness/Lowering/Loops/Refusals.lean` | [lower-loops-refusals.md](examples.d/lower-loops-refusals.md) |  |
 | `Examples/Lowering/Loops/Refusals.lean` | [lower-loops-refusals.md](examples.d/lower-loops-refusals.md) |  |
+| `Examples/RedTeam/Statements/LoweringV2.lean` | [lowering-session-refutation.md](examples.d/lowering-session-refutation.md) |  |
 | `Examples/RedTeam/Statements/SessionLiftAddress.lean` | [ls1-session-lift-address-witness.md](examples.d/ls1-session-lift-address-witness.md) |  |
 | `Examples/BenchmarkCorpus/MachineSpec/PurchaseTransitions.lean`, `Examples/BenchmarkCorpus/MachineSpec/SimpleAuctionTransitions.lean`, `Examples/BenchmarkCorpus/MachineSpec/OzTransitions.lean` | [machine-port-transition-facts.md](examples.d/machine-port-transition-facts.md) |  |
 | `Examples/TotalSpecs/MinMax.lean` | [min-max-clamp-total.md](examples.d/min-max-clamp-total.md) |  |
@@ -609,6 +611,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Reentrancy/MintLimit.lean` | [rx5-mint-limit-callback.md](examples.d/rx5-mint-limit-callback.md) |  |
 | `Examples/TotalSpecs/Saturating.lean` | [saturating-total.md](examples.d/saturating-total.md) |  |
 | `Examples/TotalSpecs/SendContract.lean` | [send-contract-total.md](examples.d/send-contract-total.md) |  |
+| `Examples/RedTeam/Statements/SessionLiftV2Names.lean` | [session-lift-refused-creation.md](examples.d/session-lift-refused-creation.md) |  |
 | `Examples/SumInvariants/Fund.lean` | [si21-fund-withdraw-solvency.md](examples.d/si21-fund-withdraw-solvency.md) |  |
 | `Examples/SumInvariants/SimpleAuction.lean` | [si22-simple-auction-solvency.md](examples.d/si22-simple-auction-solvency.md) |  |
 | `Examples/SumInvariants/ERC1155Supply.lean` | [si27-erc1155-supply-hook.md](examples.d/si27-erc1155-supply-hook.md) |  |
