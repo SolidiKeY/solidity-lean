@@ -27,7 +27,8 @@ theorem elabXProgS_plain (ss : List RawStmt)
       (ElabM.runFrom' (elabStmtsP C ss') _ _ >>= SProg.chain [] [])
     rw [elabXStmts.eq_def]
     simp only [plain ss' h, Bool.not_false, if_true]
-    cases he : elabStmtsP C ss' { funs := C.funs } ([], RawStmt.maxIdxs ss + 1) {} with
+    cases he : elabStmtsP C ss' { funs := C.funs }
+        ([], callBinderSeed C (RawStmt.maxIdxs ss + 1)) {} with
     | error e =>
       simp [ElabM.runFrom', ElabM.runFrom, elabPlain, ReaderT.run, StateT.run, StateT.run', bind,
         pure, ReaderT.bind, StateT.bind, ReaderT.pure, StateT.pure, Except.bind, Functor.map,

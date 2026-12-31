@@ -1,6 +1,7 @@
 import Solidity.Syntax.Quote
 import Solidity.Syntax.Inlined
 import Solidity.Syntax.Elab
+import Solidity.Syntax.Elab.ProgramSeed
 import Solidity.Syntax.LoopWarnings
 
 /-!
@@ -26,10 +27,10 @@ section Elab
 
 variable [FreshNames] (C : Contract)
 
-/-- Elaborate a block against `C`, from no locals.  A capture is numbered
-past every fresh variable the block writes. -/
+/-- Elaborate a block against `C`, from no locals. A capture is numbered
+past the fresh variables the block writes and the reserved state names. -/
 def elabProgS (ss : List RawStmt) : Except String (Blk C []) := do
-  let k := RawStmt.maxIdxs ss + 1
+  let k := callBinderSeed C (RawStmt.maxIdxs ss + 1)
   let ss ← freshenBlocks (C.vars.map (·.1)) [] ss
   let P ← (elabStmtsP C ss).runFrom' { funs := C.funs } ([], k)
   SProg.chain [] [] P
@@ -62,8 +63,10 @@ def elabProgAtS.go (i : Nat) (ss : List RawStmt) (st : ECtx × Nat) (source : Bo
   let ss ← (freshenBlocks (C.vars.map (·.1)) (st.1.map (·.1)) ss).mapError (i, ·)
   let names := if source then
     C.vars.map (·.1) ++ st.1.map (·.1) ++ RawStmt.namesList ss ++ RawStmt.declsList ss else []
-  let st := if source then
-    (st.1, names.foldl (fun k x => max k ((Var.ofName x).idx + 1)) st.2) else st
+  let k := if source then
+    names.foldl (fun k x => max k ((Var.ofName x).idx + 1)) st.2
+  else callBinderSeed C st.2
+  let st := (st.1, k)
   elabProgAtS.goWt C i ss st (ECtx.toNCtx st.1).names ⟨_, .nil⟩ names
 
 /-- `elabProgS`, an error naming the statement of the block it arose in. -/
