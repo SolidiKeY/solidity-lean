@@ -404,7 +404,7 @@ import Solidity.Examples.RedTeam.Hunt.WordLevel
 import Solidity.Examples.RedTeam.Hunt.YulWorld
 import Solidity.Examples.RedTeam.Statement
 import Solidity.Examples.RedTeam.Statements.BackendTotalZeroBound
-import Solidity.Examples.RedTeam.Statements.InFragmentNames
+import Solidity.Examples.RedTeam.Statements.LoweringV2
 import Solidity.Examples.RedTeam.Statements.SessionLiftAddress
 import Solidity.Examples.RedTeam.Statements.SessionLiftPanic
 import Solidity.Examples.RedTeam.Trust.HeadlineAxioms
