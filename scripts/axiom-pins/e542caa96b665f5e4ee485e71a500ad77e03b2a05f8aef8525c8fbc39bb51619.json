@@ -1,14 +1,14 @@
 {
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryDepthStatement.lean:Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement.assign_called": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryDepthStatement.lean:Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement.attempt_fails": [
   "Quot.sound",
   "propext"
  ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryDepthStatement.lean:Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement.branch_ahead": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryDepthStatement.lean:Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement.Charges.between": [
   "Classical.choice",
   "Quot.sound",
   "propext"
@@ -33,7 +33,7 @@
   "Quot.sound",
   "propext"
  ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryDepthStatement.lean:Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement.hoist_ahead": [
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryDepthStatement.lean:Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement.memory_called": [
   "Classical.choice",
   "Quot.sound",
   "propext"
@@ -58,16 +58,6 @@
   "propext"
  ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryDepthStatement.lean:Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement.repaired_covers": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryDepthStatement.lean:Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement.repaired_opens": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryDepthStatement.lean:Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement.repaired_outputs": [
   "Classical.choice",
   "Quot.sound",
   "propext"

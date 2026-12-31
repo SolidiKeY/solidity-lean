@@ -404,6 +404,57 @@ theorem nested_ahead (B : Between d D) (h : Nested C p)
   loop s s' Γ sc ss source prep low t ht :=
     (ahead_iff (h.loop s s' Γ sc ss source prep low t ht)).mpr (loop s s' Γ sc ss source prep low t ht)
 
+/-! ### Error statements -/
+section Errors
+variable [DecidableRel (WellFoundedRelation.rel (α := α))]
+
+/-- **`require(c, f(as));` and `revert f(as);` drop at the repaired value**, whatever `p` is. -/
+theorem error_ahead (H : Charges R d) (out : HoistBuiltinDecreases.OutputsWithin R (knotWith (ElabV3.weightedRank C (ahead (entry d) p)) C)) :
+    StatementRevertErrorGeneralOrder.RevertErrorBounds C R (ahead (entry d) p) ∧
+      ∀ c f as sc st, StatementRequireErrorGeneralOrder.Bounds C R (ahead (entry d) p) c f as sc st :=
+  ⟨EntryStatementValue.revertErr_bounds out (fun sc => ⟨_, _, H.meets sc⟩) fun _ _ _ _ => .left _ _,
+    fun _ _ _ sc _ => EntryStatementValue.requireErr_bounds (H.meets sc) fun _ _ => .left _ _⟩
+
+/-- **`revert f(as);` is level at both values.** The drop of `p` is asked at each statement that encodes the
+hoisted arguments `values`, reached or not. -/
+theorem revert_ahead (H : Charges R d) (B : Between d D)
+    (out : HoistBuiltinDecreases.OutputsWithin R (knotWith (ElabV3.weightedRank C (ahead D p)) C))
+    (argument : ∀ f as bs sc Γ, StmtDecreases.ErrorArgs C sc Γ f as bs → ∀ a ∈ bs, ∀ i, Requests C R a i →
+      rel (p i sc) (p (.stmt (.revertErr f as)) sc))
+    (encoded : ∀ f as bs sc Γ, StmtDecreases.ErrorArgs C sc Γ f as bs → ∀ sig values marks st memo,
+      StatementRevertErrorGeneralOrder.EncodingReady C (knotWith (ElabV3.weightedRank C (ahead D p)) C) f bs sc sig values marks st memo →
+        ∀ t, HoistBuiltinDecreases.Encoded (fun e => e ∈ values ∨ (∃ n, e = .num n) ∨ ∃ x, e = .name x) t →
+          rel (p (.stmt t) sc) (p (.stmt (.revertErr f as)) sc)) :
+    StatementRevertErrorGeneralOrder.RevertErrorBounds C R (ahead D p) := by
+  have low {f as bs sc Γ} (run : StmtDecreases.ErrorArgs C sc Γ f as bs) :
+      ∀ b ∈ bs, count (d sc) b ≤ val (.stmt (.revertErr f as)) sc := prepared_low (H.free sc) run fun a ha => own_le ha
+  have code {f as bs sc Γ sig values marks st memo t} (run : StmtDecreases.ErrorArgs C sc Γ f as bs)
+      (ready : StatementRevertErrorGeneralOrder.EncodingReady C (knotWith (ElabV3.weightedRank C (ahead D p)) C) f bs sc sig values marks st memo)
+      (enc : HoistBuiltinDecreases.Encoded (fun e => e ∈ values ∨ (∃ n, e = .num n) ∨ ∃ x, e = .name x) t) :
+      rel (ahead D p (.stmt t) sc) (ahead D p (.stmt (.revertErr f as)) sc) := by
+    refine B.up (encoded f as bs sc Γ run sig values marks st memo ready t enc) (H.quiet (EntryStatementValue.encoded_quiet enc)
+      (EntryStatementValue.encoded_low (H.free sc) ?_ enc))
+    rintro e (he | ⟨x, rfl⟩ | ⟨x, rfl⟩)
+    · exact operands_low (H.meets sc) out (low run) ready e he
+    · exact Nat.zero_le _
+    · exact Nat.zero_le _
+  constructor
+  case argument =>
+    intro f as bs sc Γ run a ha i q; exact B.up (argument f as bs sc Γ run a ha i q) (H.asks q (low run a ha))
+  case encode =>
+    intro f as bs sc Γ run sig values marks st memo ready site s sc' st' memo' reached
+    obtain ⟨rfl, enc⟩ := (HoistBuiltinDecreases.EncoderStatements.standard_covered
+      (V := fun e => e ∈ values ∨ (∃ n, e = .num n) ∨ ∃ x, e = .name x) false _ _ _ (fun _ h => .inl h)
+      (fun _ eq => by cases eq; exact .inr (.inl ⟨_, rfl⟩)) _ sc _ _).1 _ _ _ _ _ reached
+    exact .right _ (code run ready enc)
+  case memory =>
+    intro f as bs sc Γ run sig values marks st memo ready Q b st' memo' coded _ tag s sc' _ _ reached
+    obtain ⟨x, rfl⟩ := ElabControlProof.encode_result_name C _ true false _ _ _ sc _ _ _ _ _ coded
+    obtain ⟨rfl, enc⟩ := (HoistBuiltinDecreases.EncoderStatements.bytes_shape
+      (V := fun e => e ∈ values ∨ (∃ n, e = .num n) ∨ ∃ x, e = .name x) (.inr (.inr ⟨x, rfl⟩)) _ sc _ _).1 _ _ _ _ _ reached
+    exact .right _ (code run ready enc)
+end Errors
+
 /-! ### Call statements -/
 omit [FreshNames] in
 /-- The statement `f(as);` counts at least the call. -/
@@ -895,54 +946,6 @@ theorem own_ahead (H : Charges R d) (B : Between d D) (out : WithinV2 C R (ahead
         fun f args a sc Γ r b g as b' prep path i q => B.up (k.pushed f args a sc Γ r b g as b' prep path i q)
           (H.asked (.inl rfl) ((got prep path).2 i q))⟩
     }
-
-/-! ### Error statements -/
-
-/-- **`require(c, f(as));` and `revert f(as);` drop at the repaired value**, whatever `p` is. -/
-theorem error_ahead (H : Charges R d) (out : HoistBuiltinDecreases.OutputsWithin R (knotWith (ElabV3.weightedRank C (ahead (entry d) p)) C)) :
-    StatementRevertErrorGeneralOrder.RevertErrorBounds C R (ahead (entry d) p) ∧
-      ∀ c f as sc st, StatementRequireErrorGeneralOrder.Bounds C R (ahead (entry d) p) c f as sc st :=
-  ⟨EntryStatementValue.revertErr_bounds out (fun sc => ⟨_, _, H.meets sc⟩) fun _ _ _ _ => .left _ _,
-    fun _ _ _ sc _ => EntryStatementValue.requireErr_bounds (H.meets sc) fun _ _ => .left _ _⟩
-
-/-- **`revert f(as);` is level at both values.** The drop of `p` is asked at each statement that encodes the
-hoisted arguments `values`, reached or not. -/
-theorem revert_ahead (H : Charges R d) (B : Between d D)
-    (out : HoistBuiltinDecreases.OutputsWithin R (knotWith (ElabV3.weightedRank C (ahead D p)) C))
-    (argument : ∀ f as bs sc Γ, StmtDecreases.ErrorArgs C sc Γ f as bs → ∀ a ∈ bs, ∀ i, Requests C R a i →
-      rel (p i sc) (p (.stmt (.revertErr f as)) sc))
-    (encoded : ∀ f as bs sc Γ, StmtDecreases.ErrorArgs C sc Γ f as bs → ∀ sig values marks st memo,
-      StatementRevertErrorGeneralOrder.EncodingReady C (knotWith (ElabV3.weightedRank C (ahead D p)) C) f bs sc sig values marks st memo →
-        ∀ t, HoistBuiltinDecreases.Encoded (fun e => e ∈ values ∨ (∃ n, e = .num n) ∨ ∃ x, e = .name x) t →
-          rel (p (.stmt t) sc) (p (.stmt (.revertErr f as)) sc)) :
-    StatementRevertErrorGeneralOrder.RevertErrorBounds C R (ahead D p) := by
-  have low {f as bs sc Γ} (run : StmtDecreases.ErrorArgs C sc Γ f as bs) :
-      ∀ b ∈ bs, count (d sc) b ≤ val (.stmt (.revertErr f as)) sc := prepared_low (H.free sc) run fun a ha => own_le ha
-  have code {f as bs sc Γ sig values marks st memo t} (run : StmtDecreases.ErrorArgs C sc Γ f as bs)
-      (ready : StatementRevertErrorGeneralOrder.EncodingReady C (knotWith (ElabV3.weightedRank C (ahead D p)) C) f bs sc sig values marks st memo)
-      (enc : HoistBuiltinDecreases.Encoded (fun e => e ∈ values ∨ (∃ n, e = .num n) ∨ ∃ x, e = .name x) t) :
-      rel (ahead D p (.stmt t) sc) (ahead D p (.stmt (.revertErr f as)) sc) := by
-    refine B.up (encoded f as bs sc Γ run sig values marks st memo ready t enc) (H.quiet (EntryStatementValue.encoded_quiet enc)
-      (EntryStatementValue.encoded_low (H.free sc) ?_ enc))
-    rintro e (he | ⟨x, rfl⟩ | ⟨x, rfl⟩)
-    · exact operands_low (H.meets sc) out (low run) ready e he
-    · exact Nat.zero_le _
-    · exact Nat.zero_le _
-  constructor
-  case argument =>
-    intro f as bs sc Γ run a ha i q; exact B.up (argument f as bs sc Γ run a ha i q) (H.asks q (low run a ha))
-  case encode =>
-    intro f as bs sc Γ run sig values marks st memo ready site s sc' st' memo' reached
-    obtain ⟨rfl, enc⟩ := (HoistBuiltinDecreases.EncoderStatements.standard_covered
-      (V := fun e => e ∈ values ∨ (∃ n, e = .num n) ∨ ∃ x, e = .name x) false _ _ _ (fun _ h => .inl h)
-      (fun _ eq => by cases eq; exact .inr (.inl ⟨_, rfl⟩)) _ sc _ _).1 _ _ _ _ _ reached
-    exact .right _ (code run ready enc)
-  case memory =>
-    intro f as bs sc Γ run sig values marks st memo ready Q b st' memo' coded _ tag s sc' _ _ reached
-    obtain ⟨x, rfl⟩ := ElabControlProof.encode_result_name C _ true false _ _ _ sc _ _ _ _ _ coded
-    obtain ⟨rfl, enc⟩ := (HoistBuiltinDecreases.EncoderStatements.bytes_shape
-      (V := fun e => e ∈ values ∨ (∃ n, e = .num n) ∨ ∃ x, e = .name x) (.inr (.inr ⟨x, rfl⟩)) _ sc _ _).1 _ _ _ _ _ reached
-    exact .right _ (code run ready enc)
 
 /-! ### Dispatches -/
 
@@ -1437,22 +1440,22 @@ theorem require_fails [DecidableRel (WellFoundedRelation.rel (α := α))] (opens
   omega
 end Rises
 
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement.Charges.between' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms Charges.between
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement.Charges.loop' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms Charges.loop
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement.branch_ahead' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms branch_ahead
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement.hoist_ahead' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms hoist_ahead
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement.nested_ahead' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms nested_ahead
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement.own_ahead' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms own_ahead
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement.error_ahead' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms error_ahead
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement.revert_ahead' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms revert_ahead
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement.own_ahead' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms own_ahead
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement.assign_called' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms assign_called
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement.memory_called' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms memory_called
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement.slice_ahead' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms slice_ahead
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement.empty_ahead' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -1463,10 +1466,6 @@ end Rises
 #guard_msgs (whitespace := lax) in #print axioms slice_prelude
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement.slice_resume' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms slice_resume
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement.repaired_opens' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms repaired_opens
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement.repaired_outputs' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms repaired_outputs
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement.repaired_covers' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms repaired_covers
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement.repaired_tuple' depends on axioms: [propext, Classical.choice, Quot.sound] -/
