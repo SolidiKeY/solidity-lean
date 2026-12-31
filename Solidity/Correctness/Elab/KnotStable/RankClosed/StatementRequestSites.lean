@@ -346,6 +346,8 @@ end Equivalences
 #guard_msgs (whitespace := lax) in #print axioms core_iff
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementRequestSites.writes_iff' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms writes_iff
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementRequestSites.computed_iff' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms computed_iff
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementRequestSites.calls_drop' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms calls_drop
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementRequestSites.selected_of_drops' depends on axioms: [propext, Classical.choice, Quot.sound] -/
