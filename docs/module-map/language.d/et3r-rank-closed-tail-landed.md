@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/TailLanded.lean` | The statement of `OpenRoutes.tail` for the knot measured by the pair of a first component in `Nat` and `potential C`, from `Tail.pair_tail` with the hoisted outputs discharged (`landed_lex_tail`). Its one hypothesis, that the first component rises at no request of the call tail, is not proved here. |
