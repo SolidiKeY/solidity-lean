@@ -1304,6 +1304,11 @@ import Solidity.Examples.Stress.RebasingToken.Contract
 import Solidity.Examples.Stress.RebasingToken.Shares
 import Solidity.Examples.Stress.RebasingToken.Transfer
 import Solidity.Examples.Stress.RebasingToken.TransferFrom
+import Solidity.Examples.Stress.VaultVirtualShares
+import Solidity.Examples.Stress.VaultVirtualShares.Contract
+import Solidity.Examples.Stress.VaultVirtualShares.Flows
+import Solidity.Examples.Stress.VaultVirtualShares.Gaps
+import Solidity.Examples.Stress.VaultVirtualShares.Reverts
 import Solidity.Examples.StringLaws
 import Solidity.Examples.SumInvariants.Accounting
 import Solidity.Examples.SumInvariants.Burnable

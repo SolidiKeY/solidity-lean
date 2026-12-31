@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/Stress/VaultVirtualShares/Flows.lean:Solidity.Examples.Stress.VaultVirtualShares.Flows.deposit_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
