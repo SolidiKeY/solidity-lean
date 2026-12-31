@@ -1,30 +1,42 @@
+import Solidity.Correctness.Elab.KnotStable.RankClosed.BuiltinLoopPaymentCharges
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.Encodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryTailDispatch
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryScoped
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryEnumNames
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryRawPrelude
 
-/-! # The hoist outside the call tail, at any measure
+/-! # The hoist outside the call tail, at the repaired components
 
-What a hoist asks for and what it elaborates, outside the call tail, costs at most the call or the floor `k`,
-at every measure of expressions that meets a few comparisons.
+The components `leading`, `calls` and `loops` of `EntryTailDispatch` at what a hoist asks for (`Asks`) and
+elaborates (`Writes`) outside the call tail, first for any measure. Outputs `R` may not raise the component. The called
+encoder, decoder, `ecrecover`, `erc7201` or hash is undeclared in the scope, as `EncodingRoute` and `DecodeLexLift` ask.
 
-* **What is asked.** `Mild g`: an expression costs at least its parts, and atoms, tuples, operators other than
-  `**`, the names that the passes write and named constructions cost no more than theirs. `Conditions` gives it
-  (`Mild.of_conditions`). `Trades g k sc`: one comparison for each name that a hoist trades for another, asked
-  for `abi.decode`, `ecrecover` and `erc7201` only where `sc` does not declare the name.
-* **Requests**: `slice_request`, `member_request`, `early_request`, `encode_input`, `decode_request`; all in
-  `asks_low`, for the relation `Asks`.
-* **Statements**: `slice_statement`, `member_statement`, `early_statement`, `encode_statement`,
-  `decode_statement`; all in `writes_low`, for `Writes`. An enum conversion `E(x)` is a hypothesis, and what opens
-  a `#sliceRaw` (`EntryRawPrelude.FromRaw`) is left out. The outputs `R` may not raise the measure.
-* **To components**: `hoist_stays` and `stmt_stays` for a level bound, `hoist_drops` and `stmt_drops` for a drop.
-* **At a due** (`EntryTailDispatch.due`): `due_trades` reduces `Trades` to conditions on the charges, and
-  `due_pays` is the drop at a charged name: of an encoder (`encode_drops`), of the internal decoder
-  (`decode_drops`) and of a slice copy (`copy_drops`).
+| family | `leading` | `calls` | `loops` |
+|---|---|---|---|
+| all requests | level, `leading_asks` | level, `calls_asks` | level, `loops_asks` |
+| encoder inputs | dropping, `leading_encode` | level | level |
+| encoder statements | dropping, `leading_encode` | level, `calls_writes` | **rises**, `loops_rise` |
+| decoder statements | dropping if `#sliceDecode` is undeclared, `leading_decode` | level | **rises**, `loops_rise` |
+| `ecrecover`, `erc7201`, hashes, `**`, conditionals, prefixes | level, `leading_writes` | level | level, `loops_writes` |
+| held index of a slice | level | level | level, `loops_held` |
+| slice copy | level | dropping, `calls_copy` | **rises**, `loops_rise` |
 
-The conditions are sufficient; that each is necessary is not claimed. `Solidity.Goals.elabKernelTotal` is not
-proved here. -/
+For statements, `leading` and `calls` ask that no enum has a charged name. A rise of `loops` behind a drop is harmless.
+At members and early entries `loops` only collects what `BuiltinLoopPaymentCharges` has.
+
+* **Any measure.** `asks_low` and `writes_low`: `Mild g`, less than `Conditions`, and `Trades g k sc`, one
+  comparison for each name that is traded. `due_trades` reduces the trades of a due to conditions on the charges.
+* **A lost drop.** In a scope that declares `#sliceDecode` but not `#abiDecode`, the first two components tie at
+  `#abiDecode(b, bytes, 0, 1)` and the third rises, so `rank q` does not drop, for every `q` (`decode_fails`;
+  `DecodeDeclaredSlice.landed_rises` is this at the landed charges).
+* **Enums.** `leading` does not drop at an enum with a charged name (`enum_ties`). At one
+  named `abi.decode` or `#abiDecode` no `comp G k` drops if `G` meets `Conditions` and the request of `abi.decode` for
+  `#abiDecode` is level (`decoder_enum`; `EntryEnumNames.decoders_fail` is for charges by name). Production asks for that
+  conversion (`EntryEnumNames.enum_reached`). `EntryEnumNames.spread` drops there, but misses `Conditions.call`.
+
+**What is open**: what opens a `#sliceRaw`, which `Writes` leaves out, and a repair where the rank fails. That a checked
+source declares `#sliceDecode` is not established.
+No final rank is chosen, and `Solidity.Goals.elabKernelTotal` is not proved here. -/
 namespace Solidity.ElabKnotLaws.RankClosed.EntryFloorHoist
 open Semantics ElabV2 ElabV3 ElabAgree ElabAgree.HoistBuiltinDecreases ElabAgree.HoistBuiltinDecreases.Decode
 open ElabAgree.HoistBuiltinDecreases.Encodings ElabAgree.HoistBuiltinDecreases.CallEntry ElabCaptureProof EntryTailDispatch
@@ -483,6 +495,211 @@ theorem copy_drops {view : RawExpr} (paid : 0 < u sc "#sliceCopy")
   obtain ⟨m, hm, as, rfl⟩ := opened
   simp only [most]; rw [due_call, owed, if_neg (marker hm)]; split <;> omega
 end Drops
+/-! ## `leading` -/
+section Leading
+private theorem coders_eq (h : f ≠ callValueName) : coders sc f = LeadingCount.lead sc f := if_neg fun k => h k.1
+private theorem uncoded (h : f ∉ callValueName :: CallCodings.coders) : coders sc f = 0 := by
+  simp only [List.mem_cons, not_or] at h
+  rw [coders_eq h.1, LeadingCount.lead_other h.2]
+private theorem all_free (h : ¬ Declared sc f) : sc.funs.all (·.1 != f) = true := by
+  refine List.all_eq_true.mpr fun x hx => ?_
+  simpa using fun e : x.1 = f => h (List.any_eq_true.mpr ⟨x, hx, by simpa using e⟩)
+theorem leading_trades : Trades (due (fun _ => False) (coders sc)) 1 sc := by
+  refine due_trades (uncoded (by decide)) (uncoded (by decide)) ?_ (fun free => .inl ⟨?_, nofun⟩)
+    (fun free => .inl ⟨?_, nofun⟩) (fun free => .inl ⟨?_, nofun⟩) <;>
+    rw [coders_eq (by decide), coders_eq (by decide)]
+  · exact Nat.le_of_eq (LeadingCount.decode_same sc).symm
+  · have := all_free free
+    simp only [LeadingCount.lead, LeadingCount.counted, CallCodings.coding, this, abiDecodeName, LeadingCount.shares]
+    simp [CallCodings.coders, OutputCodings.coders]
+    exact (by decide : ∀ a b : Bool, (a && b).toNat ≤ b.toNat) _ _
+  · exact LeadingCount.recover (all_free free)
+  · have := LeadingCount.slot (all_free free); omega
+/-- **`leading` rises at no request.** -/
+theorem leading_asks (keep : ∀ e a, R e a → due (fun _ => False) (coders sc) a ≤ due (fun _ => False) (coders sc) e)
+    (h : Asks C R sc e a) : leading (.hoist a) sc ≤ leading (.hoist e) sc :=
+  hoist_stays (G := fun sc => due (fun _ => False) (coders sc)) (asks_low mild leading_trades keep h)
+/-- **Nor at a statement**, if no enum of the contract is named like `#callValue`, an encoder or a decoder. -/
+theorem leading_writes [FreshNames] (keep : ∀ e a, R e a → due (fun _ => False) (coders sc) a ≤ due (fun _ => False) (coders sc) e)
+    (enums : ∀ E, (lookupBy E C.enums).isSome = true → E ∉ callValueName :: CallCodings.coders)
+    (h : Writes C R sc e s) : leading (.stmt s) sc ≤ leading (.hoist e) sc :=
+  stmt_stays (G := fun sc => due (fun _ => False) (coders sc))
+    (writes_low mild leading_trades keep (fun _ E x _ _ hE =>
+      Nat.le_trans (due_enum (.inl (uncoded (enums E hE))) x) (Nat.le_max_left _ _)) h)
+/-- **`leading` drops below an encoder that the scope does not declare**: the drop that the encoder route needs. -/
+theorem leading_encode (keep : ∀ e a, R e a → due (fun _ => False) (coders sc) a ≤ due (fun _ => False) (coders sc) e)
+    (hf : isEncoder f = true) (free : ¬ Declared sc f) :
+    (∀ a, EncodeInput (.call f args) a → leading (.hoist a) sc < leading (.hoist (.call f args)) sc) ∧
+      ∀ s, EncodeGenerated R (.call f args) s → leading (.stmt s) sc < leading (.hoist (.call f args)) sc := by
+  obtain ⟨-, builtin, other⟩ := encoder_name hf
+  simp only [List.mem_cons, not_or] at other
+  refine encode_drops (D := fun _ _ => False) (u := coders) keep hf ?_ id
+  rw [coders_eq other.1, LeadingCount.lead_encoder builtin (all_free free)]; exact Nat.one_pos
+/-- **It drops below the internal decoder** where the scope declares neither that name nor `#sliceDecode`. -/
+theorem leading_decode [FreshNames] (keep : ∀ e a, R e a → due (fun _ => False) (coders sc) a ≤ due (fun _ => False) (coders sc) e)
+    (enums : ∀ E, (lookupBy E C.enums).isSome = true → E ∉ callValueName :: CallCodings.coders)
+    (free : ¬ Declared sc abiDecodeName) (slice : ¬ Declared sc "#sliceDecode")
+    (h : DecodeGenerated C R (.call abiDecodeName args) s) :
+    leading (.stmt s) sc < leading (.hoist (.call abiDecodeName args)) sc := by
+  have paid : coders sc abiDecodeName = 1 := by
+    rw [coders_eq (by decide)]
+    exact LeadingCount.lead_one (by decide) (all_free free) (by
+      simpa [LeadingCount.shares, abiDecodeName, CallCodings.coding, CallCodings.coders, OutputCodings.coders] using all_free slice)
+  exact decode_drops (D := fun _ _ => False) (u := coders) keep (paid ▸ Nat.one_pos) id
+    (fun E x hE => paid ▸ due_enum (.inl (uncoded (enums E hE))) x) h
+end Leading
+/-! ## `calls` -/
+section Calls
+/-- The charges of `calls`. -/
+noncomputable abbrev callCharges : String → Nat :=
+  charge (· = callValueName) 3 (SlicePayment.sliced LoopPayment.hoistWeights.call)
+theorem calls_trades : Trades (due (Spared sc) callCharges) 1 sc := by
+  have zero (f) (h : f ∈ ["#sliceIndex", sliceViewName, "abi.decode", abiDecodeName, "abi.encode"]) : callCharges f = 0 :=
+    (if_neg (by revert f; decide)).trans (by revert f; decide)
+  exact due_trades (zero _ (by simp)) (zero _ (by simp)) (by rw [zero "abi.decode" (by simp)]; exact Nat.zero_le _)
+    (fun _ => .inr (zero _ (by simp))) (fun _ => .inr (zero _ (by simp))) (fun _ => .inr (zero _ (by simp)))
+/-- **`calls` rises at no request.** -/
+theorem calls_asks (keep : ∀ e a, R e a → due (Spared sc) callCharges a ≤ due (Spared sc) callCharges e)
+    (h : Asks C R sc e a) : calls (.hoist a) sc ≤ calls (.hoist e) sc :=
+  hoist_stays (G := fun sc => due (Spared sc) callCharges) (asks_low mild calls_trades keep h)
+/-- **Nor at a statement**, if no enum of the contract is named `#callValue` or `#slice`. -/
+theorem calls_writes [FreshNames] (keep : ∀ e a, R e a → due (Spared sc) callCharges a ≤ due (Spared sc) callCharges e)
+    (enums : ∀ E, (lookupBy E C.enums).isSome = true → E ≠ callValueName ∧ E ≠ "#slice")
+    (h : Writes C R sc e s) : calls (.stmt s) sc ≤ calls (.hoist e) sc :=
+  stmt_stays (G := fun sc => due (Spared sc) callCharges)
+    (writes_low mild calls_trades keep (fun _ E x _ _ hE =>
+      Nat.le_trans (due_enum (.inr (.inr (.inr (enums E hE)))) x) (Nat.le_max_left _ _)) h)
+/-- **`calls` drops at a slice copy**, in every scope: it pays for the loops of the copy. -/
+theorem calls_copy {view : RawExpr} (keep : ∀ e a, R e a → due (Spared sc) callCharges a ≤ due (Spared sc) callCharges e)
+    (h : SliceGenerated R (.call "#sliceCopy" [view]) s) (other : ¬ EntryRawPrelude.FromRaw (.call "#sliceCopy" [view]) s) :
+    calls (.stmt s) sc < calls (.hoist (.call "#sliceCopy" [view])) sc :=
+  copy_drops (D := Spared) (u := fun _ => callCharges) keep
+    (Nat.lt_of_lt_of_eq (by decide : 0 < 3) ((if_neg (by decide)).trans (by decide)).symm) h other
+end Calls
+/-! ## `loops` -/
+section Loops
+open SlicePayment (cost paymentAt)
+open DispatchReserve (scheme value value_payment)
+private theorem zeros : value (fun _ => scheme (fun _ => 0) (fun _ => 0) .payment) = loops := value_payment _
+private theorem cost_most (as : List RawExpr) : exprPotentials (SlicePayment.withCalls fun _ => 0) as = most (cost fun _ => 0) as := by
+  induction as <;> simp_all [exprPotentials, most]
+private theorem cost_call (f : String) (as : List RawExpr) : cost (fun _ => 0) (.call f as) = most (cost fun _ => 0) as := by
+  simp only [exprPotential, cost_most]; exact Nat.zero_add _
+/-- The payment of an expression is a mild measure, though `**` pays. -/
+theorem loops_mild : Mild (cost fun _ => 0) where
+  part e := by
+    cases e <;> simp only [RawExpr.parts, ← cost_most, exprPotential, exprPotentials] <;> omega
+  free e h := by
+    cases e <;> first
+      | (cases h; done)
+      | (simp only [RawExpr.parts, ← cost_most, exprPotential, exprPotentials, SlicePayment.withCalls, LoopPayment.hoistWeights]; omega)
+      | (rename_i op _ _; cases op <;> first
+          | (cases h; done)
+          | (simp only [RawExpr.parts, ← cost_most, exprPotential, exprPotentials, SlicePayment.withCalls, LoopPayment.hoistWeights]; omega))
+  written f as _ := Nat.le_of_eq (cost_call f as)
+  named f ns as bs h := by
+    rw [cost_call]; exact Nat.le_trans h (Nat.le_trans (Nat.le_of_eq (cost_most as).symm) (Nat.le_add_left _ _))
+theorem loops_trades : Trades (cost fun _ => 0) 0 sc := by
+  have yields {f h} : Yields (cost fun _ => 0) 0 f h := fun as bs low => by
+    rw [cost_call, cost_call]; omega
+  refine ⟨yields, fun v _ as bs rest low => ?_, fun _ => yields, fun _ => yields, fun _ => yields⟩
+  simp only [cost_call, most]; omega
+/-- **`loops` rises at no request.** -/
+theorem loops_asks (keep : ∀ e a, R e a → cost (fun _ => 0) a ≤ cost (fun _ => 0) e) (h : Asks C R sc e a) :
+    loops (.hoist a) sc ≤ loops (.hoist e) sc :=
+  Nat.le_trans (asks_low loops_mild loops_trades keep h) (Nat.le_of_eq (Nat.zero_max _))
+/-- **Nor at what the member and early built-ins write**: `**` pays for the loop of its block. -/
+theorem loops_writes (keep : ∀ e a, R e a → cost (fun _ => 0) a ≤ cost (fun _ => 0) e)
+    (h : ScopedGenerated R sc e s ∨ EarlyGenerated R e s) : loops (.stmt s) sc ≤ loops (.hoist e) sc :=
+  have low := BuiltinLoopPaymentCharges.noRise_of_charges (C := { vars := [], funs := [] }) (u := fun _ => 0)
+    ⟨rfl, fun _ _ => rfl, Nat.le_refl _, Nat.le_refl _⟩ keep
+  h.elim (fun h => low.1.statement sc e s h.2) (low.2.statement sc e s)
+/-- **Nor at the held index of a slice.** -/
+theorem loops_held (keep : ∀ e a, R e a → cost (fun _ => 0) a ≤ cost (fun _ => 0) e) {ix ix' : RawExpr}
+    (off len past : RawExpr) (x : String) (h : R ix ix') : loops (.stmt (.decl (.named "uint") x (some ix'))) sc ≤
+      loops (.hoist (.call "#sliceIndex" [off, len, ix, past])) sc := by
+  have low := Nat.le_trans (keep _ _ h) (loops_mild.mem (e := .call "#sliceIndex" [off, len, ix, past]) (.tail _ (.tail _ (.head _))))
+  simpa [paymentAt, SlicePayment.stmtCost, LoopCodings.peak, LoopCodings.peaks, RawStmt.exprs, RawStmt.blocks, most,
+    ElabLoopMeasure.stmtCount] using low
+end Loops
+/-! ## Where the repair fails -/
+section Fails
+variable {β : Type} [WellFoundedRelation β] {q : Call → ElabScope → β}
+private theorem loop_pays {c b} : 0 < loops (.stmt (.whileLoop {} c b)) sc := by
+  simp only [SlicePayment.paymentAt, SlicePayment.stmtCost, ElabLoopMeasure.stmtCount]; omega
+private theorem bytes_loop [FreshNames] : DecodeGenerated C R (.call abiDecodeName [.name "b", .name "bytes", .num 0, .num 1])
+    (DecodeDeclaredSlice.bytesLoop "b" "o" "L" "x" "j") :=
+  .bytes "o" "L" "x" "j" (.memory "b" nofun) (by decide) (DecodeDeclaredSlice.bytesLoop_mem ..)
+/-- **`loops` rises at the loop of a slice copy**, of an encoder and of a decoder, whose calls it does not charge. -/
+theorem loops_rise [FreshNames] (C : Contract) (R : RawExpr → RawExpr → Prop) (sc : ElabScope) :
+    ∀ e ∈ [RawExpr.call "#sliceCopy" [.call "#sliceDesc" [.name "b", .num 0, .num 0]], .call "abi.encode" [.name "b"],
+        .call abiDecodeName [.name "b", .name "bytes", .num 0, .num 1]],
+      ∃ s, (SliceGenerated R e s ∧ ¬ EntryRawPrelude.FromRaw e s ∨ EncodeGenerated R e s ∨ DecodeGenerated C R e s) ∧
+        loops (.hoist e) sc < loops (.stmt s) sc := by
+  simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
+  refine ⟨⟨_, .inl ⟨.copy (.named "uint") "L" "j" "r" (ElabCallHeight.inlineSliceOpen_desc "t" "b" (.num 0) (.num 0)) .word
+    (.tail _ (.tail _ (.tail _ (.head _)))), ?_⟩, loop_pays⟩,
+    ⟨.whileLoop {} (.num 0) [], .inr (.inl (.intro rfl (.loop (.num 0) nofun))), loop_pays⟩,
+    ⟨_, .inr (.inr bytes_loop), loop_pays⟩⟩
+  rintro ⟨f, t, b, i, j, v, pre, rest, eq, -⟩; simp at eq
+/-- A statement that ties at zero in the first two components and pays for a loop is not below its call. -/
+private theorem not_below {i j : Call} (first : leading j sc = 0) (second : calls j sc = 0) (third : loops j sc < loops i sc) :
+    ¬ WellFoundedRelation.rel (rank q i sc) (rank q j sc) := fun low => by
+  rcases Prod.lex_def.mp low with h | ⟨-, h⟩
+  · exact Nat.not_lt_zero _ (Nat.lt_of_lt_of_eq h first)
+  rcases Prod.lex_def.mp h with h | ⟨-, h⟩
+  · exact Nat.not_lt_zero _ (Nat.lt_of_lt_of_eq h second)
+  rcases Prod.lex_def.mp h with h | ⟨h, -⟩
+  · exact Nat.lt_asymm h third
+  · exact Nat.lt_irrefl _ (Nat.lt_of_lt_of_eq third h)
+/-- **So the rank rises below `#abiDecode` where the scope declares `#sliceDecode`**, whatever comes after `loops`. -/
+theorem decode_fails [FreshNames] (C : Contract) (R : RawExpr → RawExpr → Prop) (declared : Declared sc "#sliceDecode") :
+    let e := RawExpr.call abiDecodeName [.name "b", .name "bytes", .num 0, .num 1]
+    ∃ s, DecodeGenerated C R e s ∧ ¬ WellFoundedRelation.rel (rank q (.stmt s) sc) (rank q (.hoist e) sc) := by
+  have free {D u} (h : u abiDecodeName = 0) : due D u (.call abiDecodeName [.name "b", .name "bytes", .num 0, .num 1]) - 1 = 0 := by
+    rw [due_call, owed]; simp only [most, due, h]; repeat' split
+    all_goals rfl
+  refine ⟨_, bytes_loop, not_below (free ?_) (free ((if_neg (by decide)).trans (by decide))) loop_pays⟩
+  rw [coders_eq (by decide), LeadingCount.lead_zero_iff, LeadingCount.counted, show LeadingCount.shares abiDecodeName = ["#sliceDecode"] from rfl,
+    List.all_cons, CallCodings.coding, CallCodings.coding, show sc.funs.all (·.1 != "#sliceDecode") = false by simpa using declared]
+  simp
+/-- **`leading` does not drop at an enum named like `#callValue` or like a charged encoder or decoder.** -/
+theorem enum_ties [FreshNames] (R : RawExpr → RawExpr → Prop) {E : String} (enum : (lookupBy E C.enums).isSome = true)
+    (coder : E ∈ callValueName :: CallCodings.coders) (charged : coders sc E = 1) :
+    ∃ s, DecodeGenerated C R (EntryEnumNames.request E 0 1) s ∧
+      leading (.hoist (EntryEnumNames.request E 0 1)) sc ≤ leading (.stmt s) sc := by
+  obtain ⟨w, x, gen⟩ := EntryEnumNames.convert_generated (C := C) R enum
+    ((by decide : ∀ f ∈ callValueName :: CallCodings.coders, dynBytesTy f = false) E coder)
+  refine ⟨_, gen, Nat.sub_le_sub_right (Nat.le_trans ?_ ((weigh_le.mp (Nat.le_refl _)).1 _ (.head _))) 1⟩
+  have unwritten : ¬ Written E := by
+    rcases List.mem_cons.mp coder with rfl | h
+    · exact fun w => DispatchReserve.callable_written _ w (.inl rfl)
+    · exact fun w => PassCodings.coding_unwritten w h
+  have : coders sc abiDecodeName ≤ 1 := by rw [coders_eq (by decide)]; exact Bool.toNat_le _
+  change due _ (coders sc) (.call abiDecodeName _) ≤ due _ (coders sc) (.call E _)
+  rw [due_call, due_call]; simp only [owed, if_neg unwritten, charged, most, due, and_false, if_false]
+  split <;> omega
+/-- **No measure with the landed conditions drops at an enum named like the public or the internal decoder**, if the
+request of the one for the other is level: the conversion costs what the call does. -/
+theorem decoder_enum [FreshNames] (R : RawExpr → RawExpr → Prop) (L : Conditions (G sc)) {E : String}
+    (enum : (lookupBy E C.enums).isSome = true) (decoder : E ∈ ["abi.decode", abiDecodeName])
+    (request : ∀ a, DecodeRequest C (.call "abi.decode" [.name "b", .name E]) a →
+      comp G k (.hoist a) sc ≤ comp G k (.hoist (.call "abi.decode" [.name "b", .name E])) sc) :
+    ∃ s, DecodeGenerated C R (EntryEnumNames.request E 0 1) s ∧
+      comp G k (.hoist (EntryEnumNames.request E 0 1)) sc ≤ comp G k (.stmt s) sc := by
+  have zero (as : List RawExpr) (h : ∀ a ∈ as, (∃ x, a = .name x) ∨ ∃ n, a = .num n) : most (G sc) as ≤ 0 :=
+    most_le.mpr fun a ha => by rcases h a ha with ⟨x, rfl⟩ | ⟨n, rfl⟩ <;> exact L.node_le rfl nofun
+  obtain ⟨w, x, gen⟩ := EntryEnumNames.convert_generated (C := C) R enum ((by decide : ∀ f ∈ ["abi.decode", abiDecodeName], dynBytesTy f = false) E decoder)
+  refine ⟨_, gen, Nat.le_trans ?_ (Nat.sub_le_sub_right (n := G sc (.call E [.name w]))
+    (Nat.le_trans ((weigh_le.mp (Nat.le_refl _)).1 _ (.head _)) (Nat.le_refl _)) k)⟩
+  have same {f as bs} (h : ∀ a ∈ bs, (∃ x, a = .name x) ∨ ∃ n, a = .num n) : G sc (.call f bs) ≤ G sc (.call f as) :=
+    L.call f as bs (Nat.le_trans (zero bs h) (Nat.zero_le _))
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at decoder
+  rcases decoder with rfl | rfl
+  · refine Nat.le_trans (Nat.sub_le_sub_right (same (by simp)) k) (Nat.le_trans (request _ (.internal _ _ rfl))
+      (Nat.sub_le_sub_right (same (by simp)) k))
+  · exact Nat.sub_le_sub_right (same (by simp)) k
+end Fails
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryFloorHoist.asks_low' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms asks_low
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryFloorHoist.writes_low' depends on axioms: [propext, Quot.sound] -/
@@ -495,4 +712,32 @@ end Drops
 #guard_msgs (whitespace := lax) in #print axioms decode_drops
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryFloorHoist.copy_drops' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms copy_drops
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryFloorHoist.leading_asks' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms leading_asks
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryFloorHoist.leading_writes' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms leading_writes
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryFloorHoist.leading_encode' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms leading_encode
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryFloorHoist.leading_decode' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms leading_decode
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryFloorHoist.calls_asks' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms calls_asks
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryFloorHoist.calls_writes' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms calls_writes
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryFloorHoist.calls_copy' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms calls_copy
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryFloorHoist.loops_asks' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms loops_asks
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryFloorHoist.loops_writes' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms loops_writes
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryFloorHoist.loops_held' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms loops_held
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryFloorHoist.loops_rise' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms loops_rise
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryFloorHoist.decode_fails' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms decode_fails
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryFloorHoist.enum_ties' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms enum_ties
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryFloorHoist.decoder_enum' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms decoder_enum
 end Solidity.ElabKnotLaws.RankClosed.EntryFloorHoist
