@@ -1,30 +1,74 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementCalls
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementPush
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementWrites
-import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementMemoryInitGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementSliceBaseGeneralOrder
-import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStorageInitGeneralOrder
 
-/-! HEADER -/
+/-! # A last component for the write statements
+`level` is a component between the two charges and a base `t`, for every contract and `FreshNames`. A hoist, or a call,
+costs twice the depth of nested assignments; a statement also adds a `bonus` for what it writes. `final` is the rank.
+* **The exact condition** (`keeps_iff`): where the charges tie, a drop of the base stays one iff `level` does not rise.
+  From a hoist (`requests_bound`) and from a call (`called_bound`) it rises, by one, only to a declaration or an
+  `if` that writes a source name. Those that production writes for structural nodes and calls use names of
+  `freshCapture` and add nothing (`capture_fresh`, `written_quiet`); the literal writes of built-ins are not treated.
+* **Nothing is asked of the base** at `opAssignOther`, `pushOpAssign` (but `**`) and `pushIncDec` (`pushes`), nor at the
+  statements `b.push(…);`, `b.pop(…);` and calls that the entry reads as built-ins (`push_last`, `member_last`).
+* **Initializers, assignments and `sliceBase`** (`Pays`, `sliceBase`): where a source name is written, but not declared
+  as the copy of a name, only the requests that are not `Quiet` are left to the base: no hoist and no `.callRet`.
+* **What is left** (`assign_call`): at a fresh name, such as a local of an inlined callee, `x = f(…)` ties in `level`
+  with the hoist of `f(…)`, so the base must drop. A source name that `FreshNames.parse` reads counts as fresh.
+`Suits`, `Covers` and `keep` (outputs are no deeper) are premises. `Solidity.Goals.elabKernelTotal` is not proved. -/
 namespace Solidity.ElabKnotLaws.RankClosed.EntryWritesLast
-open Semantics ElabV2 ElabV3 ElabAgree ElabAgree.CallDispatchConditional
-open DispatchReserve
-open ElabAgree.StmtDecreases (LoopPrepared Prepared Passed Pushes Left Reaches Rewrites bind_ok isCall stepOp CallBelow lift_ok)
-open HoistCallTailDecreases (Requests Output Callee powerBlock)
-open LoopCodings (most peak peaks most_le peaks_le peak_le)
-open LoopPreparationPeak
-open EntryStatementWrites (Charges Suits headed Covers)
-open FreshCallValue (refined)
-open ElabNarrowBounds (obs_pure obs_any)
+open Semantics ElabV2 ElabV3 ElabAgree ElabAgree.CallDispatchConditional DispatchReserve LoopPreparationPeak
+open ElabAgree.StmtDecreases (LoopPrepared Prepared Passed Pushes Left Reaches bind_ok CallBelow lift_ok)
+open HoistCallTailDecreases (Requests Output Callee powerBlock) open LoopCodings (most peak peaks most_le peak_le)
+open EntryStatementWrites (Charges Suits headed Covers) open ElabNarrowBounds (obs_pure obs_any)
 local infix:50 " ≺ " => WellFoundedRelation.rel
-
 /-! ## The component -/
 /-- Weights that count the assignments and compound assignments nested in an expression, and nothing else. -/
 abbrev nesting : ExprWeights := ⟨0, 0, fun _ => 0, 0, 1, fun _ => 1, fun _ => 0, 0, 0⟩
 /-- **The depth**: the most assignments on one path of an expression. -/
 abbrev depth (e : RawExpr) : Nat := exprPotential nesting e
-
-section Level
+private theorem most_depth (es : List RawExpr) : exprPotentials nesting es = most depth es := by
+  induction es <;> simp_all [exprPotentials, most]
+variable {C : Contract} {R : RawExpr → RawExpr → Prop} {c : Charges} {t : Call → ElabScope → Nat} {sc sc' : ElabScope}
+  {s : RawStmt} {i j : Call} {n : Nat} {e : RawExpr} {f : String} {as bs : List RawExpr}
+private theorem nums (ns : List Nat) : exprPotentials nesting (ns.map .num) = 0 := by
+  induction ns <;> simp_all [exprPotentials, exprPotential]
+private theorem names (ys : List String) : exprPotentials nesting (ys.map .name) = 0 := by
+  induction ys <;> simp_all [exprPotentials, exprPotential]
+/-- Compute depths: no name and no operator counts. -/
+local macro "weigh" : tactic => `(tactic| (
+  simp only [depth, peak, peaks, most, RawStmt.exprs, RawLoopSpec.exprs, RawExpr.bytesLit, List.flatMap_nil,
+    List.nil_append, Option.toList, exprPotential, exprPotentials, nums, names] at *
+  try omega))
+private theorem args_le (le : ArgsLE depth bs as) : exprPotentials nesting bs ≤ exprPotentials nesting as := by
+  induction le <;> simp only [depth, exprPotentials] at * <;> omega
+private theorem mapM_args {F : RawExpr → Except String RawExpr} : {as bs : List RawExpr} →
+    (∀ a ∈ as, ∀ b, F a = .ok b → depth b ≤ depth a) → as.mapM F = .ok bs → ArgsLE depth bs as
+  | [], _, _, run => by cases run; exact .nil
+  | a :: as, _, keep, run => by
+    rw [List.mapM_cons] at run; obtain ⟨b, hb, run⟩ := bind_ok run; obtain ⟨bs, hs, run⟩ := bind_ok run; cases run
+    exact .cons (keep a (.head _) b hb) (mapM_args (fun a h => keep a (.tail _ h)) hs)
+private theorem constructors : Constructors depth := by
+  constructor <;> intros <;> (try have := args_le ‹_›) <;> weigh
+private theorem selected (f : String) (ns ps : List String) (args : List RawExpr) :
+    depth (.call f (ps.map fun p => (lookupBy p (ns.zip args)).getD (.num 0))) ≤ depth (.named f ns args) := by
+  have := named_selection_potential nesting ps ns args; weigh
+private theorem orderTerms : OrderTerms depth := ⟨fun f op a b k _ => by weigh, fun f ns args ps => selected f ns ps args⟩
+private theorem byteCasts : ByteCasts depth := ⟨fun _ _ => Nat.zero_le _, fun m n e _ => by unfold widenBytes; weigh⟩
+private theorem own_depth (h : e ∈ s.exprs) : depth e ≤ peak depth s := (peak_le.mp (Nat.le_refl _)).1 e h
+private theorem arg_depth {a} (h : a ∈ as) : depth a ≤ most depth as := most_le.mp (Nat.le_refl _) a h
+private theorem output_depth (keep : ∀ e a, R e a → depth a ≤ depth e) {a b : RawExpr} (h : Output R a b) :
+    depth b ≤ depth a := h.elim (fun ⟨_, eq⟩ => eq ▸ Nat.zero_le _) (keep _ _)
+private theorem prepared_args (keep : ∀ e a, R e a → depth a ≤ depth e) (h : HoistCallTailDecreases.Prepared R as bs) :
+    most depth bs ≤ most depth as := most_le.mpr fun b hb => (h b hb).elim arg_depth
+  fun ⟨_, ha, h⟩ => Nat.le_trans (output_depth keep h) (arg_depth ha)
+/-- A call left on the right is no deeper than the right-hand side. -/
+private theorem left_depth (keep : ∀ e a, R e a → depth a ≤ depth e) (h : Left R e (.call f as)) :
+    most depth as ≤ depth e := by
+  rcases h with ⟨_, h⟩ | ⟨⟨⟩⟩ | ⟨g, args, _, rfl, ⟨⟩, prep, _⟩
+  · have := keep _ _ h; rw [← most_depth]; weigh
+  · have := prepared_args keep prep; simp only [exprPotential, most_depth] at *; omega
 variable [FreshNames]
 /-- `FreshNames` reads the name as one that it makes. -/
 def fresh (x : String) : Bool := (FreshNames.parse x).isSome
@@ -56,11 +100,6 @@ def level : Call → ElabScope → Nat
 /-- **The rank for the write statements**: `level` between the components `d` and a base `t`. -/
 abbrev closed {α : Type} (d : Call → ElabScope → α) (t : Call → ElabScope → Nat) : Call → ElabScope → (α × Nat) × Nat :=
   StatementLexLift.pair (StatementLexLift.pair d level) t
-end Level
-
-variable [FreshNames] {C : Contract} {R : RawExpr → RawExpr → Prop} {c : Charges} {t : Call → ElabScope → Nat}
-  {sc sc' : ElabScope} {s : RawStmt} {i j : Call} {n k : Nat} {e : RawExpr}
-
 /-! ## When a drop of the base stays one -/
 /-- **The exact condition**: where `d` ties, a drop of the base `t` is a drop of the rank exactly if `level`
 does not rise. -/
@@ -72,107 +111,52 @@ theorem keeps_iff {α : Type} [WellFoundedRelation α] {d : Call → ElabScope �
   simp only [Prod.lex_def, Prod.mk.injEq, tie, irrefl, false_or, true_and]
   change (level i sc < level j sc' ∨ level i sc = level j sc' ∧ t i sc < t j sc') ↔ _
   omega
+/-- **The definition for the final rank**: the leading count, the payment, `level`, then a base `t`. -/
+abbrev final (c : Charges) (t : Call → ElabScope → Nat) : Call → ElabScope → ((Nat × Nat) × Nat) × Nat :=
+  closed (StatementLexLift.pair (value (headed c .leading)) (value (headed c .payment))) t
 /-- **At the charges `c`**, where neither rises: the rank drops exactly if, at a tie of both charges, `level`
 drops, or ties and the base drops. -/
-theorem closed_iff (low : ∀ p, value (headed c p) i sc ≤ value (headed c p) j sc') :
-    closed (StatementLexLift.pair (value (headed c .leading)) (value (headed c .payment))) t i sc ≺
-      closed (StatementLexLift.pair (value (headed c .leading)) (value (headed c .payment))) t j sc' ↔
+theorem final_iff (low : ∀ p, value (headed c p) i sc ≤ value (headed c p) j sc') : final c t i sc ≺ final c t j sc' ↔
     ((∀ p, value (headed c p) i sc = value (headed c p) j sc') →
       level i sc < level j sc' ∨ level i sc = level j sc' ∧ t i sc < t j sc') := by
   have a := low .leading; have b := low .payment
-  have both : (∀ p, value (headed c p) i sc = value (headed c p) j sc') ↔
-      value (headed c .leading) i sc = value (headed c .leading) j sc' ∧
-        value (headed c .payment) i sc = value (headed c .payment) j sc' :=
-    ⟨fun h => ⟨h _, h _⟩, fun h p => p.casesOn h.2 h.1⟩
-  rw [both]
+  rw [show (∀ p, value (headed c p) i sc = value (headed c p) j sc') ↔ _ ∧ _ from
+    ⟨fun h => ⟨h .leading, h .payment⟩, fun h p => p.casesOn h.2 h.1⟩]
   change Prod.Lex (Prod.Lex (Prod.Lex _ _) _) _ _ _ ↔ _
   simp only [Prod.lex_def, Prod.mk.injEq]
   change (((value _ i sc < value _ j sc' ∨ _ ∧ value _ i sc < value _ j sc') ∨ _ ∧ level i sc < level j sc') ∨
     _ ∧ t i sc < t j sc') ↔ _
   omega
-/-- **The definition for the final rank**: the leading count, the payment, `level`, then a base `t`. -/
-abbrev final (c : Charges) (t : Call → ElabScope → Nat) : Call → ElabScope → ((Nat × Nat) × Nat) × Nat :=
-  closed (StatementLexLift.pair (value (headed c .leading)) (value (headed c .payment))) t
-
 /-! ## The depth under the passes -/
-omit [FreshNames] in
-private theorem most_depth (es : List RawExpr) : exprPotentials nesting es = most depth es := by
-  induction es <;> simp_all [exprPotentials, most]
-/-- Compute depths: no name and no operator counts. -/
-local macro "weigh" : tactic => `(tactic| (
-  simp only [depth, peak, peaks, most, RawStmt.exprs, Option.toList, exprPotential, exprPotentials] at *
-  try omega))
-omit [FreshNames] in
-private theorem args_le {as bs : List RawExpr} (le : ArgsLE depth bs as) :
-    exprPotentials nesting bs ≤ exprPotentials nesting as := by
-  induction le <;> simp only [depth, exprPotentials] at * <;> omega
-omit [FreshNames] in
-private theorem constructors : Constructors depth := by
+private theorem functionTerms {Γ : ECtx} : FunctionTerms C Γ depth := by
   constructor
-  case call | named | tuple => intros; have := args_le ‹_›; simp only [depth, exprPotential]; omega
-  all_goals intros; simp only [depth, exprPotential] at *; omega
-omit [FreshNames] in
-private theorem selected (f : String) (ns ps : List String) (args : List RawExpr) :
-    depth (.call f (ps.map fun p => (lookupBy p (ns.zip args)).getD (.num 0))) ≤ depth (.named f ns args) := by
-  have := named_selection_potential nesting ps ns args; simp only [depth, exprPotential] at this ⊢; omega
-private theorem functionTerms {Γ : ECtx} : FunctionTerms C Γ depth where
-  receiver e r f hm := by
-    unfold extMember? extRecv? at hm
-    repeat' split at hm
+  case receiver =>
+    intro e r f hm; unfold extMember? extRecv? at hm; repeat' split at hm
     all_goals simp only [Option.map_some, Option.map_none, Option.some.injEq, Prod.mk.injEq, reduceCtorEq] at hm
     all_goals obtain ⟨rfl, rfl⟩ := hm; weigh
-  projectAddress _ _ := by weigh
-  project m e _ := by dsimp only; split <;> weigh
-  member _ _ _ := by weigh
-  bytes24 _ := by weigh
-  cast T a b run := by rcases FreshBounds.encodeCallArg_primitive run with rfl | ⟨rfl, -⟩ <;> weigh
-  singleton _ := by weigh
-omit [FreshNames] in
-private theorem byteCasts : ByteCasts depth where
-  literal _ _ := Nat.zero_le _
-  widen m n e _ := by unfold widenBytes; weigh
-private theorem byteTerms {Γ : ECtx} : ByteTerms C Γ depth where
-  wrap _ := by weigh
-  erase _ _ _ := by weigh
-  fixed f n o a out _ run := by
-    refine Nat.le_trans (m := depth a) ?_ (by weigh)
+  case project => intro m e _; dsimp only; split <;> weigh
+  case cast => intro T a b run; rcases FreshBounds.encodeCallArg_primitive run with rfl | ⟨rfl, -⟩ <;> weigh
+  all_goals intros; weigh
+private theorem byteTerms {Γ : ECtx} : ByteTerms C Γ depth := by
+  constructor
+  case fixed =>
+    intro f n o a out _ run; refine Nat.le_trans (m := depth a) ?_ (by weigh)
     cases lit : o.bytesLit? with
     | some bs => simp only [lit] at run; obtain ⟨_, _, run⟩ := bind_ok run; cases run; exact Nat.zero_le _
     | none =>
-      simp only [lit, pure_bind] at run
-      split at run <;> cases run
-      · weigh
-      · repeat' split
-        all_goals first | exact byteCasts.widen _ _ _ ‹_› | weigh
-  mark _ _ := by weigh
-  byteIndex n b i y run := by
-    unfold bytesAt at run
-    repeat' split at run
-    all_goals cases run <;> weigh
-  hash _ := by weigh
-  complement _ _ := by weigh
+      simp only [lit, pure_bind] at run; split at run <;> cases run <;> (repeat' split) <;>
+        first | exact byteCasts.widen _ _ _ ‹_› | weigh
+  case byteIndex => intro n b i y run; unfold bytesAt at run; (repeat' split at run) <;> cases run <;> weigh
+  all_goals intros; weigh
 private theorem narrowNode (unc : Bool) (Γ : ECtx) (e : RawExpr) :
     ElabNarrowBounds.Obs (narrowWrapNode C unc Γ e) (depth · ≤ depth e) := by
   unfold narrowWrapNode; dsimp only
   repeat' first
     | cases ‹RawExpr.binop _ _ _ = .binop .shl _ _›
-    | with_reducible exact obs_pure (Nat.le_refl _)
+    | with_reducible exact obs_pure (Nat.le_refl _) | (intro _ run; cases run; done) | rw [pure_bind]
     | (with_reducible refine obs_pure ?_; (repeat' split) <;> weigh; done)
-    | (intro _ run; cases run; done)
-    | rw [pure_bind]
     | with_reducible refine iteInduction (motive := (ElabNarrowBounds.Obs · _)) (fun _ => ?_) fun _ => ?_
-    | with_reducible refine obs_any fun _ => ?_
-    | split
-omit [FreshNames] in
-private theorem mapM_args {g : RawExpr → Nat} {F : RawExpr → Except String RawExpr} : {as bs : List RawExpr} →
-    (∀ a ∈ as, ∀ b, F a = .ok b → g b ≤ g a) → as.mapM F = .ok bs → ArgsLE g bs as
-  | [], _, _, run => by cases run; exact .nil
-  | a :: as, _, keep, run => by
-    rw [List.mapM_cons] at run
-    obtain ⟨b, hb, run⟩ := bind_ok run
-    obtain ⟨bs, hs, run⟩ := bind_ok run
-    cases run
-    exact .cons (keep a (.head _) b hb) (mapM_args (fun a h => keep a (.tail _ h)) hs)
+    | with_reducible refine obs_any fun _ => ?_ | split
 private theorem narrow_keep (unc : Bool) (Γ : ECtx) (e out : RawExpr) (run : narrowPure C unc Γ e = .ok out) :
     depth out ≤ depth e := by
   have ih (a : RawExpr) (_ : a.nodes < e.nodes) (b : RawExpr) (hb : narrowPure C unc Γ a = .ok b) :=
@@ -180,122 +164,75 @@ private theorem narrow_keep (unc : Bool) (Γ : ECtx) (e out : RawExpr) (run : na
   have many {as bs : List RawExpr} (small : ∀ a ∈ as, a.nodes < e.nodes)
       (hs : as.mapM (narrowPure C unc Γ) = .ok bs) : exprPotentials nesting bs ≤ exprPotentials nesting as :=
     args_le (mapM_args (fun a ha b hb => ih a (small a ha) b hb) hs)
-  obtain ⟨num, name, bool, env, tuple, assign, opAssign⟩ := narrowPure_other C unc Γ
-  cases e <;> simp only [RawExpr.nodes] at ih many
-  all_goals simp only [num, name, bool, env, tuple, assign, opAssign, narrowPure_binop, narrowPure_unop,
-    narrowPure_field, narrowPure_index, narrowPure_ternary, narrowPure_incDec, narrowPure_newArr,
-    narrowPure_call, narrowPure_modular, narrowPure_named] at run
+  have other := narrowPure_other C unc Γ; cases e <;> simp only [RawExpr.nodes] at ih many
+  all_goals simp only [other, narrowPure_binop, narrowPure_unop, narrowPure_field, narrowPure_index, narrowPure_ternary,
+    narrowPure_incDec, narrowPure_newArr, narrowPure_call, narrowPure_modular, narrowPure_named] at run
   case' index a k =>
     replace run : (do pure (RawExpr.index (← narrowPure C unc Γ a) (← narrowPure C unc Γ k))) = Except.ok out := by
-      repeat' split at run
-      · exact (bind_ok run).choose_spec.2
-      all_goals simpa only [pure_bind] using run
+      (repeat' split at run) <;> first | exact (bind_ok run).choose_spec.2 | simpa only [pure_bind] using run
   all_goals
     repeat' first
       | (obtain ⟨b, hb, run⟩ := bind_ok run; have := ih _ (by omega) b hb)
       | (obtain ⟨bs, hs, run⟩ := bind_ok run
          have := many (fun a ha => by have := RawExpr.nodes_lt_of_mem ha; omega) hs)
-    clear ih many num name bool env tuple assign opAssign
-    first
-      | (have := narrowNode _ _ _ _ run; weigh)
-      | (cases run; weigh)
+    clear ih many other; first | (have := narrowNode _ _ _ _ run; weigh) | (cases run; weigh)
 termination_by e.nodes
 decreasing_by assumption
 /-- **No pass raises the depth**: `Prepared` runs all four, `Passed` the first three. -/
 theorem prepared_depth {Γ : ECtx} {s' : RawStmt} (prep : Prepared C sc Γ s s' ∨ Passed C sc Γ s s')
     (h : e ∈ s'.exprs) : depth e ≤ peak depth s := by
   have three {t} (h : LoopPrepared C sc Γ s t) : peak depth t ≤ peak depth s :=
-    passesKeep constructors ⟨fun f op a b k _ => by weigh, fun f ns args ps => selected f ns ps args⟩
-      functionTerms byteCasts byteTerms sc s t h
-  rcases prep with ⟨a, b, m, h₁, h₂, h₃, run⟩ | prep
-  · refine Nat.le_trans ?_ (three ⟨a, b, h₁, h₂, h₃⟩)
-    have low := (peak_le.mp (Nat.le_refl (peak depth m))).1
-    simpa only [Nat.one_mul, Nat.add_zero] using RawStmt.mapExprsM_own_bound _ m s' run e h depth 1 0 _
-      (Nat.le_refl 1) low fun x z hz => by
-        simpa only [Nat.one_mul, Nat.add_zero] using narrow_keep _ Γ x z hz
-  · exact (peak_le.mp (three prep)).1 e h
-
+    passesKeep constructors orderTerms functionTerms byteCasts byteTerms sc s t h
+  exact Nat.le_trans (own_depth h) (prep.elim (fun ⟨a, b, _, h₁, h₂, h₃, run⟩ => Nat.le_trans
+    (PassCodings.mapExprsM_kept (narrow_keep _ Γ) run).peak (three ⟨a, b, h₁, h₂, h₃⟩)) three)
 /-! ## What a statement or a hoist requests -/
-/-- `t` is a compound assignment or an assignment that hoisting an assignment writes. -/
+/-- An assignment or a compound assignment. -/
 def compound : RawStmt → Bool
   | .assign .. | .opAssign .. => true
   | _ => false
-/-- **Every request but a statement that declares or assigns a source name in place of a capture.** -/
+/-- **Not a statement that adds to its depth**, an assignment or a compound assignment apart. -/
 def Quiet (i : Call) : Prop := ∀ t, i = .stmt t → mark t = 0 ∨ compound t = true
 /-- What `level` owes at a request below the depth `n`: at most one more, and none if the request is `Quiet`. -/
-def Bound (n : Nat) (i : Call) (sc : ElabScope) : Prop :=
-  level i sc ≤ 2 * n + 1 ∧ (Quiet i → level i sc ≤ 2 * n)
+def Bound (n : Nat) (i : Call) (sc : ElabScope) : Prop := level i sc ≤ 2 * n + 1 ∧ (Quiet i → level i sc ≤ 2 * n)
 theorem Bound.mono {m : Nat} (h : Bound n i sc) (le : n ≤ m) : Bound m i sc :=
   ⟨by have := h.1; omega, fun q => by have := h.2 q; omega⟩
-private theorem mark_nil {t : RawStmt} (h : t.blocks = []) : mark t = bonus t := by
-  simp [mark, RawStmt.flatMapDeep_eq, h]
-omit [FreshNames] in
-private theorem foldr_max_append (as bs : List Nat) :
-    (as ++ bs).foldr max 0 = max (as.foldr max 0) (bs.foldr max 0) := by
-  induction as with
-  | nil => simp
-  | cons a as ih => simp only [List.cons_append, List.foldr_cons, ih]; omega
-private theorem mark_ite (g : RawExpr) (a b : RawStmt) :
-    mark (.ite g [a] [b]) = max (mark a) (mark b) := by
-  unfold mark
-  rw [RawStmt.flatMapDeep_eq]
+private theorem Bound.even (h : level i sc ≤ 2 * n) : Bound n i sc := ⟨by omega, fun _ => h⟩
+private theorem mark_nil {t : RawStmt} (h : t.blocks = []) : mark t = bonus t := by simp [mark, RawStmt.flatMapDeep_eq, h]
+private theorem mark_low {t : RawStmt} (h : t.blocks = []) (low : bonus t ≤ n) : mark t ≤ n := mark_nil h ▸ low
+private theorem mark_ite (g : RawExpr) (a b : RawStmt) : mark (.ite g [a] [b]) = max (mark a) (mark b) := by
+  have app (as bs : List Nat) : (as ++ bs).foldr max 0 = max (as.foldr max 0) (bs.foldr max 0) := by
+    induction as <;> simp only [List.nil_append, List.cons_append, List.foldr_nil, List.foldr_cons, *] <;> omega
+  unfold mark; rw [RawStmt.flatMapDeep_eq]
   simp only [RawStmt.blocks, List.flatMap_cons, List.flatMap_nil, List.append_nil, List.singleton_append,
-    List.foldr_cons, foldr_max_append, show bonus (.ite g [a] [b]) = 0 from rfl, Nat.zero_max]
+    List.foldr_cons, app, show bonus (.ite g [a] [b]) = 0 from rfl, Nat.zero_max]
+/-- Compute what statements add, by the spelling of the names they write. -/
+local macro "marks" : tactic => `(tactic| (
+  simp only [mark, RawStmt.flatMapDeep_eq, RawStmt.blocks, bonus, freshTarget, declared, List.flatMap_cons, List.flatMap_nil,
+    List.append_nil, List.singleton_append, List.cons_append, List.nil_append, List.foldr_cons, List.foldr_nil]
+  (repeat' split) <;> omega))
 /-- A statement of depth at most `n` that adds at most one. -/
-private theorem bound_stmt {t : RawStmt} (deep : peak depth t ≤ n) (one : mark t ≤ 1)
-    (own : compound t = false) : Bound n (.stmt t) sc :=
-  ⟨by simp only [level]; omega, fun q => by
-    have := (q t rfl).resolve_right (by simp [own]); simp only [level]; omega⟩
-private theorem declared_le (x : String) (e : Option RawExpr) : declared x e ≤ 1 := by
-  unfold declared; repeat' split
-  all_goals omega
-private theorem assign_le (l r : RawExpr) : bonus (.assign l r) ≤ 1 := by
-  simp only [bonus]; split <;> omega
-private theorem decl_le (T : RawTy) (x : String) (e : Option RawExpr) : bonus (.decl T x e) ≤ 1 ∧
-    bonus (.declStorage T x e) ≤ 1 ∧ bonus (.declMemory T x e) ≤ 1 := by
-  refine ⟨declared_le x e, declared_le x e, ?_⟩
+private theorem bound_stmt {t : RawStmt} (deep : peak depth t ≤ n) (one : mark t ≤ 1) (own : compound t = false) :
+    Bound n (.stmt t) sc := ⟨by simp only [level]; omega, fun q => by
+  have := (q t rfl).resolve_right (by simp [own]); simp only [level]; omega⟩
+private theorem assign_le (l r : RawExpr) : bonus (.assign l r) ≤ 1 := by simp only [bonus]; split <;> omega
+private theorem decls (T : RawTy) (x : String) {o : Option RawExpr} (deep : most depth o.toList ≤ n) :
+    Bound n (.stmt (.decl T x o)) sc ∧ Bound n (.stmt (.declMemory T x o)) sc ∧ Bound n (.stmt (.declStorage T x o)) sc := by
+  have one : declared x o ≤ 1 := by unfold declared; (repeat' split) <;> omega
+  refine ⟨bound_stmt deep (mark_low rfl one) rfl, bound_stmt deep (mark_low rfl ?_) rfl,
+    bound_stmt deep (mark_low rfl one) rfl⟩
   unfold bonus; split <;> first
-    | exact Nat.le_refl _ | exact Nat.zero_le _ | exact declared_le _ _ | (rename_i h; cases h)
-private theorem bound_decl {T : RawTy} {x : String} {e : Option RawExpr} {t : RawStmt}
-    (deep : ∀ a, e = some a → depth a ≤ n)
-    (h : t = .decl T x e ∨ t = .declMemory T x e ∨ t = .declStorage T x e) : Bound n (.stmt t) sc := by
-  have := decl_le T x e
-  have low : most depth e.toList ≤ n := by cases e <;> simp [most]; exact deep _ rfl
-  rcases h with rfl | rfl | rfl <;>
-    exact bound_stmt low (by rw [mark_nil rfl]; omega) rfl
-omit [FreshNames] in
-private theorem output_depth (keep : ∀ e a, R e a → depth a ≤ depth e) {a b : RawExpr} (h : Output R a b) :
-    depth b ≤ depth a := h.elim (fun ⟨_, eq⟩ => eq ▸ Nat.zero_le _) (keep _ _)
-omit [FreshNames] in
-private theorem nums (ns : List Nat) : exprPotentials nesting (ns.map .num) = 0 := by
-  induction ns <;> simp_all [exprPotentials, exprPotential]
-omit [FreshNames] in
-private theorem names (ys : List String) : exprPotentials nesting (ys.map .name) = 0 := by
-  induction ys <;> simp_all [exprPotentials, exprPotential]
-private theorem power_tail (ps : List Nat) (r i : String) (a b : RawExpr) :
-    let t : RawStmt := .ite (.binop .le a (.num 1)) [.assign (.name r) (.ternary (.binop .eqB b (.num 0)) (.num 1) a)]
+    | exact Nat.le_refl _ | exact Nat.zero_le _ | (rename_i h; cases h; exact one) | (rename_i h; cases h)
+private theorem power_tail (ps : List Nat) (r i : String) {a b : RawExpr} (ha : depth a ≤ n) (hb : depth b ≤ n) :
+    Bound n (.stmt (.ite (.binop .le a (.num 1)) [.assign (.name r) (.ternary (.binop .eqB b (.num 0)) (.num 1) a)]
       [.ite (.binop .lt b (.num 256)) [] [.revertRaw (.bytesLit ps)], .decl (.named "uint") i (some (.num 0)),
-        .whileLoop {} (.binop .lt (.name i) b)
-          [.assign (.name r) (.binop .mul (.name r) a), .assign (.name i) (.binop .add (.name i) (.num 1))]]
-    peak depth t ≤ max (depth a) (depth b) ∧ mark t ≤ 1 := by
-  dsimp only
-  constructor
-  · simp only [depth, peak, peaks, RawStmt.exprs, RawLoopSpec.exprs, List.flatMap_nil, Option.toList, most,
-      List.nil_append, List.append_nil, exprPotential, exprPotentials, RawExpr.bytesLit, nums]
-    omega
-  · simp only [mark, RawStmt.flatMapDeep_eq, RawStmt.blocks, bonus, freshTarget, declared, List.flatMap_cons,
-      List.flatMap_nil, List.append_nil, List.singleton_append, List.cons_append, List.nil_append, List.foldr_cons,
-      List.foldr_nil]
-    repeat' split
-    all_goals omega
+        .whileLoop {} (.binop .lt (.name i) b) [.assign (.name r) (.binop .mul (.name r) a),
+          .assign (.name i) (.binop .add (.name i) (.num 1))]])) sc := bound_stmt (by weigh) (by marks) rfl
 /-- **The step from a hoist to a statement that it generates**, and to every other request of the hoist. -/
-theorem requests_bound (keep : ∀ e a, R e a → depth a ≤ depth e) (h : Requests C R e i) :
-    Bound (depth e) i sc := by
+theorem requests_bound (keep : ∀ e a, R e a → depth a ≤ depth e) (h : Requests C R e i) : Bound (depth e) i sc := by
   induction h with
-  | call f args => exact ⟨Nat.le_add_right _ _, fun _ => Nat.le_refl _⟩
+  | call f args => exact .even (Nat.le_refl _)
   | named f ns args =>
-    have := selected f ns ((C.structFields f).map (·.1)) args
-    exact ⟨by simp only [level]; omega, fun _ => by simp only [level]; omega⟩
+    have := selected f ns ((C.structFields f).map (·.1)) args; exact .even (by simp only [level]; omega)
   | @operand e a _ ha _ ih =>
     refine ih.mono ?_
     cases e <;> simp only [HoistCallTailDecreases.operands, List.mem_cons, List.not_mem_nil, or_false] at ha <;>
@@ -305,302 +242,197 @@ theorem requests_bound (keep : ∀ e a, R e a → depth a ≤ depth e) (h : Requ
     | @power a b a' b' _ T r i ha hb hs =>
       have := output_depth keep ha; have := output_depth keep hb
       simp only [powerBlock, List.mem_cons, List.not_mem_nil, or_false] at hs
-      rcases hs with rfl | rfl
-      · exact bound_decl (fun _ h => by cases h; exact Nat.zero_le _) (.inl rfl)
-      · have ⟨deep, one⟩ := power_tail ((encodePanic 0x11).map UInt8.toNat) r i a' b'
-        exact bound_stmt (Nat.le_trans deep (by clear deep one; weigh)) one rfl
+      rcases hs with rfl | rfl <;> first | exact (decls _ _ (Nat.zero_le _)).1 | exact power_tail _ r i (by weigh) (by weigh)
     | @shortCircuit op a b a' _ x _ ha hs =>
       have := keep _ _ ha
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hs
-      rcases hs with rfl | rfl
-      · exact bound_decl (fun _ h => by cases h; weigh) (.inl rfl)
-      · refine bound_stmt ?_ ?_ rfl
-        · split <;> weigh
-        · have := assign_le (.name x) b
-          simp only [mark, RawStmt.flatMapDeep_eq, RawStmt.blocks, List.flatMap_cons, List.flatMap_nil, List.append_nil,
-            List.singleton_append, List.foldr_cons, List.foldr_nil, show bonus (.ite _ _ _) = 0 from rfl]
-          omega
+      rcases hs with rfl | rfl <;> first
+        | exact (decls _ _ (by weigh)).1 | exact bound_stmt (by split <;> weigh) (by marks) rfl
     | @ternary c a b c' _ T x hc hs =>
       have := keep _ _ hc
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hs
-      rcases hs with rfl | rfl | rfl
-      · exact bound_decl (e := none) nofun (.inr (.inl rfl))
-      · exact bound_decl (e := none) nofun (.inl rfl)
-      · refine bound_stmt ?_ ?_ rfl
-        · weigh
-        · rw [mark_ite, mark_nil rfl, mark_nil rfl]; have := assign_le (.name x); simp only [Nat.max_le, this, and_self]
+      rcases hs with rfl | rfl | rfl <;> first
+        | exact (decls _ _ (Nat.zero_le _)).1 | exact (decls _ _ (Nat.zero_le _)).2.1 | exact bound_stmt (by weigh) (by marks) rfl
     | @assign l r r' hr =>
-      have := output_depth keep hr; have := assign_le l r'
-      have : level (.stmt (.assign l r')) sc ≤ 2 * depth (.assign l r) := by
-        rw [level, mark_nil rfl]; weigh
-      exact ⟨by omega, fun _ => this⟩
-    | opAssign op l r =>
-      have : level (.stmt (.opAssign op l r)) sc ≤ 2 * depth (.opAssign op l r) := by
-        rw [level, mark_nil rfl, show bonus (.opAssign op l r) = 2 from rfl]; weigh
-      exact ⟨by omega, fun _ => this⟩
+      have := output_depth keep hr; have := assign_le l r'; exact .even (by rw [level, mark_nil rfl]; weigh)
+    | opAssign op l r => exact .even (by rw [level, mark_nil rfl, show bonus (.opAssign op l r) = 2 from rfl]; weigh)
 /-- What a right-hand side may request, its late copy included. -/
 theorem reaches_bound (keep : ∀ e a, R e a → depth a ≤ depth e) (h : Reaches C R e i) : Bound (depth e) i sc := by
   rcases h with h | ⟨f, args, rfl, ⟨a, ha, h⟩ | ⟨T, y, x, rfl⟩⟩
   · exact requests_bound keep h
-  · refine (requests_bound keep h).mono ?_
-    have := argument_le nesting ha; weigh
-  · exact bound_decl (fun _ h => by cases h; exact Nat.zero_le _) (.inr (.inl rfl))
-omit [FreshNames] in
-private theorem prepared_args (keep : ∀ e a, R e a → depth a ≤ depth e) {as bs : List RawExpr}
-    (h : HoistCallTailDecreases.Prepared R as bs) : most depth bs ≤ most depth as := by
-  refine most_le.mpr fun b hb => ?_
-  have own {a} (ha : a ∈ as) : depth a ≤ most depth as := most_le.mp (Nat.le_refl _) a ha
-  rcases h b hb with h | ⟨a, ha, h⟩
-  · exact own h
-  · exact Nat.le_trans (output_depth keep h) (own ha)
-omit [FreshNames] in
-/-- A call left on the right is no deeper than the right-hand side. -/
-theorem left_depth (keep : ∀ e a, R e a → depth a ≤ depth e) {f : String} {as : List RawExpr}
-    (h : Left R e (.call f as)) : most depth as ≤ depth e := by
-  rcases h with ⟨_, h⟩ | ⟨⟨⟩⟩ | ⟨g, args, _, rfl, ⟨⟩, prep, _⟩
-  · have := keep _ _ h; rw [← most_depth]; simp only [depth, exprPotential] at *; omega
-  · have := prepared_args keep prep; simp only [exprPotential, most_depth] at *; omega
+  · exact (requests_bound keep h).mono (by have := argument_le nesting ha; weigh)
+  · exact (decls _ _ (Nat.zero_le _)).2.1
 /-- **The captures and the dispatch chain** of a call, now that writes cost more as the smaller request too. -/
-theorem called_bound {f : String} {as : List RawExpr} :
-    CallBelow C sc f as (Bound (most depth as) · sc) := by
-  have own {a} (ha : a ∈ as) : depth a ≤ most depth as := most_le.mp (Nat.le_refl _) a ha
+theorem called_bound : CallBelow C sc f as (Bound (most depth as) · sc) := by
   have operand {h rest a} (callee : Callee sc f as h rest) (ha : a = h ∨ a ∈ rest ∨ ∃ z, a = .name z) :
       depth a ≤ most depth as := by
     rcases callee with ⟨rfl, rfl⟩ | ⟨_, rfl, rfl⟩ <;> rcases ha with rfl | ha | ⟨z, rfl⟩ <;>
-      first | exact Nat.zero_le _ | exact own (by simp_all)
-  refine ⟨fun _ _ => ⟨Nat.le_add_right _ _, fun _ => Nat.le_refl _⟩, fun h rest callee T y a s ha hs => ?_,
+      first | exact Nat.zero_le _ | exact arg_depth (by simp_all)
+  refine ⟨fun _ _ => .even (Nat.le_refl _), fun h rest callee T y a s ha hs => ?_,
     fun h rest callee tag dst fail ys cands ht _ len known hf => ?_⟩
   · have := operand callee ha
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hs
     rcases hs with rfl | rfl | rfl | rfl <;> first
-      | exact bound_decl (e := none) nofun (.inr (.inl rfl))
-      | exact bound_decl (fun _ h => by cases h; exact this) (.inl rfl)
-      | exact bound_decl (fun _ h => by cases h; exact this) (.inr (.inl rfl))
-      | exact bound_decl (fun _ h => by cases h; exact this) (.inr (.inr rfl))
-  · have tagged := operand callee ht
-    have names : exprPotentials nesting (ys.map .name) = 0 := names ys
-    have fine : peak depth fail = 0 ∧ mark fail = 0 := by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
-      rcases hf with rfl | rfl
-      · exact ⟨rfl, mark_nil rfl⟩
-      · exact ⟨by simp only [depth, peak, peaks, RawStmt.exprs, RawStmt.blocks, most, RawExpr.bytesLit, exprPotential, nums]; rfl,
-          mark_nil rfl⟩
-    have chain : peak depth (CallArm.memoryChain tag dst (ys.map .name) fail cands) ≤ most depth as ∧
-        mark (CallArm.memoryChain tag dst (ys.map .name) fail cands) ≤ 1 := by
-      clear len known
+      | exact (decls _ _ (Nat.zero_le _)).2.1 | exact (decls (o := some a) _ _ (by weigh)).1
+      | exact (decls (o := some a) _ _ (by weigh)).2.1 | exact (decls (o := some a) _ _ (by weigh)).2.2
+  · have tagged := operand callee ht; clear len known
+    have ⟨deep, one, own⟩ : peak depth (CallArm.memoryChain tag dst (ys.map .name) fail cands) ≤ most depth as ∧
+        mark (CallArm.memoryChain tag dst (ys.map .name) fail cands) ≤ 1 ∧
+        compound (CallArm.memoryChain tag dst (ys.map .name) fail cands) = false := by
       induction cands with
-      | nil => exact ⟨by simp only [CallArm.memoryChain, List.foldr_nil, fine, Nat.zero_le],
-          by simp only [CallArm.memoryChain, List.foldr_nil, fine, Nat.zero_le]⟩
+      | nil =>
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
+        rcases hf with rfl | rfl <;> refine ⟨?_, mark_low rfl (Nat.zero_le _), rfl⟩ <;>
+          first | exact Nat.zero_le _ | (simp only [CallArm.memoryChain, List.foldr_nil]; weigh)
       | cons a cands ih =>
-        have ⟨low, one⟩ := ih
-        refine ⟨?_, ?_⟩
-        · change peak depth (.ite (.binop .eqB tag (.num a.2)) [.assign (.name dst) (.call a.1 (ys.map .name))]
-            [CallArm.memoryChain tag dst (ys.map .name) fail cands]) ≤ _
-          simp only [depth, peak, peaks, RawStmt.exprs, most, exprPotential, names] at *; omega
-        · change mark (.ite _ [_] [CallArm.memoryChain tag dst (ys.map .name) fail cands]) ≤ 1
-          rw [mark_ite, mark_nil rfl]; exact Nat.max_le.mpr ⟨assign_le _ _, one⟩
-    cases cands with
-    | nil =>
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
-      rcases hf with rfl | rfl <;> exact bound_stmt chain.1 chain.2 rfl
-    | cons => exact bound_stmt chain.1 chain.2 rfl
-
+        have ⟨low, one, _⟩ := ih
+        rw [show CallArm.memoryChain tag dst (ys.map .name) fail (a :: cands) = .ite (.binop .eqB tag (.num a.2))
+          [.assign (.name dst) (.call a.1 (ys.map .name))] [CallArm.memoryChain tag dst (ys.map .name) fail cands] from rfl]
+        refine ⟨by weigh, ?_, rfl⟩
+        rw [mark_ite]; exact Nat.max_le.mpr ⟨mark_low rfl (assign_le _ _), one⟩
+    exact bound_stmt deep one own
 /-! ## Fresh names -/
-/-- A name that `freshCapture` makes at one of its eight bases is fresh, at every `FreshNames`. -/
+/-- A name that `freshCapture` makes at one of these eight bases is fresh, at every `FreshNames`. -/
 theorem capture_fresh {b : String} (h : b ∈ ["se", "sp", "ie", "mv", "cnt", "brk", "first", "ret"]) (k : Nat) :
     fresh (toString (Var.fresh b k)) = true := by
   simp only [fresh, show toString (Var.fresh b k) = FreshNames.name b k from rfl, FreshNames.roundTrip b h k,
     Option.isSome_some]
-/-- **On fresh names each statement that hoisting writes for a structural node adds nothing.** -/
-theorem written_quiet {x y : String} (hx : fresh x = true) (hy : fresh y = true) (T : RawTy) (a b g : RawExpr) :
-    (∀ u ∈ powerBlock T x y a b, mark u = 0) ∧ (∀ v, mark (.decl T x v) = 0) ∧
-      mark (.ite g [.assign (.name x) a] []) = 0 ∧ mark (.ite g [.assign (.name x) a] [.assign (.name x) b]) = 0 := by
+/-- **At fresh names the statements that hoisting writes for a structural node, the captures and the dispatch chain
+add nothing.** -/
+theorem written_quiet {x y : String} (hx : fresh x = true) (hy : fresh y = true) (T : RawTy) (a b g : RawExpr)
+    (v : Option RawExpr) (cands : List (String × Nat)) {fail : RawStmt} (none : mark fail = 0) :
+    (∀ u ∈ powerBlock T x y a b, mark u = 0) ∧ mark (.decl T x v) = 0 ∧ mark (.ite g [.assign (.name x) a] []) = 0 ∧
+      mark (.ite g [.assign (.name x) a] [.assign (.name x) b]) = 0 ∧
+      mark (CallArm.memoryChain g x as fail cands) = 0 := by
   have decl v : declared x v = 0 ∧ declared y v = 0 := by
     constructor <;> (unfold declared; split <;> simp [hx, hy])
-  refine ⟨?_, fun v => ?_, ?_, ?_⟩ <;>
-    simp [powerBlock, mark, RawStmt.flatMapDeep_eq, RawStmt.blocks, bonus, freshTarget, hx, hy, decl]
-/-- **Nor do the captures, the dispatch chain, and the array, struct and byte literal writes.** -/
-theorem literal_quiet {x : String} (hx : fresh x = true) (T : RawTy) (f : String) (as : List RawExpr) (bs : List Nat)
-    (tag : RawExpr) (cands : List (String × Nat)) : (∀ u ∈ inlineArrayBody T as x, mark u = 0) ∧
-      (∀ u ∈ bytesLiteralBody bs x, mark u = 0) ∧ (∀ u ∈ ElabV3.StructLiterals.writes C f as x, mark u = 0) ∧
-      ∀ fail, mark fail = 0 → mark (CallArm.memoryChain tag x as fail cands) = 0 := by
-  have at_ (k v) : mark (.assign (.index (.name x) k) v) = 0 := (mark_nil rfl).trans (by simp [bonus, freshTarget, hx])
-  refine ⟨?_, ?_, ?_, fun fail none => ?_⟩
-  · simp only [inlineArrayBody, List.mem_cons, List.mem_map]
-    exact fun | _, .inl rfl => mark_nil rfl | _, .inr ⟨_, _, rfl⟩ => at_ _ _
-  · simp only [bytesLiteralBody, List.mem_cons, List.mem_map]
-    exact fun | _, .inl rfl => (mark_nil rfl).trans (by simp [bonus, declared, hx]) | _, .inr ⟨_, _, rfl⟩ => at_ _ _
-  · simp only [ElabV3.StructLiterals.writes, List.mem_cons, List.mem_map]
-    exact fun | _, .inl rfl => (mark_nil rfl).trans (by simp [bonus, declared])
-              | _, .inr ⟨_, _, rfl⟩ => (mark_nil rfl).trans (by simp [bonus, freshTarget, hx])
-  · induction cands with
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  case refine_5 =>
+    induction cands with
     | nil => exact none
-    | cons a cands ih =>
-      change mark (.ite _ [_] [CallArm.memoryChain tag x as fail cands]) = 0
-      rw [mark_ite, ih, mark_nil rfl]; simp [bonus, freshTarget, hx]
-
+    | cons a cands ih => exact (mark_ite ..).trans (by
+        rw [show mark (List.foldr _ _ cands) = 0 from ih, mark_nil rfl]; simp [bonus, freshTarget, hx])
+  all_goals simp [powerBlock, mark, RawStmt.flatMapDeep_eq, RawStmt.blocks, bonus, freshTarget, hx, hy, decl]
 /-! ## The comparisons -/
-/-- **What is left to the base**: nothing at a `Quiet` request of a statement that adds; else a drop, and
-the request must not be a source write below a statement that adds nothing. -/
+/-- The statement `s` costs and is as deep as the expression `e`, at least. -/
+structure Pays (c : Charges) (s : RawStmt) (sc : ElabScope) (e : RawExpr) : Prop where
+  charge : ∀ p, exprPotential (headed c p sc).w e ≤ value (headed c p) (.stmt s) sc
+  deep : depth e ≤ peak depth s
+/-- **What is left to the base**: nothing below a statement that adds two, nor at a `Quiet` request of one that adds;
+else a drop, and the request must be `Quiet` if the statement adds nothing. -/
 def Rest (t : Call → ElabScope → Nat) (s : RawStmt) (sc : ElabScope) (i : Call) : Prop :=
-  0 < mark s ∧ Quiet i ∨ (0 < mark s ∨ Quiet i) ∧ t i sc < t (.stmt s) sc
-/-- Below a statement that adds two the base does nothing. -/
-theorem outright (low : ∀ p, value (headed c p) i sc ≤ value (headed c p) (.stmt s) sc)
-    (b : Bound (peak depth s) i sc) (two : 2 ≤ mark s) : final c t i sc ≺ final c t (.stmt s) sc :=
-  (closed_iff low).mpr fun _ => .inl (by have := b.1; simp only [level] at *; omega)
+  2 ≤ mark s ∨ 0 < mark s ∧ Quiet i ∨ (0 < mark s ∨ Quiet i) ∧ t i sc < t (.stmt s) sc
 theorem falls (low : ∀ p, value (headed c p) i sc ≤ value (headed c p) (.stmt s) sc)
     (b : Bound (peak depth s) i sc) (rest : Rest t s sc i) : final c t i sc ≺ final c t (.stmt s) sc :=
-  (closed_iff low).mpr fun _ => by
-    have one := b.1; have none := b.2
-    change level i sc < 2 * _ + _ ∨ level i sc = 2 * _ + _ ∧ _
-    rcases rest with ⟨own, quiet⟩ | ⟨own | quiet, drop⟩
-    · have := none quiet; omega
-    · omega
-    · have := none quiet; omega
-omit [FreshNames] in
-private theorem own_depth (h : e ∈ s.exprs) : depth e ≤ peak depth s := (peak_le.mp (Nat.le_refl _)).1 e h
-omit [FreshNames] in
-private theorem own_low {p : Part} (h : e ∈ s.exprs) :
-    exprPotential (headed c p sc).w e ≤ value (headed c p) (.stmt s) sc :=
-  Nat.le_trans ((weight_le.mp (Nat.le_refl _)).1 e h) (Nat.le_add_right _ _)
-private theorem returned {p : Part} {f as res w a b rn sf} (h : exprPotential (headed c p sc).w (.call f as) ≤ n) :
-    value (headed c p) (.callRet f as res w a b rn sf) sc ≤ n :=
-  Nat.le_trans (hoist_callRet_iff.mpr (Nat.le_of_eq ((scheme_call f).2.trans (scheme_call f).1.symm))) h
-section Sites
-variable (H : Suits R c) (keep : ∀ e a, R e a → depth a ≤ depth e) {Γ : ECtx} {s' : RawStmt}
-include H keep
-/-- **Every request of an expression that the passes leave**: `declInitLow`, `assignLow`, `storageWhole`,
-`storageArgument`, `storageLateCopy` and `memoryLow` of `StatementClosed.Own`. -/
-theorem reached (prep : Prepared C sc Γ s s') (he : e ∈ s'.exprs) (h : Reaches C R e i) (rest : Rest t s sc i) :
-    final c t i sc ≺ final c t (.stmt s) sc :=
-  falls (fun _ => Nat.le_trans (EntryStatementWrites.reaches_low H h) (EntryStatementWrites.prepared_low H (.inl prep) he))
-    ((reaches_bound keep h).mono (prepared_depth (.inl prep) he)) rest
-/-- **The `.callRet` of a call left there**: `declInitCalled`, and `assignCalled` without a dispatch. -/
-theorem result (prep : Prepared C sc Γ s s') (he : e ∈ s'.exprs) {f as} (left : Left R e (.call f as))
-    (res w a b rn sf) (rest : Rest t s sc (.callRet f as res w a b rn sf)) :
+  (final_iff low).mpr fun _ => by
+    have one := b.1; have none := b.2; change level i sc < 2 * _ + _ ∨ level i sc = 2 * _ + _ ∧ _
+    rcases rest with two | ⟨own, quiet⟩ | ⟨own | quiet, drop⟩ <;> first | omega | (have := none quiet; omega)
+private theorem Pays.own (h : e ∈ s.exprs) : Pays c s sc e :=
+  ⟨fun _ => Nat.le_trans ((weight_le.mp (Nat.le_refl _)).1 e h) (Nat.le_add_right _ _), own_depth h⟩
+private theorem Pays.args (P : Pays c s sc (.call f as)) : most depth as ≤ peak depth s := by
+  have := P.deep; simp only [exprPotential, most_depth] at *; omega
+/-- **The `.callRet` of a call left there** (`Pays.left`, `Pays.output`): `declInitCalled` and `storageResult`. -/
+theorem Pays.result (P : Pays c s sc (.call f as)) {res w a b rn sf} (rest : Rest t s sc (.callRet f as res w a b rn sf)) :
     final c t (.callRet f as res w a b rn sf) sc ≺ final c t (.stmt s) sc :=
-  falls (fun _ => returned (Nat.le_trans (EntryStatementWrites.left_low H left)
-      (EntryStatementWrites.prepared_low H (.inl prep) he)))
-    (Bound.mono ⟨Nat.le_add_right _ _, fun _ => Nat.le_refl _⟩
-      (Nat.le_trans (left_depth keep left) (prepared_depth (.inl prep) he))) rest
-omit keep in
-/-- The result, the captures and the dispatch of a call that the statement `s` pays for. -/
-private theorem paid {f as} (cost : ∀ p, exprPotential (headed c p sc).w (.call f as) ≤ value (headed c p) (.stmt s) sc)
-    (deep : most depth as ≤ peak depth s) (cover : Covers c sc f) (rest : CallBelow C sc f as (Rest t s sc)) :
-    CallBelow C sc f as fun i => final c t i sc ≺ final c t (.stmt s) sc := by
-  have A (p) := EntryStatementWrites.called_low (C := C) (p := p) H cover (cost p)
-  have B := called_bound (C := C) (sc := sc) (f := f) (as := as)
-  exact ⟨fun res w => falls (fun p => (A p).result res w) ((B.result res w).mono deep) (rest.result res w),
-    fun _ _ k T y _ _ he hs => falls (fun p => (A p).capture _ _ k T y _ _ he hs)
-      ((B.capture _ _ k T y _ _ he hs).mono deep) (rest.capture _ _ k T y _ _ he hs),
-    fun _ _ k _ dst _ ys _ ht len n known hf => falls (fun p => (A p).tree _ _ k _ dst _ ys _ ht len n known hf)
-      ((B.tree _ _ k _ dst _ ys _ ht len n known hf).mono deep) (rest.tree _ _ k _ dst _ ys _ ht len n known hf)⟩
+  falls (fun p => Nat.le_trans (hoist_callRet_iff.mpr (Nat.le_of_eq ((scheme_call f).2.trans (scheme_call f).1.symm)))
+    (P.charge p)) (.even (Nat.mul_le_mul_left 2 P.args)) rest
+/-- **The site `x = f(…)` of `EntryStatementWrites.assign_fails`**: the hoist of the whole call drops outright at a source
+name, and at a fresh name exactly if the base drops, since both charges and `level` tie there. -/
+theorem assign_call {x : String} : final c t (.hoist (.call f as)) sc ≺ final c t (.stmt (.assign (.name x) (.call f as))) sc ↔
+    (fresh x = true → t (.hoist (.call f as)) sc < t (.stmt (.assign (.name x) (.call f as))) sc) := by
+  have low p : value (headed c p) (.hoist (.call f as)) sc ≤ value (headed c p) (.stmt (.assign (.name x) (.call f as))) sc :=
+    (Pays.own (.tail _ (.head _))).charge p
+  have tie p : value (headed c p) (.stmt (.assign (.name x) (.call f as))) sc ≤ value (headed c p) (.hoist (.call f as)) sc :=
+    Fits.value ⟨rfl, weight_le.mpr ⟨fun a ha => by
+      rcases List.mem_cons.mp ha with rfl | ha
+      · exact Nat.le_trans (Nat.le_of_eq (scheme_light _ _ p).atom) (Nat.zero_le _)
+      · exact List.mem_singleton.mp ha ▸ Nat.le_refl _, Nat.zero_le _, nofun⟩⟩
+  have one : mark (.assign (.name x) (.call f as)) = if fresh x = true then 0 else 1 := mark_nil rfl
+  have deep : peak depth (.assign (.name x) (.call f as)) = depth (.call f as) := by weigh
+  rw [final_iff low]
+  simp only [fun p => Nat.le_antisymm (low p) (tie p), level, one, deep, implies_true, true_implies]
+  split <;> simp_all <;> omega
+section Sites
+variable (H : Suits R c)
+include H
+theorem Pays.passed {Γ : ECtx} {s' : RawStmt} (prep : Prepared C sc Γ s s' ∨ Passed C sc Γ s s') (he : e ∈ s'.exprs) :
+    Pays c s sc e := ⟨fun _ => EntryStatementWrites.prepared_low H prep he, prepared_depth prep he⟩
 /-- **All that binding such a call requests**: `assignCalled` and, by weakening, `memoryCalled`. -/
-theorem called (prep : Prepared C sc Γ s s') (he : e ∈ s'.exprs) {f as} (left : Left R e (.call f as))
-    (cover : Covers c sc f) (rest : CallBelow C sc f as (Rest t s sc)) :
-    CallBelow C sc f as fun i => final c t i sc ≺ final c t (.stmt s) sc :=
-  paid H (fun _ => Nat.le_trans (EntryStatementWrites.left_low H left) (EntryStatementWrites.prepared_low H (.inl prep) he))
-    (Nat.le_trans (left_depth keep left) (prepared_depth (.inl prep) he)) cover rest
-/-- `storageResult`: the outer call of an initializer after hoisting. -/
-theorem storageResult {T : RawTy} {x : String} {r r' : RawExpr}
-    (prep : Prepared C sc Γ (.declStorage T x (some r)) (.declStorage T x (some r'))) {f as}
-    (h : StatementStorageInitGeneralOrder.ResultCall R sc r' f as) (res w a b rn sf)
-    (rest : Rest t (.declStorage T x (some r)) sc (.callRet f as res w a b rn sf)) :
-    final c t (.callRet f as res w a b rn sf) sc ≺ final c t (.stmt (.declStorage T x (some r))) sc := by
-  cases h with
-  | retained known _ prepared len => exact result H keep prep (.head _) (.inr (.inr ⟨_, _, _, rfl, rfl, prepared, len⟩)) _ _ _ _ _ _ rest
-  | ordinary _ out =>
-    have deep := keep _ _ out
-    exact falls (fun p => returned (Nat.le_trans (H.keep p sc _ _ out) (EntryStatementWrites.prepared_low H (.inl prep) (.head _))))
-      (Bound.mono ⟨Nat.le_add_right _ _, fun _ => Nat.le_refl _⟩ (Nat.le_trans (by
-        rw [← most_depth]; simp only [depth, exprPotential] at *; omega) (prepared_depth (.inl prep) (.head _)))) rest
-/-- **`opAssignOther`, with no premise on the base**: both operands and the rewritten assignment. -/
-theorem opAssignOther : StatementOpAssignGeneralOrder.SiteComparisons C R (final c t) := by
-  have two (op l r) : 2 ≤ mark (.opAssign op l r) := by rw [mark_nil rfl]; exact Nat.le_refl _
-  have operand {op : BinOp} {l r l' r' : RawExpr} {Γ sc i a} (prep : Prepared C sc Γ (.opAssign op l r) (.opAssign op l' r'))
-      (ha : a ∈ [l', r']) (h : Requests C R a i) : final c t i sc ≺ final c t (.stmt (.opAssign op l r)) sc :=
-    outright (fun _ => Nat.le_trans (EntryStatementWrites.requests_low H h)
-      (EntryStatementWrites.prepared_low H (.inl prep) ha))
-      ((requests_bound keep h).mono (prepared_depth (.inl prep) ha)) (two ..)
-  refine ⟨fun _ _ _ _ _ _ _ _ prep _ h => operand prep (.head _) h,
-    fun _ _ _ _ _ _ _ _ prep _ h => operand prep (.tail _ (.head _)) h,
-    fun op l r sc Γ l' r' _ rewrites prep l₂ r₂ Γ' e hl hr run _ => ?_⟩
-  have left := prepared_depth (.inl prep) (e := l') (.head _)
-  have right := prepared_depth (.inl prep) (e := r') (.tail _ (.head _))
-  have := keep _ _ hl; have := output_depth keep hr; have node := narrowNode _ _ _ _ run
-  simp only [depth, exprPotential] at node
-  refine (closed_iff fun _ => EntryStatementWrites.rewritten_low H rewrites hl hr run
-    (EntryStatementWrites.prepared_low H (.inl prep) (.head _))
-    (EntryStatementWrites.prepared_low H (.inl prep) (.tail _ (.head _)))).mpr fun _ => .inl ?_
-  have := assign_le l₂ e; have := two op l r
-  simp only [level, mark_nil (t := .assign l₂ e) rfl, show peak depth (.assign l₂ e) = max (depth l₂) (max (depth e) 0) from rfl]
-  simp only [depth, exprPotential] at *; omega
-omit keep in
-private theorem pushes {op : BinOp} {b r : RawExpr} {u : RawStmt} (h : Pushes op b r u) (power : op ≠ .pow)
-    (three : 3 ≤ mark s) (cb : ∀ p, exprPotential (headed c p sc).w b ≤ value (headed c p) (.stmt s) sc)
-    (cr : ∀ p, exprPotential (headed c p sc).w r ≤ value (headed c p) (.stmt s) sc)
-    (hb : depth b ≤ peak depth s) (hr : depth r ≤ peak depth s) :
+theorem Pays.called (P : Pays c s sc (.call f as)) (cover : Covers c sc f) (rest : CallBelow C sc f as (Rest t s sc)) :
+    CallBelow C sc f as fun i => final c t i sc ≺ final c t (.stmt s) sc := by
+  have A (p) := EntryStatementWrites.called_low (C := C) (p := p) H cover (P.charge p)
+  have B := called_bound (C := C) (sc := sc) (f := f) (as := as)
+  exact ⟨fun res w => P.result (rest.result res w),
+    fun _ _ k T y _ _ he hs => falls (fun p => (A p).capture _ _ k T y _ _ he hs)
+      ((B.capture _ _ k T y _ _ he hs).mono P.args) (rest.capture _ _ k T y _ _ he hs),
+    fun _ _ k _ dst _ ys _ ht len n known hf => falls (fun p => (A p).tree _ _ k _ dst _ ys _ ht len n known hf)
+      ((B.tree _ _ k _ dst _ ys _ ht len n known hf).mono P.args) (rest.tree _ _ k _ dst _ ys _ ht len n known hf)⟩
+/-- **`pushOpAssign` and `pushIncDec`**, whose passes `Pays.passed` treats, **with no premise on the base**, at every
+operator but `**`. -/
+theorem pushes {op : BinOp} {b r : RawExpr} {u : RawStmt} (h : Pushes op b r u) (power : op ≠ .pow)
+    (own : (∃ op b r, s = .pushOpAssign op b r) ∨ ∃ op b, s = .pushIncDec op b) (B : Pays c s sc b) (Q : Pays c s sc r) :
     final c t (.stmt u) sc ≺ final c t (.stmt s) sc := by
-  refine (closed_iff fun p => EntryStatementWrites.pushes_low H h power (cb p) (cr p)).mpr fun _ => .inl ?_
+  have three : mark s = 3 := by rcases own with ⟨_, _, _, rfl⟩ | ⟨_, _, rfl⟩ <;> exact mark_nil rfl
+  refine (final_iff fun p => EntryStatementWrites.pushes_low H h power (B.charge p) (Q.charge p)).mpr fun _ => .inl ?_
+  have hb := B.deep; have hr := Q.deep; clear B Q own
   have arg {v : RawExpr} (h : StmtDecreases.Operand r v) : depth v ≤ peak depth s := by
     rcases h with ⟨a, m, rfl⟩ | ⟨y, rfl⟩ <;> weigh
   have : peak depth u ≤ peak depth s ∧ mark u ≤ 2 := by
     cases h with
     | capture q n y =>
-      have := (decl_le (.named (tyName q n)) y (some r)).1
-      exact ⟨by simp only [peak, RawStmt.exprs, Option.toList, most] at *; omega, by rw [mark_nil rfl]; omega⟩
+      have low : bonus (.decl (.named (tyName q n)) y (some r)) ≤ 1 := by simp only [bonus, declared]; (repeat' split) <;> omega
+      exact ⟨by simp only [peak, RawStmt.exprs, Option.toList, most]; omega, mark_low rfl (Nat.le_succ_of_le low)⟩
     | push v =>
-      refine ⟨?_, Nat.le_of_eq (mark_nil rfl)⟩
-      cases v with
-      | same h | zero h | signed _ h | unsigned _ h =>
-        have := arg h; simp only [depth, peak, RawStmt.exprs, most, exprPotential] at *; omega
-      | num | neg | other => simp only [depth, peak, RawStmt.exprs, most, exprPotential] at *; omega
+      refine ⟨?_, mark_low rfl (Nat.le_refl _)⟩
+      cases v <;> (try have := arg ‹_›) <;> simp only [depth, peak, RawStmt.exprs, most, exprPotential] at * <;> omega
   simp only [level]; omega
-omit keep in
-/-- **`pushOpAssign` in an unchecked scope, with no premise on the base**, at every operator but `**`. -/
-theorem pushOpAssign {op : BinOp} {b r b' r' : RawExpr} (power : op ≠ .pow)
-    (prep : Passed C sc Γ (.pushOpAssign op b r) (.pushOpAssign op b' r')) {u} (h : Pushes op b' r' u) :
-    final c t (.stmt u) sc ≺ final c t (.stmt (.pushOpAssign op b r)) sc :=
-  pushes H h power (by rw [mark_nil rfl]; exact Nat.le_refl _)
-    (fun _ => EntryStatementWrites.prepared_low H (.inr prep) (.head _))
-    (fun _ => EntryStatementWrites.prepared_low H (.inr prep) (.tail _ (.head _)))
-    (prepared_depth (.inr prep) (.head _)) (prepared_depth (.inr prep) (.tail _ (.head _)))
-omit keep in
-/-- **`pushIncDec` in an unchecked scope**, likewise. -/
-theorem pushIncDec {step : IncDec} {b b' : RawExpr}
-    (prep : Passed C sc Γ (.pushIncDec step b) (.pushIncDec step b')) {u} (h : Pushes (stepOp step) b' (.num 1) u) :
-    final c t (.stmt u) sc ≺ final c t (.stmt (.pushIncDec step b)) sc :=
-  pushes H h (by cases step <;> exact nofun) (by rw [mark_nil rfl]; exact Nat.le_refl _)
-    (fun _ => EntryStatementWrites.prepared_low H (.inr prep) (.head _))
-    (fun p => Nat.le_trans (Nat.le_of_eq (by cases p <;> rfl)) (Nat.zero_le _))
-    (prepared_depth (.inr prep) (.head _)) (Nat.zero_le _)
-/-- **`sliceBase`**: the base, and the initializer that production declares at the hoisted value. -/
+variable (keep : ∀ e a, R e a → depth a ≤ depth e)
+include keep
+/-- An output of a paid expression is paid. -/
+theorem Pays.output (P : Pays c s sc e) {a : RawExpr} (h : R e a) : Pays c s sc a :=
+  ⟨fun p => Nat.le_trans (H.keep p sc _ _ h) (P.charge p), Nat.le_trans (keep _ _ h) P.deep⟩
+theorem Pays.left (P : Pays c s sc e) (h : Left R e (.call f as)) : Pays c s sc (.call f as) :=
+  ⟨fun p => Nat.le_trans (EntryStatementWrites.left_low H h) (P.charge p), by
+    have := left_depth keep h; have := P.deep; simp only [exprPotential, most_depth] at *; omega⟩
+/-- **Every request of an expression that the passes leave** (`Pays.passed`): `declInitLow`, `assignLow`, `storageWhole`,
+`storageArgument`, `storageLateCopy` and `memoryLow` of `StatementClosed.Own`. -/
+theorem Pays.reached (P : Pays c s sc e) (h : Reaches C R e i) (rest : Rest t s sc i) :
+    final c t i sc ≺ final c t (.stmt s) sc :=
+  falls (fun p => Nat.le_trans (EntryStatementWrites.reaches_low H h) (P.charge p)) ((reaches_bound keep h).mono P.deep) rest
+/-- **`opAssignOther`, with no premise on the base**: both operands and the rewritten assignment. -/
+theorem opAssignOther : StatementOpAssignGeneralOrder.SiteComparisons C R (final c t) := by
+  have two (op l r) : 2 ≤ mark (.opAssign op l r) := by rw [mark_nil rfl]; exact Nat.le_refl _
+  refine ⟨fun _ _ _ _ _ _ _ _ prep _ h => (Pays.passed H (.inl prep) (.head _)).reached H keep (.inl h) (.inl (two ..)),
+    fun _ _ _ _ _ _ _ _ prep _ h => (Pays.passed H (.inl prep) (.tail _ (.head _))).reached H keep (.inl h) (.inl (two ..)),
+    fun op l r sc Γ l' r' _ rewrites prep l₂ r₂ Γ' e hl hr run _ => ?_⟩
+  have L := Pays.passed H (.inl prep) (.head _); have Q := Pays.passed H (.inl prep) (.tail _ (.head _))
+  refine (final_iff fun _ => EntryStatementWrites.rewritten_low H rewrites hl hr run (L.charge _) (Q.charge _)).mpr fun _ => .inl ?_
+  have := L.deep; have := Q.deep; have := keep _ _ hl; have := output_depth keep hr; have node := narrowNode _ _ _ _ run
+  have := assign_le l₂ e; have := two op l r
+  simp only [level, mark_nil (t := .assign l₂ e) rfl, show peak depth (.assign l₂ e) = max (depth l₂) (max (depth e) 0) from rfl]
+  simp only [depth, exprPotential] at *; omega
+/-- **`sliceBase`**: at the statements among the requests of the base and of the initializer that production declares,
+the base must drop if they add to their depth (`Quiet`), and nothing is left elsewhere. -/
 theorem sliceBase (cover : ∀ sc f, Covers c sc f) (rest : ∀ x e sc i, ¬ Quiet i →
       t i sc < t (.stmt (.declMemory (.named "#sliceBase") x (some e))) sc) :
     StatementSliceBaseGeneralOrder.SliceBaseComparisons C R (final c t) := by
   have left x e sc i : Rest t (.declMemory (.named "#sliceBase") x (some e)) sc i := by
     have own : 0 < mark (.declMemory (.named "#sliceBase") x (some e)) := by rw [mark_nil rfl]; exact Nat.one_pos
-    exact (Classical.em (Quiet i)).elim (fun q => .inl ⟨own, q⟩) fun q => .inr ⟨.inl own, rest x e sc i q⟩
-  refine ⟨fun x e sc i h => falls (fun _ => Nat.le_trans (EntryStatementWrites.requests_low H h) (own_low (.head _)))
-    ((requests_bound keep h).mono (own_depth (.head _))) (left ..), fun x e sc Γ v hv E path _ r prep => ?_⟩
-  have cost (p) : exprPotential (headed c p sc).w r ≤
-      value (headed c p) (.stmt (.declMemory (.named "#sliceBase") x (some e))) sc :=
-    Nat.le_trans (EntryStatementWrites.prepared_low H (.inl prep) (.head _)) <| Nat.le_trans
-      (Fits.value ⟨rfl, weight_le.mpr ⟨fun a ha => by cases List.mem_singleton.mp ha; exact H.keep p sc _ _ hv,
-        Nat.zero_le _, nofun⟩⟩) (own_low (.head _))
-  have deep : depth r ≤ peak depth (.declMemory (.named "#sliceBase") x (some e)) := by
-    have := prepared_depth (.inl prep) (.head _); have := keep _ _ hv
-    simp only [peak, RawStmt.exprs, Option.toList, most] at *; omega
-  have reach {i} (h : Reaches C R r i) := falls (t := t) (fun p => Nat.le_trans (EntryStatementWrites.reaches_low H h) (cost p))
-    ((reaches_bound keep h).mono deep) (left x e sc i)
-  refine ⟨fun a ha i h => reach (.inl ?_), fun f as eq _ a ha i h => reach (.inr ⟨f, as, eq, .inl ⟨a, ha, h⟩⟩),
-    fun f as eq _ _ _ T y z => reach (.inr ⟨f, as, eq, .inr ⟨T, y, z, rfl⟩⟩), fun f as h => ?_⟩
+    exact .inr ((Classical.em (Quiet i)).elim (fun q => .inl ⟨own, q⟩) fun q => .inr ⟨.inl own, rest x e sc i q⟩)
+  have base x e sc : Pays c (.declMemory (.named "#sliceBase") x (some e)) sc e := .own (.head _)
+  refine ⟨fun x e sc i h => (base x e sc).reached H keep (.inl h) (left ..), fun x e sc Γ v hv E path _ r prep => ?_⟩
+  have V := (base x e sc).output H keep hv; have N : Pays c _ sc r := .passed H (.inl prep) (List.mem_singleton.mpr rfl)
+  have P : Pays c (.declMemory (.named "#sliceBase") x (some e)) sc r := ⟨fun p => Nat.le_trans (N.charge p)
+    (Fits.value ⟨rfl, weight_le.mpr ⟨fun a ha => List.mem_singleton.mp ha ▸ V.charge p, Nat.zero_le _, nofun⟩⟩), by
+    have := N.deep; have := V.deep; simp only [depth, peak, peaks, RawStmt.exprs, Option.toList, most] at *; omega⟩
+  refine ⟨fun a ha i h => P.reached (C := C) H keep (.inl ?_) (left ..),
+    fun f as eq _ a ha i h => P.reached (C := C) H keep (.inr ⟨f, as, eq, .inl ⟨a, ha, h⟩⟩) (left ..),
+    fun f as eq _ _ _ T y z => P.reached (C := C) H keep (.inr ⟨f, as, eq, .inr ⟨T, y, z, rfl⟩⟩) (left ..), fun f as h => ?_⟩
   · cases r <;> simp only [StatementSliceBaseGeneralOrder.initializerHoist] at ha
     case newArr => cases ha; exact .operand (by simp [HoistCallTailDecreases.operands]) h
     case call => split at ha <;> cases ha; exact h
     all_goals cases ha; exact h
-  · have A := paid (C := C) (t := t) H (fun p => Nat.le_trans (EntryStatementWrites.left_low H h) (cost p))
-      (Nat.le_trans (left_depth keep h) deep) (cover sc f)
+  · have A := (P.left H keep h).called (C := C) (t := t) H (cover sc f)
       ⟨fun _ _ => left .., fun _ _ _ _ _ _ _ _ _ => left .., fun _ _ _ _ _ _ _ _ _ _ _ _ _ => left ..⟩
     exact ⟨fun res w _ => A.result res w, fun _ _ k T y _ _ he hs _ => A.capture _ _ k T y _ _ he hs,
       fun _ _ k _ dst _ ys _ ht len n known hf _ => A.tree _ _ k _ dst _ ys _ ht len n known hf⟩
@@ -608,82 +440,58 @@ end Sites
 /-! ## Call statements -/
 /-- **`EntryStatementPush.Last` holds at `level`** at every `b.push(…);` and `b.pop(…);`, so at `x.push(f());` and
 `x.pop(f());` too, where `trailing C` does not drop (`EntryStatementPush.trailing_stuck`). -/
-theorem push_last (keep : ∀ e a, R e a → depth a ≤ depth e) {V W : Call → ElabScope → Nat} {m : String} {b : RawExpr}
-    {args : List RawExpr} : EntryStatementPush.Last C R V W level m b args sc := by
+theorem push_last (keep : ∀ e a, R e a → depth a ≤ depth e) {V W : Call → ElabScope → Nat} {m : String} {b : RawExpr} :
+    EntryStatementPush.Last C R V W level m b as sc := by
   intro i ask _ _
-  suffices h : Bound (peak depth (EntryStatementPush.own m b args)) i sc by
-    have := h.1; have two : mark (EntryStatementPush.own m b args) = 2 := mark_nil rfl
-    simp only [level] at *; omega
-  have deep {Γ r args' a} (prep : Prepared C sc Γ (EntryStatementPush.own m b args) (EntryStatementPush.own m r args'))
-      (ha : a ∈ r :: args') : depth a ≤ peak depth (EntryStatementPush.own m b args) := by
-    rcases List.mem_cons.mp ha with rfl | ha
-    · have := prepared_depth (.inl prep) (e := .field a m) (.head _); simp only [depth, exprPotential] at *; omega
-    · exact prepared_depth (.inl prep) (.tail _ ha)
-  have inner {g : String} {as : List RawExpr} : most depth as ≤ depth (.call g as) := by
-    simp only [exprPotential, most_depth] at *; omega
+  suffices h : Bound (peak depth (EntryStatementPush.own m b as)) i sc by
+    have := h.1; have two : mark (EntryStatementPush.own m b as) = 2 := mark_nil rfl; simp only [level] at *; omega
+  have deep {Γ r args' a} (prep : Prepared C sc Γ (EntryStatementPush.own m b as) (EntryStatementPush.own m r args'))
+      (ha : a ∈ r :: args') : depth a ≤ peak depth (EntryStatementPush.own m b as) := (List.mem_cons.mp ha).elim
+    (fun eq => Nat.le_trans (by subst eq; simp only [depth, exprPotential]; omega) (prepared_depth (.inl prep) (.head _)))
+    fun ha => prepared_depth (.inl prep) (.tail _ ha)
+  have inner {g : String} {as : List RawExpr} : most depth as ≤ depth (.call g as) := by simp only [exprPotential, most_depth]; omega
   have getter {g : String} {as : List RawExpr} {n : Nat} (h : most depth as ≤ n) :
-      Bound n (ReceiverPushDecreases.getterCall g as) sc := ⟨by simp only [level]; omega, fun _ => by simp only [level]; omega⟩
+      Bound n (ReceiverPushDecreases.getterCall g as) sc := .even (Nat.mul_le_mul_left 2 h)
   cases ask with
-  | copy | late => exact bound_decl (fun _ h => by cases h; exact Nat.zero_le _) (.inr (.inl rfl))
-  | getterArgument p he q => exact (requests_bound keep q).mono (Nat.le_trans (Nat.le_trans
-      (most_le.mp (Nat.le_refl _) _ he) inner) (deep p (.head _)))
+  | copy | late => exact (decls _ _ (Nat.zero_le _)).2.1
+  | getterArgument p he q =>
+    exact (requests_bound keep q).mono (Nat.le_trans (Nat.le_trans (arg_depth he) inner) (deep p (.head _)))
   | ordinary p _ he q => exact (requests_bound keep q).mono (deep p he)
   | getter p _ _ out _ => exact getter (Nat.le_trans (prepared_args keep out) (Nat.le_trans inner (deep p (.head _))))
   | hoistedGetter p _ _ to => exact getter (Nat.le_trans inner (Nat.le_trans (keep _ _ to) (deep p (.head _))))
   | argument p _ q => exact (requests_bound keep q).mono (deep p (.tail _ (.head _)))
   | hoistedArgument p _ _ _ low q =>
     exact (requests_bound keep q).mono (Nat.le_trans (keep _ _ low) (deep p (.tail _ (.head _))))
-/-- **`EntryStatementCalls.Last` holds at `level`**, for any callee and charges of names, so at `abi.encode();` too,
-where `refined C` fails (`EntryStatementCalls.member_fails`). -/
+/-- **The field `member` of `EntryStatementCalls.Last` holds at `level`**, so at `abi.encode();` too, where `refined C`
+fails (`EntryStatementCalls.member_fails`). The field `result`, for `#callValue`, is not treated. -/
 theorem member_last (keep : ∀ e a, R e a → depth a ≤ depth e) {U : Part → ElabScope → String → Nat} {Γ : ECtx}
-    {args : List RawExpr} : EntryStatementCalls.Last C R U level (.call e args) sc Γ := by
-  have two : mark (.call e args) = 2 := mark_nil rfl
-  have order := orderNamed_keep constructors ⟨fun f op a b k _ => by weigh, fun f ns args ps => selected f ns ps args⟩ sc.funs
-  have fn := fnPure_keep (C := C) (Γ := Γ) constructors byteCasts functionTerms
-  have many {F : RawExpr → Except String RawExpr} (k : ∀ a b, F a = .ok b → depth b ≤ depth a) {as bs : List RawExpr}
+    {es es' : List RawExpr} (prep : StatementComputedCallGeneralOrder.PreparedCall C sc Γ (.call e as) (.eval es) (.eval es'))
+    {a : RawExpr} (ha : a ∈ es') : EntryStatementCalls.Drops U level (.call e as) sc (Requests C R a) := by
+  intro i req _; have many {F : RawExpr → Except String RawExpr} (k : ∀ a b, F a = .ok b → depth b ≤ depth a) {as bs : List RawExpr}
       (run : as.mapM F = .ok bs) : most depth bs ≤ most depth as := by
     rw [← most_depth, ← most_depth]; exact args_le (mapM_args (fun a _ b h => k a b h) run)
-  have bytes {as bs} := many (as := as) (bs := bs) (bytesPure_keep (C := C) (Γ := Γ) constructors byteCasts byteTerms)
-  have narrow {as bs} := many (as := as) (bs := bs) (narrow_keep (C := C) sc.unchecked Γ)
-  have routed {as : List RawExpr} {e' args'} (he : e.orderNamed sc.funs = .ok e')
-      (ha : args.mapM (RawExpr.orderNamed sc.funs) = .ok args') (h : entryValue (entryBuiltin C (.call e' args')) = .eval as ∨
-        entryValue (entryBuiltin C (.call e' args')) = .call (.name callValueName) as) :
-      most depth as ≤ peak depth (.call e args) := by
-    have a := order _ _ he; have b := many order ha
-    have d : depth e ≤ peak depth (.call e args) := own_depth (.head _)
-    have ds : most depth args ≤ peak depth (.call e args) := most_le.mpr fun _ h => own_depth (.tail _ h)
-    rcases EntryStatementCalls.routes (C := C) e' args' with ⟨g, eq⟩ | eq | eq <;> rw [eq] at h <;>
-      rcases h with h | h <;> cases h <;> simp only [most, exprPotential, most_depth] at * <;> omega
-  constructor
-  · intro as es prep a ha i req _
-    obtain ⟨_, _, _, _, _, _, h₁, path, h₂, h₃, h₄⟩ := prep
-    obtain ⟨e', he, h₁⟩ := bind_ok h₁; obtain ⟨args', hs, h₁⟩ := bind_ok h₁; cases h₁
-    obtain ⟨h₂, _⟩ := lift_ok (sc := sc) h₂
-    obtain ⟨_, k₂, eq⟩ := bind_ok h₂; cases eq; obtain ⟨_, h₃, eq⟩ := bind_ok h₃; cases eq
-    obtain ⟨_, k₃, eq⟩ := bind_ok h₃; cases eq; obtain ⟨_, k₄, eq⟩ := bind_ok h₄; cases eq
-    have := (requests_bound (sc := sc) keep req).1; have : depth a ≤ most depth es := most_le.mp (Nat.le_refl _) a ha
-    have := narrow k₄; have := bytes k₃; have := many fn k₂; have := routed he hs (.inl path)
-    simp only [level] at *; omega
-  · intro as es prep bs out i eq _
-    subst eq
-    obtain ⟨_, _, _, _, _, _, h₁, path, h₂, h₃, h₄⟩ := prep
-    obtain ⟨e', he, h₁⟩ := bind_ok h₁; obtain ⟨args', hs, h₁⟩ := bind_ok h₁; cases h₁
-    have from_ := routed he hs (.inr path)
-    unfold entryFn at h₂; simp only [beq_self_eq_true, if_true] at h₂
-    change ((ElabM.lift (fnPure C Γ (.call callValueName as)) >>= fun v =>
-      match v with
-      | .call _ xs => pure (.call (.name callValueName) xs)
-      | _ => pure (.call (.name callValueName) as)) : ElabM RawStmt) sc _ _ = _ at h₂
-    cases hv : fnPure C Γ (.call callValueName as) with
-    | error _ => rw [hv] at h₂; cases h₂
-    | ok v =>
-      obtain ⟨xs, rfl⟩ := EntryStatementCalls.fnPure_value hv
-      have typed := fn _ _ hv
-      rw [hv] at h₂; cases h₂; obtain ⟨_, h₃, eq⟩ := bind_ok h₃; cases eq
-      simp only [RawStmt.mapExprsM, (bytesPure_other C Γ).2.1, pure_bind] at h₃
-      obtain ⟨_, k₃, eq⟩ := bind_ok h₃; cases eq
-      simp only [RawStmt.mapExprsM, (narrowPure_other C _ Γ).2.1, pure_bind] at h₄
-      obtain ⟨_, k₄, eq⟩ := bind_ok h₄; cases eq
-      have := narrow k₄; have := bytes k₃; have := prepared_args keep out
-      simp only [level, depth, exprPotential, most_depth] at *; omega
+  obtain ⟨_, _, _, _, _, _, h₁, path, h₂, h₃, h₄⟩ := prep; obtain ⟨e', he, h₁⟩ := bind_ok h₁; obtain ⟨args', hs, h₁⟩ := bind_ok h₁; cases h₁
+  obtain ⟨h₂, _⟩ := lift_ok (sc := sc) h₂; obtain ⟨_, k₂, eq⟩ := bind_ok h₂; cases eq; obtain ⟨_, h₃, eq⟩ := bind_ok h₃; cases eq
+  obtain ⟨_, k₃, eq⟩ := bind_ok h₃; cases eq; obtain ⟨_, k₄, eq⟩ := bind_ok h₄; cases eq
+  have := many (narrow_keep _ Γ) k₄; have := many (bytesPure_keep constructors byteCasts byteTerms) k₃
+  have := many (fnPure_keep constructors byteCasts functionTerms) k₂
+  have := many (orderNamed_keep constructors orderTerms sc.funs) hs
+  have first : most depth es ≤ most depth args' := by
+    rcases EntryStatementCalls.routes (C := C) e' args' with ⟨g, eq⟩ | eq | eq <;> rw [eq] at path <;> cases path
+    simp only [most, depth, exprPotential, most_depth]; omega
+  have := (requests_bound (sc := sc) keep req).1; have := arg_depth ha; have two : mark (.call e as) = 2 := mark_nil rfl
+  have : most depth as ≤ peak depth (.call e as) := most_le.mpr fun _ h => own_depth (.tail _ h)
+  simp only [level] at *; omega
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryWritesLast.assign_call' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms assign_call
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryWritesLast.pushes' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms pushes
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryWritesLast.opAssignOther' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms opAssignOther
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryWritesLast.sliceBase' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms sliceBase
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryWritesLast.push_last' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms push_last
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryWritesLast.member_last' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms member_last
 end Solidity.ElabKnotLaws.RankClosed.EntryWritesLast
