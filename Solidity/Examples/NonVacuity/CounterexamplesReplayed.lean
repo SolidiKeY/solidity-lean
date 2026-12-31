@@ -6,7 +6,7 @@ import Solidity.Goals.CounterexamplesReplayed
 The recorded table is non-empty, every fixture has a row, and `Row.replayed` is
 false on concrete rows: a replay recorded as violating the specification but
 disagreeing with the certificate (a wrong state or halt), a replay recorded as
-not violating the specification (no bug observed), and the table's own row for
+not violating the specification, and the table's own row for
 `Counter.reset`, recorded as proved and without a replay.
 
 `Row.replayed` reads the flags `scripts/verify-foundry.mjs` recorded. These
