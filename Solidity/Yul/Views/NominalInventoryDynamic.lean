@@ -1,4 +1,4 @@
-import Solidity.Yul.Views.NominalInventoryView
+import Solidity.Yul.Views.NominalInventoryPreparation
 import Solidity.Yul.Views.NominalRetained
 
 /-! Exact compatibility with the existing retained nominal-array operation.
@@ -22,10 +22,10 @@ theorem singleton_run {E : Source.Env} {Γ : Source.RCtx} {origin h : Source.Hea
 theorem singleton_writeback {E : Source.Env} {Γ : Source.RCtx} {origin : Source.Heap E.layout}
     (s : Source.EMState E Γ) (allocated : Placement origin) (p : Placement s.2.heap)
     (history : RetainedAllocation allocated p) (e : MixedHeapEntry p) (m : ByteView) :
-    writeback s allocated p history [e] m=(update allocated p [e] e m).map
+    InventoryDecoder.writeback codec.decode s allocated p history [e] m=(InventoryDecoder.update codec.decode allocated p [e] e m).map
       (fun u => (Source.heapPut u.entry.id ⟨u.entry.ty,u.object.data⟩).run s) := by
-  unfold writeback updates
-  cases prepared : update allocated p [e] e m with
+  unfold InventoryDecoder.writeback InventoryDecoder.updates
+  cases prepared : InventoryDecoder.update codec.decode allocated p [e] e m with
   | none => rfl
   | some u =>
     change some ((runInventoryUpdates [u]).run s)=some _
@@ -35,11 +35,11 @@ theorem dynamic_compat {E : Source.Env} {Γ : Source.RCtx} {origin : Source.Heap
     (s : Source.EMState E Γ) (allocated : Placement origin) (p : Placement s.2.heap)
     (history : RetainedAllocation allocated p) (e : MixedHeapEntry p) (name : Source.DeclName)
     (type : e.ty=.array .memory (.udvt name) none) (m : ByteView) :
-    writeback s allocated p history [e] m=NominalMemory.retainedState s allocated p history e.id name m := by
+    InventoryDecoder.writeback codec.decode s allocated p history [e] m=NominalMemory.retainedState s allocated p history e.id name m := by
   rw [singleton_writeback]
   rcases e with ⟨root,τ,data,found,image⟩
   cases type
-  unfold update decode snapshot NominalMemory.retainedState
+  unfold InventoryDecoder.update codec decode snapshot NominalMemory.retainedState
   dsimp only [arrayLengthChoice,arrayPayloadOffset]
   simp only [Option.getD_none,Option.isNone_none,↓reduceIte]
   by_cases declared : NominalMemory.declaredUDVT E name=true

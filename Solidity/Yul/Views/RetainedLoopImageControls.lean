@@ -16,7 +16,7 @@ theorem rfli_visits (G : Source.Glob agEnv) (flag : Bool) :
   cases flag <;> rfl
 
 def rfliImage (G : Source.Glob agEnv) (flag : Bool) :
-    CapturedArrayImage rhLayout agFixed [] (rfliRun G flag).2 0 where
+    RetainedArrayImage rhLayout agFixed (capturedVisitIndices rhLayout [] (rfliRun G flag).2) 0 where
   elements := rhImage.elements
   computed := by
     change rhLayout.prepareElements? agFixed (capturedVisitIndices rhLayout [] (rfliRun G flag).2 0)=some rhImage.elements
@@ -24,8 +24,8 @@ def rfliImage (G : Source.Glob agEnv) (flag : Bool) :
     exact rhImage.computed
 
 theorem rfli_prepared (G : Source.Glob agEnv) (flag : Bool) :
-    prepareCapturedArrayImage? rhLayout agFixed [] (rfliRun G flag).2 0=some (rfliImage G flag) :=
-  CapturedArrayImage.prepared _
+    prepareRetainedArrayImage? rhLayout agFixed (capturedVisitIndices rhLayout [] (rfliRun G flag).2) 0=some (rfliImage G flag) :=
+  RetainedArrayImage.prepared _
 
 theorem rfli_element (G : Source.Glob agEnv) (flag : Bool) :
     ∃ element∈(rfliImage G flag).elements, element.1=0 :=
@@ -46,16 +46,16 @@ theorem rfli_view (G : Source.Glob agEnv) (flag : Bool) :
 theorem rfli_source_inventory (G : Source.Glob agEnv) (flag : Bool) :
     (rfliImage G flag).sourceInventory? (F:=packedStepFrame) (rfliRun G flag).1.2=
       some ((rfliImage G flag).snapshot rhRaw0) := by
-  apply CapturedArrayImage.source_view (F:=packedStepFrame) (rfliImage G flag) (rfliRun G flag).1.2 rhRaw0
+  apply RetainedArrayImage.source_view (F:=packedStepFrame) (rfliImage G flag) (rfliRun G flag).1.2 rhRaw0
   intro c member
   exact rfli_view G flag c (RetainedLocalAliasImage.registration_mem_snapshot (rfliImage G flag) rhRaw0 c member)
 
 theorem rfli_unchanged (G : Source.Glob agEnv) (flag : Bool) :
-    capturedSnapshotWriteback (rfliImage G flag) rhRaw0
+    retainedSnapshotWriteback (rfliImage G flag) rhRaw0
       ((rfliRun G flag).1.2.2.ex.world.accounts account).storage=
         some (((rfliRun G flag).1.2.2.ex.world.accounts account).storage,
           packedMask ((rfliImage G flag).snapshot rhRaw0) rhRaw0) := by
-  apply capturedSnapshot_unchanged (rfliImage G flag) rhRaw0 _
+  apply retainedSnapshot_unchanged (rfliImage G flag) rhRaw0 _
   · rw [rfli_snapshot]
     exact rh_separated
   · exact rfli_view G flag
@@ -64,7 +64,7 @@ theorem rfli_reencode (G : Source.Glob agEnv) (flag : Bool) :
     finiteEncode ((rfliImage G flag).snapshot rhRaw0)
       ((rfliRun G flag).1.2.2.ex.world.accounts account).storage
       (packedMask ((rfliImage G flag).snapshot rhRaw0) rhRaw0)=some rhRaw0 := by
-  exact capturedSnapshot_reencode (rfliImage G flag) rhRaw0 _ _ _ (rfli_unchanged G flag)
+  exact retainedSnapshot_reencode (rfliImage G flag) rhRaw0 _ _ _ (rfli_unchanged G flag)
 
 /-- Omitting observations at zero length and empty history loses this child. -/
 theorem rfli_missing_observation (G : Source.Glob agEnv) (flag : Bool) :
