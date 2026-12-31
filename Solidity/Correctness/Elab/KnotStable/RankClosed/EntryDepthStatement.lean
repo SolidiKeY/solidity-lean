@@ -22,8 +22,8 @@ functions in scope are read, the slice charges hold, the inner name of `abi.deco
 returns nothing that counts more. Heads cost what calls do.
 
 **Two statement values**: the first is `DispatchReserve.value`; the repaired one, `entry d`, is `EntryStatementValue.entryValue` with the
-self calls of `try` and of sends as further base calls (`paid`). Theorems with `Between` hold at both and at values between them;
-the others say at which value they hold. **Neither value is shown to work for every family**: self calls and `require` need the
+self calls of `try` and of sends as further base calls (`paid`). Theorems with `Between` hold at both and at values between them,
+but for `own_ahead`, which also needs `SelfPaid`; the others say at which value they hold. **Neither value is shown to work for every family**: self calls and `require` need the
 repaired one, and source loops are settled at the first one only.
 
 | Family | The count |
@@ -39,7 +39,7 @@ repaired one, and source loops are settled at the first one only.
 | `Open.tupleDecl`; `Open.tupleAssign` | level for charges at most one, where each dispatched callee costs what each name that a dispatch may call does (`Charges.tuple`); `abi.decode` is level (`decode_ahead`) |
 | the early `#sliceDecode` | the prelude drops, from `RawOpenAgrees` (`slice_prelude`); the resumed statement is level (`slice_resumed`), and the field follows from its certificate at `ahead D p` and a transitive order (`slice_resume`) |
 
-`own_ahead` gives the fields of `Own` in `OwnLevel`, from the drops of `p` in `Own C R p`. Its other premises: hoisting at the new rank
+`own_ahead` gives the fields of `Own` in `OwnLevel`, from the same fields at `p`. Its other premises: hoisting at the new rank
 returns nothing outside `R`, the value pays for self calls (`SelfPaid`), and `p` drops at a computed callee (`ComputedDrops`, at
 every request) and at a value pushed to a getter (reached at the new rank), as these fields of `Own` mention the knot at the rank.
 
@@ -49,7 +49,7 @@ It keeps `Opens` (`repaired_opens`), meets `Charges` for a relation that the hoi
 callee in a scope that is not loud and every `Callable` callee elsewhere (`repaired_covers`). For tuples it is also asked that no fresh
 name is `#slice`, `#sliceRaw` or `#callValue` (`repaired_tuple`).
 
-**What is left cannot be repaired by a charge of this form.** The passes write names such as `keccak256`, which must be free. In a scope
+**`Charges.tuple` cannot be extended to every callee by a charge of this form.** The passes write names such as `keccak256`, which must be free. In a scope
 that declares `#sliceRaw` but not `keccak256`, where `keccak256` is a local of a function type, `(a, b) = keccak256();` has a candidate
 request that counts more, at every charge with `Opens` that leaves written names free (`dispatch_rises`, `opens_rises`); the
 candidates, `RaisedStatementTuples.Reached`, leave out some guards of production. Separately, `StatementClosed.Own` asks for such a
@@ -703,7 +703,7 @@ local elab "field% " T:term:max f:ident : term => do
   let some name := (← Lean.instantiateMVars T).getAppFn.constName? | throwError "a structure is expected"
   Lean.Meta.withLocalDeclD `self T fun self => do Lean.Meta.inferType (← Lean.Meta.mkAppM (name ++ f.getId) #[self])
 
-/-- **The fields of `StatementClosed.Own` that need no more than drops of `p`**: each is the field of `Own` of that name. Left out are
+/-- **The fields of `StatementClosed.Own` that compare counts alone**: each is the field of `Own` of that name. Left out are
 `assignCalled` and `memoryCalled`, which `Own` asks for whatever the types are (`memory_fails`), `sliceBase`, the error statements
 `revertErr` and `requireErr`, and the four fields of the early decode: each of them has a theorem of its own. -/
 structure OwnLevel (C : Contract) (R : RawExpr → RawExpr → Prop) (q : Call → ElabScope → β) [DecidableRel (WellFoundedRelation.rel (α := β))] :
@@ -736,7 +736,7 @@ structure OwnLevel (C : Contract) (R : RawExpr → RawExpr → Prop) (q : Call �
   receiverPush : field% (Own C R q) receiverPush
 
 /-- **The families of `StatementClosed.Own`**, at a value that pays for self calls. -/
-theorem own_ahead (H : Charges R d) (B : Between d D) (out : WithinV2 C R (ahead D p)) (h : Own C R p) (paid : SelfPaid d D)
+theorem own_ahead (H : Charges R d) (B : Between d D) (out : WithinV2 C R (ahead D p)) (h : OwnLevel C R p) (paid : SelfPaid d D)
     (member : ∀ b m args, m ≠ "push" → m ≠ "pop" → m ≠ "transfer" → ∀ sc Γ, ComputedDrops C R p (.call (.field b m) args) sc Γ)
     (computed : ∀ f args, (∀ g, f ≠ .name g) → (∀ b m, f ≠ .field b m) → ∀ sc Γ, ComputedDrops C R p (.call f args) sc Γ)
     (pushed : ∀ b a, (∀ f args, b ≠ .call f args) → ∀ sc Γ r x g as x',
