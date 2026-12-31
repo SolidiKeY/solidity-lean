@@ -1,7 +1,7 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedEntry
 import Solidity.Correctness.Elab.KnotStable.RankClosed.LoopPreparationPeak
-import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementLiteralTuples
-import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementTupleDispatch
+import Solidity.Correctness.Elab.KnotStable.RankClosed.ReasonTrailing
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementTupleCallTernary
 import Solidity.Correctness.Elab.KnotStable.HoistBytesPrefixConditional
 import Solidity.Syntax.Elab.ModifiedCallbackClosureV2.Stratified
 
@@ -14,21 +14,20 @@ lexicographic: how deep conditionals nest in the right sides of the tuple statem
 
 * **The gap.** `literal_misses` gives families of requests of the literal arm that cost `refined C` no less than the statement: the write
   of a costliest target, and a component that costs as much as the statement. The two known cases are instances (`recorded_misses`).
-* **The drops**, for every `t`: the literal arm (`assign_selected`, `decl_selected`), the conditional for a conditional right side
-  (`split_falls`), and the captures and the chain of a dispatch (`dispatch_falls`). Premises: `d` does not rise, and for the chain no
-  function in scope has a `special` name: `#callValue`, `bytes`, `string`, `bytesN`. That the first three are needed is not claimed.
+* **The drops**, for every `t`: the requests of the literal arm (`assign_selected`, `decl_selected`), and for a call or a conditional those
+  that `Asked` lists (`arm_bounds`) and the declarations before them (`declare_falls`). These are the premises `low` and `declared` of
+  `StatementTupleCallTernary`. Asked of the scope: no function has a `special` name, `#callValue`, `bytes`, `string` or `bytesN`.
 * **What stays of `t`.** Where `d` ties, a drop of `t` is one of the rank exactly where the turn does not rise (`transfer_iff`). It ties
   from a hoist to its `Requests` and at a byte step of `#bytesPrefixN` (`requests_tie`, `prefix_ties`), and does not rise into a block
   (`nested_stays`). A call without a tuple statement keeps the drops exactly where it requests none (`free_iff`). So the turn rises into an
   inlined body with one, where the scope part has to pay. Lowered loops are not examined.
-* **What no last component repairs.** If an earlier component charges a candidate more than the statement, no `q` after it helps
+* **What no last component repairs.** If the first component charges a candidate more than the statement, no `q` after it helps
   (`no_last`). `RaisedEntry.leading` does so for `(a, b) = bool8();` at a candidate `#callValue` (`bool8_rises`): the charge of
   `#callValue` as a candidate, or of `bool8`, would have to change. `chain_peak` says exactly what the chain costs at any measure.
-* **An obstruction outside Solidity's names.** `(a, b) = bytes4(z);`, with a function `bytes4` and a local `uint32` of its type, requests a
-  chain with a call `bytes4(z')`. If so for every `z`, no rank drops at all these and at the branches of conditionals (`no_rank`). A `#guard` runs production 40
-  calls deep there, which is evidence for that premise, no proof. `bytes4` is a keyword of Solidity, so no source program has the function.
+* **Names of `bytesN`.** `(a, b) = bytes4(z);`, with a function `bytes4` and a local `uint32` of its type, runs production 40 calls deep in a
+  `#guard`: evidence, no proof, that no rank drops there. `bytes4` is a keyword of Solidity. For the other special names nothing is claimed.
 
-That `d` does not rise is a premise throughout. `abi.decode` right sides are not treated, and
+That `d` does not rise at each request is a premise. `abi.decode` right sides are not treated, and
 **`Solidity.Goals.elabKernelTotal` is not proved here**.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.EntryTupleLast
@@ -38,6 +37,8 @@ open LoopPreparationPeak (ArgsLE Constructors OrderTerms ByteCasts ByteTerms Fun
 open ElabNarrowBounds (Obs obs_pure obs_any)
 open StatementLexLift (Stays)
 open StatementTupleDispatch (tree DispatchBounds)
+open StatementTupleCallTernary (ArmBounds)
+open ReasonTrailing (Passes)
 open LoopCodings (peak peaks)
 open RankPotential (hoistCost weight weights stmtCost charge direct)
 open FreshCallValue (refined selfCall?)
@@ -86,7 +87,6 @@ theorem deep_le {h : RawExpr → Nat} : deep h s ≤ n ↔ ((source? s).map h).g
   simp only [List.singleton_append, List.forall_mem_cons, List.mem_flatMap, fold_le]
   exact and_congr_right fun _ => ⟨fun h b hb u hu x hx => h x ⟨b, hb, u, hu, hx⟩, fun h x ⟨b, hb, u, hu, hx⟩ => h b hb u hu x hx⟩
 theorem forksList_le : forksList as ≤ n ↔ ∀ a ∈ as, forks a ≤ n := by induction as <;> simp_all [forksList, Nat.max_le]
-
 /-! ## The passes -/
 private theorem args_le {bs : List RawExpr} (h : ArgsLE forks bs as) : forksList bs ≤ forksList as := by
   induction h <;> simp only [forksList] <;> omega
@@ -120,7 +120,6 @@ private theorem order_head (safe : settledName sc g = true) (run : (RawExpr.call
   obtain ⟨_, first, run⟩ := bind_ok run; dsimp only at first
   rw [if_pos (Bool.and_eq_true_iff.mp safe).1] at first; cases first
   obtain ⟨_, _, run⟩ := bind_ok run; cases run; exact ⟨_, rfl⟩
-
 /-! ## Turns that drop, tie or stay -/
 theorem deep_flat {h : RawExpr → Nat} (flat : s.blocks = []) : deep h s = ((source? s).map h).getD 0 := by
   simp [deep, RawStmt.flatMapDeep_eq, flat]
@@ -169,7 +168,6 @@ theorem chain_deep {h : RawExpr → Nat} (low : ∀ c ∈ cands, h (.call c.1 ac
     refine deep_le.mpr ⟨Nat.zero_le _, ?_⟩
     simp only [tree, List.foldr_cons, RawStmt.blocks, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
     exact ⟨by simpa [deep_flat, RawStmt.blocks, source?] using low c (.head _), ih fun c hc => low c (.tail _ hc)⟩
-
 /-! ## The rank -/
 /-- **The order of the layers**: the earlier components `d` (leading, payment), the turn, the base `t`. -/
 abbrev rank (d : Call → ElabScope → α) (t : Call → ElabScope → β) := TailLexLift.pair d (settled t)
@@ -177,6 +175,10 @@ abbrev rank (d : Call → ElabScope → α) (t : Call → ElabScope → β) := T
 theorem rank_falls (stay : Stays d i sc' (d j sc)) (low : WellFoundedRelation.rel (turn i sc') (turn j sc)) :
     WellFoundedRelation.rel (rank d t i sc') (rank d t j sc) :=
   Prod.lex_def.mpr (stay.imp_right (⟨·, .left _ _ low⟩))
+/-- **The declarations** that come before the requests of a `tupleDecl`. -/
+theorem declare_falls {T : RawTy} {y : String} (hs : source? s = some r) (stay : Stays d (.stmt (.decl T y none)) sc (d (.stmt s) sc)) :
+    WellFoundedRelation.rel (rank d t (.stmt (.decl T y none)) sc) (rank d t (.stmt s) sc) :=
+  rank_falls stay (free_falls hs (by simp [turn, deep_flat, RawStmt.blocks, source?]))
 /-- **The transfer**: at a tie of `d`, a drop of `t` is one of the rank exactly where the turn does not rise. -/
 theorem transfer_iff (tie : d i sc' = d j sc) (low : WellFoundedRelation.rel (t i sc') (t j sc)) :
     WellFoundedRelation.rel (rank d t i sc') (rank d t j sc) ↔ Stays turn i sc' (turn j sc) := by
@@ -184,28 +186,6 @@ theorem transfer_iff (tie : d i sc' = d j sc) (low : WellFoundedRelation.rel (t 
   rcases Prod.lex_def.mp h with h | ⟨-, h⟩
   · dsimp only at h; rw [tie] at h; exact (Stratified.irrefl _ h).elim
   · exact (Prod.lex_def.mp h).imp_right And.left
-/-- **No rank drops at every tuple dispatch.** Suppose that each `(a, b) = bytes4(z);` requests a chain with the
-candidate `bytes4`, as it does where a local `uint32` has the type of a function `bytes4` in scope: the passes
-write `uint32(z)`. Then no `p` drops at these requests and at the branches of conditionals. -/
-theorem no_rank (p : Call → ElabScope → α) (dispatch : ∀ z, ∃ tag y cs fail, ("bytes4", n) ∈ cs ∧ WellFoundedRelation.rel
-      (p (.stmt (tree ts tag [.name y] cs fail)) sc) (p (.stmt (.tupleAssign ts (.call "bytes4" [.name z]))) sc))
-    (branch : ∀ c t e, ∀ u, u ∈ t ∨ u ∈ e → WellFoundedRelation.rel (p (.stmt u) sc) (p (.stmt (.ite c t e)) sc)) :
-    False := by
-  have all (x : α) : (∀ z, p (.stmt (.tupleAssign ts (.call "bytes4" [.name z]))) sc ≠ x) ∧
-      ∀ tag y fail cs, ("bytes4", n) ∈ cs → p (.stmt (tree ts tag [.name y] cs fail)) sc ≠ x := by
-    induction x using (WellFoundedRelation.wf (α := α)).induction with
-    | _ x ih =>
-    refine .intro (fun z eq => ?_) fun tag y fail cs hm eq => ?_
-    · obtain ⟨tag, y, cs, fail, hm, low⟩ := dispatch z
-      exact (ih _ (eq ▸ low)).2 tag y fail cs hm rfl
-    · cases cs with
-      | nil => cases hm
-      | cons c cs =>
-        rcases List.mem_cons.mp hm with rfl | hm
-        · exact (ih _ (eq ▸ branch _ _ _ _ (.inl (.head _)))).1 y rfl
-        · exact (ih _ (eq ▸ branch _ _ _ _ (.inr (.head _)))).2 tag y fail cs hm rfl
-  exact (all _).1 "" rfl
-
 /-! ## What the earlier components and `refined C` leave open -/
 /-- **The families of the literal arm where `refined C` does not drop**: the request `u` has an expression `x`
 that costs as much as each expression of the tuple statement `s`. So the write of a costliest target; and the
@@ -226,7 +206,7 @@ theorem chain_peak : peak μ (tree ts tag actuals cands fail) ≤ m ↔ (∀ c �
   induction cands with
   | nil => simp
   | cons c cs ih => simp only [tree] at ih; simp [tree, peak, peaks, Nat.max_le, ih, and_assoc]
-/-- **No last component helps** where a component charges a candidate more than the statement, whatever `q` is. -/
+/-- **No last component helps** where the first component charges a candidate more than the statement, whatever `q` is. -/
 theorem no_last (q : Call → ElabScope → β) {c : String × Nat} (hc : c ∈ cands)
     (more : value S (.stmt s) sc < exprPotential (S sc).w (.call c.1 actuals)) :
     ¬ WellFoundedRelation.rel (TailLexLift.pair (value S) q (.stmt (tree ts tag actuals cands fail)) sc)
@@ -248,7 +228,7 @@ def recorded (v : String) : List (RawStmt × RawStmt) :=
    (pairOf (.name "b") (.name "y") (.tuple [.index (.name "x") (.name "y"), .num 1]),
       .decl (.named "bytes1") v (some (RankPotential.byteAt (.name "y"))))]
 /-- **The two counterexamples**: `A` and `B`, such as the leading and payment components, are zero at the statements
-and `refined C` does not drop, so no rank of these three drops. The turn drops (`free_falls`). -/
+and `refined C` does not drop, so no rank of these three drops. The turn does (`free_falls`). The `#guard`s run the requests. -/
 theorem recorded_misses {A B : ElabScope → Scheme} {v : String} (hA : ∃ c h p, A sc = scheme c h p)
     (hB : ∃ c h p, B sc = scheme c h p) : ∀ p ∈ recorded v, ¬ WellFoundedRelation.rel
       (TailLexLift.pair (value A) (TailLexLift.pair (value B) (refined C)) (.stmt p.2) sc)
@@ -267,8 +247,8 @@ theorem recorded_misses {A B : ElabScope → Scheme} {v : String} (hA : ∃ c h 
   intro h; rcases Prod.lex_def.mp h with h | ⟨-, h⟩; · exact Nat.not_lt_zero _ (Nat.lt_of_lt_of_eq h (zero hA))
   rcases Prod.lex_def.mp h with h | ⟨-, h⟩; · exact Nat.not_lt_zero _ (Nat.lt_of_lt_of_eq h (zero hB))
   exact Nat.not_lt.mpr miss h
-/-- **A name of `Written` with a raised candidate**: a function `#callValue` in scope costs more at the leading
-count than `(a, b) = bool8();`. So `no_last` applies to a chain with it. -/
+/-- **A name of `Written` with a raised candidate**: a call of `#callValue` costs more at the leading count than
+`(a, b) = bool8();`. So `no_last` applies to a chain with that candidate. -/
 theorem bool8_rises : value RaisedEntry.leading (.stmt (pairOf (.name "a") (.name "b") (.call "bool8" []))) sc <
     exprPotential (RaisedEntry.leading sc).w (.call callValueName []) := by
   have low : (RaisedEntry.leading sc).w.call "bool8" = 0 := (if_neg (RaisedEntry.raised_written (.type .bool 8))).trans
@@ -326,14 +306,11 @@ private theorem narrow_keep (unc : Bool) (e out : RawExpr) (run : narrowPure C u
       | (refine Nat.le_trans (node_keep unc _ _ run) ?_; simp only [forks] at *; omega)
       | (cases run; simp only [forks] at *; omega)
 termination_by e.nodes
-/-- The four passes on one expression, in the order of `Prepared`. -/
-def Passed (C : Contract) (sc : ElabScope) (Γ : ECtx) (r r' : RawExpr) : Prop :=
-  ∃ r₁ r₂ r₃, r.orderNamed sc.funs = .ok r₁ ∧ fnPure C Γ r₁ = .ok r₂ ∧ bytesPure C Γ r₂ = .ok r₃ ∧ narrowPure C sc.unchecked Γ r₃ = .ok r'
 /-- **No pass nests a conditional deeper.** -/
-theorem forks_keep : Passed C sc Γ r r' → forks r' ≤ forks r := fun ⟨_, _, _, h₁, h₂, h₃, h₄⟩ =>
+theorem forks_keep : Passes C sc Γ r r' → forks r' ≤ forks r := fun ⟨_, _, _, h₁, h₂, h₃, h₄⟩ =>
   Nat.le_trans (narrow_keep _ _ _ h₄) (Nat.le_trans (bytesPure_keep constructors casts bytesTerms _ _ h₃)
     (Nat.le_trans (fnPure_keep constructors casts functions _ _ h₂) (orderNamed_keep constructors orders _ _ _ h₁)))
-theorem prepared_source (h : Prepared C sc Γ s s') (hs : source? s = some r) : ∃ r', source? s' = some r' ∧ Passed C sc Γ r r' := by
+theorem prepared_source (h : Prepared C sc Γ s s') (hs : source? s = some r) : ∃ r', source? s' = some r' ∧ Passes C sc Γ r r' := by
   obtain ⟨s₁, s₂, s₃, h₁, h₂, h₃, h₄⟩ := h; unfold bytesStmt at h₃
   cases s <;> cases hs
   all_goals
@@ -384,12 +361,12 @@ private theorem bytes_head (plain : special g = false) (run : bytesPure C Γ (.c
   · simp only [pure_bind, strings, bytes, erc] at run
     repeat' first | exact main PUnit.unit run | simp only [pure_bind] at run | split at run | cases run
 /-- **A call of a settled name keeps its head** under the passes. -/
-theorem head_keeps (safe : settledName sc g = true) : Passed C sc Γ (.call g as) r' → Heads g r' := fun ⟨_, _, _, h₁, h₂, h₃, h₄⟩ => by
+theorem head_keeps (safe : settledName sc g = true) : Passes C sc Γ (.call g as) r' → Heads g r' := fun ⟨_, _, _, h₁, h₂, h₃, h₄⟩ => by
     obtain ⟨_, rfl⟩ := order_head safe h₁; obtain ⟨_, rfl⟩ := fn_head h₂
     obtain ⟨_, rfl⟩ := bytes_head (by simpa using (Bool.and_eq_true_iff.mp safe).2) h₃; rw [narrowPure_call] at h₄
     obtain ⟨_, _, h₄⟩ := bind_ok h₄; cases h₄; exact ⟨_, rfl⟩
 
-/-! ## Every request of a tuple statement -/
+/-! ## The requests of the tuple statements -/
 /-- **The conditional written for a conditional right side.** -/
 theorem split_falls {c a b : RawExpr} (prep : Prepared C sc Γ s s') (hs : source? s = some r) (to : source? s' = some (.ternary c a b)) :
     WellFoundedRelation.rel (turn (.stmt (.ite c [.tupleAssign ts a] [.tupleAssign ts b])) sc) (turn (.stmt s) sc) := by
@@ -436,27 +413,52 @@ theorem decl_selected {vs : List (Option (RawTy × String))} {es : List RawExpr}
   refine StatementLiteralTuples.tupleDecl (R := fun _ _ => True) vs es sc st memo (fun _ _ _ _ => trivial)
     (fun _ _ _ u hu => ?_) fun _ prep _ _ _ _ h => rank_falls (stay _ _ prep h) (free_falls rfl (component_free h))
   obtain ⟨_ | ⟨T, x⟩, _, eq⟩ := List.mem_filterMap.mp hu <;> cases eq
-  exact rank_falls (declare T x) (free_falls rfl (by simp [turn, deep_flat, RawStmt.blocks, source?]))
-/-- **The dispatch of a tuple call**: production's captures and its chain are below the statement `s`. -/
-theorem dispatch_falls {rest : List RawExpr} {h ty : String}
-    (prep : Prepared C sc Γ s s') (hs : source? s = some r) (to : source? s' = some (.call f args))
-    (via : settledName sc f = false) (plain : ∀ g, sc.funs.any (·.1 == g) = true → special g = false)
-    (capture : ∀ u, Capture (Operand (.name h :: rest)) u → Stays d (.stmt u) sc (d (.stmt s) sc))
-    (chain : ∀ tag as cands, DispatchNames as → (∀ c ∈ cands, sc.funs.any (·.1 == c.1) = true) →
-      Stays d (.stmt (tree ts tag as cands (StatementTupleDispatch.failure sc))) sc (d (.stmt s) sc)) :
-    DispatchBounds C (rank d t) (rank d t (.stmt s) sc) sc ts h ty rest where
-  captures _ _ ho u hu := by
-    have cap := (shape_captures (dispatchCaptures_shape C sc _ _ _ _ _ ho) (Operand (.name h :: rest))
-      (.inl (.head _)) (fun a ha => .inl (.tail _ ha)) fun z => .inr ⟨z, rfl⟩).1 u hu
-    refine rank_falls (capture u cap) (free_falls hs ?_)
-    obtain ⟨_, _, _, _, rfl | rfl | rfl⟩ := cap <;> simp [turn, deep_flat, RawStmt.blocks, source?]
-  fold _ hc ho := by
-    obtain ⟨_, _, _, _, trace, _⟩ := dispatchCaptures_shape C sc _ _ _ _ _ ho
-    have scope := (internalCandidates_out C hc).2
-    refine rank_falls (chain _ _ _ trace.names_length.1 scope) (chain_falls prep hs to via trace.names_length.1 ?_
-      fun c hc => by simp [settledName, scope c hc, plain _ (scope c hc)])
-    unfold StatementTupleDispatch.failure; split <;> simp
-
+  exact declare_falls rfl (declare T x)
+/-- The requests at a prepared right side that is a call or a conditional. -/
+inductive Asked (C : Contract) (R : RawExpr → RawExpr → Prop) (sc : ElabScope) (ts : List (Option RawExpr)) : RawExpr → Call → Prop
+  | argument {f args a i} : a ∈ args → Requests C R a i → Asked C R sc ts (.call f args) i
+  | copy {f args} (T y x) : Asked C R sc ts (.call f args) (.stmt (.declMemory T y (some (.name x))))
+  | result {f args as} : HoistCallTailDecreases.Prepared R args as → as.length ≤ args.length →
+      Asked C R sc ts (.call f args) (.callRet f as none 256 true false false false)
+  | write {f args l} (x) : some l ∈ ts → Asked C R sc ts (.call f args) (.stmt (.assign l (.name x)))
+  | callee {r args} (T y) : Asked C R sc ts (.call callValueName (r :: args)) (.stmt (.decl T y (some r)))
+  | capture {f args h rest u} : (∀ a ∈ rest, a ∈ args) → Capture (Operand (.name h :: rest)) u → Asked C R sc ts (.call f args) (.stmt u)
+  | chain {f args as cands} (z) : DispatchNames as → (∀ c ∈ cands, sc.funs.any (·.1 == c.1) = true) →
+      Asked C R sc ts (.call f args) (.stmt (tree ts (.name z) as cands (StatementTupleDispatch.failure sc)))
+  | split (c a b) : Asked C R sc ts (.ternary c a b) (.stmt (.ite c [.tupleAssign ts a] [.tupleAssign ts b]))
+/-- **The other right sides**: the premise `low` of `StatementTupleCallTernary.tupleAssign` and `tupleDecl`, for any base `t`. -/
+theorem arm_bounds {R : RawExpr → RawExpr → Prop} (prep : Prepared C sc Γ s s') (hs : source? s = some r) (to : source? s' = some r')
+    (form : r' matches .call .. | .ternary ..) (plain : ∀ g, sc.funs.any (·.1 == g) = true → special g = false)
+    (stay : ∀ i, Asked C R sc ts r' i → Stays d i sc (d (.stmt s) sc)) :
+    ArmBounds C R sc ts (rank d t) (rank d t (.stmt s) sc) r' := by
+  have free {i} (q : Asked C R sc ts r' i) (z : turn i sc = (0, 0)) := rank_falls (t := t) (stay i q) (free_falls hs z)
+  cases r' <;> try cases form
+  case ternary c a b => exact .ternary (rank_falls (stay _ (.split c a b)) (split_falls prep hs to))
+  case call f args =>
+    have dispatch {h ty rest} (sub : ∀ a ∈ rest, a ∈ args) (via : settledName sc f = false) :
+        DispatchBounds C (rank d t) (rank d t (.stmt s) sc) sc ts h ty rest := by
+      refine ⟨fun _ _ ho u hu => ?_, fun _ hc ho => ?_⟩
+      · have cap := (shape_captures (dispatchCaptures_shape C sc _ _ _ _ _ ho) (Operand (.name h :: rest))
+          (.inl (.head _)) (fun a ha => .inl (.tail _ ha)) fun z => .inr ⟨z, rfl⟩).1 u hu
+        refine free (.capture sub cap) ?_
+        obtain ⟨_, _, _, _, rfl | rfl | rfl⟩ := cap <;> simp [turn, deep_flat, RawStmt.blocks, source?]
+      · obtain ⟨_, _, _, tag, trace, _⟩ := dispatchCaptures_shape C sc _ _ _ _ _ ho
+        have scope := (internalCandidates_out C hc).2; have names := trace.names_length.1
+        obtain ⟨z, rfl⟩ : ∃ z, _ = RawExpr.name z := by
+          unfold DispatchTag at tag; split at tag; · exact ⟨_, tag.choose_spec.2⟩
+          exact ⟨_, tag.2⟩
+        refine rank_falls (stay _ (.chain z names scope)) (chain_falls prep hs to via names ?_
+          fun c hc => by simp [settledName, scope c hc, plain _ (scope c hc)])
+        unfold StatementTupleDispatch.failure; split <;> simp
+    refine .call ⟨fun _ _ _ => ⟨fun a ha i q => ?_, fun _ _ T y x => ?_, fun as p l => ?_, fun rs _ l q u m => ?_⟩, ?_, ?_⟩
+    · exact free (.argument ha q) (requests_tie (sc := sc) q)
+    · exact free (.copy T y x) (by simp [turn, deep_flat, RawStmt.blocks, source?])
+    · exact free (.result p l) rfl
+    · exact free (.write _ (List.of_mem_zip m).1) (by simp [turn, deep_flat, RawStmt.blocks, source?])
+    · rintro _ h rest ty rfl rfl _ n
+      exact ⟨free (.callee _ _) (by simp [turn, deep_flat, RawStmt.blocks, source?]),
+        dispatch (fun _ => .tail _) (by simp [settledName, special])⟩
+    · exact fun _ ty _ no _ => dispatch (fun _ => id) (by simp_all [settledName]; exact fun x h => (no _ x h rfl).elim)
 /-! ## What production asks for -/
 /-- Whether `k` nested runs of the elaborator reach a statement of the form `hit`, where only the deepest ones are cut off. -/
 private def seek (C : Contract) [FreshNames] (hit : RawStmt → Bool) : Nat → DecodeKnot C
@@ -482,15 +484,13 @@ private def context (f ty : String) : ECtx := [(f, .val .uint 256 [("#" ++ ty, 1
 #guard_msgs (whitespace := lax) in #print axioms assign_selected
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryTupleLast.decl_selected' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms decl_selected
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryTupleLast.dispatch_falls' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms dispatch_falls
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryTupleLast.arm_bounds' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms arm_bounds
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryTupleLast.transfer_iff' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms transfer_iff
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryTupleLast.no_last' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms no_last
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryTupleLast.bool8_rises' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms bool8_rises
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryTupleLast.no_rank' depends on axioms: [propext] -/
-#guard_msgs (whitespace := lax) in #print axioms no_rank
 
 end Solidity.ElabKnotLaws.RankClosed.EntryTupleLast
