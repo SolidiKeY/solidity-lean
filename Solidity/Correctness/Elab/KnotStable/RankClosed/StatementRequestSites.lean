@@ -6,8 +6,9 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementAnyRank
 
 `StatementAnyRank` lists the plain comparisons of `StatementClosed.selected` field by field, as pairs of a
 requested child and its parent statement, each at its scope (`Edges`). The fields that speak of runs of the
-measured knot stay whole there, in `Runs`. Here the pairs of `Runs` are added, and all pairs are sorted into
-three relations. `Holds Rel p` says that `p` drops strictly from the parent to the child at every pair.
+measured knot stay whole there, in `Runs`. Here the pairs of `Runs` are added, and all pairs but those of
+`Open` are sorted into three relations. `Holds Rel p` says that `p` drops strictly from the parent to the child at
+every pair.
 
 **The drops are hypotheses.** No comparison is proved at a concrete rank, no rank is defined, and
 `Solidity.Goals.elabKernelTotal` is not proved here.
@@ -22,9 +23,9 @@ three relations. `Holds Rel p` says that `p` drops strictly from the parent to t
 `ResumeScoped` as further hypotheses. The relations take a knot `k`, since guards speak of its runs; the
 inputs of `p` are the relations at the knot measured by `p`.
 
-**Fields that are no plain comparison of `p`:**
+**Fields that compare the weighted rank, not `p` itself:**
 
-* `encode` and `memory` of `revertErr`, and the two prelude fields, compare the weighted rank. The child has
+* `encode` and `memory` of `revertErr`, and the two prelude fields. The child has
   the scope part of the parent there (`revertSite_scope`; by definition for a prelude), so the weighted rank
   drops exactly if `p` does (`under_iff`).
 * The two resume fields ask for one trace of the resumed `abi.decode` tuple whose sites all have a lower
@@ -36,7 +37,7 @@ inputs of `p` are the relations at the knot measured by `p`.
 namespace Solidity.ElabKnotLaws.RankClosed.StatementRequestSites
 open Semantics ElabV2 ElabAgree ElabAgree.StmtDecreases StatementAnyRank
 open ElabAgree.StmtArmConditional (StmtSelectedDecreases)
-open ElabAgree.StmtTraceExistence (DecodeReachedV2 DecodeTraceV2 knotF_stmt_trace_exists_v2)
+open ElabAgree.StmtTraceExistence (DecodeReachedV2 knotF_stmt_trace_exists_v2)
 open ElabAgree.HoistCallTailDecreases (Requests)
 open ElabAgree.HoistBuiltinDecreases.EncoderStatements (standard_covered bytes_shape)
 open ElabAgree.ReceiverPushDecreases (pushOn getterCall Received StorageArray)
@@ -44,7 +45,7 @@ open AnyHoistV2 (WithinV2 BranchBoundsV2 HoistBoundsV2)
 open StatementClosed (Chosen Lower Nested Own Open)
 open RaisedStatementErrors (RevertSite)
 open StatementComputedCallGeneralOrder (PreparedCall)
-open StatementSliceTuplesGeneralOrder (PreludeDecrease ResumeDecrease resumed)
+open StatementSliceTuplesGeneralOrder (PreludeDecrease resumed)
 
 variable [FreshNames]
 
