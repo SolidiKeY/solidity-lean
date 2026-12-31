@@ -1397,6 +1397,12 @@ import Solidity.Examples.Stress.Subscriptions.Charge
 import Solidity.Examples.Stress.Subscriptions.Keeps
 import Solidity.Examples.Stress.Subscriptions.Parts
 import Solidity.Examples.Stress.Subscriptions.Refusals
+import Solidity.Examples.Stress.TokenStream
+import Solidity.Examples.Stress.TokenStream.Admin
+import Solidity.Examples.Stress.TokenStream.Contract
+import Solidity.Examples.Stress.TokenStream.Leaf
+import Solidity.Examples.Stress.TokenStream.Views
+import Solidity.Examples.Stress.TokenStream.Withdraw
 import Solidity.Examples.Stress.UpgradeableBeacon
 import Solidity.Examples.Stress.UpgradeableBeacon.Model
 import Solidity.Examples.Stress.VaultVirtualShares
