@@ -643,7 +643,8 @@ theorem keccakWord_spec (M : List UInt8) :
 /-! ## Boundary controls
 
 The digests were computed with an independent tool, PyCryptodome's `Crypto.Hash.keccak`
-(`digest_bits=256`); the kernel evaluates the implementation and `keccak256_spec` carries the value to the reference. -/
+(`digest_bits=256`); the kernel evaluates the implementation and `keccak256_spec` carries the value
+to the reference. -/
 
 /-- The 32 big-endian bytes of `n`. -/
 def hex (n : Nat) : List UInt8 := (List.range 32).map fun i => UInt8.ofNat (n >>> (8 * (31 - i)))
@@ -682,17 +683,16 @@ example : Keccak.keccak256 [512] ≠ Keccak.keccak256 [0] := by
   decide +kernel
 
 /-- The Yellow Paper's gas of `KECCAK256` on `size` bytes at offset `0` of an empty memory: `30`,
-`6` a word, and the memory's expansion.  The hash is an opcode, not a precompile: it has no
-address and never fails, so gas alone bounds its input.  The repository models no opcode gas; this
-is the schedule's formula, tied to no machine. -/
+`6` a word, and the memory's expansion.  The hash is an opcode, not a precompile, and only its gas
+bounds its input's length.  This is the schedule's formula alone, tied to no machine here. -/
 def opcodeGas (size : Nat) : Nat :=
   let w := (size + 31) / 32
   30 + 6 * w + (3 * w + w * w / 512)
 
 example : opcodeGas 0 = 30 ∧ opcodeGas 1 = 39 ∧ opcodeGas 32 = 39 ∧ opcodeGas 33 = 48 := by decide
 
-/-- Under Osaka's transaction gas cap (EIP-7825) no transaction hashes more than 2892992 bytes at
-once. -/
+/-- An input whose `opcodeGas` is within Osaka's transaction gas cap (EIP-7825) has at most 2892992
+bytes. -/
 theorem opcodeGas_cap (size : Nat) (h : ∀ cap ∈ Roadmap.Evm.osaka.txGasCap, opcodeGas size ≤ cap) :
     size ≤ 2892992 := by
   have h : opcodeGas size ≤ 2 ^ 24 := h _ rfl
@@ -710,5 +710,9 @@ example : opcodeGas 2892992 ≤ 2 ^ 24 := by decide
 #guard_msgs in #print axioms keccak256_length
 /-- info: 'Solidity.KeccakSpec.round_bijective' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms round_bijective
+/-- info: 'Solidity.KeccakSpec.keccakWord_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms keccakWord_spec
+/-- info: 'Solidity.KeccakSpec.opcodeGas_cap' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms opcodeGas_cap
 
 end Solidity.KeccakSpec
