@@ -519,6 +519,7 @@ import Solidity.Examples.Goals.ExternalCallPatterns
 import Solidity.Examples.Goals.FailureReportsReadable
 import Solidity.Examples.Goals.FastModeAgrees
 import Solidity.Examples.Goals.Finish
+import Solidity.Examples.Goals.Finish.Axioms
 import Solidity.Examples.Goals.FrontendValidation
 import Solidity.Examples.Goals.GenericYulViewsPreserve
 import Solidity.Examples.Goals.GhostErasure
@@ -1122,6 +1123,7 @@ import Solidity.Examples.RedTeam.Hunt.FunctionValues
 import Solidity.Examples.RedTeam.Hunt.Getters
 import Solidity.Examples.RedTeam.Hunt.GhostState
 import Solidity.Examples.RedTeam.Hunt.Grammars
+import Solidity.Examples.RedTeam.Hunt.ImportForUpdatePush
 import Solidity.Examples.RedTeam.Hunt.ImportLocationSuffix
 import Solidity.Examples.RedTeam.Hunt.InheritanceOverrides
 import Solidity.Examples.RedTeam.Hunt.InlineAssembly
