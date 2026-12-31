@@ -222,13 +222,18 @@ abbrev MemberRequestEdge (C : Contract) : Edge := HoistEdge (ScopedRequest C)
 abbrev EarlyRequestEdge : Edge :=
   HoistEdge fun sc e a => Undeclared (fun _ => true) sc e ∧ HoistBuiltinDecreases.EarlyRequest e a
 
-/-- The edges of `MemberStatements C u v`, for some relation that meets `Keeps C u v`. -/
-abbrev MemberStatementEdge (C : Contract) (u v : ElabScope → String → Nat) : Edge :=
-  StmtEdge fun sc e s => ∃ R, Keeps C u v R ∧ ScopedGenerated R sc e s
+/-- The edges to the statements that `G R` generates, for some relation `R` that meets `Keeps C u v`. -/
+abbrev KeptEdge (C : Contract) (u v : ElabScope → String → Nat)
+    (G : (RawExpr → RawExpr → Prop) → ElabScope → RawExpr → RawStmt → Prop) : Edge :=
+  StmtEdge fun sc e s => ∃ R, Keeps C u v R ∧ G R sc e s
 
-/-- The edges of `EarlyStatements C u v`, likewise: the called name is undeclared. -/
+/-- The edges of `MemberStatements C u v`. -/
+abbrev MemberStatementEdge (C : Contract) (u v : ElabScope → String → Nat) : Edge :=
+  KeptEdge C u v ScopedGenerated
+
+/-- The edges of `EarlyStatements C u v`: the called name is undeclared. -/
 abbrev EarlyStatementEdge (C : Contract) (u v : ElabScope → String → Nat) : Edge :=
-  StmtEdge fun sc e s => ∃ R, Keeps C u v R ∧
+  KeptEdge C u v fun R sc e s =>
     Undeclared (fun _ => true) sc e ∧ HoistBuiltinDecreases.EarlyGenerated R e s
 
 variable {u v : ElabScope → String → Nat}
@@ -241,13 +246,19 @@ theorem earlyRequests_carry (b : EarlyRequests p) (t : Transfer EarlyRequestEdge
     EarlyRequests p' :=
   drops_hoist_iff.mp ((drops_hoist_iff.mpr b).carry t)
 
+theorem drops_kept_iff {G : (RawExpr → RawExpr → Prop) → ElabScope → RawExpr → RawStmt → Prop} :
+    Drops (KeptEdge C u v G) p ↔ ∀ R, Keeps C u v R → ∀ sc e s, G R sc e s →
+      WellFoundedRelation.rel (p (.stmt s) sc) (p (.hoist e) sc) :=
+  drops_stmt_iff.trans ⟨fun b R keeps sc e s h => b sc e s ⟨R, keeps, h⟩,
+    fun b sc e s ⟨R, keeps, h⟩ => b R keeps sc e s h⟩
+
 theorem memberStatements_carry (b : MemberStatements C u v p)
     (t : Transfer (MemberStatementEdge C u v) p p') : MemberStatements C u v p' :=
-  fun R keeps sc _ _ h => t sc _ _ ⟨R, keeps, h⟩ (b R keeps sc _ _ h)
+  drops_kept_iff.mp ((drops_kept_iff.mpr b).carry t)
 
 theorem earlyStatements_carry (b : EarlyStatements C u v p)
     (t : Transfer (EarlyStatementEdge C u v) p p') : EarlyStatements C u v p' :=
-  fun R keeps sc _ _ h => t sc _ _ ⟨R, keeps, h⟩ (b R keeps sc _ _ h)
+  drops_kept_iff.mp ((drops_kept_iff.mpr b).carry t)
 
 /-- **`MemberScoped` at `p'`**, for every relation that meets the three bounds on outputs. -/
 theorem memberScoped_carry (keeps : Keeps C u v R) (requests : MemberRequests C p)
