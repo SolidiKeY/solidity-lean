@@ -1004,6 +1004,12 @@ Stress.HookedToken.Model	42845	c06a57018b78f631
 Stress.HookedToken.MoveClauses	401709	c06a57018b78f631
 Stress.HookedToken.Sum	183487	c06a57018b78f631
 Stress.HookedToken.SupplyClauses	255485	c06a57018b78f631
+Stress.LendingPool	36082	c06a57018b78f631
+Stress.LendingPool.Functions	594942	c06a57018b78f631
+Stress.LendingPool.Gaps	390309	c06a57018b78f631
+Stress.LendingPool.Import	51187	c06a57018b78f631
+Stress.LendingPool.Operations	878567	c06a57018b78f631
+Stress.LendingPool.Properties	364192	c06a57018b78f631
 Stress.PaymentChannel	1887255	c06a57018b78f631
 Stress.PaymentChannel.Close	3012400	c06a57018b78f631
 Stress.PaymentChannel.Contract	68540	c06a57018b78f631
