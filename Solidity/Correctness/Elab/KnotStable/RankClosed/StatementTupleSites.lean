@@ -30,19 +30,24 @@ rank of that module. That is not repaired here. `Solidity.Goals.elabKernelTotal`
   supplied directly, gives a drop of `p'`.
 * `fields_ahead`: at `EntryRawPrelude.ahead d p`, from the claim `Level C R d` that `d` does not rise at a
   related pair. `ahead_drops` shows that this claim is exact where `p` drops.
-* `Related.reached`: a pair off the builtin decoding is one of `EntryStatementTuples.Reached`, whose
-  landed comparisons then apply. That relation drops guards, so it does not replace this one.
+* `Related.reached`: a pair off the builtin decoding is in `EntryStatementTuples.Reached` at some context.
+  That relation drops guards, so it does not replace this one.
+
+`RaisedStatementTuples.dispatch_rises` and `result_rises` have requests of the shapes `Dispatch.tree` and
+`Ordinary.result` that rise in both of its components. Whether they are related pairs is not checked here;
+where they are, `Level` fails for such a component.
 
 **Run premises.** A declaration without a value hands nothing to the knot, so the premise that the
 declarations have succeeded is kept as a run of `declare`, which has no potential: `declare_run` shows
-it equal to the run at every measured knot. The premises on an ordinary call are runs of hoisting and of
-the call at that knot. They are replaced by facts on what these return, in `Ordinary`.
+it equal to the run at every measured knot. The self-read check mentions no knot and stays as it is.
+The premises on an ordinary call are runs of hoisting and of the call at the measured knot. They are
+replaced by facts on what these return, in `Ordinary`.
 
 **Converse.** `comparisons_iff`: `Comparisons C p` is exactly the drops at `Direct` pairs with
 `CallComparisons` at each ordinary call. For the four constructors of `Ordinary` no converse is proved:
 
-* `operand`, `lateCopy`: the field `preparation` certifies one trace; `Requests` and the late copies
-  list what hoisting may request, for any type and name;
+* `operand`, `lateCopy`: the field `preparation` certifies a trace at each state; `Requests` and
+  the late copies list what hoisting may request, for any type and name;
 * `result`: its field speaks of the arguments that a run returned, not of all that `Prepared` admits;
 * `write`: its field speaks of the names that a run of the call returned, not of all lists as long.
 -/
@@ -55,7 +60,7 @@ open AnyHoistV2 (WithinV2)
 open StatementTupleDispatch (DispatchBounds Miss Signature tree)
 open StatementTupleEntry (Targets AfterAbi noSelfRead)
 open StatementTupleTail (CallComparisons FallThrough resultRequest)
-open StatementTupleClosed (Comparisons TailComparisons Lower measured)
+open StatementTupleClosed (Comparisons TailComparisons measured)
 open EntryRawPrelude (ahead ahead_iff)
 
 /-! ## The declarations, without a potential -/
@@ -155,7 +160,8 @@ inductive Routed (sc : ElabScope) (st : ECtx × Nat) (direct : Bool) (ts : List 
 /-- **The requests of an ordinary call** `f(args)`: of its operands, the copies that the source-order
 schedule runs late, the call at the prepared arguments, and the writes of its results. In place of the
 runs at a knot, `result` has what preparation keeps of the source arguments, and `write` has the number
-of results. -/
+of results. `StatementTupleCallTernary.OrdinaryBounds` has the same four entries as a structure of
+bounds, and lets preparation return fewer arguments; `Reached` needs as many, which every run returns. -/
 inductive Ordinary (sc : ElabScope) (ts : List (Option RawExpr)) (f : String) (args : List RawExpr) :
     Call → Prop
   | operand {a i} : a ∈ args → Requests C R a i → Ordinary sc ts f args i
@@ -228,8 +234,8 @@ end Relation
 variable [FreshNames] {C : Contract} {R : RawExpr → RawExpr → Prop}
   {α : Type} [WellFoundedRelation α] {p : Call → ElabScope → α}
 
-/-- **Off the builtin decoding, a related pair is one of the landed relation**, at the context that the
-passes read; so what is proved at every `EntryStatementTuples.Reached` holds at it. -/
+/-- **Off the builtin decoding, a related pair is one of the landed relation**, at some context `Γ`.
+What is proved at `EntryStatementTuples.Reached` for every `Γ` then holds at it. -/
 theorem Related.reached {s : RawStmt} {sc sc' : ElabScope} {i : Call} (q : Related C R s sc i sc') :
     sc' = sc ∧ ((∃ t, i = .stmt t ∧ Emits C s sc t) ∨
       ∃ Γ, EntryStatementTuples.Reached C R sc Γ s i) := by

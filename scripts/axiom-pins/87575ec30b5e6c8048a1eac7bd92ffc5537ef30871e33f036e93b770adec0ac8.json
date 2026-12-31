@@ -1,0 +1,26 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementTupleSites.lean:Solidity.ElabKnotLaws.RankClosed.StatementTupleSites.comparisons_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementTupleSites.lean:Solidity.ElabKnotLaws.RankClosed.StatementTupleSites.fields": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementTupleSites.lean:Solidity.ElabKnotLaws.RankClosed.StatementTupleSites.fields_ahead": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementTupleSites.lean:Solidity.ElabKnotLaws.RankClosed.StatementTupleSites.fields_transfer": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementTupleSites.lean:Solidity.ElabKnotLaws.RankClosed.StatementTupleSites.Related.reached": [
+  "Quot.sound",
+  "propext"
+ ]
+}
