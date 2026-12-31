@@ -18,7 +18,8 @@ inductive Aside where
   | guidance | history
 
 inductive Disposition where
-  /-- Only for a declaration that states the whole sentence. To be written `stated_by% decl`, which
+  /-- Only for a declaration that states the whole sentence; a theorem about a definition's result
+  does not state how the definition computes it. To be written `stated_by% decl`, which
   takes `statement` and `proof` from `decl`. The check sees only that `proof` exists, neither that
   it comes from `decl` nor that `statement` says what the sentence says. -/
   | stated (decl : Lean.Name) (statement : Prop) (proof : statement)
@@ -84,7 +85,7 @@ def rows : List Row := [
     .unbound⟩,
   ⟨`Solidity.Yul.RawCoherent,
     "No word is truncated or decoded by this check.",
-    stated_by% Solidity.Yul.RawCoherent.coherent_iff⟩,
+    .unbound⟩,
   ⟨`Solidity.Yul.RawCoherent,
     "Source steps may retain actual already-clean results; assembly writes/capture remain unchanged.",
     .unbound⟩,

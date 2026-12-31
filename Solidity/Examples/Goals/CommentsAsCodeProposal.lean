@@ -1,6 +1,6 @@
 import Solidity.Goals.CommentsAsCodeProposal
 
-/-! Controls for the proposed statement of `commentsAsCode`. The committed `rows` fail it: for ten
+/-! Controls for the proposed statement of `commentsAsCode`. The committed `rows` fail it: for eleven
 sentences no named theorem is known to state the whole. The check reads only the dispositions, so
 an accepted list says nothing about what its sentences mean. -/
 
@@ -52,11 +52,11 @@ example : Disposition := stated_by% Solidity.Yul.RawCoherent.coherent
 private def proofValued : True := trivial
 example : Disposition := stated_by% proofValued
 
--- The committed rows: 5 stated, 10 unbound; refused while any row is unbound.
+-- The committed rows: 4 stated, 11 unbound; refused while any row is unbound.
 #guard rows.length = 15
-#guard (rows.filter Row.isStated).length = 5
+#guard (rows.filter Row.isStated).length = 4
 #guard (rows.filter Row.isAside).length = 0
-#guard (rows.filter (·.disposition matches .unbound)).length = 10
+#guard (rows.filter (·.disposition matches .unbound)).length = 11
 example : ¬ Solidity.Goals.commentsAsCodeProposal := by
   unfold Solidity.Goals.commentsAsCodeProposal; decide
 -- Accepted once the unbound rows are dropped: the check cannot tell that sentences are missing.
