@@ -8,8 +8,9 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementPush
 `EntryPushLast.getter_stuck` shows a tie of the entry components, with no drop of `refined C`, at the getter call of
 `f(x[y] == b).push();` and its like. The landed `CallTrailing.last C t` drops there, so no new component is defined.
 
-* **The drop.** `site_drops`: at every site of `EntryPushLast.Site`, tied or not, for every contract and `FreshNames`. It
-  assumes that `t` follows `refined C` (`Follows`) and that outputs raise neither the weight nor the tally (`Outputs`).
+* **The drop.** `site_drops`: at every site of `EntryPushLast.Site`, tied or not, for every contract and `FreshNames`, except
+  the hoist of an argument after a prepared receiver that is no call. It assumes that `t` follows `refined C`
+  (`Follows`) and that outputs raise neither the weight nor the tally (`Outputs`).
 * **The premise `Rest`** is the drop at the hoist of an argument where the prepared receiver is no call, as in `x.push(f());`
   and `x.pop(f());`. That is the subject of another step and is not proved here. The file has only the argument hoisted after
   a getter call (`argument_drops`).
@@ -90,7 +91,7 @@ private theorem cast_keep {unc : Bool} {n : Option Nat} {o a c d : RawExpr} (cas
     simp only [ha', pure_bind] at h; have := shl_keep (M := M) unc (.call T [a']) k d h
     simp only [tally, tallies, List.length_cons, List.length_nil, free w] at this; exact .inr ⟨a', rfl, by omega⟩
 /-- **What the four passes leave of a computed call statement** `e(as);`, `b.push(a);` included. -/
-theorem prepared_image (name : ∀ y, e ≠ .name y) (prep : Prepared C sc Γ (.call e as) (.call r bs)) :
+private theorem prepared_image (name : ∀ y, e ≠ .name y) (prep : Prepared C sc Γ (.call e as) (.call r bs)) :
     ∀ x ∈ r :: bs, Image C (params sc) 2112 (called e as) x := by
   obtain ⟨s₁, s₂, s₃, h₁, h₂, h₃, h₄⟩ := prep
   have low := mapExprsM_weighted_height 1 (by decide) _ (fun a b h => by simpa using orderNamed_height _ a b h) _ s₁ h₁
