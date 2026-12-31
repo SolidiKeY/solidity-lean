@@ -813,7 +813,9 @@ private def Syn.expressionAdmissionWithFuelV2 (C : Ctx) :
 def Syn.expressionAdmissionOKV2 (C : Ctx) {c : Cat} (s : Syn c) : Bool :=
   s.expressionAdmissionWithFuelV2 C (s.nodes.length + 1)
 
-/-- Expression admission with the additional H15127 checks and a v1 typing witness. -/
+/-- Expression admission: a v1 typing witness, with checks for attached members that compete
+    with a native member, external library self-calls and push assignment targets.
+    It is separate from `TypedV2.infer` in `Solidity/Source/InferV2`. -/
 def Typed.inferV2 (C : Ctx) (e : Syn .expr) : Option (Inferred C e) :=
   if e.expressionAdmissionOKV2 C then Typed.infer C e else none
 
@@ -866,7 +868,8 @@ def ItemsD.admissionOKV2 {C : Ctx} {k : SCtx} {L L' : List (String × STy)}
 termination_by structural d
 end
 
-/-- Statement admission with the additional H15127 checks and a v1 typing witness.
+/-- Statement admission: a v1 typing witness, with checks for attached members that compete
+    with a native member, external library self-calls and push assignment targets.
     The witness also fixes the local types for checks inside nested blocks. -/
 def StmtD.inferV2 (C : Ctx) {k : SCtx} (L : List (String × STy)) (s : Syn (.stmt k)) :
     Option (StmtInferred C L s) :=
