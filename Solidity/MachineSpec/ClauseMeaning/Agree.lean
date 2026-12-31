@@ -1,12 +1,16 @@
 import Solidity.MachineSpec.ClauseMeaning
 
 /-!
-# Terms that read the same in two states
+# Values and paths that are equal in two states
 
 A named term is `Good` for the names `N` when it compiles in every context
-that has them as soon as it compiles in one, and reads the same in any two
-states that agree on the persistent storage, the contract's address, `N` and,
-where `F` asks it, the ledger and the balance (`Agree`). Here the values without a
+that has them as soon as it compiles in one, at the same sort, and its readings
+in any two states that agree (`Agree`: on the persistent storage, the contract's
+address, `N` and, where `F` asks it, the ledger and the balance) are related by
+`SameDen`. A value or a constant integer is then equal in both states, and a
+path is the same path, from a persistent root. At every other sort (such as the
+storage itself) `Good` says only that the term compiles: the whole storage is
+`Good`, yet its transient cells may differ. Here the terms without a
 storage read: constants, numerals, locals and the operators.
 -/
 
@@ -36,8 +40,9 @@ structure Agree (F : Prop) (N : List String) {Γ Δ : NCtx} (σ : State C Γ.ctx
     Δ.findAny (.ofName x) = .ok ⟨.val q, j⟩ →
     (TEnv.get i σ.env : q.Denote) = (TEnv.get j τ.env : q.Denote)
 
-/-- One reading at a sort of the clauses: a value, or a path from a persistent root.
-Nothing is said at the other sorts (storage, memory, identities). -/
+/-- How two readings are related: values and constant integers are equal, paths
+are equal and start at a persistent root. At every other sort (such as
+storage and memory) this is `True`: it claims nothing. -/
 def SameDen (C : Contract) : (s : Srt) → s.TDen C → s.TDen C → Prop
   | .val _, a, b => a = b
   | .kint, a, b => a = b
@@ -46,11 +51,14 @@ def SameDen (C : Contract) : (s : Srt) → s.TDen C → s.TDen C → Prop
 
 variable {F : Prop} {N : List String} {Γ Δ : NCtx}
 
-/-- The terms read the same (`SameDen`) in any two states that agree. -/
+/-- In any two states that agree the readings are related by `SameDen`: equal at
+the value, constant and path sorts, unconstrained at the others. -/
 def Rel (F : Prop) (N : List String) {s : Srt} (x : Tm C Γ.ctx s) (y : Tm C Δ.ctx s) : Prop :=
   ∀ σ τ, Agree F N σ τ → SameDen C s (x.denote σ) (y.denote τ)
 
-/-- The term reads the same wherever the names `N` do. -/
+/-- Where the names `N` are in scope the term compiles alike, and its readings are
+related by `SameDen` (`Rel`): equal at the value, constant and path sorts, with
+nothing claimed at the others. -/
 structure Good (F : Prop) (N : List String) {k : SrtK} (t : NTm C k) : Prop where
   resolve : ∀ {Γ Δ s x}, Scope N Γ Δ → t.resolve Γ = .ok ⟨s, x⟩ →
     ∃ y, t.resolve Δ = .ok ⟨s, y⟩ ∧ Rel F N x y
