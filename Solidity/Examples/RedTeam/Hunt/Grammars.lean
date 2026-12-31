@@ -157,6 +157,20 @@ theorem neighbors_parse :
       "0.2e1233", "2e-1233", "1e0_1234", "1e-01234", "1e02321", "1e-02321",
       "0e1234", "0e-4294967296", "0e0199", "0.0E-0199"].all isExpr = true := by decide +kernel
 
+/-- Checked tokens preserve the distinction between octal and decimal
+    exponent spellings. -/
+theorem exponent_tokens :
+    [(("1e012", 10) : String × Int), ("1e12", 12), ("1E-0_12", -10)].all
+      (fun (text, exponent) => (tokens (ascii text)).toOption.map
+        (·.map Located.tok) == some [.num (.dec 1 0 exponent)]) = true := by
+  decide +kernel
+
+/-- The parser and Source constant folding observe the scanner's emitted exponent. -/
+theorem octal_quotients_fold :
+    ["1e01240 / 1e01237", "1e0_1240 / 1e0_1237", "1e-01237 / 1e-01240"].all
+      (fun text => (parseExpr (ascii text)).toOption.bind Syn.const == some (Q.ofInt 10)) =
+    true := by decide +kernel
+
 /-- The precision check applies to exponent scaling, so the expanded spelling
     of 10^1234 still scans as a number. -/
 theorem expanded_scans :
@@ -469,6 +483,7 @@ run_elab do
       ``TwoTrees.parser_choice,
       ``Oversized.scanner_refuses, ``Oversized.parser_refuses,
       ``Oversized.malformed_octal_exponents_refused, ``Oversized.neighbors_parse,
+      ``Oversized.exponent_tokens, ``Oversized.octal_quotients_fold,
       ``Oversized.expanded_scans, ``Oversized.folds, ``Oversized.well_typed, ``Oversized.unbounded,
       ``FunctionTypes.parsed,
       ``FunctionTypes.well_typed, ``BranchDeclaration.parsed, ``BranchDeclaration.if_refused,

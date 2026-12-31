@@ -112,6 +112,20 @@ def digits1 : Bytes → Option (Bytes × Bytes)
   | b :: r => if isDigit b then let p := digitsTail r; some (b :: p.1, p.2) else none
   | [] => none
 
+private def isOctalDigit (b : UInt8) : Bool := 48 ≤ b.toNat && b.toNat ≤ 55
+
+/-- Decode the exponent's digit sequence after removing separators. A valid
+    leading-zero sequence is octal. Keep the decimal magnitude for a malformed
+    octal spelling so classification can describe it before scanner admission.
+    Such spellings only pass admission for a zero mantissa. -/
+def exponentMagnitude (ds : Bytes) : Nat :=
+  match ds with
+  | 48 :: tail =>
+    if tail.all isOctalDigit then
+      tail.foldl (fun acc byte => 8 * acc + (byte.toNat - 48)) 0
+    else digitsVal ds
+  | _ => digitsVal ds
+
 /-- `DecimalNumber`, refusing `OctalNumber` (a leading `0` followed by a
 digit), as the exact `NumLit.dec`. -/
 def decNumber (raw : Bytes) : Option NumLit :=
@@ -133,10 +147,10 @@ def decNumber (raw : Bytes) : Option NumLit :=
           if e.toNat == 101 || e.toNat == 69 then
             match r with
             | 45 :: r' => match digits1 r' with
-              | some (ds, []) => some (-(digitsVal ds : Int))
+              | some (ds, []) => some (-(exponentMagnitude ds : Int))
               | _ => none
             | r' => match digits1 r' with
-              | some (ds, []) => some (digitsVal ds : Int)
+              | some (ds, []) => some (exponentMagnitude ds : Int)
               | _ => none
           else none
       expo.map fun x => .dec (digitsVal (ip ++ fp)) fp.length x
@@ -607,21 +621,13 @@ private def decimalExponentAdmitted (mantissa fractionDigits : Nat) (exponent : 
     let component := if exponent < 0 then denominator / divisor else mantissa / divisor
     Nat.log2 component + Nat.log2 (10 ^ exponent.natAbs) + 1 ≤ 4096
 
-/-- Recover the exponent's base from its spelling. Solidity reads the
-    exponent after a leading zero as octal, ignoring digit separators. -/
-private def exponentForAdmission (raw : Bytes) (exponent : Int) : Option Int :=
+/-- Recognize invalid octal digits in a classified decimal's exponent.
+    Classification has already checked the digit and separator grammar. -/
+private def malformedOctalExponent (raw : Bytes) : Bool :=
   match raw.dropWhile (fun byte => byte != 101 && byte != 69) with
-  | [] => some exponent
-  | _ :: suffix =>
-    let digits := if exponent < 0 then suffix.drop 1 else suffix
-    if digits.head? != some 48 then some exponent else
-    match digits1 digits with
-    | some (48 :: tail, []) =>
-      if !tail.all (fun byte => byte.toNat ≤ 55) then none else
-        let amount := tail.foldl
-          (fun acc byte => min firstOversizedDecimalExponent (8 * acc + (byte.toNat - 48))) 0
-        some (if exponent < 0 then -(amount : Int) else amount)
-    | _ => some exponent
+  | _ :: (48 :: digits) | _ :: (45 :: 48 :: digits) =>
+    digits.any (fun byte => byte != 95 && !isOctalDigit byte)
+  | _ => false
 
 /-- Solidity numeric admission after classification and before the parser or
     any denomination conversion. A decimal integer directly followed by dot
@@ -634,12 +640,9 @@ private def numericAdmissionError (raw rest : Bytes) : Kind → Option String
       | _ => false
     if badFraction then some "underscore before fractional digits"
     else if mantissa == 0 || exponent == 0 then none
-    else
-      match exponentForAdmission raw exponent with
-      | none => some "malformed number"
-      | some value =>
-        if decimalExponentAdmitted mantissa fractionDigits value then none
-        else some "decimal exponent exceeds literal precision"
+    else if malformedOctalExponent raw then some "malformed number"
+    else if decimalExponentAdmitted mantissa fractionDigits exponent then none
+    else some "decimal exponent exceeds literal precision"
   | _ => none
 
 /-- Scan with fuel (each step consumes at least one byte). -/
