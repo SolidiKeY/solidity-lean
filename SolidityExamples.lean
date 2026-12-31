@@ -1309,6 +1309,10 @@ import Solidity.Examples.Stress.DoubleEndedQueue.Rest
 import Solidity.Examples.Stress.DoubleEndedQueue.Reverts
 import Solidity.Examples.Stress.DoubleEndedQueue.Views
 import Solidity.Examples.Stress.DoubleEndedQueue.Wrap
+import Solidity.Examples.Stress.ERC1967Proxy
+import Solidity.Examples.Stress.ERC1967Proxy.ContractWide
+import Solidity.Examples.Stress.ERC1967Proxy.Limits
+import Solidity.Examples.Stress.ERC1967Proxy.UpgradeToAndCall
 import Solidity.Examples.Stress.GovernorTimelock
 import Solidity.Examples.Stress.GovernorTimelock.Blockers
 import Solidity.Examples.Stress.PaymentChannel
