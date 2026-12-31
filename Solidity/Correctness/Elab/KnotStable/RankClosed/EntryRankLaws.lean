@@ -1,3 +1,4 @@
+import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryRank
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntrySchemeLaws
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryScoped
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntrySlices
@@ -5,8 +6,8 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.EntrySlices
 /-!
 # The laws of `EntrySchemeLaws` at the two entry schemes
 
-The leading scheme is `entry 1 leadV2 .leading`, the payment `RaisedEntry.payment`, that is
-`entry 3 (fun _ => sliced hoistWeights.call) .payment`. Both are written out here and get no second name.
+The leading scheme is `EntryRank.leading`, that is `entry 1 leadV2 .leading`, and the payment is
+`RaisedEntry.payment`, that is `entry 3 (fun _ => sliced hoistWeights.call) .payment`.
 
 * `leading_reserved`, `payment_reserved`: both meet `EntrySchemeLaws.Reserved`, with the names of
   `RaisedEntry.Raised`.
@@ -14,8 +15,8 @@ The leading scheme is `entry 1 leadV2 .leading`, the payment `RaisedEntry.paymen
   scope. `EntrySchemeLaws.leading_outside` has this for the values, and only where `#sliceDecode` is not
   declared. The two charges differ only at decoders where it is declared (`DecodeDeclaredSlice.leadV2_outside`,
   `.leadV2_other`), and `Raised` levels them. So what is proved at `RaisedEntry.leading` holds here by
-  rewriting, `RaisedEntry.final_conditions` for one, and any rank built on either value is the same,
-  whatever components stand before or after it.
+  rewriting, and any rank built on either value is the same, whatever components stand before or after it:
+  an example has this for `EntryRank.frontRank`.
 * `output_charges`, `outputsWithin`: the charge premises of `OutputRelation.outputsWithin_scoped`, and its
   conclusion at every measured knot. `EntrySlices.outputs` has these bounds for some relation, and
   `EntryTail.outputs` at the schemes of that file; here the relation is written at the two entry schemes, as
@@ -38,6 +39,7 @@ open DecodeDeclaredSlice (leadV2 leadV2_le_one leadV2_other)
 open DispatchReserve (charge charges_low scheme_call value)
 open EntrySchemeLaws (Reserved Tied)
 open RaisedEntry (Raised Undeclared entry payment raised_written)
+open EntryRank (leading rank frontRank)
 open TryPushCodings (Written)
 
 variable {sc : ElabScope}
@@ -45,8 +47,8 @@ variable {sc : ElabScope}
 /-! ## The conditions -/
 
 /-- **The leading scheme meets the conditions**, with reserve 1 over `leadV2`. -/
-theorem leading_reserved : Reserved Raised 1 leadV2 (fun sc => (entry 1 leadV2 .leading sc).w.call)
-    fun sc => (entry 1 leadV2 .leading sc).head :=
+theorem leading_reserved : Reserved Raised 1 leadV2 (fun sc => (leading sc).w.call)
+    fun sc => (leading sc).head :=
   .of_charge leadV2_le_one (fun _ _ => raised_written) fun _ => .inl rfl
 
 /-- **So does the payment**, with reserve 3 over the sliced charge. -/
@@ -62,7 +64,7 @@ theorem tied (sc : ElabScope) : Tied (Raised sc) sc :=
 /-! ## The comparison with the first leading charge -/
 
 /-- **The leading scheme is the one over `LeadingCount.lead`**, in every scope. -/
-theorem leading_eq : entry 1 leadV2 .leading = RaisedEntry.leading := by
+theorem leading_eq : leading = RaisedEntry.leading := by
   have same (sc) : charge (Raised sc) 1 (leadV2 sc) = charge (Raised sc) 1 (LeadingCount.lead sc) := by
     funext f
     by_cases h : Raised sc f
@@ -87,26 +89,20 @@ theorem leading_eq : entry 1 leadV2 .leading = RaisedEntry.leading := by
         · exact free f (.head _)
       · exact leadV2_other hf
   funext sc
-  simp only [entry, same]
+  simp only [leading, RaisedEntry.leading, entry, same]
 
-/-- What is landed at `RaisedEntry.leading` transfers: here the conditions of the passes. -/
-example (sc : ElabScope) : TryPushCodings.Conditions (exprPotential (entry 1 leadV2 .leading sc).w) := by
-  rw [leading_eq]; exact (RaisedEntry.final_conditions sc).2.1
-
-/-- So does a rank with any component `d` in front and any `q` behind. -/
+/-- So the rank with any component `d` in front and any `q` behind is the one over `RaisedEntry.leading`. -/
 example {α : Type} [WellFoundedRelation α] (d : Call → ElabScope → α) (q : Call → ElabScope → Nat) :
-    StatementLexLift.pair (StatementLexLift.pair (StatementLexLift.pair d
-      (value (entry 1 leadV2 .leading))) (value payment)) q =
-    StatementLexLift.pair (StatementLexLift.pair (StatementLexLift.pair d
+    frontRank d q = StatementLexLift.pair (StatementLexLift.pair (StatementLexLift.pair d
       (value RaisedEntry.leading)) (value payment)) q := by
-  rw [leading_eq]
+  rw [← leading_eq]
 
 /-! ## The output relation -/
 
 /-- **The charge premises of `OutputRelation.outputsWithin_scoped`**: silent names cost nothing in the
 leading count and their base weight in the payment, which is nowhere below that weight. -/
 theorem output_charges (sc : ElabScope) :
-    (∀ f, Silent f → (entry 1 leadV2 .leading sc).w.call f = 0) ∧
+    (∀ f, Silent f → (leading sc).w.call f = 0) ∧
     (∀ f, Silent f → (payment sc).w.call f = hoistWeights.call f) ∧
     ∀ f, hoistWeights.call f ≤ (payment sc).w.call f :=
   ⟨EntrySchemeLaws.leading_silent leading_reserved sc,
@@ -117,25 +113,24 @@ scope, at every measured knot. -/
 theorem outputsWithin [FreshNames] {α : Type} [WellFoundedRelation α]
     [DecidableRel (WellFoundedRelation.rel (α := α))] (μ : Call → ElabScope → α) (C : Contract) :
     OutputsWithin (fun e a => Within C e a ∧ ∀ sc,
-      exprPotential (entry 1 leadV2 .leading sc).w a ≤ exprPotential (entry 1 leadV2 .leading sc).w e ∧
+      exprPotential (leading sc).w a ≤ exprPotential (leading sc).w e ∧
       exprPotential (payment sc).w a ≤ exprPotential (payment sc).w e) (knotWith μ C) :=
   EntrySchemeLaws.outputsWithin μ C leading_reserved payment_reserved
 
 /-- That relation has the three bounds that the scoped member and early fields take. -/
 example (C : Contract) :
     let R := fun e a => Within C e a ∧ ∀ sc,
-      exprPotential (entry 1 leadV2 .leading sc).w a ≤ exprPotential (entry 1 leadV2 .leading sc).w e ∧
+      exprPotential (leading sc).w a ≤ exprPotential (leading sc).w e ∧
       exprPotential (payment sc).w a ≤ exprPotential (payment sc).w e
-    let p := StatementLexLift.pair (StatementLexLift.pair (value (entry 1 leadV2 .leading))
-      (value payment)) (FreshCallValue.refined C)
-    ScopedEntryRoute.MemberScoped C R p ∧ ScopedEntryRoute.EarlyScoped R p :=
+    ScopedEntryRoute.MemberScoped C R (rank (FreshCallValue.refined C)) ∧
+      ScopedEntryRoute.EarlyScoped R (rank (FreshCallValue.refined C)) :=
   EntryScoped.entry_fields (fun _ _ h => h.1) (fun sc _ _ h => (h.2 sc).1) fun sc _ _ h => (h.2 sc).2
 
 /-! ## The slice charges and the names of a dispatch -/
 
 /-- **`SliceCodings.Charges` holds at the leading call charge**, in every scope. -/
 theorem slice_charges (sc : ElabScope) :
-    SliceCodings.Charges (entry 1 leadV2 .leading sc).w.call :=
+    SliceCodings.Charges (leading sc).w.call :=
   (EntrySchemeLaws.slices_iff leading_reserved sc).mpr (tied sc)
 
 /-- **`CallCodings.Uncounted` fails at the leading call charge** where `sc` does not declare the default
@@ -143,7 +138,7 @@ name of some captured callee: the name is raised. -/
 theorem uncounted_fails {k : Nat}
     (free : Undeclared sc (@CallArm.seName (.ofPrefixes "se" "sp" "ie" "mv") k)) :
     ¬ @CallCodings.Uncounted (.ofPrefixes "se" "sp" "ie" "mv")
-      (fun sc f => (entry 1 leadV2 .leading sc).w.call f != 0) sc := fun u => by
+      (fun sc f => (leading sc).w.call f != 0) sc := fun u => by
   have zero := u.generated k
   rw [leading_reserved.raised sc _ (RaisedEntry.raised_fresh free)] at zero
   cases zero
