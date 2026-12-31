@@ -23,13 +23,16 @@ between a child `i` at `sc` and a parent `j` at `sc'`; the two scopes may differ
 * `inserted_trans`, `fronted_trans`, `ahead_trans`: the orders are `Transitive`, as the routes ask.
 * `scopedBounds`, `builtinBounds`, `decodeBounds`, `alignedTailBounds`: the four hoist bounds, if at each
   request of the relation the cases `T` hold, for any `T` that is `Below` the rank. They do not assume that
-  the old rank meets the bounds, which fails for some contracts (`EntryRawPrelude.slices_fail`,
-  `EntryEnumNames.rankV2_fails`).
+  an old rank meets the bounds. For some contracts it does not: `EntryEnumNames.rankV2_fails` for the decoder,
+  `EntryTail.not_aligned` for the call tail. The slice route fails at `BuiltinSlicesClosed.rank` if
+  `RawOpenAgrees` holds (`EntryRawPrelude.slices_fail`).
 
-**Hypotheses, not proved here**: the cases at each request, so that `D`, `A` and `S` do not rise there and
-that the old rank drops where nothing before it does; that a drop of `q` is one of `q'`; and, in
-`fronted_trans`, that the order of `D` is transitive. Every component is a parameter: no final rank and no
-repair is chosen. The statement bounds are not treated, and `Solidity.Goals.elabKernelTotal` stays open.
+**Hypotheses, not proved here**: that one of the cases holds at each request, with a drop of `D`, `A`, `S` or
+the old rank and no rise of the components that the case names before it; in the case `old`, that a drop of `q`
+is one of `q'`; and, in `fronted_trans`, that the order of `D` is transitive.
+
+Every component is a parameter: no final rank and no repair is chosen. The statement bounds are not treated,
+and `Solidity.Goals.elabKernelTotal` stays open.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.RankTransfer
 open Semantics ElabV2 ElabAgree ElabAgree.HoistBuiltinDecreases ElabAgree.HoistBuiltinDecreases.Decode
