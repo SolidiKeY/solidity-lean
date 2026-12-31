@@ -284,11 +284,9 @@ private theorem deep_iff {s : RawStmt} :
 private theorem deep_bare [Bare f] {s : RawStmt} (h : isLeaf s = false) :
     Deep f xs s ↔ ∀ b ∈ s.blocks, All f xs b := by
   rw [deep_iff, Bare.none (f := f) s h]; exact and_iff_right nofun
-private theorem keeps_nil : All f xs [] := nofun
-private theorem keeps_cons {s : RawStmt} {ss : List RawStmt} :
-    All f xs (s :: ss) ↔ Deep f xs s ∧ All f xs ss := List.forall_mem_cons
-private theorem keeps_append {ss ts : List RawStmt} :
-    All f xs (ss ++ ts) ↔ All f xs ss ∧ All f xs ts := List.forall_mem_append
+private theorem keeps : All f xs [] ∧ (∀ s ss, All f xs (s :: ss) ↔ Deep f xs s ∧ All f xs ss) ∧
+    ∀ ss ts, All f xs (ss ++ ts) ↔ All f xs ss ∧ All f xs ts :=
+  ⟨nofun, fun _ _ => List.forall_mem_cons, fun _ _ => List.forall_mem_append⟩
 from_file LoopCodings LoopCodings Obs obs_pure obs_bind obs_any obs_throw obs_outside
 /-- Every statement, or list, that the lowering `x` returns has only `xs`. -/
 private abbrev One (f : RawStmt → List RawExpr) (xs : List RawExpr) (x : LowerM (RawStmt × List Abrupt)) :=
@@ -300,7 +298,7 @@ set_option hygiene false in
 local macro "fits" : tactic => `(tactic| (
   try unfold RawStmt.declBool
   try unfold RawStmt.setBool
-  simp only [keeps_append, keeps_cons, keeps_nil, deep_bare, isLeaf, RawStmt.blocks, List.forall_mem_cons,
+  simp only [keeps, deep_bare, isLeaf, RawStmt.blocks, List.forall_mem_cons,
     List.not_mem_nil, false_implies, implies_true, and_true, true_and, *]))
 set_option hygiene false in
 /-- Follow a continuation to calls of the one that `h` treats. -/
@@ -369,7 +367,7 @@ private theorem parts_deep [Bare f] {s : RawStmt} (hs : Deep f xs s) :
     All f xs (LowerKernel.loopParts s).2.2.1 ∧ All f xs (LowerKernel.loopParts s).2.2.2.1 ∧
       All f xs (LowerKernel.loopBody s) := by
   have blocks := (deep_iff.mp hs).2
-  cases s <;> simp_all only [LowerKernel.loopParts, LowerKernel.loopBody, RawStmt.blocks, keeps_nil,
+  cases s <;> simp_all only [LowerKernel.loopParts, LowerKernel.loopBody, RawStmt.blocks, keeps,
     List.forall_mem_cons, and_true]
 /-- The induction over the lowering kernel: lists, statements, loops. -/
 private theorem kernel_deep [FreshNames] [Bare f] (m : Nat) :
@@ -382,9 +380,9 @@ private theorem kernel_deep [FreshNames] [Bare f] (m : Nat) :
     · rintro ss rfl hn
       rw [LowerKernel.fixed.1]
       cases ss with
-      | nil => exact their.obs_pure keeps_nil
+      | nil => exact their.obs_pure keeps.1
       | cons s ss =>
-        obtain ⟨h₁, h₂⟩ := keeps_cons.mp hn
+        obtain ⟨h₁, h₂⟩ := (keeps.2.1 _ _).mp hn
         have ht := (ih _ (LowerKernel.list_tail_lt s ss)).1 ss rfl h₂
         simp only [LowerKernel.listStep]
         refine their.obs_bind ((ih _ (LowerKernel.list_head_lt s ss)).2.1 s rfl h₁) fun out h => ?_
@@ -436,7 +434,7 @@ theorem lowers_deep [FreshNames] [Bare f] {ss : List RawStmt} (low : Lowers sc s
   obtain ⟨⟨⟨out', st₁⟩, m₁⟩, h, eq⟩ := bind_ok h
   obtain ⟨⟨⟨⟨r, fl⟩, st₂⟩, m₂⟩, run, eq'⟩ := bind_ok h
   cases eq'; cases eq
-  exact (kernel_deep _).1 [s] rfl (keeps_cons.mpr ⟨fun _ h => h, keeps_nil⟩) _ _ _ _ _ run
+  exact (kernel_deep _).1 [s] rfl ((keeps.2.1 _ _).mpr ⟨fun _ h => h, keeps.1⟩) _ _ _ _ _ run
 end Lowering
 /-- **Loop lowering does not raise the addition.** -/
 theorem lowered_extra [FreshNames] {ss : List RawStmt} (low : Lowers sc s ss) :
