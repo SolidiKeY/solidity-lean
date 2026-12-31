@@ -32,8 +32,8 @@ theorem halt_run {E Γ Δ} (F : Source.Fr) (operation : Source.Op E.layout E.lay
   rfl
 
 theorem halt_reencode {E Γ Δ τ b child active} (F : Source.Fr)
-    {layout : @RetainedArrayLayout E τ b child active F.this} {fixed history scopes length}
-    (image : CapturedArrayImage layout fixed history scopes length) (raw : SlotView)
+    {layout : @RetainedArrayLayout E τ b child active F.this} {fixed visits length}
+    (image : RetainedArrayImage layout fixed visits length) (raw : SlotView)
     (caller : Source.Locals E.layout Γ) (callee : Source.Locals E.layout Δ)
     (state : Source.St E) (operation : Source.Op E.layout E.lay E.lay) (error : Source.Halt)
     (static : F.static=false) (checked : packedSeparationCheck (image.snapshot raw)=true)

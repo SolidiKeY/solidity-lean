@@ -156,7 +156,7 @@ MemoryObjectReserve	2287
 MemoryObjectStatements	7070
 MemoryObjectValues	2815
 MemoryObjects	5797
-MemoryPathExamples	229243	c06a57018b78f631
+MemoryPathExamples	161629	c06a57018b78f631
 MemoryPaths	8491
 MemoryPrimitiveStructArrayDefaultExamples	14612	c06a57018b78f631
 MemoryRecursiveAllocation	39536
@@ -236,15 +236,15 @@ Transient	2010
 TransientExamples	10121
 TryByteCapture	2254
 TryByteImage	8850
-TryPanicCallMetadata	644
+TryPanicCallMetadata	644	c06a57018b78f631
 TryPanicCarrier	12083
 TryPanicProducer	6731
-TryPanicSourceBody	9001
-TryPanicSourceBodyImage	59354
-TryPanicSourceBytes	8875
-TryPanicSourceControl	7164
+TryPanicSourceBody	9001	c06a57018b78f631
+TryPanicSourceBodyImage	59354	c06a57018b78f631
+TryPanicSourceBytes	8875	c06a57018b78f631
+TryPanicSourceControl	7164	c06a57018b78f631
 TryPanicSourceDeterminism	3987
-TryPanicSourceExecution	13307
+TryPanicSourceExecution	13307	c06a57018b78f631
 TryPanicSourceFrame	7000
 TryPanicSourcePlan	3535
 WideStack	12985

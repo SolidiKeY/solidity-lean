@@ -5,8 +5,8 @@ belong to the actual prepared source inventory. Static trace membership is
 kept distinct from arbitrary descendant-path or reachability completeness. -/
 namespace Solidity.Yul.Views.RetainedCallerHeaders
 
-theorem element_registration {E τ b child active a r fixed history scopes length}
-    (image : @CapturedArrayImage E τ b child active a r fixed history scopes length)
+theorem element_registration {E τ b child active a r fixed visits length}
+    (image : @RetainedArrayImage E τ b child active a r fixed visits length)
     (element : RetainedElementPack r fixed) (inside : element ∈ image.elements)
     (c : ScalarPath E.layout (E.lay a)) (member : c ∈ element.2.registrations) : c ∈ image.registrations := by
   first | (simp only;done) | skip
@@ -18,7 +18,7 @@ theorem caller_header {E τ b child active Γ Δ σ} (F : Source.Fr)
     (history : RetainedIndexHistory layout) (prior : List (EntryReferenceScope E))
     (caller : Source.Locals E.layout Γ) (callee : Source.Locals E.layout Δ)
     (m : Source.EM E Δ (Source.Val E.layout σ)) (state : Source.St E) (length : Roadmap.Word)
-    (image : CapturedArrayImage layout fixed history (captureSubValueRun F prior caller callee m state).2 length)
+    (image : RetainedArrayImage layout fixed (capturedVisitIndices layout history (captureSubValueRun F prior caller callee m state).2) length)
     (path : Source.SPath) (inside : path ∈ localStoragePaths caller)
     (i : Nat) (index : entryPathIndex layout.root path=some i)
     (entry : {entry // entry ∈ child.headers (layout.path.go (.index i)) (layout.childCursor fixed i)}) :
@@ -38,7 +38,7 @@ theorem caller_source_header {E τ b child active Γ Δ σ Ξ} (F : Source.Fr)
     (history : RetainedIndexHistory layout) (prior : List (EntryReferenceScope E))
     (caller : Source.Locals E.layout Γ) (callee : Source.Locals E.layout Δ)
     (m : Source.EM E Δ (Source.Val E.layout σ)) (state : Source.St E) (length : Roadmap.Word)
-    (image : CapturedArrayImage layout fixed history (captureSubValueRun F prior caller callee m state).2 length)
+    (image : RetainedArrayImage layout fixed (capturedVisitIndices layout history (captureSubValueRun F prior caller callee m state).2) length)
     (path : Source.SPath) (inside : path ∈ localStoragePaths caller)
     (i : Nat) (index : entryPathIndex layout.root path=some i)
     (entry : {entry // entry ∈ child.headers (layout.path.go (.index i)) (layout.childCursor fixed i)})
