@@ -758,6 +758,7 @@ PartialVerification.Branches	29842	c06a57018b78f631
 PartialVerification.ExternalCall	21391	c06a57018b78f631
 PartialVerification.Sequence	33774	c06a57018b78f631
 PrecompileSpec.Bn254	50098	c06a57018b78f631
+PrecompileSpec.Keccak	104103	c06a57018b78f631
 Preconditions	29253
 PredicateSpec.Declarations	10599	c06a57018b78f631
 ProgramReduction	329786
@@ -977,6 +978,15 @@ Stress.RebasingToken.Contract	191303	c06a57018b78f631
 Stress.RebasingToken.Shares	525061	c06a57018b78f631
 Stress.RebasingToken.Transfer	487496	c06a57018b78f631
 Stress.RebasingToken.TransferFrom	1066040	c06a57018b78f631
+Stress.SlashingStaking	268968	c06a57018b78f631
+Stress.SlashingStaking.Blockers	719812	c06a57018b78f631
+Stress.SlashingStaking.Books	229412	c06a57018b78f631
+Stress.SlashingStaking.Source	75474	c06a57018b78f631
+Stress.VaultVirtualShares	542724	c06a57018b78f631
+Stress.VaultVirtualShares.Contract	79834	c06a57018b78f631
+Stress.VaultVirtualShares.Flows	922067	c06a57018b78f631
+Stress.VaultVirtualShares.Gaps	1286220	c06a57018b78f631
+Stress.VaultVirtualShares.Reverts	260725	c06a57018b78f631
 SumInvariants.Accounting	4021
 SumInvariants.Burnable	242658	c06a57018b78f631
 SumInvariants.Capped	35535	c06a57018b78f631

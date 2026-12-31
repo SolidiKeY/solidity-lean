@@ -1051,6 +1051,7 @@ import Solidity.Examples.PartialVerification.ExternalCall
 import Solidity.Examples.PartialVerification.Sequence
 import Solidity.Examples.PrecompileSpec.Blake2f
 import Solidity.Examples.PrecompileSpec.Bn254
+import Solidity.Examples.PrecompileSpec.Keccak
 import Solidity.Examples.Preconditions
 import Solidity.Examples.PredicateSpec.Declarations
 import Solidity.Examples.ProgramReduction
@@ -1303,6 +1304,15 @@ import Solidity.Examples.Stress.RebasingToken.Contract
 import Solidity.Examples.Stress.RebasingToken.Shares
 import Solidity.Examples.Stress.RebasingToken.Transfer
 import Solidity.Examples.Stress.RebasingToken.TransferFrom
+import Solidity.Examples.Stress.SlashingStaking
+import Solidity.Examples.Stress.SlashingStaking.Blockers
+import Solidity.Examples.Stress.SlashingStaking.Books
+import Solidity.Examples.Stress.SlashingStaking.Source
+import Solidity.Examples.Stress.VaultVirtualShares
+import Solidity.Examples.Stress.VaultVirtualShares.Contract
+import Solidity.Examples.Stress.VaultVirtualShares.Flows
+import Solidity.Examples.Stress.VaultVirtualShares.Gaps
+import Solidity.Examples.Stress.VaultVirtualShares.Reverts
 import Solidity.Examples.StringLaws
 import Solidity.Examples.SumInvariants.Accounting
 import Solidity.Examples.SumInvariants.Burnable
