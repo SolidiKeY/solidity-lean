@@ -63,6 +63,7 @@ import Solidity.Calculus.SpecCollections.Maps
 import Solidity.Calculus.SpecCollections.Print
 import Solidity.Calculus.SpecCollections.Sequence
 import Solidity.Calculus.SpecCollections.Sets
+import Solidity.Calculus.SpecCollections.StorageViews
 import Solidity.Calculus.SpecPredicates.GlobalUpdates
 import Solidity.Calculus.SpecPredicates.Goal
 import Solidity.Calculus.SpecPredicates.Print

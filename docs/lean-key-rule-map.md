@@ -539,6 +539,8 @@ KeY names are those of its own theories at solkey `5d04e53`, here
 | `seqSwapPreservesSeqPerm` | `seqSwapPreservesMultiset` | Lean only | `seqPerm.key`: a rewrite of the multiset; KeY's `seqPerm(s, seqSwap(s, x, y))` with the indices in range |
 | — | `elementOfSetOf`, `elementOfMset`, `cardOfUnion`, `cardOfInsert`, `cardOfSetOf`, `cardOfMsetOf`, `cardOfMsetUnion`, `msetOfSeqConcat` | Lean only | members and cardinalities; KeY has no multiset and no cardinality of a location set |
 | — | `countOfSingleton`, `countOfMsetUnion`, `countOfMsetInter`, `countOfMsetMinus`, `countOfMsetUpd`, `equalityToCount`, `countOfSeqUpd` | Lean only | multiplicities |
+| `lenOfArray2seq`, `getOfArray2seq` | same | Lean only | a storage array of primitive elements at a path, where KeY has a Java array on the heap; the length for dynamic arrays, the element at an index in range |
+| — | `wdArray2seq`, `array2seqOfGet`, `array2seqOfSave`, `array2seqOfPush`, `array2seqOfPop`, `array2seqOfSaveFrame`, `array2seqOfPushFrame` | Lean only | where the view is defined, an element read as the view's, and the view after each write, where it is defined; the frame rules ask for another state variable |
 
 ## Update algebra (`updateRules.key`)
 

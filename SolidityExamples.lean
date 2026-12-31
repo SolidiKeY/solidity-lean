@@ -1273,6 +1273,7 @@ import Solidity.Examples.SpecCollections.Laws
 import Solidity.Examples.SpecCollections.Notation
 import Solidity.Examples.SpecCollections.Print
 import Solidity.Examples.SpecCollections.Sets
+import Solidity.Examples.SpecCollections.StorageViews
 import Solidity.Examples.SpecCollections.Symbols
 import Solidity.Examples.SpecCollections.Term
 import Solidity.Examples.SpecCollections.Values

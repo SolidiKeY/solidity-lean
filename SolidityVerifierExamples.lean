@@ -510,6 +510,7 @@ import Solidity.Examples.SpecCollections.Eval
 import Solidity.Examples.SpecCollections.Laws
 import Solidity.Examples.SpecCollections.Notation
 import Solidity.Examples.SpecCollections.Sets
+import Solidity.Examples.SpecCollections.StorageViews
 import Solidity.Examples.SpecCollections.Values
 import Solidity.Examples.SpecPredicates.GlobalUpdates
 import Solidity.Examples.SpecPredicates.Layered
