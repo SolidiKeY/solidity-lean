@@ -635,6 +635,12 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Stress/Base64Lib/Specs.lean` | [st-base64-lib.md](examples.d/st-base64-lib.md) |  |
 | `Examples/Stress/Base64Lib/Codec.lean` | [st-base64-lib.md](examples.d/st-base64-lib.md) |  |
 | `Examples/Stress/Base64Lib/Publish.lean` | [st-base64-lib.md](examples.d/st-base64-lib.md) |  |
+| `Examples/Stress/CdpVault.lean` | [st-cdp-vault.md](examples.d/st-cdp-vault.md) |  |
+| `Examples/Stress/CdpVault/Contract.lean` | [st-cdp-vault.md](examples.d/st-cdp-vault.md) |  |
+| `Examples/Stress/CdpVault/Specs.lean` | [st-cdp-vault.md](examples.d/st-cdp-vault.md) |  |
+| `Examples/Stress/CdpVault/Liquidate.lean` | [st-cdp-vault.md](examples.d/st-cdp-vault.md) |  |
+| `Examples/Stress/CdpVault/Run.lean` | [st-cdp-vault.md](examples.d/st-cdp-vault.md) |  |
+| `Examples/Stress/CdpVault/Blockers.lean` | [st-cdp-vault.md](examples.d/st-cdp-vault.md) |  |
 | `Examples/Stress/ClonesFactory.lean` | [st-clones-factory.md](examples.d/st-clones-factory.md) |  |
 | `Examples/Stress/ClonesFactory/Source.lean` | [st-clones-factory.md](examples.d/st-clones-factory.md) |  |
 | `Examples/Stress/ClonesFactory/Deterministic.lean` | [st-clones-factory.md](examples.d/st-clones-factory.md) |  |
@@ -687,6 +693,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/SumInvariants/StakingPool.lean` | [staking-pool-sum-invariant.md](examples.d/staking-pool-sum-invariant.md) |  |
 | `Examples/TotalSpecs/StaticDispatch.lean` | [static-dispatch-total.md](examples.d/static-dispatch-total.md) |  |
 | `Examples/TotalSpecs/StorageMapping.lean` | [storage-mapping-total.md](examples.d/storage-mapping-total.md) |  |
+| `Examples/Stress/AmmRouter.lean` | [stress-amm-router.md](examples.d/stress-amm-router.md) |  |
 | `Examples/SumInvariants/Operations.lean` | [sum-invariants.md](examples.d/sum-invariants.md) |  |
 | `Examples/SumInvariants/Accounting.lean` | [sum-invariants.md](examples.d/sum-invariants.md) |  |
 | `Examples/SumInvariants/Tokens.lean` | [sum-invariants.md](examples.d/sum-invariants.md) |  |

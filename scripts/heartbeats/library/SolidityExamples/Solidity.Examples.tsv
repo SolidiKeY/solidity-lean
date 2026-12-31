@@ -969,11 +969,21 @@ SpecPredicates.TotalUpdates	47567	c06a57018b78f631
 SpecPredicates.UseLemma	2443	c06a57018b78f631
 StaticCallOrder	2394
 StaticLinear	76909
+Stress.AmmRouter	138921	c06a57018b78f631
+Stress.AmmRouter.Rules	18174	c06a57018b78f631
+Stress.AmmRouter.Swap	97993	c06a57018b78f631
+Stress.AmmRouter.Variant	119008	c06a57018b78f631
 Stress.Base64Lib	291298	c06a57018b78f631
 Stress.Base64Lib.Codec	237445	c06a57018b78f631
 Stress.Base64Lib.Import	26488	c06a57018b78f631
 Stress.Base64Lib.Publish	701612	c06a57018b78f631
 Stress.Base64Lib.Specs	849522	c06a57018b78f631
+Stress.CdpVault	192418	c06a57018b78f631
+Stress.CdpVault.Blockers	301832	c06a57018b78f631
+Stress.CdpVault.Contract	76887	c06a57018b78f631
+Stress.CdpVault.Liquidate	235895	c06a57018b78f631
+Stress.CdpVault.Run	41107	c06a57018b78f631
+Stress.CdpVault.Specs	475523	c06a57018b78f631
 Stress.ClonesFactory	121075	c06a57018b78f631
 Stress.ClonesFactory.Address	9026	c06a57018b78f631
 Stress.ClonesFactory.Blockers	294462	c06a57018b78f631
@@ -996,6 +1006,9 @@ Stress.ERC1967Proxy	330936	c06a57018b78f631
 Stress.ERC1967Proxy.ContractWide	101109	c06a57018b78f631
 Stress.ERC1967Proxy.Limits	236232	c06a57018b78f631
 Stress.ERC1967Proxy.UpgradeToAndCall	331556	c06a57018b78f631
+Stress.Eip712Hashing	270140	c06a57018b78f631
+Stress.Eip712Hashing.Encoding	7796	c06a57018b78f631
+Stress.Eip712Hashing.Refusals	84954	c06a57018b78f631
 Stress.GovernorTimelock	271339	c06a57018b78f631
 Stress.GovernorTimelock.Blockers	765436	c06a57018b78f631
 Stress.HookedToken	544484	c06a57018b78f631
@@ -1020,10 +1033,11 @@ Stress.PredictionMarket.Runs	178652	c06a57018b78f631
 Stress.PredictionMarket.Solvency	90363	c06a57018b78f631
 Stress.PredictionMarket.Source	42507	c06a57018b78f631
 Stress.PredictionMarket.Specs	678898	c06a57018b78f631
-Stress.RebasingToken	350989	c06a57018b78f631
+Stress.RebasingToken	350992	c06a57018b78f631
 Stress.RebasingToken.Allowance	1120206	c06a57018b78f631
 Stress.RebasingToken.Contract	191303	c06a57018b78f631
 Stress.RebasingToken.Shares	525061	c06a57018b78f631
+Stress.RebasingToken.Sum	375475	c06a57018b78f631
 Stress.RebasingToken.Transfer	487496	c06a57018b78f631
 Stress.RebasingToken.TransferFrom	1066040	c06a57018b78f631
 Stress.RewardAccumulator	369310	c06a57018b78f631
@@ -1038,6 +1052,8 @@ Stress.Subscriptions.Charge	566425	c06a57018b78f631
 Stress.Subscriptions.Keeps	330859	c06a57018b78f631
 Stress.Subscriptions.Parts	242060	c06a57018b78f631
 Stress.Subscriptions.Refusals	1002561	c06a57018b78f631
+Stress.UpgradeableBeacon	241079	c06a57018b78f631
+Stress.UpgradeableBeacon.Model	419348	c06a57018b78f631
 Stress.VaultVirtualShares	542724	c06a57018b78f631
 Stress.VaultVirtualShares.Contract	79834	c06a57018b78f631
 Stress.VaultVirtualShares.Flows	922067	c06a57018b78f631
