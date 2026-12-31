@@ -13,17 +13,17 @@ EditorFeaturesProposalV2	2929	c06a57018b78f631
 ElabKernelTotalV2	18	c06a57018b78f631
 ElabTotal	6895	c06a57018b78f631
 EndCleanup	3912	c06a57018b78f631
-Endpoint	13
+Endpoint	13	c06a57018b78f631
 ExternalCallPatterns	485	c06a57018b78f631
 FailureReportsReadable	3706
-Finish	25
+Finish	25	c06a57018b78f631
 FrontendValidation	2824	c06a57018b78f631
 GhostErasure	310	c06a57018b78f631
 GoalPinSpecBase	11851
 GoalPinsObserved	484
 GoalPinsSpec	14360
-Hash	6388
-Headline	211
+Hash	6382	c06a57018b78f631
+Headline	211	c06a57018b78f631
 IntrinsicSession	4973	c06a57018b78f631
 IntrinsicStorage	863	c06a57018b78f631
 InvariantCandidatesFiltered	167	c06a57018b78f631
@@ -31,14 +31,16 @@ LabelledOld	541	c06a57018b78f631
 LeanInventorySound	9500	c06a57018b78f631
 Loops	19199
 LowerLoopsValidated	13	c06a57018b78f631
-LoweringDiagramV2	601
-LoweringDiagramV3	178
-LoweringSession	2451
-LoweringSessionV2	2245	c06a57018b78f631
-LoweringSim	28
-LoweringUncheckedEntryV2	869
+LoweringDiagram	4814	c06a57018b78f631
+LoweringDiagramV2	601	c06a57018b78f631
+LoweringDiagramV3	178	c06a57018b78f631
+LoweringSession	2432	c06a57018b78f631
+LoweringSessionV2	2218	c06a57018b78f631
+LoweringSim	28	c06a57018b78f631
+LoweringUncheckedEntryV2	862	c06a57018b78f631
 MachineSpecs	534	c06a57018b78f631
 OffCriticalPath	21	c06a57018b78f631
+Optimized	14	c06a57018b78f631
 OracleRatchetGated	67025
 Panic	15	c06a57018b78f631
 PanicProvenance	74	c06a57018b78f631
@@ -47,7 +49,10 @@ PanicSource	10635	c06a57018b78f631
 PartialVerificationSound	218	c06a57018b78f631
 Pins	641131	c06a57018b78f631
 Pins.Stable	1	c06a57018b78f631
+Pins.Stable.Total	1499360	c06a57018b78f631
+Pins.Stable.TrustedSurfaceClosed	89	c06a57018b78f631
 Pins.Stable.Verifier	31	c06a57018b78f631
+Pins.Stable.YulAcceptedCompilesWithArtifact	89277	c06a57018b78f631
 Plan	1	c06a57018b78f631
 Playground	66	c06a57018b78f631
 ProseCalibrated	5005	c06a57018b78f631
@@ -60,14 +65,15 @@ SoundnessRedTeam	15	c06a57018b78f631
 SpecPredicates	656	c06a57018b78f631
 SpecStrengthChecked	2469
 StmtTraceExistence	206	c06a57018b78f631
-StructuralTotalWide	364
+StructuralTotalWide	364	c06a57018b78f631
 SumInvariants	2835
 SurfaceLoops	12	c06a57018b78f631
 Taclets	186
-Total	61
+Total	61	c06a57018b78f631
 TotalSpecs	512	c06a57018b78f631
-TotalWide	1830
+TotalWide	1830	c06a57018b78f631
+TrustedSurfaceClosed	36	c06a57018b78f631
 Verifier	196	c06a57018b78f631
 VerifierPackageIndependent	33	c06a57018b78f631
 WordLevel	81	c06a57018b78f631
-YulAcceptedCompilesWithArtifact	710
+YulAcceptedCompilesWithArtifact	709	c06a57018b78f631
