@@ -2371,6 +2371,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementWrites
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryTail
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryTailDispatch
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryTupleLast
+import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryTupleSpecial
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryWritesCharge
 import Solidity.Correctness.Elab.KnotStable.RankClosed.FreshCallValue
 import Solidity.Correctness.Elab.KnotStable.RankClosed.FreshCallValuePayment
@@ -2423,6 +2424,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementTry
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementTupleDecode
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementTuples
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementWrites
+import Solidity.Correctness.Elab.KnotStable.RankClosed.RankInsert
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RankTransfer
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ReasonTrailing
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ReceiverPush
@@ -2483,6 +2485,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStructuralCharge
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStructuralNested
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStructuralReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementTupleAbi
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementTupleCallReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementTupleCallTernary
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementTupleClosed
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementTupleDecodeReserve
@@ -2506,6 +2509,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDeclaredReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDispatchAssembly
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDispatchPayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDispatchPaymentCharges
+import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDispatchReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailEntryAnyRank
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailLanded
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailLexLift
