@@ -880,4 +880,21 @@ theorem StmtD.inferV2_some_iff {C : Ctx} {k : SCtx} {L : List (String × STy)} {
     StmtD.inferV2 C L s = some r ↔ StmtD.infer C L s = some r ∧ r.2.admissionOKV2 = true := by
   simp only [inferV2, Option.filter_eq_some_iff]
 
+/-- `++x = a.push()` is refused in every context. -/
+example (C : Ctx) : Typed.inferV2 C (.assign .assign (.unaryPrefix .inc (.ident "x"))
+    (.call (.member (.ident "a") "push") (.positional .nil))) = none := rfl
+
+/-- The extra checks leave the inference of an identifier as it is in v1. -/
+example (C : Ctx) (x : String) : Typed.inferV2 C (.ident x) = Typed.infer C (.ident x) :=
+  Typed.inferV2_eq_v1 rfl
+
+/-- An expression that v2 admits has the same v1 witness. -/
+example {C : Ctx} {e : Syn .expr} {r : Inferred C e} (h : Typed.inferV2 C e = some r) :
+    Typed.infer C e = some r := (Typed.inferV2_some_iff.1 h).2
+
+/-- A statement that v2 admits has the same v1 witness. -/
+example {C : Ctx} {k : SCtx} {L : List (String × STy)} {s : Syn (.stmt k)}
+    {r : StmtInferred C L s} (h : StmtD.inferV2 C L s = some r) :
+    StmtD.infer C L s = some r := (StmtD.inferV2_some_iff.1 h).1
+
 end Solidity.Source

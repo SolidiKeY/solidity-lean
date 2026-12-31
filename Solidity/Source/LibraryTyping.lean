@@ -122,5 +122,18 @@ theorem Ctx.admitLibraryCallV2_eq {C : Ctx} {receiver : Syn .expr} {f : String} 
   simp only [admitLibraryCallV2, libraryOverloadsV2_eq_v1 ok, overload, signature]
   rfl
 
+/-- A target that fails the extra checks is not admitted. -/
+example {C : Ctx} {receiver : Syn .expr} {f : String} {sigmas : List STy}
+    (refused : C.libraryTargetOKV2 receiver f sigmas = false) :
+    C.admitLibraryCallV2 receiver f sigmas = none := by
+  simp only [Ctx.admitLibraryCallV2, Ctx.libraryOverloadsV2_refused refused]
+
+/-- A library function with a `bytes memory` parameter is not admitted. -/
+example {C : Ctx} {receiver : Syn .expr} {f : String} {sigmas rs : List STy} {d : Decl}
+    (ok : C.libraryTargetOKV2 receiver f sigmas = true)
+    (overload : C.libraryOverloads receiver f sigmas = [d])
+    (signature : d.fnSig C.env = some ([.bytes .memory], rs)) :
+    C.admitLibraryCallV2 receiver f sigmas = none :=
+  Ctx.admitLibraryCallV2_eq ok overload signature
 
 end Solidity.Source
