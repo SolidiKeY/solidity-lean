@@ -16,8 +16,8 @@ import Solidity.Syntax.Splice
 
 Program elaboration reserves state names that can spell generated parameters or returns.
 `put_reads_state` checks a state read alongside a parameter, `set_writes_state` checks a state
-write, and `get_reads_state` checks a state read alongside an unnamed return. The guards exercise the other program
-entry points. `ordinary_declaration` and `Custom.explicit_parameter_shadowing` check a caller's local and
+write, and `get_reads_state` checks a state read alongside an unnamed return. The guards exercise direct
+and source-mode program elaboration. `ordinary_declaration` and `Custom.explicit_parameter_shadowing` check a caller's local and
 a source parameter that deliberately takes the state's name. The `Custom` guards check the active
 naming table and that advancing the seed clears a later loop flag as well. The original witness
 types (`put_leaves`, `set_leaves`, `get_leaves`) are preserved by replaying the old seed directly.
