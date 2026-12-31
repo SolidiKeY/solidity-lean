@@ -306,4 +306,16 @@ end Decidable
 #guard_msgs (whitespace := lax) in #print axioms inserted_nat_iff
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.RankInsert.insertedDecidable' does not depend on any axioms -/
 #guard_msgs (whitespace := lax) in #print axioms insertedDecidable
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.RankInsert.inserted_of_second' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms inserted_of_second
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.RankInsert.inserted_of_last' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms inserted_of_last
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.RankInsert.inserted_of_front' depends on axioms: [propext] -/
+#guard_msgs (whitespace := lax) in #print axioms inserted_of_front
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.RankInsert.added_needs' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms added_needs
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.RankInsert.added_of_front' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms added_of_front
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.RankInsert.addedDecidable' does not depend on any axioms -/
+#guard_msgs (whitespace := lax) in #print axioms addedDecidable
 end Solidity.ElabKnotLaws.RankClosed.RankInsert
