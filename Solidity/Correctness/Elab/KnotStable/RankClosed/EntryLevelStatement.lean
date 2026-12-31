@@ -17,8 +17,8 @@ and which do not since their level is higher. That outputs do not raise the tall
 * **Call statements**: `named_comparisons` and `computed_comparisons` have every field, under the original guards;
   `argument`, `lateCopy` and `modular` are new, also where a pass makes an argument heavier (`arguments_last`).
   The computed callee assumes `WithinV2` at `last C t`.
-* **Drops for every statement**: a statement in a block (`nested_last`), one of a rewritten `unchecked` block
-  (`unchecked_last`), and the requests of an expression that is no higher and costs less (`own_last`). The passes
+* **Drops**: a statement in a block (`nested_last`), one of a rewritten `unchecked` block (`unchecked_last`), and,
+  unless the statement calls `#callValue`, the requests of an expression no higher and cheaper (`own_last`). The passes
   do not raise the level of an own expression (`own_level`), the tally of the arguments of a custom error
   (`error_tally`), or the level of what a loop hoists, a joined invariant included (`hoists_level`).
 * **Levels alone**: the statements that a source loop is lowered to (`loop_level`);
@@ -216,7 +216,7 @@ theorem unchecked_last (base : Follows C t) (run : uncheckStmts ss = .ok bodies)
       (RaisedStatementCore.nested_deep (s := .unchecked ss) (.head _) hv) (most_le.mpr deep.2)) u hu)⟩
 /-- **The requests of an expression** `e` that is no higher than the statement drop, where hoisting `e` costs less
 than the statement: `own_level` gives the first for own expressions and their parts, `hoists_level` for loops.
-The statement calls no `#callValue`, as a statement or as an initializer. -/
+The statement is no call `#callValue(…);` and does not assign one to a name (`selfCall?`). -/
 theorem own_last (base : Follows C t) (out : Outputs C R sc) (h : Requests C R e i)
     (lev : 2 * tally C (params sc) e ≤ callLevel C (params sc) (.stmt s))
     (other : selfCall? s = none) (cheap : hoistCost C e < stmtCost C sc s) :
