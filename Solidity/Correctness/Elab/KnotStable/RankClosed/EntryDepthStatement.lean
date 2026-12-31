@@ -1,13 +1,9 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryRawPrelude
-import Solidity.Correctness.Elab.KnotStable.RankClosed.EntrySchemeLaws
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementCalls
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementPush
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementValue
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementCore
-import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementTuples
-import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementAbiDecodeTuples
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementClosed
-import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementEmptyPushPopGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementLoopLowerReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementLoopNested
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementLoopPrepareReserve
@@ -55,20 +51,17 @@ proved here.**
 namespace Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement
 open Semantics ElabV2 ElabV3 DispatchReserve
 open ElabAgree hiding entryValue
-open ElabAgree.CallDispatchConditional CallArm
-open ElabAgree.StmtDecreases (Prepared Passed Pushes Left Reaches CallBelow LoopPrepared Lowers loopHoists
-  receiveReader sourceLoop)
-open ElabAgree.HoistCallTailDecreases (Requests Output Callee)
+open ElabAgree.StmtDecreases (Prepared Passed Pushes Left Reaches LoopPrepared Lowers receiveReader sourceLoop)
+open ElabAgree.HoistCallTailDecreases (Requests)
 open ElabAgree.ReceiverPushDecreases (Received getterCall)
 open LoopCodings (most peak most_le peak_le)
 open ElabLoopMeasure (stmtCount)
 open TryPushCodings (Written)
 open OutputCodings (count callWeights)
-open EntryStatementValue (Base Meets Paid Quiet base_roots entryValue entryValue_le_iff errorRoots paid_of_none
-  request_le valueAt valueAt_le withErrors)
-open EntryRawPrelude (ahead ahead_iff Opens nesting)
-open EntryStatementPush (Asked own Calls)
-open StatementClosed (Own Nested Chosen)
+open EntryStatementValue (Base Meets Quiet base_roots entryValue errorRoots request_le valueAt valueAt_le withErrors)
+open EntryRawPrelude (ahead ahead_iff)
+open EntryStatementPush (Asked own)
+open StatementClosed (Own Nested)
 open AnyHoistV2 (BranchBoundsV2 HoistBoundsV2 WithinV2)
 
 /-- Read private lemmas of landed modules, instead of copying them. -/
@@ -80,9 +73,6 @@ local elab "from_module " m:ident n:ident ids:ident* : command =>
 from_module EntryStatementValue EntryStatementValue Meets.quiet operands_low prepared_low
 from_module StatementLoopNested StatementLoopNested loopHoists_count
 from_module TryPushCodings TryPushCodings narrowNode_le
-from_module RaisedStatementTuples RaisedStatementTuples heads_unread keccak_free keccak_prepared
-from_module StatementAbiDecodeTuples StatementAbiDecodeTuples captureData
-from_module EntryRawPrelude EntryRawPrelude reached_raw
 
 variable [FreshNames]
 
@@ -216,45 +206,6 @@ omit [FreshNames] in
 theorem Charges.suits (H : Charges R d) (dearest : ∀ f, d sc f ≤ d sc callValueName) : EntryStatementCalls.Suits R d .leading sc :=
   ⟨H.free sc, dearest, H.output sc⟩
 
-omit [FreshNames] in
-/-- A chain of tests is quiet if what it guards is. -/
-theorem chain_quiet {tag : RawExpr} {fail : RawStmt} {body : String → RawStmt} (own : ∀ g, Quiet (body g))
-    (last : fail = .revert ∨ fail = panicRevert) (cands : List (String × Nat)) : Quiet (cands.foldr
-      (fun (g, t) rest => .ite (.binop .eqB tag (.num t)) [body g] [rest]) fail) := by
-  intro q none
-  induction cands with
-  | nil => rcases last with rfl | rfl <;> simp [RawStmt.flatMapDeep_eq, RawStmt.blocks, none, panicRevert]
-  | cons _ _ ih => rw [List.foldr_cons, RawStmt.flatMapDeep_eq]; simp [RawStmt.blocks, none, own _ q none, ih]
-
-omit [FreshNames] in
-/-- The callee and the arguments of a dispatch, and names, count at most the call. -/
-private theorem dispatched_le {h : RawExpr} {rest : List RawExpr} (low : cnt (.call f as) ≤ n)
-    (callee : HoistCallTailDecreases.Callee sc f as h rest) {e : RawExpr} (he : e = h ∨ e ∈ rest ∨ ∃ z, e = .name z) : cnt e ≤ n := by
-  rcases callee with ⟨rfl, rfl⟩ | ⟨_, rfl, rfl⟩ <;> rcases he with rfl | he | ⟨_, rfl⟩ <;>
-    (first | exact Nat.zero_le _ | exact parts_le low _ (.head _) | exact parts_le low _ he | exact parts_le low _ (.tail _ he))
-
-omit [FreshNames] in
-/-- **The calls of a dispatch**: every candidate counts at most `n`. -/
-theorem Charges.called (H : Charges R d) (low : cnt (.call f as) ≤ n)
-    (cover : ∀ g, sc.funs.any (·.1 == g) = true → d sc g ≤ n) : CallBelow C sc f as fun i => entry d i sc ≤ n where
-  result _ _ := low
-  capture h rest callee T y e s he hs := by
-    have := dispatched_le low callee he
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hs
-    rcases hs with rfl | rfl | rfl | rfl <;>
-      exact H.quiet (by intro q none; simp [RawStmt.flatMapDeep_eq, RawStmt.blocks, none])
-        (most_le.mpr (by simp [RawStmt.exprs, this]))
-  tree h rest callee tag dst fail ys cands ht _ _ declared last := by
-    have last : fail = .revert ∨ fail = panicRevert := by simpa [panicRevert] using last
-    have tag := dispatched_le low callee ht
-    refine H.same (chain_quiet (body := fun g => .assign (.name dst) (.call g (ys.map .name)))
-      (fun _ q none => by simp [RawStmt.flatMapDeep_eq, RawStmt.blocks, none]) last cands) ?_
-    refine chain_le (scheme_light ..) (body := fun g => .assign (.name dst) (.call g (ys.map .name))) tag cands
-      (fun c hc => ⟨rfl, weight_le.mpr ⟨List.forall_mem_cons.mpr ⟨Nat.zero_le _, List.forall_mem_singleton.mpr ?_⟩,
-        Nat.zero_le _, nofun⟩⟩)
-      (fail_le (scheme_light ..) (Nat.le_trans (Nat.le_of_eq (H.free sc _ (.fixed (by decide)))) (Nat.zero_le _)) last)
-    have none : cnts (ys.map .name) ≤ 0 := args_iff.mpr (by simp [exprPotential, callWeights])
-    exact Nat.le_trans (Nat.add_le_add_left none _) (cover _ (declared c hc))
 end Requests
 
 /-! ## The two values -/
@@ -790,266 +741,6 @@ theorem own_ahead (H : Charges R d) (dearest : ∀ sc f, d sc f ≤ d sc callVal
           (H.asked (.inl rfl) ((got prep path).2 i q))⟩
     }
 
-/-! ### Dispatches -/
-
-omit [FreshNames] in
-/-- Two bounds on the calls of a dispatch combine. -/
-private theorem _root_.Solidity.ElabAgree.StmtDecreases.CallBelow.map₂ {P Q T : Call → Prop} (h : CallBelow C sc f as P)
-    (k : CallBelow C sc f as Q)
-    (step : ∀ i, P i → Q i → T i) : CallBelow C sc f as T where
-  result res w := step _ (h.result res w) (k.result res w)
-  capture c rest callee T y e s he hs :=
-    step _ (h.capture c rest callee T y e s he hs) (k.capture c rest callee T y e s he hs)
-  tree c rest callee tag dst fail ys cands ht len few all last :=
-    step _ (h.tree c rest callee tag dst fail ys cands ht len few all last)
-      (k.tree c rest callee tag dst fail ys cands ht len few all last)
-
-/-- **What a dispatch asks of the charges**: a name `f` that is no function in scope, or `#callValue`, costs at
-least what each function in scope does. -/
-def Covers (d : ElabScope → String → Nat) (sc : ElabScope) (f : String) : Prop :=
-  ∀ g, sc.funs.any (·.1 == g) = true → d sc g ≤ d sc f
-
-omit [FreshNames] in
-/-- The calls of a dispatch to a name that covers. -/
-theorem Charges.dispatch (H : Charges R d) (cover : Covers d sc f) (low : cnt (.call f as) ≤ n) :
-    CallBelow C sc f as fun i => entry d i sc ≤ n :=
-  H.called low fun g hg => Nat.le_trans (cover g hg) (Nat.le_trans (Nat.le_add_right _ _) low)
-
-/-- `l = f(as);` -/
-theorem assign_called (H : Charges R d) (B : Between d D) (h : Own C R p) {l r l' r' : RawExpr}
-    (prep : Prepared C sc Γ (.assign l r) (.assign l' r'))
-    (left : Left R r' (.call f as)) (cover : Covers d sc f) : CallBelow C sc f as fun i =>
-      rel (ahead D p i sc) (ahead D p (.stmt (.assign l r)) sc) :=
-  (h.assignCalled l r sc Γ l' r' prep f as left).map₂
-    (H.dispatch cover (H.left left (H.prep prep r' (.tail _ (.head _))))) fun _ => B.up
-
-/-- `T memory x = f(as);` -/
-theorem memory_called (H : Charges R d) (B : Between d D) (h : Own C R p) {T : RawTy} {x : String} {r : RawExpr}
-    (other : T ≠ .named "#sliceBase")
-    (prep : Prepared C sc Γ (.declMemory T x (some e)) (.declMemory T x (some r)))
-    (left : Left R r (.call f as)) (cover : Covers d sc f) :
-    StatementMemoryInitGeneralOrder.MemoryCallBounds C sc f as fun i =>
-      rel (ahead D p i sc) (ahead D p (.stmt (.declMemory T x (some e))) sc) :=
-  (h.memoryCalled T x e other sc Γ r prep f as left).map₂
-    (H.dispatch cover (H.left left (H.prep prep r (.head _)))) fun i => by
-      cases i <;> first | exact fun low le hr hw => B.up (low hr hw) le | exact B.up
-
-omit [DecidableRel (WellFoundedRelation.rel (α := α))] in
-/-- **The slice base**: level, where every name that the prepared initializer `r` may call covers. -/
-theorem slice_ahead (H : Charges R d) (B : Between d D) (h : StatementSliceBaseGeneralOrder.SliceBaseComparisons C R p)
-    {x : String} :
-    (∀ i, Requests C R e i → rel (ahead D p i sc) (ahead D p (.stmt (.declMemory (.named "#sliceBase") x (some e))) sc)) ∧
-    ∀ Γ v, R e v → ∀ E (path : MPath C Γ.toNCtx.ctx (.ref (.array E))), synth C Γ.toNCtx v = .ok (.mpath (.ref (.array E)) path) → ∀ r,
-      Prepared C sc Γ (.declMemory (.array (rawTyW (exprShape C Γ v) E "[]")) x (some v))
-        (.declMemory (.array (rawTyW (exprShape C Γ v) E "[]")) x (some r)) →
-      (∀ f as, Left R r (.call f as) → Covers d sc f) →
-        StatementSliceBaseGeneralOrder.InitializerComparisons C R (ahead D p) (.declMemory (.named "#sliceBase") x (some e)) sc r := by
-  refine ⟨fun i q => B.up (h.base x e sc i q) (H.asks q (own_le (.head _))), fun Γ v hv E path run r prep cover => ?_⟩
-  have k := h.initializer x e sc Γ v hv E path run r prep
-  have low : cnt r ≤ val (.stmt (.declMemory (.named "#sliceBase") x (some e))) sc := by
-    refine H.passes prep ?_ r (.head _)
-    simpa [RawStmt.exprs] using Nat.le_trans (H.output sc _ _ hv) (own_le (s := .declMemory _ x (some e)) (.head _))
-  refine ⟨fun a eq i q => B.up (k.hoist a eq i q) (H.asks q ?_),
-    fun f args eq keep a ha i q => B.up (k.argument f args eq keep a ha i q) (H.asks q (parts_le (eq ▸ low) a ha)),
-    fun f args eq keep order known T y z => B.up (k.lateCopy f args eq keep order known T y z) (H.late T y z),
-    fun f args left => (k.result f args left).map₂ (H.dispatch (cover f args left) (H.left left low))
-      fun i low le form => B.up (low form) le⟩
-  unfold StatementSliceBaseGeneralOrder.initializerHoist at eq
-  split at eq
-  · cases eq; simpa [exprPotential, callWeights] using low
-  · split at eq <;> cases eq; exact low
-  · cases eq; exact low
-
-/-! ### Empty push and pop, and tuples -/
-
-omit [DecidableRel (WellFoundedRelation.rel (α := α))] in
-/-- **`b.push();` and `b.pop(…);`**: level. -/
-theorem empty_ahead (H : Charges R d) (B : Between d D) {m : String} {b : RawExpr} (own' : m = "push" ∨ m = "pop")
-    (h : StatementEmptyPushPopGeneralOrder.Bounds C R p (own m b as) m) :
-    StatementEmptyPushPopGeneralOrder.Bounds C R (ahead D p) (own m b as) m :=
-  { callArgument := fun sc Γ f as o prep a ha i q => B.up (h.callArgument sc Γ f as o prep a ha i q)
-      (H.asked own' (.getterArgument prep ha q))
-    lateCopy := fun sc Γ f as o prep order known T y x => B.up (h.lateCopy sc Γ f as o prep order known T y x) (H.late T y x)
-    callGetter := fun sc Γ f as bs prep same => B.up (h.callGetter sc Γ f as bs prep same)
-      (H.asked own' (.getter prep (.inl ⟨EntryStatementPush.prepared_empty prep, rfl⟩)
-        (EntryStatementPush.aligned_prepared same).1 (EntryStatementPush.aligned_prepared same).2 fun _ => same))
-    ordinary := fun sc Γ r o prep plain i q => B.up (h.ordinary sc Γ r o prep plain i q)
-      (q.elim (fun q => H.asked own' (.ordinary prep plain (.head _) q)) fun ⟨_, ha, q⟩ =>
-        H.asked own' (.ordinary prep plain (.tail _ ha) q))
-    ordinaryGetter := fun sc Γ r f as prep plain out => B.up (h.ordinaryGetter sc Γ r f as prep plain out)
-      (H.asked own' (.hoistedGetter prep (.inl ⟨EntryStatementPush.prepared_empty prep, rfl⟩) plain out)) }
-
-/-- **Tuples that do not decode**: every request of `RaisedStatementTuples.Reached` is level, if the charges are at
-most one and a dispatched name costs one where a head that a dispatch writes does. -/
-theorem Charges.tuple (H : Charges R d) {Δ : ECtx} (one : ∀ f, d sc f ≤ 1)
-    (cover : ∀ f as h rest, RaisedStatementTuples.Dispatches C sc Δ f as h rest → ∀ g, Head sc g → d sc g ≤ d sc f)
-    {direct' : Bool} {ts' : List (Option RawExpr)} {r' : RawExpr} (tuple : RaisedStatementTuples.Assigns s direct' ts' r')
-    (q : RaisedStatementTuples.Reached C R sc Γ Δ s i) : entry d i sc ≤ val (.stmt s) sc := by
-  rcases q with _ | @⟨s', direct, ts, r, _, prep, form, q⟩
-  · exact H.quiet (by still) (Nat.zero_le _)
-  have rhs : cnt r ≤ val (.stmt s) sc := H.prep prep r (by cases form <;> simp [RawStmt.exprs])
-  -- the landed comparison, at heads that all cost the most that a dispatch asks for
-  have main (t) (eq : i = .stmt t) (quiet : Quiet t) : entry d (.stmt t) sc ≤ val (.stmt s) sc := by
-    have calm {t : RawStmt} (none : t.flatMapDeep roots = []) (c : Nat) :
-        value (fun sc => scheme (d sc) (fun _ => c) .leading) (.stmt t) sc = val (.stmt t) sc := by
-      simp only [value, Scheme.weight, none, most, scheme]
-    have none : t.flatMapDeep roots = [] := quiet roots fun t h => by cases t <;> first | rfl | cases h
-    subst eq
-    refine H.same quiet ?_
-    have ⟨c, heads, enter⟩ : ∃ c, (∀ g, Head sc g → d sc g ≤ c) ∧ ∀ f as h rest,
-        RaisedStatementTuples.Dispatches C sc Δ f as h rest → c ≤ d sc f := by
-      by_cases hc : ∃ g, Head sc g ∧ d sc g = 1
-      · obtain ⟨g, hg, eq⟩ := hc
-        exact ⟨1, fun g _ => one g, fun f as h rest m => eq ▸ cover f as h rest m g hg⟩
-      · exact ⟨0, fun g hg => by have := one g; have : d sc g ≠ 1 := fun eq => hc ⟨g, hg, eq⟩; omega,
-          fun _ _ _ _ _ => Nat.zero_le _⟩
-    have suits : RaisedStatementTuples.Suits C R (fun sc => scheme (d sc) (fun _ => c) .leading) sc :=
-      { pays := fun _ => ⟨scheme_light .., heads, fun _ => Nat.le_refl _⟩
-        passes := PassCodings.prepared_peak (H.conditions sc)
-        asks := fun q => by
-          have same := (heads_unread (c := d) (h := fun _ _ => c) (p := .leading) (sc := sc) q).trans
-            (heads_unread (c := d) (h := d) (p := .leading) (sc := sc) q).symm
-          exact Nat.le_trans (Nat.le_of_eq same) (Nat.le_trans (H.between.1.high _ _) (H.asks q (Nat.le_refl _)))
-        keeps := H.output sc }
-    have low := RaisedStatementTuples.reached_le suits (fun f as enters => by
-      obtain ⟨_, _, _, _, _, ⟨_, _, ⟨⟩⟩ | ⟨h, rest, _, _, _, _, m, _⟩⟩ := enters
-      exact enter f as h rest m) (.request prep form q)
-    rwa [calm none, calm (by cases tuple <;> simp [RawStmt.flatMapDeep_eq, RawStmt.blocks, roots])] at low
-  cases q with
-  | argument ha q => exact H.asks q (parts_le rhs _ ha)
-  | lateCopy T y x => exact H.late T y x
-  | result _ prepared => exact Nat.le_trans (Nat.add_le_add_left (H.args prepared (Nat.le_refl _)) _) rhs
-  | component c => cases c <;> exact main _ rfl (by still)
-  | capture _ h => obtain ⟨_, _, _, _, rfl | rfl | rfl⟩ := h <;> exact main _ rfl (by still)
-  | chain _ _ _ _ _ last =>
-    exact main _ rfl (chain_quiet (body := fun g => .tupleAssign ts (.call g _)) (fun _ => by still) last _)
-  | _ => exact main _ rfl (by still)
-
-omit [FreshNames] in
-private theorem heads_low (decode : ∀ sc, d sc abiDecodeName ≤ d sc "abi.decode") {x : String} {e : RawExpr} {ts : List RawExpr}
-    (low : cnt (.call "abi.decode" [e, .tuple ts]) ≤ n) (k : Nat) :
-    cnt e ≤ n ∧ cnt ((abiDecodeHeads C x ts (if e.isSliceView then e else .name x)).2 k) ≤ n := by
-  have decode := decode sc
-  have item : cnt ts[k]! ≤ exprPotentials (callWeights (d sc)) ts := by
-    by_cases h : k < ts.length
-    · rw [getElem!_pos ts k h]; exact argument_le _ (List.getElem_mem h)
-    · rw [getElem!_neg ts k h]; exact Nat.zero_le _
-  have base : cnt (if e.isSliceView then e else .name x) ≤ cnt e := by split <;> first | exact Nat.le_refl _ | exact Nat.zero_le _
-  simp only [abiDecodeHeads, count, exprPotential, exprPotentials, callWeights] at *
-  omega
-
-omit [FreshNames] in
-/-- **`(…) = abi.decode(e, (ts));`**: the data and each component are level with any bound on the call. -/
-theorem Charges.decoded (H : Charges R d) (decode : ∀ sc, d sc abiDecodeName ≤ d sc "abi.decode") {x : String} {e : RawExpr} {ts : List RawExpr}
-    (low : cnt (.call "abi.decode" [e, .tuple ts]) ≤ n) :
-    (∀ vs, ∀ t ∈ StatementAbiDecodeTuples.decodeDecls C x vs e ts, entry d (.stmt t) sc ≤ n) ∧
-    ∀ ls : List (Option RawExpr), (∀ l, some l ∈ ls → cnt l ≤ n) →
-      ∀ t ∈ StatementAbiDecodeTuples.decodeAssigns C x ls e ts, entry d (.stmt t) sc ≤ n := by
-  have one := heads_low decode (C := C) (x := x) low
-  have data : ∀ t ∈ captureData x e, entry d (.stmt t) sc ≤ n := by
-    unfold captureData; split
-    · nofun
-    · exact List.forall_mem_singleton.mpr (H.quiet (by still) (most_le.mpr (List.forall_mem_singleton.mpr (one 0).1)))
-  constructor
-  · intro vs t ht
-    rcases List.mem_append.mp ht with ht | ht
-    · exact data t ht
-    obtain ⟨⟨v, k⟩, _, eq⟩ := List.mem_filterMap.mp ht
-    cases v <;> simp only [Option.map_none, Option.map_some, reduceCtorEq, Option.some.injEq] at eq
-    subst eq
-    have low := (one k).2
-    generalize (abiDecodeHeads C x ts (if e.isSliceView then e else .name x)).2 k = w at low ⊢
-    split <;> try split
-    all_goals exact H.quiet (by still) (most_le.mpr (List.forall_mem_singleton.mpr low))
-  · intro ls targets t ht
-    rcases List.mem_append.mp ht with ht | ht
-    · exact data t ht
-    obtain ⟨⟨l, k⟩, mem, eq⟩ := List.mem_filterMap.mp ht
-    cases l <;> simp only [Option.map_none, Option.map_some, reduceCtorEq, Option.some.injEq] at eq
-    subst eq
-    exact H.quiet (by still) (most_le.mpr (by
-      simpa [RawStmt.exprs] using ⟨targets _ (List.fst_mem_of_mem_zipIdx mem), (one k).2⟩))
-
-omit [DecidableRel (WellFoundedRelation.rel (α := α))] in
-/-- **`abi.decode` tuples**: level, in the form that the premises `low` of `StatementAbiDecodeTuples.tupleDecl` and `tupleAssign`
-have, from the same drops of `p`. -/
-theorem decode_ahead (H : Charges R d) (decode : ∀ sc, d sc abiDecodeName ≤ d sc "abi.decode") (B : Between d D) {r r₁ e : RawExpr} {ts : List RawExpr} {x : String} :
-    (∀ vs, r.orderNamed sc.funs = .ok r₁ → fnPure C Γ r₁ = .ok (.call "abi.decode" [e, .tuple ts]) →
-      ∀ t ∈ StatementAbiDecodeTuples.decodeDecls C x vs e ts, rel (p (.stmt t) sc) (p (.stmt (.tupleDecl vs r)) sc) →
-        rel (ahead D p (.stmt t) sc) (ahead D p (.stmt (.tupleDecl vs r)) sc)) ∧
-    ∀ ls ls₁ ls₂, (RawStmt.tupleAssign ls r).mapExprsM (·.orderNamed sc.funs) = .ok (.tupleAssign ls₁ r₁) →
-      (RawStmt.tupleAssign ls₁ r₁).mapExprsM (fnPure C Γ) = .ok (.tupleAssign ls₂ (.call "abi.decode" [e, .tuple ts])) →
-      ∀ t ∈ StatementAbiDecodeTuples.decodeAssigns C x ls₂ e ts, rel (p (.stmt t) sc) (p (.stmt (.tupleAssign ls r)) sc) →
-        rel (ahead D p (.stmt t) sc) (ahead D p (.stmt (.tupleAssign ls r)) sc) := by
-  have c := H.conditions sc
-  constructor
-  · intro vs order fn t ht low
-    exact B.up low ((H.decoded decode (Nat.le_trans (TryPushCodings.fnPure_le c _ _ fn) (Nat.le_trans
-      (TryPushCodings.orderNamed_le c _ _ _ order) (own_le (s := .tupleDecl vs r) (.head _))))).1 vs t ht)
-  · intro ls ls₁ ls₂ order fn t ht low
-    have kept := most_le.mp (Nat.le_trans ((PassCodings.mapExprsM_kept (TryPushCodings.orderNamed_le c _) order).trans
-      (PassCodings.mapExprsM_kept (TryPushCodings.fnPure_le c) fn)).2 (most_le.mpr fun _ => own_le))
-    exact B.up low ((H.decoded decode (kept _ (by simp [RawStmt.exprs]))).2 ls₂ (fun l hl => kept l (by simp [RawStmt.exprs, hl])) t ht)
-
-/-! ### The early form `#sliceDecode` -/
-
-/-- **The prelude of a raw view drops**, whatever `p` is. -/
-theorem slice_prelude (H : Charges R d) (B : Between d D) (opens : ∀ sc, Opens (d sc))
-    (agrees : SliceRawOpenTransfer.RawOpenAgrees)
-    {view : RawExpr} {rest : List RawExpr} (hp : .call f (view :: rest) ∈ s.exprs) (sc : ElabScope) (st) (memo : CallMemo) :
-    StatementSliceTuplesGeneralOrder.PreludeDecrease C (ahead D p) s view sc st memo :=
-  fun _ _ _ run t _ _ reached => by
-    obtain ⟨_, b, i, j, rfl, ho, mem⟩ := reached_raw run reached
-    have drop := EntryRawPrelude.depth_statement (h := d) (opens sc) agrees hp ho mem
-    have quiet : Quiet t := by
-      cases EntryRawPrelude.parts_writes (SliceOpenBoundsV2.flat_count (d sc)) (opens sc).nodes (opens sc).plain
-        (agrees _ _ _ _ _ _ ho) _ mem <;> still
-    have low := H.same (sc := sc) quiet (Nat.le_refl _)
-    exact .right _ (.left _ _ (Nat.lt_of_le_of_lt (B.high _ _) (Nat.lt_of_le_of_lt low
-      (Nat.lt_of_lt_of_le drop (B.low _ _)))))
-
-omit [FreshNames] in
-/-- The statement that resumes after the prelude is level with the tuple statement. -/
-theorem slice_resumed (H : Charges R d) (slices : ∀ sc, SliceCodings.Charges (d sc)) {tuple : RawExpr → RawStmt}
-    (form : (∃ vs, tuple = .tupleDecl vs) ∨ ∃ ls, tuple = .tupleAssign ls) {t : String} {view : RawExpr}
-    {rest : List RawExpr} {v : SliceView} {pre : List RawStmt} (run : inlineSliceOpen t view = .ok (v, pre)) :
-    entry d (.stmt (StatementSliceTuplesGeneralOrder.resumed tuple rest v)) sc ≤
-      val (.stmt (tuple (.call "#sliceDecode" (view :: rest)))) sc := by
-  have low := SliceCodings.request_count (slices sc) (H.output sc) (.decode rest run)
-  have own e (he : e ∈ (tuple (.call "#sliceDecode" (view :: rest))).exprs) := own_le (d := d) (sc := sc) he
-  rcases form with ⟨vs, rfl⟩ | ⟨ls, rfl⟩ <;>
-    refine H.quiet (by still) (most_le.mpr fun e he => ?_)
-  · cases List.mem_singleton.mp he; exact Nat.le_trans low (own _ (.head _))
-  · rcases List.mem_append.mp he with he | he
-    · exact own _ (List.mem_append_left _ he)
-    · cases List.mem_singleton.mp he
-      exact Nat.le_trans low (own _ (List.mem_append_right _ (.head _)))
-
-/-- **The resumed decode**, in a transitive order, from a certificate of the resumed statement at the new rank
-and the drop of `p` to that statement. -/
-theorem slice_resume (H : Charges R d) (slices : ∀ sc, SliceCodings.Charges (d sc)) (B : Between d D) (trans : ∀ a b c : α, rel a b → rel b c → rel a c)
-    {tuple : RawExpr → RawStmt} (form : (∃ vs, tuple = .tupleDecl vs) ∨ ∃ ls, tuple = .tupleAssign ls)
-    {view : RawExpr} {rest : List RawExpr} (sc st memo)
-    (cert : ∀ v st memo, StmtArmConditional.StmtSelectedDecreasesAt C (ahead D p)
-      (StatementSliceTuplesGeneralOrder.resumed tuple rest v) sc st memo)
-    (drop : ∀ t v pre, inlineSliceOpen t view = .ok (v, pre) → WellFoundedRelation.rel
-      (p (.stmt (StatementSliceTuplesGeneralOrder.resumed tuple rest v)) sc)
-      (p (.stmt (tuple (.call "#sliceDecode" (view :: rest)))) sc)) :
-    StatementSliceTuplesGeneralOrder.ResumeDecrease C (ahead D p) tuple view rest sc st memo := by
-  intro opened mid mm run P next nm _
-  obtain ⟨t, ho⟩ := HoistBuiltinDecreases.open_shape view _ _ _ _ _ _ run
-  obtain ⟨sites, trace, below⟩ := cert opened.1 next nm
-  have step := B.up (drop t opened.1 opened.2 ho) (slice_resumed H slices form ho)
-  have pair {a b c : Nat × α} (h : Prod.Lex (· < ·) rel a b)
-      (g : Prod.Lex (· < ·) rel b c) : Prod.Lex (· < ·) rel a c := by
-    simp only [Prod.lex_def] at *
-    rcases h with h | ⟨h, r⟩ <;> rcases g with g | ⟨g, r'⟩
-    · exact .inl (Nat.lt_trans h g)
-    · exact .inl (g ▸ h)
-    · exact .inl (h ▸ g)
-    · exact .inr ⟨h.trans g, trans _ _ _ r r'⟩
-  refine ⟨sites, trace, fun site hs => (Prod.lex_def.mp (below site hs)).elim (fun h => .left _ _ h) fun ⟨eq, h⟩ => ?_⟩
-  exact Prod.lex_def.mpr (.inr ⟨eq, pair h step⟩)
 end Families
 
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement.Charges.loop' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -1068,20 +759,4 @@ end Families
 #guard_msgs (whitespace := lax) in #print axioms revert_ahead
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement.own_ahead' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms own_ahead
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement.Charges.called' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms Charges.called
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement.assign_called' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms assign_called
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement.memory_called' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms memory_called
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement.slice_ahead' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms slice_ahead
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement.empty_ahead' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms empty_ahead
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement.decode_ahead' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms decode_ahead
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement.slice_prelude' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms slice_prelude
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement.slice_resume' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms slice_resume
 end Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement
