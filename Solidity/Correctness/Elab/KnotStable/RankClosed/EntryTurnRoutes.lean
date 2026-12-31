@@ -88,7 +88,7 @@ theorem quiet_rank (qi : Quiet i) (qj : Quiet j) : rank d t i sc' ≺ rank d t j
 
 /-- Read off the constructor at hand that no tuple statement occurs. -/
 local macro "hush" : tactic => `(tactic| repeat' first
-  | assumption | exact trivial | refine And.intro ?_ ?_ | refine quiet_iff.mpr ⟨rfl, ?_⟩
+  | assumption | exact trivial | refine And.intro ?_ ?_ | refine (quiet_iff).mpr ⟨rfl, ?_⟩
   | simp only [RawStmt.blocks, List.forall_mem_cons, List.forall_mem_append, List.not_mem_nil, false_implies, implies_true, and_true])
 theorem requests_quiet (q : Requests C R e i) : Quiet i := fun _ => requests_tie (sc := { funs := [] }) q
 theorem chain_quiet {tag dst fail cands} (stop : Quiet (.stmt fail)) : Quiet (.stmt (CallArm.memoryChain tag dst as fail cands)) := by
@@ -157,13 +157,13 @@ theorem slice_iff : (∀ e s, SliceGenerated R e s → Quiet (.stmt s)) ↔ RawQ
     have loop : ∀ u ∈ ‹List RawStmt›, Quiet (.stmt u) := by cases hc <;> hush
     simp only [sliceCopyBody, List.mem_cons, List.not_mem_nil, or_false] at hs
     rcases hs with rfl | rfl | rfl | rfl <;> hush
+theorem capture_quiet {E} (x : Capture E s) : Quiet (.stmt s) := by obtain ⟨_, _, _, _, rfl | rfl | rfl⟩ := x <;> hush
 /-- **Bounds of a built-in family** `Q`, `G` hold with the turn exactly where they hold without it, if `G` is quiet. -/
 theorem scoped_bounds {Q G} (quiet : ∀ sc e s, G sc e s → Quiet (.stmt s)) :
     ScopedEntryRoute.ScopedBounds Q G (rank d t) ↔ ScopedEntryRoute.ScopedBounds Q G (bare d t) :=
   ⟨fun b => ⟨fun _ _ _ q => (quiet_rank quiet_hoist quiet_hoist).mp (b.1 _ _ _ q), fun _ _ _ q => (quiet_rank (quiet _ _ _ q) quiet_hoist).mp (b.2 _ _ _ q)⟩,
     fun b => ⟨fun _ _ _ q => carry quiet_hoist.stays (b.1 _ _ _ q), fun _ _ _ q => carry (quiet _ _ _ q).stays (b.2 _ _ _ q)⟩⟩
 /-! ## The call returns -/
-theorem capture_quiet {E} (x : Capture E s) : Quiet (.stmt s) := by obtain ⟨_, _, _, _, rfl | rfl | rfl⟩ := x <;> hush
 section Calls
 variable [FreshNames] {res : Option (Var × PrimTy)} {w : Nat} {rn a b c : Bool} {x : RawExpr}
 /-- One request in each clause: a call return, a generated tree or statement, or a capture. -/
@@ -196,8 +196,8 @@ private def Keeps (h : RawExpr → Nat) (n : Nat) (ss : List RawStmt) : Prop := 
 private abbrev Small (h : RawExpr → Nat) (n : Nat) (x : LowerM (RawStmt × List Abrupt)) : Prop := Obs' x fun out => deep h out.1 ≤ n
 private theorem keep_iff : deep h s ≤ n ↔ ((source? s).map h).getD 0 ≤ n ∧ ∀ b ∈ s.blocks, Keeps h n b := deep_le
 private theorem keeps_nil : Keeps h n [] := fun _ m => nomatch m
-private theorem keeps_cons : Keeps h n (s :: ss) ↔ deep h s ≤ n ∧ Keeps h n ss := List.forall_mem_cons
 private theorem keeps_append : Keeps h n (ss ++ body) ↔ Keeps h n ss ∧ Keeps h n body := List.forall_mem_append
+private theorem keeps_cons : Keeps h n (s :: ss) ↔ deep h s ≤ n ∧ Keeps h n ss := List.forall_mem_cons
 set_option hygiene false in
 /-- Reduce the depths of statements that are no tuple statements to those of their blocks. -/
 local macro "fits" : tactic => `(tactic| simp only [keeps_append, keeps_cons, keeps_nil, keep_iff, RawStmt.declBool, RawStmt.setBool, source?,
