@@ -2,8 +2,8 @@ import Solidity.Correctness.Panic.Preimages.Passes
 
 /-! Every storage a run passes through, also in a part that fails, differs from the first one
 only in words the replay lists (`listed_passes`). The turns of a loop that never ends are left out.
-The frames `SessionLaw.call` and `SessionLaw.create` are open, and no field of
-`IntrinsicSession.Laws` is served. The overview `Solidity/Correctness/Panic/Preimages.lean`
+The frames `SessionLaw.call` and `SessionLaw.create`, and what remains for the fields of
+`IntrinsicSession.Laws`, are in `Frames.lean`. The overview `Solidity/Correctness/Panic/Preimages.lean`
 describes the parts before `Success.lean`: a body, completed or failed, no longer remains. -/
 
 namespace Solidity.Correctness.Panic.Preimages
