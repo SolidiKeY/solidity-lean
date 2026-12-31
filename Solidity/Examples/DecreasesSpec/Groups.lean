@@ -53,6 +53,34 @@ decreases_group Stay := downCall decls ["stay" ↦ ()]
 #guard_msgs in
 decreases_group Bad := decls decls ["add" ↦ ()]
 
+def PostParameters : Contract := contract!{
+  ensures n == 0;
+  function changes(uint n, uint frozen) returns (uint r) {
+    if (n == 0) { return frozen; }
+    { n -= 1; }
+    return changes(n, frozen);
+  }
+  ensures \forall uint n; frozen >= n -> \result == frozen;
+  function keepsReadOnly(uint n, uint frozen) returns (uint r) {
+    if (n == 0) { return frozen; }
+    n -= 1;
+    return keepsReadOnly(n, frozen);
+  }
+}
+
+def postDecls : List Clause :=
+  [⟨"changes", [⟨spec!(n), none⟩]⟩, ⟨"keepsReadOnly", [⟨spec!(n), none⟩]⟩]
+
+def changesCall := sol[PostParameters]{ uint z = changes(3, 4); }
+def keepsReadOnlyCall := sol[PostParameters]{ uint z = keepsReadOnly(3, 4); }
+
+/-- error: decreases_group: changes writes parameter "n", which its postcondition reads -/
+#guard_msgs in
+decreases_group Changes := changesCall postDecls ["changes" ↦ ()]
+
+-- This writes the parameter n, but the quantified n is a different binding.
+decreases_group KeepsReadOnly := keepsReadOnlyCall postDecls ["keepsReadOnly" ↦ ()]
+
 /-! ## The obligations -/
 
 /-- A frame's contract, the calls by `ih`. -/

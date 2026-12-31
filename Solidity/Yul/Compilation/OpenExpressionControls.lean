@@ -1,4 +1,6 @@
+import Solidity.Yul.Compilation.OpenStatements
 import Solidity.Yul.Compilation.OpenExpressions
+import Solidity.Yul.Compilation.WordExecution
 namespace Solidity.Yul.Compilation.OpenExpressions.Controls
 open Backend Scalar
 open Solidity.Yul.Closed
@@ -52,4 +54,19 @@ example : selectorCompiled.lowered.code 2 = some [readSlot ⟨6,by decide⟩] :=
 -- Raw cell meaning is preserved; Solidity pipeline interpretation is separate.
 example : (state.cells small).val = 257 := by decide
 example : (state.cells flag).val = 2 := by decide
+/-- An external assignment refuses recursion fuel 0 and an unreachable depth. -/
+def assignment : Stmt [] types ⟨false,false⟩ 1 := .assign (fun _ : Fin 1 => .external flag.writeRef) (.local 0)
+def assignmentPolicy : Policy.StmtP .A assignment := by apply (Policy.stmt_iff .A _).mp; rfl
+def assigned := (OpenStatements.compile 2 assignment assignmentPolicy).get (by rfl)
+example : (OpenStatements.updated assigned state).cells flag = word 7 := by decide
+example (input : WordState types 1) (m : Evm.Machine) (caller : List Evm.Word) :
+ DirectBindings.eval 2 assigned.support assignmentPolicy input = some ⟨OpenStatements.updated assigned input,.normal⟩ ∧
+ Evm.run ((WordMachine.selectCode ((assigned.packed.lowered.code 0).get (by rfl))).get (by rfl))
+  {m with stack := (encoded input).toList.map MachineAdapter.coreWord++caller} =
+ .ok {m with stack := (assigned.packed.update (encoded input)).toList.map MachineAdapter.coreWord++caller} 0 :=
+ ⟨OpenStatements.source assigned input,
+  WordExecution.loweredStmt_machine assigned.packed.lowered 0 _ _ rfl rfl (encoded input) #v[] m caller⟩
+#guard (assigned.packed.lowered.code 16).isNone
+#guard (OpenStatements.compile 0 assignment assignmentPolicy).isNone
+
 end Solidity.Yul.Compilation.OpenExpressions.Controls

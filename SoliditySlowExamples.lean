@@ -14,6 +14,7 @@ import Solidity.Examples.DecisionStorageArrays
 import Solidity.Examples.DecisionThreeKindCoverage
 import Solidity.Examples.Tactics.OpenLoops
 import Solidity.Examples.Tactics.OpenLoops.RowsNine
+import Solidity.Examples.Tactics.OpenLoops.RowsNine.AxiomPins
 import Solidity.Examples.Tactics.OpenLoops.RowsNine.Checkpoint
 import Solidity.Examples.Tactics.OpenLoops.RowsNine.Finish
 import Solidity.Examples.Tactics.OpenLoops.RowsNine.Stage1
