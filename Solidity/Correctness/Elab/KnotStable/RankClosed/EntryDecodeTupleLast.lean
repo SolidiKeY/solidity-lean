@@ -10,13 +10,15 @@ Here the last component is that of `EntryTupleLast`: its turn, then any `t`. It 
 not decode; it drops here too, so nothing new is defined. **The order of the layers** is `rank (front a b) t`: leading,
 payment, turn, `t`.
 
-* **The requests** are `Reached`: the capture of the data, the declarations, the writes. None assigns a tuple
+* **The requests** are in `Reached`: the capture of the data, the declarations, the writes. `Reached` also has those of
+  a decoding with another number of types than the tuple has places, which production refuses. None assigns a tuple
   (`emitted_free`), so its turn is zero, and that of a tuple statement is positive. So `reached_lower` holds for every
   `t`, with `Ready` alone.
 * `tupleDecode` is the arm of `abi.decode` for a declaration and an assignment, at `Ready` charges, where the scope does
-  not declare it. It asks for neither `Light` nor `Steady`, nor that the types are `Typed`.
-* `tupleSlice` is the arm of `#sliceDecode`, at `Ready` charges and under `Opens`. The scope is assumed not to declare
-  `abi.decode` nor to settle `#sliceDecode`. Of `t` it asks that what is below it at the resumed statement is below it
+  not declare it and the types are `Types`. It asks for neither `Light` nor `Steady`. `Types` stays a premise, though
+  the proof does not use it: its removal is left to the work on the sites of these statements.
+* `tupleSlice` is the arm of `#sliceDecode`, at `Ready` charges, `Types` and under `Opens`. The scope is assumed not to
+  declare `abi.decode` nor to settle `#sliceDecode`. Of `t` it asks that what is below it at the resumed statement is below it
   at the slice form; for `refined C` that is `refined_last`.
 * **Where a drop of `t` stays one.** `EntryTupleLast.transfer_iff`: exactly where the turn does not rise. It ties from a
   hoist to a statement that it generates (`requests_tie` there). `resumed_stays` is the exact condition from
@@ -33,7 +35,7 @@ namespace Solidity.ElabKnotLaws.RankClosed.EntryDecodeTupleLast
 open Semantics ElabV2 ElabV3 ElabAgree RankPotential
 open StatementAbiDecodeTuples (decodeDecls decodeAssigns) open FreshCallValue (refined)
 open StatementSliceTuplesGeneralOrder (PreludeDecrease ResumeDecrease resumed)
-open EntryStatementTupleDecode (val same Meets Ready Opens decoding raised)
+open EntryStatementTupleDecode (val same Meets Ready Opens Types decoding raised)
 open EntryTupleLast (turn deep deep_le deep_flat source? forks forksList kind settledName rank rank_falls free_falls)
 open Correctness.Lowering.Total.FunctionTypeParserLaws (fnParts?_fnTyStr)
 open DispatchReserve (Part Scheme value roots scheme_call) open LoopCodings (most most_le)
@@ -48,7 +50,8 @@ variable {C : Contract} {funs : List (Name × FunDecl)} {sc sc' : ElabScope} {a 
 /-- The request for the component `i` of data `d` that is captured in `x`, or is a view. -/
 abbrev request (C : Contract) (x : String) (d : RawExpr) (Ts : List RawExpr) (i : Nat) : RawExpr :=
   (abiDecodeHeads C x Ts (if d.isSliceView then d else .name x)).2 i
-/-- **What production emits** at the tuple statement `s`, as it is after the two passes. -/
+/-- **What `decodeDecls` and `decodeAssigns` give** at the tuple statement `s`, as it is after the two passes. Production
+asks for them only if the numbers of places and types agree, which is not required here. -/
 def Emits (C : Contract) (s u : RawStmt) (d : RawExpr) (Ts : List RawExpr) (x : String) : Prop :=
   (∃ vs, s = .tupleDecl vs (decoding d Ts) ∧ u ∈ decodeDecls C x vs d Ts) ∨
     ∃ ls, s = .tupleAssign ls (decoding d Ts) ∧ u ∈ decodeAssigns C x ls d Ts
@@ -82,7 +85,7 @@ private theorem Emits.low {g : RawExpr → Nat} (out : Emits C s u d Ts x) (all 
   case capture => exact Nat.le_trans data call
   case write i mem => exact ⟨all _ (List.mem_append_left _ mem), Nat.le_trans (ask i) call⟩
   all_goals exact Nat.le_trans (ask _) call
-/-- **The requests of a tuple statement whose right side decodes**: what is emitted after a success of both passes. -/
+/-- **All requests of a tuple statement whose right side decodes**, after a success of both passes, are among these. -/
 def Reached [FreshNames] (C : Contract) (sc : ElabScope) (s u : RawStmt) : Prop :=
   ∃ Γ s₁ s₂ d Ts x, s.mapExprsM (·.orderNamed sc.funs) = .ok s₁ ∧ s₁.mapExprsM (fnPure C Γ) = .ok s₂ ∧ Emits C s₂ u d Ts x
 private abbrev Flat (s : RawStmt) : Prop := ElabLoopMeasure.stmtCount s = 0 ∧ roots s = [] ∧ s.blocks = []
@@ -160,9 +163,9 @@ private theorem decoding_passes [FreshNames] {d₀ r₁ r₂ : RawExpr} (one : (
   obtain ⟨_, two, eq⟩ := bind_ok two; obtain ⟨_, all, eq'⟩ := bind_ok two
   obtain ⟨_, _, eq₂⟩ := bind_ok all; cases eq₂; cases eq'; cases eq; exact ⟨_, _, rfl⟩
 /-- **The arm of `abi.decode`**, for a tuple declaration and a tuple assignment: no condition on the targets, on
-views, on the types or on `t`. The scope must not declare `abi.decode`. -/
+views or on `t`. The scope must not declare `abi.decode`, and the types are `Types` (kept as a premise, not used). -/
 theorem tupleDecode [FreshNames] (F : Tuple tuple) (r : Ready a b sc) (free : sc.funs.all (·.1 != "abi.decode") = true)
-    (st : ECtx × Nat) (memo : CallMemo) :
+    (_types : Types Ts) (st : ECtx × Nat) (memo : CallMemo) :
     StmtSelectedDecreasesAt C (rank (front a b) t) (tuple (decoding d Ts)) sc st memo := by
   have low {u} := reached_lower (C := C) (t := t) (e := decoding d Ts) (u := u) r F
   obtain ⟨vs, rfl⟩ | ⟨ls, rfl⟩ := F
@@ -218,10 +221,10 @@ private theorem chain {x y z : (Nat × Nat) × (Nat × Nat) × β} (low : WellFo
     · exact Prod.lex_def.mpr (.inl (h ▸ turn))
   · exact Prod.lex_def.mpr (.inl (h ▸ first))
 /-- **The arm of `#sliceDecode`**, at any targets: both premises of `tupleDeclSlice` and `tupleAssignSlice` at the scope.
-The scope must not declare `abi.decode`, and the charges are `Ready`. The statements that open the view drop in the leading
+The scope must not declare `abi.decode`, the charges are `Ready` and the types `Types`. The statements that open the view drop in the leading
 count, under `Opens`. For the resumed statement the scope is assumed not to settle `#sliceDecode` (`slice`), and what is below `t` there must be below `t` at the slice form (`last`). -/
 theorem tupleSlice [FreshNames] (F : Tuple tuple) (r : Ready a b sc) (free : sc.funs.all (·.1 != "abi.decode") = true)
-    (opens : Opens a sc .leading view) (slice : settledName sc "#sliceDecode" = false)
+    (types : Types Ts) (opens : Opens a sc .leading view) (slice : settledName sc "#sliceDecode" = false)
     (last : ∀ x v pre, inlineSliceOpen x view = .ok (v, pre) → ∀ i sc', WellFoundedRelation.rel (t i sc')
       (t (.stmt (resumed tuple [.tuple Ts] v)) sc) → WellFoundedRelation.rel (t i sc')
         (t (.stmt (tuple (.call "#sliceDecode" [view, .tuple Ts]))) sc)) (st : ECtx × Nat) (memo : CallMemo) :
@@ -246,7 +249,7 @@ theorem tupleSlice [FreshNames] (F : Tuple tuple) (r : Ready a b sc) (free : sc.
         val c p (tuple (.call "#sliceDecode" [view, .tuple Ts])) sc := (split _).mpr ⟨((split _).mp (Nat.le_refl _)).1,
       (lone _).mp (Nat.le_trans (EntryStatementTupleDecode.resumed_le (C := C) (p := p) (.decl []) m eq).1 (wider _))⟩
     obtain ⟨sites, trace, low⟩ := tupleDecode (t := t) (d := .call sliceViewName [.name opened.1.base, opened.1.off, opened.1.len])
-      (Ts := Ts) F r free next nm
+      (Ts := Ts) F r free types next nm
     have lead := le (p := .leading) r.lead; have pay := le (p := .payment) r.pay
     have front : Stays (front a b) _ _ _ :=
       NestedOrdinaryOutside.stays_pair_iff (i := .stmt (resumed tuple [.tuple Ts] opened.1)) (sc := sc).mpr (.inr ⟨lead, pay⟩)
