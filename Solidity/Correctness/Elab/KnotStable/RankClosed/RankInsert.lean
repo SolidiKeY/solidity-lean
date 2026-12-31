@@ -20,11 +20,12 @@ relates the scopes. `Low p i sc j sc'` is the strict drop, `Stays` a drop or a t
   exactly if `D` stays and `A` stays where `D` ties (`inserted_of_between`); one of `q'` exactly if each
   earlier component stays where those before it tie (`inserted_of_replaced`).
 * **`D` added to `A`** (`added`, both in `Nat`): where neither `D` nor `A` rises, the sum drops exactly
-  where `inserted` does (`added_iff_inserted`), so all of the above carries over. For a base drop,
-  `D` not rising is enough (`added_iff`), and necessary where `A` ties (`added_needs`). Where `A` drops
-  the sum needs less: only that `A + D` does not rise, and `added_iff_lex` has the exact order.
+  where `inserted` does (`added_iff_inserted`), so all of the above carries over. For a base drop with
+  `D` not rising, `added_iff` has the same conditions on `E` and `q'`. That premise is necessary where
+  `A` ties (`added_needs`). Where `A` drops, `D` may rise: if the sum still drops nothing more is asked,
+  and if it ties the later components decide (`added_iff_lex`).
 * **In `Nat`**: `inserted_nat_iff` spells the order out with `<` and `=`, for `omega`.
-* **Decidable**: `insertedDecidable` and `addedDecidable`.
+* **Decidable**: `insertedDecidable` and `addedDecidable`, for components whose orders are decidable.
 
 Nothing is claimed of a concrete component, no final rank is chosen, transitivity is not treated, and
 `Solidity.Goals.elabKernelTotal` stays open.
@@ -272,7 +273,8 @@ variable [DecidableEq δ] [DecidableEq α] [DecidableEq ε] [DecidableEq β]
   [DecidableRel (WellFoundedRelation.rel (α := ζ))]
 
 /-- **The order of `inserted` is decidable** where those of its components are, and equality is at all
-but the last. The search for the whole instance at once exceeds its size limit. -/
+but the last. Instance search for all five components at once exceeds its size limit,
+so a user supplies this with `letI`. -/
 abbrev insertedDecidable : DecidableRel (WellFoundedRelation.rel (α := δ × ((α × ε) × β) × ζ)) :=
   letI : DecidableRel (WellFoundedRelation.rel (α := ((α × ε) × β) × ζ)) := inferInstance
   inferInstance

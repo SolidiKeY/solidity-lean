@@ -1,0 +1,43 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RankInsert.lean:Solidity.ElabKnotLaws.RankClosed.RankInsert.added_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RankInsert.lean:Solidity.ElabKnotLaws.RankClosed.RankInsert.between_only_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RankInsert.lean:Solidity.ElabKnotLaws.RankClosed.RankInsert.front_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RankInsert.lean:Solidity.ElabKnotLaws.RankClosed.RankInsert.inserted_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RankInsert.lean:Solidity.ElabKnotLaws.RankClosed.RankInsert.inserted_nat_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RankInsert.lean:Solidity.ElabKnotLaws.RankClosed.RankInsert.inserted_of_between": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RankInsert.lean:Solidity.ElabKnotLaws.RankClosed.RankInsert.inserted_of_replaced": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RankInsert.lean:Solidity.ElabKnotLaws.RankClosed.RankInsert.insertedDecidable": [],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RankInsert.lean:Solidity.ElabKnotLaws.RankClosed.RankInsert.last_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
