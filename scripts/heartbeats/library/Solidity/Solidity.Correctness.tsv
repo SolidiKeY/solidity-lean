@@ -111,6 +111,7 @@ Elab.KnotStable.RankClosed.EntrySlices	32897	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntryStatementCalls	76549	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntryStatementPush	172861	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntryStatementValue	101030	c06a57018b78f631
+Elab.KnotStable.RankClosed.EntryStatementWrites	262656	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntryTail	23404	c06a57018b78f631
 Elab.KnotStable.RankClosed.FreshCallValue	74156	c06a57018b78f631
 Elab.KnotStable.RankClosed.FreshCallValuePayment	2745	c06a57018b78f631
