@@ -1,0 +1,10 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceGeneratedPower.lean:Solidity.ElabKnotLaws.RankClosed.SliceGeneratedPower.payment_le": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceGeneratedPower.lean:Solidity.ElabKnotLaws.RankClosed.SliceGeneratedPower.power_roots": [
+  "Quot.sound",
+  "propext"
+ ]
+}
