@@ -1,0 +1,39 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailEntryAnyRank.lean:Solidity.ElabKnotLaws.RankClosed.TailEntryAnyRank.aligned_split": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailEntryAnyRank.lean:Solidity.ElabKnotLaws.RankClosed.TailEntryAnyRank.comparisons_drop": [
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailEntryAnyRank.lean:Solidity.ElabKnotLaws.RankClosed.TailEntryAnyRank.earlyScoped_carry": [
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailEntryAnyRank.lean:Solidity.ElabKnotLaws.RankClosed.TailEntryAnyRank.entry_split": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailEntryAnyRank.lean:Solidity.ElabKnotLaws.RankClosed.TailEntryAnyRank.memberScoped_carry": [
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailEntryAnyRank.lean:Solidity.ElabKnotLaws.RankClosed.TailEntryAnyRank.tailRoute_calm": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailEntryAnyRank.lean:Solidity.ElabKnotLaws.RankClosed.TailEntryAnyRank.tailRoute_carry": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailEntryAnyRank.lean:Solidity.ElabKnotLaws.RankClosed.TailEntryAnyRank.tailRoute_split": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailEntryAnyRank.lean:Solidity.ElabKnotLaws.RankClosed.TailEntryAnyRank.transfer_ahead_iff": [
+  "propext"
+ ]
+}
