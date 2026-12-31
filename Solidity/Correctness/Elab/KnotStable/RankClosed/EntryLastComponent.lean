@@ -43,10 +43,12 @@ whole structures ask that at every field of `Sites` and at every block, which is
   statements that it writes; from `abi.decode` and slices to theirs; from a function value that is called by its
   name to the selector chain (`chain`); from a `.callRet` of `#callValue` to a call statement of its dispatch
   (`FreshCallValue.CapturePays`). That the leading and the payment component drop there is not proved.
-* **At the sites of `PassCostTrailing`**: the rank drops at `if (x[y] == b) {}` and at a computed reason (`sites_fall`),
-  and keeps the drop of `refined C` at `prefix_rises`, where `pending C` loses it (`prefix_keeps`).
+* **At sites of `PassCostTrailing`**: the rank drops at `if (x[y] == b) {}` and at a computed reason of `require`
+  (`sites_fall`), and keeps the drop of `refined C` at `prefix_rises`, where `pending C` loses it at a tie of `d`
+  (`prefix_keeps`).
 * **No base of `CallTrailing`**, which is in `Nat` and drops with every drop of `refined C` (`Follows`), drops from
-  `if (x[y] == b) {}` to its hoist (`no_base`). So such a base cannot replace a component in front of `refined C`; `level` is one choice of that component.
+  `if (x[y] == b) {}` to its hoist (`no_base`). So, at a tie of `d`, such a base cannot
+  replace a component in front of `refined C`; `level` is one choice of that component.
 
 **Named premises.** `Shallow R`: an output of a hoist is no deeper than its input. It is not proved of production.
 In `tail_level` also: the call is no encoder, no declared function has a name that is counted, no member of a
@@ -763,8 +765,8 @@ theorem member_keeps (h : MemberRequest C e a ∨ EarlyRequest e a) (n : ∀ f a
 theorem generated_keeps (out : Shallow R) (g : Generated R e s ∨ EarlyGenerated R e s)
     (stay : Stays d (.stmt s) sc (d (.hoist e) sc)) (low : q (.stmt s) sc < q (.hoist e) sc) :
     WellFoundedRelation.rel (closing d q (.stmt s) sc) (closing d q (.hoist e) sc) := keeps stay (generated_level out g) low
-/-- **The sites of `PassCostTrailing`** where `refined C` rises: `if (x[y] == b) {}`, and a computed reason that a
-pass wraps. The rank drops there, whatever `q` does. -/
+/-- **Two of the three sites of `PassCostTrailing.refined_rises`**: `if (x[y] == b) {}`, and a computed reason of
+`require` that a pass wraps. The rank drops there, whatever `q` does. -/
 theorem sites_fall (x : String)
     (one : Stays d (.hoist (RankPotential.byteAt (.name "y"))) sc (d (.stmt PassCostTrailing.test) sc))
     (two : Stays d (.stmt (holder "string" x PassCostTrailing.wrapped)) sc
