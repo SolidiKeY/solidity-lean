@@ -1,15 +1,23 @@
 {
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntrySendLast.lean:Solidity.ElabKnotLaws.RankClosed.EntrySendLast.capped_landed": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntrySendLast.lean:Solidity.ElabKnotLaws.RankClosed.EntrySendLast.carries_sendless": [
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/EntrySendLast.lean:Solidity.ElabKnotLaws.RankClosed.EntrySendLast.descends": [
   "Classical.choice",
   "Quot.sound",
   "propext"
  ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/EntrySendLast.lean:Solidity.ElabKnotLaws.RankClosed.EntrySendLast.last": [
-  "Classical.choice",
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntrySendLast.lean:Solidity.ElabKnotLaws.RankClosed.EntrySendLast.entry_rises": [
   "Quot.sound",
   "propext"
  ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/EntrySendLast.lean:Solidity.ElabKnotLaws.RankClosed.EntrySendLast.lowered_extra": [
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntrySendLast.lean:Solidity.ElabKnotLaws.RankClosed.EntrySendLast.loop_drops": [
   "Classical.choice",
   "Quot.sound",
   "propext"

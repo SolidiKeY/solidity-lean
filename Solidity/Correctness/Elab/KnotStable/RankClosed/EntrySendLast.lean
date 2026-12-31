@@ -21,8 +21,8 @@ send in the statement. `size` reads the operands as written, and no scope.
   writes of a declaration are for a name as target; `sendWrite` and `sendNested` of `Own` have no such guard.
 * The addition does not rise to a statement of a block (`nested_extra`), in the unchecked rewrite, for a
   monotone `g` (`unchecked_extra`), or in loop preparation (`prepared_extra`) and lowering (`lowered_extra`).
-  Where the base drops, `sent` then drops, in any scope (`carries`), also to a call without a send
-  (`carries_sendless`). Where the base does not drop, an earlier component has to.
+  Where the base drops, `sent` then drops, in any scope (`carries`, `loop_drops`), also to a call
+  without a send (`carries_sendless`). Where the base does not drop, an earlier component has to.
 * From a call to a send `sent` can rise (`entry_rises`), so at the entry to a body an earlier component has
   to drop. `ElabV3.weightedRank_body` gives that for any potential below the rank of the scope.
 
@@ -55,7 +55,6 @@ variable {C : Contract} {R : RawExpr → RawExpr → Prop} {T : Option RawTy} {x
   {g : Nat → Nat} {t : Call → ElabScope → Nat}
 
 /-! ## The addition -/
-
 /-- The operands of a send, its target included, as one tuple. -/
 def operands : RawStmt → List RawExpr
   | .send _ x r a _ => [.tuple [x, r, a]]
@@ -107,7 +106,6 @@ theorem capped_landed (C : Contract) : Capped C (refined C) (4 * ·) ∧
     | _ => exact low _ sc n h
 
 /-! ## What the passes leave of the operands -/
-
 /-- Putting named arguments in order raises no `arity`: it succeeds only on one name per parameter. -/
 theorem order_arity {funs : List (Name × FunDecl)} : Keeps arity (RawExpr.orderNamed funs) := by
   refine fun e out run => their.mapMFuel_keep their.constructors ?_ _ e out run
@@ -148,10 +146,8 @@ theorem untyped [FreshNames] (prep : Prepared C sc Γ (.send T x r a full) (.sen
     obtain ⟨_, h₃, ⟨⟩⟩ := bind_ok run
     exact ⟨_, _, _, rfl, by simp only [RawStmt.mapExprsM, h₁, h₂, h₃]; rfl⟩
   obtain ⟨_, _, _, order, fn, bytes, narrow⟩ := prep
-  obtain ⟨_, _, _, rfl, h₁⟩ := step order
-  obtain ⟨_, _, _, rfl, h₂⟩ := step fn
-  obtain ⟨_, mid, ⟨⟩⟩ := bind_ok bytes
-  obtain ⟨_, _, _, rfl, h₃⟩ := step mid
+  obtain ⟨_, _, _, rfl, h₁⟩ := step order; obtain ⟨_, _, _, rfl, h₂⟩ := step fn
+  obtain ⟨_, mid, ⟨⟩⟩ := bind_ok bytes; obtain ⟨_, _, _, rfl, h₃⟩ := step mid
   obtain ⟨_, _, _, eq, h₄⟩ := step narrow
   cases eq
   exact ⟨_, _, _, h₁, h₂, by rw [bytesStmt, h₃]; rfl, h₄⟩
@@ -214,7 +210,6 @@ theorem last (cap : Capped C t g) (narrow : ∀ e v, R e v → Within C e v) :
 end Sites
 
 /-! ## Where the addition does not rise -/
-
 /-- **A drop of the base is kept** where the addition does not rise. -/
 theorem carries (drop : t (.stmt s') sc' < t (.stmt s) sc) (low : extra C g s' ≤ extra C g s) :
     sent C g t (.stmt s') sc' < sent C g t (.stmt s) sc := Nat.add_lt_add_of_lt_of_le drop low
@@ -237,10 +232,6 @@ theorem uncheck_arity : Keeps arity RawExpr.uncheck := by
     · unfold RawExpr.isLit at lit; split at lit <;> first | (cases lit; done) | simp [arity]
   refine Nat.le_trans ?_ low
   cases mid <;> cases run <;> exact Nat.le_refl _
-/-- The order of the measures of the operands is the order of `size`. -/
-theorem size_mono {e e' : RawExpr} (few : arity e' ≤ arity e) (low : height e' ≤ height e) :
-    size C e' ≤ size C e :=
-  Nat.succ_le_succ (Nat.mul_le_mul (by omega) (by omega))
 
 /-- **Unchecked arithmetic does not raise the addition** at any statement of a rewritten list, for a
 `g` that does not fall. -/
@@ -255,7 +246,7 @@ theorem unchecked_extra (mono : ∀ m n, m ≤ n → g m ≤ g n) {ss out : List
     simp only [RawStmt.mapExprsM, bind_assoc, pure_bind] at run
     obtain ⟨_, hx, run⟩ := bind_ok run; obtain ⟨_, hr, run⟩ := bind_ok run
     obtain ⟨_, ha, run⟩ := bind_ok run; obtain ⟨_, _, ⟨⟩⟩ := bind_ok run
-    refine Nat.max_le.mpr ⟨Nat.le_trans (Nat.succ_le_succ (mono _ _ (size_mono ?_ ?_)))
+    refine Nat.max_le.mpr ⟨Nat.le_trans (Nat.succ_le_succ (mono _ _ (Nat.succ_le_succ (Nat.mul_le_mul ?_ ?_))))
       (Nat.le_max_left _ _), Nat.zero_le _⟩
     · have := uncheck_arity _ _ hx; have := uncheck_arity _ _ hr; have := uncheck_arity _ _ ha
       simp only [arity, arities]; omega
@@ -461,8 +452,13 @@ theorem prepared_extra [FreshNames] (source : sourceLoop s = true)
     cases s <;> cases s' <;> first | rfl | (cases control; done) | (cases source; done)
   rw [extra, extra, RawStmt.flatMapDeep_eq, own, their.blocks_prepared prep, ← RawStmt.flatMapDeep_eq]
 
-/-! ## The rank, and the step that is left -/
+/-- **From a source loop to a statement it is lowered to** a drop of the base is kept. -/
+theorem loop_drops [FreshNames] {ss : List RawStmt} (source : sourceLoop s = true)
+    (prep : LoopPrepared C sc Γ s s') (low : Lowers sc s' ss) : ∀ b ∈ ss,
+      t (.stmt b) sc < t (.stmt s) sc → sent C g t (.stmt b) sc < sent C g t (.stmt s) sc :=
+  fun b hb drop => carries drop (prepared_extra source prep ▸ lowered_extra low b hb)
 
+/-! ## The rank, and the step that is left -/
 /-- **The rank with `sent` last descends at every site**, at any two amounts that `EntryStatementSend.noRise`
 admits. `HeadPaid`, for a declared `receive`, stays a hypothesis. -/
 theorem descends [FreshNames] {c₁ c₂ : ElabScope → String → Nat} {n₁ n₂ : Nat}
@@ -482,16 +478,22 @@ theorem entry_rises (cap : Capped C t g) {f : String} {as : List RawExpr} {res w
     ¬ sent C g t (.stmt (.send T x r a full)) sc ≤ sent C g t (.callRet f as res w k₁ k₂ k₃ k₄) sc' :=
   Nat.not_le.mpr (below_send cap nofun low)
 
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntrySendLast.last' depends on
-  axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms last
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntrySendLast.descends' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms descends
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntrySendLast.unchecked_extra' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms unchecked_extra
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntrySendLast.lowered_extra' depends on
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntrySendLast.loop_drops' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms lowered_extra
+#guard_msgs (whitespace := lax) in #print axioms loop_drops
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntrySendLast.capped_landed' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms capped_landed
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntrySendLast.carries_sendless' depends on
+  axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms carries_sendless
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntrySendLast.entry_rises' depends on
+  axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms entry_rises
 end Solidity.ElabKnotLaws.RankClosed.EntrySendLast
