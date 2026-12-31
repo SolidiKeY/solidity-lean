@@ -21,8 +21,11 @@ held index, the copy loop). `Counts R d h D` is what is asked of the count `D`: 
   `RawOpenAgrees`, `ScopedEntryRoute.MemberScoped` at the whole rank and `OutputsWithin R` at the knot.
 * **The count behind components `a`.** `behind_bounds_iff`: the exact condition on `a` at an opening prelude is
   that it drops or is equal; for two components in `Nat`, that the first drops or neither rises (example).
-  `slices_behind` is the field, from the hypotheses of `slices` and this condition. `front_of_nodes`: a count at charges that meet the conditions of the opener
-  meets it, such as the leading count with a reserve at `#callValue` only.
+  `slices_behind` is the field, from this condition, a transitive well-founded order for `a` as well as `p`,
+  `Below R (TailLexLift.pair a p)` (at each other edge `a` drops, or is equal and `p` drops; a drop of `p` alone
+  does not do), `Counts`, `RawOpenAgrees`, `MemberScoped` at the whole rank with `a`, and `OutputsWithin R`.
+  `front_of_nodes`: a count at charges that meet the conditions of the opener meets the condition at the
+  preludes, such as the leading count with a reserve at `#callValue` only.
 * **The raised leading count does not.** `leading_rises`: `EntryRank.leading` rises at a prelude of a view with
   three nested reads, in each scope that declares neither `#sliceAt` nor `#sliceRaw`. So the slice bounds
   fail for every rank whose drops do not let it rise (`leading_front_fails`), such as `EntryRank.rank q`: a component
@@ -31,10 +34,12 @@ held index, the copy loop). `Counts R d h D` is what is asked of the count `D`: 
 * **The statement value.** No statement of the route is or holds an error statement (`route_errorless`), nor a call,
   `try` or send (`route_quiet`). So `EntryStatementValue.entryValue` reads the same there (`Reads.of_entry`), and
   each component may be either value.
-* **The entry schemes behind the count.** `entry_bounds_iff`: with the comparisons of `EntrySlices` all that is left
-  is a drop of the last component `q` at each other edge where the three components before it tie.
-  `last_of_transfers` gives that from `SliceCodings.Transfers`, so for `refined C`. `entry_slices` is the field at
-  every measured knot for the count `nesting` and the landed output relation `Calm C`.
+* **The entry schemes behind the count.** `entry_bounds_iff`: for outputs `R` that keep the two entry charges
+  (`EntrySlices.Keeps`) and lie in `Within C`, all that is left is a drop of the last component `q` at each other
+  edge where the three components before it tie. `last_of_transfers` gives that from `SliceCodings.Transfers`, again
+  for `R` in `Within C`, so for `refined C`. `entry_slices` is the field at every measured knot for the count
+  `nesting` and the landed output relation `Calm C`, from `MemberScoped` at the whole rank, `RawOpenAgrees` and
+  these drops of `q`.
 
 **Open**: `RawOpenAgrees`, `MemberScoped` at the rank, and the drops of a last component other than one with
 `Transfers`. No final rank is defined, and `Solidity.Goals.elabKernelTotal` is not proved here.
@@ -242,7 +247,8 @@ theorem behind_bounds_iff (c : Counts R d h D) (agrees : RawOpenAgrees) :
       ((Nat.lt_or_eq_of_le (c.edge edge)).imp_right fun tie => ⟨tie, h tie⟩)⟩)
   · exact Prod.lex_def.mpr ((front sc e s o).imp_right (⟨·, .left _ _ (c.opening agrees o)⟩))
 
-/-- **The field with components `a` before the count**, which drop or are equal at every opening prelude. -/
+/-- **The field with components `a` before the count**, which drop or are equal at every opening prelude, from
+the comparisons of the pair of `a` and `p`, not of `p` alone, at the other edges. -/
 theorem slices_behind [FreshNames] {k : DecodeKnot C} (first : Transitive β) (trans : Transitive α)
     (members : MemberScoped C R (TailLexLift.pair a (ahead D p))) (out : OutputsWithin R k)
     (c : Counts R d h D) (agrees : RawOpenAgrees)
@@ -351,7 +357,7 @@ theorem entry_low (first : Reads l EntryRank.leading) (second : Reads m RaisedEn
   exact NestedOrdinaryOutside.stays_pair_iff.mp (rel_iff.mp low).stays
 
 /-- **All that is left at the entry schemes**: the last component drops at each edge other than an opening
-prelude, where the count and both entry components tie. -/
+prelude, where the count and both entry components tie. The outputs keep the entry charges and lie in `Within C`. -/
 theorem entry_bounds_iff (c : Counts R d h D) (agrees : RawOpenAgrees)
     (first : Reads l EntryRank.leading) (second : Reads m RaisedEntry.payment)
     (keep : Keeps (EntrySlices.lead RaisedEntry.Raised) (EntrySlices.paid RaisedEntry.Raised) R)
@@ -373,7 +379,7 @@ theorem entry_bounds_iff (c : Counts R d h D) (agrees : RawOpenAgrees)
     have := entry_low (sc := sc) first second keep within edge
     exact (order ..).mpr (by omega)
 
-/-- **What a last component owes, from the transfers of `EntrySlices`**, such as `refined C`. -/
+/-- **What a last component owes, from its transfers**, for outputs in `Within C`; `refined C` has them. -/
 theorem last_of_transfers (within : ∀ e a, R e a → Within C e a) (tr : SliceCodings.Transfers C R q)
     (edge : Edge R e i) : q i sc < q (.hoist e) sc := by
   cases edge with
