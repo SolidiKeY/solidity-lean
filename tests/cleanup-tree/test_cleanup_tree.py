@@ -319,7 +319,7 @@ example : accepts tree pins certificate = true := by decide +kernel
 example : tree.HeadlineCone pins :=
   have first : run tree pins certificate 0 entries0 = some mask0 := by decide +kernel
   have second : run tree pins certificate mask0 entries1 = some mask1 := by decide +kernel
-  have firstRows : modules0 = certificate.slice 0 {tool.BATCH} := rfl
+  have firstRows : modules0 = certificate.slice 0 {tool.BATCH} := by decide +kernel
   have restRows : modules1 = certificate.slice {tool.BATCH} (certificate.size - {tool.BATCH}) := rfl
   have same : tree.modules = certificate.modules :=
     Certificate.modules_of_slice (Certificate.slice_append firstRows restRows)
