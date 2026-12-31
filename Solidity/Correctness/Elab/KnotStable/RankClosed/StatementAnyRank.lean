@@ -27,8 +27,8 @@ kinds follow from plain comparisons at `p'`, which have more pairs than the fiel
 `callValue` (`computed_of_plain`, given `WithinV2`). No landed theorem states the others from plain comparisons in any order: `pushed` (a
 getter returned a storage array), `encode` and `memory` of `revertErr` (sites of the encoder at the values that the arguments ran to), and
 the resumptions (a selected certificate of the resumed statement). `selected` takes `Runs`, `WithinV2` and the tuple fields of `Open` at
-`p'`: the landed theorems on tuples each treat some right sides, and none states a whole field. It takes `Open.pushEmpty` and `Open.pop`
-from `EmptyEdge`, by `StatementEmptyPushPopGeneralOrder`.
+`p'`: `StatementTupleClosed` gives both fields from comparisons that partly speak of runs of that knot, and `EntryStatementTuples.selected`
+from plain ones, but not where the right side decodes. `Open.pushEmpty` and `Open.pop` come from `EmptyEdge`.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.StatementAnyRank
 open Semantics ElabV2 ElabAgree ElabAgree.StmtDecreases
