@@ -9,7 +9,22 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementErrorReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementErrorReserve.condition_le": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementErrorReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementErrorReserve.copy_rises": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementErrorReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementErrorReserve.encode_free": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementErrorReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementErrorReserve.free_drops": [
   "Classical.choice",
   "Quot.sound",
   "propext"
@@ -19,12 +34,42 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementErrorReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementErrorReserve.loop_not_below": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementErrorReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementErrorReserve.memory_free": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementErrorReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementErrorReserve.no_bounds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementErrorReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementErrorReserve.payment_admitted": [
   "Classical.choice",
   "Quot.sound",
   "propext"
  ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementErrorReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementErrorReserve.reason_free_iff": [
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementErrorReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementErrorReserve.requireErr_bounds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementErrorReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementErrorReserve.requireErr_le": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementErrorReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementErrorReserve.revert_free": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementErrorReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementErrorReserve.revertErr_le": [
   "Classical.choice",
   "Quot.sound",
   "propext"
