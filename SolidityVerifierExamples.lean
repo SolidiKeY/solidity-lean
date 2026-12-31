@@ -362,6 +362,7 @@ import Solidity.Examples.PartialVerification.Branches
 import Solidity.Examples.PartialVerification.ExternalCall
 import Solidity.Examples.PartialVerification.Sequence
 import Solidity.Examples.PrecompileSpec.Blake2f
+import Solidity.Examples.PrecompileSpec.Bls12381
 import Solidity.Examples.PrecompileSpec.Bn254
 import Solidity.Examples.PrecompileSpec.Keccak
 import Solidity.Examples.PrecompileSpec.Sha2Ripemd
