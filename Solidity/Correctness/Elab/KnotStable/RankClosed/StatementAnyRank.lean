@@ -18,15 +18,17 @@ itself; for `Own`, together with `Runs`.
   give the structure at `p'` from the one at `p` and the transfer of each field.
 * `Moves E N p p'` asks nothing of `p` at the pairs in `N`, which are supplied at `p'`. A field that is false at `p`, as `hoist.own`,
   `Own.transfer` or `Own.loweredLoop` can be without a restriction, goes there, whole or in part.
-* `carries_ahead_iff`: for a component `D` put before `p`, the transfer is exactly `NoRise E D`, that `D` does not rise at these pairs, which
-  stays a hypothesis. `moves_ahead` is the form with `N`.
+* `carries_ahead_iff`: where `p` drops at `E`, the transfer to a component `D` put before `p` is exactly `NoRise E D`, that `D` does not rise
+  at these pairs, which stays a hypothesis.
 
-**Comparisons at runs of the measured knot** are not carried, since that knot changes with the rank. `Runs` names them: `pushed` (a getter
-returned a storage array), `callMember` and `callValue` (reached requests, prepared arguments), `encode` and `memory` of `revertErr` (the
-encoder, after the arguments ran), and the preludes and resumptions of both slice tuples. They and `WithinV2` are hypotheses at `p'`, as are
-the tuple fields of `Open`. Two kinds follow from plain comparisons by a landed theorem at `p'`: the preludes from `OpenedEdge`, every
-statement that the opener writes (`prelude_of_opened`; for a count of slices put first, `EntryRawPrelude.prelude_statement` gives them), and
-`Open.pushEmpty` and `Open.pop` from `EmptyEdge`, by `StatementEmptyPushPopGeneralOrder`. `selected` puts all of this together.
+**Comparisons at runs of the measured knot** are not carried, since that knot changes with the rank. `Runs` has those of `Own`, at `p'`. Two
+kinds follow from plain comparisons at `p'`, which have more pairs than the field, by landed lemmas: the preludes of slice tuples
+(`prelude_of_opened`; also `EntryRawPrelude.prelude_statement`, given `RawOpenAgrees` and charges that meet `Opens`), and `callMember` and
+`callValue` (`computed_of_plain`, given `WithinV2`). No landed theorem states the others from plain comparisons in any order: `pushed` (a
+getter returned a storage array), `encode` and `memory` of `revertErr` (sites of the encoder at the values that the arguments ran to), and
+the resumptions (a selected certificate of the resumed statement). `selected` takes `Runs`, `WithinV2` and the tuple fields of `Open` at
+`p'`: the landed theorems on tuples each treat some right sides, and none states a whole field. It takes `Open.pushEmpty` and `Open.pop`
+from `EmptyEdge`, by `StatementEmptyPushPopGeneralOrder`.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.StatementAnyRank
 open Semantics ElabV2 ElabAgree ElabAgree.StmtDecreases
@@ -68,26 +70,18 @@ structure Moves (E N : Edges) (p : Call → ElabScope → α) (p' : Call → Ela
   new : ∀ i sc' s sc, E i sc' s sc → N i sc' s sc → Lower p' i sc' s sc
 
 theorem Holds.carry (old : Holds E p) (carries : Carries E p p') : Holds E p' := fun i sc' s sc e => carries i sc' s sc e (old i sc' s sc e)
-
 theorem Moves.holds (m : Moves E N p p') : Holds E p' := fun i sc' s sc e =>
   (Classical.em (N i sc' s sc)).elim (fun n => m.new _ _ _ _ e n) fun n => m.old.carry m.carries _ _ _ _ ⟨e, n⟩
-
 /-- **A component before `p`**: where `p` drops, the transfer says exactly that the component does not rise. -/
 theorem carries_ahead_iff (old : Holds E p) : Carries E p (ahead D p) ↔ NoRise E D :=
   ⟨fun h _ _ _ _ e => (ahead_iff (old _ _ _ _ e)).mp (h _ _ _ _ e (old _ _ _ _ e)),
     fun h _ _ _ _ e low => (ahead_iff low).mpr (h _ _ _ _ e)⟩
-
-/-- The same with exceptions, which the new component may pay. -/
-theorem moves_ahead (old : Holds (E.without N) p) (stays : NoRise (E.without N) D)
-    (new : ∀ i sc' s sc, E i sc' s sc → N i sc' s sc → Lower (ahead D p) i sc' s sc) : Moves E N p (ahead D p) :=
-  ⟨old, (carries_ahead_iff old).mpr stays, new⟩
 
 end Transfer
 
 /-! ## The pairs that each structure compares -/
 section Fields
 variable [FreshNames] (C : Contract) (R : RawExpr → RawExpr → Prop)
-
 inductive BranchField | branch | body | message | reason
 /-- The pairs of `BranchBoundsV2`. -/
 inductive BranchEdge : BranchField → Edges
@@ -96,7 +90,6 @@ inductive BranchEdge : BranchField → Edges
   | message {c m sc} : BranchEdge .message (.stmt (.revertMsg m)) {sc with top := false} (.requireMsg c m) sc
   | reason {c c' m m' Γ sc} : Prepared C sc Γ (.requireReason c m) (.requireReason c' m') → m'.bytesLit?.isSome = true →
       BranchEdge .reason (.stmt (.revertReason m')) {sc with top := false} (.requireReason c m) sc
-
 inductive HoistField | own | data | held | read
 /-- The pairs of `HoistBoundsV2` at the selection `S`. -/
 inductive HoistEdge (S : RawStmt → Prop) : HoistField → Edges
@@ -106,7 +99,6 @@ inductive HoistEdge (S : RawStmt → Prop) : HoistField → Edges
   | held {c c' m m' v x Γ sc} : S (.requireReason c m) → Prepared C sc Γ (.requireReason c m) (.requireReason c' m') → R m' v →
       HoistEdge S .held (.stmt (holder "string" x v)) sc (.requireReason c m) sc
   | read {c m x sc} : S (.requireReason c m) → HoistEdge S .read (.stmt (.revertReason (.name x))) {sc with top := false} (.requireReason c m) sc
-
 inductive NestedField | block | unchecked | checked | loop
 /-- The pairs of `StatementClosed.Nested`. -/
 inductive NestedEdge : NestedField → Edges
@@ -116,11 +108,9 @@ inductive NestedEdge : NestedField → Edges
   | checked {o ss sc t} : sc.overflow = none ∨ sc.overflow = some o → t ∈ ss →
       NestedEdge .checked (.stmt t) {sc with overflow := some o, top := false} (.checked o ss) sc
   | loop {s s' Γ sc ss t} : sourceLoop s = true → LoopPrepared C sc Γ s s' → Lowers sc s' ss → t ∈ ss → NestedEdge .loop (.stmt t) sc s sc
-
 /-- The calls at which a condition `T` on predicates asks for its predicate: those in every predicate that meets `T`. To prove a transfer
 there, take the implication between the two drops as the predicate. -/
 def Least (T : (Call → Prop) → Prop) (i : Call) : Prop := ∀ P, T P → P i
-
 /-- The fields of `Own` with a plain comparison, a field of a nested structure by both names. -/
 inductive OwnField
   | transfer | loweredLoop | declInitLow | declInitCalled | assignLow | assignCalled | storageWhole | storageArgument | storageLateCopy
@@ -131,7 +121,6 @@ inductive OwnField
   | tryOperand | tryAttempt | tryCheck | tryOwn | tryClause | tryBinder | receiverFirst | receiverLate | receiverGetter | receiverPushed
 /-- The late copy of a storage argument. -/
 local notation "copy" => fun T y x => Call.stmt (RawStmt.declMemory T y (some (RawExpr.name x)))
-
 /-- The initializer that `StatementSliceBaseGeneralOrder` prepares at a captured base. -/
 def SliceInit (e : RawExpr) (x : String) (sc : ElabScope) (r : RawExpr) : Prop :=
   ∃ (Γ : ECtx) (v : RawExpr) (E : Ty) (path : MPath C Γ.toNCtx.ctx (.ref (.array E))), R e v ∧
@@ -263,7 +252,6 @@ inductive OwnEdge : OwnField → Edges
       OwnEdge .receiverGetter (getterCall g as) sc (pushOn (.call f args) a) sc
   | receiverPushed {f args a sc Γ r b g as b' i} : Prepared C sc Γ (pushOn (.call f args) a) (pushOn r b) → Received R b r g as b' →
       Requests C R b' i → OwnEdge .receiverPushed i sc (pushOn (.call f args) a) sc
-
 inductive EmptyField | callArgument | lateCopy | callGetter | ordinary | ordinaryGetter
 /-- The pairs of `StatementEmptyPushPopGeneralOrder.Bounds` at the statement `s` with the member `m`. -/
 inductive EmptyEdge (s : RawStmt) (m : String) : EmptyField → Edges
@@ -277,7 +265,6 @@ inductive EmptyEdge (s : RawStmt) (m : String) : EmptyField → Edges
       (Requests C R r i ∨ ∃ a ∈ outer, Requests C R a i) → EmptyEdge s m .ordinary i sc s sc
   | ordinaryGetter {sc Γ r f args} : Prepared C sc Γ s (.call (.field r m) []) → (∀ g xs, r ≠ .call g xs) → R r (.call f args) →
       EmptyEdge s m .ordinaryGetter (getterCall f args) sc s sc
-
 omit [FreshNames] in /-- Every statement that opening `view` writes, below `s`, whether or not elaborating the earlier ones succeeds. -/
 inductive OpenedEdge (s : RawStmt) (view : RawExpr) : Edges
   | mk {sc st memo opened st₁ memo₁ t} : sliceDecodeOpen view sc st memo = .ok ((opened, st₁), memo₁) → t ∈ opened.2 →
@@ -318,23 +305,18 @@ theorem empty_iff {s : RawStmt} {m : String} :
 
 /-! ## Each structure at another rank -/
 variable {β : Type} [WellFoundedRelation β] {p' : Call → ElabScope → β}
-
 theorem branch (old : BranchBoundsV2 C p) (t : ∀ f, Carries (BranchEdge C f) p p') : BranchBoundsV2 C p' :=
   branch_iff.mpr fun f => (branch_iff.mp old f).carry (t f)
-
 theorem hoist {S : RawStmt → Prop} (old : HoistBoundsV2 C R p S) (t : ∀ f, Carries (HoistEdge C R S f) p p') :
     HoistBoundsV2 C R p' S := hoist_iff.mpr fun f => (hoist_iff.mp old f).carry (t f)
-
 theorem nested (old : Nested C p) (t : ∀ f, Carries (NestedEdge C f) p p') : Nested C p' :=
   nested_iff.mpr fun f => (nested_iff.mp old f).carry (t f)
-
 theorem empty {s : RawStmt} {m : String} (old : StatementEmptyPushPopGeneralOrder.Bounds C R p s m)
     (t : ∀ f, Carries (EmptyEdge C R s m f) p p') : StatementEmptyPushPopGeneralOrder.Bounds C R p' s m :=
   empty_iff.mpr fun f => (empty_iff.mp old f).carry (t f)
 
 /-! ## `Own`, whose other fields speak of runs -/
 variable [DecidableRel (WellFoundedRelation.rel (α := α))]
-
 /-- **The fields of `Own` that speak of runs of the knot measured by `p`**, each as `Own` states it. -/
 structure Runs (C : Contract) (R : RawExpr → RawExpr → Prop) (p : Call → ElabScope → α) : Prop where
   pushed : ∀ b a, (∀ f args, b ≠ .call f args) → ∀ sc Γ r x g as x', Prepared C sc Γ (pushOn b a) (pushOn r x) →
@@ -360,12 +342,27 @@ structure Runs (C : Contract) (R : RawExpr → RawExpr → Prop) (p : Call → E
   declResume : ∀ vs view rest sc st memo, ResumeDecrease C p (.tupleDecl vs) view rest sc st memo
   assignPrelude : ∀ ls view rest sc st memo, PreludeDecrease C p (.tupleAssign ls (.call "#sliceDecode" (view :: rest))) view sc st memo
   assignResume : ∀ ls view rest sc st memo, ResumeDecrease C p (.tupleAssign ls) view rest sc st memo
-
+/-- The pairs of the comparisons for a call statement `s` whose callee is no name, without their runs. -/
+inductive ComputedEdge (C : Contract) (R : RawExpr → RawExpr → Prop) (s : RawStmt) : Edges
+  | builtin {sc Γ es es' e i} : StatementComputedCallGeneralOrder.PreparedCall C sc Γ s (.eval es) (.eval es') → e ∈ es' → Requests C R e i →
+      ComputedEdge C R s i sc s sc
+  | argument {sc Γ as as' e i} : StatementComputedCallGeneralOrder.PreparedCall C sc Γ s (.call (.name callValueName) as)
+      (.call (.name callValueName) as') → e ∈ as' → Requests C R e i → ComputedEdge C R s i sc s sc
+  | lateCopy {sc Γ as as' T y x} : StatementComputedCallGeneralOrder.PreparedCall C sc Γ s (.call (.name callValueName) as)
+      (.call (.name callValueName) as') → ComputedEdge C R s (copy T y x) sc s sc
+  | dispatch {sc Γ as as' bs} : StatementComputedCallGeneralOrder.PreparedCall C sc Γ s (.call (.name callValueName) as)
+      (.call (.name callValueName) as') → HoistCallTailDecreases.Prepared R as' bs →
+      ComputedEdge C R s (.callRet callValueName bs none 256 false false false false) sc s sc
+/-- **The fields `callMember` and `callValue` of `Runs` from plain comparisons**: outputs within `R` give the prepared arguments. -/
+theorem computed_of_plain {s : RawStmt} (out : WithinV2 C R p) (h : Holds (ComputedEdge C R s) p) (sc Γ) :
+    StatementComputedCallGeneralOrder.Comparisons C R p s sc Γ :=
+  ⟨fun _ _ q _ m _ r _ _ _ _ _ => h _ _ _ _ (.builtin q m r), fun _ _ q _ m _ r _ _ _ _ _ => h _ _ _ _ (.argument q m r),
+    fun _ _ q _ _ _ _ _ _ _ _ => h _ _ _ _ (.lateCopy q), fun _ _ q _ _ _ _ _ _ run => h _ _ _ _ (.dispatch q
+      (HoistCallTailDecreases.prepared_of_outputs (fun e sc st m o st' m' run => out e sc o ⟨st, m, st', m', run⟩) _ _ _ _ _ _ _ _ _ run))⟩
 /-- **The preludes from plain comparisons**, at every statement that the opener writes. -/
 theorem prelude_of_opened {s : RawStmt} {view : RawExpr} (h : Holds (OpenedEdge s view) p) (sc st memo) :
     PreludeDecrease C p s view sc st memo := fun _ _ _ run _ _ _ reached =>
   .right _ (h _ _ _ _ (.mk run (HoistBuiltinDecreases.decodeStmt_mem reached)))
-
 private theorem own_edges (h : Own C R p) (f) : Holds (OwnEdge C R f) p := fun _ _ _ _ e => match e with
   | .transfer q r => h.transfer _ _ _ _ _ _ q _ r | .loweredLoop q m r => h.loweredLoop _ _ _ _ _ _ _ q _ m _ r
   | .declInitLow q r => h.declInitLow _ _ _ _ _ _ q _ r | .declInitCalled q l => h.declInitCalled _ _ _ _ _ _ q _ _ l _ _
@@ -490,6 +487,8 @@ end Fields
 
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementAnyRank.own' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms own
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementAnyRank.computed_of_plain' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms computed_of_plain
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementAnyRank.selected' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms selected
 
