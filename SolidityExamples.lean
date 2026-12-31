@@ -1294,6 +1294,11 @@ import Solidity.Examples.SpecPredicates.TotalUpdates
 import Solidity.Examples.SpecPredicates.UseLemma
 import Solidity.Examples.StaticCallOrder
 import Solidity.Examples.StaticLinear
+import Solidity.Examples.Stress.Base64Lib
+import Solidity.Examples.Stress.Base64Lib.Codec
+import Solidity.Examples.Stress.Base64Lib.Import
+import Solidity.Examples.Stress.Base64Lib.Publish
+import Solidity.Examples.Stress.Base64Lib.Specs
 import Solidity.Examples.Stress.DoubleEndedQueue
 import Solidity.Examples.Stress.DoubleEndedQueue.Contract
 import Solidity.Examples.Stress.DoubleEndedQueue.Full

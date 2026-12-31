@@ -629,6 +629,11 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/SolmateERC20.lean` | [solmate-erc20-total.md](examples.d/solmate-erc20-total.md) |  |
 | `Examples/Tactics/SpecArithReading.lean` | [spec-arith-reading.md](examples.d/spec-arith-reading.md) |  |
 | `Examples/TotalSpecs/Sqrt.lean` | [sqrt-total.md](examples.d/sqrt-total.md) |  |
+| `Examples/Stress/Base64Lib.lean` | [st-base64-lib.md](examples.d/st-base64-lib.md) |  |
+| `Examples/Stress/Base64Lib/Import.lean` | [st-base64-lib.md](examples.d/st-base64-lib.md) |  |
+| `Examples/Stress/Base64Lib/Specs.lean` | [st-base64-lib.md](examples.d/st-base64-lib.md) |  |
+| `Examples/Stress/Base64Lib/Codec.lean` | [st-base64-lib.md](examples.d/st-base64-lib.md) |  |
+| `Examples/Stress/Base64Lib/Publish.lean` | [st-base64-lib.md](examples.d/st-base64-lib.md) |  |
 | `Examples/Stress/DoubleEndedQueue.lean`, `Examples/Stress/DoubleEndedQueue/` | [st-double-ended-queue.md](examples.d/st-double-ended-queue.md) |  |
 | `Examples/Stress/PaymentChannel.lean` | [st-payment-channel.md](examples.d/st-payment-channel.md) |  |
 | `Examples/Stress/PaymentChannel/Contract.lean` | [st-payment-channel.md](examples.d/st-payment-channel.md) |  |
