@@ -121,6 +121,7 @@ Elab.KnotStable.RankClosed.EntrySchemeLaws	22812	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntryScoped	58309	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntrySlices	32897	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntrySlicesField	26771	c06a57018b78f631
+Elab.KnotStable.RankClosed.EntrySpreadStatement	234477	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntryStatementCalls	76549	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntryStatementCore	12396	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntryStatementErrors	133137	c06a57018b78f631
@@ -171,6 +172,7 @@ Elab.KnotStable.RankClosed.PassPaymentCharges	278969	c06a57018b78f631
 Elab.KnotStable.RankClosed.RaisedDeclaredCallValue	4694	c06a57018b78f631
 Elab.KnotStable.RankClosed.RaisedEncodeDecode	37601	c06a57018b78f631
 Elab.KnotStable.RankClosed.RaisedEntry	42147	c06a57018b78f631
+Elab.KnotStable.RankClosed.RaisedScopedEntry	57825	c06a57018b78f631
 Elab.KnotStable.RankClosed.RaisedSlices	20649	c06a57018b78f631
 Elab.KnotStable.RankClosed.RaisedStatementCalls	37034	c06a57018b78f631
 Elab.KnotStable.RankClosed.RaisedStatementCore	70910	c06a57018b78f631
@@ -348,6 +350,7 @@ Elab.KnotStable.TryDecreases.Entry	43425	c06a57018b78f631
 Elab.KnotStable.TryDecreasesV2	10935	c06a57018b78f631
 Elab.KnotV2	117	c06a57018b78f631
 Elab.KnotV2Assembled	69708	c06a57018b78f631
+Elab.KnotV2SliceDecode	27627	c06a57018b78f631
 Elab.ModifiedCallbackAssemblyV2	799	c06a57018b78f631
 Elab.ModifiedCallbackClosureV2	537908	c06a57018b78f631
 Elab.ModifiedCallbackClosureV2.Call	35004	c06a57018b78f631

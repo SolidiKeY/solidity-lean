@@ -37,7 +37,7 @@ LoweringSession	2451
 LoweringSessionV2	2245	c06a57018b78f631
 LoweringSim	28
 LoweringUncheckedEntryV2	869
-MachineSpecs	525	c06a57018b78f631
+MachineSpecs	534	c06a57018b78f631
 OffCriticalPath	21	c06a57018b78f631
 OracleRatchetGated	67025
 Panic	15	c06a57018b78f631
@@ -48,6 +48,7 @@ PartialVerificationSound	218	c06a57018b78f631
 Pins	641131	c06a57018b78f631
 Pins.Stable	1	c06a57018b78f631
 Pins.Stable.Verifier	31	c06a57018b78f631
+Pins.Stable.YulAcceptedCompilesWithArtifact	89277	c06a57018b78f631
 Plan	1	c06a57018b78f631
 Playground	66	c06a57018b78f631
 ProseCalibrated	5005	c06a57018b78f631
@@ -70,4 +71,4 @@ TotalWide	1830
 Verifier	196	c06a57018b78f631
 VerifierPackageIndependent	33	c06a57018b78f631
 WordLevel	81	c06a57018b78f631
-YulAcceptedCompilesWithArtifact	710
+YulAcceptedCompilesWithArtifact	709	c06a57018b78f631
