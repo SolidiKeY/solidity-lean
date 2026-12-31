@@ -1,3 +1,4 @@
+import Solidity.Yul.Views.HeapPreparationMemOK
 import Solidity.Yul.Views.RetainedByteHeader
 
 /-! Finite byte-write plans execute the real Source operation at every step.
@@ -78,7 +79,7 @@ theorem sound {E Γ} {origin : Source.Heap E.layout} (H : Source.HeapTy) (alloca
   refine ⟨source F horizon root (p.address root) requests s memory,?_⟩
   induction requests generalizing s p bytes memory with
   | nil =>
-    have ready := ownerMemOK_prepares_inventory H s p ok supported
+    have ready := heapInventory.owner_prepares H s p ok supported
     have full := encodeMixedHeap_unchanged p _ memory oldReads
     have wb := enumeratedMemory_unchanged s allocated p prior memory supported _ ready
     rw [full] at wb
@@ -95,7 +96,7 @@ theorem sound {E Γ} {origin : Source.Heap E.layout} (H : Source.HeapTy) (alloca
       have sourceRun : (action F horizon root request).run s=(.ok (),after) := run
       have nextFound : after.2.heap.get root=some ⟨_,data⟩ := Source.Heap.write_get s.2.heap root _ ht
       have supportAfter := heapWrite_inventory_supported s.2.heap root data ht supported
-      have ready := ownerMemOK_prepares_inventory H after q safe supportAfter
+      have ready := heapInventory.owner_prepares H after q safe supportAfter
       have nextReads := encodeMixedHeap_reads q _ (prepareHeapInventory_ok q _ ready).2.2 raw
       rw [full] at nextReads
       have next := ih after q lineage (bytes.set request.1 request.2) nextFound safe supportAfter raw nextReads reservedAfter
@@ -103,7 +104,7 @@ theorem sound {E Γ} {origin : Source.Heap E.layout} (H : Source.HeapTy) (alloca
       exact next
     · have run := bounds s F horizon root string bytes found request inside
       rw [coupled,run]
-      have ready := ownerMemOK_prepares_inventory H s p ok supported
+      have ready := heapInventory.owner_prepares H s p ok supported
       have full := encodeMixedHeap_unchanged p _ memory oldReads
       have wb := enumeratedMemory_unchanged s allocated p prior memory supported _ ready
       rw [full] at wb

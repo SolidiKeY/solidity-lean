@@ -2,7 +2,8 @@ import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.FnCa
 import Solidity.Syntax.Elab.MeasureV3.Foundation
 
 /-! `index_pass` bounds successful `bytesPure` index rewrites under factor-3 operand hypotheses.
-`Near` bounds the subsequent operand conversion when `toBytesAt?` succeeds. -/
+`toBytesAt_near` bounds a successful operand conversion `toBytesAt? C Γ n o a = .ok b`
+by `Near C o b` under `Pass C 3 o a`. -/
 namespace Solidity.ElabKnotLaws.RankPotential
 open Semantics
 variable [Ranks] {C : Contract} {N : Nat}

@@ -1,3 +1,4 @@
+import Solidity.Yul.Views.HeapPreparationMemOK
 import Solidity.Yul.Views.AllocationPhysicalView
 import Solidity.Yul.Views.AllocatedMemory
 
@@ -49,7 +50,7 @@ theorem retainedByteAllocation_physical {E Γ} {origin : Source.Heap E.layout}
     intro a present
     rw [history.addresses]
     exact fresh a (by rw [← history.occupancy a]; exact present)
-  have prepared := ownerMemOK_prepares_inventory H s p ok supported
+  have prepared := heapInventory.owner_prepares H s p ok supported
   have physicalFacts := byteAllocation_computed_view s.2.heap p string bs base free currentAfter currentFresh fits
     (generatedHeapEntries p) prepared m reads
   have ready : prepareHeapInventory q=.ok (generatedHeapEntries q) := physicalFacts.1
