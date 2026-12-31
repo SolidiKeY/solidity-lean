@@ -655,11 +655,21 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Stress/HookedToken/Sum.lean` | [st-hooked-token.md](examples.d/st-hooked-token.md) |  |
 | `Examples/Stress/HookedToken/Model.lean` | [st-hooked-token.md](examples.d/st-hooked-token.md) |  |
 | `Examples/Stress/HookedToken/SupplyClauses.lean`, `Examples/Stress/HookedToken/MoveClauses.lean` | [st-hooked-token.md](examples.d/st-hooked-token.md) |  |
+| `Examples/Stress/LendingPool.lean` | [st-lending-pool.md](examples.d/st-lending-pool.md) |  |
+| `Examples/Stress/LendingPool/Import.lean` | [st-lending-pool.md](examples.d/st-lending-pool.md) |  |
+| `Examples/Stress/LendingPool/Functions.lean` | [st-lending-pool.md](examples.d/st-lending-pool.md) |  |
+| `Examples/Stress/LendingPool/Operations.lean` | [st-lending-pool.md](examples.d/st-lending-pool.md) |  |
+| `Examples/Stress/LendingPool/Properties.lean` | [st-lending-pool.md](examples.d/st-lending-pool.md) |  |
+| `Examples/Stress/LendingPool/Gaps.lean` | [st-lending-pool.md](examples.d/st-lending-pool.md) |  |
 | `Examples/Stress/PaymentChannel.lean` | [st-payment-channel.md](examples.d/st-payment-channel.md) |  |
 | `Examples/Stress/PaymentChannel/Contract.lean` | [st-payment-channel.md](examples.d/st-payment-channel.md) |  |
 | `Examples/Stress/PaymentChannel/Paths.lean` | [st-payment-channel.md](examples.d/st-payment-channel.md) |  |
 | `Examples/Stress/PaymentChannel/Close.lean` | [st-payment-channel.md](examples.d/st-payment-channel.md) |  |
+| `Examples/Stress/PredictionMarket.lean`, `Examples/Stress/PredictionMarket/` | [st-prediction-market.md](examples.d/st-prediction-market.md) |  |
 | `Examples/Stress/RebasingToken*` | [st-rebasing-token.md](examples.d/st-rebasing-token.md) |  |
+| `Examples/Stress/RewardAccumulator.lean` | [st-reward-accumulator.md](examples.d/st-reward-accumulator.md) |  |
+| `Examples/Stress/RewardAccumulator/Contract.lean` | [st-reward-accumulator.md](examples.d/st-reward-accumulator.md) |  |
+| `Examples/Stress/RewardAccumulator/Property.lean` | [st-reward-accumulator.md](examples.d/st-reward-accumulator.md) |  |
 | `Examples/Stress/SlashingStaking.lean` | [st-slashing-staking.md](examples.d/st-slashing-staking.md) |  |
 | `Examples/Stress/SlashingStaking/Source.lean` | [st-slashing-staking.md](examples.d/st-slashing-staking.md) |  |
 | `Examples/Stress/SlashingStaking/Books.lean` | [st-slashing-staking.md](examples.d/st-slashing-staking.md) |  |

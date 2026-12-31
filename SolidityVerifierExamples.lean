@@ -535,8 +535,15 @@ import Solidity.Examples.Stress.ERC1967Proxy.UpgradeToAndCall
 import Solidity.Examples.Stress.GovernorTimelock
 import Solidity.Examples.Stress.GovernorTimelock.Blockers
 import Solidity.Examples.Stress.HookedToken
+import Solidity.Examples.Stress.LendingPool
+import Solidity.Examples.Stress.LendingPool.Functions
+import Solidity.Examples.Stress.LendingPool.Gaps
+import Solidity.Examples.Stress.LendingPool.Operations
+import Solidity.Examples.Stress.LendingPool.Properties
 import Solidity.Examples.Stress.PaymentChannel
+import Solidity.Examples.Stress.PredictionMarket
 import Solidity.Examples.Stress.RebasingToken
+import Solidity.Examples.Stress.RewardAccumulator
 import Solidity.Examples.Stress.SlashingStaking
 import Solidity.Examples.Stress.VaultVirtualShares
 import Solidity.Examples.Stress.VoteEscrow
