@@ -11,8 +11,8 @@ private def same [FreshNames] (r : Except String RawExpr) (e : RawExpr) : Bool :
   | .ok out => reprStr out == reprStr e
   | .error _ => false
 
--- `tmp1` is a fresh name under the custom prefixes and a user name by default,
--- so the two instances type the operand differently and produce different outputs.
+-- The custom scheme reads `tmp1` as generated and `tmp01` as ordinary.
+-- Both schemes therefore select the distinct mapping local and wrap the addition.
 private def collisionCtx : ECtx :=
   [("tmp1", .val .uint 256 []),
    ("tmp01", .alias (.mapping .uint (.prim .uint)) [("[]", 8)])]
@@ -22,10 +22,12 @@ private def customNames : FreshNames := .ofPrefixes "tmp" "ref" "idx" "mref"
 private def wrapped : RawExpr := .binop .mod collision (.num 256)
 
 #guard same (@narrowPure C0 instFreshNames true collisionCtx collision) wrapped
-#guard same (@narrowPure C0 customNames true collisionCtx collision) collision
+#guard @Var.ofName customNames "tmp1" == .fresh "se" 1 &&
+  @Var.ofName customNames "tmp01" == .user "tmp01"
+#guard same (@narrowPure C0 customNames true collisionCtx collision) wrapped
 #guard height wrapped ≠ height collision
 
--- Custom prefixes: the default-shape bounds hold although the output differs.
+-- The default-shape bounds also hold at custom prefixes.
 example (out : RawExpr)
     (h : @narrowWrapNode C0 customNames true collisionCtx collision = .ok out) :
     height out ≤ height collision + 10 :=
