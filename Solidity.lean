@@ -2352,6 +2352,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementTupleDecode
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementValue
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementWrites
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryTail
+import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryTailDispatch
 import Solidity.Correctness.Elab.KnotStable.RankClosed.FreshCallValue
 import Solidity.Correctness.Elab.KnotStable.RankClosed.FreshCallValuePayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.FreshCallValuePaymentCharges
