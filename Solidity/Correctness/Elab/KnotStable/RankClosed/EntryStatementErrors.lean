@@ -15,13 +15,16 @@ bounds them for any value that meets `Reads`, but asks that the statement pays f
 
 * **The rise.** Without the added calls the premises `Bounds` of `require(true, f());` are refuted for a charged `f`
   that is no custom error and that the byte pass keeps (`rises`), as `string.concat` is at the leading charge
-  (`concat_charged`, the first run). `RaisedStatementErrors.call_unpaid` has the costs only, at the raised form.
-  A name outside `C.funs` passes as a reason only as in `accepted`.
+  where neither the scope nor the contract declares it (`concat_charged`, the first run).
+  `RaisedStatementErrors.call_unpaid` has the costs only, at the raised form. A name outside `C.funs` passes
+  as a reason only as in `accepted`.
 * **Both parts.** With them no request of `require(c, f(as));` costs more than the statement, in the payment too
   (`requireErr_stays`). A request of `revert f(as);` costs more only by its source loops, less the charges of `f` and
-  `#callValue` (`revertErr_stays`); the latter is three in the payment. The second run has a loop that costs more.
+  `#callValue` (`revertErr_stays`); the latter is three in the payment of `EntryRank`. The second run has a loop
+  that costs more.
 * **The fields** `requireErr` and `revertErr` of `StatementCasesV2.StatementFamilies`, for any payment and last
-  component (`fields`): no request ties in the leading part. `suits` has the conditions at the schemes of `EntryRank`.
+  component (`fields`): no request ties in the leading part. The three ask conditions of the charges;
+  `suits` has them at the charges `EntryStatementCalls.entry` of `EntryRank`.
 
 A source loop with an error statement in it stays open, as in `EntryStatementValue`, and so does
 `Solidity.Goals.elabKernelTotal`.
@@ -37,7 +40,7 @@ open SlicePayment (sliced)
 open LoopPayment (hoistWeights)
 open TryPushCodings (Written)
 open StatementRequireErrorGeneralOrder (Lowered Prepared Bounds)
-open EntryStatementCalls (even Suits)
+open EntryStatementCalls (even Suits entry entry_suits)
 open EntryStatementValue
 open RaisedStatementErrors (Reads RequireSite RevertSite Headless loops lowered_parts)
 variable {C : Contract} {R : RawExpr → RawExpr → Prop} {c : ElabScope → String → Nat} {p : Part}
@@ -95,14 +98,14 @@ private theorem emitted_none {s : RawStmt} (h : RaisedStatementOwn.Emitted R s) 
 private theorem requests_none {e : RawExpr} (q : HoistCallTailDecreases.Requests C R e i) :
     ∀ s, i = .stmt s → s.flatMapDeep errorRoots = [] := by
   rintro s rfl; rcases RaisedStatementOwn.requests_shape q with ⟨_, ⟨⟩⟩ | ⟨_, ⟨⟩, h⟩; exact emitted_none h
-private theorem most_eq {w : ExprWeights} : most (exprPotential w) as = exprPotentials w as := by
-  induction as <;> simp_all [exprPotentials, most]
 /-- What the two statements cost at `r`, and what they pay for `f`. -/
 private theorem costs (base : Base r) (S : ElabScope → Scheme) (e : RawExpr) :
     valueAt r S (.stmt (.requireErr e f as)) sc = exprPotentials (S sc).w (e :: as) ∧
       valueAt r S (.stmt (.revertErr f as)) sc = exprPotentials (S sc).w as := by
+  have eq : most (exprPotential (S sc).w) as = exprPotentials (S sc).w as := by
+    induction as <;> simp_all [exprPotentials, most]
   constructor <;> simp [valueAt, RawStmt.flatMapDeep_eq, base (.requireErr e f as) rfl, base (.revertErr f as) rfl,
-    RawStmt.blocks, peak, RawStmt.exprs, stmtCount, most, most_eq, exprPotentials]
+    RawStmt.blocks, peak, RawStmt.exprs, stmtCount, most, eq, exprPotentials]
 private theorem pays (e : RawExpr) :
     c sc f + (c sc callValueName + (c sc callValueName + exprPotentials (even c p sc).w (e :: as))) ≤
       entryValue r (even c p) (.stmt (.requireErr e f as)) sc ∧
@@ -182,26 +185,22 @@ theorem fields [FreshNames] {P l : Call → ElabScope → Nat} (base : Base r) (
       WellFoundedRelation.rel (rank i sc') (rank j sc) := Prod.Lex.left _ _ (Prod.Lex.left _ _ low)
   exact ⟨StatementRevertErrorGeneralOrder.revertErr (revertErr_bounds within (fun sc => ⟨_, _, meets sc⟩) first) within,
     StatementRequireErrorGeneralOrder.requireErr within fun _ _ _ sc _ => requireErr_bounds (meets sc) fun i sc' => first i _ sc sc'⟩
-/-- **The two schemes of `EntryRank`**, by definition: the leading one at `leadV2` with reserve 1, the payment with reserve 3. -/
-noncomputable abbrev lead (sc : ElabScope) : String → Nat := charge (RaisedEntry.Raised sc) 1 (DecodeDeclaredSlice.leadV2 sc)
-noncomputable abbrev paid (sc : ElabScope) : String → Nat := charge (RaisedEntry.Raised sc) 3 (sliced hoistWeights.call)
-example : EntryRank.leading = even lead .leading ∧ RaisedEntry.payment = even paid .payment := ⟨rfl, rfl⟩
-/-- **They meet the conditions** in every scope, for a relation that holds of what every measured knot returns. -/
+/-- **The premise of `EntryStatementCalls.entry_suits` on outputs is met**, in every scope, by a relation that holds of what
+every measured knot returns. The leading charge also meets the conditions of `fields`. -/
 theorem suits [FreshNames] {α : Type} [WellFoundedRelation α] [DecidableRel (WellFoundedRelation.rel (α := α))]
     (μ : Call → ElabScope → α) (C : Contract) : ∃ R, OutputsWithin R (knotWith μ C) ∧
-      ∀ sc, Suits R lead .leading sc ∧ Suits R paid .payment sc ∧ Charged (lead sc) (lead sc) := by
-  have raised := fun sc f => @RaisedEntry.raised_written sc f
-  have own {r} {u : ElabScope → String → Nat} (low : ∀ sc f, u sc f ≤ r) := EntrySchemeLaws.Reserved.of_charge low raised fun _ => .inl rfl
+      ∀ sc, (∀ p, Suits R (entry p) p sc) ∧ Charged (entry .leading sc) (entry .leading sc) := by
+  have own {r} {u : ElabScope → String → Nat} (low : ∀ sc f, u sc f ≤ r) :=
+    EntrySchemeLaws.Reserved.of_charge low (fun sc f => @RaisedEntry.raised_written sc f) fun _ => .inl rfl
   refine ⟨_, EntrySchemeLaws.outputsWithin μ C (own DecodeDeclaredSlice.leadV2_le_one)
     (own fun sc f => (charges_low (sc := sc) f).2), fun sc => ?_⟩
-  have free f (h : Written f) := EntryRank.written_free sc h
-  have low := EntryRank.bounded sc
-  have cv := EntryRank.callValue_reserve sc
-  exact ⟨⟨fun f h => (free f h).1, fun f => Nat.le_trans (low f).1 (Nat.le_of_eq cv.1.symm), fun _ _ h => (h.2 sc).1⟩,
-    ⟨fun f h => (free f h).2, fun f => Nat.le_trans (low f).2 (Nat.le_of_eq cv.2.symm), fun _ _ h => (h.2 sc).2⟩,
-    ⟨fun f h => (free f h).1, fun _ => Nat.le_refl _, Nat.lt_of_lt_of_eq Nat.one_pos cv.1.symm⟩⟩
-example [FreshNames] (P l : Call → ElabScope → Nat) := fields (C := C) (P := P) (l := l) base_roots.2.1
-  (fun sc => ((suits (C := C) fun _ _ => (0 : Nat)).elim fun _ h => (h.2 sc).2.2)) fun _ => rfl
+  suffices both : ∀ p, Suits _ (entry p) p sc from ⟨both, (both .leading).free, fun _ => Nat.le_refl _,
+    Nat.lt_of_lt_of_eq Nat.one_pos (EntryRank.callValue_reserve sc).1.symm⟩
+  rintro (_ | _)
+  · exact entry_suits .payment fun _ _ h => (h.2 sc).2
+  · exact entry_suits .leading fun _ _ h => (h.2 sc).1
+example [FreshNames] (P l : Call → ElabScope → Nat) := fields (c := entry .leading) (C := C) (P := P) (l := l) base_roots.2.1
+  (fun sc => (suits (fun _ _ => (0 : Nat)) C).elim fun _ h => (h.2 sc).2) fun _ => rfl
 
 /-! ## The undeclared error without the added calls -/
 /-- **Without the added calls `Bounds` is refuted at an undeclared error**; both parts rise: where `f` is charged
