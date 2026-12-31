@@ -140,8 +140,8 @@ theorem address_le (z : String) : arity C sc true (.call "address" [.name z]) �
   have zero v : arities C sc v [.name z] = 0 := by simp [arities, arity]
   have sel (e : Enters sc "address" [.name z]) (undeclared : ¬ Declared sc "address") :
       Conversion.select C sc "address" [.name z] ≠ none := by
-    have free := undeclared_iff.mpr undeclared; have later := e.later; rw [free] at later
-    simp [Conversion.select, e.generic, e.literal, free, later]
+    have later := e.later; rw [← undeclared_iff] at undeclared; rw [undeclared] at later
+    simp [Conversion.select, e.generic, e.literal, undeclared, later]
   rw [arity, zero, zero]; split
   · next d => exact if_pos (Classical.byContradiction fun k => sel d.enters (fun h => k ⟨h, by decide, unheld.1⟩) d.unselected)
   · rw [if_neg]; simp [held, unheld.1]
@@ -189,8 +189,8 @@ theorem stmt_le {s : RawStmt} (own : ∀ e ∈ s.exprs, arity C sc true e ≤ n)
     (all : ∀ b ∈ s.blocks, ∀ t ∈ b, spread C sc t ≤ n) : spread C sc s ≤ n :=
   spread_le.mpr ⟨fun e he => Nat.le_trans (below e) (own e he), fun e he => own e (by
     unfold direct at he; split at he <;> simp_all [RawStmt.exprs]), by rw [none]; nofun, by rw [call]; nofun, all⟩
-theorem literal_le (bs : List Nat) : spread C sc (.revertRaw (.bytesLit bs)) ≤ n :=
-  spread_le.mpr ⟨fun e he => by cases List.mem_singleton.mp he; simp [literal_zero], nofun, nofun, nofun, nofun⟩
+theorem literal_le (bs : List Nat) : spread C sc (.revertRaw (.bytesLit bs)) ≤ n := by
+  rw [spread_le]; exact ⟨fun e he => by cases List.mem_singleton.mp he; simp [literal_zero], nofun, nofun, nofun, nofun⟩
 theorem candidate_le [FreshNames] : spread C sc (candidateCall res as f) ≤ full as.length (most (arity C sc true) as) := by
   have own := call_le (C := C) (sc := sc) (v := true) f as
   have low := call_le (C := C) (sc := sc) (v := false) f as
