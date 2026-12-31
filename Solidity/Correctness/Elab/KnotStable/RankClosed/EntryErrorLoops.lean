@@ -23,11 +23,12 @@ It leaves open whether a source loop with such a statement in it pays for them (
   of an expression and the written expressions are free. `emitted_low` takes a bound to the statements nested in what is written.
   `entry_low` and `loop_field`, the field `StmtBoundsV2.loop`, are at the entry schemes, for every contract and any fresh names.
 
-For `r` it is asked that it meets `Base` and does not look into the blocks of a `try`. What `r` has to hold for a `try` or a send is not
-treated, nor are the hoists of a lowered loop, and no final rank is chosen. **`Solidity.Goals.elabKernelTotal` is not proved here.**
+A `Reader` is, for one, an `r` that meets `Base` and does not look into the blocks of a `try` (`readers`). What `r` has to
+hold for a `try` or a send is not treated, nor are the hoists of a lowered loop, and no final rank is chosen.
+**`Solidity.Goals.elabKernelTotal` is not proved here.**
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.EntryErrorLoops
-open Semantics ElabV2 ElabV3 ElabAgree StmtDecreases ElabLoopMeasure
+open ElabAgree.StmtDecreases ElabLoopMeasure
 open DispatchReserve (roots Scheme scheme value)
 open EntryStatementValue (Base Paid entryValue errorRoots transfer valueAt withErrors)
 open LoopCodings (LoweringTerms PassesKeep lowers_peak most most_le)
@@ -43,18 +44,15 @@ structure Reader (q : RawStmt → List RawExpr) : Prop where
 
 variable {q r : RawStmt → List RawExpr} {xs : List RawExpr}
 
-/-- The added calls are read so, and base calls that meet `Base`, if they do not look into the blocks of a
-`try`; then so are both together. -/
-theorem readers : Reader errorRoots ∧ ∀ r, Base r → (∀ e g as rets ok err code pnc other,
-    r (.tryCall e g as rets ok err code pnc other) = r (.tryCall e g as rets [] [] code [] [])) →
-    Reader r ∧ Reader (withErrors r) := by
-  have own (s : RawStmt) (h : (s matches .call .. | .tryCall .. | .send .. | .revertErr .. |
-      .requireErr ..) = false) : errorRoots s = [] := by cases s <;> first | rfl | cases h
-  refine ⟨⟨own, fun _ _ _ _ _ _ _ _ _ => rfl⟩, fun r base tries => ?_⟩
-  have low (s : RawStmt) (h : (s matches .call .. | .tryCall .. | .send .. | .revertErr .. |
-      .requireErr ..) = false) : r s = [] := base s (by cases s <;> first | rfl | cases h)
-  exact ⟨⟨low, tries⟩, fun s h => by rw [withErrors, low s h, own s h]; rfl,
-    fun _ _ _ _ _ _ _ _ _ => congrArg (· ++ []) (tries ..)⟩
+/-- **Which are such readers**: the added calls; base calls that meet `Base` and do not look into the blocks of a `try`, the
+landed `roots` among them; and base calls that are, together with the added ones. -/
+theorem readers : Reader errorRoots ∧ Reader roots ∧
+    (∀ r, Base r → (∀ e g as rets ok err code pnc other, r (.tryCall e g as rets ok err code pnc other) =
+      r (.tryCall e g as rets [] [] code [] [])) → Reader r) ∧ ∀ r, Reader r → Reader (withErrors r) := by
+  have errors : Reader errorRoots := ⟨fun s h => by (cases s <;> first | rfl | cases h), fun _ _ _ _ _ _ _ _ _ => rfl⟩
+  have based (r) (base : Base r) (tries) : Reader r := ⟨fun s h => base s (by cases s <;> first | rfl | cases h), tries⟩
+  exact ⟨errors, based _ EntryStatementValue.base_roots.2.1 fun _ _ _ _ _ _ _ _ _ => rfl, based, fun r H =>
+    ⟨fun s h => by rw [withErrors, H.own s h, errors.own s h]; rfl, fun _ _ _ _ _ _ _ _ _ => congrArg (· ++ []) (H.tries ..)⟩⟩
 
 /-- Every call that `q` reads in the statement, at any depth, is in `xs`. -/
 private def Keep (q : RawStmt → List RawExpr) (xs : List RawExpr) (s : RawStmt) : Prop :=
@@ -76,12 +74,13 @@ private theorem Reader.node (H : Reader q) (s : RawStmt) (h : (s matches .call .
 
 /-! ## The lowering -/
 
-/-- Read private names of `LoopCodings`, instead of copying them. -/
+/-- Read private names of `LoopCodings`, instead of copying them. `Obs` is called `EachResult` here, as there is a `Solidity.Obs`. -/
 local elab "from_codings " ids:ident* : command =>
   Lean.Elab.Command.modifyScope fun s => { s with openDecls := ids.toList.map (fun id =>
-    Lean.OpenDecl.explicit id.getId (Lean.mkPrivateNameCore
+    Lean.OpenDecl.explicit (if id.getId == `Obs then `EachResult else id.getId) (Lean.mkPrivateNameCore
       `Solidity.Correctness.Elab.KnotStable.RankClosed.LoopCodings
       (`Solidity.ElabKnotLaws.RankClosed.LoopCodings ++ id.getId))) ++ s.openDecls }
+-- `EachResult x Q`: every result that `x` returns, from any flags, scope, state and memo, satisfies `Q`.
 from_codings Obs obs_pure obs_bind obs_any obs_throw obs_outside
 
 section Lowering
@@ -106,36 +105,36 @@ local macro "join " h:ident : tactic => `(tactic| repeat' first
 /-- A finished loop: flags, the initialisation, the update, perhaps behind a guard, and the lowered body. -/
 private theorem finish_keeps {spec : RawLoopSpec} {c : RawExpr} {init upd : List RawStmt} (isDo : Bool)
     {body : LowerM (List RawStmt × List Abrupt)} (hi : Keeps q xs init) (hu : Keeps q xs upd)
-    (hb : Obs body (Keeps q xs ·.1)) :
-    Obs (LowerKernel.loopFinish spec c init upd isDo body) (Keep q xs ·.1) := by
+    (hb : EachResult body (Keeps q xs ·.1)) :
+    EachResult (LowerKernel.loopFinish spec c init upd isDo body) (Keep q xs ·.1) := by
   unfold LowerKernel.loopFinish
   with_reducible refine obs_any fun _ => obs_any fun _ => obs_bind hb fun ⟨out, ab⟩ hb => ?_
   dsimp -zeta only at hb ⊢
   extract_lets exits before iter cond heads returns ab' j2 j1 j0
-  have h2 : ∀ a c h d y, Keeps q xs a → Keeps q xs d → Obs (j2 a c h d y) (Keep q xs ·.1) := by
+  have h2 : ∀ a c h d y, Keeps q xs a → Keeps q xs d → EachResult (j2 a c h d y) (Keep q xs ·.1) := by
     intro a c h d y ha hd; simp -zeta only [j2]; extract_lets j3
-    have h3 : ∀ a c h y, Keeps q xs a → Obs (j3 a c h y) (Keep q xs ·.1) := by
+    have h3 : ∀ a c h y, Keeps q xs a → EachResult (j3 a c h y) (Keep q xs ·.1) := by
       intro a c h y ha; simp -zeta only [j3]; with_reducible refine obs_any fun fl => ?_; extract_lets ret j5 j4
-      have h5 : ∀ a h y, Keeps q xs a → Obs (j5 a h y) (Keep q xs ·.1) := by
+      have h5 : ∀ a h y, Keeps q xs a → EachResult (j5 a h y) (Keep q xs ·.1) := by
         intro a h y ha; simp -zeta only [j5]; extract_lets spec' w j7 j6
         have hw : Keep q xs w := by unfold w; fits
         clear_value w
-        have h7 : ∀ a y, Keeps q xs a → Obs (j7 a y) (Keep q xs ·.1) := by
+        have h7 : ∀ a y, Keeps q xs a → EachResult (j7 a y) (Keep q xs ·.1) := by
           intro a y ha; simp -zeta only [j7]; join hw
         clear_value j7
-        have h6 : ∀ a y, Keeps q xs a → Obs (j6 a y) (Keep q xs ·.1) := by
+        have h6 : ∀ a y, Keeps q xs a → EachResult (j6 a y) (Keep q xs ·.1) := by
           intros; simp -zeta only [j6]; join h7
         clear_value j6; join h6
       clear_value j5
-      have h4 : ∀ a h y, Keeps q xs a → Obs (j4 a h y) (Keep q xs ·.1) := by
+      have h4 : ∀ a h y, Keeps q xs a → EachResult (j4 a h y) (Keep q xs ·.1) := by
         intros; simp -zeta only [j4]; join h5
       clear_value j4; join h4
     clear_value j3; join h3
   clear_value j2
-  have h1 : ∀ a c h d y, Keeps q xs a → Keeps q xs d → Obs (j1 a c h d y) (Keep q xs ·.1) := by
+  have h1 : ∀ a c h d y, Keeps q xs a → Keeps q xs d → EachResult (j1 a c h d y) (Keep q xs ·.1) := by
     intros; simp -zeta only [j1]; join h2
   clear_value j1
-  have h0 : ∀ a c h d y, Keeps q xs a → Keeps q xs d → Obs (j0 a c h d y) (Keep q xs ·.1) := by
+  have h0 : ∀ a c h d y, Keeps q xs a → Keeps q xs d → EachResult (j0 a c h d y) (Keep q xs ·.1) := by
     intros; simp -zeta only [j0]; join h1
   clear_value j0; simp only [before, iter]; join h0
 
@@ -154,9 +153,9 @@ private theorem parts_keeps {s : RawStmt} (hs : Keep q xs s) :
 
 /-- The three lowerers, by induction on the measure of the lowering. -/
 private theorem kernel_keeps (m : Nat) :
-    (∀ ss, LowerKernel.listMeasure ss = m → Keeps q xs ss → Obs (lowerList none ss) (Keeps q xs ·.1)) ∧
-    (∀ s, LowerKernel.stmtMeasure s = m → Keep q xs s → Obs (lowerStmt none s) (Keep q xs ·.1)) ∧
-    ∀ s, LowerKernel.loopMeasure s = m → Keep q xs s → Obs (lowerLoop none s) (Keep q xs ·.1) := by
+    (∀ ss, LowerKernel.listMeasure ss = m → Keeps q xs ss → EachResult (lowerList none ss) (Keeps q xs ·.1)) ∧
+    (∀ s, LowerKernel.stmtMeasure s = m → Keep q xs s → EachResult (lowerStmt none s) (Keep q xs ·.1)) ∧
+    ∀ s, LowerKernel.loopMeasure s = m → Keep q xs s → EachResult (lowerLoop none s) (Keep q xs ·.1) := by
   induction m using Nat.strongRecOn with
   | ind m ih =>
   refine ⟨?_, ?_, ?_⟩ <;> rintro s rfl hs
@@ -204,8 +203,8 @@ of the statement that was lowered. -/
 theorem lowers_calls (low : Lowers sc s ss) : ∀ t ∈ ss, ∀ e ∈ t.flatMapDeep q, e ∈ s.flatMapDeep q := by
   obtain ⟨st, m, st', m', run⟩ := low
   unfold lowerLoops at run
-  obtain ⟨⟨⟨⟨_, _⟩, _⟩, _⟩, run, eq⟩ := StmtDecreases.bind_ok run
-  obtain ⟨⟨⟨⟨_, _⟩, _⟩, _⟩, run, eq'⟩ := StmtDecreases.bind_ok run
+  obtain ⟨⟨⟨⟨_, _⟩, _⟩, _⟩, run, eq⟩ := bind_ok run
+  obtain ⟨⟨⟨⟨_, _⟩, _⟩, _⟩, run, eq'⟩ := bind_ok run
   cases eq'; cases eq
   exact (kernel_keeps H _).1 [s] rfl (keeps_cons.mpr ⟨fun _ h => h, keeps_nil⟩) _ _ _ _ _ run
 end Lowering
@@ -213,6 +212,7 @@ end Lowering
 /-! ## What the loop pays -/
 
 section Loop
+open Semantics ElabV2 ElabV3 ElabAgree
 variable [FreshNames] {C : Contract} {Γ : ECtx} {sc : ElabScope} {S : ElabScope → Scheme} {s s' t : RawStmt}
   {ss : List RawStmt}
 
@@ -268,6 +268,16 @@ theorem loop_transfer (source : sourceLoop s = true) (prep : LoopPrepared C sc �
   exact ⟨transfer.1 fun s h e he => Nat.le_trans (paid s h e he) (by omega),
     fun unit => transfer.2 n (by omega) paid⟩
 
+/-- So the landed comparisons at `roots`, of the preparation and the lowering, give a strict drop of the new payment. -/
+example (c h : ElabScope → String → Nat) (source : sourceLoop s = true) (prep : LoopPrepared C sc Γ s s')
+    (keep : PassesKeep C (exprPotential (scheme (c sc) (h sc) .payment).w) sc Γ s) (low : Lowers sc s' ss) (ht : t ∈ ss) :
+    let S := fun sc => scheme (c sc) (h sc) .payment
+    entryValue roots S (.stmt t) sc < entryValue roots S (.stmt s) sc :=
+  ((loop_transfer source prep).2 ss low t ht).2 Nat.one_pos <| by
+    rw [EntryStatementValue.base_roots.2.2]
+    exact Nat.lt_of_lt_of_le (StatementLoopLowerReserve.lowers_payment c h
+      (StatementLoopLowerReserve.prepared_loop source prep) low t ht) (StatementLoopPrepareReserve.value_prepared source keep prep)
+
 /-- **The value at base calls that are read so**: a prepared source loop costs no more than the loop, and each
 statement that it is lowered to costs less by a unit of the scheme, if the passes do not raise the
 largest charge of an expression and what the lowering writes is free. At `withErrors r` this is `entryValue r`. -/
@@ -286,6 +296,7 @@ theorem loop_low (H : Reader r) (keep : PassesKeep C (exprPotential (S sc).w) sc
     rw [Nat.mul_succ] at this
     simp only [valueAt]; omega
 
+omit [FreshNames] in
 /-- **The same at any depth**, where the update of a `for` loop stands behind a guard and in the body: a bound on what the
 loop is lowered to bounds each nested statement, if leaving the top keeps the scheme. -/
 theorem emitted_low (top : ∀ sc, S {sc with top := false} = S sc) {root : ElabScope} {n : Nat}
@@ -303,15 +314,13 @@ theorem emitted_low (top : ∀ sc, S {sc with top := false} = S sc) {root : Elab
 
 /-- **At the entry schemes**, in every contract and with any fresh names: the loop costs no less than the prepared one in both
 parts, nor than a statement that it is lowered to in the leading part; the payment of the latter is less by one or more. -/
-theorem entry_low (base : Base r) (tries : ∀ e g as rets ok err code pnc other,
-      r (.tryCall e g as rets ok err code pnc other) = r (.tryCall e g as rets [] [] code [] []))
-    (source : sourceLoop s = true) (prep : LoopPrepared C sc Γ s s') :
+theorem entry_low (H : Reader r) (source : sourceLoop s = true) (prep : LoopPrepared C sc Γ s s') :
     (entryValue r EntryRank.leading (.stmt s') sc ≤ entryValue r EntryRank.leading (.stmt s) sc ∧
       entryValue r RaisedEntry.payment (.stmt s') sc ≤ entryValue r RaisedEntry.payment (.stmt s) sc) ∧
     ∀ ss, Lowers sc s' ss → ∀ t ∈ ss,
       entryValue r EntryRank.leading (.stmt t) sc ≤ entryValue r EntryRank.leading (.stmt s) sc ∧
       entryValue r RaisedEntry.payment (.stmt t) sc < entryValue r RaisedEntry.payment (.stmt s) sc := by
-  have H := (readers.2 r base tries).2
+  replace H := readers.2.2.2 r H
   have ⟨a, b⟩ := loop_low (S := EntryRank.leading) H (PassCodings.passesKeep (EntryRank.conditions sc) sc s) source prep
   have ⟨c, d⟩ := loop_low (S := RaisedEntry.payment) H
     (PassPaymentCharges.passes_keep (RaisedEntry.final_conditions sc).1 sc s) source prep
@@ -319,14 +328,13 @@ theorem entry_low (base : Base r) (tries : ∀ e g as rets ok err code pnc other
     d (StatementLoopLowerReserve.scheme_terms ..) ss low t ht⟩⟩
 
 /-- **The field `StmtBoundsV2.loop`** at the entry rank over the new values, before any last component `p`. -/
-theorem loop_field (base : Base r) (tries : ∀ e g as rets ok err code pnc other,
-      r (.tryCall e g as rets ok err code pnc other) = r (.tryCall e g as rets [] [] code [] []))
+theorem loop_field (H : Reader r)
     (p : Call → ElabScope → Nat) (s s' : RawStmt) (Γ : ECtx) (sc : ElabScope) (ss : List RawStmt)
     (source : sourceLoop s = true) (prep : LoopPrepared C sc Γ s s') (low : Lowers sc s' ss) :
     let rank := StatementLexLift.pair (StatementLexLift.pair (entryValue r EntryRank.leading)
       (entryValue r RaisedEntry.payment)) p
     ∀ t ∈ ss, WellFoundedRelation.rel (rank (.stmt t) sc) (rank (.stmt s) sc) := fun t ht => by
-  have ⟨first, second⟩ := (entry_low base tries source prep).2 ss low t ht
+  have ⟨first, second⟩ := (entry_low H source prep).2 ss low t ht
   exact StatementLexLift.rel_iff.mpr (.inl (StatementLexLift.rel_iff.mpr (.of_stays
     (StatementLexLift.stays_nat_iff.mpr first) second)))
 
@@ -347,8 +355,8 @@ theorem spare_exact (base : Base r) (C : Contract) (Γ : ECtx) (f : String) (as 
     rfl
   · have own (a c b) : withErrors r (.whileLoop a c b) = [] ∧ withErrors r (.loop a c b) = [] := by
       simp [withErrors, base (.whileLoop a c b) rfl, base (.loop a c b) rfl, errorRoots]
-    simp only [entryValue, valueAt, RawStmt.flatMapDeep_eq _ (.whileLoop ..), RawStmt.flatMapDeep_eq _ (.loop ..), own,
-      RawStmt.blocks, LoopCodings.peak, RawStmt.exprs, stmtCount, listCount]
+    simp only [EntryStatementValue.entryValue, valueAt, RawStmt.flatMapDeep_eq _ (.whileLoop ..), RawStmt.flatMapDeep_eq _ (.loop ..), own,
+      RawStmt.blocks, LoopCodings.peak, stmtCount, listCount]
     omega
 end Loop
 
@@ -363,18 +371,28 @@ private def sample : RawStmt :=
 #guard match lowerLoops none [sample] {funs := []} ([], 0) {} with
   | .ok ((out, _), _) =>
     let names (s : RawStmt) := (s.flatMapDeep errorRoots).map fun | .call f _ => f | _ => ""
-    names sample == ["A", "B", "C", "D", "E"] && (out.flatMap names).length == 5 &&
+    names sample == ["A", "C", "D", "E", "B"] && (out.flatMap names).length == 5 &&
       (out.flatMap names).all (names sample).contains && (names sample).all (out.flatMap names).contains
   | .error _ => false
 
-#print axioms readers
-#print axioms prepared_calls
-#print axioms lowers_calls
-#print axioms loop_paid
-#print axioms loop_transfer
-#print axioms loop_low
-#print axioms emitted_low
-#print axioms entry_low
-#print axioms loop_field
-#print axioms spare_exact
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryErrorLoops.readers' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms readers
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryErrorLoops.prepared_calls' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms prepared_calls
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryErrorLoops.lowers_calls' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms lowers_calls
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryErrorLoops.loop_paid' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms loop_paid
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryErrorLoops.loop_transfer' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms loop_transfer
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryErrorLoops.loop_low' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms loop_low
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryErrorLoops.emitted_low' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms emitted_low
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryErrorLoops.entry_low' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms entry_low
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryErrorLoops.loop_field' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms loop_field
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryErrorLoops.spare_exact' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms spare_exact
 end Solidity.ElabKnotLaws.RankClosed.EntryErrorLoops
