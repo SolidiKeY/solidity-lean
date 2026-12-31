@@ -652,6 +652,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Stress/DoubleEndedQueue.lean`, `Examples/Stress/DoubleEndedQueue/` | [st-double-ended-queue.md](examples.d/st-double-ended-queue.md) |  |
 | `Examples/Stress/EnumerableMap.lean` | [st-enumerable-map.md](examples.d/st-enumerable-map.md) |  |
 | `Examples/Stress/EnumerableMap/Blockers.lean` | [st-enumerable-map.md](examples.d/st-enumerable-map.md) |  |
+| `Examples/Stress/EnumerableMap/Model.lean` | [st-enumerable-map.md](examples.d/st-enumerable-map.md) |  |
+| `Examples/Stress/EnumerableMap/Steps.lean` | [st-enumerable-map.md](examples.d/st-enumerable-map.md) |  |
 | `Examples/Stress/ERC1967Proxy.lean` | [st-erc1967-proxy.md](examples.d/st-erc1967-proxy.md) |  |
 | `Examples/Stress/ERC1967Proxy/UpgradeToAndCall.lean` | [st-erc1967-proxy.md](examples.d/st-erc1967-proxy.md) |  |
 | `Examples/Stress/ERC1967Proxy/ContractWide.lean` | [st-erc1967-proxy.md](examples.d/st-erc1967-proxy.md) |  |
