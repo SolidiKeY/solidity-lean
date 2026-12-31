@@ -180,6 +180,7 @@ Elab.KnotStable.RankClosed.RaisedStatementPush	296601	c06a57018b78f631
 Elab.KnotStable.RankClosed.RaisedStatementTry	42016	c06a57018b78f631
 Elab.KnotStable.RankClosed.RaisedStatementTuples	49540	c06a57018b78f631
 Elab.KnotStable.RankClosed.RaisedStatementWrites	221044	c06a57018b78f631
+Elab.KnotStable.RankClosed.RankTransfer	6383	c06a57018b78f631
 Elab.KnotStable.RankClosed.ReasonTrailing	94252	c06a57018b78f631
 Elab.KnotStable.RankClosed.ReceiverPush	284542	c06a57018b78f631
 Elab.KnotStable.RankClosed.RefinedPotential	60759	c06a57018b78f631
