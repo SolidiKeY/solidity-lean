@@ -1,0 +1,17 @@
+{
+ "Solidity/Examples/Stress/CdpVault.lean:Solidity.Examples.Stress.CdpVault.Runs.mint_all": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/CdpVault.lean:Solidity.Examples.Stress.CdpVault.Runs.others_can_be_unsafe": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/CdpVault.lean:Solidity.Examples.Stress.CdpVault.Runs.withdraw_all": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

@@ -5,6 +5,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementCalls
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementComputedCallGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementNamedCallGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementOwnReserve
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementPushPopReserve
 import Solidity.Correctness.Elab.UncheckedNegationEntryV2
 
 /-!
@@ -39,7 +40,7 @@ are free (`passes_keep`); then a request of hoisting an expression costs no more
 the output relation does not raise that cost either (`request_le`).
 
 **The comparisons are at `held`, which is not the common rank**; there a head costs what its call costs, and
-`EntryStatementCalls` treats these fields. If the outputs do not raise the cost (`Outputs`) and a built-in
+`EntryStatementCalls` treats these fields. If the outputs do not raise the cost (`StatementPushPopReserve.Outputs`) and a built-in
 that is discarded or hoisted whole is free (`Free`), `value` does not rise at `leading` and `payment`:
 * from a call of a name: `StatementNamedCallGeneralOrder.Comparisons` holds before a last component exactly if
   that drops where both tie (`named_comparisons`);
@@ -606,6 +607,7 @@ open StatementNamedCallGeneralOrder (NamedPrepared DiscardPrepared Comparisons u
   PreparesArgs)
 open StatementComputedCallGeneralOrder (PreparedCall)
 open HoistCallTailDecreases (Requests)
+open StatementPushPopReserve (Outputs)
 variable [FreshNames] {C : Contract} {R : RawExpr → RawExpr → Prop} {sc : ElabScope} {Γ : ECtx}
   {c h : String → Nat} {p : Part} {S : ElabScope → Scheme} {i : Call} {n : Nat} {s' : RawStmt}
 
@@ -715,11 +717,6 @@ theorem written_free (sc : ElabScope) (f : String) (hf : TryPushCodings.Written 
   by_cases lit : f = bytesLitName
   · subst lit; decide
   · exact PassPaymentCharges.sliced_free.free f hf lit
-
-/-- Hoisting raises neither price: the assumption on the output relation. -/
-structure Outputs (R : RawExpr → RawExpr → Prop) (sc : ElabScope) : Prop where
-  leading : ∀ a a', R a a' → price (leadCharge sc) .leading a' ≤ price (leadCharge sc) .leading a
-  payment : ∀ a a', R a a' → price payCharge .payment a' ≤ price payCharge .payment a
 
 /-- **The condition of the first gap**: `f` is `#callValue`, or its call is free at both components. -/
 def Free (sc : ElabScope) (f : String) : Prop :=
