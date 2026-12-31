@@ -25,7 +25,8 @@ the scope, each in its own type with a well-founded relation. The parent `j` is 
   `A` ties (`added_needs`). Where `A` drops, `D` may rise: if the sum still drops nothing more is asked,
   and if it ties the later components decide (`added_iff_lex`).
 * **In `Nat`**: `inserted_nat_iff` spells the order out with `<` and `=`, for `omega`.
-* **Decidable**: `insertedDecidable` and `addedDecidable`, for components whose orders are decidable.
+* **Decidable**: `insertedDecidable` and `addedDecidable`, for components whose orders are decidable and,
+  for each but the last, whose equality is decidable too.
 
 Nothing is claimed of a concrete component, no final rank is chosen, transitivity is not treated, and
 `Solidity.Goals.elabKernelTotal` stays open.
@@ -272,14 +273,15 @@ variable [DecidableEq δ] [DecidableEq α] [DecidableEq ε] [DecidableEq β]
   [DecidableRel (WellFoundedRelation.rel (α := ε))] [DecidableRel (WellFoundedRelation.rel (α := β))]
   [DecidableRel (WellFoundedRelation.rel (α := ζ))]
 
-/-- **The order of `inserted` is decidable** where those of its components are, and equality is at all
-but the last. Instance search for all five components at once exceeds its size limit,
+/-- **The order of `inserted` is decidable** if the orders of all five components are and equality is
+decidable in the first four (`D`, `A`, `E` and `B`). Instance search for all five components at once exceeds its size limit,
 so a user supplies this with `letI`. -/
 abbrev insertedDecidable : DecidableRel (WellFoundedRelation.rel (α := δ × ((α × ε) × β) × ζ)) :=
   letI : DecidableRel (WellFoundedRelation.rel (α := ((α × ε) × β) × ζ)) := inferInstance
   inferInstance
 
-/-- The same for `added`. -/
+/-- **The order of `added` is decidable** if the orders of `E`, `B` and `q'` are and equality is decidable
+in `E` and `B`; the sum is in `Nat`. -/
 abbrev addedDecidable : DecidableRel (WellFoundedRelation.rel (α := ((Nat × ε) × β) × ζ)) :=
   inferInstance
 
