@@ -529,6 +529,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Calculus/PortedStorage.lean` | [ported-storage-controls.md](examples.d/ported-storage-controls.md) |  |
 | `Examples/PredicateSpec/Declarations.lean` | [predicate-label-core.md](examples.d/predicate-label-core.md) |  |
 | `Examples/PrecompileSpec/Bn254.lean` | [ps-bn254.md](examples.d/ps-bn254.md) |  |
+| `Examples/PrecompileSpec/Sha2Ripemd.lean` | [ps-sha2-ripemd.md](examples.d/ps-sha2-ripemd.md) |  |
 | `Examples/SumInvariants/Withdrawal.lean` | [pull-payment-solvency.md](examples.d/pull-payment-solvency.md) |  |
 | `Examples/MachineSpec/Purchase.lean` | [purchase-machine.md](examples.d/purchase-machine.md) |  |
 | `Examples/Reentrancy/PushPull.lean` | [push-or-pull-refund.md](examples.d/push-or-pull-refund.md) |  |
@@ -635,6 +636,10 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Stress/Base64Lib/Codec.lean` | [st-base64-lib.md](examples.d/st-base64-lib.md) |  |
 | `Examples/Stress/Base64Lib/Publish.lean` | [st-base64-lib.md](examples.d/st-base64-lib.md) |  |
 | `Examples/Stress/DoubleEndedQueue.lean`, `Examples/Stress/DoubleEndedQueue/` | [st-double-ended-queue.md](examples.d/st-double-ended-queue.md) |  |
+| `Examples/Stress/ERC1967Proxy.lean` | [st-erc1967-proxy.md](examples.d/st-erc1967-proxy.md) |  |
+| `Examples/Stress/ERC1967Proxy/UpgradeToAndCall.lean` | [st-erc1967-proxy.md](examples.d/st-erc1967-proxy.md) |  |
+| `Examples/Stress/ERC1967Proxy/ContractWide.lean` | [st-erc1967-proxy.md](examples.d/st-erc1967-proxy.md) |  |
+| `Examples/Stress/ERC1967Proxy/Limits.lean` | [st-erc1967-proxy.md](examples.d/st-erc1967-proxy.md) |  |
 | `Examples/Stress/GovernorTimelock.lean` | [st-governor-timelock.md](examples.d/st-governor-timelock.md) |  |
 | `Examples/Stress/GovernorTimelock/Blockers.lean` | [st-governor-timelock.md](examples.d/st-governor-timelock.md) |  |
 | `Examples/Stress/PaymentChannel.lean` | [st-payment-channel.md](examples.d/st-payment-channel.md) |  |

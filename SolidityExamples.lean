@@ -1052,6 +1052,7 @@ import Solidity.Examples.PartialVerification.Sequence
 import Solidity.Examples.PrecompileSpec.Blake2f
 import Solidity.Examples.PrecompileSpec.Bn254
 import Solidity.Examples.PrecompileSpec.Keccak
+import Solidity.Examples.PrecompileSpec.Sha2Ripemd
 import Solidity.Examples.Preconditions
 import Solidity.Examples.PredicateSpec.Declarations
 import Solidity.Examples.ProgramReduction
@@ -1309,6 +1310,10 @@ import Solidity.Examples.Stress.DoubleEndedQueue.Rest
 import Solidity.Examples.Stress.DoubleEndedQueue.Reverts
 import Solidity.Examples.Stress.DoubleEndedQueue.Views
 import Solidity.Examples.Stress.DoubleEndedQueue.Wrap
+import Solidity.Examples.Stress.ERC1967Proxy
+import Solidity.Examples.Stress.ERC1967Proxy.ContractWide
+import Solidity.Examples.Stress.ERC1967Proxy.Limits
+import Solidity.Examples.Stress.ERC1967Proxy.UpgradeToAndCall
 import Solidity.Examples.Stress.GovernorTimelock
 import Solidity.Examples.Stress.GovernorTimelock.Blockers
 import Solidity.Examples.Stress.PaymentChannel

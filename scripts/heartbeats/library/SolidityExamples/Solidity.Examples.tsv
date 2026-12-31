@@ -759,6 +759,7 @@ PartialVerification.ExternalCall	21391	c06a57018b78f631
 PartialVerification.Sequence	33774	c06a57018b78f631
 PrecompileSpec.Bn254	50098	c06a57018b78f631
 PrecompileSpec.Keccak	104103	c06a57018b78f631
+PrecompileSpec.Sha2Ripemd	174724	c06a57018b78f631
 Preconditions	29253
 PredicateSpec.Declarations	10599	c06a57018b78f631
 ProgramReduction	329786
@@ -983,6 +984,10 @@ Stress.DoubleEndedQueue.Rest	333170	c06a57018b78f631
 Stress.DoubleEndedQueue.Reverts	32249	c06a57018b78f631
 Stress.DoubleEndedQueue.Views	659750	c06a57018b78f631
 Stress.DoubleEndedQueue.Wrap	12340	c06a57018b78f631
+Stress.ERC1967Proxy	330936	c06a57018b78f631
+Stress.ERC1967Proxy.ContractWide	101109	c06a57018b78f631
+Stress.ERC1967Proxy.Limits	236232	c06a57018b78f631
+Stress.ERC1967Proxy.UpgradeToAndCall	331556	c06a57018b78f631
 Stress.GovernorTimelock	271339	c06a57018b78f631
 Stress.GovernorTimelock.Blockers	765436	c06a57018b78f631
 Stress.PaymentChannel	1887255	c06a57018b78f631
