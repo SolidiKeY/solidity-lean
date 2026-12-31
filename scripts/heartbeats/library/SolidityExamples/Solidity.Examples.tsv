@@ -968,6 +968,11 @@ SpecPredicates.TotalUpdates	47567	c06a57018b78f631
 SpecPredicates.UseLemma	2443	c06a57018b78f631
 StaticCallOrder	2394
 StaticLinear	76909
+Stress.Base64Lib	291298	c06a57018b78f631
+Stress.Base64Lib.Codec	237445	c06a57018b78f631
+Stress.Base64Lib.Import	26488	c06a57018b78f631
+Stress.Base64Lib.Publish	701612	c06a57018b78f631
+Stress.Base64Lib.Specs	849522	c06a57018b78f631
 Stress.DoubleEndedQueue	33113	c06a57018b78f631
 Stress.DoubleEndedQueue.Contract	15511	c06a57018b78f631
 Stress.DoubleEndedQueue.Full	290446	c06a57018b78f631
