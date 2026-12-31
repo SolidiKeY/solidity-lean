@@ -23,11 +23,11 @@ at every pair of `Rel`.
 
 `selected_of_drops` takes the drops at `Core` and `Writes`, and keeps `CallInputs` as they are.
 
-The relations take a knot `k`, because two guards speak of runs: of the custom-error encoder and of the
-getter of `pushValue`. The inputs of `p` are the relations at the knot measured by `p`.
+The relations take a knot `k`, because guards of `revertErr` (argument hoists, encoder) and of `pushValue`
+(getter) speak of runs of `k`. The inputs of `p` are the relations at the knot measured by `p`.
 
-`revertErr` compares the weighted rank, not `p` alone. The child has the scope of the parent there
-(`revertSite_scope`), so the weighted rank drops exactly if `p` does (`under_iff`).
+The fields `encode` and `memory` of `revertErr` compare the weighted rank, not `p` alone. The child has the
+scope part of the parent there (`revertSite_scope`), so the weighted rank drops exactly if `p` does (`under_iff`).
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.StatementRequestSites
 open Semantics ElabV2 ElabAgree
@@ -38,7 +38,7 @@ open ElabAgree.HoistBuiltinDecreases.EncoderStatements (standard_covered bytes_s
 open AnyHoistV2 (WithinV2 BranchBoundsV2 HoistBoundsV2)
 open StatementClosed (Chosen Lower Nested Own Open)
 open RaisedStatementErrors (RequireSite RevertSite)
-open RaisedStatementInit (InitializerRequest MemoryRequest SliceBaseRequest StorageRequest)
+open RaisedStatementInit (MemoryRequest SliceBaseRequest StorageRequest)
 open TryPushPaymentCharges (TryRequest PushAsked)
 open ElabAgree.ReceiverPushDecreases (pushOn getterCall Received hoistedFirst StorageArray)
 open StatementPushPopReserve (Asks)
@@ -205,26 +205,22 @@ theorem under_iff (same : scopePart C i sc' = scopePart C (.stmt s) sc) {st memo
       WellFoundedRelation.wf.fix (C := fun a => ¬ WellFoundedRelation.rel a a) (fun a ih h => ih a h h) _ h
   | right _ h => exact h
 
-/-- Every request of `revert e(args);` is made at the scope of the statement, and by no constructor. -/
+/-- Every request of `revert e(args);` has the scope part of the statement. -/
 theorem revertSite_scope {e args} (h : RevertSite C R k e args sc i sc') :
-    scopePart C i sc' = scopePart C (.stmt (.revertErr e args)) sc ∧ sc' = sc := by
+    scopePart C i sc' = scopePart C (.stmt (.revertErr e args)) sc := by
   cases h with
   | argument _ ha q =>
     clear ha
-    refine ⟨?_, rfl⟩
     induction q with
     | operand _ _ ih => exact ih
     | _ => rfl
   | encode _ _ reached =>
     obtain rfl := ((standard_covered (V := fun _ => True) false _ _ _ (fun _ _ => trivial)
       (fun _ _ => trivial) _ sc _ _).1 _ _ _ _ _ reached).1
-    exact ⟨rfl, rfl⟩
+    rfl
   | memory _ _ _ _ reached =>
     obtain rfl := ((bytes_shape (V := fun _ => True) trivial _ sc _ _).1 _ _ _ _ _ reached).1
-    exact ⟨rfl, rfl⟩
-
-/-- Close a comparison by the hypothesis whose guards are in the context. -/
-local macro "asked" : tactic => `(tactic| solve_by_elim (maxDepth := 12))
+    rfl
 
 section Equivalences
 variable [DecidableRel (WellFoundedRelation.rel (α := α))]
@@ -237,7 +233,7 @@ theorem core_iff : Drops p (Core C R knot) ↔ CoreInputs C R p := by
   · intro h
     have low {e args sc i sc' st memo} (site : RevertSite C R knot e args sc i sc') :
         Under C p (.revertErr e args) sc ⟨i, sc', st, memo⟩ :=
-      (under_iff (revertSite_scope site).1).mpr (h (.revertErr site))
+      (under_iff (revertSite_scope site)).mpr (h (.revertErr site))
     exact {
       branch := ⟨fun _ _ _ _ _ hs => h (.branch hs), fun _ _ _ _ _ ht => h (.body ht),
         fun _ _ _ => h .message, fun _ _ _ _ _ _ prep lit => h (.reason prep lit)⟩
@@ -308,7 +304,7 @@ theorem core_iff : Drops p (Core C R knot) ↔ CoreInputs C R p := by
       | holder x l m r => obtain ⟨_, l, q⟩ := l; exact (h.requireErr ..).holder x l q m r
       | read x l m => obtain ⟨_, l, q⟩ := l; exact (h.requireErr ..).read x l q m
     | revertErr q =>
-      have same := (revertSite_scope q).1
+      have same := revertSite_scope q
       cases q with
       | argument run ha q => exact h.revertErr.argument _ _ _ _ _ run _ ha _ q
       | @encode _ _ _ _ _ st memo _ _ _ _ _ run ready reached =>
@@ -392,7 +388,7 @@ theorem writes_iff : Drops p (Writes C R knot) ↔ WriteInputs C R p := by
       | declCalled res w prep left => exact h.declInitCalled _ _ _ _ _ _ prep _ _ left res w
       | assignLow prep q => exact h.assignLow _ _ _ _ _ _ prep _ q
       | assignCalled prep left q => exact q _ (h.assignCalled _ _ _ _ _ _ prep _ _ left)
-      | operand other prep q => 
+      | operand other prep q =>
         exact q.elim (h.opAssignOther.left _ _ _ _ _ _ _ other prep _)
           (h.opAssignOther.right _ _ _ _ _ _ _ other prep _)
       | rewritten other rw prep hl hr run called =>
@@ -437,7 +433,7 @@ theorem writes_iff : Drops p (Writes C R knot) ↔ WriteInputs C R p := by
               b.tree _ _ callee _ _ _ _ _ ht len count scope fail (.inr ⟨_, rfl⟩)⟩
     | receiverPush q =>
       obtain ⟨_, _, _, _⟩ := h.receiverPush
-      clear h; rcases q with _ | ⟨_, _ | _ | _⟩ <;> asked
+      clear h; rcases q with _ | ⟨_, _ | _ | _⟩ <;> solve_by_elim (maxDepth := 12)
     | pushFirst plain prep he q => exact (h.pushValue _ _ plain).first _ _ _ _ prep _ he _ q
     | pushCopy T y z plain prep order known =>
       exact (h.pushValue _ _ plain).lateCopy _ _ _ _ _ prep order known T y z
