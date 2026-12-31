@@ -313,7 +313,6 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryFloorCall
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryPushLast
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryRank
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryRawPrelude
-import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryResidual
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntrySchemeLaws
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryScoped
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntrySlices
@@ -332,7 +331,6 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.FreshOutsideReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.OrdinaryOutsideReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.OutsidePaymentCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.PassPayment
-import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementCore
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementErrors
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementInit
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementOwn

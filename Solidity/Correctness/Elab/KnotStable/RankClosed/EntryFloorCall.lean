@@ -1,15 +1,19 @@
+import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryResidual
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementCalls
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryTailDispatch
+import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementCore
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementComputedCallGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementLoopLowerReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementLoopPrepareReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementNamedCallGeneralOrder
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStructuralReserve
 
 /-!
 # The repaired components at the passes, the loops and a `.callRet`
 
 `EntryTailDispatch` repairs three components of the rank, `leading`, `calls` and `loops`, and shows that none rises at
-a request of the call tail. This module compares them at the passes, at loops and from a call to its `.callRet`. The
+a request of the call tail. This module compares them at the passes, at loops and at the requests of a `.callRet`. The
 comparisons are first for a measure `g` of expressions, under `TryPushCodings.Conditions`, or under `Passes`, which
 `loops` meets too. All are bounds `≤`, but for `loops` at a lowered loop.
 
@@ -18,10 +22,16 @@ comparisons are first for a measure `g` of expressions, under `TryPushCodings.Co
 | the four passes, at a statement whose result makes no call | level | level | level | `prepared_stays` |
 | the passes at a call statement, for what the entry evaluates or calls by name | level | level | level | `call_stays` |
 | from a call to its `.callRet`, on prepared arguments | level | level | level | `result_stays` |
+| the rewrite of `unchecked` | level | level | level | `unchecked_stays` |
 | preparing a source loop | level | level | level | `loop_stays` |
 | from a source loop to a statement that it is lowered to | level | level | **drops** | `loop_stays` |
+| the clauses of `LeadingBounds`, through any name, `ctor` false | level | level | level | `dispatch_stays` |
+| the clauses of `CallValueBounds`, `#callValue` declared or not, `ctor` and `targets` false | see below | level | level | `callValue_stays` |
+| a hoisted value against its source | zero | zero | level | `outputs_stay` |
 
-"Level" says that the component does not rise.
+"Level" says that the component does not rise. `LeadingBounds` has the captures and the chain of tests in memory, and,
+below the top level only, the scalar candidates and the selectors of an external value. `CallValueBounds` has the named,
+the captured and the external call, and, for a call without a scalar result, the captures and the chain of tests in memory.
 
 * **The pass that raises a statement.** `fnPure` at a callee `r.push`, `r.pop` or `r.transfer` that names an external
   function of the contract writes the number of a function value, so the result calls `#callValue` and the source makes
@@ -29,16 +39,22 @@ comparisons are first for a measure `g` of expressions, under `TryPushCodings.Co
   `#callValue` is undeclared (`added_call`). `prepared_stays` leaves this out by its premise, which holds at every
   statement but a call (`prepared_roots`); the calls with such a callee are `Prepared` too (`receiver_prepared`).
   Production refuses the statement in that run, so there it is no request.
+* **Where `leading` is open.** At `#callValue(h, …)` the captured call decides (`callValue_iff`). `leading` has every
+  clause for all `h` and arguments exactly if `#callValue` is undeclared or no fresh name spells a coder that the scope
+  counts (`leading_iff`). The default names spell none (`EntryResidual.default_quiet`). `EntryResidual.captured_conflict`
+  is an obstruction to a repair of `leading` by itself, for calls with a result below the top level.
 
-**Not treated**: the rewrite of `unchecked`; the requests of a `.callRet`; what hoisting returns;
-what the entry does besides the four passes, as the conversions of the arguments of custom errors, the
+**Not treated**: what the entry does besides the four passes, as the conversions of the arguments of custom errors, the
 rewrite of `require` with an error and tuple decoding; the requests of the hoister and of the other statements;
 agreement outside the measured region. No rank is defined, and
 **`Solidity.Goals.elabKernelTotal` is not proved here**. -/
 namespace Solidity.ElabKnotLaws.RankClosed.EntryFloorCall
 open Semantics ElabV2 ElabV3 ElabAgree ElabAgree.CallDispatchConditional ElabAgree.StmtDecreases CallArm
 open DispatchReserve (roots)
-open EntryTailDispatch (weigh weigh_le coders Spared leading calls loops silent)
+open EntryTailDispatch (weigh weigh_le comp due dues coders Spared leading calls loops Covers silent)
+open HoistBuiltinDecreases (OutputsWithin)
+open RankPotential.LexLift (CallValueNoRise)
+open OutsideOrdinary (LeadingBounds)
 open LoopCodings (most peak peaks most_le peaks_le peak_le)
 open LoopPreparationPeak (Keeps)
 open SlicePayment (cost withCalls)
@@ -46,8 +62,8 @@ open StatementComputedCallGeneralOrder (PreparedCall)
 open StatementNamedCallGeneralOrder (NamedPrepared DiscardPrepared fnArgs)
 open TryPushCodings (Conditions Written le_most)
 
-variable {g : RawExpr → Nat} {n : Nat} {sc : ElabScope} {Γ : ECtx}
-  {C : Contract} {s s' : RawStmt} {ss : List RawStmt} {f : String} {e e' : RawExpr} {as as' args : List RawExpr}
+variable {g : RawExpr → Nat} {G : ElabScope → RawExpr → Nat} {k n : Nat} {sc sc' : ElabScope} {Γ : ECtx}
+  {C : Contract} {s s' : RawStmt} {ss ss' : List RawStmt} {f : String} {e e' : RawExpr} {as as' args : List RawExpr}
 
 /-! ## Statements -/
 /-- A statement with the same blocks costs no more if none of its expressions and no call that it makes does. -/
@@ -86,6 +102,16 @@ private theorem skel_order {funs : List (Name × FunDecl)} (run : e.orderNamed f
   case call | named =>
     repeat' first | (cases h; done) | (cases h; rfl) | split at h | (obtain ⟨_, _, h⟩ := bind_ok h)
   all_goals cases h; rfl
+
+private theorem skel_uncheck (run : e.uncheck = .ok e') : skel e' = skel e := by
+  refine skel_map (fun a b h => ?_) _ e e' run
+  obtain ⟨mid, hm, h⟩ := bind_ok h
+  have fold : skel mid = skel a := by
+    rcases ElabHoist.foldConst_same_or_lit a mid hm with rfl | lit
+    · rfl
+    · cases a <;> first | (cases hm; rfl) | (cases mid <;> first | rfl | cases lit)
+  rw [← fold]
+  cases mid <;> simp only [] at h <;> cases h <;> rfl
 
 private theorem skel_name {a : RawExpr} {x : String} (h : skel a = .name x) : a = .name x := by
   cases a <;> simp_all [skel]
@@ -309,6 +335,60 @@ theorem prepared_roots (plain : ∀ e as, s ≠ .call e as) (prep : Prepared C s
   cases s' <;> first | rfl | exact (plain _ _ rfl).elim
 end Passes
 
+/-! ## The rewrite of `unchecked` -/
+/-- The landed conditions give those of the rewrite of `unchecked`. -/
+theorem statement_conditions (K : Conditions g) : StatementCodings.Conditions g where
+  literal n e := ⟨K.node_le rfl nofun, K.node_le rfl (List.forall_mem_singleton.mpr (K.node_le rfl nofun))⟩
+  part e a ha := K.mem ha
+  rebuilt e e' same low := by
+    have parts (len : e'.parts.length = e.parts.length) : most g e'.parts ≤ most g e.parts := most_le.mpr fun a ha => by
+      obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem ha
+      exact Nat.le_trans (low _ (List.mem_iff_getElem.mpr ⟨i, by simpa [← len] using hi, List.getElem_zip⟩))
+        (le_most (List.getElem_mem (len ▸ hi)))
+    cases e' <;> cases e <;> simp only [StatementCodings.frame, reduceCtorEq] at same
+    case call.call | named.named =>
+      have len := congrArg (fun | RawExpr.call _ as | .named _ _ as => as.length | _ => 0) same
+      simp only [List.length_replicate] at len
+      first
+        | (obtain ⟨rfl, -⟩ := RawExpr.call.inj same; exact K.call _ _ _ (parts len))
+        | (obtain ⟨rfl, rfl, -⟩ := RawExpr.named.inj same; exact (K.named _ _ _ _ (parts len)).2)
+    case tuple.tuple =>
+      have len := congrArg (fun | RawExpr.tuple as => as.length | _ => 0) same
+      simp only [List.length_replicate] at len
+      exact Nat.le_trans (K.plain _ rfl) (Nat.le_trans (parts len) (K.part _))
+    all_goals first
+      | exact Nat.le_trans (K.plain _ rfl) (Nat.le_trans (parts rfl) (K.part _))
+  named fs f ns args _ := (K.named f ns args _ (most_le.mpr fun a ha => by
+    obtain ⟨p, _, rfl⟩ := List.mem_map.mp ha
+    cases hl : lookupBy p (ns.zip args) with
+    | none => exact K.node_le rfl nofun
+    | some e => exact le_most (List.of_mem_zip (lookupBy_eq_some_mem hl)).2)).1
+
+attribute [local irreducible] RawExpr.uncheck in
+/-- The rewrite of one statement raises no call that it makes, so `RaisedStatementCore.uncheck_deep` applies. -/
+private theorem uncheck_keeps (K : Conditions g) : RaisedStatementCore.Keeps g roots := fun s s' run => by
+  refine most_le.mpr fun r hr => ?_
+  rw [uncheckStmts.eq_def] at run
+  cases s <;> try cases ‹OFMode›
+  all_goals first
+    | (cases run; done)
+    | (obtain ⟨t, head, run⟩ := bind_ok run
+       obtain ⟨_, _, run⟩ := bind_ok run; cases run
+       obtain ⟨x, hx, le⟩ := own_roots K.call (StatementCodings.uncheck_le (statement_conditions K))
+         (fun _ _ => skel_uncheck) head r hr
+       exact Nat.le_trans le (le_most hx))
+    | (simp only [pure_bind] at run
+       repeat' (obtain ⟨_, _, next⟩ := bind_ok run; clear run; have run := next; clear next)
+       cases run; cases hr)
+/-- **From `unchecked { … }` to a statement of its rewritten body**, at any measure with the landed conditions. -/
+theorem unchecked_weigh (K : Conditions g) (run : uncheckStmts ss = .ok ss') :
+    ∀ t ∈ ss', weigh g t ≤ weigh g (.unchecked ss) := fun t ht => by
+  have low := weigh_le.mp (Nat.le_refl (weigh g (.unchecked ss)))
+  refine Nat.max_le.mpr ⟨Nat.le_trans (peaks_le.mp (StatementCodings.uncheckStmts_peaks (statement_conditions K) _ _ run) t ht)
+    (peaks_le.mpr fun s hs => Nat.le_trans (Nat.le_max_left ..) (low.2.2 ss (.head _) s hs)), most_le.mpr ?_⟩
+  exact most_le.mp (RaisedStatementCore.uncheck_deep (uncheck_keeps K) _ _ run
+    (fun s hs => Nat.le_trans (Nat.le_max_right ..) (low.2.2 ss (.head _) s hs)) t ht)
+
 /-! ## The loops -/
 section Loops
 variable [FreshNames]
@@ -332,12 +412,41 @@ theorem lowers_weigh (K : Conditions g) (low : Lowers sc s ss) : ∀ t ∈ ss, w
     Nat.le_trans (le_most (StatementLoopLowerReserve.lowers_roots low t ht r hr)) (Nat.le_max_right ..)⟩
 end Loops
 
+/-! ## A `.callRet` -/
+section Results
+variable [FreshNames] {h : RawExpr} {rest : List RawExpr} {res : Option (Var × PrimTy)} {w : Nat} {t rn sf : Bool}
+/-- **The captured call decides**: no clause of `CallValueBounds` rises exactly where `#callValue(h, …)`, or the
+floor, covers the call of each fresh name on the remaining arguments. -/
+theorem callValue_iff (L : EntryResidual.Calm (G sc) k sc) :
+    CallValueNoRise C (EntryResidual.comp G k) sc h rest res w rn
+      (EntryResidual.comp G k (.callRet callValueName (h :: rest) res w false false rn sf) sc) ↔
+    ∀ i, G sc (.call (seName i) rest) ≤ max k (G sc (.call callValueName (h :: rest))) := by
+  refine ⟨fun low i => ?_, EntryResidual.callValue_stays L⟩
+  have low : EntryResidual.comp G k (.stmt (candidateCall res rest (seName i))) sc ≤ _ := Nat.le_of_lt_succ (low.captured i)
+  have own : G sc (.call (seName i) rest) ≤ EntryResidual.weigh (G sc) (candidateCall res rest (seName i)) := by
+    have all := EntryResidual.weigh_le.mp (Nat.le_refl (EntryResidual.weigh (G sc) (candidateCall res rest (seName i))))
+    rcases res with _ | ⟨x, p⟩
+    · exact all.2.1 _ (.head _)
+    · exact all.1 _ (.tail _ (.head _))
+  simp only [EntryResidual.comp, EntryResidual.entry, if_true] at low
+  omega
+end Results
+
 /-! ## The three components -/
 section Components
 /-- The three measures. -/
 private noncomputable abbrev lead (sc : ElabScope) : RawExpr → Nat := EntryTailDispatch.due (fun _ => False) (coders sc)
 private noncomputable abbrev paid (sc : ElabScope) : RawExpr → Nat := EntryTailDispatch.due (Spared sc)
   (DispatchReserve.charge (· = callValueName) 3 (SlicePayment.sliced LoopPayment.hoistWeights.call))
+/-- **The components read only the functions of the scope.** -/
+theorem reads (same : sc'.funs = sc.funs) (i : Call) :
+    leading i sc' = leading i sc ∧ calls i sc' = calls i sc ∧ loops i sc' = loops i sc := by
+  have first : lead sc' = lead sc := by
+    unfold lead coders TailCodings.Declared; rw [StatementStructuralReserve.lead_funs sc sc' same, same]
+  have second : paid sc' = paid sc := by
+    unfold paid; congr 1; funext f; unfold Spared TailCodings.Declared; rw [same]
+  unfold lead at first; unfold paid at second
+  cases i <;> simp only [leading, calls, comp, first, second, true_and] <;> rfl
 private theorem both (low : ∀ {g : RawExpr → Nat}, Conditions g → weigh g s' ≤ weigh g s) :
     leading (.stmt s') sc ≤ leading (.stmt s) sc ∧ calls (.stmt s') sc ≤ calls (.stmt s) sc :=
   ⟨Nat.sub_le_sub_right (low EntryTailDispatch.conditions) 1, Nat.sub_le_sub_right (low EntryTailDispatch.conditions) 1⟩
@@ -434,6 +543,88 @@ theorem loop_stays (source : sourceLoop s = true) (prep : LoopPrepared C sc Γ s
   have next := both (sc := sc) fun K => lowers_weigh K low t ht
   exact ⟨Nat.le_trans next.1 first.1, Nat.le_trans next.2 first.2, PassPaymentCharges.loop_drops w source prep low t ht⟩
 end
+/-- **The rewrite of `unchecked`**, at the reader of its field. -/
+theorem unchecked_stays (run : uncheckStmts ss = .ok ss') : ∀ t ∈ ss',
+    leading (.stmt t) {sc with unchecked := true, top := false} ≤ leading (.stmt (.unchecked ss)) sc ∧
+    calls (.stmt t) {sc with unchecked := true, top := false} ≤ calls (.stmt (.unchecked ss)) sc ∧
+    loops (.stmt t) {sc with unchecked := true, top := false} ≤ loops (.stmt (.unchecked ss)) sc := fun t ht => by
+  have same := reads (sc := sc) (sc' := {sc with unchecked := true, top := false}) rfl (.stmt t)
+  have low := both (sc := sc) fun K => unchecked_weigh K run t ht
+  exact ⟨same.1 ▸ low.1, same.2.1 ▸ low.2,
+    StatementLexLift.stays_nat_iff.mp (LoopPaymentCharges.unchecked_stays ss ss' sc run t ht)⟩
+
+mutual
+private theorem due_agree {D : String → Prop} {u : String → Nat} :
+    ∀ e, EntryTailDispatch.due D u e = EntryResidual.due D u e
+  | .num _ | .name _ | .bool _ | .env _ => rfl
+  | .field a _ | .unop _ a | .incDec _ a | .newArr _ a => due_agree a
+  | .index a b | .assign a b | .opAssign _ a b | .binop _ a b => by
+    simp only [EntryTailDispatch.due, EntryResidual.due, due_agree a, due_agree b]
+  | .ternary a b c | .modular _ a b c => by
+    simp only [EntryTailDispatch.due, EntryResidual.due, due_agree a, due_agree b, due_agree c]
+  | .call _ as | .named _ _ as => by simp only [EntryTailDispatch.due, EntryResidual.due, dues_agree as]; rfl
+  | .tuple as => dues_agree as
+private theorem dues_agree {D : String → Prop} {u : String → Nat} :
+    ∀ as, EntryTailDispatch.dues D u as = EntryResidual.dues D u as
+  | [] => rfl
+  | a :: as => by simp only [EntryTailDispatch.dues, EntryResidual.dues, due_agree a, dues_agree as]
+end
+/-- The definitions of the two steps agree. -/
+private theorem agree : leading = EntryResidual.leading ∧ calls = EntryResidual.calls := by
+  have comps (G k) : comp G k = EntryResidual.comp G k := by funext i sc; cases i <;> rfl
+  have dues {D u} : EntryTailDispatch.due D u = EntryResidual.due D u := funext due_agree
+  simp only [leading, calls, comps, dues]; exact ⟨rfl, rfl⟩
+section
+variable [FreshNames] {res : Option (Var × PrimTy)} {w : Nat} {t rn sf : Bool}
+/-- **The dispatch of a `.callRet`, through any name `f`**: the captures, the chain of tests in memory, the scalar
+candidates, and the selectors and tests of an external value raise no component. The last two are below the top level. -/
+theorem dispatch_stays :
+    LeadingBounds C leading sc f args res (leading (.callRet f args res w t false rn sf) sc) ∧
+    LeadingBounds C calls sc f args res (calls (.callRet f args res w t false rn sf) sc) ∧
+    LeadingBounds C loops sc f args res (loops (.callRet f args res w t false rn sf) sc) := by
+  rw [agree.1, agree.2]
+  have last := DispatchReserve.dispatch_noRise (C := C) (args := args) (res := res) (w := w) (t := t) (rn := rn) (sf := sf)
+    (S := fun _ => DispatchReserve.scheme (fun _ => 0) (fun _ => 0) .payment) (EntryResidual.loops_pay (sc := sc) (f := f))
+  rw [DispatchReserve.value_payment] at last
+  exact ⟨EntryResidual.final_dispatch.1, EntryResidual.final_dispatch.2, last⟩
+/-- **`#callValue(h, rest…)`, declared or not**: its named call, captures, chain of tests, captured call and external
+calls raise neither `calls` nor `loops`. -/
+theorem callValue_stays {h : RawExpr} {rest : List RawExpr} :
+    CallValueNoRise C calls sc h rest res w rn (calls (.callRet callValueName (h :: rest) res w false false rn sf) sc) ∧
+    CallValueNoRise C loops sc h rest res w rn (loops (.callRet callValueName (h :: rest) res w false false rn sf) sc) := by
+  rw [agree.2]
+  have last := DispatchReserve.callValue_stays (C := C) (h := h) (rest := rest) (res := res) (w := w) (rn := rn) (sf := sf)
+    (S := fun _ => DispatchReserve.scheme (fun _ => 0) (fun _ => 0) .payment)
+    (EntryResidual.loops_pay (sc := sc) (f := callValueName))
+  rw [DispatchReserve.value_payment] at last
+  exact ⟨EntryResidual.final_callValue.2, last⟩
+/-- **`leading` has every clause there, for all `h` and `rest`, exactly if** `#callValue` is undeclared or no fresh name
+spells a coder that the scope counts. The clause that fails is the captured call (`callValue_iff`); in the proof `h` is a name and there are no other arguments. -/
+theorem leading_iff : (∀ h rest, CallValueNoRise C leading sc h rest res w rn
+      (leading (.callRet callValueName (h :: rest) res w false false rn sf) sc)) ↔
+    (TailCodings.Declared sc callValueName → ∀ i, LeadingCount.lead sc (seName i) = 0) := by
+  rw [agree.1]
+  refine ⟨fun all declared i => ?_, fun quiet h rest => EntryResidual.final_callValue.1 quiet⟩
+  have low := (callValue_iff EntryResidual.leading_calm).mp (all (.name "x") []) i
+  have written {g} (h : ¬ Written g) (u) : EntryResidual.owed (fun _ => False) u g 0 = u g + 1 := by simp [EntryResidual.owed, h]
+  have reserve : ¬ Written callValueName := (DispatchReserve.callable_written callValueName · (.inl rfl))
+  have charge (g : String) : DispatchReserve.charge (fun f => f = callValueName ∧ ¬ EntryResidual.Declared sc callValueName)
+      1 (LeadingCount.lead sc) g = LeadingCount.lead sc g := if_neg fun k => k.2 declared
+  by_cases h : Written (seName i)
+  · exact LeadingCount.lead_other (PassCodings.coding_unwritten h)
+  simp only [EntryResidual.due, EntryResidual.dues, Nat.max_self, written h, written reserve, EntryResidual.coders,
+    charge] at low
+  have : LeadingCount.lead sc callValueName = 0 := LeadingCount.lead_declared declared
+  omega
+/-- **A hoisted value costs nothing** at `leading` and `calls`, and no more than its source at `loops`, for the knot
+of any rank. -/
+theorem outputs_stay {α : Type} [WellFoundedRelation α] [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : Call → ElabScope → α) (C : Contract) : OutputsWithin (fun e a => ∀ sc, leading (.hoist a) sc = 0 ∧
+      calls (.hoist a) sc = 0 ∧ loops (.hoist a) sc ≤ loops (.hoist e) sc) (knotWith μ C) := fun e sc v run sc' => by
+  have calm := OutputCodings.hoisted_calm μ C e sc v run
+  have free {D u} : EntryTailDispatch.due D u v.2 - 1 = 0 := by have := silent (EntryTailDispatch.conditions (D := D) (u := u)) _ calm; omega
+  exact ⟨free, free, OutputsPayment.outputsWithin_powers μ C e sc v run⟩
+end
 end Components
 
 /-! ## Runs -/
@@ -477,4 +668,14 @@ end Runs
 #guard_msgs (whitespace := lax) in #print axioms result_stays
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryFloorCall.loop_stays' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms loop_stays
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryFloorCall.unchecked_stays' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms unchecked_stays
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryFloorCall.dispatch_stays' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms dispatch_stays
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryFloorCall.callValue_stays' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms callValue_stays
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryFloorCall.leading_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms leading_iff
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryFloorCall.outputs_stay' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms outputs_stay
 end Solidity.ElabKnotLaws.RankClosed.EntryFloorCall
