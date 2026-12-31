@@ -410,6 +410,7 @@ import Solidity.Examples.RedTeam.Statements.SessionLiftV2Names
 import Solidity.Examples.RedTeam.Trust.HeadlineAxioms
 import Solidity.Examples.Roadmap.V16.FramedReasonConsumer
 import Solidity.Examples.Roadmap.V16.LoopControls
+import Solidity.Examples.Stress.ClonesFactory
 import Solidity.Examples.Stress.ERC1967Proxy.ContractWide
 import Solidity.Examples.Tactics.Boundaries
 import Solidity.Examples.Tactics.Operators

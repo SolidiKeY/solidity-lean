@@ -524,6 +524,11 @@ import Solidity.Examples.SpecPredicates.TotalUpdates
 import Solidity.Examples.StaticCallOrder
 import Solidity.Examples.StaticLinear
 import Solidity.Examples.Stress.Base64Lib
+import Solidity.Examples.Stress.ClonesFactory.Blockers
+import Solidity.Examples.Stress.ClonesFactory.Clone
+import Solidity.Examples.Stress.ClonesFactory.Deterministic
+import Solidity.Examples.Stress.ClonesFactory.Initialize
+import Solidity.Examples.Stress.ClonesFactory.Salt
 import Solidity.Examples.Stress.DoubleEndedQueue
 import Solidity.Examples.Stress.ERC1967Proxy.Limits
 import Solidity.Examples.Stress.ERC1967Proxy.UpgradeToAndCall
