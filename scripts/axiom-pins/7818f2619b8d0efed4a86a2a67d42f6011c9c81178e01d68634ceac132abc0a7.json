@@ -33,6 +33,11 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedStatementTupleDecode.lean:Solidity.ElabKnotLaws.RankClosed.RaisedStatementTupleDecode.leadV2_tupleDecl": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedStatementTupleDecode.lean:Solidity.ElabKnotLaws.RankClosed.RaisedStatementTupleDecode.raised_tupleAssign": [
   "Classical.choice",
   "Quot.sound",
