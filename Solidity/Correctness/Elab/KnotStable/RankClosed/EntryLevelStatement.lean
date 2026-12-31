@@ -491,5 +491,5 @@ theorem requests_paid (keep : ∀ M a b, R a b → tally C M b ≤ tally C M a) 
       ``loop_level, ``error_tally, ``compound_level, ``retained_tally, ``retained_level, ``operand_level,
       ``external_level, ``requests_rise, ``requests_paid] do
     unless (← Lean.collectAxioms name).all [``propext, ``Classical.choice, ``Quot.sound].contains do
-      throwError "{name} uses another axiom"
+      throwError "unexpected axioms in {name}"
 end Solidity.ElabKnotLaws.RankClosed.EntryLevelStatement
