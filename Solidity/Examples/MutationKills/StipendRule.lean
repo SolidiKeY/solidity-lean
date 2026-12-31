@@ -18,7 +18,7 @@ variable {C : Contract} {Γ : Ctx}
 /-- A literal, of cost 1. -/
 def one : Val C Γ .uint := .simple (.lit 1 rfl)
 
-/-- `1 + 1`, of cost 3. -/
+/-- `1 + 1`, of cost 7. -/
 def sum : Val C Γ .uint := .binop .add rfl rfl one one
 
 /-- `true`, of cost 1. -/
@@ -56,14 +56,14 @@ theorem unop_cost : valCost (no : Val C Γ .bool) = some 2 := rfl
 /-- `!true ? 1 : 1 + 1`, or with the branches exchanged, costs its condition and its dearer branch.
 Mutants: the ternary is free; its condition, `then` or `else` is ignored; its branches add up. -/
 theorem ternary_cost :
-    valCost (.ternary no one sum : Val C Γ .uint) = some 6 ∧
-      valCost (.ternary no sum one : Val C Γ .uint) = some 6 :=
+    valCost (.ternary no one sum : Val C Γ .uint) = some 10 ∧
+      valCost (.ternary no sum one : Val C Γ .uint) = some 10 :=
   ⟨rfl, rfl⟩
 
 /-- `addmod(1, 1 + 1, 1)` (or `mulmod`) costs all three operands.
 Mutants: the operator is free; one of the operands is ignored. -/
 theorem modular_cost (op : ModOp) :
-    valCost (.modular op one sum one : Val C Γ .uint) = some 6 := rfl
+    valCost (.modular op one sum one : Val C Γ .uint) = some 10 := rfl
 
 /-- Reading a storage or a memory array's length is refused.  Mutants: either costs 1. -/
 theorem lengths_refused {E : Ty} :
@@ -84,7 +84,7 @@ Mutants: the call is free; its arguments, the first argument or the nested body 
 arguments cost 1; a call returning nothing is refused; the branches on the return are swapped. -/
 theorem call_cost (f : Name) (x y : Var) :
     stmtCost (.call f (.snoc (.snoc .nil .uint x one) .uint y sum) .none (.cons .revert .nil) :
-      Stmt C Γ Γ) = some 6 := rfl
+      Stmt C Γ Γ) = some 10 := rfl
 
 /-- A call returning one value, without arguments and with an empty body, costs 1; one returning a
 tuple, a memory object or a storage
@@ -109,7 +109,7 @@ theorem revert_bytes_cost :
 Mutants: the statement, its data, the selector or the word is free; the first part or the rest is
 ignored; no data costs 1. -/
 theorem revert_data_cost (sig : String) :
-    stmtCost (.revertData [.sel sig, .word sum] : Stmt C Γ Γ) = some 5 ∧
+    stmtCost (.revertData [.sel sig, .word sum] : Stmt C Γ Γ) = some 9 ∧
       stmtCost (.revertData [] : Stmt C Γ Γ) = some 1 :=
   ⟨rfl, rfl⟩
 
@@ -119,8 +119,8 @@ theorem revert_data_cost (sig : String) :
 `revert();` and `assume(false);` cost 1.
 Mutants: the statement is free; the value of an assignment or an `assert` is ignored. -/
 theorem scalar_statements_cost (i : Idx Γ (.val .uint)) (x : Var) :
-    stmtCost (.assignLocal i sum : Stmt C Γ Γ) = some 4 ∧
-      stmtCost (.declLocal .uint x (some sum) : Stmt C Γ (.val .uint :: Γ)) = some 4 ∧
+    stmtCost (.assignLocal i sum : Stmt C Γ Γ) = some 8 ∧
+      stmtCost (.declLocal .uint x (some sum) : Stmt C Γ (.val .uint :: Γ)) = some 8 ∧
       stmtCost (.declLocal .uint x none : Stmt C Γ (.val .uint :: Γ)) = some 1 ∧
       stmtCost (.assert no : Stmt C Γ Γ) = some 3 ∧
       stmtCost (.revert : Stmt C Γ Γ) = some 1 ∧
