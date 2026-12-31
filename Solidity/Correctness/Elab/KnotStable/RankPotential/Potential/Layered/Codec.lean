@@ -1,17 +1,18 @@
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Prepared
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.EncodingNesting
 
-/-! The nested-array encoder generator admits a statement that raises nesting (`encoder_nest_rises`);
-`decoder_nest_same` is an `int256` witness. The expression lemma `codec_drops` needs a nonzero callee
-rank and `codec e ≤ codecs args`. In `codec_decode_chain`, the slice hop needs
-`codec data ≤ codec view` and the internal hop uses the stated argument shape. -/
+/-! For `nestedArray n`, `encoder_nest_rises` supplies a generator statement containing an
+initializer of nesting at least `n + nest v`. For `int256`, `decoder_nest_same` bounds the
+first byte read from below by the nesting of the displayed `#abiDecode` call.
+`codec_drops` requires a nonzero callee rank and `codec e ≤ codecs args`.
+`codec_decode_chain` and `codec_hash_drops` compare the displayed call expressions. -/
 namespace Solidity.ElabKnotLaws.RankPotential
 open Semantics ElabAgree.HoistBuiltinDecreases
 
 attribute [local instance] codecRanks
 
-/-- **The decoder of `int256` does not lower `nest`**: its first statement reads a byte, which
-nests as deep as the call `#abiDecode(b, int256, i, n)` at names. -/
+/-- The first initializer returned by `abiDecodeAt "int256"` is a byte read whose nesting is
+at least that of the displayed `#abiDecode(b, int256, i, n)` call. -/
 theorem decoder_nest_same (d : ByteSrc) (b w : String) (i n : Nat) : ∃ e ss v,
     abiDecodeAt "int256" d w (.num (32 * i)) = some (.decl (.named "uint") w (some e) :: ss, v) ∧
       nest (.call abiDecodeName [.name b, .name "int256", .num i, .num n]) ≤ nest e := by
@@ -27,8 +28,8 @@ inductive Deep (n : Nat) : RawStmt → Prop
   | loop {s : RawStmt} {body : List RawStmt} (a : RawLoopSpec) (c : RawExpr) (hs : s ∈ body)
       (h : Deep n s) : Deep n (.whileLoop a c body)
 
-/-- **The encoder raises `nest`**: under `n` arrays it reads `v` nested `n` deeper, while the call
-`abi.encode(v)` nests one deeper than `v`. From two arrays on, `nest` rises. -/
+/-- The statements from `abiWriteGen` on `nestedArray n` include a declaration, possibly
+inside a loop, whose initializer has nesting at least `n + nest v`. -/
 theorem encoder_nest_rises [FreshNames] (r : String) (n : Nat) (v : RawExpr) (p : String) :
     Always (abiWriteGen r (nestedArray n) v p) fun ss => ∃ s ∈ ss, Deep (n + nest v) s := by
   induction n generalizing v p with
@@ -61,8 +62,8 @@ theorem codec_drops {f : String} (h : codecRank f ≠ 0) {args : List RawExpr} {
   have : 0 < Ranks.call f := Nat.pos_of_ne_zero h
   simp only [codec_eqs]; omega
 
-/-- **`#sliceDecode` → `abi.decode` → `#abiDecode` drops at each step**, where opening a view nests
-codec calls no deeper than the view. -/
+/-- Two codec comparisons for the displayed decoder call expressions. The slice comparison
+uses `codec data ≤ codec view`; the internal comparison uses the displayed argument lists. -/
 theorem codec_decode_chain {view data b T : RawExpr} {rest : List RawExpr} (i n : Nat)
     (opened : codec data ≤ codec view) :
     codec (.call "abi.decode" (data :: rest)) < codec (.call "#sliceDecode" (view :: rest)) ∧
@@ -71,7 +72,8 @@ theorem codec_decode_chain {view data b T : RawExpr} {rest : List RawExpr} (i n 
     show @Ranks.call codecRanks "#sliceDecode" = 3 from rfl, show @Ranks.call codecRanks abiDecodeName = 1 from rfl]
   omega
 
-/-- `ecrecover` and `erc7201` drop to the `abi.encode` they write. -/
+/-- Compare `codec` of the constructed expressions: `abi.encode` on the same arguments
+is below `ecrecover`, and the displayed wrapped hash is below `erc7201` on `a`. -/
 theorem codec_hash_drops (args : List RawExpr) (a : RawExpr) :
     codec (.call "abi.encode" args) < codec (.call "ecrecover" args) ∧
     codec (.call "uint256" [.call "keccak256" [.call "abi.encode"

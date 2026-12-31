@@ -1,0 +1,12 @@
+{
+ "Solidity/Examples/PrecompileSpec/Pairing.lean:Solidity.PrecompileSpecPairing.pairing_eq": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/PrecompileSpec/Pairing.lean:Solidity.PrecompileSpecPairing.pairing_none_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
