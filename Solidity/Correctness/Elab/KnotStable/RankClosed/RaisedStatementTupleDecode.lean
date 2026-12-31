@@ -13,14 +13,15 @@ The statements are `T a, … = abi.decode(d, (…))` and `l, … = abi.decode(d,
   if `q` drops where both tie (`Tail`). `Fits` assumes that the two passes before the arm do not raise
   the costliest expression (`Kept`).
 * `tupleDecl` and `tupleAssign` give the field of the arm for any `q`, from `Fits` and `Tail`, where
-  `abi.decode` is undeclared and the right side passes to `abi.decode(d, (…))` (`decode`);
-  `decode_shape` proves the latter for data and a list of types.
+  `abi.decode` is undeclared, the right side is no `#sliceDecode` call and it passes to
+  `abi.decode(d, (…))` (`decode`); `decode_shape` proves the last for data and a list of types.
 * `emitted_refined_iff` is the exact drop of `refined C` at an emitted statement, once the data and the
-  component requests cost less than the statement: the target of a write has to cost less as well.
+  component requests cost less than the statement's own charge (`own`): the target of a write has to
+  cost less as well.
 
 The emitted statements come from the two pure passes, not from an elaborated output, so no output
-relation occurs. Only `flat_roots`, `value_reads` and `value_readsV2` look at the calls that a statement
-makes. `value_readsV2` is the transfer to `SelfCallHeads.valueV2`: that component meets the same `Reads`.
+relation occurs. Only `flat_roots`, `value_reads` and `value_flatV2` look at `roots` and `selfRoots`.
+`value_readsV2` is the transfer to `SelfCallHeads.valueV2`: that component meets the same `Reads`.
 
 Not here: `Fits` at the raised rank, a proof of `Tail` for `refined C`, and the `#sliceDecode` forms.
 `Solidity.Goals.elabKernelTotal` is not proved here.
@@ -47,7 +48,7 @@ def Reads (F : Call → ElabScope → Nat) (w : ElabScope → ExprWeights) : Pro
   ∀ s sc, flat s = true → F (.stmt s) sc = most (exprPotential (w sc)) s.exprs
 
 /-- A flat statement makes no call of its own. -/
-theorem flat_roots {s : RawStmt} (h : flat s = true) : s.flatMapDeep roots = [] := by
+private theorem flat_roots {s : RawStmt} (h : flat s = true) : s.flatMapDeep roots = [] := by
   cases s <;> first
     | (cases h; done)
     | rw [RawStmt.flatMapDeep_eq] <;> rfl
@@ -219,7 +220,8 @@ theorem emitted_iff (fits : Fits C F G A B sc s)
     (emitted_stays fits.readG fits.decodeG fits.keepG hs one two rhs h)
 
 /-- **A tuple declaration that decodes**, at an undeclared `abi.decode`, from `Tail` at the
-statements that production emits. -/
+statements that production emits. `tail` asks for it at every context of the second pass and at every
+name `x` of the holder, as `StatementAbiDecodeTuples.tupleDecl` does. -/
 theorem tupleDecl (vs : List (Option (RawTy × String))) (r : RawExpr) (st : ECtx × Nat) (memo : CallMemo)
     (fits : Fits C F G A B sc (.tupleDecl vs r))
     (noSlice : ∀ view rest, r ≠ .call "#sliceDecode" (view :: rest))
@@ -344,7 +346,7 @@ def TargetBelow (C : Contract) (sc : ElabScope) (n : Nat) (t : RawStmt) : Prop :
   ∀ l e, t = .assign l e → RankPotential.charge C sc true l < n
 
 /-- **`refined C` at an emitted statement**: once the data and the component requests cost less than
-`s`, it drops exactly when an assignment's target costs less as well. -/
+the own charge of `s`, it drops exactly when an assignment's target costs less as well. -/
 theorem emitted_refined_iff (hs : selfCall? s = none) (flatS : flat s = true)
     (data : d.isSliceView = false → t = .declMemory (.named "bytes") x (some d) →
       hoistCost C d < own C sc s)
