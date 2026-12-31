@@ -368,6 +368,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Summaries/CallChain.lean` | [cs-examples.md](examples.d/cs-examples.md) |  |
 | `Examples/Summaries/StorageChain.lean` | [cs-examples.md](examples.d/cs-examples.md) |  |
 | `Examples/Summaries/Support.lean` | [cs-examples.md](examples.d/cs-examples.md) |  |
+| `Examples/CleanTailFlow/Check.lean` | [ct1a-clean-tail-flow.md](examples.d/ct1a-clean-tail-flow.md) |  |
 | `Examples/DecisionResidue.lean` | [decision-residue-controls.md](examples.d/decision-residue-controls.md) |  |
 | `Examples/TotalSpecs/DocsBallot.lean` | [docs-ballot-total.md](examples.d/docs-ballot-total.md) |  |
 | `Examples/TotalRecursion/TwoCalls.lean` | [dv3g-two-call-recursion-total.md](examples.d/dv3g-two-call-recursion-total.md) |  |
