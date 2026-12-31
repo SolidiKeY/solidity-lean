@@ -990,6 +990,12 @@ Stress.ERC1967Proxy.Limits	236232	c06a57018b78f631
 Stress.ERC1967Proxy.UpgradeToAndCall	331556	c06a57018b78f631
 Stress.GovernorTimelock	271339	c06a57018b78f631
 Stress.GovernorTimelock.Blockers	765436	c06a57018b78f631
+Stress.HookedToken	544484	c06a57018b78f631
+Stress.HookedToken.Callbacks	14209	c06a57018b78f631
+Stress.HookedToken.Model	42845	c06a57018b78f631
+Stress.HookedToken.MoveClauses	401709	c06a57018b78f631
+Stress.HookedToken.Sum	183487	c06a57018b78f631
+Stress.HookedToken.SupplyClauses	255485	c06a57018b78f631
 Stress.PaymentChannel	1887255	c06a57018b78f631
 Stress.PaymentChannel.Close	3012400	c06a57018b78f631
 Stress.PaymentChannel.Contract	68540	c06a57018b78f631
