@@ -518,7 +518,12 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/MutationKills/YulComposition.lean` | [mutation-kills-yul-composition.md](examples.d/mutation-kills-yul-composition.md) |  |
 | `Examples/TotalSpecs/Mutex.lean` | [mutex-store-total.md](examples.d/mutex-store-total.md) |  |
 | `Examples/Tactics/OpenLoops/RowsNine.lean` | [native-browser-h109.md](examples.d/native-browser-h109.md) |  |
+| `Examples/NonVacuity/CallPatterns.lean` | [nv-call-patterns.md](examples.d/nv-call-patterns.md) |  |
+| `Examples/NonVacuity/GhostErasure.lean` | [nv-ghost-erasure.md](examples.d/nv-ghost-erasure.md) |  |
+| `Examples/NonVacuity/InvariantFilter.lean` | [nv-invariant-filter.md](examples.d/nv-invariant-filter.md) |  |
 | `Examples/NonVacuity/PartialVerification.lean` | [nv-partial-verification.md](examples.d/nv-partial-verification.md) |  |
+| `Examples/NonVacuity/ReentrancyShowcase.lean` | [nv-reentrancy-showcase.md](examples.d/nv-reentrancy-showcase.md) |  |
+| `Examples/NonVacuity/StorageMemoryTaclets.lean` | [nv-storage-memory-taclets.md](examples.d/nv-storage-memory-taclets.md) |  |
 | `Examples/NonVacuity/SurfaceLowering.lean` | [nv-surface-lowering.md](examples.d/nv-surface-lowering.md) |  |
 | `Examples/TotalSpecs/OpenCountdown.lean` | [open-countdown-recursion.md](examples.d/open-countdown-recursion.md) |  |
 | `Examples/TotalSpecs/OpenWordOperations.lean` | [open-word-operations.md](examples.d/open-word-operations.md) |  |
@@ -692,6 +697,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Stress/Subscriptions.lean`, `Examples/Stress/Subscriptions/Parts.lean`, `Examples/Stress/Subscriptions/Charge.lean` | [st-subscriptions.md](examples.d/st-subscriptions.md) |  |
 | `Examples/Stress/Subscriptions/Keeps.lean` | [st-subscriptions.md](examples.d/st-subscriptions.md) |  |
 | `Examples/Stress/Subscriptions/Refusals.lean` | [st-subscriptions.md](examples.d/st-subscriptions.md) |  |
+| `Examples/Stress/TokenStream.lean` | [st-token-stream.md](examples.d/st-token-stream.md) |  |
+| `Examples/Stress/TokenStream/{Contract,Leaf,Admin,Views,Withdraw}.lean` | [st-token-stream.md](examples.d/st-token-stream.md) |  |
 | `Examples/Stress/VaultVirtualShares.lean` | [st-vault-virtual-shares.md](examples.d/st-vault-virtual-shares.md) |  |
 | `Examples/Stress/VaultVirtualShares/Contract.lean` | [st-vault-virtual-shares.md](examples.d/st-vault-virtual-shares.md) |  |
 | `Examples/Stress/VaultVirtualShares/Flows.lean` | [st-vault-virtual-shares.md](examples.d/st-vault-virtual-shares.md) |  |

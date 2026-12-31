@@ -736,10 +736,15 @@ MutationKills.YulComposition	16685	c06a57018b78f631
 MutationKills.YulJsonChecks	36206	c06a57018b78f631
 MutationKills.YulLayout	7993	c06a57018b78f631
 MutationKills.YulWorld	7470	c06a57018b78f631
+NonVacuity.CallPatterns	16178	c06a57018b78f631
 NonVacuity.CertificateCheck	74828	c06a57018b78f631
 NonVacuity.ElabKernelTotal	143706	c06a57018b78f631
+NonVacuity.GhostErasure	66936	c06a57018b78f631
+NonVacuity.InvariantFilter	729767	c06a57018b78f631
 NonVacuity.PartialVerification	21087	c06a57018b78f631
+NonVacuity.ReentrancyShowcase	61880	c06a57018b78f631
 NonVacuity.SessionOrigin	280949	c06a57018b78f631
+NonVacuity.StorageMemoryTaclets	146144	c06a57018b78f631
 NonVacuity.SurfaceLowering	52417	c06a57018b78f631
 NonVacuity.WordLevelPipeline	28411	c06a57018b78f631
 Notation	47001
@@ -1071,6 +1076,12 @@ Stress.Subscriptions.Charge	566425	c06a57018b78f631
 Stress.Subscriptions.Keeps	330859	c06a57018b78f631
 Stress.Subscriptions.Parts	242060	c06a57018b78f631
 Stress.Subscriptions.Refusals	1002561	c06a57018b78f631
+Stress.TokenStream	157914	c06a57018b78f631
+Stress.TokenStream.Admin	787315	c06a57018b78f631
+Stress.TokenStream.Contract	55466	c06a57018b78f631
+Stress.TokenStream.Leaf	36872	c06a57018b78f631
+Stress.TokenStream.Views	979465	c06a57018b78f631
+Stress.TokenStream.Withdraw	1786621	c06a57018b78f631
 Stress.UpgradeableBeacon	241079	c06a57018b78f631
 Stress.UpgradeableBeacon.Model	419348	c06a57018b78f631
 Stress.VaultVirtualShares	542724	c06a57018b78f631
