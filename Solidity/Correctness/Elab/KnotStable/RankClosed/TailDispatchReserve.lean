@@ -65,17 +65,12 @@ theorem count_tail (sc : ElabScope) : TailCodings.TailCount (TailCodings.Declare
   (TailCodings.count_tail_iff _).mpr
     ⟨LeadingCount.lead_other (by decide), fun _ => LeadingCount.lead_declared⟩
 
-/-- The count that charges nothing meets the premise as well. `push` uses it, so that it asks for no
-bound on a summed count of hoisted values. -/
-private theorem zero_tail (D : String → Prop) : TailCodings.TailCount D fun _ => 0 := by
-  have none (es : List RawExpr) : TailCodings.total (fun _ => 0) es = 0 := by
-    induction es <;> simp_all [TailCodings.total]
-  constructor <;> simp [none]
-
 /-- **The bounds on the output relation that `push` asks for** at the scope `sc`: a hoisted value has
-no more than its source of the landed payment, both reserved charges and the weight. Assumed, not
-proved. The field `landed` serves only the premise `keepPayment` of the assembly. -/
+no more than its source of the scoped count, the landed payment, both reserved charges and the weight.
+Assumed, not proved. The fields `count` and `landed` serve only the premises `keepCount` and
+`keepPayment` of the assembly. -/
 structure OutputBounds (C : Contract) (R : RawExpr → RawExpr → Prop) (sc : ElabScope) : Prop where
+  count : TailCodings.Keeps (count sc) R
   landed : LoopPayment.OutputsKeep R
   leading : TailCodings.Keeps (exprPotential (DispatchReserve.leading sc).w) R
   payment : TailCodings.Keeps (exprPotential (DispatchReserve.payment sc).w) R
@@ -223,7 +218,7 @@ theorem structWrite {values : List RawExpr} {x : String} {s : RawStmt} (literal 
 theorem push (bounds : OutputBounds C R sc) {b b' : RawExpr} (T : RawTy) (x : String)
     (dispatched : Dispatched C sc callValueName [.field b "push"]) (output : R b b') :
     Lowers (rank C) sc callValueName [.field b "push"] (.stmt (.declStoragePush T x b')) :=
-  TailDispatchAssembly.push (zero_tail _) (fun _ _ _ => Nat.le_refl 0) bounds.landed T x dispatched output
+  TailDispatchAssembly.push (count_tail sc) bounds.count bounds.landed T x dispatched output
     (fun _ => push_stays T x (bounds.leading _ _ output))
     (fun _ _ => push_stays T x (bounds.payment _ _ output))
     fun _ _ => refined_drop (.push T x dispatched (bounds.weight _ _ output))
