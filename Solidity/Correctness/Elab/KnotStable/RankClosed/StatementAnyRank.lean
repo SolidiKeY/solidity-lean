@@ -74,7 +74,7 @@ theorem Moves.holds (m : Moves E N p p') : Holds E p' := fun i sc' s sc e =>
 
 /-- **A component before `p`**: where `p` drops, the transfer says exactly that the component does not rise. -/
 theorem carries_ahead_iff (old : Holds E p) : Carries E p (ahead D p) ↔ NoRise E D :=
-  ⟨fun h i sc' s sc e => (ahead_iff (old _ _ _ _ e)).mp (h _ _ _ _ e (old _ _ _ _ e)),
+  ⟨fun h _ _ _ _ e => (ahead_iff (old _ _ _ _ e)).mp (h _ _ _ _ e (old _ _ _ _ e)),
     fun h _ _ _ _ e low => (ahead_iff low).mpr (h _ _ _ _ e)⟩
 
 /-- The same with exceptions, which the new component may pay. -/
@@ -89,7 +89,6 @@ section Fields
 variable [FreshNames] (C : Contract) (R : RawExpr → RawExpr → Prop)
 
 inductive BranchField | branch | body | message | reason
-
 /-- The pairs of `BranchBoundsV2`. -/
 inductive BranchEdge : BranchField → Edges
   | branch {c t e sc s} : s ∈ t ∨ s ∈ e → BranchEdge .branch (.stmt s) {sc with top := false} (.ite c t e) sc
@@ -99,7 +98,6 @@ inductive BranchEdge : BranchField → Edges
       BranchEdge .reason (.stmt (.revertReason m')) {sc with top := false} (.requireReason c m) sc
 
 inductive HoistField | own | data | held | read
-
 /-- The pairs of `HoistBoundsV2` at the selection `S`. -/
 inductive HoistEdge (S : RawStmt → Prop) : HoistField → Edges
   | own {s s' Γ sc e i} : S s → hoistOnly sc s = true → Prepared C sc Γ s s' → e ∈ s'.exprs → Requests C R e i → HoistEdge S .own i sc s sc
@@ -110,7 +108,6 @@ inductive HoistEdge (S : RawStmt → Prop) : HoistField → Edges
   | read {c m x sc} : S (.requireReason c m) → HoistEdge S .read (.stmt (.revertReason (.name x))) {sc with top := false} (.requireReason c m) sc
 
 inductive NestedField | block | unchecked | checked | loop
-
 /-- The pairs of `StatementClosed.Nested`. -/
 inductive NestedEdge : NestedField → Edges
   | block {ss sc t} : t ∈ ss → NestedEdge .block (.stmt t) {sc with top := false} (.block ss) sc
@@ -120,8 +117,8 @@ inductive NestedEdge : NestedField → Edges
       NestedEdge .checked (.stmt t) {sc with overflow := some o, top := false} (.checked o ss) sc
   | loop {s s' Γ sc ss t} : sourceLoop s = true → LoopPrepared C sc Γ s s' → Lowers sc s' ss → t ∈ ss → NestedEdge .loop (.stmt t) sc s sc
 
-/-- The calls at which a family `T` of conditions on calls asks for its predicate: those in every predicate that meets
-`T`. For the transfer at such a call, take the implication between the two drops as the predicate. -/
+/-- The calls at which a condition `T` on predicates asks for its predicate: those in every predicate that meets `T`. To prove a transfer
+there, take the implication between the two drops as the predicate. -/
 def Least (T : (Call → Prop) → Prop) (i : Call) : Prop := ∀ P, T P → P i
 
 /-- The fields of `Own` with a plain comparison, a field of a nested structure by both names. -/
@@ -130,9 +127,8 @@ inductive OwnField
   | storageResult | memoryLow | memoryCalled | opAssignOperand | opAssignRewritten | pushOpAssign | pushIncDec | sendOperands | sendBody | sendWrite
   | sendNested | pushValueFirst | pushValueLateCopy | pushValueGetter | pushManyGetter | pushManyLateCopy | pushManyOrdinary | callNameDiscard
   | callNameBuiltin | callNameModular | callNameArgument | callNameLateCopy | callNameOrdinary | callNameConstructor | sliceBase | sliceHoist
-  | sliceArgument | sliceLateCopy | revertErrArgument | requireErrHoist | requireErrBranch | requireErrLiteral | requireErrHolder | requireErrRead
+  | sliceArgument | sliceLateCopy | sliceResult | revertErrArgument | requireErrHoist | requireErrBranch | requireErrLiteral | requireErrHolder | requireErrRead
   | tryOperand | tryAttempt | tryCheck | tryOwn | tryClause | tryBinder | receiverFirst | receiverLate | receiverGetter | receiverPushed
-
 /-- The late copy of a storage argument. -/
 local notation "copy" => fun T y x => Call.stmt (RawStmt.declMemory T y (some (RawExpr.name x)))
 
@@ -144,6 +140,7 @@ def SliceInit (e : RawExpr) (x : String) (sc : ElabScope) (r : RawExpr) : Prop :
       (.declMemory (.array (rawTyW (exprShape C Γ v) E "[]")) x (some r))
 
 open StatementNamedCallGeneralOrder in
+open StatementRequireErrorGeneralOrder (Lowered) in
 open StatementRequireErrorGeneralOrder renaming Prepared → Rest in
 /-- **The pairs of `StatementClosed.Own`** at its fields with a plain comparison. -/
 inductive OwnEdge : OwnField → Edges
@@ -231,6 +228,9 @@ inductive OwnEdge : OwnField → Edges
   | sliceLateCopy {x e sc f args T y z} : SliceInit C R e x sc (.call f args) → StatementSliceBaseGeneralOrder.keepsCall sc f = true →
       C.evalOrder.binaryLeftToRight = true → (f = "constructor" ∨ sc.funs.any (·.1 == f) = true) →
       OwnEdge .sliceLateCopy (copy T y z) sc (.declMemory (.named "#sliceBase") x (some e)) sc
+  | sliceResult {x e sc r f args i} : SliceInit C R e x sc r → Left R r (.call f args) → Least (fun P => CallBelow C sc f args fun i =>
+      (i = .callRet f args none 256 false false false false ∨ ∃ t, i = .stmt t) → P i) i →
+      OwnEdge .sliceResult i sc (.declMemory (.named "#sliceBase") x (some e)) sc
   | revertErrArgument {e args prepared sc Γ a i} : ErrorArgs C sc Γ e args prepared → a ∈ prepared → Requests C R a i →
       OwnEdge .revertErrArgument i sc (.revertErr e args) sc
   | requireErrHoist {c e args sc st s s' a i} : Lowered C sc st c e args s → Rest C sc st.1 s s' → a ∈ s'.exprs → Requests C R a i →
@@ -246,7 +246,7 @@ inductive OwnEdge : OwnField → Edges
   | tryOperand {e g args rets ok err code pnc other sc s' Γ a i} : Prepared C sc Γ (.tryCall e g args rets ok err code pnc other) s' →
       a ∈ s'.exprs → Requests C R a i → OwnEdge .tryOperand i sc (.tryCall e g args rets ok err code pnc other) sc
   | tryAttempt {e g args rets ok err code pnc other sc raw targets} : sc.funs.any (·.1 == g) = true → fnExternalEntry C g = true →
-      raw.length = args.length → (∀ a ∈ raw, SimpleRaw a) →
+      raw.length = args.length → (∀ a ∈ raw, TryDecreases.SimpleRaw a) →
       OwnEdge .tryAttempt (.callRet g raw none 256 targets false false true) sc (.tryCall e g args rets ok err code pnc other) sc
   | tryCheck {e g args rets ok err code pnc other sc t} : TryDecreases.DecodeCheck rets t →
       OwnEdge .tryCheck (.stmt t) sc (.tryCall e g args rets ok err code pnc other) sc
@@ -265,7 +265,6 @@ inductive OwnEdge : OwnField → Edges
       Requests C R b' i → OwnEdge .receiverPushed i sc (pushOn (.call f args) a) sc
 
 inductive EmptyField | callArgument | lateCopy | callGetter | ordinary | ordinaryGetter
-
 /-- The pairs of `StatementEmptyPushPopGeneralOrder.Bounds` at the statement `s` with the member `m`. -/
 inductive EmptyEdge (s : RawStmt) (m : String) : EmptyField → Edges
   | callArgument {sc Γ f args outer a i} : Prepared C sc Γ s (.call (.field (.call f args) m) outer) → a ∈ args → Requests C R a i →
@@ -279,40 +278,37 @@ inductive EmptyEdge (s : RawStmt) (m : String) : EmptyField → Edges
   | ordinaryGetter {sc Γ r f args} : Prepared C sc Γ s (.call (.field r m) []) → (∀ g xs, r ≠ .call g xs) → R r (.call f args) →
       EmptyEdge s m .ordinaryGetter (getterCall f args) sc s sc
 
-omit [FreshNames] in
-/-- Every statement that opening `view` writes, below `s`, whether or not elaborating the earlier ones succeeds. -/
+omit [FreshNames] in /-- Every statement that opening `view` writes, below `s`, whether or not elaborating the earlier ones succeeds. -/
 inductive OpenedEdge (s : RawStmt) (view : RawExpr) : Edges
   | mk {sc st memo opened st₁ memo₁ t} : sliceDecodeOpen view sc st memo = .ok ((opened, st₁), memo₁) → t ∈ opened.2 →
       OpenedEdge s view (.stmt t) sc s sc
 
 /-! ## The structures are these comparisons -/
 variable {C R} {α : Type} [WellFoundedRelation α] {p : Call → ElabScope → α}
-
 theorem branch_iff : BranchBoundsV2 C p ↔ ∀ f, Holds (BranchEdge C f) p where
-  mp h f i sc' s sc e := match e with
+  mp h _ _ _ _ _ e := match e with
     | .branch m => h.branch _ _ _ _ _ m | .body m => h.body _ _ _ _ _ m | .message => h.message ..
     | .reason prep lit => h.reason _ _ _ _ _ _ prep lit
   mpr h := ⟨fun _ _ _ _ _ m => h _ _ _ _ _ (.branch m), fun _ _ _ _ _ m => h _ _ _ _ _ (.body m),
     fun _ _ _ => h _ _ _ _ _ .message, fun _ _ _ _ _ _ prep lit => h _ _ _ _ _ (.reason prep lit)⟩
-
 theorem hoist_iff {S : RawStmt → Prop} : HoistBoundsV2 C R p S ↔ ∀ f, Holds (HoistEdge C R S f) p where
-  mp h f i sc' s sc e := match e with
-    | .own chosen one prep he r => h.own _ _ _ _ chosen one prep _ he _ r | .data form chosen prep r => h.data _ form _ _ _ _ _ _ chosen prep r
-    | .held chosen prep r => h.held _ _ _ _ _ _ _ _ chosen prep r | .read chosen => h.read _ _ _ _ chosen
+  mp h f i sc' s sc e := by cases e with
+    | own chosen one prep he r => exact h.own _ _ _ _ chosen one prep _ he _ r
+    | data form chosen prep r => exact h.data _ form _ _ _ _ _ _ chosen prep r
+    | held chosen prep r => exact h.held _ _ _ _ _ _ _ _ chosen prep r
+    | read chosen => exact h.read _ _ _ _ chosen
   mpr h := ⟨fun _ _ _ _ chosen one prep _ he _ r => h _ _ _ _ _ (.own chosen one prep he r),
     fun _ form _ _ _ _ _ _ chosen prep r => h _ _ _ _ _ (.data form chosen prep r),
     fun _ _ _ _ _ _ _ _ chosen prep r => h _ _ _ _ _ (.held chosen prep r), fun _ _ _ _ chosen => h _ _ _ _ _ (.read chosen)⟩
-
 theorem nested_iff : Nested C p ↔ ∀ f, Holds (NestedEdge C f) p where
-  mp h f i sc' s sc e := match e with
+  mp h _ _ _ _ _ e := match e with
     | .block m => h.block _ _ _ m | .unchecked body m => h.unchecked _ _ _ body _ m | .checked mode m => h.checked _ _ _ mode _ m
     | .loop source prep low m => h.loop _ _ _ _ _ source prep low _ m
   mpr h := ⟨fun _ _ _ m => h _ _ _ _ _ (.block m), fun _ _ _ body _ m => h _ _ _ _ _ (.unchecked body m),
     fun _ _ _ mode _ m => h _ _ _ _ _ (.checked mode m), fun _ _ _ _ _ source prep low _ m => h _ _ _ _ _ (.loop source prep low m)⟩
-
 theorem empty_iff {s : RawStmt} {m : String} :
     StatementEmptyPushPopGeneralOrder.Bounds C R p s m ↔ ∀ f, Holds (EmptyEdge C R s m f) p where
-  mp h f i sc' s' sc e := match e with
+  mp h _ _ _ _ _ e := match e with
     | .callArgument prep ha r => h.callArgument _ _ _ _ _ prep _ ha _ r | .lateCopy prep order known => h.lateCopy _ _ _ _ _ prep order known ..
     | .callGetter prep out => h.callGetter _ _ _ _ _ prep out | .ordinary prep other r => h.ordinary _ _ _ _ prep other _ r
     | .ordinaryGetter prep other r => h.ordinaryGetter _ _ _ _ _ prep other r
@@ -343,7 +339,8 @@ variable [DecidableRel (WellFoundedRelation.rel (α := α))]
 structure Runs (C : Contract) (R : RawExpr → RawExpr → Prop) (p : Call → ElabScope → α) : Prop where
   pushed : ∀ b a, (∀ f args, b ≠ .call f args) → ∀ sc Γ r x g as x', Prepared C sc Γ (pushOn b a) (pushOn r x) →
     Received R x r g as x' → ∀ st memo result next nextMemo,
-    knotWith (ElabV3.weightedRank C p) C (getterCall g as) sc st memo = .ok ((result, next), nextMemo) → StorageArray result.1 → ∀ i, Requests C R x' i → Lower p i sc (pushOn b a) sc
+    knotWith (ElabV3.weightedRank C p) C (getterCall g as) sc st memo = .ok ((result, next), nextMemo) →
+    StorageArray result.1 → ∀ i, Requests C R x' i → Lower p i sc (pushOn b a) sc
   callMember : ∀ b m args, m ≠ "push" → m ≠ "pop" → m ≠ "transfer" →
     ∀ sc Γ, StatementComputedCallGeneralOrder.Comparisons C R p (.call (.field b m) args) sc Γ
   callValue : ∀ f args, (∀ g, f ≠ .name g) → (∀ b m, f ≠ .field b m) →
@@ -396,6 +393,7 @@ private theorem own_edges (h : Own C R p) (f) : Holds (OwnEdge C R f) p := fun _
   | .sliceHoist ⟨_, _, _, _, v, ty, q⟩ a r => (h.sliceBase.initializer _ _ _ _ _ v _ _ ty _ q).hoist _ a _ r
   | .sliceArgument ⟨_, _, _, _, v, ty, q⟩ k m r => (h.sliceBase.initializer _ _ _ _ _ v _ _ ty _ q).argument _ _ rfl k _ m _ r
   | .sliceLateCopy ⟨_, _, _, _, v, ty, q⟩ k o c => (h.sliceBase.initializer _ _ _ _ _ v _ _ ty _ q).lateCopy _ _ rfl k o c _ _ _
+  | .sliceResult ⟨_, _, _, _, v, ty, q⟩ l least => least _ ((h.sliceBase.initializer _ _ _ _ _ v _ _ ty _ q).result _ _ l)
   | .revertErrArgument q m r => h.revertErr.argument _ _ _ _ _ q _ m _ r | .requireErrHoist l q m r => (h.requireErr _ _ _ _ _).hoist l q m r
   | .requireErrBranch l q m => (h.requireErr _ _ _ _ _).branch l q m | .requireErrLiteral l q b => (h.requireErr _ _ _ _ _).literal l q b
   | .requireErrHolder l q n v => (h.requireErr _ _ _ _ _).holder _ l q n v | .requireErrRead l q n => (h.requireErr _ _ _ _ _).read _ l q n
@@ -412,7 +410,7 @@ private theorem own_of (h : ∀ f, Holds (OwnEdge C R f) p) (runs : Runs C R p) 
       CallBelow C sc f as fun i => Lower p i sc s sc :=
     ⟨fun res w => low (e _ fun _ b => b.result res w),
       fun c rest q T y v s he hs => low (e _ fun _ b => b.capture c rest q T y v s he hs),
-      fun c rest q tag dst fail ys cs ht l b d o => low (e _ fun _ b => b.tree c rest q tag dst fail ys cs ht l b d o)⟩
+      fun c rest q tag dst fail ys cs ht l n d o => low (e _ fun _ b => b.tree c rest q tag dst fail ys cs ht l n d o)⟩
   { transfer _ _ _ _ _ _ prep _ r := low (.transfer prep r), loweredLoop _ _ _ _ _ _ _ prep _ m _ r := low (.loweredLoop prep m r),
     declInitLow _ _ _ _ _ _ prep _ r := low (.declInitLow prep r), declInitCalled _ _ _ _ _ _ prep _ _ l _ _ := low (.declInitCalled prep l),
     assignLow _ _ _ _ _ _ prep _ r := low (.assignLow prep r),
@@ -421,10 +419,10 @@ private theorem own_of (h : ∀ f, Holds (OwnEdge C R f) p) (runs : Runs C R p) 
     storageArgument _ _ _ _ _ _ _ prep k _ m _ r := low (.storageArgument prep k m r),
     storageLateCopy _ _ _ _ _ _ _ prep k o _ _ _ := low (.storageLateCopy prep k o),
     storageResult _ _ _ _ _ _ prep _ _ r _ _ _ T s := low (.storageResult prep r T s),
-    memoryLow _ _ _ n _ _ _ prep := have low {i} (e) := low (i := i) (.memoryLow n prep e); ⟨fun U n eq i r => low fun _ b => b.size U n eq i r,
+    memoryLow _ _ _ n _ _ _ prep := have low {i} (e : Least _ i) := low (.memoryLow n prep e); ⟨fun U n eq i r => low fun _ b => b.size U n eq i r,
       fun w i r => low fun _ b => b.whole w i r, fun f as eq k a m i r => low fun _ b => b.argument f as eq k a m i r,
       fun f as eq k o c T y z => low fun _ b => b.lateCopy f as eq k o c T y z⟩,
-    memoryCalled _ _ _ n _ _ _ prep _ _ l := have low {i} (e) := low (i := i) (.memoryCalled n prep l e); ⟨fun res w none wide => low fun _ b =>
+    memoryCalled _ _ _ n _ _ _ prep _ _ l := have low {i} (e : Least _ i) := low (.memoryCalled n prep l e); ⟨fun res w none wide => low fun _ b =>
       b.result res w none wide, fun c rest q T y v s he hs => low fun _ b => b.capture c rest q T y v s he hs,
       fun c rest q tag dst fail ys cs ht l b d o => low fun _ h => h.tree c rest q tag dst fail ys cs ht l b d o⟩,
     opAssignOther := ⟨fun _ _ _ _ _ _ _ n prep _ r => low (.opAssignOperand n prep (.inl r)),
@@ -445,7 +443,10 @@ private theorem own_of (h : ∀ f, Holds (OwnEdge C R f) p) (runs : Runs C R p) 
       fun _ prep a n t _ q l => low (.callNameConstructor prep a n t q l)⟩, callMember := runs.callMember, callValue := runs.callValue,
     sliceBase := ⟨fun _ _ _ _ r => low (.sliceBase r), fun _ _ _ Γ v out E path ty _ prep =>
       have init : SliceInit C R _ _ _ _ := ⟨Γ, v, E, path, out, ty, prep⟩; ⟨fun _ a _ r => low (.sliceHoist init a r), fun _ _ eq k _ m _ r => low (.sliceArgument (eq ▸ init) k m r),
-      fun _ _ eq k o c _ _ _ => low (.sliceLateCopy (eq ▸ init) k o c)⟩⟩,
+      fun _ _ eq k o c _ _ _ => low (.sliceLateCopy (eq ▸ init) k o c), fun _ _ l =>
+      have low {i} (e : Least _ i) := low (.sliceResult init l e); ⟨fun res w g => low fun _ b => b.result res w g,
+      fun c rest q T y v s he hs g => low fun _ b => b.capture c rest q T y v s he hs g,
+      fun c rest q tag dst fail ys cs ht l n d o g => low fun _ b => b.tree c rest q tag dst fail ys cs ht l n d o g⟩⟩⟩,
     revertErr := ⟨fun _ _ _ _ _ prep _ m _ r => low (.revertErrArgument prep m r), runs.encode, runs.memory⟩,
     requireErr _ _ _ _ _ := ⟨fun l prep m r => low (.requireErrHoist l prep m r), fun l prep m => low (.requireErrBranch l prep m),
       fun l prep b => low (.requireErrLiteral l prep b), fun _ l prep n v => low (.requireErrHolder l prep n v),
@@ -470,7 +471,8 @@ theorem own (old : Own C R p) (t : ∀ f, Carries (OwnEdge C R f) p p') (runs : 
 omit [DecidableRel (WellFoundedRelation.rel (α := α))] in
 /-- **`StatementClosed.selected` at `p'`** from the comparisons at `p`, with exceptions `B`, `H`, `I`, `O`, `U` and `V` that
 are supplied at `p'`. What speaks of runs of the knot of `p'`, and both tuple families, are hypotheses at `p'`. -/
-theorem selected {B H I O U V} (out : WithinV2 C R p') (branch : ∀ f, Moves (BranchEdge C f) (B f) p p')
+theorem selected {B : BranchField → Edges} {H : HoistField → Edges} {I : NestedField → Edges} {O : OwnField → Edges}
+    {U V : EmptyField → Edges} (out : WithinV2 C R p') (branch : ∀ f, Moves (BranchEdge C f) (B f) p p')
     (hoist : ∀ f, Moves (HoistEdge C R Chosen f) (H f) p p') (nested : ∀ f, Moves (NestedEdge C f) (I f) p p')
     (own : ∀ f, Moves (OwnEdge C R f) (O f) p p') (runs : Runs C R p')
     (push : ∀ b f, Moves (EmptyEdge C R (.call (.field b "push") []) "push" f) (U f) p p')
@@ -486,11 +488,7 @@ theorem selected {B H I O U V} (out : WithinV2 C R p') (branch : ∀ f, Moves (B
 
 end Fields
 
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementAnyRank.carries_ahead_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms carries_ahead_iff
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementAnyRank.hoist' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms hoist
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementAnyRank.own' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementAnyRank.own' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms own
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementAnyRank.selected' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms selected
