@@ -1430,9 +1430,9 @@ function parityDoc(allRows, internal, commit, tacletRowList = []) {
     "above, read off `Solidity/Taclets/<File>/Report.lean` where a step has derived",
     "the file, else `pending`; the goal is `Solidity.Goals.solkeyTacletsDerived`",
     "(`Solidity/Goals/SolkeyTaclets.lean`). The two settled `Storage` specifications",
-    "are checked by Lean in an isolated cache against their named theorems in",
-    "`Solidity/Taclets/Storage/Settled.lean` and `DerivedSpec.lean`. Other specified",
-    "rows remain pending when their proof evidence is not resolved by this report.",
+    "are checked by Lean through the Lake cache-isolation wrapper against their",
+    "named theorems in `Solidity/Taclets/Storage/Settled.lean` and `DerivedSpec.lean`.",
+    "Other specified rows remain pending when their evidence is not resolved here.",
     "",
     ...tacletTable,
     "",
@@ -1703,7 +1703,7 @@ const TACLET_SPECS = new Set([
   "Storage.specExistsWitnessBoundedByLength",
 ]);
 
-/** Run the evidence check in a private Lake cache, including in non-isolated audits. */
+/** Run the evidence check through the Lake cache-isolation wrapper. */
 let tacletSpecsChecked = false;
 function checkTacletSpecs() {
   if (tacletSpecsChecked) return;
