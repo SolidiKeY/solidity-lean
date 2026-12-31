@@ -7,16 +7,16 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryTailDispatch
 
 `EntryRawPrelude.depth` charges `#slice` and `#sliceRaw` and frees the four openers, so that every prelude of a
 `#sliceRaw` drops. So it rises at a dispatch through a free name to a function named `#slice`
-(`EntryDepthHoist.tail_fails`). This file gives a component that does neither, in every scope and for all fresh
-names. **`Solidity.Goals.elabKernelTotal` is not proved here**, nor is the final rank defined.
+(`EntryDepthHoist.tail_fails`). This file gives a component that keeps the drop and does not rise there, in every
+scope and for all fresh names. **`Solidity.Goals.elabKernelTotal` is not proved here**, nor is the final rank defined.
 
-**A floor alone fails.** Take `EntryTailDispatch.comp` at `due`, with charges that meet `Opens` and are zero at
-`#sliceDesc` and `#sliceEnd`. Some such choice covers the candidates of a scope and drops at every prelude if and
-only if the scope declares neither `#slice` nor `#sliceRaw` (`floor_iff`; `due_fails` has the two preludes). That
-a checked source writes these views is not claimed.
+**A floor alone fails.** Take `EntryTailDispatch.comp` at `due`, less one, with charges that meet `Opens` and are
+zero at `#sliceDesc` and `#sliceEnd`. Some such choice covers the candidates of a scope and drops at every prelude
+if and only if the scope declares neither `#slice` nor `#sliceRaw` (`floor_iff`; `due_fails` has the two preludes).
+That a checked source writes these views is not claimed.
 
-**The repair** `net` is `comp` at another measure, `fare`, less one, the same in every scope. A view that nothing
-opens costs one, which the floor removes, as does a call of any name on names. The call that opens the view tells
+**The repair** `net` is `comp` at another measure, `fare`, less one, the same in every scope. A view with free parts
+costs one, which the floor removes, and a call of any name on names at most one. The call that opens the view tells
 them apart: below an opener (`opensView`) the view costs two, and each further charged call one more.
 
 | Requests, from a hoist or a call return | `net` | Theorem |
@@ -26,15 +26,17 @@ them apart: below an opener (`opensView`) the view costs two, and each further c
 | other requests of slice calls | level | `slice_request`, `slice_statement`, `slices` |
 | call tail, with chains of tests and the redirect at a declared `#callValue` | level | `tail` |
 | hoist or statement to a call, on to its `.callRet` | level | `enters` |
-| `.callRet` of any name; `#callValue`, declared or not | level | `outside`; `callValue` |
+| dispatch clauses at `.callRet` of any name, no constructor; at `#callValue`, declared or not | level | `outside`; `callValue` |
 | scoped member and early requests | level | `member_request`, `early_request`, `builtin_statement` |
 | decode requests; inputs and statements of an encoder | level | `decode_request`, `decode_statement`; `encoding` |
 | outputs of a measured knot | cost nothing | `outputs` |
 
 "Level" is "does not rise". `slices` and `routes` (members, early, decode, tail) carry bounds of a rank `p` over to
-`ahead net p`; the other rows compare `net` or `fare` alone. The drops assume `RawOpenAgrees`, not proved. The rows
-with outputs ask that these do not raise the measure (`Keeps`), as `outputs` gives. Encoders drop at
-`EntryDepthHoist.paid`; here a later component has to. **Left**: requests whose parent is a statement, but for two rows.
+`ahead net p`; the other rows compare `net` or `fare` alone. The drops and `floor_iff` assume `RawOpenAgrees`, not
+proved. The rows with outputs ask that these do not raise the measure (`Keeps`), as `outputs` gives. Encoders drop at
+`EntryDepthHoist.paid`; here a later component has to. `EntryDepthHoist.outside_callValue` is not restated: `callValue`
+has the clauses from which `OutsideClosed.reached` proves it. **Left**: requests whose parent is a statement, but for
+two rows, and the other requests of a `.callRet`, as constructors and bodies of declared functions.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.EntryDepthDispatch
 open Semantics ElabV2 ElabV3 ElabCaptureProof ElabAgree ElabAgree.HoistBuiltinDecreases ElabAgree.HoistConditional
@@ -130,7 +132,7 @@ private theorem fare_named (f ns) (as : List RawExpr) : fare (.named f ns as) = 
   (spent_follows toll).named f ns as
 theorem toll_grows (f : String) (n : Nat) : n ≤ toll f n := by unfold toll; (repeat' split) <;> omega
 theorem toll_mono (f : String) (h : n ≤ m) : toll f n ≤ toll f m := by unfold toll; (repeat' split) <;> omega
-/-- The names that are not free. -/
+/-- The names at which `toll` is not the identity. -/
 def charged : List String :=
   ["#slice", "#sliceRaw", callValueName, "#sliceAt", "#sliceLength", "#sliceDecode", "#sliceCopy"]
 theorem toll_free (h : f ∉ charged) (n : Nat) : toll f n = n := by
@@ -438,7 +440,7 @@ theorem routes [FreshNames] {α : Type} [WellFoundedRelation α] {p : Call → E
 def Dropping (D : String → Prop) (u : String → Nat) : Prop :=
   ∀ {f t b x y v pre rest s}, opensView f = true → inlineSliceOpen t (raw b x y) = .ok (v, pre) → s ∈ pre →
     weigh (due D u) s - 1 < due D u (.call f (raw b x y :: rest)) - 1
-/-- They do where no charged name is spared. -/
+/-- They do where no charged name is spared or written by the passes. -/
 theorem due_drops (agrees : RawOpenAgrees) (o : Opens u)
     (paid : ∀ f, 0 < u f → ¬ Written f ∧ ¬ D f) : Dropping D u := fun {f t b x y v pre rest s} _ run hs => by
   have near (e) : due D u e ≤ count u e + 1 ∧ (0 < count u e → count u e + 1 ≤ due D u e) := by
@@ -468,8 +470,8 @@ theorem due_fails (agrees : RawOpenAgrees) (o : Opens u)
     revert low
     simp [EntryRawPrelude.crossedAt, weigh, RawStmt.exprs, peak, most, RawStmt.flatMapDeep, roots, due, dues, owed, *]
     (repeat' split) <;> omega
-/-- **The repair by a floor works exactly where neither name is declared**: only there do charges and
-spared names exist that count opened views, cover the candidates and drop at every prelude. -/
+/-- **A floor of one works exactly where neither name is declared**: only there do charges, zero at `#sliceDesc` and
+`#sliceEnd`, and spared names exist that count views, cover the candidates and drop at every prelude. -/
 theorem floor_iff (agrees : RawOpenAgrees) (sc : ElabScope) :
     (∃ D u, Opens u ∧ (u "#sliceDesc" = 0 ∧ u "#sliceEnd" = 0) ∧
         EntryTailDispatch.Covers (due D u) 1 sc ∧ Dropping D u) ↔
