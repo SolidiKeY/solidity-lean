@@ -233,6 +233,7 @@ Elab.KnotStable.RankClosed.StatementTupleEntry	336113	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementTupleFallback	85314	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementTupleTail	150303	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementUncheckedPushGeneralOrder	13180	c06a57018b78f631
+Elab.KnotStable.RankClosed.StructuralWeight	15826	c06a57018b78f631
 Elab.KnotStable.RankClosed.Tail	16173	c06a57018b78f631
 Elab.KnotStable.RankClosed.TailAlignedRoute	20337	c06a57018b78f631
 Elab.KnotStable.RankClosed.TailClauses	22865	c06a57018b78f631
