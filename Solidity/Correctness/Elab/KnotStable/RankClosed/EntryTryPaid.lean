@@ -6,26 +6,27 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.SelfCallHeads
 /-!
 # One statement value for the self calls and the custom errors
 
-`common r K last` is `EntryStatementValue.entryValue r` at the two schemes of `EntryStatementTry.final`, then any last component
-`last`. At `r = SelfCallHeads.rootsV2` and `K = RaisedEntry.Raised` the schemes are the entry schemes, of reserve 1 and 3.
-Each result is for any `r` with the conditions it names: `Base` (only calls, `try` and sends have roots), `Steady` (not the
-clauses of a `try`), `Alone` (a `try` has no root but its self call). `rootsV2` meets them (`rootsV2_meets`).
+`common r K last` is `EntryStatementValue.entryValue r` at the two schemes of `EntryStatementTry.final`, then any last component. At
+`r = SelfCallHeads.rootsV2` and `K = RaisedEntry.Raised` they are the entry schemes, of reserve 1 and 3 (`common_entry`). The results are
+for any `r` with the conditions they name: `Base` (only calls, `try` and sends have roots), `Steady` (not the clauses of a `try`),
+`Alone` (a `try` has no root but its self call), all met by `rootsV2` (`rootsV2_meets`); the `entry_` theorems are at the entry schemes.
 
-* **`try`.** `follows` and `self_paid` at every scheme, so `tryCall` with last component `tried C`; `entry_tryCall` has the entry schemes.
-* **Source loops.** `prepared`, `lowered`: no rise to the prepared loop and to each lowered statement. `loop_drops`: the leading
-  component does not rise and the payment drops, for every `K` without a name that the passes write.
-* **Nested statements.** `structural` at any `r`, if the rewrite of `unchecked` raises nothing at `r`; `entry_structural` has no premise.
-* **External calls.** `external_noRise`: from every entry with the call `f(args)` (`Holds`) to the `try` or the selector chain
-  written for it, if `f` pays, a call of it costs its head, and receiver and arguments cost no more; `entry_pays` has the conditions on `f`.
-* **Errors.** `requireErr`, `revertErr` with any `last`; that hoisting returns nothing that counts more is a premise (`output`, `out`).
+* **`try`.** `follows`, `self_paid` at every scheme, so `tryCall` with last component `tried C`; `entry_tryCall`.
+* **Source loops.** `prepared`, `lowered`: no rise to the prepared loop and each lowered statement. `loop_drops`, `entry_loop`: the leading
+  component does not rise and the payment drops, if `K` has no name that the passes write. `lowers_local` is the induction of
+  `StatementLoopLowerReserve.lowers_roots` for any property of statements, as that one reads only `roots`.
+* **Nested statements.** `structural` at any `r`, for a scheme with `Kept` where the rewrite of `unchecked` raises nothing at `r`; `entry_structural`.
+* **External calls.** `external_noRise`: from the `.callRet` or hoist of `f(args)`, or a statement with it as a root or as an own expression
+  (`Holds`), to the `try` or selector chain written for it, if `f` pays, a call of it costs its head, and receiver and arguments cost no
+  more. `entry_external` asks of `f` that it is raised. That production writes only these statements is not proved here.
+* **Errors.** `requireErr`, `revertErr` under `error_meets`; that hoisting returns nothing that counts more is a premise, also of `entry_errors`.
 
-**An external call can tie.** Where `g` is raised, as an undeclared `g` that no pass writes and that is not `#sliceV`, `x.g()` and its `try` tie at
-`rootsV2` in both components (`external_ties`), and `tried C` rises, so the rank does not drop (`external_fails`). The `#guard` has a
-run of production that requests this `try` without `g` in scope. So `rootsV2` is enough for all bounds above, not for a drop there: a last
-component has to give it, or the roots have to read the functions in scope. `declaredRoots` charges a `try` only for a declared
-`g`: `declared_tryCall` keeps the `try` field, `declared_drops` has the drop where `g` is not declared. Not proved for it: the
-rewrite of `unchecked`, and the error arms, whose landed bounds range over all scopes. For a declared `g`, `external_drops` asks that the
-root costs less than `#callValue`. Other requests are not treated, and `Solidity.Goals.elabKernelTotal` stays open.
+**An external call can tie.** Where `g` is raised, as most undeclared names, `x.g()` and its `try` tie at `rootsV2` in both components
+(`external_ties`) and `tried C` rises, so there is no drop (`external_fails`); a `#guard` has a run that makes the request. So `rootsV2` is enough
+for the bounds above, not for a drop there. Another last component can give it, or roots that read the functions in scope:
+`declaredRoots` charges a `try` only for a declared `g`, keeps the `try` field (`declared_tryCall`) and drops where `g` is not declared
+(`declared_drops`); its rewrite of `unchecked` and error arms are not proved. For a declared `g`, `external_drops` asks that the root
+costs less than `#callValue`. Other requests are not treated, and `Solidity.Goals.elabKernelTotal` stays open.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.EntryTryPaid
 open Semantics CallArm
@@ -77,11 +78,9 @@ theorem plain_errors (h : Plain R s) : s.flatMapDeep errorRoots = [] := by
     case assign | opAssign => simp [RawStmt.flatMapDeep, errorRoots]
     all_goals
       simp only [HoistCallTailDecreases.powerBlock, List.mem_cons, List.not_mem_nil, or_false] at hs
-      rcases hs with rfl | hs <;> (try rcases hs with rfl | hs) <;> (try subst hs) <;>
-        simp [RawStmt.flatMapDeep, errorRoots]
+      rcases hs with rfl | hs <;> (try rcases hs with rfl | hs) <;> (try subst hs) <;> simp [RawStmt.flatMapDeep, errorRoots]
 theorem entry_reads (base : Base r) : Reads R S (entryValue r S) where
-  hoist _ _ := rfl
-  callRet _ _ _ _ _ _ _ _ _ := rfl
+  hoist _ _ := rfl; callRet _ _ _ _ _ _ _ _ _ := rfl
   plain s sc h := by
     rw [EntryStatementValue.entryValue_eq fun _ eq => by cases eq; exact plain_errors h, valueAt,
       RaisedStatementEffects.plain_none (fun s h => base s (by
@@ -97,8 +96,7 @@ theorem root_le (h : .call f as ∈ r s) : (S sc).head f + exprPotentials (S sc)
     rw [RawStmt.flatMapDeep_eq]; exact List.mem_append_left _ (List.mem_append_left _ h))
   Nat.le_trans this (Nat.le_trans (Nat.le_max_right _ _) (Nat.le_add_right _ _))
 /-- **`SelfPaid` at every scheme**, for a root function that has the self call where `g` is declared. -/
-theorem self_paid {r : List (Name × FunDecl) → RawStmt → List RawExpr}
-    (own : ∀ funs, funs.any (·.1 == g) = true → .call g args ∈ r funs tryStmt) :
+theorem self_paid {r : List (Name × FunDecl) → RawStmt → List RawExpr} (own : ∀ funs, funs.any (·.1 == g) = true → .call g args ∈ r funs tryStmt) :
     SelfPaid C S (fun i sc => entryValue (r sc.funs) S i sc) g tryStmt sc :=
   fun declared _ => Nat.le_trans (Nat.le_add_right _ _) (root_le (own _ declared))
 /-- **The `try` field at one value**, for the raised names `K` of `final_tryCall`. -/
@@ -109,12 +107,13 @@ theorem tryCall [FreshNames] [DecidableRel (WellFoundedRelation.rel (α := (Nat 
     StatementCasesV2.Always C (fun i sc => common (r sc.funs) K (tried C) i sc) tryStmt :=
   EntryStatementTry.final_tryCall unwritten below (fun _ => follows base) (fun _ => follows base)
     (fun _ => self_paid own) fun _ => self_paid own
-/-- **`tryCall` at `rootsV2` and the two entry schemes.** -/
+/-- At `rootsV2` and the names of `Raised` the two schemes are the entry schemes. -/
+theorem common_entry : common rootsV2 Raised last =
+    nest (nest (entryValue rootsV2 EntryRank.leading) (entryValue rootsV2 RaisedEntry.payment)) last := rfl
+/-- **`tryCall` there.** -/
 theorem entry_tryCall [FreshNames] [DecidableRel (WellFoundedRelation.rel (α := (Nat × Nat) × Nat))] :
-    StatementCasesV2.Always C (nest (nest (entryValue rootsV2 EntryRank.leading) (entryValue rootsV2 RaisedEntry.payment)) (tried C))
-      tryStmt :=
-  tryCall (K := Raised) (r := fun _ => rootsV2) (fun _ _ h => RaisedEntry.raised_written h) (fun _ => rfl)
-    (fun _ => rootsV2_meets.1) fun _ _ => rootsV2_meets.2.2.2 ..
+    StatementCasesV2.Always C (common rootsV2 Raised (tried C)) tryStmt := tryCall (r := fun _ => rootsV2)
+  (fun _ _ h => RaisedEntry.raised_written h) (fun _ => rfl) (fun _ => rootsV2_meets.1) fun _ _ => rootsV2_meets.2.2.2 ..
 /-! ## Loop lowering -/
 /-- The statements that can have a root. -/
 def Makes (s : RawStmt) : Bool := s matches .call .. | .tryCall .. | .send .. | .revertErr .. | .requireErr ..
@@ -123,8 +122,7 @@ structure Local (G : RawStmt → Prop) : Prop where
   node : ∀ s, Makes s = false → (G s ↔ ∀ b ∈ s.blocks, ∀ t ∈ b, G t)
   inner : ∀ {s}, G s → ∀ b ∈ s.blocks, ∀ t ∈ b, G t
   clauses : ∀ {e g as rets ok err code pnc other ok' err' pnc' other'},
-    G (.tryCall e g as rets ok err code pnc other) →
-    (∀ b ∈ [ok', err', pnc', other'], ∀ t ∈ b, G t) → G (.tryCall e g as rets ok' err' code pnc' other')
+    G (.tryCall e g as rets ok err code pnc other) → (∀ b ∈ [ok', err', pnc', other'], ∀ t ∈ b, G t) → G (.tryCall e g as rets ok' err' code pnc' other')
 /-- Read private names of `LoopCodings`, instead of copying them; its `Obs` is `Runs` here. -/
 local elab "from_codings " ids:ident* : command =>
   Lean.Elab.Command.modifyScope fun s => { s with openDecls := ids.toList.map (fun id => Lean.OpenDecl.explicit
@@ -216,8 +214,7 @@ private theorem loop_local {s : RawStmt} (own : G s) (list : ∀ ss, LowerKernel
   · simp only [g, Bool.false_eq_true, if_false, pure_bind]
     exact finish_local L _ hi hu (list _ (LowerKernel.loop_body_lt s) hb)
 
-private theorem kernel_local (m : Nat) :
-    (∀ ss, LowerKernel.listMeasure ss = m → Each G ss → Runs (lowerList none ss) fun out => Each G out.1) ∧
+private theorem kernel_local (m : Nat) : (∀ ss, LowerKernel.listMeasure ss = m → Each G ss → Runs (lowerList none ss) fun out => Each G out.1) ∧
     (∀ s, LowerKernel.stmtMeasure s = m → G s → Runs (lowerStmt none s) fun out => G out.1) ∧
     ∀ s, LowerKernel.loopMeasure s = m → G s → Runs (lowerLoop none s) fun out => G out.1 := by
   obtain ⟨block, unc, chk, ite, -, -, flag, set, brk⟩ := lists L
@@ -269,10 +266,8 @@ section Loops
 variable [FreshNames] {Γ : ECtx}
 /-- **No rise at the lowering**, and one unit of the scheme less for each loop at the root of `s`. -/
 theorem lowered (base : Base r) (steady : Steady r) (L : LoweringTerms (exprPotential (S sc).w))
-    (low : Lowers sc s ss) : ∀ t ∈ ss, entryValue r S (.stmt t) sc + (S sc).unit * rootCount s ≤
-    entryValue r S (.stmt s) sc := fun t ht => by
-  have exprs := lowers_peak L low t ht
-  have roots := most_le.mpr <| lowers_local (errors_local (T := S sc) base steady) low
+    (low : Lowers sc s ss) : ∀ t ∈ ss, entryValue r S (.stmt t) sc + (S sc).unit * rootCount s ≤ entryValue r S (.stmt s) sc := fun t ht => by
+  have exprs := lowers_peak L low t ht; have roots := most_le.mpr <| lowers_local (errors_local (T := S sc) base steady) low
     (most_le.mp (Nat.le_refl (most (S sc).root (s.flatMapDeep (withErrors r))))) t ht
   obtain ⟨_, _, _, _, run⟩ := low
   have := Nat.mul_le_mul_left (S sc).unit (Nat.le_trans (Nat.add_le_add_right (mem_le ht).1 _)
@@ -282,8 +277,7 @@ theorem lowered (base : Base r) (steady : Steady r) (L : LoweringTerms (exprPote
 theorem prepared (base : Base r) (source : sourceLoop s = true) (keep : PassesKeep C (exprPotential (S sc).w) sc Γ s)
     (prep : LoopPrepared C sc Γ s s') : entryValue r S (.stmt s') sc ≤ entryValue r S (.stmt s) sc := by
   have none {s} (source : sourceLoop s = true) := quiet base s (by cases s <;> first | rfl | cases source)
-  have := keep s' prep
-  have count := StatementLoopPrepareReserve.count_prepared prep
+  have := keep s' prep; have count := StatementLoopPrepareReserve.count_prepared prep
   have blocks : s'.blocks = s.blocks := by
     obtain ⟨_, _, named, fns, bytes⟩ := prep
     exact (RawStmt.bytesStmt_blocks C Γ _ _ bytes).trans
@@ -307,6 +301,10 @@ theorem loop_drops (unwritten : ∀ f, Written f → ¬ K sc f) (base : Base r) 
       (TryPushCodings.count_conditions (EntryStatementCore.leading_free unwritten)) sc s) prep low t ht)
     (loop (p := .payment) rfl base steady source
       (PassPaymentCharges.passes_keep (DispatchReserve.reserved_passes unwritten sc).1 sc s) prep low t ht))))
+/-- **`loop_drops` at the entry schemes.** -/
+theorem entry_loop (source : sourceLoop s = true) (prep : LoopPrepared C sc Γ s s') (low : Lowers sc s' ss) : ∀ t ∈ ss,
+    WellFoundedRelation.rel (common rootsV2 Raised last (.stmt t) sc) (common rootsV2 Raised last (.stmt s) sc) :=
+  loop_drops (fun _ h => RaisedEntry.raised_written h) rootsV2_meets.1 rootsV2_meets.2.1 source prep low
 end Loops
 /-! ## Structural children -/
 /-- **Nested statements at any `r`**, if the rewrite of `unchecked` raises no value at `r` alone. -/
@@ -383,8 +381,7 @@ theorem external_noRise [FreshNames] {i : Call} (base : Base r) (alone : Alone r
     (∀ e g s, GeneratedExtCall e g as s → exprPotential (S sc).w e ≤ exprPotentials (S sc).w args →
     entryValue r S (.stmt s) sc' ≤ entryValue r S i sc) ∧
     ∀ e sl m s, SelectorChain e sl as m s → entryValue r S (.stmt s) sc' ≤ entryValue r S i sc := by
-  have pay := h.pays (S := S) (sc := sc) enter
-  have heads g := Nat.le_trans (Nat.add_le_add (P.head g) sub) pay
+  have pay := h.pays (S := S) (sc := sc) enter; have heads g := Nat.le_trans (Nat.add_le_add (P.head g) sub) pay
   refine ⟨fun e g s x low => external base (same ▸ P.light) x (fun y hy => ?_) (by rw [same]; omega)
     (by rw [same]; omega), fun e sl m s x => selector base alone (same ▸ P.light) x (same ▸ heads)⟩
   rw [same]; cases x <;> cases alone _ _ _ _ _ _ _ _ _ y hy <;> exact heads g
@@ -394,6 +391,13 @@ theorem entry_pays [FreshNames] (raised : Raised sc f) (p : Part) : Pays (final 
   cases p
   · exact ⟨(EntryRank.raised_pays raised).2, Nat.le_of_eq (EntryRank.head_call sc f).2⟩
   · exact ⟨(EntryRank.raised_pays raised).1, Nat.le_of_eq (EntryRank.head_call sc f).1⟩
+/-- **`external_noRise` at the entry schemes**, for every raised `f`. -/
+theorem entry_external [FreshNames] {i : Call} (raised : Raised sc f) (p : Part) (same : final Raised p sc' = final Raised p sc)
+    (h : Holds rootsV2 f args i) (sub : exprPotentials (final Raised p sc).w as ≤ exprPotentials (final Raised p sc).w args) :
+    (∀ e g s, GeneratedExtCall e g as s → exprPotential (final Raised p sc).w e ≤ exprPotentials (final Raised p sc).w args →
+    entryValue rootsV2 (final Raised p) (.stmt s) sc' ≤ entryValue rootsV2 (final Raised p) i sc) ∧ ∀ e sl m s, SelectorChain e sl as m s →
+    entryValue rootsV2 (final Raised p) (.stmt s) sc' ≤ entryValue rootsV2 (final Raised p) i sc :=
+  external_noRise rootsV2_meets.1 rootsV2_meets.2.2.1 (entry_pays raised p).1 (entry_pays raised p).2 same h sub
 /-- **A drop from the `.callRet` of `#callValue`** to the `try` written for `e.g(as)`: it needs that the roots of the
 `try` cost less than `#callValue` on `as`. -/
 theorem external_drops {res w t c rn sf} (base : Base r) (L : Light (S sc)) (h : GeneratedExtCall e g as s)
@@ -435,47 +439,52 @@ theorem external_fails [FreshNames] (raised : Raised sc g) (x rets res w t c rn 
     fun h => Nat.lt_asymm h.2 (EntryStatementTry.external_rises x res w t c rn sf)
 private def late : Contract where
   vars := []
-  funs := [("f", { params := [("x", .prim .uint)], body := [.call (.field (.name "x") "g") []] }), ("g", { params := [], body := [] })]
+  funs := [("f", { params := [("x", .prim .uint)], body := [.call (.field (.name "x") "pay") []] }), ("pay", { params := [], body := [] })]
 private def tie : Call → Call → Bool
-  | .callRet "#callValue" [.field (.name x) "g"] .., .stmt (.tryCall (.name y) "g" [] [] [] [.revert] none [.revert] [.revert]) => x == y
+  | .callRet "#callValue" [.field (.name x) "pay"] .., .stmt (.tryCall (.name y) "pay" [] [] [] [.revert] none [.revert] [.revert]) => x == y
   | _, _ => false
 private def unroll : Nat → DecodeKnot late
   | 0, _ => throw "end"
   | n + 1, i => do
     let own := (← read).funs
     knotF late (fun j => do if tie i j && own.isEmpty && (← read).funs.isEmpty then throw "tie" else unroll n j) i
--- Production makes this request at `f(1);` for `function f(uint x) { x.g(); }` before `function g() {}`: `f` runs without `g` in scope.
+-- `knotF`, run with fuel, makes this request at `f(1);`, where `f(uint x)`, declared before `pay`, calls `x.pay()` (the model reads `x` as
+-- an address): `f` runs without `pay` in scope. `external_fails` applies there.
 #guard unroll 9 (.stmt (.call (.name "f") [.num 1])) { funs := late.funs } ([], 1) {} matches .error "tie"
+example : Raised { funs := [] } "pay" := (RaisedEntry.raised_undeclared rfl).resolve_right
+  (·.elim (RaisedEntry.unwritten rfl (by decide)) (by decide))
 /-- **The repair**: `rootsV2`, but a `try` has its self call only where `funs` declares the function. -/
 def declaredRoots (funs : List (Name × FunDecl)) : RawStmt → List RawExpr
   | .tryCall _ g as .. => if funs.any (·.1 == g) then [.call g as] else []
   | s => rootsV2 s
-theorem declared_meets (funs : List (Name × FunDecl)) : Base (declaredRoots funs) ∧ Steady (declaredRoots funs) ∧
-    Alone (declaredRoots funs) :=
-  ⟨fun s h => by (cases s <;> first | rfl | cases h), fun _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl,
-    fun _ _ _ _ _ _ _ _ _ x hx => by simp only [declaredRoots] at hx; split at hx <;> simp_all⟩
+theorem declared_base (funs : List (Name × FunDecl)) : Base (declaredRoots funs) :=
+  fun s h => by (cases s <;> first | rfl | cases h)
 /-- `tryCall` applies to it. -/
 theorem declared_tryCall [FreshNames] [DecidableRel (WellFoundedRelation.rel (α := (Nat × Nat) × Nat))] :
     StatementCasesV2.Always C (fun i sc => common (declaredRoots sc.funs) Raised (tried C) i sc) tryStmt :=
-  tryCall (fun _ _ h => RaisedEntry.raised_written h) (fun _ => rfl) (fun _ => (declared_meets _).1)
+  tryCall (fun _ _ h => RaisedEntry.raised_written h) (fun _ => rfl) (fun _ => (declared_base _))
     fun _ h => by simp [declaredRoots, h]
 /-- **It drops where the scope does not declare `g`**, at every scheme where the head of `#callValue` costs something. -/
 theorem declared_drops {res w t c rn sf} (free : sc.funs.any (·.1 == g) = false) (L : Light (S sc))
     (pos : 0 < (S sc).head callValueName) (h : GeneratedExtCall e g as s) : entryValue (declaredRoots sc.funs) S (.stmt s) sc <
     entryValue (declaredRoots sc.funs) S (.callRet callValueName (.field e g :: as) res w t c rn sf) sc :=
-  external_drops (declared_meets _).1 L h pos fun x hx => by cases h <;> simp [declaredRoots, free] at hx
+  external_drops (declared_base _) L h pos fun x hx => by cases h <;> simp [declaredRoots, free] at hx
 /-! ## The two error statements -/
-/-- **The conditions of `requireErr_bounds` and `revertErr_bounds` hold at the leading component**, if hoisting returns
-nothing that counts more (`output`). -/
+/-- **The conditions of `requireErr_bounds` and `revertErr_bounds` hold at the leading component**, if `K` has `#callValue`, no
+name that the passes write, and is the same below the top, and hoisting returns nothing that counts more (`output`). -/
 theorem error_meets {O : RawExpr → RawExpr → Prop} (base : Base r) (unwritten : ∀ f, Written f → ¬ K sc f)
     (callValue : K sc callValueName) (below : K {sc with top := false} = K sc)
     (output : ∀ a b, O a b → count (costs K .leading sc) b ≤ count (costs K .leading sc) a) :
     Meets O r (final K .leading) sc (costs K .leading sc) (costs K .leading sc) where
-  free := EntryStatementCore.leading_free unwritten
-  enter _ := Nat.le_refl _
+  free := EntryStatementCore.leading_free unwritten; enter _ := Nat.le_refl _
   callValue := by simp only [costs, DispatchReserve.charge, if_pos callValue]; omega
   base; shape := rfl; output
   top := by simp only [final, costs, below]; rfl
+/-- **At the entry schemes only `output` is left.** -/
+theorem entry_errors {O : RawExpr → RawExpr → Prop}
+    (output : ∀ a b, O a b → count (costs Raised .leading sc) b ≤ count (costs Raised .leading sc) a) :
+    Meets O rootsV2 (final Raised .leading) sc (costs Raised .leading sc) (costs Raised .leading sc) :=
+  error_meets rootsV2_meets.1 (fun _ h => RaisedEntry.raised_written h) (.inl rfl) rfl output
 /-- **`require(c, f(as));` at the common rank**, with any last component. -/
 theorem requireErr [FreshNames] {O : RawExpr → RawExpr → Prop} {st : ECtx × Nat} {c : RawExpr}
     (m : Meets O r (final K .leading) sc (costs K .leading sc) (costs K .leading sc)) :
@@ -489,9 +498,9 @@ theorem revertErr [FreshNames] {O : RawExpr → RawExpr → Prop} [DecidableRel 
   (fun sc => ⟨_, _, m sc⟩) fun _ _ _ _ low => rel_iff.mpr (.first (rel_iff.mpr (.first low)))
 /-- The main results, for one axiom check. -/
 private theorem used : True :=
-  have _ := @entry_tryCall; have _ := @loop_drops; have _ := @entry_structural; have _ := @external_noRise; have _ := @entry_pays
+  have _ := @entry_tryCall; have _ := @loop_drops; have _ := @entry_structural; have _ := @entry_external; have _ := @entry_loop
   have _ := @external_fails; have _ := @declared_tryCall; have _ := @declared_drops
-  have _ := @error_meets; have _ := @requireErr; have _ := @revertErr; trivial
+  have _ := @entry_errors; have _ := @requireErr; have _ := @revertErr; trivial
 /-- info: '_private.Solidity.Correctness.Elab.KnotStable.RankClosed.EntryTryPaid.0.Solidity.ElabKnotLaws.RankClosed.EntryTryPaid.used' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms used
 end Solidity.ElabKnotLaws.RankClosed.EntryTryPaid
