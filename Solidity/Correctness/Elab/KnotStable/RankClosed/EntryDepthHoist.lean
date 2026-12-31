@@ -15,33 +15,38 @@ Whether `EntryRawPrelude.depth`, the count of opened slices ahead of a rank, ris
 parent is a hoist or a call-return request, outside the slice route.
 
 **The charge** is `paid`: `nesting`, with a reserve of one at `Held`, for calls and heads alike. `Held` has
-the names of `RaisedEntry.Raised` but for the six of `sliceFree`. The charge depends on the scope, so an
-ordinary function that is declared stays free. It meets `Opens`, `SliceCodings.Charges` and
-`TryPushCodings.Conditions` in every scope (`conditions`). Without the reserve, a dispatch through any
-name but `#slice` and `#sliceRaw` rises at those two functions (`nesting_rises`).
+the names of `RaisedEntry.Raised` but for the six of `sliceFree`; it depends on the scope. The charge meets
+`Opens`, `SliceCodings.Charges` and `TryPushCodings.Conditions` in every scope (`conditions`). The reserve
+is for the dispatches: by `DispatchReserve.dispatch_iff` a candidate may cost no more than the callee.
 
 | Route | `level`, the component at `paid` | Theorem |
 |---|---|---|
 | scoped member and early requests | level | `member`, `early` |
 | inputs and statements of an undeclared encoder | drops | `encoding` |
 | decode | level | `decode` |
-| call tail, but for the trees of `OpenTree` | level | `tail` |
-| call tail, a tree of `OpenTree` | open; rises where the arguments are free | `tail_iff` |
-| Outside at `#callValue`, and the declared call-value route | level | `outside_callValue`, `callValue` |
-| Outside at a name not in `Bare`, or in a `Calm` scope | level | `outside` |
-| Outside at a name in `Bare`, in another scope | open; can rise | `outside_fails` |
+| call tail, but for the trees of `ChargedTree` | level | `tail` |
+| call tail, a tree of `ChargedTree` | open; rises where the arguments are free | `tail_iff` |
+| `#callValue`, declared or not | level | `callValue`, `outside_callValue` |
+| `.callRet` of an undeclared name not in `Bare`, or in a `Calm` scope | level | `outside` |
+| `.callRet` of an undeclared name in `Bare`, in another scope | open; can rise | `outside_iff` |
 | outputs of a measured knot | level | `outputs` |
 
-Here "level" is "does not rise". `member`, `early`, `encoding`, `decode` and `tail` ask that `R` does not
-raise the count (`Keeps`), which `outputs` gives for the outputs of a measured knot.
+Here "level" is "does not rise". `member`, `early` and `decode` carry the bounds of the route over to
+`ahead level p`; the other rows compare `level` alone. `member`, `early`, `encoding`, `decode` and `tail`
+ask that `R` does not raise the count (`Keeps`), which `outputs` gives for a measured knot.
 
-**No other charge repairs this.** `Opens` and `SliceCodings.Charges` force the names of `sliceFree` to be
-free (`slice_free`), and `TryPushCodings.Conditions` those of `Written`. Yet a local of function type can
-have such a name and dispatch to a function named `#slice` or `#sliceRaw`, which `Opens` charges. So the
-component rises at `f()` in the call tail of `world g`, for all such charges and all heads, and no rank
-behind it meets `CallTailBoundsV2` (`tail_fails`). A result that is a value has the same obstruction in
-the Outside agreement (`outside_fails`). Of `Written`, both take `bool8` alone. The `#guard` runs
-production there: it asks for the tests of the tree, for the `.callRet`, and in it for the call of `g`.
+**The obstruction.** `Opens` charges `#slice` and `#sliceRaw` and frees four names of `sliceFree`; with
+`SliceCodings.Charges` it frees all six, and `TryPushCodings.Conditions` frees `Written` (`forced`). A
+local of function type can have such a name and dispatch to a function named `#slice` or `#sliceRaw`. For
+all charges with a free `f` and a charged `g`, and all heads, the component then rises at the request
+`request f g` of the call tail, and no rank behind it meets `CallTailBoundsV2` (`tail_fails`, for `f` in
+`sliceFree` or `bool8`). With a value result, below the top level, the entry `f()` rises to its `.callRet`
+or `LeadingBounds` fails there (`outside_fails`). Whether another charge helps at the other charged
+candidates, as a declared `#callValue`, is open.
+
+These are requests at raw expressions and contracts; that a checked source makes them is not claimed. The
+`#guard` runs production with a stub knot: `f()` asks for a chain that tests for `g`, or, where the result
+is a `uint`, for the `.callRet`, which then asks for the call of `g`.
 
 `Solidity.Goals.elabKernelTotal` is not proved here.
 -/
@@ -62,17 +67,20 @@ variable {C : Contract} {R : RawExpr → RawExpr → Prop} {sc : ElabScope} {f g
 
 /-! ## The charge -/
 
-/-- The names that the conditions of the slice route leave free (`slice_free`). -/
+/-- The names that the conditions of the slice route leave free (`forced`). -/
 def sliceFree : List String :=
   [sliceRefusedName, "#sliceCopy", "#sliceAt", "#sliceLength", "#sliceIndex", sliceViewName]
 
-/-- **`Opens` and `SliceCodings.Charges` force these names to be free**, at every charge. -/
-theorem slice_free {d : String → Nat} (o : Opens d) (c : SliceCodings.Charges d) :
-    ∀ f ∈ sliceFree, d f = 0 := by
+/-- **What the conditions force**, at every charge: `Opens` frees four of these names, with
+`SliceCodings.Charges` all six, and charges the two functions; `TryPushCodings.Conditions` frees `Written`. -/
+theorem forced {d : String → Nat} (o : Opens d) : (∀ f ∈ sliceFree.take 4, d f = 0) ∧
+    (SliceCodings.Charges d → ∀ f ∈ sliceFree, d f = 0) ∧ (0 < d "#slice" ∧ 0 < d "#sliceRaw") ∧
+    (TryPushCodings.Conditions (count d) → ∀ f, Written f → d f = 0) := by
   obtain ⟨⟨refused, _, element, _, decode⟩, ⟨copy, length⟩, _⟩ := o
-  obtain ⟨index, view⟩ := c
-  simp only [sliceFree, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
-  exact ⟨refused, copy, element, length, by omega, by omega⟩
+  simp only [sliceFree, List.take, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true,
+    and_true]
+  exact ⟨⟨refused, copy, element, length⟩, fun ⟨_, _⟩ => ⟨refused, copy, element, length, by omega,
+    by omega⟩, by omega, fun c f w => Nat.le_zero.mp (c.written f [] w)⟩
 
 /-- The names whose call stays free: those that the passes write and those of `sliceFree`. -/
 def Bare (f : String) : Prop := Written f ∨ f ∈ sliceFree
@@ -240,14 +248,14 @@ theorem callValue {e : RawExpr} {rest : List RawExpr} : RankPotential.LexLift.Ca
     (level (.callRet callValueName (e :: rest) res w false false rn sf) sc) :=
   callValue_stays (S := S) (callValue_pays sc)
 
-/-- **The Outside agreement at `#callValue`**: every request that production reaches there. -/
+/-- **The clauses of the Outside cut at `#callValue`**: every request that production reaches there. -/
 theorem outside_callValue {e : RawExpr} {rest : List RawExpr} :
     NestedCallValueOutside.ReachedClauses C sc e rest res w rn fun i =>
       level i sc ≤ level (NestedCallValueOutside.parent e rest res w rn sf) sc :=
   OutsideClosed.reached (S := S) (callValue_pays sc)
 
-/-- **The Outside agreement at any other undeclared name**: a dispatch through `f` does not rise if `f`
-is not in `Bare`, or no function in scope is charged. -/
+/-- **The bounds of the Outside cut at any other undeclared name** hold if `f` is not in `Bare`, or no
+function in scope is charged. -/
 theorem outside (free : Undeclared sc f) (h : ¬ Bare f ∨ Calm sc) :
     OutsideOrdinary.LeadingBounds C level sc f args res
       (level (.callRet f args res w t false rn sf) sc) := by
@@ -259,18 +267,25 @@ theorem outside (free : Undeclared sc f) (h : ¬ Bare f ∨ Calm sc) :
       (zero (paid_bare (.inl (.fixed (by decide)))))
       (zero (paid_bare (.inl (.primitive (.inr (.inr (.inr rfl)))))))
 
+/-- **At a name of `Bare` they hold only in a `Calm` scope**, for `f()` with a value result below the top. -/
+theorem outside_iff (free : Undeclared sc f) (bare : Bare f) (top : sc.top = false) (x : Var × PrimTy) :
+    OutsideOrdinary.LeadingBounds C level sc f [] (some x)
+      (level (.callRet f [] (some x) w t false rn sf) sc) ↔ Calm sc :=
+  ⟨fun b g hg => Nat.le_zero.mp (paid_bare bare ▸ (dispatch_iff (S := S) (names := []) (as := [])
+    (scheme_light ..) nofun nofun x g).mp (b.candidate top g [] hg nofun rfl)), (outside free <| .inr ·)⟩
+
 end Dispatch
 
 /-! ## The call tail -/
 
 /-- **What is left open**: the chain of tests of a dispatch through a name of `Bare`, with a function
 in scope that is charged among its candidates. -/
-def OpenTree (sc : ElabScope) (f : String) (i : Call) : Prop :=
+def ChargedTree (sc : ElabScope) (f : String) (i : Call) : Prop :=
   Bare f ∧ ∃ tag dst ys cands, i = tree sc tag dst ys cands ∧ ∃ c ∈ cands, 0 < paid sc c.1
 
 /-- **No other request of the call tail rises.** `EntryTail.component` does not apply: it asks every
-undeclared name outside `EntryTail.Unpaid` to pay, so also `#sliceAt`, which `slice_free` leaves free. -/
-theorem tail (keep : Keeps R) (r : TailRequest C R sc f args i) (closed : ¬ OpenTree sc f i) :
+undeclared name outside `EntryTail.Unpaid` to pay, so also `#sliceAt`, which `Opens` leaves free (`forced`). -/
+theorem tail (keep : Keeps R) (r : TailRequest C R sc f args i) (closed : ¬ ChargedTree sc f i) :
     level i sc ≤ level (.hoist (.call f args)) sc := by
   have L : Light (S sc) := scheme_light ..
   have operand {e} (h : Operand args e) :
@@ -369,7 +384,7 @@ theorem tree_low {T : ElabScope → Scheme} {tag : RawExpr} {dst : String} {ys :
 /-- **Exactly those chains rise** where the arguments of the call are free. -/
 theorem tail_iff (keep : Keeps R) (r : TailRequest C R sc f args i)
     (free : exprPotentials (callWeights (paid sc)) args = 0) :
-    level i sc ≤ level (.hoist (.call f args)) sc ↔ ¬ OpenTree sc f i := by
+    level i sc ≤ level (.hoist (.call f args)) sc ↔ ¬ ChargedTree sc f i := by
   refine ⟨?_, tail keep r⟩
   rintro low ⟨bare, tag, dst, ys, cands, rfl, c, hc, pos⟩
   have high := Nat.le_trans (tree_low (T := S) hc) low
@@ -407,26 +422,13 @@ theorem request_tail (hf : f ∈ "bool8" :: sliceFree) (hg : g ∈ ["#slice", "#
   all_goals
     rcases hf with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rcases hg with rfl | rfl <;> decide
 
-/-- What the conditions leave of the charges: the names are free, the two functions are not. -/
-private theorem forced {d : String → Nat} (o : Opens d) (c : SliceCodings.Charges d)
-    (hf : f ∈ "bool8" :: sliceFree) (free : f = "bool8" → d f = 0)
-    (hg : g ∈ ["#slice", "#sliceRaw"]) : d f = 0 ∧ 0 < d g := by
-  refine ⟨(List.mem_cons.mp hf).elim free (slice_free o c f), ?_⟩
-  have := o.positive; have := o.nodes.copy
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hg
-  rcases hg with rfl | rfl <;> omega
-
-/-- **The obstruction in the call tail**, for all charges `d` that meet `Opens` and
-`SliceCodings.Charges` and all heads `h`: at each name of `sliceFree` the component rises, and no rank
-`p` behind it meets the bounds of the call tail. So it does at `bool8` where that name is free, which
-`TryPushCodings.Conditions` asks. -/
+/-- **The obstruction in the call tail**, for all charges and heads: where `f` is free and `g` is charged,
+the component rises at `request f g`, and no rank `p` behind it meets the bounds of the call tail. -/
 theorem tail_fails {α : Type} [WellFoundedRelation α] (p : Call → ElabScope → α)
-    (o : Opens (d (later g))) (c : SliceCodings.Charges (d (later g)))
-    (hf : f ∈ "bool8" :: sliceFree) (free : f = "bool8" → d (later g) f = 0)
-    (hg : g ∈ ["#slice", "#sliceRaw"]) :
+    (hf : f ∈ "bool8" :: sliceFree) (hg : g ∈ ["#slice", "#sliceRaw"])
+    (zero : d (later g) f = 0) (pos : 0 < d (later g) g) :
     depth d h (.hoist (.call f [])) (later g) < depth d h (request f g) (later g) ∧
       ¬ CallTailBoundsV2 (world g) R (ahead (depth d h) p) := by
-  obtain ⟨zero, pos⟩ := forced o c hf free hg
   have rise : depth d h (.hoist (.call f [])) (later g) < depth d h (request f g) (later g) :=
     Nat.lt_of_le_of_lt (Nat.le_of_eq zero) <| Nat.lt_of_lt_of_le pos <|
       tree_low (T := fun sc => scheme (d sc) (h sc) .leading) (c := (g, 1)) (List.mem_singleton.mpr rfl)
@@ -434,36 +436,20 @@ theorem tail_fails {α : Type} [WellFoundedRelation α] (p : Call → ElabScope 
   have low := TailLexLift.boundsV2_iff_requests.mp b _ _ _ _ (request_tail hf hg)
   exact (Prod.lex_def.mp low).elim (Nat.lt_asymm rise) fun same => Nat.ne_of_gt rise same.1
 
-/-- **The obstruction in the Outside agreement**, at the same charges and names, in any scope below the
-top level that declares `g`: the assignment `x = g()` costs more than the entry `f()`. So the entry
-rises to its `.callRet`, or `LeadingBounds` fails there. -/
+/-- **The obstruction with a value result**, for all charges and heads, in any scope below the top level
+that declares `g`: `x = g()` costs more than the entry `f()`. So the entry rises to its `.callRet`, or
+`LeadingBounds` fails there. -/
 theorem outside_fails [FreshNames] {w : Nat} {t c₀ rn sf : Bool} (x : Var × PrimTy)
-    (o : Opens (d sc)) (c : SliceCodings.Charges (d sc))
-    (hf : f ∈ "bool8" :: sliceFree) (free : f = "bool8" → d sc f = 0)
-    (hg : g ∈ ["#slice", "#sliceRaw"]) (known : Declared sc g) (top : sc.top = false) :
+    (zero : d sc f = 0) (pos : 0 < d sc g) (known : Declared sc g) (top : sc.top = false) :
     depth d h (.hoist (.call f [])) sc < depth d h (.stmt (candidateCall (some x) [] g)) sc ∧
       (depth d h (.callRet f [] (some x) w t c₀ rn sf) sc ≤ depth d h (.hoist (.call f [])) sc →
         ¬ OutsideOrdinary.LeadingBounds C (depth d h) sc f [] (some x)
           (depth d h (.callRet f [] (some x) w t c₀ rn sf) sc)) := by
-  obtain ⟨zero, pos⟩ := forced o c hf free hg
   have rise : depth d h (.hoist (.call f [])) sc < depth d h (.stmt (candidateCall (some x) [] g)) sc :=
     Nat.lt_of_le_of_lt (Nat.le_of_eq zero) <| Nat.lt_of_lt_of_le pos <| Nat.le_trans (Nat.le_add_right _ _)
       (statement_call (S := fun sc => scheme (d sc) (h sc) .leading) (f := g) (as := []) (.tail _ (.head _)))
   exact ⟨rise, fun enters b => absurd rise (Nat.not_lt.mpr
     (Nat.le_trans (b.candidate top g [] known (fun _ h => nomatch h) rfl) enters))⟩
-
-/-- **Why there is a reserve**: at `nesting` alone, a dispatch through a name that is not one of the two
-functions rises at each of them. -/
-theorem nesting_rises [FreshNames] {w : Nat} {t c₀ rn sf : Bool} (x : Var × PrimTy)
-    (hf : f ∉ ["#slice", "#sliceRaw"]) (hg : g ∈ ["#slice", "#sliceRaw"]) :
-    ¬ depth (fun _ => nesting) (fun _ => nesting) (.stmt (candidateCall (some x) [] g)) sc ≤
-      depth (fun _ => nesting) (fun _ => nesting) (.callRet f [] (some x) w t c₀ rn sf) sc := by
-  intro low
-  have low : nesting g ≤ nesting f := (dispatch_iff (S := fun _ => scheme nesting nesting .leading)
-    (names := []) (as := []) (scheme_light ..) nofun nofun x g).mp low
-  have zero : nesting f = 0 := by simp_all [nesting]
-  have := (by decide : ∀ g ∈ ["#slice", "#sliceRaw"], nesting g = 1) g hg
-  omega
 
 /-! ## Production makes these requests -/
 
@@ -492,5 +478,11 @@ private def asks (C : Contract) (f g : String) (i : Call) : String :=
 #guard_msgs (whitespace := lax) in #print axioms tail_iff
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthHoist.tail_fails' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms tail_fails
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthHoist.encoding' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms encoding
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthHoist.outside_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms outside_iff
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthHoist.outside_fails' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms outside_fails
 
 end Solidity.ElabKnotLaws.RankClosed.EntryDepthHoist
