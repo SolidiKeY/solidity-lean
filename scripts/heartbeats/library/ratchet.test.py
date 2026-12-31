@@ -1344,21 +1344,38 @@ exec /usr/bin/git "$@"
         config = self.root / ".git/config"
         original = config.read_bytes()
 
-        actual_measure = ratchet.measure
+        actual_digest = tools.digest
+        actual_git_sources = tools.git_sources
         actual_run = subprocess.run
+        classifier = self.root / "scripts/coord-tools/controls-classify.py"
         tools.observer_path = tools.plugin
         tools.paths["A.Top"].touch()
         tools.oleans = lambda _modules: {"A.Top": tools.digest(tools.paths["A.Top"])}
-        for change in ("identical", "identical before replay", "persistent", "restored by rename",
-                       "restored in place", "restored through a watched alias"):
+        for change in ("identical", "identical during inventory hashing", "persistent",
+                       "restored by rename", "restored in place", "restored through a watched alias"):
             directory = self.root.parent / change
+            replacement = None
+            checked_inventory = False
 
-            def measure(tools, module, dest, inputs):
-                if change == "identical before replay":
+            def digest(path):
+                nonlocal replacement
+                if change == "identical during inventory hashing" and path == classifier and replacement is None:
                     initial = config.stat()
                     git("config", "--local", "core.bare", "false", cwd=linked)
-                    self.assertNotEqual(config.stat().st_ino, initial.st_ino)
-                return actual_measure(tools, module, dest, inputs)
+                    replacement = config.stat().st_ino
+                    self.assertNotEqual(replacement, initial.st_ino)
+                    self.assertEqual(config.read_bytes(), original)
+                return actual_digest(path)
+
+            def git_sources(*args, **kwargs):
+                nonlocal checked_inventory
+                if replacement is not None and not checked_inventory:
+                    # This is the first source query after the classifier was hashed.
+                    watched_inode = next(stamp[1] for path, (stamp, _) in tools.git_names_watch.configs.values()
+                                         if path == config)
+                    self.assertEqual(watched_inode, replacement, "bind shared config before repeating Git inventory")
+                    checked_inventory = True
+                return actual_git_sources(*args, **kwargs)
 
             def replay(argv, *args, **kwargs):
                 if argv[0] != tools.lean or "--setup" not in argv:
@@ -1399,10 +1416,13 @@ exec /usr/bin/git "$@"
                 return subprocess.CompletedProcess(argv, 0)
 
             with self.subTest(change=change), mock.patch.object(ratchet, "Tools", return_value=tools), \
-                 mock.patch.object(ratchet, "measure", side_effect=measure), \
+                 mock.patch.object(tools, "digest", side_effect=digest), \
+                 mock.patch.object(tools, "git_sources", side_effect=git_sources), \
                  mock.patch.object(subprocess, "run", side_effect=replay):
                 if change.startswith("identical"):
                     self.assertIn("A.Top", ratchet.collect(directory, ["A.Top"]))
+                    if change == "identical during inventory hashing":
+                        self.assertTrue(checked_inventory)
                 else:
                     with self.assertRaisesRegex(ValueError, "input changed"):
                         ratchet.collect(directory, ["A.Top"])
