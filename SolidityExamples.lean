@@ -1332,6 +1332,10 @@ import Solidity.Examples.Stress.ERC1967Proxy
 import Solidity.Examples.Stress.ERC1967Proxy.ContractWide
 import Solidity.Examples.Stress.ERC1967Proxy.Limits
 import Solidity.Examples.Stress.ERC1967Proxy.UpgradeToAndCall
+import Solidity.Examples.Stress.EcdsaLib
+import Solidity.Examples.Stress.EcdsaLib.Contract
+import Solidity.Examples.Stress.EcdsaLib.Forms
+import Solidity.Examples.Stress.EcdsaLib.Specs
 import Solidity.Examples.Stress.Eip712Hashing
 import Solidity.Examples.Stress.Eip712Hashing.Encoding
 import Solidity.Examples.Stress.Eip712Hashing.Refusals
