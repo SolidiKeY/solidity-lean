@@ -1,4 +1,3 @@
-import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementCalls
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementErrors
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementInit
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementWrites
@@ -9,42 +8,31 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.TryPushPaymentCharges
 /-!
 # The comparison inputs of a statement, as relations of parent and requested child
 
-`StatementClosed.selected` takes its comparisons as many fields. Here each comparison is a pair: a
-statement with its scope, and a child `Call` with its scope. Three relations hold the pairs, and
-`Drops p Rel` says that `p` drops strictly at every pair of `Rel`.
+`StatementClosed.selected` takes its comparisons as many fields. Here a comparison is a pair: a
+statement with its scope, and a child `Call` with its scope. `Drops p Rel` says that `p` drops strictly
+at every pair of `Rel`.
 
 **The drops are hypotheses.** No comparison is proved at a concrete rank, no rank is defined, and
 `Solidity.Goals.elabKernelTotal` is not proved here.
 
-| relation | inputs | from the drops | back |
-|---|---|---|---|
-| `Core` | `CoreInputs`: `BranchBoundsV2`, `HoistBoundsV2` at `Chosen`, `Nested`; of `Own`: `transfer`, `loweredLoop`, `tryCall`, the four `send…`, `revertErr`, `requireErr` | `core_iff` | `core_iff` |
-| `Writes` | `WriteInputs`, of `Own`: `declInit…`, `assign…`, `storage…`, `memory…`, `opAssignOther`, `pushOpAssign`, `pushIncDec`, `sliceBase`, `receiverPush`, `pushValue`, `pushMany…` | `writes_iff` | `writes_iff` |
-| `Calls` | `CallInputs`, of `Own`: `callName`, `callMember`, `callValue`, `declPrelude`, `assignPrelude`, `declResume`, `assignResume` | `calls_inputs`, given `ResumeScoped` | `calls_drop`, but for the two resume fields |
+| relation | inputs | drops ↔ inputs |
+|---|---|---|
+| `Core` | `CoreInputs`: `BranchBoundsV2`, `HoistBoundsV2` at `Chosen`, `Nested`; of `Own`: `transfer`, `loweredLoop`, `tryCall`, the four `send…`, `revertErr`, `requireErr` | `core_iff` |
+| `Writes` | `WriteInputs`, of `Own`: `declInit…`, `assign…`, `storage…`, `memory…`, `opAssignOther`, `pushOpAssign`, `pushIncDec`, `sliceBase`, `receiverPush`, `pushValue`, `pushMany…` | `writes_iff` |
+| none yet | `CallInputs`, of `Own`: `callName`, `callMember`, `callValue`, `declPrelude`, `assignPrelude`, `declResume`, `assignResume` | not proved here |
 
-`selected_of_drops` puts them together with `WithinV2`, `Open` and `ResumeScoped`.
+`selected_of_drops` takes the drops at `Core` and `Writes`, and keeps `CallInputs` as they are.
 
-The relations take a knot `k`, because some guards speak of runs: of the custom-error encoder, of the
-getter of `pushValue`, of the preparation of a computed call, and of an opened slice. The inputs of `p`
-are the relations at the knot measured by `p`.
+The relations take a knot `k`, because two guards speak of runs: of the custom-error encoder and of the
+getter of `pushValue`. The inputs of `p` are the relations at the knot measured by `p`.
 
-**Fields that are no plain comparison of `p`:**
-
-* `revertErr` and the two prelude fields compare the weighted rank. The child has the scope of the
-  parent there (`revertSite_scope`; by definition for a prelude), so the weighted rank drops exactly
-  if `p` does (`under_iff`).
-* The two resume fields ask for one trace of the resumed `abi.decode` tuple whose sites all have a lower
-  weighted rank. A trace exists (`knotF_stmt_trace_exists_v2`), and `Resumed` holds at the sites of every
-  trace unless their scope part already drops. That the scope part does not rise is the hypothesis
-  `ResumeScoped`: nothing landed says at which scopes an arbitrary `abi.decode` tuple makes requests, and
-  a drop of `p` cannot make up for a rise there. The converse is not proved: the field speaks of one
-  trace, and that all traces with caught failures have the same sites is not known.
+`revertErr` compares the weighted rank, not `p` alone. The child has the scope of the parent there
+(`revertSite_scope`), so the weighted rank drops exactly if `p` does (`under_iff`).
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.StatementRequestSites
 open Semantics ElabV2 ElabAgree
 open ElabAgree.StmtArmConditional (StmtSelectedDecreases)
 open ElabAgree.StmtDecreases
-open ElabAgree.StmtTraceExistence (DecodeReachedV2 DecodeTraceV2 knotF_stmt_trace_exists_v2)
 open ElabAgree.HoistCallTailDecreases (Requests)
 open ElabAgree.HoistBuiltinDecreases.EncoderStatements (standard_covered bytes_shape)
 open AnyHoistV2 (WithinV2 BranchBoundsV2 HoistBoundsV2)
@@ -54,9 +42,6 @@ open RaisedStatementInit (InitializerRequest MemoryRequest SliceBaseRequest Stor
 open TryPushPaymentCharges (TryRequest PushAsked)
 open ElabAgree.ReceiverPushDecreases (pushOn getterCall Received hoistedFirst StorageArray)
 open StatementPushPopReserve (Asks)
-open EntryStatementCalls (NamedSite)
-open StatementComputedCallGeneralOrder (PreparedCall)
-open StatementSliceTuplesGeneralOrder (resumed)
 
 variable [FreshNames]
 
@@ -151,70 +136,6 @@ inductive Writes : RawStmt → ElabScope → Call → ElabScope → Prop
       Asks C R sc (fun _ _ => False) "push" r (x :: x' :: xs) i →
       Writes (.call (.field b "push") (a :: a' :: args)) sc i sc
 
-/-- The pairs of `StatementComputedCallGeneralOrder.Comparisons`, with its premises. -/
-inductive ComputedSite (s : RawStmt) (sc : ElabScope) : Call → Prop
-  | builtin {Γ es es' e i st memo next nextMemo} : PreparedCall C sc Γ s (.eval es) (.eval es') →
-      e ∈ es' → Requests C R e i →
-      DecodeReachedV2 k (fun K => eagerArgsWith C (callBodyRec C K).hoist es' true) sc st memo
-        ⟨i, sc, next, nextMemo⟩ → ComputedSite s sc i
-  | argument {Γ as as' e i st memo next nextMemo} :
-      PreparedCall C sc Γ s (.call (.name callValueName) as) (.call (.name callValueName) as') →
-      e ∈ as' → Requests C R e i →
-      DecodeReached k (fun K => (callBodyRec C K).hoistCallArgs callValueName as') sc st memo
-        ⟨i, sc, next, nextMemo⟩ → ComputedSite s sc i
-  | lateCopy {Γ as as' T y x st memo next nextMemo} :
-      PreparedCall C sc Γ s (.call (.name callValueName) as) (.call (.name callValueName) as') →
-      DecodeReached k (fun K => (callBodyRec C K).hoistCallArgs callValueName as') sc st memo
-        ⟨.stmt (.declMemory T y (some (.name x))), sc, next, nextMemo⟩ →
-      ComputedSite s sc (.stmt (.declMemory T y (some (.name x))))
-  | dispatch {Γ as as' st memo P actual next nextMemo} :
-      PreparedCall C sc Γ s (.call (.name callValueName) as) (.call (.name callValueName) as') →
-      (callBodyRec C k).hoistCallArgs callValueName as' sc st memo =
-        .ok (((P, actual), next), nextMemo) →
-      ComputedSite s sc (.callRet callValueName actual none 256 false false false false)
-
-/-- `s` is the tuple form `tuple` at `#sliceDecode(view, rest…)`. -/
-inductive SliceTuple : RawStmt → (RawExpr → RawStmt) → RawExpr → List RawExpr → Prop
-  | decl (vs view rest) :
-      SliceTuple (.tupleDecl vs (.call "#sliceDecode" (view :: rest))) (.tupleDecl vs) view rest
-  | assign (ls view rest) :
-      SliceTuple (.tupleAssign ls (.call "#sliceDecode" (view :: rest))) (.tupleAssign ls) view rest
-
-/-- The scope part of the weighted rank, at any potential. -/
-abbrev scopePart (i : Call) (sc : ElabScope) : Nat × Nat × Nat :=
-  (ElabV3.weightedRank C (fun _ _ => 0) i sc).1
-
-/-- `i` at `sc'` is a site of a trace of the resumed `abi.decode` tuple, after the opening and its
-statements have run at `k`. -/
-def ResumedSite (s : RawStmt) (sc : ElabScope) (i : Call) (sc' : ElabScope) : Prop :=
-  ∃ tuple view rest st memo opened mid mm P next nm st' memo', SliceTuple s tuple view rest ∧
-    sliceDecodeOpen view sc st memo = .ok ((opened, mid), mm) ∧
-    (callBodyRec C k).elabStmtsP opened.2 sc mid mm = .ok ((P, next), nm) ∧
-    DecodeReachedV2 k (fun K => knotF C K (.stmt (resumed tuple rest opened.1))) sc next nm
-      ⟨i, sc', st', memo'⟩
-
-/-- The sites of the resumed tuple at which `p` has to drop: the scope part does not already. -/
-def Resumed (s : RawStmt) (sc : ElabScope) (i : Call) (sc' : ElabScope) : Prop :=
-  ResumedSite C k s sc i sc' ∧
-    ¬ WellFoundedRelation.rel (scopePart C i sc') (scopePart C (.stmt s) sc)
-
-/-- **The named hypothesis of the resume fields**: no site of the resumed tuple has a higher scope part
-than the statement. It speaks of no potential but through `k`. -/
-def ResumeScoped : Prop := ∀ s sc i sc', Resumed C k s sc i sc' →
-  scopePart C i sc' = scopePart C (.stmt s) sc
-
-/-- The pairs of call statements and of tuples decoded from a slice. -/
-inductive Calls : RawStmt → ElabScope → Call → ElabScope → Prop
-  | callName {f args sc Γ i} : NamedSite C R f args sc Γ i → Calls (.call (.name f) args) sc i sc
-  | callMember {b m args sc i} : m ≠ "push" → m ≠ "pop" → m ≠ "transfer" →
-      ComputedSite C R k (.call (.field b m) args) sc i → Calls (.call (.field b m) args) sc i sc
-  | callValue {f args sc i} : (∀ g, f ≠ .name g) → (∀ b m, f ≠ .field b m) →
-      ComputedSite C R k (.call f args) sc i → Calls (.call f args) sc i sc
-  | opened {s tuple view rest sc st memo opened mid mm t st' memo'} : SliceTuple s tuple view rest →
-      sliceDecodeOpen view sc st memo = .ok ((opened, mid), mm) →
-      DecodeStmtReached C k sc opened.2 mid mm t st' memo' → Calls s sc (.stmt t) sc
-  | resume {s sc i sc'} : Resumed C k s sc i sc' → Calls s sc i sc'
-
 end Relations
 
 /-! ## The inputs of each relation -/
@@ -253,7 +174,7 @@ structure WriteInputs : Prop where
   (pushManyGetter : own% Own.pushManyGetter) (pushManyLateCopy : own% Own.pushManyLateCopy)
   (pushManyOrdinary : own% Own.pushManyOrdinary)
 
-/-- The fields of `StatementClosed.Own` that `Calls` covers. -/
+/-- The fields of `StatementClosed.Own` that neither relation covers. -/
 structure CallInputs : Prop where
   (callName : own% Own.callName) (callMember : own% Own.callMember) (callValue : own% Own.callValue)
   (declPrelude : own% Own.declPrelude) (declResume : own% Own.declResume)
@@ -268,6 +189,10 @@ local notation "knot" => knotWith (ElabV3.weightedRank C p) C
 
 /-! ## The weighted rank at a kept scope part -/
 
+/-- The scope part of the weighted rank, at any potential. -/
+abbrev scopePart (C : Contract) (i : Call) (sc : ElabScope) : Nat × Nat × Nat :=
+  (ElabV3.weightedRank C (fun _ _ => 0) i sc).1
+
 omit [FreshNames] in
 /-- Where the scope part is that of the statement, the weighted rank drops exactly if `p` does. -/
 theorem under_iff (same : scopePart C i sc' = scopePart C (.stmt s) sc) {st memo} :
@@ -279,10 +204,6 @@ theorem under_iff (same : scopePart C i sc' = scopePart C (.stmt s) sc) {st memo
   | left _ _ h => exact absurd h fun h =>
       WellFoundedRelation.wf.fix (C := fun a => ¬ WellFoundedRelation.rel a a) (fun a ih h => ih a h h) _ h
   | right _ h => exact h
-
-omit [FreshNames] in
-theorem under_stmt {t st memo} : Under C p s sc ⟨.stmt t, sc, st, memo⟩ ↔ Lower p (.stmt t) sc s sc :=
-  under_iff (i := .stmt t) (s := s) (sc' := sc) (show scopePart C _ _ = scopePart C _ _ from rfl)
 
 /-- Every request of `revert e(args);` is made at the scope of the statement, and by no constructor. -/
 theorem revertSite_scope {e args} (h : RevertSite C R k e args sc i sc') :
@@ -532,99 +453,16 @@ theorem writes_iff : Drops p (Writes C R knot) ↔ WriteInputs C R p := by
       | result one => simp at one
       | pushed _ eq => cases eq
 
-/-! ## Calls -/
-
-/-- The comparisons of a computed call are the drops at `ComputedSite`. -/
-theorem computed_iff : (∀ i, ComputedSite C R knot s sc i → Lower p i sc s sc) ↔
-    ∀ Γ, StatementComputedCallGeneralOrder.Comparisons C R p s sc Γ := by
-  constructor
-  · exact fun h Γ => ⟨fun _ _ prep _ he _ q _ _ _ _ reached => h _ (.builtin prep he q reached),
-      fun _ _ prep _ he _ q _ _ _ _ reached => h _ (.argument prep he q reached),
-      fun _ _ prep _ _ _ _ _ _ _ reached => h _ (.lateCopy prep reached),
-      fun _ _ prep _ _ _ _ _ _ run => h _ (.dispatch prep run)⟩
-  · intro h i q
-    cases q with
-    | builtin prep he q reached => exact (h _).builtin _ _ prep _ he _ q _ _ _ _ reached
-    | argument prep he q reached => exact (h _).argument _ _ prep _ he _ q _ _ _ _ reached
-    | lateCopy prep reached => exact (h _).lateCopy _ _ prep _ _ _ _ _ _ _ reached
-    | dispatch prep run => exact (h _).dispatch _ _ prep _ _ _ _ _ _ run
-
-/-- **The call inputs from the drops at `Calls`**, at any potential, given `ResumeScoped`. -/
-theorem calls_inputs (kept : ResumeScoped C knot) (h : Drops p (Calls C R knot)) :
-    CallInputs C R p := by
-  have first {s tuple view rest} (form : SliceTuple s tuple view rest) (sc st memo) :
-      StatementSliceTuplesGeneralOrder.PreludeDecrease C p s view sc st memo :=
-    fun _ _ _ opening _ st' memo' reached => (under_stmt (C := C) (st := st') (memo := memo')).mpr
-      (h (.opened form opening reached))
-  have resume {s tuple view rest sc st memo opened mid mm P next nm} (form : SliceTuple s tuple view rest)
-      (opening : sliceDecodeOpen view sc st memo = .ok ((opened, mid), mm))
-      (run : (callBodyRec C knot).elabStmtsP opened.2 sc mid mm = .ok ((P, next), nm)) :
-      Below C knot (Under C p s sc) (fun K => knotF C K (.stmt (resumed tuple rest opened.1))) sc next nm := by
-    obtain ⟨sites, trace⟩ := knotF_stmt_trace_exists_v2 C knot (resumed tuple rest opened.1) sc next nm
-    refine ⟨sites, trace, fun ⟨i, sc', st', memo'⟩ mem => ?_⟩
-    by_cases lower : WellFoundedRelation.rel (scopePart C i sc') (scopePart C (.stmt s) sc)
-    · exact .left _ _ lower
-    · have site : Resumed C knot s sc i sc' :=
-        ⟨⟨_, _, _, _, _, _, _, _, _, _, _, _, _, form, opening, run, sites, trace, mem⟩, lower⟩
-      exact (under_iff (kept _ _ _ _ site)).mpr (h (.resume site))
-  exact {
-    callName := fun f _ _ _ => ⟨fun _ prep _ q => h (.callName (.discard prep q)),
-      fun _ prep free whole _ q => h (.callName (.builtin prep free whole q)),
-      fun _ _ _ _ prep free part op _ q => h (.callName (.modular prep free part op q)),
-      fun _ prep guard _ ha _ q => h (.callName (.argument prep guard ha q)),
-      fun _ prep guard order known _ _ _ => h (.callName (.lateCopy prep guard order known)),
-      fun _ prep guard no _ out len => h (.callName (.callRet (t := false) prep guard no out len)),
-      fun _ prep guard name top _ out len => by
-        subst name; exact h (.callName (.callRet (t := true) prep guard ⟨rfl, top⟩ out len))⟩
-    callMember := fun _ _ _ push pop transfer _ =>
-      computed_iff.mp fun _ q => h (.callMember push pop transfer q)
-    callValue := fun _ _ name member _ => computed_iff.mp fun _ q => h (.callValue name member q)
-    declPrelude := fun vs view rest => first (.decl vs view rest)
-    declResume := fun vs view rest _ _ _ _ _ _ opening _ _ _ => resume (.decl vs view rest) opening
-    assignPrelude := fun ls view rest => first (.assign ls view rest)
-    assignResume := fun ls view rest _ _ _ _ _ _ opening _ _ _ => resume (.assign ls view rest) opening }
-
-/-- **`Calls` asks for no more than the call inputs give**, but at the sites of a resumed tuple: these
-belong to `declResume` and `assignResume`, whose converse is not proved. -/
-theorem calls_drop (h : CallInputs C R p) (q : Calls C R knot s sc i sc') :
-    Lower p i sc' s sc ∨ Resumed C knot s sc i sc' := by
-  cases q with
-  | callName q =>
-    left
-    cases q with
-    | discard prep q => exact (h.callName _ _ _ _).discard _ prep _ q
-    | builtin prep free whole q => exact (h.callName _ _ _ _).builtin _ prep free whole _ q
-    | modular prep free part op q => exact (h.callName _ _ _ _).modular _ _ _ _ prep free part op _ q
-    | argument prep guard ha q => exact (h.callName _ _ _ _).argument _ prep guard _ ha _ q
-    | lateCopy prep guard order known => exact (h.callName _ _ _ _).lateCopy _ prep guard order known _ _ _
-    | @callRet _ _ t prep guard name out len =>
-      cases t with
-      | false => exact (h.callName _ _ _ _).ordinary _ prep guard name _ out len
-      | true => obtain ⟨rfl, top⟩ := name; exact (h.callName _ _ _ _).constructor _ prep guard rfl top _ out len
-  | callMember push pop transfer q => exact .inl (computed_iff.mpr (h.callMember _ _ _ push pop transfer _) _ q)
-  | callValue name member q => exact .inl (computed_iff.mpr (h.callValue _ _ name member _) _ q)
-  | @opened _ _ _ _ _ _ _ _ _ _ _ st' memo' form opening reached =>
-    refine .inl ((under_stmt (C := C) (st := st') (memo := memo')).mp ?_)
-    cases form with
-    | decl vs view rest => exact h.declPrelude vs _ _ _ _ _ _ _ _ opening _ _ _ reached
-    | assign ls view rest => exact h.assignPrelude ls _ _ _ _ _ _ _ _ opening _ _ _ reached
-  | resume q => exact .inr q
-
 /-! ## The assembly -/
 
-/-- `StatementClosed.Own` from the inputs of the three relations. -/
-theorem own_of_inputs (core : CoreInputs C R p) (writes : WriteInputs C R p) (calls : CallInputs C R p) :
-    Own C R p :=
-  { core, writes, calls with }
-
-/-- **The Stmt arm's assumption** from the drops at the three relations, for a potential in any
-well-founded order. The drops, `WithinV2`, `Open` and `ResumeScoped` are hypotheses. -/
-theorem selected_of_drops (out : WithinV2 C R p) (kept : ResumeScoped C knot)
-    (core : Drops p (Core C R knot)) (writes : Drops p (Writes C R knot))
-    (calls : Drops p (Calls C R knot)) (rest : Open C p) : StmtSelectedDecreases C p :=
+/-- **The Stmt arm's assumption** from the drops at `Core` and `Writes`, for a potential in any
+well-founded order. The drops, `WithinV2`, `CallInputs` and `Open` are hypotheses. -/
+theorem selected_of_drops (out : WithinV2 C R p) (core : Drops p (Core C R knot))
+    (writes : Drops p (Writes C R knot)) (calls : CallInputs C R p) (rest : Open C p) :
+    StmtSelectedDecreases C p :=
   have core := core_iff.mp core
   StatementClosed.selected out core.branch core.hoist core.nested
-    (own_of_inputs core (writes_iff.mp writes) (calls_inputs kept calls)) rest
+    { core, writes_iff.mp writes, calls with } rest
 
 end Equivalences
 
@@ -632,8 +470,6 @@ end Equivalences
 #guard_msgs (whitespace := lax) in #print axioms core_iff
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementRequestSites.writes_iff' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms writes_iff
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementRequestSites.calls_drop' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms calls_drop
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementRequestSites.selected_of_drops' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms selected_of_drops
 
