@@ -363,6 +363,7 @@ import Solidity.Examples.PartialVerification.ExternalCall
 import Solidity.Examples.PartialVerification.Sequence
 import Solidity.Examples.PrecompileSpec.Blake2f
 import Solidity.Examples.PrecompileSpec.Bn254
+import Solidity.Examples.PrecompileSpec.Keccak
 import Solidity.Examples.Preconditions
 import Solidity.Examples.PredicateSpec.Declarations
 import Solidity.Examples.ProgramReduction
@@ -521,8 +522,17 @@ import Solidity.Examples.SpecPredicates.Solvent
 import Solidity.Examples.SpecPredicates.TotalUpdates
 import Solidity.Examples.StaticCallOrder
 import Solidity.Examples.StaticLinear
+import Solidity.Examples.Stress.Base64Lib
+import Solidity.Examples.Stress.DoubleEndedQueue
+import Solidity.Examples.Stress.ERC1967Proxy.Limits
+import Solidity.Examples.Stress.ERC1967Proxy.UpgradeToAndCall
+import Solidity.Examples.Stress.GovernorTimelock
+import Solidity.Examples.Stress.GovernorTimelock.Blockers
 import Solidity.Examples.Stress.PaymentChannel
 import Solidity.Examples.Stress.RebasingToken
+import Solidity.Examples.Stress.SlashingStaking
+import Solidity.Examples.Stress.VaultVirtualShares
+import Solidity.Examples.Stress.VoteEscrow
 import Solidity.Examples.StringLaws
 import Solidity.Examples.SumInvariants.Coin
 import Solidity.Examples.SumInvariants.DocsBallot

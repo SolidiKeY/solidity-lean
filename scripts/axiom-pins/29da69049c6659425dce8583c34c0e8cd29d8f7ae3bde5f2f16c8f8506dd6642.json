@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/Stress/VoteEscrow.lean:Solidity.Examples.Stress.VoteEscrow.proved": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

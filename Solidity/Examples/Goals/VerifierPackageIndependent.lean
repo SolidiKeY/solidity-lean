@@ -113,7 +113,7 @@ def staleMembers (fresh : Snapshot) : List String × List String :=
 
 open Lean Elab Command in
 /--
-info: verifier 2950
+info: verifier 2985
 (top): LeanTeX SolidityCorpus SolidityVerifierControls SolkeyTestSuite
 LeanTeX: Basic Builtins Defs LatexChar LatexCmd MkAppN RuleSyntax
 Solidity: AST ERC7201 Eqns FreshNames Hashes Keccak KeySort RevertBytes Scope Secp256k1 Semantics Signature SpecSyntax Syntax TypeGraph Update
@@ -234,7 +234,7 @@ Solidity.Examples.MutationKills: AgentServer C3Linearization CalcMemRead CalcRul
 Solidity.Examples.NonVacuity: SurfaceLowering
 Solidity.Examples.Panic: Capture Eval GuardsArith GuardsState Origins ProvenanceControl ProvenanceEval ProvenanceUpdates Result SessionFrame SessionLaw Source
 Solidity.Examples.PartialVerification: AssemblyLocal Branches ExternalCall Sequence
-Solidity.Examples.PrecompileSpec: Blake2f Bn254
+Solidity.Examples.PrecompileSpec: Blake2f Bn254 Keccak
 Solidity.Examples.PredicateSpec: Declarations
 Solidity.Examples.RedTeam.Backend: ShortErrorData
 Solidity.Examples.RedTeam.Calculus: DiamondRecursion NotationAndPrecedence NotationHiddenBinder NotationInternalMsgValue NotationNarrowSpec NotationUndefinedEq NotationUpdateBox PreconditionsNested SpecInvariantNoCtor SpecOldBalance SpecOverload SpecReturnShadow StmtAssignableDangling TermsHaltingIndex TermsWtSymbol
@@ -257,9 +257,16 @@ Solidity.Examples.Source: AggregateTraversal AssumptionV2EventApproximation Assu
 Solidity.Examples.Source.DispatchTraversal: CalldataSpecial EmptySpecial Getter NamedAdmission NamedSelectedChild
 Solidity.Examples.SpecCollections: Definedness Eval Laws Notation Print Sets Symbols Term Values
 Solidity.Examples.SpecPredicates: Calls Closed GlobalUpdates Layered Limited Meaning Permits Printed Rewriting Solvent TotalUpdates UseLemma
-Solidity.Examples.Stress: PaymentChannel RebasingToken
+Solidity.Examples.Stress: Base64Lib DoubleEndedQueue ERC1967Proxy GovernorTimelock PaymentChannel RebasingToken SlashingStaking VaultVirtualShares VoteEscrow
+Solidity.Examples.Stress.Base64Lib: Codec Import Publish Specs
+Solidity.Examples.Stress.DoubleEndedQueue: Contract Full Gaps Pop Push Rest Reverts Views Wrap
+Solidity.Examples.Stress.ERC1967Proxy: Limits UpgradeToAndCall
+Solidity.Examples.Stress.GovernorTimelock: Blockers
 Solidity.Examples.Stress.PaymentChannel: Close Contract Paths
 Solidity.Examples.Stress.RebasingToken: Allowance Contract Shares Transfer TransferFrom
+Solidity.Examples.Stress.SlashingStaking: Blockers Books Source
+Solidity.Examples.Stress.VaultVirtualShares: Contract Flows Gaps Reverts
+Solidity.Examples.Stress.VoteEscrow: Cells Contract Run Views
 Solidity.Examples.SumInvariants: Accounting Burnable Capped CappedSupply Coin DocsBallot ERC1155Supply ERC721Ownership EnglishAuction Escrow EtherStore FeeOnTransfer FixedRateVault Fund GovernorCounting HardhatToken KingOfEther Multisig Operations Pausable PaymentSplitter RefundEscrow RoleMint SimpleAuction StakingPool StakingRewards SwcWallet Tokens TwoPools Vault Voting Withdrawal WrappedEther
 Solidity.Examples.Summaries: ArgumentHalts BodyHalts CallChain Library Pricing StorageChain Support Token Vault
 Solidity.Examples.Syntax: QuoteMemoV2
