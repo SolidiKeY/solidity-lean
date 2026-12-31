@@ -397,6 +397,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/RaisedStatementTry.lean` | [et3r-rank-closed-raised-stmt-try.md](language.d/et3r-rank-closed-raised-stmt-try.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/RaisedStatementTuples.lean` | [et3r-rank-closed-raised-stmt-tuples.md](language.d/et3r-rank-closed-raised-stmt-tuples.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/RaisedStatementWrites.lean` | [et3r-rank-closed-raised-stmt-writes.md](language.d/et3r-rank-closed-raised-stmt-writes.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/RankTransfer.lean` | [et3r-rank-closed-rank-transfer.md](language.d/et3r-rank-closed-rank-transfer.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/ReasonTrailing.lean` | [et3r-rank-closed-reason-trailing.md](language.d/et3r-rank-closed-reason-trailing.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/RefinedPotential.lean` | [et3r-rank-closed-refined-potential.md](language.d/et3r-rank-closed-refined-potential.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/StatementRequireErrorGeneralOrder.lean` | [et3r-rank-closed-require-error-general-o.md](language.d/et3r-rank-closed-require-error-general-o.md) |  |
