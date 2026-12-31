@@ -9,8 +9,8 @@ import Solidity.Yul.World.SelfDestructBuiltin
 # Yul world hunt: calls, balances, return data, static frames, accounts without code
 
 Five attacks on `Solidity/Yul/World/`. The call boundary is `callBuiltin`: it hands a `WorldPort`
-(the callee, an input of the model) the caller's state and a frame, and completes the call with the
-operations, trace and outcome that the port answers.
+(the callee, an input of the model) a fresh child entry and a frame, and completes the call with
+the operations, trace and outcome that the port answers.
 
 | Attack | Result |
 |---|---|
@@ -20,7 +20,7 @@ operations, trace and outcome that the port answers.
 | Call value created or lost | **gap**: `call_value_not_moved`, `overdraft_succeeds` |
 | Creation value lost | **gap**: `creation_value_not_moved` |
 | Return data left over, seen by the caller | refuted for every port: `buffer_is_last_answer` |
-| Return data left over, seen by the callee | **gap**: `callee_reads_caller_buffer` |
+| Return data left over, seen by the callee | regression: `callee_starts_with_empty_buffer` |
 | The same, seen by a constructor | refuted: `constructor_buffer_empty` |
 | Static frame: LOG, SELFDESTRUCT, creation, CALL with value | refuted: `static_leaves_refuse` |
 | Static frame: the answer of a port | **gap**: `static_call_writes` |
@@ -35,11 +35,6 @@ rules about it. No theorem there is false: `CallBuiltin.lean` says that "the pro
 code/account/context/static/world adequacy", and `CreationAddressing.lean` leaves value transfer to
 the producer. A theorem about a call says nothing about the EVM until its port is proved adequate;
 `static_call_of_law` and `codeless_call_of_law` give laws that suffice for two of the gaps.
-
-The callee's buffer is the least visible debt. `Frames.lean` says that "a fresh child starts empty"
-and defines `freshChild`, but `callAdapter` gives the port the caller's state with the caller's
-buffer, and no text says that the port must clear it. **Suggested fix.** Pass `freshChild` effects
-to `invoke` in `callAdapter`, or name this duty beside `WorldPort`.
 -/
 
 namespace Solidity.HuntYulWorld
@@ -104,7 +99,7 @@ theorem completed_call {a : Nat} (builtin : Yul.Builtin a 1) (port : BytePort Me
     (completed : callBuiltin builtin port invoke start parent args = some result) :
     ∃ kind callee gas value input answer,
       let frame := childContext start.observed.effects.execution parent kind callee value input
-      invoke start.observed kind callee gas frame input = some answer ∧
+      invoke (freshCallEntry start.observed) kind callee gas frame input = some answer ∧
       result.outcome = answer.outcome ∧
       result.observed = finishObserved start.observed frame answer := by
   cases builtin <;> first
@@ -227,29 +222,27 @@ theorem short_answer_run :
     (call valueReader 3 0).map (fun r => (copyAfter r 0 1, copyAfter r 1 1)) =
       some (some [0], none) := by decide
 
-/-- A callee whose code is `returndatasize()`, run by the model's own leaf, and returns it. -/
-def sizeReader : WorldPort D₀ LW LW := fun entry _ _ _ _ _ =>
+/-- A callee that reads `returndatasize()` using the model's leaf and returns it as one byte. -/
+def sizeReader (fail : Bool) : WorldPort D₀ LW LW := fun entry _ _ _ _ _ =>
   (returndataBuiltin .returndatasize TargetMemory.port ⟨entry, memory⟩ (fun i => i.elim0)).map
-    fun out => ⟨[], [], .success [UInt8.ofNat (out.1.get 0).val]⟩
+    fun out => answer fail [UInt8.ofNat (out.1.get 0).val]
 
-/-- The state that `Frames.lean` says a child starts from. -/
-def freshEntry (entry : ObservedEffects D L T) : ObservedEffects D L T :=
-  ⟨freshChild entry.effects, entry.trace, entry.logs_eq⟩
-
-/-- Gap: the callee starts with the caller's buffer `[9, 8, 7]` and reads size 3. On the EVM a
-frame starts with an empty buffer (EIP-211), so the answer is 0, as it is from `freshEntry`. -/
-theorem callee_reads_caller_buffer :
-    (call sizeReader 3 0).map (·.outcome) = some (.success [3]) ∧
-    (call (fun entry => sizeReader (freshEntry entry)) 3 0).map (·.outcome) =
-      some (.success [0]) := by
-  decide
+/-- With caller data `[9, 8, 7]`, the callee reads zero. Both success and revert replace
+the caller's buffer with the single byte it produced. The revert rolls back the callee's write. -/
+theorem callee_starts_with_empty_buffer :
+    let summary := fun (r : CompletedCall Memory D₀ LW LW) =>
+      (r.outcome, r.observed.effects.returndata,
+        (r.observed.effects.execution.world.accounts (addr 1)).storage.read countPath)
+    (call (sizeReader false) 3 0).map summary = some (.success [0], [0], some seven) ∧
+    (call (sizeReader true) 3 0).map summary = some (.revert [0], [0], some eight) :=
+  ⟨rfl, rfl⟩
 
 /-- Refuted for creation: `addressedCreation` gives the port an empty buffer, so a port that clears
 the buffer first changes nothing. -/
 theorem constructor_buffer_empty (F : Solidity.Roadmap.Fixed) (salt : Option Word)
     (port : BytePort Mem) (invoke : InitcodePort D L T) (entry : ObservedEffects D L T)
     (memory : Mem) (parent : CallFrame) (gas value offset size : Word) :
-    addressedCreation F salt port (fun entry => invoke (freshEntry entry)) entry memory parent
+    addressedCreation F salt port (fun entry => invoke (freshCallEntry entry)) entry memory parent
       gas value offset size =
     addressedCreation F salt port invoke entry memory parent gas value offset size := by
   unfold addressedCreation prepareCreation
@@ -392,7 +385,7 @@ run_elab do
       ``reverted_call_run, ``self_transfer_identity,
       ``destruct_moves_all, ``destruct_twice, ``destruct_twice_run, ``call_value_not_moved,
       ``overdraft_succeeds, ``creation_value_not_moved, ``buffer_is_last_answer, ``short_answer_run,
-      ``callee_reads_caller_buffer, ``constructor_buffer_empty, ``static_leaves_refuse,
+      ``callee_starts_with_empty_buffer, ``constructor_buffer_empty, ``static_leaves_refuse,
       ``static_call_writes, ``static_call_of_law, ``codeless_call_reverts,
       ``codeless_call_writes, ``codeless_call_of_law, ``codeless_call_run] do
     let dependencies ← collectAxioms target
