@@ -176,16 +176,17 @@ local macro_rules
     | split
     | extract_lets)
 
-local syntax "keep_tails " ident* " at " term " with " term,+ : tactic
-local macro_rules
-  | `(tactic| keep_tails at $_ with $_,*) => `(tactic| skip)
-  | `(tactic| keep_tails $tail $rest* at $p with $hs,*) => `(tactic| (
-    have h : ∀ u, Keeps $p ($tail u) := by
-      intro u
+/-- Verify each shared continuation once, using the bounds of earlier continuations. -/
+local macro "keep_tails " tails:ident+ " at " p:term " with " hs:term,+ : tactic => do
+  let mut facts := hs.getElems
+  let mut steps : Array (Lean.TSyntax `tactic) := #[]
+  for tail in tails do
+    steps := steps.push (← `(tactic| have : ∀ u, Keeps $p ($tail u) := fun u => by
       simp -zeta only [$tail:ident]
-      keep $hs,*
-    clear_value $tail:ident
-    keep_tails $rest* at $p with h _, $hs,*))
+      keep $[$facts],*))
+    steps := steps.push (← `(tactic| clear_value $tail:ident))
+    facts := #[(← `(term| ‹∀ u, Keeps $p ($tail u)› _))] ++ facts
+  `(tactic| ($[$steps:tactic];*))
 
 variable {C : Contract} [FreshNames]
 variable {rc : ElabRec C}
@@ -286,14 +287,22 @@ theorem call_keeps
   case h_10 =>
     rename_i b i n heq
     obtain ⟨rfl, rfl⟩ := RawExpr.call.inj heq
-    have held (e) := retains (ElabCallArgsGood.captureExpr_shape C e)
-    refine obs_bind (innerDepth b) fun ⟨_, b'⟩ hb => obs_bind (held b') fun ⟨_, b''⟩ hb' =>
-      obs_bind (innerDepth i) fun ⟨_, i'⟩ hi => obs_bind (held i') fun ⟨_, i''⟩ hi' => ?_
+    have held (a a' : RawExpr) (ha : Le (depth a') (depth a)) :
+        Keeps (depth a) (captureExpr C a') :=
+      (retains (ElabCallArgsGood.captureExpr_shape C a')).mono ha
+    refine obs_bind (innerDepth b) ?_
+    rintro ⟨_, b'⟩ hb
+    refine obs_bind (held b b' hb) ?_
+    rintro ⟨_, b''⟩ hb'
+    refine obs_bind (innerDepth i) ?_
+    rintro ⟨_, i'⟩ hi
+    refine obs_bind (held i i' hi) ?_
+    rintro ⟨_, i''⟩ hi'
     have request := (innerDepth (.binop .mod (.binop .shr b''
       (.binop .mulW (.num 8) (.binop .subW (.num (n - 1)) i''))) (.num 256))).mono
         (q := depth (.call "#bytesIndex" [b, i, .num n])) (le_iff.2 fun B => by
-          have hb := le_iff.1 (hb'.trans hb) B
-          have hi := le_iff.1 (hi'.trans hi) B
+          have hb := le_iff.1 hb' B
+          have hi := le_iff.1 hi' B
           children
           omega)
     keep request
