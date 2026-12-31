@@ -4,12 +4,51 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementOwn.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementOwn.entry_branch": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementOwn.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementOwn.entry_fails": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementOwn.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementOwn.entry_hoist": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementOwn.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementOwn.entry_loop": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementOwn.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementOwn.entry_transfer": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementOwn.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementOwn.hoistBounds": [
   "Classical.choice",
   "Quot.sound",
   "propext"
  ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementOwn.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementOwn.loop_low": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementOwn.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementOwn.own_fails": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementOwn.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementOwn.trailing_branch": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementOwn.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementOwn.transfer_fails": [
   "Classical.choice",
   "Quot.sound",
   "propext"
