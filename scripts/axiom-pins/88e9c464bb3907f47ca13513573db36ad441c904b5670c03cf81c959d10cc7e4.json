@@ -1,9 +1,24 @@
 {
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementAnyRank.lean:Solidity.ElabKnotLaws.RankClosed.StatementAnyRank.carries_ahead_iff": [
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementAnyRank.lean:Solidity.ElabKnotLaws.RankClosed.StatementAnyRank.computed_of_plain": [
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementAnyRank.lean:Solidity.ElabKnotLaws.RankClosed.StatementAnyRank.empty": [
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementAnyRank.lean:Solidity.ElabKnotLaws.RankClosed.StatementAnyRank.own": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementAnyRank.lean:Solidity.ElabKnotLaws.RankClosed.StatementAnyRank.own_iff": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementAnyRank.lean:Solidity.ElabKnotLaws.RankClosed.StatementAnyRank.prelude_of_opened": [
   "Quot.sound",
   "propext"
  ],

@@ -76,7 +76,6 @@ theorem Moves.holds (m : Moves E N p p') : Holds E p' := fun i sc' s sc e =>
 theorem carries_ahead_iff (old : Holds E p) : Carries E p (ahead D p) ↔ NoRise E D :=
   ⟨fun h _ _ _ _ e => (ahead_iff (old _ _ _ _ e)).mp (h _ _ _ _ e (old _ _ _ _ e)),
     fun h _ _ _ _ e low => (ahead_iff low).mpr (h _ _ _ _ e)⟩
-
 end Transfer
 
 /-! ## The pairs that each structure compares -/
@@ -400,7 +399,6 @@ private theorem own_edges (h : Own C R p) (f) : Holds (OwnEdge C R f) p := fun _
   | .tryBinder m => (h.tryCall _ _ _ _ _ _ _ _ _ _).binder _ _ _ m | .receiverFirst q m r => h.receiverPush.first _ _ _ _ _ _ _ q _ m _ r
   | .receiverLate => h.receiverPush.late _ _ _ _ _ _ _ | .receiverGetter q g => h.receiverPush.getter _ _ _ _ _ _ _ _ _ _ q g
   | .receiverPushed q g r => h.receiverPush.pushed _ _ _ _ _ _ _ _ _ _ q g _ r
-
 private theorem own_of (h : ∀ f, Holds (OwnEdge C R f) p) (runs : Runs C R p) : Own C R p :=
   have low {f i sc' s sc} (e : OwnEdge C R f i sc' s sc) : Lower p i sc' s sc := h f _ _ _ _ e
   have below {f as s sc} {field} (e : ∀ i, Least (CallBelow C sc f as) i → OwnEdge C R field i sc s sc) :
@@ -458,9 +456,7 @@ private theorem own_of (h : ∀ f, Holds (OwnEdge C R f) p) (runs : Runs C R p) 
 theorem own_iff : Own C R p ↔ (∀ f, Holds (OwnEdge C R f) p) ∧ Runs C R p :=
   ⟨fun h => ⟨own_edges h, fun b a n => (h.pushValue b a n).pushed, h.callMember, h.callValue, h.revertErr.encode,
     h.revertErr.memory, h.declPrelude, h.declResume, h.assignPrelude, h.assignResume⟩, fun h => own_of h.1 h.2⟩
-
 variable [DecidableRel (WellFoundedRelation.rel (α := β))]
-
 /-- `Runs` is asked at `p'`; what `Own` says of the knot of `p` is not used. -/
 theorem own (old : Own C R p) (t : ∀ f, Carries (OwnEdge C R f) p p') (runs : Runs C R p') : Own C R p' :=
   own_iff.mpr ⟨fun f => ((own_iff.mp old).1 f).carry (t f), runs⟩
@@ -482,9 +478,16 @@ theorem selected {B : BranchField → Edges} {H : HoistField → Edges} {I : Nes
     ⟨StatementEmptyPushPopGeneralOrder.pushEmpty out fun b => empty_iff.mpr fun f => (push b f).holds,
       StatementEmptyPushPopGeneralOrder.pop out fun b args => empty_iff.mpr fun f => (pop b args f).holds,
       tupleDecl, tupleAssign⟩
-
 end Fields
 
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementAnyRank.carries_ahead_iff' depends on axioms: [propext] -/
+#guard_msgs (whitespace := lax) in #print axioms carries_ahead_iff
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementAnyRank.empty' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms empty
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementAnyRank.own_iff' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms own_iff
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementAnyRank.prelude_of_opened' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms prelude_of_opened
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementAnyRank.own' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms own
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementAnyRank.computed_of_plain' depends on axioms: [propext, Quot.sound] -/
