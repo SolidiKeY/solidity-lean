@@ -1,25 +1,15 @@
-import Solidity.Lowering.P8.ConditionalAssembly
+import Solidity.Lowering.P8.CheckedFrontendAdmission
+import Solidity.Lowering.P8.DeclarationGraphAdmission
 import Solidity.Lowering.P8.DeclarationGraphAdmissionV2
 
-/-! H57/H128 conditional checked-receipt/program/graph binding.
-Regression purpose: keep the same Source program, artifact, graph environment
-and v2 local refusal at a genuine produced checker receipt. All model, failure,
-realization and graph facts remain explicit; no actual library producer or v1
-retirement is provided. Existing generic assembly/origin laws are reused. -/
+/-! H57/H128 checked-receipt/program/graph binding with the v2 local refusal.
+The producer and its model, realization and graph facts stay explicit
+arguments; no actual library producer is provided. -/
 namespace Solidity.Lowering.P8.ConditionalAssemblyV2
 open Solidity.Roadmap P8a
 
 variable {S : Spec} {reference : OperationalReference}
   {origins : SourceOrigins S} {roots : RootModel S}
-
-/-- H57 pair of the conditional v1 constructor, retaining its exact base assembly. -/
-def withGraphs (checked : CheckedFrontend S) (extraction : Extractor roots)
-    (facts : ConditionalAssembly.ModelFacts S) (failures : FailureProjection S)
-    (realization : SourceRealization reference origins failures)
-    (graphs : DeclarationGraphAdmissionV2.Admission
-      (ConditionalAssembly.producer checked extraction facts failures realization)) :
-    DeclarationGraphAdmissionV2.Producer S reference origins roots :=
-  ⟨ConditionalAssembly.producer checked extraction facts failures realization, graphs⟩
 
 /-- Reuse v1 graph fields only; this converts no actual v1 typing derivation. -/
 def from_v1_graphs (old : DeclarationGraphAdmission.Producer S reference origins roots) :
@@ -61,8 +51,6 @@ theorem rejected_receipt (producer : DeclarationGraphAdmissionV2.Producer S refe
     producer.base.checkedFrontend.produce i ≠ some (r, cert) :=
   CheckedFrontendAdmission.check_false_refuses producer.base.checkedFrontend i r cert refused
 
-/-- info: 'Solidity.Lowering.P8.ConditionalAssemblyV2.withGraphs' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms withGraphs
 /-- info: 'Solidity.Lowering.P8.ConditionalAssemblyV2.from_v1_graphs' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms from_v1_graphs
 /-- info: 'Solidity.Lowering.P8.ConditionalAssemblyV2.checked_contract' depends on axioms: [propext, Classical.choice, Quot.sound] -/
