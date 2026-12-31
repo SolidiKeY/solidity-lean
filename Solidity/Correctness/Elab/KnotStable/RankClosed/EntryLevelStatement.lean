@@ -5,7 +5,33 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementClosed
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementLoopLowerReserve
 import Solidity.Syntax.Elab.Surface.PlainRun
 
-/-! header -/
+/-!
+# The call level on the statement arm
+
+At a base `t` that follows `refined C` (`CallTrailing.Follows`), which requests of a statement drop in `last C t`,
+and which do not since their call level is higher. Facts on outputs are hypotheses (`CallTrailing.Outputs`).
+
+* **Call statements**: `named_comparisons` and `computed_comparisons` have every field, under the original guards;
+  `argument`, `lateCopy` and `modular` are new. No argument has to stay as light as it was written
+  (`arguments_last`). The computed callee assumes `WithinV2` at `last C t`.
+* **Drops for every statement**: a statement in a block (`nested_last`), one of a rewritten `unchecked` block
+  (`unchecked_last`), and the requests of a prepared own expression, if hoisting it costs less than the
+  statement (`own_last`, a named condition). The four passes do not raise the tally (`passes_tally`).
+* **Levels that do not rise**: the clauses of a loop, a joined invariant included (`loopHoists_tally`); the
+  statements that a source loop is lowered to (`loop_level`), if lowering makes no new call statement; the
+  arguments of a custom error (`error_tally`); the assignment that `x op= e;` becomes (`compound_level`); the
+  calls that initializers, assignments, storage results and push receivers keep (`retained_tally`), and what
+  is below them, if the passes do not write the callee (`retained_level`). `CallTrailing.transfer` then turns a
+  drop of `t` into one of `last C t`, if `refined C` does not rise.
+* **Levels that rise**: `requests_rise` has the self call of `try`, a send of all the gas, `push` with an operator
+  in `unchecked`, and `require` with an undeclared error. There `last C t` **does not drop, for any** `t`
+  (`rises`), so an earlier component must. A level that adds the bounds of `requests_paid` at the first three
+  would not rise.
+
+Not treated: that lowering makes no new call statement (the hypothesis `kept` of `loop_level`), decode checks,
+tuple encodings, `pop`, empty `push` and slices beyond their own expressions, and the drops of `t` at these
+requests. `Solidity.Goals.elabKernelTotal` stays open.
+-/
 namespace Solidity.ElabKnotLaws.RankClosed.EntryLevelStatement
 open Semantics ElabV2 ElabV3 ElabAgree RankPotential FreshCallValue CallTrailing
 open HoistCallTailDecreases (Requests Output)
@@ -90,14 +116,15 @@ def calls : RawStmt → List RawExpr
   | .call e as => [called e as]
   | _ => []
 
+/-- What holds at any depth, by the statement's own list and its blocks. -/
+private theorem deep_iff {α : Type} {x : RawStmt → List α} {P : α → Prop} : (∀ a ∈ s.flatMapDeep x, P a) ↔
+    (∀ a ∈ x s, P a) ∧ ∀ b ∈ s.blocks, ∀ u ∈ b, ∀ a ∈ u.flatMapDeep x, P a := by
+  rw [RawStmt.flatMapDeep_eq]; simp only [List.mem_append, List.mem_flatMap]; grind
 /-- The level, by the statement's own expressions and call and its blocks. -/
 private theorem level_le : level C M (.stmt s) ≤ n ↔ (∀ a ∈ s.exprs, 2 * tally C M a ≤ n) ∧
     (∀ a ∈ calls s, 2 * tally C M a + 1 ≤ n) ∧ ∀ b ∈ s.blocks, ∀ u ∈ b, level C M (.stmt u) ≤ n := by
   have split : level C M (.stmt s) ≤ n ↔ top C M s ≤ n ∧ ∀ b ∈ s.blocks, ∀ u ∈ b, level C M (.stmt u) ≤ n := by
-    simp only [level]; rw [RawStmt.flatMapDeep_eq]
-    simp only [fold_le, List.mem_append, List.mem_flatMap, List.mem_singleton]
-    exact ⟨fun h => ⟨h _ (.inl rfl), fun b hb u hu a ha => h a (.inr ⟨b, hb, u, hu, ha⟩)⟩,
-      fun ⟨h, h'⟩ a ha => ha.elim (· ▸ h) fun ⟨b, hb, u, hu, ha⟩ => h' b hb u hu a ha⟩
+    simp only [level, fold_le]; rw [deep_iff]; simp only [List.mem_singleton, forall_eq]
   constructor
   · intro h
     refine ⟨fun a ha => Nat.le_trans ((statement_level s).1 a ha) h, fun a ha => ?_, (split.mp h).2⟩
@@ -120,26 +147,15 @@ private theorem level_iff (s : RawStmt) : level C M (.stmt s) ≤ n ↔
     (∀ a ∈ s.flatMapDeep RawStmt.exprs, 2 * tally C M a ≤ n) ∧
       ∀ a ∈ s.flatMapDeep calls, 2 * tally C M a + 1 ≤ n := by
   have ih : ∀ b ∈ s.blocks, ∀ u ∈ b, _ := fun b hb u hu => level_iff u
-  rw [level_le, RawStmt.flatMapDeep_eq _ s, RawStmt.flatMapDeep_eq _ s]
-  simp only [List.forall_mem_append, List.mem_flatMap]
-  constructor
-  · rintro ⟨own, call, deep⟩
-    exact ⟨⟨own, fun a ⟨b, hb, u, hu, ha⟩ => ((ih b hb u hu).mp (deep b hb u hu)).1 a ha⟩, call,
-      fun a ⟨b, hb, u, hu, ha⟩ => ((ih b hb u hu).mp (deep b hb u hu)).2 a ha⟩
-  · rintro ⟨⟨own, deep⟩, call, deep'⟩
-    exact ⟨own, call, fun b hb u hu => (ih b hb u hu).mpr
-      ⟨fun a ha => deep a ⟨b, hb, u, hu, ha⟩, fun a ha => deep' a ⟨b, hb, u, hu, ha⟩⟩⟩
+  rw [level_le, deep_iff, deep_iff (x := calls)]; grind
 termination_by s
 decreasing_by exact SurfacePlainRun.sizeOf_blocks hb hu
 
 /-- The peak of the expressions, by every expression at any depth. -/
-private theorem peak_iff {g : RawExpr → Nat} {s : RawStmt} :
+private theorem peak_iff {g : RawExpr → Nat} (s : RawStmt) :
     LoopCodings.peak g s ≤ n ↔ ∀ a ∈ s.flatMapDeep RawStmt.exprs, g a ≤ n := by
-  have ih : ∀ b ∈ s.blocks, ∀ u ∈ b, _ := fun b hb u hu => peak_iff (g := g) (s := u)
-  rw [LoopCodings.peak_le, RawStmt.flatMapDeep_eq]
-  simp only [LoopCodings.peaks_le, List.forall_mem_append, List.mem_flatMap]
-  exact and_congr_right' ⟨fun h a ⟨b, hb, u, hu, ha⟩ => (ih b hb u hu).mp (h b hb u hu) a ha,
-    fun h b hb u hu => (ih b hb u hu).mpr fun a ha => h a ⟨b, hb, u, hu, ha⟩⟩
+  have ih : ∀ b ∈ s.blocks, ∀ u ∈ b, _ := fun b hb u hu => peak_iff (g := g) u
+  rw [LoopCodings.peak_le, deep_iff]; simp only [LoopCodings.peaks_le]; grind
 termination_by s
 decreasing_by exact SurfacePlainRun.sizeOf_blocks hb hu
 
@@ -288,17 +304,16 @@ theorem loopHoists_tally (a : RawLoopSpec) (c : RawExpr) (low : ∀ x ∈ a.expr
       have := h y (.head _); have := ih fun x hx => h x (.tail _ hx)
       simp only [RawExpr.andAll, List.foldr_cons, tally] at *; omega
   simp only [RawLoopSpec.exprs, List.mem_append, List.mem_singleton, List.mem_flatMap] at low
-  intro x hx
-  rcases List.mem_cons.mp hx with rfl | hx
-  · exact low _ (.inr rfl)
   have invariant : ∀ y ∈ (StmtDecreases.loopNormal a).inv, tally C M y ≤ n := by
     unfold StmtDecreases.loopNormal; split
     · intro y hy; cases List.mem_singleton.mp hy; exact Nat.zero_le _
     · exact fun y hy => low y (by simp [hy])
   have rest : (StmtDecreases.loopNormal a).dec = a.dec ∧ (StmtDecreases.loopNormal a).qinv = a.qinv := by
     unfold StmtDecreases.loopNormal; split <;> exact ⟨rfl, rfl⟩
-  simp only [StmtDecreases.clauseHoists, rest, List.mem_append, List.mem_flatMap] at hx
-  rcases hx with hx | hx | hx
+  intro x hx
+  simp only [loopHoists, StmtDecreases.clauseHoists, rest, List.mem_cons, List.mem_append, List.mem_flatMap] at hx
+  rcases hx with rfl | hx | hx | hx
+  · exact low _ (.inr rfl)
   · split at hx
     · cases hx
     · rename_i y ys eq
@@ -306,163 +321,18 @@ theorem loopHoists_tally (a : RawLoopSpec) (c : RawExpr) (low : ∀ x ∈ a.expr
       refine joined (invariant _ ?_) fun x hx => invariant x (List.dropLast_subset _ hx)
       rw [List.getLast?_eq_getLast (List.cons_ne_nil y ys)]; exact List.getLast_mem _
   · split at hx
-    · rename_i ds dec
-      exact Nat.le_trans (tally_mem hx) (low (.tuple ds) (by simp [dec]))
+    · exact Nat.le_trans (tally_mem hx) (low (.tuple _) (by simp_all))
     · exact low x (by simp_all)
   · exact low x (by simp_all)
 
-/-! ### Lowering keeps the call statements
-
-`StatementLoopLowerReserve.lowers_roots` follows the same walk for the list `DispatchReserve.roots`, which
-is empty at `push`, `pop` and `transfer` and so does not determine `calls`. -/
-
-/-- Every call that is made in the statements is in `xs`. -/
-private def Made (xs : List RawExpr) (ss : List RawStmt) : Prop := ∀ s ∈ ss, ∀ r ∈ s.flatMapDeep calls, r ∈ xs
-
-variable {xs : List RawExpr}
-private theorem made_cons : Made xs (s :: ss) ↔
-    (∀ r ∈ calls s, r ∈ xs) ∧ (∀ b ∈ s.blocks, Made xs b) ∧ Made xs ss := by
-  simp only [Made, List.forall_mem_cons]
-  rw [RawStmt.flatMapDeep_eq]; simp only [List.mem_append, List.mem_flatMap]; grind
-private theorem made_append {ts : List RawStmt} : Made xs (ss ++ ts) ↔ Made xs ss ∧ Made xs ts :=
-  List.forall_mem_append
-private theorem made_nil : Made xs [] := nofun
-
-section Lowering
-variable [FreshNames]
-private_names Solidity.Correctness.Elab.KnotStable.RankClosed.LoopCodings
-  Solidity.ElabKnotLaws.RankClosed.LoopCodings Lower.Obs obs_pure obs_bind obs_any obs_throw obs_outside
-
-set_option hygiene false in
-/-- What is generated is made of flags and of parts of the loop. -/
-local macro "parts" : tactic => `(tactic| simp_all only [made_append, made_cons, made_nil, calls, RawStmt.blocks,
-  RawStmt.declBool, RawStmt.setBool, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true,
-  and_true, true_and, and_self])
-/-- A lowered statement whose calls are all in `xs`. -/
-private abbrev Fit (xs : List RawExpr) (x : LowerM (RawStmt × List Abrupt)) : Prop := Lower.Obs x fun out => Made xs [out.1]
-set_option hygiene false in
-/-- Follow a continuation to the calls of the one that `h` treats; what is generated makes no call. -/
-local macro "walk " h:ident : tactic => `(tactic| repeat' first
-  | (with_reducible apply $h <;> parts)
-  | (with_reducible apply obs_pure; parts)
-  | (with_reducible apply obs_any; intro _)
-  | split
-  | extract_lets)
-set_option hygiene false in
-/-- A continuation of `loopFinish`, by the next one. -/
-local macro "join " j:ident h:ident : tactic => `(tactic| (intros; simp -zeta only [$j:ident]; walk $h))
-
-private theorem made_finish {spec : RawLoopSpec} {c : RawExpr} {init upd : List RawStmt} (isDo : Bool)
-    {body : LowerM (List RawStmt × List Abrupt)} (hi : Made xs init) (hu : Made xs upd)
-    (hb : Lower.Obs body fun out => Made xs out.1) : Fit xs (LowerKernel.loopFinish spec c init upd isDo body) := by
-  unfold LowerKernel.loopFinish
-  with_reducible refine obs_any fun _ => obs_any fun _ => obs_bind hb fun out hbody => ?_
-  split; simp only at hbody
-  extract_lets _ before iter _ _ _ _ j2 j1 j0
-  have h2 : ∀ a c h i y, Made xs a → Made xs i → Fit xs (j2 a c h i y) := by
-    intro a c h i y ha hi; simp -zeta only [j2]; extract_lets j3
-    have h3 : ∀ a c h y, Made xs a → Fit xs (j3 a c h y) := by
-      intro a c h y ha; simp -zeta only [j3]
-      with_reducible refine obs_any fun _ => ?_
-      extract_lets _ j5 j4
-      have h5 : ∀ a h y, Made xs a → Fit xs (j5 a h y) := by
-        intro a h y ha; simp -zeta only [j5]; extract_lets _ w j7 j6
-        have hw : Made xs [w] := by simp only [w]; parts
-        clear_value w
-        have h7 : ∀ a y, Made xs a → Fit xs (j7 a y) := by
-          intro a y ha; simp -zeta only [j7]
-          with_reducible refine obs_any fun _ => ?_
-          extract_lets j9 j8
-          have h9 : ∀ y, Fit xs (j9 y) := fun _ => obs_pure (by parts)
-          clear_value j9
-          have h8 : ∀ y, Fit xs (j8 y) := by join j8 h9
-          clear_value j8; walk h8
-        clear_value j7
-        have h6 : ∀ a y, Made xs a → Fit xs (j6 a y) := by join j6 h7
-        clear_value j6; walk h6
-      clear_value j5
-      have h4 : ∀ a h y, Made xs a → Fit xs (j4 a h y) := by join j4 h5
-      clear_value j4; walk h4
-    clear_value j3; walk h3
-  clear_value j2
-  have h1 : ∀ a c h i y, Made xs a → Made xs i → Fit xs (j1 a c h i y) := by join j1 h2
-  clear_value j1
-  have h0 : ∀ a c h i y, Made xs a → Made xs i → Fit xs (j0 a c h i y) := by join j0 h1
-  clear_value j0
-  simp only [before, iter]; walk h0
-
-omit [FreshNames] in
-private theorem made_parts (h : Made xs [s]) : Made xs (LowerKernel.loopParts s).2.2.1 ∧
-    Made xs (LowerKernel.loopParts s).2.2.2.1 ∧ Made xs (LowerKernel.loopBody s) ∧
-    Made xs [LowerKernel.loopRewrite s] := by
-  simp only [LowerKernel.loopRewrite]
-  cases s <;> simp only [LowerKernel.loopParts, LowerKernel.loopBody] <;> parts
-
-/-- The walk over the lowerer: lists, statements, loops. -/
-private theorem made_kernel (m : Nat) :
-    (∀ ss, LowerKernel.listMeasure ss = m → Made xs ss → Lower.Obs (lowerList none ss) fun out => Made xs out.1) ∧
-    (∀ s, LowerKernel.stmtMeasure s = m → Made xs [s] → Fit xs (lowerStmt none s)) ∧
-    ∀ s, LowerKernel.loopMeasure s = m → Made xs [s] → Fit xs (lowerLoop none s) := by
-  induction m using Nat.strongRecOn with
-  | ind m ih =>
-    refine ⟨?_, ?_, ?_⟩ <;> intro s hm hn <;> subst m
-    · rw [LowerKernel.fixed.1]
-      cases s with
-      | nil => exact obs_pure made_nil
-      | cons s ss =>
-        obtain ⟨h₁, h₂⟩ := made_append (ss := [s]).mp hn
-        have ht := (ih _ (LowerKernel.list_tail_lt s ss)).1 ss rfl h₂
-        simp only [LowerKernel.listStep]
-        refine obs_bind ((ih _ (LowerKernel.list_head_lt s ss)).2.1 s rfl h₁) fun _ h => ?_
-        repeat' first
-          | (with_reducible apply obs_pure; parts)
-          | (with_reducible refine obs_bind ht fun _ _ => ?_)
-          | (with_reducible apply obs_any; intro _)
-          | split
-    · have loop := (ih _ (LowerKernel.loop_phase_lt s)).2.2 s rfl hn
-      have block (b : List RawStmt) (h : LowerKernel.listMeasure b < LowerKernel.stmtMeasure s) (hb : Made xs b) :=
-        (ih _ h).1 b rfl hb
-      have whole := hn
-      rw [LowerKernel.fixed.2.1]
-      cases s <;> simp only [made_cons, RawStmt.blocks, List.forall_mem_cons] at hn
-      all_goals
-        simp only [LowerKernel.stmtStep, LowerKernel.stmtOutside, LowerKernel.stmtInside, bind_assoc,
-          pure_bind, bind_pure]
-        repeat' first
-          | contradiction
-          | with_reducible exact obs_pure whole
-          | exact loop
-          | with_reducible exact obs_throw
-          | (with_reducible apply obs_pure; parts; done)
-          | (with_reducible refine obs_bind (block _ (by
-               simp only [LowerKernel.listMeasure, LowerKernel.stmtMeasure, LowerKernel.stmtWeight]
-               omega) (by simp only [hn])) fun _ _ => ?_)
-          | with_reducible apply obs_outside
-          | (with_reducible apply obs_any; intro _)
-          | split
-    · rw [LowerKernel.fixed.2.2, ← LowerKernel.factoredStep_eq]
-      unfold LowerKernel.factoredStep
-      by_cases guard : LowerKernel.loopGuard s = true
-      · simp only [guard, if_true, bind_pure]
-        exact (ih _ (LowerKernel.loop_rewrite_lt s guard)).2.2 _ rfl (made_parts hn).2.2.2
-      · simp only [guard, Bool.false_eq_true, if_false, pure_bind]
-        obtain ⟨hi, hu, hb, _⟩ := made_parts hn
-        exact made_finish _ hi hu ((ih _ (LowerKernel.loop_body_lt s)).1 _ rfl hb)
-
-/-- **Loop lowering keeps the call statements**: every call that an emitted statement makes, at any depth,
-is made in the statement that was lowered, also by `push`, `pop` and `transfer`. -/
-theorem lowers_calls (low : Lowers sc s ss) : ∀ u ∈ ss, ∀ r ∈ u.flatMapDeep calls, r ∈ s.flatMapDeep calls := by
-  obtain ⟨st, m, st', m', h⟩ := low
-  unfold lowerLoops at h
-  obtain ⟨_, h, eq⟩ := StmtDecreases.bind_ok h
-  obtain ⟨_, run, eq'⟩ := StmtDecreases.bind_ok h
-  cases eq'; cases eq
-  exact (made_kernel _).1 [s] rfl (List.forall_mem_singleton.mpr fun _ h => h) _ _ _ _ _ run
+section Statements
+variable [FreshNames] {Γ : ECtx}
 
 /-- **From a source loop to a statement that it is lowered to** the level does not rise, after the passes that
-prepare the loop. A joined invariant and the flags of `break`, `continue` and `return` cost nothing. -/
-theorem loop_level {Γ : ECtx} (source : sourceLoop s = true) (prep : LoopPrepared C sc Γ s s')
-    (low : Lowers sc s' ss) : ∀ u ∈ ss, level C (params sc) (.stmt u) ≤ level C (params sc) (.stmt s) := by
+prepare the loop, if no call statement is new (`kept`). The flags of the lowering cost nothing. -/
+theorem loop_level (source : sourceLoop s = true) (prep : LoopPrepared C sc Γ s s') (low : Lowers sc s' ss)
+    (kept : ∀ u ∈ ss, ∀ r ∈ u.flatMapDeep calls, r ∈ s'.flatMapDeep calls) :
+    ∀ u ∈ ss, level C (params sc) (.stmt u) ≤ level C (params sc) (.stmt s) := by
   have top := level_le.mp (Nat.le_refl (level C (params sc) (.stmt s)))
   have blocks : s'.blocks = s.blocks := by
     obtain ⟨_, _, h₁, h₂, h₃⟩ := prep
@@ -476,12 +346,50 @@ theorem loop_level {Γ : ECtx} (source : sourceLoop s = true) (prep : LoopPrepar
   have terms : LoopCodings.LoweringTerms (tally C (params sc)) := by constructor <;> intros <;> simp [tally]
   have deep := (level_iff s').mp prepared
   intro u hu
-  refine (level_iff u).mpr ⟨fun a ha => ?_, fun a ha => deep.2 a (lowers_calls low u hu a ha)⟩
+  refine (level_iff u).mpr ⟨fun a ha => ?_, fun a ha => deep.2 a (kept u hu a ha)⟩
   have low := Nat.le_trans (LoopCodings.lowers_peak terms low u hu)
-    ((peak_iff (n := level C (params sc) (.stmt s) / 2)).mpr fun a ha => by have := deep.1 a ha; omega)
-  have := peak_iff.mp low a ha
+    ((peak_iff (n := level C (params sc) (.stmt s) / 2) s').mpr fun a ha => by have := deep.1 a ha; omega)
+  have := (peak_iff u).mp low a ha
   omega
-end Lowering
+
+/-- **The arguments of a custom error** keep their tally through its passes, `Widened` included. -/
+theorem error_tally {name : String} (prep : StmtDecreases.ErrorArgs C sc Γ name as bs) :
+    tallies C (params sc) bs ≤ tallies C (params sc) as := by
+  obtain ⟨as₁, as₂, _, _, h₁, wide, h₂, h₃, h₄⟩ := prep
+  have low := mapExprs_own (s := .revertErr name as) (order_keep (C := C)) h₁ (n := tallies C (params sc) as)
+    fun a ha => tally_mem ha
+  have wider : ∀ a ∈ as₂, tally C (params sc) a ≤ tallies C (params sc) as := by
+    unfold StmtDecreases.Widened at wide; split at wide
+    · subst wide; exact low
+    rename_i d _
+    have low : ∀ z ∈ d.params.zip as₁, tally C (params sc) z.2 ≤ _ := fun z hz => low _ (List.of_mem_zip hz).2
+    clear h₁ h₂
+    generalize d.params.zip as₁ = zs at wide low
+    induction zs generalizing as₂ with
+    | nil => cases wide; nofun
+    | cons z zs ih =>
+      rw [List.mapM_cons] at wide
+      obtain ⟨b, head, wide⟩ := bind_ok wide; obtain ⟨_, tail, ⟨⟩⟩ := bind_ok wide
+      exact List.forall_mem_cons.mpr ⟨Nat.le_trans (LoopPreparationPeak.toBytesAt_keep casts _ _ _ _ head)
+        (low _ (.head _)), ih _ tail fun z hz => low z (.tail _ hz)⟩
+  exact tallies_le.2 (mapExprs_own (narrow_keep sc.unchecked) h₄ fun a ha => bytesStmt_own casts
+    (bytesPure_keep constructors casts bytesTerms) _ _ h₃ a ha _
+    (mapExprs_own (s := .revertErr name as₂) (fnPure_keep constructors casts functions) h₂ wider))
+
+/-- **The assignment that a compound assignment becomes** is no higher than the statement as it was written. -/
+theorem compound_level (out : Outputs C R sc) {op : BinOp} {l r l' r' l₂ r₂ : RawExpr} {Γ' : ECtx}
+    (prep : StmtDecreases.Prepared C sc Γ (.opAssign op l r) (.opAssign op l' r')) (left : R l' l₂)
+    (right : Output R r' r₂) (wrap : narrowWrapNode C sc.unchecked Γ' (.binop op l₂ r₂) = .ok e) :
+    level C (params sc) (.stmt (.assign l₂ e)) ≤ level C (params sc) (.stmt (.opAssign op l r)) := by
+  have hl := own_level prep (.head _); have hr := own_level prep (.tail _ (.head _))
+  have := out.tally _ _ left
+  have : tally C (params sc) r₂ ≤ tally C (params sc) r' := by
+    rcases right with ⟨z, rfl⟩ | h
+    · exact Nat.zero_le _
+    · exact out.tally _ _ h
+  have := node_keep sc.unchecked _ _ wrap
+  rw [level_flat rfl]; simp only [tally] at this; simp [calls, RawStmt.exprs]; omega
+end Statements
 
 /-! ## The calls that a statement requests -/
 
@@ -659,5 +567,28 @@ theorem requests_paid (keep : ∀ M a b, R a b → tally C M b ≤ tally C M a) 
         · exact Nat.zero_le _
       cases h <;> (try have := operand ‹_›) <;>
         simp only [called, tally, tallies, List.length_cons, List.length_nil] <;> omega
+
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryLevelStatement.named_comparisons' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms named_comparisons
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryLevelStatement.computed_comparisons' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms computed_comparisons
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryLevelStatement.nested_last' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms nested_last
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryLevelStatement.unchecked_last' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms unchecked_last
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryLevelStatement.own_last' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms own_last
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryLevelStatement.loop_level' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms loop_level
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryLevelStatement.error_tally' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms error_tally
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryLevelStatement.compound_level' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms compound_level
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryLevelStatement.retained_level' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms retained_level
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryLevelStatement.requests_rise' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms requests_rise
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryLevelStatement.requests_paid' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms requests_paid
 
 end Solidity.ElabKnotLaws.RankClosed.EntryLevelStatement
