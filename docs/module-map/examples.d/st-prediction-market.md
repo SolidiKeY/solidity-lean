@@ -1,0 +1,1 @@
+| `Examples/Stress/PredictionMarket.lean`, `Examples/Stress/PredictionMarket/` | stress test: a 230-line prediction market imported from solc's tree, a specification of each function (without the ether it sends), and `solvent`, the proof that all payouts together stay within the pot; the checked failures of the automation are in `Blockers` |

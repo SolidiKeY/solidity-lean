@@ -21,14 +21,16 @@ open Solidity.Yul.Views
 private theorem pilot : (Shrink.LayoutView.mk geometry fun _ _ _ _ => none).ScalarPilot :=
   scalarPilot fun _ _ _ _ => none
 
-/-- `scalarPathView` over a slot region is the recursive read of the scalar. -/
-private theorem pathRead (P : Shrink.Params) {D : Source.Layout} {L : Source.SPath → Source.STy}
-    (c : ScalarPath D L) (s : Source.Storage D L) (r : Shrink.Region) (m : Shrink.Phys)
+/-- `finiteView` over a slot region is the recursive read of every listed scalar. The live
+inventories of `Views.Generic.OwnershipInterface` (declared roots with their dynamic
+elements) and of `Views.RetainedArrayLayout` are such lists, so this is their instance. -/
+theorem finite (P : Shrink.Params) {D : Source.Layout} {L : Source.SPath → Source.STy}
+    (cs : List (ScalarPath D L)) (s : Source.Storage D L) (r : Shrink.Region) (m : Shrink.Phys)
     (hr : r.slotted) :
-    scalarPathView c.path c.codec c.slot s (m.slots r) ↔
+    finiteView cs s (m.slots r) ↔ ∀ c ∈ cs,
       (s.read c.path).map (fun v => Shrink.Tree.leaf (c.codec.encode v).val) =
         geometry.read P (.scalar c.field.width) ⟨r, c.slot.val, c.field.offset⟩ m :=
-  pilot.scalarPathRead P c.path c.codec c.slot s r m hr
+  forall_congr' fun c => imp_congr_right fun _ => pilot.scalarPathRead P c.path c.codec c.slot s r m hr
 
 /-- **`scalarPath`**: `scalarPathView` is the recursive view of the scalar in storage. -/
 theorem scalarPath (P : Shrink.Params) {D : Source.Layout} {L : Source.SPath → Source.STy}
@@ -84,8 +86,6 @@ theorem cells (P : Shrink.Params) {E : Source.Env} {Γ : Source.RCtx} (F : Sourc
       (∀ c ∈ ts, ((source.2.ex.transient.cells F.this).read c.path).map
           (fun v => Shrink.Tree.leaf (c.codec.encode v).val) =
         geometry.read P (.scalar c.field.width) ⟨.transient, c.slot.val, c.field.offset⟩ m) :=
-  and_congr
-    (forall_congr' fun c => imp_congr_right fun _ => pathRead P c _ .storage m trivial)
-    (forall_congr' fun c => imp_congr_right fun _ => pathRead P c _ .transient m trivial)
+  and_congr (finite P ps _ .storage m trivial) (finite P ts _ .transient m trivial)
 
 end Solidity.Yul.Layout.Instances
