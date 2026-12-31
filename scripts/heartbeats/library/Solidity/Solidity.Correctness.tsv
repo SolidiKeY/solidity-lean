@@ -194,6 +194,7 @@ Elab.KnotStable.RankClosed.RaisedStatementTry	42016	c06a57018b78f631
 Elab.KnotStable.RankClosed.RaisedStatementTupleDecode	45938	c06a57018b78f631
 Elab.KnotStable.RankClosed.RaisedStatementTuples	49540	c06a57018b78f631
 Elab.KnotStable.RankClosed.RaisedStatementWrites	221044	c06a57018b78f631
+Elab.KnotStable.RankClosed.RaisedTail	34533	c06a57018b78f631
 Elab.KnotStable.RankClosed.RankInsert	18446	c06a57018b78f631
 Elab.KnotStable.RankClosed.RankTransfer	6383	c06a57018b78f631
 Elab.KnotStable.RankClosed.ReasonTrailing	94252	c06a57018b78f631
