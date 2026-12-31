@@ -216,6 +216,7 @@ Elab.KnotStable.RankClosed.StatementStructuralNested	4495	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementStructuralReserve	99232	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementTupleAbi	17829	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementTupleCallTernary	31199	c06a57018b78f631
+Elab.KnotStable.RankClosed.StatementTupleClosed	23970	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementTupleDispatch	287563	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementTupleEntry	336113	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementTupleFallback	85314	c06a57018b78f631
