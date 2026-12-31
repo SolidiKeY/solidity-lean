@@ -1072,6 +1072,11 @@ Stress.SlashingStaking	268968	c06a57018b78f631
 Stress.SlashingStaking.Blockers	719812	c06a57018b78f631
 Stress.SlashingStaking.Books	229412	c06a57018b78f631
 Stress.SlashingStaking.Source	75474	c06a57018b78f631
+Stress.SocialRecovery	37358	c06a57018b78f631
+Stress.SocialRecovery.Clauses	59297	c06a57018b78f631
+Stress.SocialRecovery.Contract	31561	c06a57018b78f631
+Stress.SocialRecovery.Guardians	1986712	c06a57018b78f631
+Stress.SocialRecovery.Owner	747382	c06a57018b78f631
 Stress.Subscriptions	286971	c06a57018b78f631
 Stress.Subscriptions.Charge	566425	c06a57018b78f631
 Stress.Subscriptions.Keeps	330859	c06a57018b78f631
