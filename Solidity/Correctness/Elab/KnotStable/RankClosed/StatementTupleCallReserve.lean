@@ -116,9 +116,6 @@ theorem rank_reached (out : Outputs R sc) (free : Free C sc Γ s) (q : Reached C
 
 /-! ## The chain of a dispatch -/
 
-private theorem runs_rest {h ty : String} {rest : List RawExpr} (runs : Runs C sc f args h ty rest) :
-    ∀ a ∈ rest, a ∈ args := fun a m => by cases runs <;> first | exact m | exact .tail _ m
-
 section Chain
 variable {h ty : String} {rest as : List RawExpr} {pre : List RawStmt} {ps : List String} {tag : RawExpr}
   {cands : List (String × Nat)}
@@ -131,7 +128,8 @@ theorem chain_iff (W : Weighs C R S sc)
     value S (.stmt (tree ts tag as cands (failure sc))) sc ≤ value S (.stmt s) sc ↔
       ∀ c ∈ cands, (S sc).w.call c.1 ≤ value S (.stmt s) sc := by
   refine ⟨RaisedStatementTuples.chain_call, fun calls => ?_⟩
-  refine chain_below W run (Nat.le_trans (potentials_le _ _ _ fun a ha => argument_le _ (runs_rest runs a ha))
+  refine chain_below W run (Nat.le_trans (potentials_le _ _ _ fun a ha => argument_le _
+      (by cases runs <;> first | exact ha | exact .tail _ ha))
     (Nat.le_trans (Nat.le_add_left _ _) (source_le W prep form))) (fun t m => ?_) calls
   cases form with
   | assign => exact own_le W prep (by simp [RawStmt.exprs, m])
@@ -150,13 +148,15 @@ theorem callValue_drops (W : Weighs C R (held r u p) sc)
     (free : ∀ c ∈ cands, c.1 ≠ callValueName ∧ u sc c.1 < r) :
     value (held r u p) (.stmt (tree ts tag as cands (failure sc))) sc < value (held r u p) (.stmt s) sc := by
   have source := source_le W prep form
+  have inside : ∀ a ∈ rest, a ∈ args := by
+    generalize callValueName = g at runs; cases runs <;> simp_all
   have paid : r ≤ (held r u p sc).w.call callValueName := by
     simp only [held, scheme_call, charge, if_true]; omega
   simp only [exprPotential] at source
   refine Nat.lt_of_le_of_lt (chain_below W run
     (n := (held r u p sc).w.call callValueName + exprPotentials (held r u p sc).w args - 1)
     (potentials_le _ _ _ fun a ha => ?_) (fun t m => ?_) fun c m => ?_) (by omega)
-  · have := argument_le (held r u p sc).w (runs_rest runs a ha); omega
+  · have := argument_le (held r u p sc).w (inside a ha); omega
   · have := targets t m; omega
   · obtain ⟨other, less⟩ := free c m
     have : (held r u p sc).w.call c.1 = u sc c.1 := by simp only [held, scheme_call, charge, if_neg other]
