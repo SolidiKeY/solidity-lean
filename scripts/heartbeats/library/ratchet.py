@@ -951,6 +951,9 @@ class Tools:
         identities = {tool: [str(path), str(path.resolve(strict=True)), self.digest(path)]
                       for tool, path in programs.items()}
         classifier = self.digest(ROOT / "scripts/coord-tools/controls-classify.py")
+        # Source hashing can give another worktree time to publish a config.
+        # Bind the replacement before asking Git for the final inventory.
+        self.git_names_watch.verify()
         if self.git_sources(child) != names:
             raise ValueError("heartbeats: Git inventory changed while hashing")
         self.git_names = names

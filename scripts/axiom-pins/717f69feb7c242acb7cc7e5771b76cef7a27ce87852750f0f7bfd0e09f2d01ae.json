@@ -1,0 +1,42 @@
+{
+ "Solidity/Examples/NonVacuity/CertificateCheck.lean:Solidity.Examples.NonVacuity.CertificateCheck.branchCert_check": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/CertificateCheck.lean:Solidity.Examples.NonVacuity.CertificateCheck.claim_valid": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/CertificateCheck.lean:Solidity.Examples.NonVacuity.CertificateCheck.hypothesis_needed": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/CertificateCheck.lean:Solidity.Examples.NonVacuity.CertificateCheck.scoped_replaceable": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/CertificateCheck.lean:Solidity.Examples.NonVacuity.CertificateCheck.step_removed": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/CertificateCheck.lean:Solidity.Examples.NonVacuity.CertificateCheck.witness_changed": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/CertificateCheck.lean:Solidity.Examples.NonVacuity.CertificateCheck.wrongClaim_fails": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/CertificateCheck.lean:Solidity.Examples.NonVacuity.CertificateCheck.wrongClaim_refused": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
