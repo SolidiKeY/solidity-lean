@@ -1349,6 +1349,8 @@ import Solidity.Examples.Stress.LendingPool.Gaps
 import Solidity.Examples.Stress.LendingPool.Import
 import Solidity.Examples.Stress.LendingPool.Operations
 import Solidity.Examples.Stress.LendingPool.Properties
+import Solidity.Examples.Stress.MerkleDistributor
+import Solidity.Examples.Stress.MerkleDistributor.Runs
 import Solidity.Examples.Stress.PaymentChannel
 import Solidity.Examples.Stress.PaymentChannel.Close
 import Solidity.Examples.Stress.PaymentChannel.Contract
