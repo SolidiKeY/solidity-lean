@@ -1,6 +1,6 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementPush
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementWrites
-import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementSliceBaseGeneralOrder
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementAnyRank
 
 /-! # A last component for the write statements
 `level` is a component between the two charges and a base `t`, for every contract and `FreshNames`. A hoist, or a call,
@@ -13,8 +13,8 @@ costs twice the depth of nested assignments; a statement also adds a `bonus` for
   the statements `b.push(…);` and `b.pop(…);` (`push_last`). Built-ins as statements are left to `CallTrailing`.
 * **Initializers and assignments** (`Pays`): where a source name is written, but not declared as the copy of a name,
   only the requests that are not `Quiet` are left to the base: no hoist and no `.callRet`.
-* **`sliceBase`** leaves the base the requests that it `Asks` for and that are not `Quiet`. That can be met where no
-  opened initializer leaves a call (`sliceBase_met`); where one does, the landed comparisons admit captures of every type (`asks_slice`).
+* **`sliceBase`** leaves the base the pairs of `StatementAnyRank.OwnEdge` that are not `Quiet`. That can be met where no
+  initializer leaves a call (`sliceBase_met`); where one does, the landed comparisons admit captures of every type (`asks_slice`).
 * **What is left** (`assign_call`): at a fresh name, such as a local of an inlined callee, `x = f(…)` ties in `level`
   with the hoist of `f(…)`, so the base must drop. A source name that `FreshNames.parse` reads counts as fresh.
 `Suits`, `Covers` and `keep` (outputs are no deeper) are premises. `Solidity.Goals.elabKernelTotal` is not proved. -/
@@ -23,7 +23,7 @@ open Semantics ElabV2 ElabV3 ElabAgree ElabAgree.CallDispatchConditional Dispatc
 open ElabAgree.StmtDecreases (LoopPrepared Prepared Passed Pushes Left Reaches bind_ok CallBelow lift_ok)
 open HoistCallTailDecreases (Requests Output Callee powerBlock) open LoopCodings (most peak peaks most_le peak_le)
 open EntryStatementWrites (Charges Suits headed Covers) open ElabNarrowBounds (obs_pure obs_any)
-open StatementSliceBaseGeneralOrder (initializerHoist keepsCall SliceBaseComparisons)
+open StatementSliceBaseGeneralOrder (initializerHoist SliceBaseComparisons) open StatementAnyRank (OwnEdge SliceInit)
 local infix:50 " ≺ " => WellFoundedRelation.rel
 /-! ## The component -/
 /-- Weights that count the assignments and compound assignments nested in an expression, and nothing else. -/
@@ -335,40 +335,26 @@ theorem assign_call {x : String} : final c t (.hoist (.call f as)) sc ≺ final 
   split <;> simp_all <;> omega
 /-- `#sliceBase x = e;` -/
 abbrev slice (x : String) (e : RawExpr) : RawStmt := .declMemory (.named "#sliceBase") x (some e)
-/-- `r` is an initializer that the slice base `x = e` declares: `v`, the hoisted `e`, after the passes. -/
-def Opened (C : Contract) (R : RawExpr → RawExpr → Prop) (x : String) (e : RawExpr) (sc : ElabScope) (r : RawExpr) : Prop :=
-  ∃ (Γ : ECtx) (v : RawExpr) (E : Ty) (path : MPath C Γ.toNCtx.ctx (.ref (.array E))), R e v ∧
-    synth C Γ.toNCtx v = .ok (.mpath (.ref (.array E)) path) ∧
-      Prepared C sc Γ (.declMemory (.array (rawTyW (exprShape C Γ v) E "[]")) x (some v))
-        (.declMemory (.array (rawTyW (exprShape C Γ v) E "[]")) x (some r))
-/-- **What a slice base asks for**: the requests that the fields of `SliceBaseComparisons` compare, with their guards. -/
-inductive Asks (C : Contract) (R : RawExpr → RawExpr → Prop) (x : String) (e : RawExpr) (sc : ElabScope) : Call → Prop
-  | base {q} : Requests C R e q → Asks C R x e sc q
-  | hoist {q r a} : Opened C R x e sc r → initializerHoist sc r = some a → Requests C R a q → Asks C R x e sc q
-  | argument {q f args a} : Opened C R x e sc (.call f args) → keepsCall sc f = true → a ∈ args → Requests C R a q →
-      Asks C R x e sc q
-  | lateCopy {f args} (T : RawTy) (y z : String) : Opened C R x e sc (.call f args) → keepsCall sc f = true →
-      C.evalOrder.binaryLeftToRight = true → (f = "constructor" ∨ sc.funs.any (·.1 == f) = true) →
-      Asks C R x e sc (.stmt (.declMemory T y (some (.name z))))
-  | called {q r f as} : Opened C R x e sc r → Left R r (.call f as) → (∀ P : Call → Prop, CallBelow C sc f as P → P q) →
-      Asks C R x e sc q
 private theorem requests_slice {y : String} {a : RawExpr} : ¬ Requests C R e (.stmt (slice y a)) := by
   generalize same : Call.stmt (slice y a) = i; intro h
   induction h with
   | call | named => cases same | operand _ _ ih => exact ih same
   | generated g => cases same; cases g <;> simp_all [powerBlock]
-/-- **No slice base is asked for, itself included, unless an opened initializer leaves a call.** There the landed fields
+/-- **A slice base requests no slice base, itself included, unless an initializer leaves a call.** There the landed fields
 compare captures of every type, also of type `#sliceBase`; one that is the statement itself has no strict drop. -/
-theorem asks_slice {x y : String} {a : RawExpr} (h : Asks C R x e sc (.stmt (slice y a))) :
-    ∃ r f as, Opened C R x e sc r ∧ Left R r (.call f as) := by
-  cases h with
-  | base h | hoist _ _ h | argument _ _ _ h => exact absurd h requests_slice
-  | lateCopy _ _ _ o => exact ⟨_, _, [], o, .inr (.inr ⟨_, _, [], rfl, rfl, nofun, Nat.zero_le _⟩)⟩
-  | called o l => exact ⟨_, _, _, o, l⟩
-/-- **The premise of `sliceBase` can be met** where no opened initializer leaves a call. -/
-theorem sliceBase_met (none : ∀ x e sc r f as, Opened C R x e sc r → ¬ Left R r (.call f as)) :
-    ∃ t : Call → ElabScope → Nat, ∀ x e sc i, Asks C R x e sc i → t i sc < t (.stmt (slice x e)) sc := by
-  refine ⟨fun | .stmt (.declMemory (.named "#sliceBase") _ (some _)), _ => 1 | _, _ => 0, fun x e sc i h => ?_⟩
+theorem asks_slice {k} {x y : String} {a : RawExpr} (h : OwnEdge C R k (.stmt (slice y a)) sc (slice x e) sc) :
+    ∃ r f as, SliceInit C R e x sc r ∧ Left R r (.call f as) := by
+  suffices go : ∀ {i rd s}, OwnEdge C R k i rd s sc → slice x e = s → Call.stmt (slice y a) = i → _ from go h rfl rfl
+  intro i rd s h parent child; cases h
+  case sliceBase | sliceHoist | sliceArgument => subst child; exact absurd ‹Requests C R _ _› requests_slice
+  case sliceLateCopy =>
+    cases parent; exact ⟨_, _, [], ‹SliceInit ..›, .inr (.inr ⟨_, _, [], rfl, rfl, nofun, Nat.zero_le _⟩)⟩
+  case sliceResult => cases parent; exact ⟨_, _, _, ‹SliceInit ..›, ‹Left ..›⟩
+  all_goals first | (simp [slice] at parent; done) | (cases parent; exact absurd rfl ‹_›)
+/-- **The premise of `sliceBase` can be met** where no initializer of a slice base leaves a call. -/
+theorem sliceBase_met (none : ∀ x e sc r f as, SliceInit C R e x sc r → ¬ Left R r (.call f as)) :
+    ∃ t : Call → ElabScope → Nat, ∀ k x e sc i, OwnEdge C R k i sc (slice x e) sc → t i sc < t (.stmt (slice x e)) sc := by
+  refine ⟨fun | .stmt (.declMemory (.named "#sliceBase") _ (some _)), _ => 1 | _, _ => 0, fun k x e sc i h => ?_⟩
   dsimp only; split <;> first
     | exact Nat.one_pos | (obtain ⟨_, _, _, o, l⟩ := asks_slice h; exact absurd l (none _ _ _ _ _ _ o))
 section Sites
@@ -425,32 +411,34 @@ theorem opAssignOther : StatementOpAssignGeneralOrder.SiteComparisons C R (final
   have := assign_le l₂ e; have := two op l r
   simp only [level, mark_nil (t := .assign l₂ e) rfl, show peak depth (.assign l₂ e) = max (depth l₂) (max (depth e) 0) from rfl]
   simp only [depth, exprPotential] at *; omega
-/-- **`sliceBase`**: `Covers` at the calls that opened initializers leave, and a drop of the base at what the statement `Asks`
-for and is not `Quiet`. -/
-theorem sliceBase (cover : ∀ x e sc r f as, Opened C R x e sc r → Left R r (.call f as) → Covers c sc f)
-    (rest : ∀ x e sc i, Asks C R x e sc i → ¬ Quiet i → t i sc < t (.stmt (slice x e)) sc) : SliceBaseComparisons C R (final c t) := by
-  have left {x e sc i} (h : Asks C R x e sc i) : Rest t (slice x e) sc i := by
-    have own : 0 < mark (slice x e) := by rw [mark_nil rfl]; exact Nat.one_pos
-    exact .inr ((Classical.em (Quiet i)).elim (fun q => .inl ⟨own, q⟩) fun q => .inr ⟨.inl own, rest x e sc i h q⟩)
+/-- **`sliceBase`**: `Covers` at the calls that its initializers leave, and a drop of the base at the pairs of
+`StatementAnyRank.OwnEdge` for this statement whose request is not `Quiet`. -/
+theorem sliceBase (cover : ∀ x e sc r f as, SliceInit C R e x sc r → Left R r (.call f as) → Covers c sc f)
+    (rest : ∀ k x e sc i, OwnEdge C R k i sc (slice x e) sc → ¬ Quiet i → t i sc < t (.stmt (slice x e)) sc) :
+    SliceBaseComparisons C R (final c t) := by
+  have own x e : 0 < mark (slice x e) := by rw [mark_nil rfl]; exact Nat.one_pos
+  have left {k x e sc i} (h : OwnEdge C R k i sc (slice x e) sc) : Rest t (slice x e) sc i :=
+    .inr ((Classical.em (Quiet i)).elim (fun q => .inl ⟨own x e, q⟩) fun q => .inr ⟨.inl (own x e), rest k x e sc i h q⟩)
   have base x e sc : Pays c (slice x e) sc e := .own (.head _)
-  refine ⟨fun x e sc i h => (base x e sc).reached H keep (.inl h) (left (.base h)), fun x e sc Γ v hv E path hs r prep => ?_⟩
-  have o : Opened C R x e sc r := ⟨Γ, v, E, path, hv, hs, prep⟩
+  refine ⟨fun x e sc i h => (base x e sc).reached H keep (.inl h) (left (.sliceBase h)), fun x e sc Γ v hv E path hs r prep => ?_⟩
+  have o : SliceInit C R e x sc r := ⟨Γ, v, E, path, hv, hs, prep⟩
   have V := (base x e sc).output H keep hv; have N : Pays c _ sc r := .passed H (.inl prep) (List.mem_singleton.mpr rfl)
   have P : Pays c (slice x e) sc r := ⟨fun p => Nat.le_trans (N.charge p)
     (Fits.value ⟨rfl, weight_le.mpr ⟨fun a ha => List.mem_singleton.mp ha ▸ V.charge p, Nat.zero_le _, nofun⟩⟩), by
     have := N.deep; have := V.deep; simp only [depth, peak, RawStmt.exprs, Option.toList, most] at *; omega⟩
-  refine ⟨fun a ha i h => P.reached (C := C) H keep (.inl ?_) (left (.hoist o ha h)),
-    fun f as eq k a ha i h => P.reached (C := C) H keep (.inr ⟨f, as, eq, .inl ⟨a, ha, h⟩⟩) (left (.argument (eq ▸ o) k ha h)),
+  refine ⟨fun a ha i h => P.reached (C := C) H keep (.inl ?_) (left (.sliceHoist o ha h)),
+    fun f as eq k a ha i h => P.reached (C := C) H keep (.inr ⟨f, as, eq, .inl ⟨a, ha, h⟩⟩) (left (.sliceArgument (eq ▸ o) k ha h)),
     fun f as eq k order known T y z => P.reached (C := C) H keep (.inr ⟨f, as, eq, .inr ⟨T, y, z, rfl⟩⟩)
-      (left (.lateCopy T y z (eq ▸ o) k order known)), fun f as h => ?_⟩
+      (left (.sliceLateCopy (eq ▸ o) k order known)), fun f as h => ?_⟩
   · cases r <;> simp only [initializerHoist] at ha
     case newArr => cases ha; exact .operand (by simp [HoistCallTailDecreases.operands]) h
     case call => split at ha <;> cases ha; exact h
     all_goals cases ha; exact h
   · have A := (P.left H keep h).called (C := C) (t := t) H (cover _ _ _ _ _ _ o h)
-      ⟨fun res w => left (.called o h fun _ B => B.result res w),
-        fun _ _ k T y _ _ he hs => left (.called o h fun _ B => B.capture _ _ k T y _ _ he hs), fun _ _ k _ dst _ ys _ ht len n
-          known hf => left (.called o h fun _ B => B.tree _ _ k _ dst _ ys _ ht len n known hf)⟩
+      ⟨fun _ _ => .inr (.inl ⟨own x e, nofun⟩),
+        fun _ _ k T y _ _ he hs => left (.sliceResult o h fun _ B => B.capture _ _ k T y _ _ he hs (.inr ⟨_, rfl⟩)),
+        fun _ _ k _ dst _ ys _ ht len n known hf =>
+          left (.sliceResult o h fun _ B => B.tree _ _ k _ dst _ ys _ ht len n known hf (.inr ⟨_, rfl⟩))⟩
     exact ⟨fun res w _ => A.result res w, fun _ _ k T y _ _ he hs _ => A.capture _ _ k T y _ _ he hs,
       fun _ _ k _ dst _ ys _ ht len n known hf _ => A.tree _ _ k _ dst _ ys _ ht len n known hf⟩
 end Sites
