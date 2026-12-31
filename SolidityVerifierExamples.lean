@@ -524,6 +524,7 @@ import Solidity.Examples.SpecPredicates.TotalUpdates
 import Solidity.Examples.StaticCallOrder
 import Solidity.Examples.StaticLinear
 import Solidity.Examples.Stress.Base64Lib
+import Solidity.Examples.Stress.CdpVault
 import Solidity.Examples.Stress.ClonesFactory.Blockers
 import Solidity.Examples.Stress.ClonesFactory.Clone
 import Solidity.Examples.Stress.ClonesFactory.Deterministic

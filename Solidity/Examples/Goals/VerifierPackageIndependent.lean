@@ -113,7 +113,7 @@ def staleMembers (fresh : Snapshot) : List String × List String :=
 
 open Lean Elab Command in
 /--
-info: verifier 3018
+info: verifier 3024
 (top): LeanTeX SolidityCorpus SolidityVerifierControls SolkeyTestSuite
 LeanTeX: Basic Builtins Defs LatexChar LatexCmd MkAppN RuleSyntax
 Solidity: AST ERC7201 Eqns FreshNames Hashes Keccak KeySort RevertBytes Scope Secp256k1 Semantics Signature SpecSyntax Syntax TypeGraph Update
@@ -257,8 +257,9 @@ Solidity.Examples.Source: AggregateTraversal AssumptionV2EventApproximation Assu
 Solidity.Examples.Source.DispatchTraversal: CalldataSpecial EmptySpecial Getter NamedAdmission NamedSelectedChild
 Solidity.Examples.SpecCollections: Definedness Eval Laws Notation Print Sets Symbols Term Values
 Solidity.Examples.SpecPredicates: Calls Closed GlobalUpdates Layered Limited Meaning Permits Printed Rewriting Solvent TotalUpdates UseLemma
-Solidity.Examples.Stress: Base64Lib DoubleEndedQueue ERC1967Proxy GovernorTimelock HookedToken LendingPool PaymentChannel PredictionMarket RebasingToken RewardAccumulator SlashingStaking Subscriptions VaultVirtualShares VoteEscrow
+Solidity.Examples.Stress: Base64Lib CdpVault DoubleEndedQueue ERC1967Proxy GovernorTimelock HookedToken LendingPool PaymentChannel PredictionMarket RebasingToken RewardAccumulator SlashingStaking Subscriptions VaultVirtualShares VoteEscrow
 Solidity.Examples.Stress.Base64Lib: Codec Import Publish Specs
+Solidity.Examples.Stress.CdpVault: Blockers Contract Liquidate Run Specs
 Solidity.Examples.Stress.ClonesFactory: Blockers Clone Deterministic Initialize Salt Source
 Solidity.Examples.Stress.DoubleEndedQueue: Contract Full Gaps Pop Push Rest Reverts Views Wrap
 Solidity.Examples.Stress.ERC1967Proxy: Limits UpgradeToAndCall

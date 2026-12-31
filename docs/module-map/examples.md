@@ -635,6 +635,12 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Stress/Base64Lib/Specs.lean` | [st-base64-lib.md](examples.d/st-base64-lib.md) |  |
 | `Examples/Stress/Base64Lib/Codec.lean` | [st-base64-lib.md](examples.d/st-base64-lib.md) |  |
 | `Examples/Stress/Base64Lib/Publish.lean` | [st-base64-lib.md](examples.d/st-base64-lib.md) |  |
+| `Examples/Stress/CdpVault.lean` | [st-cdp-vault.md](examples.d/st-cdp-vault.md) |  |
+| `Examples/Stress/CdpVault/Contract.lean` | [st-cdp-vault.md](examples.d/st-cdp-vault.md) |  |
+| `Examples/Stress/CdpVault/Specs.lean` | [st-cdp-vault.md](examples.d/st-cdp-vault.md) |  |
+| `Examples/Stress/CdpVault/Liquidate.lean` | [st-cdp-vault.md](examples.d/st-cdp-vault.md) |  |
+| `Examples/Stress/CdpVault/Run.lean` | [st-cdp-vault.md](examples.d/st-cdp-vault.md) |  |
+| `Examples/Stress/CdpVault/Blockers.lean` | [st-cdp-vault.md](examples.d/st-cdp-vault.md) |  |
 | `Examples/Stress/ClonesFactory.lean` | [st-clones-factory.md](examples.d/st-clones-factory.md) |  |
 | `Examples/Stress/ClonesFactory/Source.lean` | [st-clones-factory.md](examples.d/st-clones-factory.md) |  |
 | `Examples/Stress/ClonesFactory/Deterministic.lean` | [st-clones-factory.md](examples.d/st-clones-factory.md) |  |

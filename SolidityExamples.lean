@@ -1300,6 +1300,12 @@ import Solidity.Examples.Stress.Base64Lib.Codec
 import Solidity.Examples.Stress.Base64Lib.Import
 import Solidity.Examples.Stress.Base64Lib.Publish
 import Solidity.Examples.Stress.Base64Lib.Specs
+import Solidity.Examples.Stress.CdpVault
+import Solidity.Examples.Stress.CdpVault.Blockers
+import Solidity.Examples.Stress.CdpVault.Contract
+import Solidity.Examples.Stress.CdpVault.Liquidate
+import Solidity.Examples.Stress.CdpVault.Run
+import Solidity.Examples.Stress.CdpVault.Specs
 import Solidity.Examples.Stress.ClonesFactory
 import Solidity.Examples.Stress.ClonesFactory.Address
 import Solidity.Examples.Stress.ClonesFactory.Blockers
