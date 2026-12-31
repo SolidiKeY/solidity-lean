@@ -58,17 +58,19 @@ private def tyArg (name : String) : Json :=
 private def bound (name member : String) : Option Int := typeBound? [] (typeCall [tyArg name]) member
 
 -- Mutants: any member is accepted; the signed maximum is off by one; `uint` has another width.
-#guard bound "uint8" "max" == some 255 && bound "uint8" "name" == none
+#guard bound "uint8" "name" == none
 #guard bound "int8" "min" == some (-128) && bound "int8" "max" == some 127
 #guard bound "uint256" "max" == some (2 ^ 256 - 1) && bound "uint" "max" == bound "uint256" "max"
 -- Mutants: each part of the width check, and the integer-type check, is dropped.
 #guard bound "uint264" "max" == none && bound "uint12" "max" == none && bound "uint0" "max" == none
 #guard bound "bool" "max" == none
--- Mutants: the argument count, node kind, callee name or callee kind is ignored.
+-- Mutants: the argument count, node kind or callee name is ignored.
 #guard typeBound? [] (typeCall [tyArg "uint8", tyArg "uint8"]) "max" == none
 #guard typeBound? [] (typeCall [tyArg "uint8"] (kind := "Conditional")) "max" == none
 #guard typeBound? [] (typeCall [tyArg "uint8"] (node "Identifier" [("name", .str "f")])) "max" == none
-#guard typeBound? [] (typeCall [tyArg "uint8"] (node "MemberAccess" [("name", .str "type")])) "max" == none
+-- H15126 (T04): a direct `type` identifier is accepted; the same name on a member is refused.
+#guard bound "uint8" "max" == some 255 &&
+  typeBound? [] (typeCall [tyArg "uint8"] (node "MemberAccess" [("name", .str "type")])) "max" == none
 -- Mutants: the enum branches are swapped; the enum maximum is off by one.
 #guard ["min", "max"].map (typeBound? [(7, 2)] (typeCall [node "Identifier" [ref 7]])) == [some 0, some 2]
 
@@ -92,12 +94,14 @@ private def code (member : String) (owner : Json := typeC) (declarations : List 
     (wrap (node kind [("memberName", .str member), ("expression", owner)]))
 
 -- Mutants: branches swapped; any member; the parentheses kept.
-#guard code "creationCode" == some "c0" && code "runtimeCode" == some "ff" && code "name" == none
+#guard code "creationCode" == some "c0" && code "name" == none
 #guard code "runtimeCode" (wrap := fun j => node "TupleExpression" [("components", .arr #[j])]) == some "ff"
--- Mutants: the node, owner or callee kind, the callee, or the argument count is ignored.
+-- Mutants: the node or owner kind, the callee identity, or the argument count is ignored.
 #guard code "runtimeCode" (kind := "Identifier") == none
 #guard code "runtimeCode" (typeC (kind := "Conditional")) == none
-#guard code "runtimeCode" (typeC (node "MemberAccess" [ref (-27)])) == none
+-- H15126 (B09): the builtin reference works on a direct identifier only.
+#guard code "runtimeCode" == some "ff" &&
+  code "runtimeCode" (typeC (node "MemberAccess" [ref (-27)])) == none
 #guard code "runtimeCode" (typeC (node "Identifier" [ref (-28)])) == none
 #guard code "runtimeCode" (typeC (args := [node "Identifier" [ref 5], node "Identifier" [ref 5]])) == none
 -- Mutants: the declaration or its kind is not checked.
