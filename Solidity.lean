@@ -2408,6 +2408,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementErrors
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementInit
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementOwn
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementPush
+import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementSend
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementTry
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementTuples
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementWrites
