@@ -21,8 +21,9 @@ that are in the set `Y`; with every request, `Drops` is `AlignedTailBounds` (`dr
   `ScopedEntryClosed.Calm C`, `tailRoute_calm` needs no such hypothesis.
 * `comparisons_drop`: `BuiltinTailClosed.TailComparisons` gives the bounds outside any `X` at its rank.
 * `entry_outside`: at `EntryTail.rank A B q`, for schemes that satisfy `EntryTail.Meets` and a `q` with the
-  bounds of the call tail, the bounds hold outside `EntryTail.OpenTree`, without `EntryTail.OpenDispatch`. The request of `EntryTail.dispatchTree_fails`, by which `EntryTail.not_aligned`
-  refutes the full bounds for some contract, is in that set. So `entry_split` asks `p'` for it directly.
+  bounds of the call tail, the bounds hold outside `EntryTail.OpenTree`, without `EntryTail.OpenDispatch`.
+  The request of `EntryTail.dispatchTree_fails`, by which `EntryTail.not_aligned` refutes the full bounds
+  for some contract, is in that set. So `entry_split` asks `p'` for it directly.
 
 **The scoped entry.** `MemberRequestEdge`, `MemberStatementEdge`, `EarlyRequestEdge` and `EarlyStatementEdge`
 are the edges of the four comparisons of `ScopedEntryClosed`; the relation of a statement edge meets
@@ -35,8 +36,8 @@ exceptions here: the four comparisons are asked at `p` in full.
 **A component in front.** At `EntryRawPrelude.ahead D p` a transfer is the claim `Level E D`, that `D` does
 not rise at the edges (`Level.transfer`; exactly so where `p` drops, `transfer_ahead_iff`).
 
-The bounds at `p` (or `Meets` and the bounds of `q`), each transfer or `Level`, the drops at the requests in `X`, and `OutputsWithin` for a
-relation other than `Calm C` are hypotheses. No component, charge or final rank is chosen, and
+The bounds at `p` (or `Meets` and the bounds of `q`), each transfer or `Level`, the drops at the requests
+in `X`, and `OutputsWithin` for a relation other than `Calm C` are hypotheses. No component, charge or final rank is chosen, and
 `Solidity.Goals.elabKernelTotal` is not proved. The steps `et3r-rank-closed-final-tail` and
 `et3r-rank-closed-final-entry` are to discharge the hypotheses at the final rank.
 -/
@@ -51,7 +52,7 @@ open ScopedEntryClosed (Calm EarlyRequests EarlyStatements Keeps MemberRequests 
   OutputCharges Outputs)
 open ScopedEntryRoute (EarlyScoped MemberScoped ScopedGenerated ScopedRequest Undeclared)
 open TailAlignedRoute (AlignedTailBounds Placed)
-open TailLexLift (TailRequest pays_iff)
+open TailLexLift (TailRequest)
 
 variable {C : Contract} {R : RawExpr → RawExpr → Prop} {α β : Type} [WellFoundedRelation α]
   [WellFoundedRelation β] {p : Call → ElabScope → α} {p' : Call → ElabScope → β}
@@ -188,8 +189,8 @@ theorem entry_outside (FA : ∀ sc, EntryTail.Meets C R A sc) (FB : ∀ sc, Entr
     · exact .inl (.inr ⟨a, b⟩)
     · exact .inr ⟨⟨a, b⟩, low⟩
 
-/-- **So the entry rank carries over in every contract** where the transfer holds outside `OpenTree` and
-`p'` drops at the chains of tests in it. -/
+/-- **So the entry rank carries over**, under the same premises on `A`, `B` and `q`, where the transfer
+holds outside `OpenTree` and `p'` drops at the chains of tests in it. -/
 theorem entry_split (FA : ∀ sc, EntryTail.Meets C R A sc) (FB : ∀ sc, EntryTail.Meets C R B sc)
     (last : CallTailBoundsV2 C R q)
     (t : Transfer (TailOutside C R (OpenTree C)) (EntryTail.rank A B q) p')
