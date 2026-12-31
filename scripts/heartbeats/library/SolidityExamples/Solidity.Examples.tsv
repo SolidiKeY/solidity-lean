@@ -969,6 +969,10 @@ SpecPredicates.TotalUpdates	47567	c06a57018b78f631
 SpecPredicates.UseLemma	2443	c06a57018b78f631
 StaticCallOrder	2394
 StaticLinear	76909
+Stress.AmmRouter	138921	c06a57018b78f631
+Stress.AmmRouter.Rules	18174	c06a57018b78f631
+Stress.AmmRouter.Swap	97993	c06a57018b78f631
+Stress.AmmRouter.Variant	119008	c06a57018b78f631
 Stress.Base64Lib	291298	c06a57018b78f631
 Stress.Base64Lib.Codec	237445	c06a57018b78f631
 Stress.Base64Lib.Import	26488	c06a57018b78f631
@@ -1002,6 +1006,9 @@ Stress.ERC1967Proxy	330936	c06a57018b78f631
 Stress.ERC1967Proxy.ContractWide	101109	c06a57018b78f631
 Stress.ERC1967Proxy.Limits	236232	c06a57018b78f631
 Stress.ERC1967Proxy.UpgradeToAndCall	331556	c06a57018b78f631
+Stress.Eip712Hashing	270140	c06a57018b78f631
+Stress.Eip712Hashing.Encoding	7796	c06a57018b78f631
+Stress.Eip712Hashing.Refusals	84954	c06a57018b78f631
 Stress.GovernorTimelock	271339	c06a57018b78f631
 Stress.GovernorTimelock.Blockers	765436	c06a57018b78f631
 Stress.HookedToken	544484	c06a57018b78f631

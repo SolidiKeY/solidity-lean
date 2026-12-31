@@ -523,6 +523,7 @@ import Solidity.Examples.SpecPredicates.Solvent
 import Solidity.Examples.SpecPredicates.TotalUpdates
 import Solidity.Examples.StaticCallOrder
 import Solidity.Examples.StaticLinear
+import Solidity.Examples.Stress.AmmRouter
 import Solidity.Examples.Stress.Base64Lib
 import Solidity.Examples.Stress.CdpVault
 import Solidity.Examples.Stress.ClonesFactory.Blockers
@@ -533,6 +534,8 @@ import Solidity.Examples.Stress.ClonesFactory.Salt
 import Solidity.Examples.Stress.DoubleEndedQueue
 import Solidity.Examples.Stress.ERC1967Proxy.Limits
 import Solidity.Examples.Stress.ERC1967Proxy.UpgradeToAndCall
+import Solidity.Examples.Stress.Eip712Hashing
+import Solidity.Examples.Stress.Eip712Hashing.Refusals
 import Solidity.Examples.Stress.GovernorTimelock
 import Solidity.Examples.Stress.GovernorTimelock.Blockers
 import Solidity.Examples.Stress.HookedToken
