@@ -347,6 +347,7 @@ import Solidity.Examples.MutationKills.TypingRuns
 import Solidity.Examples.NonVacuity.CertificateCheck
 import Solidity.Examples.NonVacuity.InvariantFilter
 import Solidity.Examples.NonVacuity.PartialVerification
+import Solidity.Examples.NonVacuity.StorageMemoryTaclets
 import Solidity.Examples.NonVacuity.SurfaceLowering
 import Solidity.Examples.Notation
 import Solidity.Examples.Panic.Capture

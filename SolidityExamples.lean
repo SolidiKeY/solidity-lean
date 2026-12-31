@@ -1033,6 +1033,7 @@ import Solidity.Examples.NonVacuity.ElabKernelTotal
 import Solidity.Examples.NonVacuity.InvariantFilter
 import Solidity.Examples.NonVacuity.PartialVerification
 import Solidity.Examples.NonVacuity.SessionOrigin
+import Solidity.Examples.NonVacuity.StorageMemoryTaclets
 import Solidity.Examples.NonVacuity.SurfaceLowering
 import Solidity.Examples.NonVacuity.WordLevelPipeline
 import Solidity.Examples.Notation
