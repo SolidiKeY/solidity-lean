@@ -1,1 +1,1 @@
-| `Examples/PrecompileSpec/Bn254.lean` | EIP-196's `ECADD` as an independent reference, met by `Precompiles/Bn254.lean` on every input (`add_eq_ecadd`); the rejected inputs of `ECADD` and `ECMUL`, short and overlong input, boundary controls. |
+| `Examples/PrecompileSpec/Bn254.lean` | EIP-196's `ECADD` and `ECMUL` as an independent reference, met by `Precompiles/Bn254.lean` on every input (`add_eq_ecadd`, `mul_eq_ecmul`); the group law with associativity, the laws on encoded points, the rejected inputs, short and overlong input, boundary controls. |
