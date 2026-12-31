@@ -721,7 +721,7 @@ MutationKills.SpecCollections	23408	c06a57018b78f631
 MutationKills.SpecPredicates	6623	c06a57018b78f631
 MutationKills.SpecStrength	792	c06a57018b78f631
 MutationKills.StatementGrammar	80931	c06a57018b78f631
-MutationKills.StipendRule	11346	c06a57018b78f631
+MutationKills.StipendRule	11341	c06a57018b78f631
 MutationKills.StorageLayout	662	c06a57018b78f631
 MutationKills.StorageRepresentation	2350	c06a57018b78f631
 MutationKills.TacletShapes	102617	c06a57018b78f631
@@ -840,7 +840,7 @@ RedTeam.Hunt.LowLevelCalls	102482	c06a57018b78f631
 RedTeam.Hunt.MachineSpec	55988	c06a57018b78f631
 RedTeam.Hunt.Modifiers	134736	c06a57018b78f631
 RedTeam.Hunt.Mutability	138497	c06a57018b78f631
-RedTeam.Hunt.Nondeterminism	201267	c06a57018b78f631
+RedTeam.Hunt.Nondeterminism	202603	c06a57018b78f631
 RedTeam.Hunt.NumericLiterals	82058	c06a57018b78f631
 RedTeam.Hunt.PartialVerification	45373	c06a57018b78f631
 RedTeam.Hunt.PlaygroundVerdicts	315849	c06a57018b78f631
@@ -852,7 +852,8 @@ RedTeam.Hunt.ReentrancyGuards	142741	c06a57018b78f631
 RedTeam.Hunt.RefutationReplay	138452	c06a57018b78f631
 RedTeam.Hunt.Scoping	239418	c06a57018b78f631
 RedTeam.Hunt.SpecCollections	82329	c06a57018b78f631
-RedTeam.Hunt.Stipend	130522	c06a57018b78f631
+RedTeam.Hunt.Stipend	129753	c06a57018b78f631
+RedTeam.Hunt.StipendCheckedCharge	2497	c06a57018b78f631
 RedTeam.Hunt.StorageLayout	84716	c06a57018b78f631
 RedTeam.Hunt.SumInvariants	132827	c06a57018b78f631
 RedTeam.Hunt.SurfaceSyntax	82642	c06a57018b78f631
