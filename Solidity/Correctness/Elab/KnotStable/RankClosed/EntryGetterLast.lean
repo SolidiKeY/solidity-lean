@@ -12,12 +12,12 @@ at a hoist or a `.callRet`.
 * **The definition for the final rank** is `component C`, on the base `trailing C`. It is `Capped` if hoisting returns nothing heavier
   (`trailing_capped`), by an upper bound, far from tight, on the weights of the statement's own expressions after the four passes
   (`prepared_ceiling`). It also drops from push arithmetic to what `unchecked` writes for it (`arithmetic_drops`), where `refined C` need
-  not (`EntryStatementWrites.pushIncDec_fails`).
+  not (`EntryStatementWrites.pushIncDec_fails`). The fields `pushOpAssign` and `pushIncDec` are not proved here: the earlier components
+  are compared in `EntryStatementWrites`, at every operator but `**`.
 * **`Last`.** `kept_last` has it through `last_of` where the passes keep the statement light, if a drop of `refined C` there is one of
   `t`. `owed` fails at the request of `getter_stuck`, so `site_last` and `asked_last` take it from `Capped`, and leave the hoist of a
   pushed or popped argument (`x.push(f());`) to the premise `Arguments`.
-* **The fields** at the entry rank, from `Capped`: `pushEmpty`, and under `Arguments` `receiverPush` and `pop` (`entry_fields`,
-  `component_fields`).
+* **The fields** at the entry rank, from `Capped` (`entry_fields`): `pushEmpty`, and under `Arguments` `receiverPush` and `pop`.
 * **The transfer.** Given that `t` drops, `transfer_iff` is the exact condition for `last B t` to drop. The charge does not rise to a
   request of an expression (`charge_request`), to a capture or a dispatch of a call (`dispatch_charge`, `tuple_charge`) or into a block
   (`nested_charge`). Not compared: the rewriting of the statements in `unchecked { … }`, the lowering of a loop, and the entry of a
@@ -25,8 +25,8 @@ at a hoist or a `.callRet`.
 * **The ties.** At `f(x[y] == b).push();` both entry components tie at the getter call of the prepared argument, for every `f`, and at the
   hoist of `uint8(#bytesIndex(x, y, 32))` exactly where a call of `f` is free (`entry_ties`).
 * **The runs.** `hoistCallArgsWith` leaves the arguments of a function value as they are (`value_unhoisted`). In the runs evaluated below,
-  of one contract and one choice of fresh names, the getter of a function value is asked for at the prepared argument, and that of any
-  other `f` at captured names, after that hoist. No theorem says so of every run.
+  of two small contracts and one choice of fresh names, the getter is asked for at the prepared argument where `f` is a local function
+  value, and at captured names, after that hoist, where `f` is declared or unknown. No theorem says so of every run.
 `Solidity.Goals.elabKernelTotal` is not proved here. -/
 namespace Solidity.ElabKnotLaws.RankClosed.EntryGetterLast
 open Semantics ElabV2 ElabV3 ElabAgree RankPotential FreshCallValue
@@ -313,7 +313,7 @@ private theorem trailing_le (i : Call) (sc : ElabScope) : ReasonTrailing.trailin
   have := refined_le (C := C) i sc; have := ReasonTrailing.level_le i; unfold ReasonTrailing.trailing; omega
 theorem trailing_capped (sub : ∀ e e', R e e' → Within C e e') : Capped C R (level C) (ReasonTrailing.trailing C) :=
   capped (cap := fun n => 12 * n + 2) sub (fun _ _ h => by dsimp only; omega) trailing_le
-/-- **The drop at push arithmetic**: at the capture and the push that `unchecked` writes for `b.push() op= r;` and `b.push()++;`. -/
+/-- **The drop at push arithmetic**: at the capture and the push that `unchecked` writes for `b.push() op= r;`, `b.push()++;` and `--`. -/
 theorem arithmetic_drops {s' : RawStmt} {op : BinOp} {r : RawExpr} (hs : (∃ o b r, s = .pushOpAssign o b r) ∨ ∃ o b, s = .pushIncDec o b)
     (p : Passed C sc Γ s s') (to : s' = .pushOpAssign op b r ∨ (∃ o, s' = .pushIncDec o b) ∧ r = .num 1)
     (w : Pushes op b r u) : component C (.stmt u) sc < component C (.stmt s) sc := by
@@ -356,7 +356,7 @@ theorem arithmetic_drops {s' : RawStmt} {op : BinOp} {r : RawExpr} (hs : (∃ o 
     rcases hs with ⟨_, _, _, rfl⟩ | ⟨_, _, rfl⟩ <;> simp [EntryGetterLast.charge, RawStmt.flatMapDeep_eq, RawStmt.blocks, paid, level]
   unfold component last; omega
 /-! ## The transfer -/
-/-- A statement that holds no push and no pop. -/
+/-- A statement that holds no push, no pop and no push arithmetic. -/
 local macro "uncharged" : tactic => `(tactic| simp [charge, RawStmt.flatMapDeep_eq, RawStmt.blocks,
   paid, CallArm.panicRevert, CallDispatchConditional.candidateCall])
 section Transfer
