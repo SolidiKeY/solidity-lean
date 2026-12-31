@@ -256,6 +256,7 @@ Elab.KnotStable.RankClosed.StatementTupleDecodeReserve	75135	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementTupleDispatch	287563	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementTupleEntry	336113	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementTupleFallback	85314	c06a57018b78f631
+Elab.KnotStable.RankClosed.StatementTupleSites	53182	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementTupleTail	150303	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementUncheckedPushGeneralOrder	13180	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementUpdateReserve	167235	c06a57018b78f631
