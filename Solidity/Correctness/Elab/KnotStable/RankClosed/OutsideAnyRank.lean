@@ -23,6 +23,7 @@ potential in a decidable well-founded order. Every comparison is a hypothesis.
   `Compares.front` puts `n` before `p`, where `n` must not rise (`Stays`). `Compares.between` puts it
   between `a` and `b`, where `a` drops or `n` does not rise. `Compares.assoc` moves the brackets, so
   the two reach the other nestings; `Compares.between_last` is the one with a further last component.
+  For counts and a single call, `EntryEnumNames.insert` is the step of `between_last`.
 
 No charge and no final rank is chosen, the comparisons are not proved for one, and nothing here proves
 `Solidity.Goals.elabKernelTotal`.
