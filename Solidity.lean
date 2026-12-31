@@ -2334,6 +2334,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.EncoderCosts
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EncoderGeneratedLeading
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EncoderReservedInputs
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EncodingRoute
+import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryCoderFields
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryEnumNames
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryRawPrelude
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryResidual
@@ -2342,6 +2343,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryScoped
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntrySlices
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementCalls
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementPush
+import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementTupleDecode
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementValue
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementWrites
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryTail
