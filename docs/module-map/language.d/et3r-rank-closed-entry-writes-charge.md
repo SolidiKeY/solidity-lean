@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/EntryWritesCharge.lean` | The write statements at a repaired rank: no leading, call-payment or power component rises at a site, for any callee and any operator of an unchecked push; which callees production keeps at memory inits and assignments; the landed rank fails at an unchecked push `**=`. |
