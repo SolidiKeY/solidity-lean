@@ -7,21 +7,22 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.TailAlignedRoute
 /-!
 # The dispatch charge and the unchecked power at the write statements
 `EntryStatementWrites.assign` asks that no function in scope costs more than the callee (`Covers`), and `EntryStatementInit` the same of names in
-`Written` and of `#sliceV` (`ExemptPay`); `EntryStatementWrites.pushes_low` leaves out `**`. None is asked here, at a repaired rank, not at the landed
-one.
-**What production reaches.** A memory init keeps only a call whose callee is declared or `Silent` (`init_callee`), the input of a storage init too
-(`result_callee`), and an assignment also one whose target was read as a value local (`assign_callee`). A declared callee gets a chain only as
-`#callValue` (`declared_chain`). The inputs of `StatementClosed.Own` do not keep these facts, so the comparisons here are for every callee.
+`Written` and of `#sliceV` (`ExemptPay`); `EntryStatementWrites.pushes_low` leaves out `**`. The repaired rank here asks none of this.
+**What production reaches.** The arm of a memory init binds only a call whose callee is declared or `Silent` (`init_callee`), that of a storage init
+too (`result_callee`), and that of an assignment also one whose target the run reads as a value local (`assign_callee`). A declared callee gets a
+chain only as `#callValue` (`declared_chain`). Other names are dispatched, if at all, by the hoist of the right-hand side. Whether a `Silent` name is
+dispatched is left open: the comparisons hold for every callee.
 **The repair of the calls** is that of the lane `et3r-rank-closed-entry-tail-dispatch`, copied until `EntryTailDispatch` lands: `leading` and `calls`.
-**The repair of `**`.** Production pushes `0 ** r` for an unchecked `b.push() **= r` with, say, a name `r`. The landed payment charges that
-`**`, so the input fails (`power_rises`; at the raised charges, `RaisedStatementWrites.push_power_rises`). `loops` lets the statement pay (`powerRoots`).
+**The repair of `**`.** Production pushes `0 ** r` for an unchecked `b.push() **= r` with, say, a name `r`. The landed payment charges that `**`, so
+the input fails (`power_rises`; at the raised charges, `RaisedStatementWrites.push_power_rises`). `loops` lets the statement pay (`powerRoots`).
 **The result.** At the sites of the write statements (`Sites`) none of the three components rises (`stays`), for every contract, scope, choice of
 fresh names and callee, if the output relation is `Kept`, as the outputs of the knot are (`kept_outputs`). So a request drops at `rank q` where `q`
 drops at the ties (`drops`). `Sites.inputs` has the inputs `assignCalled`, `storageResult`, `memoryCalled` and `pushOpAssign` of `Own` from it.
-**Open.** The drop of `q`. That no component rises at the other requests: the passes, compound assignments, tuples, `require` and `revert`, `try`,
-sends, checked pushes, blocks, `unchecked` and source loops, the hoists of an expression, and the `.callRet` arms. `loops_transfer` carries a landed
-comparison with free calls over to `loops` where the child holds no push `**=`; blocks, `unchecked` and loops can hold one. The first component that
-`EntryResidual` adds for a declared `#callValue` is not treated. **`Solidity.Goals.elabKernelTotal` is not proved here.**
+**Open.** The drop of `q`, and that no component rises at any other request. These are: call statements, `b.push()++` and `--`, the other pushes and
+`pop`, sends, `try`, slice bases, compound assignments, tuples, `require` and `revert`, `if`, blocks, `unchecked` and source loops; the hoists of an
+expression and the `.callRet` arms. `loops_transfer` carries a comparison of the payment with free calls over to `loops` where the child holds no push
+`**=`; `if`, blocks, `unchecked` and loops can hold one. The first component that the lane `et3r-rank-closed-entry-residual` adds for a declared
+`#callValue` is not treated. **`Solidity.Goals.elabKernelTotal` is not proved here.**
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.EntryWritesCharge
 open Semantics ElabV2 ElabV3 ElabAgree ElabAgree.CallDispatchConditional CallArm HoistBuiltinDecreases LoopCodings OutputCodings
@@ -38,8 +39,7 @@ variable {g : RawExpr → Nat} {k n : Nat} {sc : ElabScope} {f : String} {as : L
 /-! ## The repair of `EntryTailDispatch`, copied until it lands -/
 /-- The most that `g` gives an expression of `s`, or a call that a call statement in `s` makes. -/
 def weigh (g : RawExpr → Nat) (s : RawStmt) : Nat := max (peak g s) (most g (s.flatMapDeep roots))
-/-- What a `.callRet` is measured at: only `#callValue` pays for its head. -/
-def entry (g : RawExpr → Nat) (f : String) (as : List RawExpr) : Nat := if f = callValueName then g (.call f as) else most g as
+/-- A `.callRet`: only `#callValue` pays for its head. -/ def entry (g : RawExpr → Nat) (f : String) (as : List RawExpr) : Nat := if f = callValueName then g (.call f as) else most g as
 /-- **The component of a measure `g`**, which may read the scope, less a floor `k`. -/
 def comp (g : ElabScope → RawExpr → Nat) (k : Nat) : Call → ElabScope → Nat
   | .hoist e, sc => g sc e - k | .callRet f as .., sc => entry (g sc) f as - k | .stmt s, sc => weigh (g sc) s - k
@@ -234,7 +234,7 @@ private theorem deep_split {g : RawExpr → Nat} (s : RawStmt) : most g (s.flatM
     have step b (hb : b ∈ s.blocks) t (ht : t ∈ b) := ih _ (by have := (mem_le ht).2.2; have := (block_le hb).2.2; omega) t rfl
     simp only [most_le] at step ⊢; rw [RawStmt.flatMapDeep_eq, RawStmt.flatMapDeep_eq roots, RawStmt.flatMapDeep_eq powerRoots]
     simp only [paidRoots, List.mem_append, List.mem_flatMap]; grind
-/-- **Transfer**: `loops` is never less than the landed value, and is that value at a child that holds no push `**=` at any depth. -/
+/-- **Transfer**: `loops` is at least the landed payment with every call free, and is that at a child that holds no push `**=` at any depth. -/
 theorem loops_transfer (i : Call) (sc : ElabScope) : value (headed free .payment) i sc ≤ loops i sc ∧
     ((∀ s, i = .stmt s → s.flatMapDeep powerRoots = []) → loops i sc = value (headed free .payment) i sc) := by
   cases i with
@@ -387,8 +387,7 @@ section Reached
 variable [FreshNames] {k : DecodeKnot C} {P : SProg C} {e l l' r : RawExpr}
   (calm : HoistBuiltinDecreases.OutputsWithin (fun _ a => a.hasIncDec = false) k)
 include calm
-/-- **What a memory initializer keeps**: a call left after a successful preparation has a declared callee, or a `Silent` one. So no undeclared
-`bool8`, `address`, `keccak256` or `#sliceV` is dispatched there. -/
+/-- **What a memory initializer keeps**: a call left after a successful preparation has a declared callee, or a `Silent` one. -/
 theorem init_callee {T : RawTy} {x : String} (run : ElabAgree.Out sc ((callBodyRec C k).hoistStmt (.declMemory T x (some e)))
     (P, .declMemory T x (some (.call f as)))) : Declared sc f ∨ Silent f := by
   have map (e : RawExpr) : (do
@@ -447,29 +446,30 @@ private theorem whole_callee (run : ElabAgree.Out sc (hoistAssignWith C (callBod
             · rw [same] at eq; cases eq))
     | (obtain ⟨_, cap, run⟩ := run.bind
        try (obtain ⟨_, _, _, _, bad⟩ := cap; cases bad; done))
-omit calm in
-/-- The type that `l` has in some context is that of a local that holds a value. -/
-def ValueLocal (C : Contract) (l : RawExpr) : Prop := ∃ Γ, (synth C Γ l matches .ok (.val _ (.simple (.local _)))) = true
-/-- **What an assignment keeps**: the same, unless its target was read as a value local. -/
-theorem assign_callee (run : ElabAgree.Out sc ((callBodyRec C k).hoistStmt (.assign l r)) (P, .assign l' (.call f as))) :
-    Declared sc f ∨ Silent f ∨ ValueLocal C l := by
-  have done (run : ElabAgree.Out sc ((callBodyRec C k).hoistAssign l r) (P, .assign l' (.call f as))) := whole_callee calm run
+/-- **What an assignment keeps**: the same, unless the run reads its target as a local that holds a value, in the context it starts from. -/
+theorem assign_callee {st : ECtx × Nat} {memo st' memo'}
+    (run : (callBodyRec C k).hoistStmt (.assign l r) sc st memo = .ok (((P, .assign l' (.call f as)), st'), memo')) :
+    Declared sc f ∨ Silent f ∨ (synth C st.1.toNCtx l matches .ok (.val _ (.simple (.local _)))) = true := by
+  obtain ⟨At, look, scope, out, run⟩ : ∃ At : ElabM (SProg C × RawStmt) → Prop, (∀ {G : NCtx → _}, At (nctx >>= G) → At (G st.1.toNCtx)) ∧
+      (∀ {G : ElabScope → _}, At (read >>= G) → At (G sc)) ∧ (∀ {x}, At x → ElabAgree.Out sc x (P, .assign l' (.call f as))) ∧
+      At ((callBodyRec C k).hoistStmt (.assign l r)) :=
+    ⟨fun x => x sc st memo = .ok (((P, .assign l' (.call f as)), st'), memo'), id, id, fun run => ⟨_, _, _, _, run⟩, run⟩
+  have done (run : At ((callBodyRec C k).hoistAssign l r)) := whole_callee calm (out run)
   rw [StmtConditional.statementPrepare_eq] at run; unfold hoistStmtWith at run
-  cases r <;> dsimp only at run <;> simp only [pure_bind, bind_pure] at run <;> obtain ⟨Γ, _, run⟩ := run.bind
+  cases r <;> dsimp only at run <;> simp only [pure_bind, bind_pure] at run <;> replace run := look run
   case call g args =>
-    obtain ⟨_, ⟨_, _, _, _, ⟨⟩⟩, run⟩ := run.bind
-    have rest {Γ} (h : (synth C Γ l matches .ok (.val _ (.simple (.local _)))) = true) : Declared sc f ∨ Silent f ∨ ValueLocal C l := .inr (.inr ⟨Γ, h⟩)
-    split at run
+    replace run := scope run; split at run
     · rename_i found
-      split at run <;> simp only [if_true, Bool.false_eq_true, if_false] at run <;> obtain ⟨Γ, _, run⟩ := run.bind <;> split at run
+      split at run <;> simp only [if_true, Bool.false_eq_true, if_false] at run <;> replace run := look run <;> split at run
       case h_1.isTrue | h_2.isTrue => exact .inr (.inl (done run))
-      case h_1.isFalse | h_2.isFalse => obtain ⟨_, _, run⟩ := run.bind; cases ElabAgree.Out.pure_value run; exact .inl (found_declared found)
-      all_goals first | contradiction | exact rest (by rw [‹synth C Γ l = _›]) | exact .inr (.inl (done run))
-    · obtain ⟨Γ, _, run⟩ := run.bind
-      split at run <;> first | contradiction | exact rest (by rw [‹synth C Γ l = _›]) | exact .inr (.inl (done run))
+      case h_1.isFalse | h_2.isFalse =>
+        obtain ⟨_, _, run⟩ := (out run).bind; cases ElabAgree.Out.pure_value run; exact .inl (found_declared found)
+      all_goals first | contradiction | exact .inr (.inr (by rw [‹synth C _ l = _›])) | exact .inr (.inl (done run))
+    · replace run := look run
+      split at run <;> first | contradiction | exact .inr (.inr (by rw [‹synth C _ l = _›])) | exact .inr (.inl (done run))
   case newArr | incDec =>
-    repeat' first
-      | contradiction | (cases ElabAgree.Out.pure_value run; done) | split at run | exact .inr (.inl (done run))
+    replace run := out run; repeat' first
+      | contradiction | (cases ElabAgree.Out.pure_value run; done) | split at run | exact .inr (.inl (whole_callee calm run))
       | (obtain ⟨_, _, run⟩ := run.bind)
   all_goals exact .inr (.inl (done run))
 end Reached
