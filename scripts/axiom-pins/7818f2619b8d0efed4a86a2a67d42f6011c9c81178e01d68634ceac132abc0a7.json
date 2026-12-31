@@ -1,4 +1,14 @@
 {
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedStatementTupleDecode.lean:Solidity.ElabKnotLaws.RankClosed.RaisedStatementTupleDecode.charged_tupleAssign": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedStatementTupleDecode.lean:Solidity.ElabKnotLaws.RankClosed.RaisedStatementTupleDecode.charged_tupleDecl": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedStatementTupleDecode.lean:Solidity.ElabKnotLaws.RankClosed.RaisedStatementTupleDecode.decode_shape": [
   "Quot.sound",
   "propext"
@@ -9,6 +19,31 @@
   "propext"
  ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedStatementTupleDecode.lean:Solidity.ElabKnotLaws.RankClosed.RaisedStatementTupleDecode.emitted_refined_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedStatementTupleDecode.lean:Solidity.ElabKnotLaws.RankClosed.RaisedStatementTupleDecode.lead_tupleAssign": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedStatementTupleDecode.lean:Solidity.ElabKnotLaws.RankClosed.RaisedStatementTupleDecode.lead_tupleDecl": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedStatementTupleDecode.lean:Solidity.ElabKnotLaws.RankClosed.RaisedStatementTupleDecode.raised_tupleAssign": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedStatementTupleDecode.lean:Solidity.ElabKnotLaws.RankClosed.RaisedStatementTupleDecode.raised_tupleDecl": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedStatementTupleDecode.lean:Solidity.ElabKnotLaws.RankClosed.RaisedStatementTupleDecode.raised_write_iff": [
   "Classical.choice",
   "Quot.sound",
   "propext"
