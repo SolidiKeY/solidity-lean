@@ -1035,6 +1035,12 @@ Stress.LendingPool.Operations	878567	c06a57018b78f631
 Stress.LendingPool.Properties	364192	c06a57018b78f631
 Stress.MerkleDistributor	596320	c06a57018b78f631
 Stress.MerkleDistributor.Runs	45869	c06a57018b78f631
+Stress.NftMarketplace	1	c06a57018b78f631
+Stress.NftMarketplace.Blockers	589040	c06a57018b78f631
+Stress.NftMarketplace.Clauses	24793	c06a57018b78f631
+Stress.NftMarketplace.Contract	73581	c06a57018b78f631
+Stress.NftMarketplace.Sales	835824	c06a57018b78f631
+Stress.NftMarketplace.Specs	974407	c06a57018b78f631
 Stress.PaymentChannel	1887255	c06a57018b78f631
 Stress.PaymentChannel.Close	3012400	c06a57018b78f631
 Stress.PaymentChannel.Contract	68540	c06a57018b78f631
