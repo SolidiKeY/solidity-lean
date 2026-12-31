@@ -30,8 +30,10 @@ proves them for `roots`, `LoopRoots.append` for two functions side by side, and 
   `raised_rank` has any last component, and `callable_loopV2` is the case of `valueV2` and `Callable`.
 
 At `rt = roots` the two steps are landed, in `StatementLoopPrepareReserve` and
-`StatementLoopLowerReserve`, and `EntryStatementCore.loop` puts them together at any charges. This file
-generalises them in `rt`, for source loops, and does not restate that case.
+`StatementLoopLowerReserve`, and `EntryStatementCore.loop` puts them together. It asks that the leading
+charge of calls is zero on `TryPushCodings.Written`, and that the payment charge of calls meets
+`PassPaymentCharges.FreeWrites`. This file generalises the two steps in `rt`, for source loops, and does
+not restate that case.
 
 No bound here assumes `OutputsKeep` or `RawOpens`. `Solidity.Goals.elabKernelTotal` stays open.
 -/
