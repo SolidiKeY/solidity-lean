@@ -983,6 +983,8 @@ Stress.DoubleEndedQueue.Rest	333170	c06a57018b78f631
 Stress.DoubleEndedQueue.Reverts	32249	c06a57018b78f631
 Stress.DoubleEndedQueue.Views	659750	c06a57018b78f631
 Stress.DoubleEndedQueue.Wrap	12340	c06a57018b78f631
+Stress.GovernorTimelock	271339	c06a57018b78f631
+Stress.GovernorTimelock.Blockers	765436	c06a57018b78f631
 Stress.PaymentChannel	1887255	c06a57018b78f631
 Stress.PaymentChannel.Close	3012400	c06a57018b78f631
 Stress.PaymentChannel.Contract	68540	c06a57018b78f631
