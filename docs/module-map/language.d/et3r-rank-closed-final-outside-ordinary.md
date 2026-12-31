@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/OutsideGeneratedValue.lean` | Ordinary Outside comparisons at the parent reader. The generated shapes have no custom-error or unchecked push-power roots (`ordinary_none`). The comparison preserves candidate charges and pays selector self calls, with the extra selector argument at the fallback (`ordinary`, `selector_added_le`). |
