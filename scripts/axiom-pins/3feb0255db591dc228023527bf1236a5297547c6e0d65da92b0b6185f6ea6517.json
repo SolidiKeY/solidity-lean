@@ -23,7 +23,12 @@
   "Quot.sound",
   "propext"
  ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryGetterLast.lean:Solidity.ElabKnotLaws.RankClosed.EntryGetterLast.trailing_capped": [
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryGetterLast.lean:Solidity.ElabKnotLaws.RankClosed.EntryGetterLast.site_last": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryGetterLast.lean:Solidity.ElabKnotLaws.RankClosed.EntryGetterLast.transfer_iff": [
   "Classical.choice",
   "Quot.sound",
   "propext"

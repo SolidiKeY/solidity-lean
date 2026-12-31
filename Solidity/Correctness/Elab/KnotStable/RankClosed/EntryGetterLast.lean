@@ -489,7 +489,8 @@ private def sites : List RawStmt := [("push", []), ("push", [.num 0]), ("pop", [
 #guard sites.all fun s => [true, false].all fun d => asks d true byteCtx s == s!"hoist {(byteAt (.name "y")).toStr}" &&
   asks d false byteCtx s == "f([se3 == se0])"
 end Runs
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryGetterLast.trailing_capped' depends on axioms: [propext, Classical.choice, Quot.sound] -/ #guard_msgs (whitespace := lax) in #print axioms trailing_capped
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryGetterLast.site_last' depends on axioms: [propext, Classical.choice, Quot.sound] -/ #guard_msgs (whitespace := lax) in #print axioms site_last
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryGetterLast.transfer_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/ #guard_msgs (whitespace := lax) in #print axioms transfer_iff
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryGetterLast.arithmetic_drops' depends on axioms: [propext, Classical.choice, Quot.sound] -/ #guard_msgs (whitespace := lax) in #print axioms arithmetic_drops
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryGetterLast.kept_last' depends on axioms: [propext, Classical.choice, Quot.sound] -/ #guard_msgs (whitespace := lax) in #print axioms kept_last
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryGetterLast.dispatch_charge' depends on axioms: [propext, Quot.sound] -/ #guard_msgs (whitespace := lax) in #print axioms dispatch_charge
