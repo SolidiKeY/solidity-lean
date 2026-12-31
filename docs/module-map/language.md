@@ -393,6 +393,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/RaisedStatementCalls.lean` | [et3r-rank-closed-raised-stmt-calls.md](language.d/et3r-rank-closed-raised-stmt-calls.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/RaisedStatementCore.lean` | [et3r-rank-closed-raised-stmt-core.md](language.d/et3r-rank-closed-raised-stmt-core.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/RaisedStatementEffects.lean` | [et3r-rank-closed-raised-stmt-effects.md](language.d/et3r-rank-closed-raised-stmt-effects.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/RaisedStatementError.lean` | [et3r-rank-closed-raised-stmt-error.md](language.d/et3r-rank-closed-raised-stmt-error.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/RaisedStatementErrors.lean` | [et3r-rank-closed-raised-stmt-errors.md](language.d/et3r-rank-closed-raised-stmt-errors.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/RaisedStatementInit.lean` | [et3r-rank-closed-raised-stmt-init.md](language.d/et3r-rank-closed-raised-stmt-init.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/RaisedStatementOwn.lean` | [et3r-rank-closed-raised-stmt-own.md](language.d/et3r-rank-closed-raised-stmt-own.md) |  |
