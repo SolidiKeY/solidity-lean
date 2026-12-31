@@ -410,6 +410,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/RaisedStatementTupleDecode.lean` | [et3r-rank-closed-raised-stmt-tuple-decod.md](language.d/et3r-rank-closed-raised-stmt-tuple-decod.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/RaisedStatementTuples.lean` | [et3r-rank-closed-raised-stmt-tuples.md](language.d/et3r-rank-closed-raised-stmt-tuples.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/RaisedStatementWrites.lean` | [et3r-rank-closed-raised-stmt-writes.md](language.d/et3r-rank-closed-raised-stmt-writes.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/RaisedTail.lean` | [et3r-rank-closed-raised-tail.md](language.d/et3r-rank-closed-raised-tail.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/RankInsert.lean` | [et3r-rank-closed-rank-insert.md](language.d/et3r-rank-closed-rank-insert.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/RankTransfer.lean` | [et3r-rank-closed-rank-transfer.md](language.d/et3r-rank-closed-rank-transfer.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/ReasonTrailing.lean` | [et3r-rank-closed-reason-trailing.md](language.d/et3r-rank-closed-reason-trailing.md) |  |
