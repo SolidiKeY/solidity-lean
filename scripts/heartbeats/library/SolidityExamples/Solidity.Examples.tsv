@@ -1016,6 +1016,8 @@ Stress.EcdsaLib.Specs	271447	c06a57018b78f631
 Stress.Eip712Hashing	270140	c06a57018b78f631
 Stress.Eip712Hashing.Encoding	7796	c06a57018b78f631
 Stress.Eip712Hashing.Refusals	84954	c06a57018b78f631
+Stress.EnumerableMap	394236	c06a57018b78f631
+Stress.EnumerableMap.Blockers	283183	c06a57018b78f631
 Stress.GovernorTimelock	271339	c06a57018b78f631
 Stress.GovernorTimelock.Blockers	765436	c06a57018b78f631
 Stress.HookedToken	544484	c06a57018b78f631
