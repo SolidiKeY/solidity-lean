@@ -32,9 +32,10 @@ at the first one only.
 
 The fields of `Own` other than the error statements, among them the early `#sliceDecode`, and those of `Open` are not treated here.
 
-Where a family is level, the drop of `p` is a premise. For error statements it is also a premise that the outputs of hoisting at the
-rank built from `ahead` are in the relation `R` of `Charges` (`OutputsWithin`). That the requests compared are all that production makes is what the landed theorems
-on the families say, not this file. **`Solidity.Goals.elabKernelTotal` is not proved here.**
+Where a family is level, the drop of `p` is a premise. For error statements it is also a premise that the outputs of hoisting at
+the rank built from `ahead` are in the relation `R` of `Charges` (`OutputsWithin`). That the requests compared are all that
+production makes is what the landed theorems on the families say, not this file. **`Solidity.Goals.elabKernelTotal` is not
+proved here.**
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement
 open Semantics ElabV2 ElabV3 DispatchReserve
@@ -126,7 +127,7 @@ theorem Charges.asks (H : Charges R d) (q : Requests C R e i) (low : cnt e ≤ n
   Nat.le_trans (request_le (H.meets sc) q) low
 
 omit [FreshNames] in
-/-- A quiet statement counts, also at the repaired value, at most its expressions. -/
+/-- The repaired value of a quiet statement is at most what its expressions count. -/
 theorem Charges.quiet (H : Charges R d) (q : Quiet t) (low : peak cnt t ≤ n) : entry d (.stmt t) sc ≤ n :=
   Meets.quiet (H.meets sc) q low
 
@@ -218,7 +219,7 @@ theorem Charges.between (H : Charges R d) : Between d val ∧ Between d (entry d
       (StatementStructuralReserve.structural kept).unchecked⟩,
     ⟨low, fun _ _ => Nat.le_refl _, fun hb ht h => (EntryStatementValue.nested hb ht (same h)).1, ?_⟩⟩
   intro ss body sc run t ht
-  refine EntryStatementValue.transfer.1 
+  refine EntryStatementValue.transfer.1
     (EntryStatementValue.unchecked_paid (sc := sc) (sc' := {sc with unchecked := true, top := false}) run (heads d) rfl
       (same rfl) t ht) ?_
   exact (RaisedStatementCore.adds_structural (c := d) (k := d) (p := .leading) paid_iff kept fun sc =>
