@@ -329,7 +329,7 @@ theorem theta_bijective : Function.Injective Ref.theta ∧ Function.Surjective R
 
 theorem bijective_of_inverse {f : State → State} (g : State → State) (l : ∀ A, g (f A) = A)
     (r : ∀ A, f (g A) = A) : Function.Injective f ∧ Function.Surjective f :=
-  ⟨fun A B h => by rw [← l A, ← l B, h], fun B => ⟨g B, r B⟩⟩
+  ⟨Function.LeftInverse.injective l, Function.RightInverse.surjective r⟩
 
 theorem rho_bijective : Function.Injective Ref.rho ∧ Function.Surjective Ref.rho := by
   refine bijective_of_inverse
@@ -642,9 +642,8 @@ theorem keccakWord_spec (M : List UInt8) :
 
 /-! ## Boundary controls
 
-The digests were computed with an independent tool, PyCryptodome's `Crypto.Hash.keccak`
-(`digest_bits=256`); the kernel evaluates the implementation and `keccak256_spec` carries the value
-to the reference. -/
+OpenSSL `dgst -KECCAK-256` independently reproduced the digests. The kernel checks the
+implementation on those inputs, and `keccak256_spec` transfers the values to the reference. -/
 
 /-- The 32 big-endian bytes of `n`. -/
 def hex (n : Nat) : List UInt8 := (Roadmap.Evm.beFixed 32 n).map UInt8.ofNat
@@ -659,7 +658,7 @@ example : Ref.keccak256 [] =
   ref_vector (by decide +kernel)
 
 /-- Short input, one zero byte. -/
-theorem ref_zero : Ref.keccak256 [0] =
+private theorem ref_zero : Ref.keccak256 [0] =
     hex 0xbc36789e7a1e281436464229828f817d6612f7b477d66591ff96a9e064bcc98a :=
   ref_vector (by decide +kernel)
 
@@ -673,7 +672,14 @@ example : (padBytes 136).length = 136 ∧ Ref.keccak256 (List.replicate 136 97) 
     hex 0xa6c4d403279fe3e0af03729caada8374b5ca54d8065329a3ebcaeb4b60aa386e :=
   ⟨padBytes_length 136, ref_vector (by decide +kernel)⟩
 
-/-- No overlong input: FIPS 202 bounds no length, unlike SHA-256's `2^64` bits. -/
+/-- A short input takes 135 padding bytes. -/
+example : (padBytes 1).length = 135 := padBytes_length 1
+
+/-- A message longer than one rate block pads to two whole blocks. -/
+example : ((List.replicate 137 (97 : UInt8)) ++ padBytes 137).length = 272 := by
+  rw [List.length_append, List.length_replicate, padBytes_length]
+
+/-- The sponge admits byte strings of arbitrary length. -/
 example : (Keccak.keccak256 ((List.replicate (2 ^ 64) 0).map UInt8.toNat)).length = 32 :=
   keccak256_length _
 
@@ -682,9 +688,9 @@ example : Keccak.keccak256 [512] ≠ Keccak.keccak256 [0] := by
   rw [show [0] = [(0 : UInt8)].map UInt8.toNat from rfl, keccak256_spec, ref_zero]
   decide +kernel
 
-/-- The Yellow Paper's gas of `KECCAK256` on `size` bytes at offset `0` of an empty memory: `30`,
-`6` a word, and the memory's expansion.  The hash is an opcode, not a precompile, and only its gas
-bounds its input's length.  This is the schedule's formula alone, tied to no machine here. -/
+/-- The Yellow Paper's gas of `KECCAK256` on `size` bytes at offset `0` of an empty memory. The schedule charges `30` plus `6` per word and the cost
+of memory expansion. `KECCAK256` is opcode `0x20` and reads its input size from a 256-bit stack
+word. This definition models the gas formula for the stated memory case. -/
 def opcodeGas (size : Nat) : Nat :=
   let w := (size + 31) / 32
   30 + 6 * w + (3 * w + w * w / 512)
@@ -702,7 +708,7 @@ theorem opcodeGas_cap (size : Nat) (h : ∀ cap ∈ Roadmap.Evm.osaka.txGasCap, 
   simp only [opcodeGas] at h
   omega
 
-example : opcodeGas 2892992 ≤ 2 ^ 24 := by decide
+example : opcodeGas 2892992 ≤ 2 ^ 24 ∧ 2 ^ 24 < opcodeGas 2892993 := by decide
 
 /-- info: 'Solidity.KeccakSpec.keccak256_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms keccak256_spec
