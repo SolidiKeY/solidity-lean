@@ -1,4 +1,5 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.CallTrailing
+import Solidity.Correctness.Elab.KnotStable.RankClosed.LoopPaymentCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedEntry
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementCore
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementClosed
@@ -9,28 +10,31 @@ import Solidity.Syntax.Elab.Surface.PlainRun
 # The call level on the statement arm
 
 At a base `t` that follows `refined C` (`CallTrailing.Follows`), which requests of a statement drop in `last C t`,
-and which do not since their call level is higher. Facts on outputs are hypotheses (`CallTrailing.Outputs`).
+and which do not since their level is higher. That outputs do not raise the tally is a hypothesis: `Outputs`, or
+`keep`, which `requests_paid` asks at every number of parameters. That they hold for a knot is not shown.
 
 * **Call statements**: `named_comparisons` and `computed_comparisons` have every field, under the original guards;
-  `argument`, `lateCopy` and `modular` are new. A pass may make an argument heavier (`arguments_last`). The
-  computed callee assumes `WithinV2` at `last C t`.
+  `argument`, `lateCopy` and `modular` are new, also where a pass makes an argument heavier (`arguments_last`).
+  The computed callee assumes `WithinV2` at `last C t`.
 * **Drops for every statement**: a statement in a block (`nested_last`), one of a rewritten `unchecked` block
-  (`unchecked_last`), and the requests of a prepared own expression, if hoisting it costs less than the
-  statement (`own_last`, a named condition). The four passes do not raise the tally (`passes_tally`).
-* **Levels that do not rise**: the clauses of a loop, a joined invariant included (`loopHoists_tally`); the
-  statements that a source loop is lowered to (`loop_level`), if lowering makes no new call statement; the
-  assignment that `x op= e;` becomes (`compound_level`); the calls that initializers, assignments, storage
-  results and push receivers keep (`retained_tally`), and what is below them, if the passes do not write the
-  callee (`retained_level`). `CallTrailing.transfer` then makes a drop of `t` one of `last C t`, if `refined C`
-  does not rise.
-* **Levels that rise**: `requests_rise` has the self call of `try`, a send of all the gas, `push` with an operator
-  in `unchecked`, and `require` with an undeclared error. There `last C t` **does not drop, for any such** `t`
-  (`rises`), so an earlier component must. `requests_paid` bounds the first three by twice the tally of calls
-  that a level could add at these statements; whether the other drops survive that is not shown.
+  (`unchecked_last`), and the requests of an expression that is no higher and costs less (`own_last`). The passes
+  do not raise the level of an own expression (`own_level`) or of what a loop hoists, a joined invariant
+  included (`hoists_level`).
+* **Levels alone**: the statements that a source loop is lowered to, if no call statement is new (`loop_level`);
+  the assignment of `x op= e;` (`compound_level`); the calls that initializers, assignments, storage results and
+  push receivers keep (`retained_tally`), and what is below them, if the passes do not write the callee
+  (`retained_level`); holders, reverts and decode checks (`operand_level`); the `try` of an external call
+  (`external_level`). `CallTrailing.transfer` turns a drop of `t` into one of `last C t` there, if `refined C`
+  does not rise, which is not shown for these.
+* **Levels that rise**: `requests_rise`, at simple instances of `try`, a send of all the gas, `push` with an
+  operator in `unchecked`, and `require` with an undeclared error. There `last C t` **does not drop, for any
+  such** `t` (`rises`), so an earlier component must. `requests_paid` bounds the first three by terms that a
+  level could add at these statements; whether the other drops survive that is not shown.
 
-Not treated: that lowering makes no new call statement (the hypothesis `kept` of `loop_level`), the passes on the
-arguments of a declared custom error, decode checks, tuple encodings, `pop`, empty `push` and slices beyond their
-own expressions, and the drops of `t` at these requests. `Solidity.Goals.elabKernelTotal` stays open.
+Not treated: `kept` in `loop_level` (`StatementLoopLowerReserve.lowers_roots` has it for `DispatchReserve.roots`,
+which differ from `calls` at `push`, `pop` and `transfer`), the passes on custom-error arguments, tuple encodings,
+the generated statements of `pop`, empty `push` and slices, and the drops of `t`. `Solidity.Goals.elabKernelTotal`
+stays open.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.EntryLevelStatement
 open Semantics ElabV2 ElabV3 ElabAgree RankPotential FreshCallValue CallTrailing
@@ -47,11 +51,14 @@ private_names Solidity.Correctness.Elab.KnotStable.RankClosed.CallTrailing Solid
   computed_image tower_high literal_tally maps
 private_names Solidity.Correctness.Elab.KnotStable.RankClosed.LoopPreparationPeak
   Solidity.ElabKnotLaws.RankClosed.LoopPreparationPeak mapExprs_own bytesStmt_own
+private_names Solidity.Correctness.Elab.KnotStable.RankClosed.LoopPaymentCharges
+  Solidity.ElabKnotLaws.RankClosed.LoopPaymentCharges uncheck_peaks
 
 variable {C : Contract} {M : Nat} {sc sc' : ElabScope} {i j : Call} {e x : RawExpr} {f : String}
   {as bs : List RawExpr} {s s' u : RawStmt} {ss bodies : List RawStmt} {t : Call → ElabScope → Nat}
   {R : RawExpr → RawExpr → Prop} {n : Nat}
 
+private theorem half {m : Nat} : m ≤ n / 2 ↔ 2 * m ≤ n := by omega
 /-- An output, or a name that stands for it, keeps the tally. -/
 private theorem output_le (keep : ∀ a b, R a b → tally C M b ≤ tally C M a) (h : Output R e x) :
     tally C M x ≤ tally C M e := by
@@ -93,7 +100,6 @@ theorem named_comparisons (base : Follows C t) (out : Outputs C R sc) :
   ordinary _ prep _ _ _ ready few := ((named_last base out).2 _ prep).2 _ ready few _ _ _ _ _ _
   constructor _ prep _ made _ _ ready few := by
     subst made; exact ((named_last base out).2 _ prep).2 _ ready few _ _ _ _ _ _
-
 /-- **All fields of the comparisons of a computed callee**, where the knot that these comparisons measure
 returns only outputs in `R`. -/
 theorem computed_comparisons (base : Follows C t) (out : Outputs C R sc)
@@ -169,10 +175,6 @@ theorem nested_last (base : Follows C t) (same : sc'.funs = sc.funs) {b : List R
   · rw [show params sc' = params sc by simp only [params, same]]; exact (statement_level s).2 b hb u hu
 
 /-! ## `unchecked` -/
-private theorem most_tally : LoopCodings.most (2 * tally C M ·) as = 2 * tallies C M as := by
-  induction as <;> simp_all only [LoopCodings.most, tallies] <;> omega
-private theorem tallies_append : tallies C M (as ++ bs) = max (tallies C M as) (tallies C M bs) := by
-  induction as <;> simp_all only [List.nil_append, List.cons_append, tallies] <;> omega
 private theorem uncheck_keep : Keeps (tally C M) RawExpr.uncheck := by
   intro e out run
   refine fuel_keep (fun a b hab => ?_) _ e out run
@@ -195,50 +197,42 @@ private theorem called_le {e' : RawExpr} (he : tally C M e' ≤ tally C M e)
     cases e' <;> simp only [called, tally, tallies, count_self, List.length_cons] at * <;>
       first | omega | (rename_i g; have := count_le g bs.length; omega)
 attribute [local irreducible] RawExpr.uncheck in
-/-- The rewrite of one statement raises neither the tally of an own expression nor that of its call. -/
-private theorem uncheck_own : RaisedStatementCore.Keeps (2 * tally C M ·) RawStmt.exprs ∧
-    RaisedStatementCore.Keeps (2 * tally C M · + 1) calls := by
-  have one (a b) (h : RawExpr.uncheck a = .ok b) : tally C M b ≤ tally C M a := uncheck_keep a b h
-  have many {xs ys : List RawExpr} (h : xs.mapM RawExpr.uncheck = .ok ys) := maps h fun a _ b => one a b
-  have option (o o' : Option RawExpr) (h : o.mapM RawExpr.uncheck = .ok o') :
-      tallies C M o'.toList ≤ tallies C M o.toList := by
-    cases o; · cases h; exact Nat.le_refl _
-    obtain ⟨b, hb, h⟩ := bind_ok h
-    cases h; have := one _ b hb; simp only [Option.toList, tallies]; omega
-  have slots (os os' : List (Option RawExpr)) (h : os.mapM (fun x => x.mapM RawExpr.uncheck) = .ok os') :
-      tallies C M (os'.filterMap id) ≤ tallies C M (os.filterMap id) := by
-    induction os generalizing os' with
-    | nil => cases h; exact Nat.le_refl _
-    | cons o os ih =>
-      rw [List.mapM_cons] at h
-      obtain ⟨o', ho, h⟩ := bind_ok h; obtain ⟨os', hos, h⟩ := bind_ok h
-      cases h; have := option _ _ ho; have := ih _ hos
-      cases o <;> cases o' <;> simp only [List.filterMap_cons, id, Option.toList, tallies] at * <;> omega
-  constructor <;> intro s s' run <;> cases s <;> try cases ‹OFMode›
+/-- The rewrite of one statement does not raise the tally of its call. -/
+private theorem uncheck_calls : RaisedStatementCore.Keeps (2 * tally C M · + 1) calls := by
+  intro s s' run; cases s <;> try cases ‹OFMode›
   all_goals
     rw [uncheckStmts.eq_def] at run
     simp only [RawStmt.mapExprsM, bind_assoc, pure_bind] at run
     first | (cases run; done) | (
          repeat' (obtain ⟨_, _, next⟩ := bind_ok run; clear run; have run := next; clear next)
          cases run)
-  all_goals
-    simp only [RawStmt.exprs, calls, most_tally, LoopCodings.most, tallies]
-    first
-      | exact Nat.le_refl _
-      | (have := called_le (one _ _ ‹_›) (many ‹_›) fun g h => by subst h; exact uncheck_name ‹_›
-         omega)
-      | grind [tallies, tally, tallies_append]
+  all_goals first
+    | exact Nat.le_refl _
+    | (have := called_le (C := C) (M := M) (uncheck_keep _ _ ‹_›) (maps ‹_› fun a _ b => uncheck_keep a b)
+         fun g h => by subst h; exact uncheck_name ‹_›
+       simp only [calls, LoopCodings.most]; omega)
 
 /-- **`unchecked`**: a statement of a rewritten block drops, where its rewrite succeeds. -/
 theorem unchecked_last (base : Follows C t) (run : uncheckStmts ss = .ok bodies) (hu : u ∈ bodies) :
     last C t (.stmt u) {sc with unchecked := true, top := false} < last C t (.stmt (.unchecked ss)) sc := by
   refine of_refined base ((RefinedPotential.refined_scopeBounds C).1.unchecked ss bodies sc run u hu) ?_
   have deep := (level_iff (.unchecked ss)).mp (Nat.le_refl (level C (params sc) (.stmt (.unchecked ss))))
-  have keep {g : RawExpr → Nat} {x : RawStmt → List RawExpr} (own : RaisedStatementCore.Keeps g x)
-      (h : ∀ a ∈ (RawStmt.unchecked ss).flatMapDeep x, g a ≤ level C (params sc) (.stmt (.unchecked ss))) :=
-    most_le.mp (RaisedStatementCore.uncheck_deep own ss bodies run (fun v hv => Nat.le_trans
-      (RaisedStatementCore.nested_deep (s := .unchecked ss) (.head _) hv) (most_le.mpr h)) u hu)
-  exact (level_iff u).mpr ⟨keep uncheck_own.1 deep.1, keep uncheck_own.2 deep.2⟩
+  have low := uncheck_peaks (g := (2 * tally C (params sc) ·)) (fun a b h => Nat.mul_le_mul_left 2
+    (uncheck_keep a b h)) rfl _ ss rfl _ run (LoopCodings.peaks_le.mpr fun v hv => (peak_iff v).mpr
+      ((level_iff v).mp ((statement_level (.unchecked ss)).2 _ (.head _) v hv)).1)
+  exact (level_iff u).mpr ⟨(peak_iff u).mp (LoopCodings.peaks_le.mp low u hu),
+    most_le.mp (RaisedStatementCore.uncheck_deep uncheck_calls ss bodies run (fun v hv => Nat.le_trans
+      (RaisedStatementCore.nested_deep (s := .unchecked ss) (.head _) hv) (most_le.mpr deep.2)) u hu)⟩
+/-- **The requests of an expression** `e` that is no higher than the statement drop, where hoisting `e` costs less
+than the statement: `own_level` gives the first for own expressions and their parts, `hoists_level` for loops.
+The statement calls no `#callValue`, as a statement or as an initializer. -/
+theorem own_last (base : Follows C t) (out : Outputs C R sc) (h : Requests C R e i)
+    (lev : 2 * tally C (params sc) e ≤ level C (params sc) (.stmt s))
+    (other : selfCall? s = none) (cheap : hoistCost C e < stmtCost C sc s) :
+    last C t i sc < last C t (.stmt s) sc :=
+  of_refined base (RefinedPotential.transfer_stmt other (Nat.lt_of_le_of_lt
+    (ReceiverPush.request_cost (TailLexLift.requests_mono out.within h)).1 cheap))
+    (Nat.le_trans (requests_level out.tally h) lev)
 
 /-! ## The passes, the own requests and loops -/
 /-- **What a lowered loop hoists** is no higher than its condition and clauses: the conjunction of the
@@ -286,23 +280,15 @@ theorem passes_tally (low : ∀ a ∈ s.exprs, tally C (params sc) a ≤ n) :
       (mapExprs_own (fnPure_keep constructors casts functions) h₂ (mapExprs_own order_keep h₁ low))
   exact ⟨three, fun ⟨_, _, _, h₁, h₂, h₃, h₄⟩ =>
     mapExprs_own (narrow_keep sc.unchecked) h₄ (three ⟨_, _, h₁, h₂, h₃⟩)⟩
-
 /-- **A prepared own expression is no higher than the statement as it was written.** -/
 theorem own_level (prep : StmtDecreases.Prepared C sc Γ s s') (hx : x ∈ s'.exprs) :
     2 * tally C (params sc) x ≤ level C (params sc) (.stmt s) := by
-  have half {a} : a ≤ level C (params sc) (.stmt s) / 2 ↔ 2 * a ≤ level C (params sc) (.stmt s) := by omega
   exact half.mp ((passes_tally fun a ha => half.mpr ((statement_level s).1 a ha)).2 prep x hx)
-
-/-- **The requests of a prepared own expression**, or of a part `e` of it, drop where hoisting `e` costs less
-than the statement. The statement is no `#callValue` of an undeclared callee. -/
-theorem own_last (base : Follows C t) (out : Outputs C R sc) (prep : StmtDecreases.Prepared C sc Γ s s')
-    (hx : x ∈ s'.exprs) (part : tally C (params sc) e ≤ tally C (params sc) x) (h : Requests C R e i)
-    (other : selfCall? s = none) (cheap : hoistCost C e < stmtCost C sc s) :
-    last C t i sc < last C t (.stmt s) sc :=
-  of_refined base (RefinedPotential.transfer_stmt other (Nat.lt_of_le_of_lt
-    (ReceiverPush.request_cost (TailLexLift.requests_mono out.within h)).1 cheap))
-    (Nat.le_trans (requests_level out.tally h) (Nat.le_trans (Nat.mul_le_mul_left 2 part) (own_level prep hx)))
-
+/-- **What a prepared loop hoists** at its lowering is no higher than the loop as it was written. -/
+theorem hoists_level {a a' : RawLoopSpec} {c c' : RawExpr} (prep : StmtDecreases.Prepared C sc Γ (.loop a c ss)
+    (.loop a' c' ss)) (h : e ∈ loopHoists a' c') :
+    2 * tally C (params sc) e ≤ level C (params sc) (.stmt (.loop a c ss)) :=
+  half.mp (loopHoists_tally a' c' (fun _ hx => half.mpr (own_level prep hx)) e h)
 /-- **From a source loop to a statement that it is lowered to** the level does not rise, after the passes that
 prepare the loop, if no call statement is new (`kept`). The flags of the lowering cost nothing. -/
 theorem loop_level (source : sourceLoop s = true) (prep : LoopPrepared C sc Γ s s') (low : Lowers sc s' ss)
@@ -313,7 +299,6 @@ theorem loop_level (source : sourceLoop s = true) (prep : LoopPrepared C sc Γ s
     obtain ⟨_, _, h₁, h₂, h₃⟩ := prep
     rw [RawStmt.bytesStmt_blocks C Γ _ _ h₃, RawStmt.mapExprsM_blocks _ _ _ h₂, RawStmt.mapExprsM_blocks _ _ _ h₁]
   have loop := StatementLoopLowerReserve.prepared_loop source prep
-  have half {a} : a ≤ level C (params sc) (.stmt s) / 2 ↔ 2 * a ≤ level C (params sc) (.stmt s) := by omega
   have prepared : level C (params sc) (.stmt s') ≤ level C (params sc) (.stmt s) := by
     refine level_le.mpr ⟨fun a ha => ?_, by cases s' <;> simp_all [sourceLoop, calls], blocks ▸ top.2.2⟩
     exact half.mp ((passes_tally fun a ha => half.mpr (top.1 a ha)).1 prep a ha)
@@ -323,7 +308,6 @@ theorem loop_level (source : sourceLoop s = true) (prep : LoopPrepared C sc Γ s
   refine (level_iff u).mpr ⟨fun a ha => ?_, fun a ha => deep.2 a (kept u hu a ha)⟩
   exact half.mp ((peak_iff u).mp (Nat.le_trans (LoopCodings.lowers_peak terms low u hu)
     ((peak_iff s').mpr fun a ha => half.mpr (deep.1 a ha))) a ha)
-
 /-- **The assignment that a compound assignment becomes** is no higher than the statement as it was written. -/
 theorem compound_level (out : Outputs C R sc) {op : BinOp} {l r l' r' l₂ r₂ : RawExpr} {Γ' : ECtx}
     (prep : StmtDecreases.Prepared C sc Γ (.opAssign op l r) (.opAssign op l' r')) (left : R l' l₂)
@@ -356,7 +340,6 @@ theorem retained_tally (keep : ∀ a b, R a b → tally C M b ≤ tally C M a) {
   · rintro (⟨_, h⟩ | ⟨_, _, prep, few⟩) <;> first | exact keep _ _ h | exact ready prep few
   · rintro (⟨same, prep⟩ | ⟨_, h, h'⟩) <;> first
       | exact ⟨ready prep (Nat.le_of_eq same), Nat.le_refl _⟩ | exact ⟨keep _ _ h, keep _ _ h'⟩
-
 /-- **The calls below a retained call** `f(as)`: its `.callRet`, the captures of its dispatch and the chain of
 candidates are no higher than the call, where the passes do not write `f`. A written name is not counted. -/
 theorem retained_level (free : ¬ TryPushCodings.Written f) :
@@ -391,6 +374,26 @@ theorem retained_level (free : ¬ TryPushCodings.Written f) :
       simp only [level_flat, calls, RawStmt.exprs, RawStmt.blocks, tally, names, List.length_map, List.forall_mem_cons,
         List.not_mem_nil, false_implies, implies_true, and_true, true_and]
       simp only [tally] at ih; omega
+/-- **Generated statements around an operand** `e` are no higher than its hoist: its holder, the write of `send`,
+and the reverts that read it. A binder without data and the decode checks of `try` have level 0. -/
+theorem operand_level (e : RawExpr) {b : Bool} {T : RawTy} {y : String} :
+    (∀ s ∈ [.assign e (.bool b), .declMemory T y (some e), .revertReason e, .revertRaw e],
+      level C M (.stmt s) ≤ level C M (.hoist e)) ∧ level C M (.stmt (.declMemory T y none)) = 0 ∧
+      ∀ rets s, TryDecreases.DecodeCheck rets s → level C M (.stmt s) = 0 := by
+  refine ⟨?_, Nat.le_zero.mp ((level_flat rfl).mpr (by simp [calls, RawStmt.exprs])), fun rets s h => ?_⟩
+  · rw [show level C M (.hoist e) = 2 * tally C M e from rfl]
+    simp [level_flat, RawStmt.blocks, calls, RawStmt.exprs, tally]
+  · refine Nat.le_zero.mp ((level_flat (by cases h <;> rfl)).mpr ?_)
+    cases h <;> (try unfold inTyCond; split) <;> simp [calls, RawStmt.exprs, tally]
+/-- **The external call** `e.g(as)` is no lower than the `try` with reverting clauses that is written for it. -/
+theorem external_level (rets : List (RawTy × String)) (res : Option (Var × PrimTy)) (w : Nat) (tg c rn sf : Bool) :
+    level C M (.stmt (.tryCall e f as rets [] [.revert] none [.revert] [.revert])) ≤
+      level C M (.callRet callValueName (.field e f :: as) res w tg c rn sf) := by
+  rw [level_le]
+  simp only [level_flat, calls, RawStmt.exprs, RawStmt.blocks, List.forall_mem_cons, List.not_mem_nil,
+    false_implies, implies_true, and_true]
+  simp only [level, tally, tallies]
+  exact ⟨by omega, fun a ha => by have := tally_mem (C := C) (M := M) ha; omega⟩
 
 /-! ## Where the level rises -/
 /-- **A request of a higher level is above the statement** in `last C t`, whatever `t` is, if the statement
@@ -409,10 +412,9 @@ theorem rises (base : Follows C t) (up : level C (params sc) j < level C (params
 private theorem cheap {m : Nat} (h : refined C j sc ≤ 100) {k : Nat} : refined C j sc ≤ grown C k m :=
   Nat.le_trans h (Nat.le_trans (show 100 ≤ 4 * (28 * (2112 * 18)) by decide)
     (Nat.mul_le_mul_left _ (Nat.mul_le_mul (by omega) (by omega))))
-
-/-- **Four requests of a higher level**, each above its statement in `last C t`:
+/-- **Four requests of a higher level**, without the guards of their sites, each above its statement in `last C t`:
 * the self call of `try this.g() {} catch {}`, as in the field `attempt` of `TryDecreases.TryBoundsV2`;
-* the `receive` call of a send of all the gas, at every amount (`StatementClosed.Own.sendBody`);
+* the `receive` call of a send of all the gas, at a literal amount and any value (`StatementClosed.Own.sendBody`);
 * the push of `x.push() op= m;` and `x.push()++;` in an `unchecked` scope (`Own.pushOpAssign`, `Own.pushIncDec`);
 * the hoist of `g()` from `require(true, g());`, whose reason it is where `g` is no declared error.
 In the first and the last, the passes must not write `g`: a written name is not counted. -/
@@ -449,7 +451,6 @@ private theorem tally_mono {M' : Nat} (h : M ≤ M') :
   rename_i g ns as ih
   have := count_mono (f := g) (show max M (C.structFields g).length ≤ max M' (C.structFields g).length by omega)
   omega
-
 /-- **Bounds on the requests that rise at a `try`, a send and a push**, by expressions of the statement after the
 passes: twice the tally of `g(args)`, of `receive(a)` at one parameter at least, and of `b.push(r)`, plus one. -/
 theorem requests_paid (keep : ∀ M a b, R a b → tally C M b ≤ tally C M a) :
