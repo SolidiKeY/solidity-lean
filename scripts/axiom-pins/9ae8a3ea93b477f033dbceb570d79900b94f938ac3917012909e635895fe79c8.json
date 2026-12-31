@@ -1,4 +1,9 @@
 {
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryFloorStatement.lean:Solidity.ElabKnotLaws.RankClosed.EntryFloorStatement.Asks.loops_stays": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryFloorStatement.lean:Solidity.ElabKnotLaws.RankClosed.EntryFloorStatement.Asks.low": [
   "Classical.choice",
   "Quot.sound",

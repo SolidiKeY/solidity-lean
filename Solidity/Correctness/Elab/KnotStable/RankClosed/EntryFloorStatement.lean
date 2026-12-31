@@ -50,8 +50,12 @@ statement makes from `roots`. Here the list is a parameter `r` (`weighAt`, `ask`
   does, and the premises of both landed families hold (`errors_bounds`), if the outputs of the knot are in the relation `R` and have no
   effect. No request of the call tail changes its value (`charged_tail`), so `comp_stays` holds as it stands. `charged` meets `Lists` and
   `unchecked` does not raise it (`charged_keeps`).
+* **`loops`** rises at no request of `Asks` but those of `b.push() **= r;` (`Asks.loops_stays`), if hoisting adds no `**`. There it does
+  rise (`RaisedStatementWrites.push_power_rises`); neither Solidity nor `Syntax/Grammar.lean` has `**=`, but a raw statement can be built.
+  `RaisedStatementOwn.cost_sites` is the landed bound of the same measure at `revert m;` and `require(c, m);`.
 
-**Left open here**: for the list `charged`, that lowering a source loop adds no call, the premise `adds` of `Asks.low`; `loops` but at error statements; the statements that open the view of a slice, at every component; every strict drop but
+**Left open here**: for the list `charged`, that lowering a source loop adds no call, the premise `adds` of `Asks.low`; `loops` where a
+tuple decodes; the statements that open the view of a slice, at every component; every strict drop but
 `errors_drop` and the landed one of a lowered loop (`StatementLoopLowerReserve.lowers_payment`), so a drop where all three components tie is
 left to a later one. That production makes no request of a statement but the listed ones is not proved here.
 **`Solidity.Goals.elabKernelTotal` is not proved here.**
@@ -1362,6 +1366,80 @@ theorem encoder_rises (loop : 0 < ElabLoopMeasure.stmtCount t) (names : ∀ a �
   exact ⟨by omega, fun low => by have := rank_low low; omega⟩
 end Rises
 
+/-! ## The third component -/
+section Loops
+open DispatchReserve (raised value scheme)
+open StatementLexLift (stays_nat_iff)
+open LoopPaymentCharges (OutputsKeep)
+/-- The scheme of `loops`: every charge is zero. -/
+private abbrev zero : ElabScope → DispatchReserve.Scheme := fun _ => scheme (fun _ => 0) (fun _ => 0) .payment
+private theorem zero_raised : raised (fun _ => False) 0 (fun _ _ => 0) .payment = zero := by
+  funext _; simp only [raised, Nat.max_self]; congr 1; funext f; simp [DispatchReserve.charge]
+/-- **`loops` rises at none of the requests of `Asks`**, if hoisting adds no `**`, but for `b.push() **= r;`, where it can
+(`RaisedStatementWrites.push_power_rises`). -/
+theorem Asks.loops_stays [FreshNames] {sc' : ElabScope} (keep : OutputsKeep (fun _ => 0) R)
+    (power : ∀ b r, s ≠ .pushOpAssign .pow b r) (h : Asks C R sc s i) : loops i sc' ≤ loops (.stmt s) sc := by
+  rw [show loops i sc' = loops i sc by cases i <;> rfl]
+  have free : PassPaymentCharges.FreeWrites fun _ => 0 := ⟨fun _ _ _ => rfl⟩
+  have passes {Γ s s'} (prep : Prepared C sc Γ s s') := PassPaymentCharges.prepared_peak free prep
+  have same : loops = value zero := (DispatchReserve.value_payment _).symm
+  have request {e i} (q : Requests C R e i) : loops i sc ≤ SlicePayment.cost (fun _ => 0) e :=
+    stays_nat_iff.mp (LoopPaymentCharges.requests_stays (sc := sc) (sc' := sc) rfl keep q)
+  have own {Γ s s' e} (prep : Prepared C sc Γ s s') (he : e ∈ s'.exprs) : SlicePayment.cost (fun _ => 0) e ≤ loops (.stmt s) sc :=
+    Nat.le_trans ((peak_le.mp (passes prep)).1 e he) (Nat.le_add_right _ _)
+  have leaf {s n} (count : ElabLoopMeasure.stmtCount s = 0) (blocks : s.blocks = [])
+      (all : ∀ e ∈ s.exprs, SlicePayment.cost (fun _ => 0) e ≤ n) : loops (.stmt s) sc ≤ n := by
+    refine Nat.le_trans (Nat.le_of_eq (congrArg (peak _ s + ·) count)) (peak_le.mpr ⟨all, by simp [blocks]⟩)
+  have init : RaisedStatementInit.Admits C R (fun _ => False) (zero sc) sc ∧
+      RaisedStatementInit.Reads C R (value zero) (zero sc) sc := by
+    have := RaisedStatementInit.raised_premises (C := C) (R := R) (K := fun _ => False) (r := 0) (u := fun _ _ => 0) (p := .payment)
+      (sc := sc) (fun _ _ => id) (fun _ _ => rfl) (fun _ => Nat.le_refl _) (by rw [zero_raised]; exact keep)
+    rwa [zero_raised] at this
+  have calls : EntryStatementCalls.Suits R (fun _ _ => 0) .payment sc := ⟨fun _ _ => rfl, fun _ => Nat.le_refl _, keep⟩
+  cases h with
+  | nested hb ht => exact stays_nat_iff.mp (LoopPaymentCharges.nested_stays (sc := sc) (sc' := sc) hb ht)
+  | unchecked run ht => exact stays_nat_iff.mp (LoopPaymentCharges.unchecked_stays _ _ sc run _ ht)
+  | lowered source prep low ht =>
+    have less := StatementLoopLowerReserve.lowers_payment (fun _ _ => 0) (fun _ _ => 0) (StatementLoopLowerReserve.prepared_loop source prep) low _ ht
+    rw [same]; exact Nat.le_of_lt (Nat.lt_of_lt_of_le less
+      (StatementLoopPrepareReserve.value_prepared (S := zero) source (PassPaymentCharges.passes_keep free sc _) prep))
+  | clause prep he q =>
+    refine Nat.le_trans (request q) (clauses_le (g := SlicePayment.cost fun _ => 0) (fun ha hb => ?_) (fun _ => Nat.zero_le _) (fun ds d hd => ?_)
+      (fun _ h => own prep h) _ he)
+    · exact Nat.le_trans (Nat.le_of_eq (Nat.zero_add _)) (Nat.max_le.mpr ⟨ha, hb⟩)
+    · exact ElabV3.part_potential_le _ (.tuple ds) d hd
+  | own prep he q => exact Nat.le_trans (request q) (own prep he)
+  | write h =>
+    have := RaisedStatementWrites.site_le (RaisedStatementWrites.raised_meets (C := C) (Rel := R) (K := fun _ => False) (r := 0) (u := fun _ _ => 0)
+      ⟨fun _ _ => id, fun _ _ _ => rfl, fun _ _ => Nat.le_refl _⟩ .payment (by rw [zero_raised]; exact fun _ => keep))
+      (fun _ _ _ _ _ _ _ _ _ _ => by rw [zero_raised]; exact Nat.le_refl _) (fun b r eq => absurd eq (power b r)) h
+    rw [zero_raised] at this; rw [same]; exact this
+  | memory h => rw [same]; exact RaisedStatementInit.memory_le init.1 init.2 (fun _ _ _ _ => Nat.le_refl _) h
+  | sliceBase h => rw [same]; exact RaisedStatementInit.sliceBase_le init.1 init.2 (fun _ _ _ _ => Nat.le_refl _) h
+  | storage h => rw [same]; exact RaisedStatementInit.storage_le init.1 init.2 (fun _ _ _ _ => Nat.le_refl _) h
+  | push m h => rw [same]; exact EntryStatementPush.Suits.le (.refl zero) (p := .payment) ⟨⟨_, _, rfl⟩, fun _ => Nat.le_refl _, fun _ _ => rfl, keep⟩ m h
+  | named h => rw [same]; exact calls.named_le h
+  | discarded c prep ha q =>
+    rw [same]; exact Nat.le_trans (calls.request q) (Nat.le_trans (EntryStatementCalls.cost_le ha) ((calls.computed c).1 _ prep))
+  | argument c prep ha q =>
+    rw [same]; exact Nat.le_trans (calls.request q) (Nat.le_trans (EntryStatementCalls.cost_le ha)
+      (Nat.le_trans (Nat.le_add_left _ _) ((calls.computed c).2 _ prep)))
+  | result _ _ _ _ _ _ c prep h =>
+    rw [same, EntryStatementCalls.callRet_value]
+    exact Nat.le_trans (Nat.add_le_add_left (calls.prepared h) _) ((calls.computed c).2 _ prep)
+  | «try» h => have := stays_nat_iff.mp (TryPushPaymentCharges.try_stays rfl keep (fun _ _ => passes) _ _ h); cases i <;> exact this
+  | @flag _ T _ _ _ x' _ _ _ b prep name =>
+    refine leaf rfl rfl (List.forall_mem_cons.mpr ⟨?_, List.forall_mem_singleton.mpr (Nat.zero_le _)⟩)
+    cases T with
+    | none => exact own prep (.head _)
+    | some U => obtain ⟨z, rfl⟩ := name U rfl; exact Nat.zero_le _
+  | @receive _ T _ _ _ _ _ _ _ _ _ _ _ _ _ _ prep out =>
+    exact Nat.max_le.mpr ⟨Nat.le_trans (keep _ _ out) (own prep (by cases T <;> simp [RawStmt.exprs])), Nat.zero_le _⟩
+  | tuple h =>
+    rw [same]; exact RaisedStatementTuples.reached_le ⟨init.1.pays, fun p => init.1.passes _ _ _ p, fun q => init.2.request _ _ q, init.1.keep⟩
+      (fun _ _ _ => Nat.le_refl _) h
+end Loops
+
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryFloorStatement.Fit.unchecked' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms Fit.unchecked
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryFloorStatement.roots_keeps' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -1400,4 +1478,6 @@ end Rises
 #guard_msgs (whitespace := lax) in #print axioms flag_rises
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryFloorStatement.encoder_rises' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms encoder_rises
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryFloorStatement.Asks.loops_stays' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Asks.loops_stays
 end Solidity.ElabKnotLaws.RankClosed.EntryFloorStatement
