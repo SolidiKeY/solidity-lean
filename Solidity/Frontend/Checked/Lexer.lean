@@ -607,17 +607,21 @@ private def decimalExponentAdmitted (mantissa fractionDigits : Nat) (exponent : 
     let component := if exponent < 0 then denominator / divisor else mantissa / divisor
     Nat.log2 component + Nat.log2 (10 ^ exponent.natAbs) + 1 ≤ 4096
 
-/-- solc reads a leading-zero exponent as octal. This alternative is used
-    only when the decimal interpretation would refuse the spelling. The
-    classified token continues to carry the existing decimal grammar value. -/
-private def octalExponentForAdmission (raw : Bytes) (exponent : Int) : Option Int := do
-  let _ :: suffix := raw.dropWhile (fun byte => byte != 101 && byte != 69) | none
-  let digits := if exponent < 0 then suffix.drop 1 else suffix
-  let (48 :: tail, []) ← digits1 digits | none
-  if !tail.all (fun byte => byte.toNat ≤ 55) then none else
-    let amount := tail.foldl
-      (fun acc byte => min firstOversizedDecimalExponent (8 * acc + (byte.toNat - 48))) 0
-    some (if exponent < 0 then -(amount : Int) else amount)
+/-- Recover the exponent's base from its spelling. Solidity reads the
+    exponent after a leading zero as octal, ignoring digit separators. -/
+private def exponentForAdmission (raw : Bytes) (exponent : Int) : Option Int :=
+  match raw.dropWhile (fun byte => byte != 101 && byte != 69) with
+  | [] => some exponent
+  | _ :: suffix =>
+    let digits := if exponent < 0 then suffix.drop 1 else suffix
+    if digits.head? != some 48 then some exponent else
+    match digits1 digits with
+    | some (48 :: tail, []) =>
+      if !tail.all (fun byte => byte.toNat ≤ 55) then none else
+        let amount := tail.foldl
+          (fun acc byte => min firstOversizedDecimalExponent (8 * acc + (byte.toNat - 48))) 0
+        some (if exponent < 0 then -(amount : Int) else amount)
+    | _ => some exponent
 
 /-- Solidity numeric admission after classification and before the parser or
     any denomination conversion. A decimal integer directly followed by dot
@@ -629,10 +633,13 @@ private def numericAdmissionError (raw rest : Bytes) : Kind → Option String
       | 46 :: 95 :: _ => raw.all (fun byte => isDigit byte || byte.toNat == 95)
       | _ => false
     if badFraction then some "underscore before fractional digits"
-    else if decimalExponentAdmitted mantissa fractionDigits exponent ||
-        (octalExponentForAdmission raw exponent).any (decimalExponentAdmitted mantissa fractionDigits) then
-      none
-    else some "decimal exponent exceeds literal precision"
+    else if mantissa == 0 || exponent == 0 then none
+    else
+      match exponentForAdmission raw exponent with
+      | none => some "malformed number"
+      | some value =>
+        if decimalExponentAdmitted mantissa fractionDigits value then none
+        else some "decimal exponent exceeds literal precision"
   | _ => none
 
 /-- Scan with fuel (each step consumes at least one byte). -/

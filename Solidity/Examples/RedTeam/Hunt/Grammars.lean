@@ -142,12 +142,20 @@ theorem parser_refuses :
     isExpr "1e1234 / 1e1234" = false ∧ isExpr "1e-1234 / 1e-1234" = false := by
   decide +kernel
 
+/-- Digits 8 and 9 are invalid after a leading zero in the exponent of a
+    nonzero literal, even when the magnitude would fit the precision limit. -/
+theorem malformed_octal_exponents_refused :
+    ["1e0199 / 1e0199", "1e08", "1E-0199", "1e0_8"].all
+      (fun text => match lex (ascii text) with
+        | .error e => e.pos == 0 && e.msg == "malformed number"
+        | .ok _ => false) = true := by decide +kernel
+
 /-- Both signs at the boundary, a mantissa that reduces to one, and zero with
     a large exponent remain admissible, as do the leading-zero exponent neighbors. -/
 theorem neighbors_parse :
     ["1e1233 / 1e1233", "1e-1233 / 1e-1233", "1.0e1233", "1.0e-1233",
       "0.2e1233", "2e-1233", "1e0_1234", "1e-01234", "1e02321", "1e-02321",
-      "0e1234", "0e-4294967296"].all isExpr = true := by decide +kernel
+      "0e1234", "0e-4294967296", "0e0199", "0.0E-0199"].all isExpr = true := by decide +kernel
 
 /-- The precision check applies to exponent scaling, so the expanded spelling
     of 10^1234 still scans as a number. -/
@@ -459,7 +467,8 @@ open Lean Elab Command in
 run_elab do
   for target in [``TwoTrees.both_parse, ``TwoTrees.parses_not_functional, ``TwoTrees.others_parse,
       ``TwoTrees.parser_choice,
-      ``Oversized.scanner_refuses, ``Oversized.parser_refuses, ``Oversized.neighbors_parse,
+      ``Oversized.scanner_refuses, ``Oversized.parser_refuses,
+      ``Oversized.malformed_octal_exponents_refused, ``Oversized.neighbors_parse,
       ``Oversized.expanded_scans, ``Oversized.folds, ``Oversized.well_typed, ``Oversized.unbounded,
       ``FunctionTypes.parsed,
       ``FunctionTypes.well_typed, ``BranchDeclaration.parsed, ``BranchDeclaration.if_refused,
