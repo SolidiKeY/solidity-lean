@@ -1,0 +1,12 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/OutsidePayment.lean:Solidity.ElabKnotLaws.RankClosed.OutsidePayment.middle": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/OutsidePayment.lean:Solidity.ElabKnotLaws.RankClosed.OutsidePayment.noRise_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

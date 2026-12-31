@@ -1,0 +1,7 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/OrdinaryOutsideRefined.lean:Solidity.ElabKnotLaws.RankClosed.OrdinaryOutsideRefined.nested_cut_agree": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

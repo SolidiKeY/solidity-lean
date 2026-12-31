@@ -1,0 +1,42 @@
+{
+ "Solidity/Examples/TotalSpecs/Rotate.lean:Solidity.Examples.TotalSpecs.Rotate.aliased_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Rotate.lean:Solidity.Examples.TotalSpecs.Rotate.fits_of_length_le": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Rotate.lean:Solidity.Examples.TotalSpecs.Rotate.no_contract": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Rotate.lean:Solidity.Examples.TotalSpecs.Rotate.overflow_reached": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Rotate.lean:Solidity.Examples.TotalSpecs.Rotate.rotate_aliased_multiple": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Rotate.lean:Solidity.Examples.TotalSpecs.Rotate.rotate_empty": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Rotate.lean:Solidity.Examples.TotalSpecs.Rotate.rotate_returns": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Rotate.lean:Solidity.Examples.TotalSpecs.Rotate.target_not_proved": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

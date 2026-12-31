@@ -23,9 +23,10 @@ def givenClasses (rows : List Row) : List String :=
 def withState (row : Row) (names : List StateName) : Row :=
   { row with report := row.report.map ({ · with state := names }) }
 
-/-- The committed row of `square`, reported as `nonlinear`. -/
+/-- The committed row of `square`; the default is not in the table, so
+`square_readable` fails if that row is gone. -/
 def square : Row :=
-  ⟨"square", "pending", 12, 15, some ⟨13, [.src "a", .src "b"], "nonlinear"⟩⟩
+  (fixtureRows.find? (·.function == "square")).getD ⟨"", "", 0, 0, none⟩
 
 theorem rows_nonempty : fixtureRows ≠ [] := by decide
 
@@ -45,9 +46,11 @@ theorem state_names_occur :
     (∃ row ∈ fixtureRows, ∃ r ∈ row.report, .src "value" ∈ r.state) ∧
       ∃ row ∈ fixtureRows, ∃ r ∈ row.report, .old "total" ∈ r.state := by decide
 
-/-- `square` is a committed row and is readable, so the failures below come
+/-- `square` is a committed row that is not proved and is readable, so the failures below come
 from the changed state names alone. -/
-theorem square_readable : square ∈ fixtureRows ∧ square.readable declared = true := by decide
+theorem square_readable :
+    square ∈ fixtureRows ∧ (square.status != "proved") = true ∧
+      square.readable declared = true := by decide
 
 /-- A name the fixture contract does not declare. -/
 theorem undeclared_unreadable :
@@ -74,13 +77,37 @@ theorem proved_unchecked (names : List String) (function : String) (first last :
     (report : Option Report) :
     Row.readable names ⟨function, "proved", first, last, report⟩ = true := rfl
 
--- Every theorem above rests on `propext` at most; the build fails otherwise.
-open Lean Elab Command in run_elab do
-  for decl in [``rows_nonempty, ``reported_rows, ``classes_covered, ``classes_exact,
-      ``state_names_occur, ``square_readable, ``undeclared_unreadable, ``internal_unreadable,
-      ``old_internal_unreadable, ``bad_table_rejected, ``proved_unchecked] do
-    let deps ← collectAxioms decl
-    unless deps.all (· == ``propext) do
-      throwError "unexpected logical dependencies of {decl}: {deps}"
+/-- info: 'Solidity.Examples.NonVacuity.FailureReports.rows_nonempty' does not depend on any axioms -/
+#guard_msgs in #print axioms rows_nonempty
+
+/-- info: 'Solidity.Examples.NonVacuity.FailureReports.reported_rows' does not depend on any axioms -/
+#guard_msgs in #print axioms reported_rows
+
+/-- info: 'Solidity.Examples.NonVacuity.FailureReports.classes_covered' depends on axioms: [propext] -/
+#guard_msgs in #print axioms classes_covered
+
+/-- info: 'Solidity.Examples.NonVacuity.FailureReports.classes_exact' depends on axioms: [propext] -/
+#guard_msgs in #print axioms classes_exact
+
+/-- info: 'Solidity.Examples.NonVacuity.FailureReports.state_names_occur' depends on axioms: [propext] -/
+#guard_msgs in #print axioms state_names_occur
+
+/-- info: 'Solidity.Examples.NonVacuity.FailureReports.square_readable' depends on axioms: [propext] -/
+#guard_msgs in #print axioms square_readable
+
+/-- info: 'Solidity.Examples.NonVacuity.FailureReports.undeclared_unreadable' depends on axioms: [propext] -/
+#guard_msgs in #print axioms undeclared_unreadable
+
+/-- info: 'Solidity.Examples.NonVacuity.FailureReports.internal_unreadable' does not depend on any axioms -/
+#guard_msgs in #print axioms internal_unreadable
+
+/-- info: 'Solidity.Examples.NonVacuity.FailureReports.old_internal_unreadable' does not depend on any axioms -/
+#guard_msgs in #print axioms old_internal_unreadable
+
+/-- info: 'Solidity.Examples.NonVacuity.FailureReports.bad_table_rejected' does not depend on any axioms -/
+#guard_msgs in #print axioms bad_table_rejected
+
+/-- info: 'Solidity.Examples.NonVacuity.FailureReports.proved_unchecked' does not depend on any axioms -/
+#guard_msgs in #print axioms proved_unchecked
 
 end Solidity.Examples.NonVacuity.FailureReports

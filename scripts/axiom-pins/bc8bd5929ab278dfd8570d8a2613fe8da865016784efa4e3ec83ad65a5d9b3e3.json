@@ -1,0 +1,34 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/BuiltinLoopPaymentCharges.lean:Solidity.ElabKnotLaws.RankClosed.BuiltinLoopPaymentCharges.early_landed": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/BuiltinLoopPaymentCharges.lean:Solidity.ElabKnotLaws.RankClosed.BuiltinLoopPaymentCharges.early_noRise": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/BuiltinLoopPaymentCharges.lean:Solidity.ElabKnotLaws.RankClosed.BuiltinLoopPaymentCharges.early_noRise_iff": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/BuiltinLoopPaymentCharges.lean:Solidity.ElabKnotLaws.RankClosed.BuiltinLoopPaymentCharges.early_sliced": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/BuiltinLoopPaymentCharges.lean:Solidity.ElabKnotLaws.RankClosed.BuiltinLoopPaymentCharges.member_landed": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/BuiltinLoopPaymentCharges.lean:Solidity.ElabKnotLaws.RankClosed.BuiltinLoopPaymentCharges.member_noRise": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/BuiltinLoopPaymentCharges.lean:Solidity.ElabKnotLaws.RankClosed.BuiltinLoopPaymentCharges.member_noRise_iff": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/BuiltinLoopPaymentCharges.lean:Solidity.ElabKnotLaws.RankClosed.BuiltinLoopPaymentCharges.member_sliced": [
+  "Quot.sound",
+  "propext"
+ ]
+}

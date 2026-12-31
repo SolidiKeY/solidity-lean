@@ -1,0 +1,17 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryTail.lean:Solidity.ElabKnotLaws.RankClosed.EntryTail.bounds_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryTail.lean:Solidity.ElabKnotLaws.RankClosed.EntryTail.closed_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryTail.lean:Solidity.ElabKnotLaws.RankClosed.EntryTail.not_aligned": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

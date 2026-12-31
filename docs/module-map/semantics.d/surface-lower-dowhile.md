@@ -1,0 +1,1 @@
+| `Semantics/Surface/LowerCorrect/DoWhile.lean` | The case `DoWhileCase` of `Relation.lean`, proved (`XLower.doWhileCase`): given `ProgOk` of its body, a lowered `do … while` simulates its source. The relation between turns (`DoWhile.LoopRel`), one turn (`DoWhile.turn_rel`), the loops with equal halts and divergence (`DoWhile.loop_rel`), and the end (`DoWhile.leave_sim`). |

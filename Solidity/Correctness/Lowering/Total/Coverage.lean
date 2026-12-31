@@ -25,7 +25,8 @@ intrinsic programs, reached only through `elabStmtsP`, which is `partial`:
 `Total.SuccessfulElaboration` constrains nothing in the kernel. Membership also
 needs operand typing and name safety, not assumed here; and `LowersTo` holds
 outside the families' raw image (the three templates above, `[]`, general
-bodies). `Solidity.Goals.lowerLoopsCorrect` stays unstated.
+bodies). `Solidity.Goals.lowerLoopsCorrect` is about the typed `XProg.lowerLoops`,
+not this lowering.
 -/
 namespace Solidity.Correctness.Lowering.Total.Coverage
 

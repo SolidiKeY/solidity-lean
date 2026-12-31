@@ -1,0 +1,7 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/OutputCodings.lean:Solidity.ElabKnotLaws.RankClosed.OutputCodings.outputsWithin_codings_weight": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
