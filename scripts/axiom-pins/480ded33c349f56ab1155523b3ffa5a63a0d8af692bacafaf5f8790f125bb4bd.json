@@ -1,0 +1,34 @@
+{
+ "Solidity/Syntax/Elab/Surface/CheckedLaws.lean:Solidity.CheckedLaws.join_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/Surface/CheckedLaws.lean:Solidity.CheckedLaws.join_run_jump": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/Surface/CheckedLaws.lean:Solidity.CheckedLaws.surface_withOF": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/Surface/CheckedLaws.lean:Solidity.CheckedLaws.surface_withOF_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/Surface/CheckedLaws.lean:Solidity.CheckedLaws.surface_withOF_runTop": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/Surface/CheckedLaws.lean:Solidity.CheckedLaws.withOF_ext": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/Surface/CheckedLaws.lean:Solidity.CheckedLaws.withOF_shape": [
+  "propext"
+ ]
+}

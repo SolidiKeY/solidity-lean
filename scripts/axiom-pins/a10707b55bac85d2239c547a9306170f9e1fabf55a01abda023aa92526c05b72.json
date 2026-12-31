@@ -1,0 +1,7 @@
+{
+ "Solidity/Taclets/Compose.lean:Solidity.Taclets.solkey_taclets_derived_of": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

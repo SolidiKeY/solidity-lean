@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/MutationKills/SemRecursiveStorage.lean:Solidity.MutationKillsSemRecursiveStorage.place_toStr": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

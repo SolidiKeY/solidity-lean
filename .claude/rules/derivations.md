@@ -15,7 +15,7 @@ For formula syntax, tactics, chains and proof-tree commands, see
 Two directories, by proof style:
 
 - `Examples/Chains/` — the calculus's worked examples, one file per section in
-  its order (`~/projects/Pre-licenciate-paper/sections/*.tex`), each one chain
+  its order, each one chain
   term in the printed fresh names (a `FreshNames` table per example where
   the trace renames a capture). Only those examples go there, once each.
   The convention:
@@ -43,17 +43,17 @@ Two directories, by proof style:
      premise a law needs is a hypothesis of the chain (`st!{ … }`,
      `pt!{ … }`); a member name alone (`age`, `account.balance`) is a path in
      the frame of a `select`.
-  5. **Strategy steps as the paper prints them.** A run the paper prints as
+  5. **Strategy steps as the write-up prints them.** A run the write-up prints as
      `⇝*` is one `~*>`; a step it prints as `⇝` is its own `~[rule]~>`, or
      one `~*>` where Lean takes several rules for it (an alias bound and read,
      a capture and its binding).  `#chain` groups the steps
      (`Chain.groupSteps`): declarations dropped with the bindings they
      leave are one `~*>`, and so is a rule with the `emptyModality` after it
-     (the paper never shows the `⟨[ ]⟩` line).  The paper's grouping wins over
+     (the write-up never shows the `⟨[ ]⟩` line).  The write-up's grouping wins over
      `#chain`'s: where it folds more, join links into one `~*>`; where it
      prints a step `#chain` folded (a declaration dropped, `⇝`, before the
      `⇝*` that binds it), split it out as its own `~[rule]~>`.
-  6. **Concrete values.** The program stays the paper's; the first line puts
+  6. **Concrete values.** The program stays the write-up's; the first line puts
      a concrete starting state in front of it as an update, and gives each
      free parameter (`ageVal`, `v`, `i`, …) a small distinct int there:
      `dl![m]{ { ageVal := 42 ‖ storage := save(storage, alice.account.balance, 10) } ⟨[ … ]⟩ φ }`,

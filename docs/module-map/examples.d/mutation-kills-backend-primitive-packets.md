@@ -1,0 +1,1 @@
+| `Examples/MutationKills/BackendPrimitivePackets.lean` | Laws of the bitwise and comparison packet definitions (`coreOp`, `instruction`, `value`, `signedExpression`, `Comparisons.ty`) that mutants accepted by the core modules importing them break. |

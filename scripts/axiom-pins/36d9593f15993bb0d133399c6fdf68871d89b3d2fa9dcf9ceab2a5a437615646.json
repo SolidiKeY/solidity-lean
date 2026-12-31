@@ -1,0 +1,27 @@
+{
+ "Solidity/Examples/TotalSpecs/Timelock.lean:Solidity.Examples.TotalSpecs.Timelock.cancel_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Timelock.lean:Solidity.Examples.TotalSpecs.Timelock.schedule_cancel_returns": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Timelock.lean:Solidity.Examples.TotalSpecs.Timelock.schedule_cancel_schedule_returns": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Timelock.lean:Solidity.Examples.TotalSpecs.Timelock.schedule_not_total_without_bound": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Timelock.lean:Solidity.Examples.TotalSpecs.Timelock.schedule_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

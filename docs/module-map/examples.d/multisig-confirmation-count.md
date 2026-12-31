@@ -1,0 +1,1 @@
+| `Examples/SumInvariants/Multisig.lean` | Multisig: `confirmations[id]` is the bounded sum of the confirmation flags of `id`; the constructor establishes the invariant, the four functions keep it (`execute` with callbacks under a premise on the callee), and with threshold 2 `execute` needs both confirmations; two stores without the invariant as controls. |

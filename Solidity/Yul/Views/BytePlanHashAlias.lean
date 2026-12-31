@@ -1,3 +1,4 @@
+import Solidity.Yul.Views.HeapPreparationMemOK
 import Solidity.Yul.Views.BytePlanHash
 
 /-! Source and physical keccak transport after actual multi-root writes through
@@ -82,7 +83,7 @@ theorem transport {E Γ} {origin : Source.Heap E.layout} (G : Source.Glob E) (F 
       have actualHash := sourceKeccakMemory_alias_run G F hashHorizon
         (withSourceHeap s heap) index root bytes localValue (byte_lookup string lookup)
       exact actualHash
-    · have ready := ownerMemOK_prepares_inventory H (withSourceHeap s heap) q safe support
+    · have ready := heapInventory.owner_prepares H (withSourceHeap s heap) q safe support
       have facts := prepareHeapInventory_ok q _ ready
       have allReads := encodeMixedHeap_reads q _ facts.2.2 result.2
       rw [full] at allReads

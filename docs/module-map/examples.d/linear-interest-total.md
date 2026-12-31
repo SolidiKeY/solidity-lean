@@ -1,0 +1,1 @@
+| `Examples/TotalSpecs/LinearInterest.lean` | Total specification of the linear interest port: it returns exactly where the last update is not in the future and the product is a `uint`, else reverts; one ray at rate 0 or in the same block, monotone in the rate, and the control without the timestamp condition. |

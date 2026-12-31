@@ -1,0 +1,59 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementValue.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementValue.base_roots": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementValue.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementValue.charged": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementValue.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementValue.dispatch_none": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementValue.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementValue.entryValue_eq": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementValue.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementValue.error_call": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementValue.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementValue.nested": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementValue.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementValue.prepared_within": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementValue.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementValue.requireErr_bounds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementValue.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementValue.revert_unpaid": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementValue.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementValue.revertErr_bounds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementValue.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementValue.transfer": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementValue.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementValue.unchecked_paid": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

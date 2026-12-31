@@ -1,0 +1,22 @@
+{
+ "Solidity/Examples/TotalRecursion/BinarySearch.lean:Solidity.Examples.TotalRecursion.BinarySearch.find_runs": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalRecursion/BinarySearch.lean:Solidity.Examples.TotalRecursion.BinarySearch.find_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalRecursion/BinarySearch.lean:Solidity.Examples.TotalRecursion.BinarySearch.mid_in_bounds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalRecursion/BinarySearch.lean:Solidity.Examples.TotalRecursion.BinarySearch.unsorted_missed": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

@@ -1,0 +1,34 @@
+{
+ "Solidity/Examples/MutationKills/TypingRuns.lean:Solidity.Examples.MutationKills.TypingRuns.assignMem_ctSafe": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/TypingRuns.lean:Solidity.Examples.MutationKills.TypingRuns.assignNew_mem_ctSafe": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/TypingRuns.lean:Solidity.Examples.MutationKills.TypingRuns.callReceiver_push_ctSafe": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/TypingRuns.lean:Solidity.Examples.MutationKills.TypingRuns.deleteMem_ctSafe": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/TypingRuns.lean:Solidity.Examples.MutationKills.TypingRuns.dup_reads_init": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/TypingRuns.lean:Solidity.Examples.MutationKills.TypingRuns.entries_ordinaryDefault": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/TypingRuns.lean:Solidity.Examples.MutationKills.TypingRuns.five_reads_five": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/TypingRuns.lean:Solidity.Examples.MutationKills.TypingRuns.liveInv_holdsT_iff": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/TypingRuns.lean:Solidity.Examples.MutationKills.TypingRuns.revert_ctSafe": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/TypingRuns.lean:Solidity.Examples.MutationKills.TypingRuns.send_ctSafe": [
+  "propext"
+ ]
+}

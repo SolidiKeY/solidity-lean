@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/RedTeam/Hunt/CalculusCalls.lean:Solidity.Examples.RedTeam.Hunt.CalculusCalls.witnesses": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

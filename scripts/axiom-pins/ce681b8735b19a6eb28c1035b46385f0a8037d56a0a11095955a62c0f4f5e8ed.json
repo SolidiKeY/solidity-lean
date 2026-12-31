@@ -1,0 +1,20 @@
+{
+ "Solidity/Examples/MutationKills/BackendPrimitivePackets.lean:Solidity.Examples.MutationKills.BackendPrimitivePackets.coreOp_unsupported": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendPrimitivePackets.lean:Solidity.Examples.MutationKills.BackendPrimitivePackets.instruction_unsupported": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendPrimitivePackets.lean:Solidity.Examples.MutationKills.BackendPrimitivePackets.signed_code": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendPrimitivePackets.lean:Solidity.Examples.MutationKills.BackendPrimitivePackets.ty_covers_prim": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendPrimitivePackets.lean:Solidity.Examples.MutationKills.BackendPrimitivePackets.value_unsupported": [
+  "propext"
+ ]
+}

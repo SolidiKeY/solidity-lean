@@ -1,0 +1,32 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/CallLexLift.lean:Solidity.ElabKnotLaws.RankClosed.CallLexLift.bounds_fail": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/CallLexLift.lean:Solidity.ElabKnotLaws.RankClosed.CallLexLift.const_bounds_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/CallLexLift.lean:Solidity.ElabKnotLaws.RankClosed.CallLexLift.named_needs_drop": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/CallLexLift.lean:Solidity.ElabKnotLaws.RankClosed.CallLexLift.pair_bounds_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/CallLexLift.lean:Solidity.ElabKnotLaws.RankClosed.CallLexLift.pair_bounds_of_callBounds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/CallLexLift.lean:Solidity.ElabKnotLaws.RankClosed.CallLexLift.pair_reached": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

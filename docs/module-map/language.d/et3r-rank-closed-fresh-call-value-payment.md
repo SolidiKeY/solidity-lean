@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/FreshCallValuePayment.lean` | `coding_le` and `loop_le` bound both result forms of a clashing `#callValue` capture. `lift_capturePays` combines the local leading bound with a trailing `CapturePays`, `reached_drop` applies it to the successful selection trace, and `refined_capturePays` uses the existing refined decrease. |

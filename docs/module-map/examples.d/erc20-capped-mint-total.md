@@ -1,0 +1,1 @@
+| `Examples/TotalSpecs/ERC20Capped.lean` | Total specifications of `cap` and `_mint` for the OpenZeppelin 4.9.6 capped token; the port's `mint_obligation` is valid (`⊨ᶠ`), two mints that fit under the cap return, and the specification without the cap condition is false. |

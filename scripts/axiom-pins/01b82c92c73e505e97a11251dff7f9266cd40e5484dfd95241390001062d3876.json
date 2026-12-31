@@ -1,0 +1,37 @@
+{
+ "Solidity/Examples/TotalSpecs/OZNonces.lean:Solidity.Examples.TotalSpecs.OZNonces.first_returns_reuse_fails": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/OZNonces.lean:Solidity.Examples.TotalSpecs.OZNonces.nonces_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/OZNonces.lean:Solidity.Examples.TotalSpecs.OZNonces.reuse_fails_below_max": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/OZNonces.lean:Solidity.Examples.TotalSpecs.OZNonces.useCheckedNonce_obligation_valid": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/OZNonces.lean:Solidity.Examples.TotalSpecs.OZNonces.useCheckedNonce_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/OZNonces.lean:Solidity.Examples.TotalSpecs.OZNonces.useCheckedNonce_true_not_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/OZNonces.lean:Solidity.Examples.TotalSpecs.OZNonces.useNonce_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
