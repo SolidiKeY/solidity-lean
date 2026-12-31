@@ -315,12 +315,15 @@ open Solidity.EndCleanup {tool.SPACE}
 open Solidity.EndCleanup {tool.SPACE} Solidity.EndCleanup.GeneratedCone Solidity.EndCleanup.ConeCheck
 def pins : Pins := ⟨tree.statements, ["Solidity.Examples.Shop.Top", "Solidity.Examples.Shop.Bundle"], []⟩
 
-example : tree.modules = certificate.modules := rfl
 example : accepts tree pins certificate = true := by decide +kernel
 example : tree.HeadlineCone pins :=
   have first : run tree pins certificate 0 entries0 = some mask0 := by decide +kernel
   have second : run tree pins certificate mask0 entries1 = some mask1 := by decide +kernel
-  run_sound rfl (run_append first second) (by decide +kernel)
+  have firstRows : modules0 = certificate.slice 0 {tool.BATCH} := rfl
+  have restRows : modules1 = certificate.slice {tool.BATCH} (certificate.size - {tool.BATCH}) := rfl
+  have same : tree.modules = certificate.modules :=
+    Certificate.modules_of_slice (Certificate.slice_append firstRows restRows)
+  run_sound same (run_append first second) (by decide +kernel)
 """)
         done = subprocess.run(["lake", "lean", str(check), "--", "--tstack=131072"],
                               cwd=root, capture_output=True, text=True)

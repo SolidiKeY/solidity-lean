@@ -11,6 +11,7 @@ FILE of --pins is JSON, and the only source of pins (this script chooses none):
 `keptExamples` is checked against the tree and used by --cone and --certificate.
 For --certificate, use the snapshot's declaration order for `Pins.statements` and the input
 order for `Pins.keptExamples`. Each `entriesN` batch ends at `maskN` for `ConeCheck.run_append`.
+Compare the snapshot's `modulesN` batches with `Certificate.slice` in module number order.
 Redirect the certificate output outside the inventoried Solidity/ directory.
 
 The data of the `Tree`:
