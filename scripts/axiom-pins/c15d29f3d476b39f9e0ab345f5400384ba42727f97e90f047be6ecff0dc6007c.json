@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/PrecompileSpec/Sha2Ripemd.lean:Solidity.PrecompileSpec.Sha2Ripemd.results": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
