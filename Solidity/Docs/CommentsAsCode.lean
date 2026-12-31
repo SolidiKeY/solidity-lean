@@ -19,9 +19,9 @@ inductive Aside where
 
 inductive Disposition where
   /-- Only for a declaration that states the whole sentence; a theorem about a definition's result
-  does not state how the definition computes it. To be written `stated_by% decl`, which
-  takes `statement` and `proof` from `decl`. The check sees only that `proof` exists, neither that
-  it comes from `decl` nor that `statement` says what the sentence says. -/
+  does not state how the definition computes it. To be written `stated_by% decl`, which takes
+  `statement` and `proof` from `decl`. The check sees only that `proof` exists, neither that it
+  comes from `decl` nor that `statement` says what the sentence says. -/
   | stated (decl : Lean.Name) (statement : Prop) (proof : statement)
   | aside (reason : Aside)
   | absent (decl : Lean.Name)

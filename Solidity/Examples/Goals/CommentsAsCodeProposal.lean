@@ -1,8 +1,8 @@
 import Solidity.Goals.CommentsAsCodeProposal
 
-/-! Controls for the proposed statement of `commentsAsCode`. The committed `rows` fail it: for eleven
-sentences no named theorem is known to state the whole. The check reads only the dispositions, so
-an accepted list says nothing about what its sentences mean. -/
+/-! Controls for the proposed statement of `commentsAsCode`. The committed `rows` fail it: for
+eleven sentences no named theorem is known to state the whole. The check reads only the
+dispositions, so an accepted list says nothing about what its sentences mean. -/
 
 namespace Solidity.Examples.Goals.CommentsAsCodeProposal
 
