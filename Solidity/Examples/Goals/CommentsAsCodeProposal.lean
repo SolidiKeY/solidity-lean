@@ -6,6 +6,7 @@ dispositions, so an accepted list says nothing about what its sentences mean. -/
 
 namespace Solidity.Examples.Goals.CommentsAsCodeProposal
 
+open Solidity.Docs
 open Solidity.Docs.CommentsAsCode
 
 private def clean : Row := ⟨`Solidity.Yul.LocalBoolInitialization,
@@ -20,13 +21,13 @@ private def partly : Row := ⟨`Solidity.Yul.RawCoherent,
   "Source steps may retain actual already-clean results; assembly writes/capture remain unchanged.",
   .unbound⟩
 
-example : check [clean, outline] = true := by decide
-example : check [] = false := by decide
-example : check [outline] = false := by decide
-example : check [clean, missing] = false := by decide
+example : CommentsAsCode.check [clean, outline] = true := by decide
+example : CommentsAsCode.check [] = false := by decide
+example : CommentsAsCode.check [outline] = false := by decide
+example : CommentsAsCode.check [clean, missing] = false := by decide
 example : rows.any (fun r => r.claim == partly.claim && r.disposition matches .unbound) = true := by
   decide
-example : check [clean, partly] = false := by decide
+example : CommentsAsCode.check [clean, partly] = false := by decide
 
 /--
 error: Unknown constant `Solidity.Yul.gone`
@@ -60,7 +61,7 @@ example : Disposition := stated_by% proofValued
 example : ¬ Solidity.Goals.commentsAsCodeProposal := by
   unfold Solidity.Goals.commentsAsCodeProposal; decide
 -- Accepted once the unbound rows are dropped: the check cannot tell that sentences are missing.
-example : check (rows.filter fun r => !(r.disposition matches .unbound)) = true := by decide
+example : CommentsAsCode.check (rows.filter fun r => !(r.disposition matches .unbound)) = true := by decide
 
 -- The axioms of the statement include those of every counterpart's proof.
 /-- info: 'Solidity.Goals.commentsAsCodeProposal' depends on axioms: [propext, Classical.choice, Quot.sound] -/
