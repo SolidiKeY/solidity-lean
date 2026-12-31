@@ -3,7 +3,20 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryWritesCharge.lean:Solidity.ElabKnotLaws.RankClosed.EntryWritesCharge.declared_chain": [
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryWritesCharge.lean:Solidity.ElabKnotLaws.RankClosed.EntryWritesCharge.drops": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryWritesCharge.lean:Solidity.ElabKnotLaws.RankClosed.EntryWritesCharge.init_callee": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryWritesCharge.lean:Solidity.ElabKnotLaws.RankClosed.EntryWritesCharge.kept_outputs": [
   "Classical.choice",
   "Quot.sound",
   "propext"
@@ -14,6 +27,14 @@
  ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryWritesCharge.lean:Solidity.ElabKnotLaws.RankClosed.EntryWritesCharge.push_transfer": [
   "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryWritesCharge.lean:Solidity.ElabKnotLaws.RankClosed.EntryWritesCharge.result_callee": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryWritesCharge.lean:Solidity.ElabKnotLaws.RankClosed.EntryWritesCharge.Sites.inputs": [
   "Quot.sound",
   "propext"
  ]
