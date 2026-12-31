@@ -29,19 +29,19 @@ proves them for `roots`, `LoopRoots.append` for two functions side by side, and 
   raised must include none of `TryPushCodings.Written`; that `K` holds `#callValue` is not needed.
   `raised_rank` has any last component, and `callable_loopV2` is the case of `valueV2` and `Callable`.
 
-At `rt = roots` the two steps are those of `StatementLoopPrepareReserve` and
-`StatementLoopLowerReserve`, which this file generalises. That case is not restated; the count of loops
-and the guard of a prepared loop are used from there.
+At `rt = roots` the two steps are landed, in `StatementLoopPrepareReserve` and
+`StatementLoopLowerReserve`, and `EntryStatementCore.loop` puts them together at any charges. This file
+generalises them in `rt`, for source loops, and does not restate that case.
 
 No bound here assumes `OutputsKeep` or `RawOpens`. `Solidity.Goals.elabKernelTotal` stays open.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.RaisedStatementLoops
 open Semantics ElabV2 ElabV3 ElabAgree StmtDecreases ElabLoopMeasure
-open LoopCodings (most peak most_le LoweringTerms PassesKeep exprPotential_terms lowers_peak)
-open StatementLexLift (pair rel_iff stays_nat_iff)
+open LoopCodings (most most_le LoweringTerms PassesKeep lowers_peak)
+open StatementLexLift (pair rel_iff)
 open PassPaymentCharges (passes_keep)
 open StatementLoopPrepareReserve (count_prepared)
-open StatementLoopLowerReserve (prepared_loop)
+open StatementLoopLowerReserve (prepared_loop scheme_terms)
 open RaisedStatementTry (valueAt leading payment)
 open SelfCallHeads (selfRoots rootsV2 valueV2)
 open DispatchReserve hiding leading payment
@@ -389,8 +389,8 @@ theorem raised_prepared (out : ∀ f, TryPushCodings.Written f → ¬ K f) (sour
 payment drops strictly. -/
 theorem raised_lowers (source : sourceLoop s = true) (low : Lowers sc s ss) :
     ∀ t ∈ ss, RaisedDrop rt K sc t s := fun t ht =>
-  ⟨value_lowers E (S := leading K) (exprPotential_terms rfl rfl rfl rfl) source low t ht,
-    value_lowers E (S := payment K) (exprPotential_terms rfl rfl rfl rfl) source low t ht⟩
+  ⟨value_lowers E (S := leading K) (scheme_terms _ _ _) source low t ht,
+    value_lowers E (S := payment K) (scheme_terms _ _ _) source low t ht⟩
 
 /-- **The source loop at the raised rank**: from a `while`, `for` or `do … while` loop to every
 statement that its prepared loop is lowered to, the leading component does not rise and the payment
@@ -408,7 +408,7 @@ theorem raised_rank (out : ∀ f, TryPushCodings.Written f → ¬ K f) (q : Call
     let rank := pair (pair (valueAt rt (leading K)) (valueAt rt (payment K))) q
     ∀ t ∈ ss, WellFoundedRelation.rel (rank (.stmt t) sc) (rank (.stmt s) sc) := fun t ht =>
   have both := raised_loop E out source prep low t ht
-  rel_iff.mpr (.first (rel_iff.mpr (.of_stays (stays_nat_iff.mpr both.1) both.2)))
+  rel_iff.mpr (.first (rel_iff.mpr (.of_le both.1 both.2)))
 
 end Lowering
 
