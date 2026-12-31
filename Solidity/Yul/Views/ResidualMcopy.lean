@@ -1,3 +1,4 @@
+import Solidity.Yul.Views.HeapPreparationMemOK
 import Solidity.Yul.Views.ResidualMemoryWriteback
 
 namespace Solidity.Yul.Views
@@ -130,7 +131,7 @@ theorem residualCopiesWriteback_every_H {E Γ origin}
       Source.MemOK E H after.1.2 :=
   ⟨((.ok (),s),residualCopies requests residual),
     residualCopiesWriteback_exact s allocated p history requests residual supported
-      (ownerMemOK_prepares_inventory H s p ok supported),ok⟩
+      (heapInventory.owner_prepares H s p ok supported),ok⟩
 
 /-- Every actual step after an arbitrary prefix uses that prefix's refreshed
 physical snapshot, and returns the SAME complete source state. -/

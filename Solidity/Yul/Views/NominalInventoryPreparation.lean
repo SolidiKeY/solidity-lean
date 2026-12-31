@@ -1,3 +1,5 @@
+import Solidity.Yul.Views.Generic.InventoryHistory
+import Solidity.Yul.Views.NominalInventoryTransport
 import Solidity.Yul.Views.NominalInventoryUnchanged
 import Solidity.Yul.Views.HeapPreparationMemOK
 
@@ -60,30 +62,8 @@ theorem image_prepared {E : Source.Env} {h : Source.Heap E.layout} (p : Placemen
     | storage | calldata => exact prepareHeapImage_supported p a _ d found supported inner ok
   | _ => exact prepareHeapImage_supported p a _ d found supported inner ok
 
-theorem owner_prepares {E : Source.Env} {Γ : Source.RCtx} (H : Source.HeapTy)
-    (s : Source.EMState E Γ) (p : Placement s.2.heap) (ok : Source.MemOK E H s)
-    (supported : ∀ a τ d,s.2.heap.get a=some ⟨τ,d⟩ → TypeSupported E τ) :
-    prepareHeapInventory p=.ok (generatedHeapEntries p) := by
-  have represented : HeapImageRepresentable p := by
-    intro a τ d found
-    obtain ⟨image,_⟩ := Option.isSome_iff_exists.mp (image_prepared p a τ d found (supported a τ d found)
-      (ok.2.2 a ⟨τ,d⟩ found) (ok.1.1.heap a ⟨τ,d⟩ found))
-    exact ⟨image⟩
-  unfold prepareHeapInventory
-  rw [representable_no_unsupported p represented]
-
-/-- No supplied complete inventory: successful owner preparation computes it. -/
-theorem generated_roundtrip {E : Source.Env} {Γ : Source.RCtx} {origin : Source.Heap E.layout}
-    (H : Source.HeapTy) (s : Source.EMState E Γ) (allocated : Placement origin)
-    (p : Placement s.2.heap) (history : RetainedAllocation allocated p)
-    (ok : Source.MemOK E H s)
-    (supported : ∀ a τ d,s.2.heap.get a=some ⟨τ,d⟩ → TypeSupported E τ) (residual : ByteView) :
-    prepareHeapInventory p=.ok (generatedHeapEntries p) ∧
-    writeback s allocated p history (generatedHeapEntries p)
-      (encodeMixedHeap p (generatedHeapEntries p) residual)=some (.ok (),s) := by
-  have prepared := owner_prepares H s p ok supported
-  obtain ⟨_,coverage,distinct⟩ := prepareHeapInventory_ok p _ prepared
-  exact ⟨prepared,writeback_encoded s allocated p history _ coverage distinct
-    (fun e _ => supported e.id e.ty e.data e.found) residual⟩
+/-- The nominal-array profile as one decoder; every inventory law is the codec's. -/
+abbrev codec {E : Source.Env} : InventoryCodec E :=
+  ⟨decode,TypeSupported E,decode_raw,object_unchanged,decode_transport,image_prepared⟩
 
 end Solidity.Yul.Views.NominalInventory

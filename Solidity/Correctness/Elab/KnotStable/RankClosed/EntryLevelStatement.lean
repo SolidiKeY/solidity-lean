@@ -1,4 +1,5 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.CallTrailing
+import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryErrorLoops
 import Solidity.Correctness.Elab.KnotStable.RankClosed.LoopPaymentCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedEntry
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementCore
@@ -18,9 +19,9 @@ and which do not since their level is higher. That outputs do not raise the tall
   The computed callee assumes `WithinV2` at `last C t`.
 * **Drops for every statement**: a statement in a block (`nested_last`), one of a rewritten `unchecked` block
   (`unchecked_last`), and the requests of an expression that is no higher and costs less (`own_last`). The passes
-  do not raise the level of an own expression (`own_level`) or of what a loop hoists, a joined invariant
-  included (`hoists_level`).
-* **Levels alone**: the statements that a source loop is lowered to, if no call statement is new (`loop_level`);
+  do not raise the level of an own expression (`own_level`), the tally of the arguments of a custom error
+  (`error_tally`), or the level of what a loop hoists, a joined invariant included (`hoists_level`).
+* **Levels alone**: the statements that a source loop is lowered to (`loop_level`);
   the assignment of `x op= e;` (`compound_level`); the calls that initializers, assignments, storage results and
   push receivers keep (`retained_tally`), and what is below them, if the passes do not write the callee
   (`retained_level`); holders, reverts and decode checks (`operand_level`); the `try` of an external call
@@ -31,13 +32,12 @@ and which do not since their level is higher. That outputs do not raise the tall
   such** `t` (`rises`), so an earlier component must. `requests_paid` bounds the first three by terms that a
   level could add at these statements; whether the other drops survive that is not shown.
 
-Not treated: `kept` in `loop_level` (`StatementLoopLowerReserve.lowers_roots` has it for `DispatchReserve.roots`,
-which differ from `calls` at `push`, `pop` and `transfer`), the passes on custom-error arguments, tuple encodings,
-the generated statements of `pop`, empty `push` and slices, and the drops of `t`. `Solidity.Goals.elabKernelTotal`
-stays open.
+Not treated: tuple encodings, the generated statements of `pop`, empty `push` and slices, and the drops of `t`.
+`Solidity.Goals.elabKernelTotal` stays open.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.EntryLevelStatement
 open Semantics ElabV2 ElabV3 ElabAgree RankPotential FreshCallValue CallTrailing
+open CallTrailing renaming level → callLevel -- `level` alone is that of `EncoderCosts`
 open HoistCallTailDecreases (Requests Output)
 open StmtDecreases (loopHoists LoopPrepared Lowers sourceLoop)
 open LoopPreparationPeak (Keeps bytesPure_keep fnPure_keep)
@@ -77,7 +77,7 @@ theorem arguments_last (base : Follows C t) (out : Outputs C R sc)
     exact Nat.le_trans (tally_mem ha) (by simp only [tally]; omega)
   · have := (ReceiverPush.request_cost (sc := sc) (TailLexLift.requests_mono out.within h)).1
     have := hoistCost_le (C := C) a; have := weight_le_weights (C := C) ha; omega
-  · simp [level, RawStmt.flatMapDeep_eq, RawStmt.blocks, top, RawStmt.exprs, tallies, tally]
+  · simp [callLevel, RawStmt.flatMapDeep_eq, RawStmt.blocks, top, RawStmt.exprs, tallies, tally]
   · have : potential C (.stmt (.declMemory T y (some (.name z)))) sc = 2 := rfl; omega
 section Fields
 variable [FreshNames] {Γ : ECtx}
@@ -122,10 +122,10 @@ private theorem deep_iff {α : Type} {x : RawStmt → List α} {P : α → Prop}
     (∀ a ∈ x s, P a) ∧ ∀ b ∈ s.blocks, ∀ u ∈ b, ∀ a ∈ u.flatMapDeep x, P a := by
   rw [RawStmt.flatMapDeep_eq]; simp only [List.mem_append, List.mem_flatMap]; grind
 /-- The level, by the statement's own expressions and call and its blocks. -/
-private theorem level_le : level C M (.stmt s) ≤ n ↔ (∀ a ∈ s.exprs, 2 * tally C M a ≤ n) ∧
-    (∀ a ∈ calls s, 2 * tally C M a + 1 ≤ n) ∧ ∀ b ∈ s.blocks, ∀ u ∈ b, level C M (.stmt u) ≤ n := by
-  have split : level C M (.stmt s) ≤ n ↔ top C M s ≤ n ∧ ∀ b ∈ s.blocks, ∀ u ∈ b, level C M (.stmt u) ≤ n := by
-    simp only [level, fold_le]; rw [deep_iff]; simp only [List.mem_singleton, forall_eq]
+private theorem level_le : callLevel C M (.stmt s) ≤ n ↔ (∀ a ∈ s.exprs, 2 * tally C M a ≤ n) ∧
+    (∀ a ∈ calls s, 2 * tally C M a + 1 ≤ n) ∧ ∀ b ∈ s.blocks, ∀ u ∈ b, callLevel C M (.stmt u) ≤ n := by
+  have split : callLevel C M (.stmt s) ≤ n ↔ top C M s ≤ n ∧ ∀ b ∈ s.blocks, ∀ u ∈ b, callLevel C M (.stmt u) ≤ n := by
+    simp only [callLevel, fold_le]; rw [deep_iff]; simp only [List.mem_singleton, forall_eq]
   constructor
   · intro h
     refine ⟨fun a ha => Nat.le_trans ((statement_level s).1 a ha) h, fun a ha => ?_, (split.mp h).2⟩
@@ -138,11 +138,11 @@ private theorem level_le : level C M (.stmt s) ≤ n ↔ (∀ a ∈ s.exprs, 2 *
     all_goals
       have : tallies C M _ ≤ n / 2 := tallies_le.2 fun a ha => by have := own a ha; omega
       simp only [top]; omega
-private theorem level_flat (flat : s.blocks = []) : level C M (.stmt s) ≤ n ↔
+private theorem level_flat (flat : s.blocks = []) : callLevel C M (.stmt s) ≤ n ↔
     (∀ a ∈ s.exprs, 2 * tally C M a ≤ n) ∧ ∀ a ∈ calls s, 2 * tally C M a + 1 ≤ n := by
   rw [level_le, flat]; simp only [List.not_mem_nil, false_implies, implies_true, and_true]
 /-- The level, by every expression and every call at any depth. -/
-private theorem level_iff (s : RawStmt) : level C M (.stmt s) ≤ n ↔
+private theorem level_iff (s : RawStmt) : callLevel C M (.stmt s) ≤ n ↔
     (∀ a ∈ s.flatMapDeep RawStmt.exprs, 2 * tally C M a ≤ n) ∧
       ∀ a ∈ s.flatMapDeep calls, 2 * tally C M a + 1 ≤ n := by
   have ih : ∀ b ∈ s.blocks, ∀ u ∈ b, _ := fun b hb u hu => level_iff u
@@ -158,7 +158,7 @@ termination_by s
 decreasing_by exact SurfacePlainRun.sizeOf_blocks hb hu
 /-- A drop of `refined C` is one of `last C t` where the level does not rise. -/
 private theorem of_refined (base : Follows C t) (low : refined C i sc < refined C j sc')
-    (lev : level C (params sc) i ≤ level C (params sc') j) : last C t i sc < last C t j sc' :=
+    (lev : callLevel C (params sc) i ≤ callLevel C (params sc') j) : last C t i sc < last C t j sc' :=
   transfer base (base _ _ _ _ low) (Nat.le_of_lt low) lev
 /-- **A statement in a block** of any statement drops, at every reader with the same functions: the
 fields `block`, `checked`, `branch` and `body`, and the clauses of `try`. -/
@@ -207,7 +207,7 @@ private theorem uncheck_calls : RaisedStatementCore.Keeps (2 * tally C M · + 1)
 theorem unchecked_last (base : Follows C t) (run : uncheckStmts ss = .ok bodies) (hu : u ∈ bodies) :
     last C t (.stmt u) {sc with unchecked := true, top := false} < last C t (.stmt (.unchecked ss)) sc := by
   refine of_refined base ((RefinedPotential.refined_scopeBounds C).1.unchecked ss bodies sc run u hu) ?_
-  have deep := (level_iff (.unchecked ss)).mp (Nat.le_refl (level C (params sc) (.stmt (.unchecked ss))))
+  have deep := (level_iff (.unchecked ss)).mp (Nat.le_refl (callLevel C (params sc) (.stmt (.unchecked ss))))
   have low := uncheck_peaks (g := (2 * tally C (params sc) ·)) (fun a b h => Nat.mul_le_mul_left 2
     (uncheck_keep a b h)) rfl _ ss rfl _ run (LoopCodings.peaks_le.mpr fun v hv => (peak_iff v).mpr
       ((level_iff v).mp ((statement_level (.unchecked ss)).2 _ (.head _) v hv)).1)
@@ -218,7 +218,7 @@ theorem unchecked_last (base : Follows C t) (run : uncheckStmts ss = .ok bodies)
 than the statement: `own_level` gives the first for own expressions and their parts, `hoists_level` for loops.
 The statement calls no `#callValue`, as a statement or as an initializer. -/
 theorem own_last (base : Follows C t) (out : Outputs C R sc) (h : Requests C R e i)
-    (lev : 2 * tally C (params sc) e ≤ level C (params sc) (.stmt s))
+    (lev : 2 * tally C (params sc) e ≤ callLevel C (params sc) (.stmt s))
     (other : selfCall? s = none) (cheap : hoistCost C e < stmtCost C sc s) :
     last C t i sc < last C t (.stmt s) sc :=
   of_refined base (RefinedPotential.transfer_stmt other (Nat.lt_of_le_of_lt
@@ -269,37 +269,58 @@ theorem passes_tally (low : ∀ a ∈ s.exprs, tally C (params sc) a ≤ n) :
     mapExprs_own (narrow_keep sc.unchecked) h₄ (three ⟨_, _, h₁, h₂, h₃⟩)⟩
 /-- **A prepared own expression is no higher than the statement as it was written.** -/
 theorem own_level (prep : StmtDecreases.Prepared C sc Γ s s') (hx : x ∈ s'.exprs) :
-    2 * tally C (params sc) x ≤ level C (params sc) (.stmt s) := by
+    2 * tally C (params sc) x ≤ callLevel C (params sc) (.stmt s) := by
   exact half.mp ((passes_tally fun a ha => half.mpr ((statement_level s).1 a ha)).2 prep x hx)
 /-- **What a prepared loop hoists** at its lowering is no higher than the loop as it was written. -/
 theorem hoists_level {a a' : RawLoopSpec} {c c' : RawExpr} (prep : StmtDecreases.Prepared C sc Γ (.loop a c ss)
     (.loop a' c' ss)) (h : e ∈ loopHoists a' c') :
-    2 * tally C (params sc) e ≤ level C (params sc) (.stmt (.loop a c ss)) :=
+    2 * tally C (params sc) e ≤ callLevel C (params sc) (.stmt (.loop a c ss)) :=
   half.mp (loopHoists_tally a' c' (fun _ hx => half.mpr (own_level prep hx)) e h)
 /-- **From a source loop to a statement that it is lowered to** the level does not rise, after the passes that
-prepare the loop, if no call statement is new (`kept`). The flags of the lowering cost nothing. -/
-theorem loop_level (source : sourceLoop s = true) (prep : LoopPrepared C sc Γ s s') (low : Lowers sc s' ss)
-    (kept : ∀ u ∈ ss, ∀ r ∈ u.flatMapDeep calls, r ∈ s'.flatMapDeep calls) :
-    ∀ u ∈ ss, level C (params sc) (.stmt u) ≤ level C (params sc) (.stmt s) := by
-  have top := level_le.mp (Nat.le_refl (level C (params sc) (.stmt s)))
+prepare the loop. The lowering makes no new call, and its flags cost nothing. -/
+theorem loop_level (source : sourceLoop s = true) (prep : LoopPrepared C sc Γ s s') (low : Lowers sc s' ss) :
+    ∀ u ∈ ss, callLevel C (params sc) (.stmt u) ≤ callLevel C (params sc) (.stmt s) := by
+  have top := level_le.mp (Nat.le_refl (callLevel C (params sc) (.stmt s)))
   have blocks : s'.blocks = s.blocks := by
     obtain ⟨_, _, h₁, h₂, h₃⟩ := prep
     rw [RawStmt.bytesStmt_blocks C Γ _ _ h₃, RawStmt.mapExprsM_blocks _ _ _ h₂, RawStmt.mapExprsM_blocks _ _ _ h₁]
   have loop := StatementLoopLowerReserve.prepared_loop source prep
-  have prepared : level C (params sc) (.stmt s') ≤ level C (params sc) (.stmt s) := by
+  have prepared : callLevel C (params sc) (.stmt s') ≤ callLevel C (params sc) (.stmt s) := by
     refine level_le.mpr ⟨fun a ha => ?_, by cases s' <;> simp_all [sourceLoop, calls], blocks ▸ top.2.2⟩
     exact half.mp ((passes_tally fun a ha => half.mpr (top.1 a ha)).1 prep a ha)
   have terms : LoopCodings.LoweringTerms (tally C (params sc)) := by constructor <;> intros <;> simp [tally]
   have deep := (level_iff s').mp prepared
+  have reader : EntryErrorLoops.Reader calls :=
+    ⟨fun s h => by (cases s <;> first | rfl | cases h), fun _ _ _ _ _ _ _ _ _ => rfl⟩
   intro u hu
-  refine (level_iff u).mpr ⟨fun a ha => ?_, fun a ha => deep.2 a (kept u hu a ha)⟩
+  refine (level_iff u).mpr
+    ⟨fun a ha => ?_, fun a ha => deep.2 a (EntryErrorLoops.lowers_calls reader low u hu a ha)⟩
   exact half.mp ((peak_iff u).mp (Nat.le_trans (LoopCodings.lowers_peak terms low u hu)
     ((peak_iff s').mpr fun a ha => half.mpr (deep.1 a ha))) a ha)
+/-- **The preparation of the arguments of a custom error** does not raise their tally. -/
+theorem error_tally (prep : StmtDecreases.ErrorArgs C sc Γ f as bs) :
+    tallies C (params sc) bs ≤ tallies C (params sc) as := by
+  obtain ⟨as₁, as₂, _, _, h₁, wide, h₂, h₃, h₄⟩ := prep
+  have low := mapExprs_own (s := .revertErr f as) (order_keep (C := C)) h₁ fun a ha => tally_mem ha
+  have wider : ∀ a ∈ as₂, tally C (params sc) a ≤ tallies C (params sc) as := by
+    unfold StmtDecreases.Widened at wide; split at wide; · subst wide; exact low
+    rename_i d _
+    have low : ∀ z ∈ d.params.zip as₁, tally C (params sc) z.2 ≤ _ := fun z hz => low _ (List.of_mem_zip hz).2
+    clear h₁ h₂; generalize d.params.zip as₁ = zs at wide low; induction zs generalizing as₂ with
+    | nil => cases wide; nofun
+    | cons z zs ih =>
+      rw [List.mapM_cons] at wide
+      obtain ⟨b, head, wide⟩ := StmtDecreases.bind_ok wide; obtain ⟨_, tail, ⟨⟩⟩ := StmtDecreases.bind_ok wide
+      exact List.forall_mem_cons.mpr ⟨Nat.le_trans (LoopPreparationPeak.toBytesAt_keep casts _ _ _ _ head)
+        (low _ (.head _)), ih _ tail fun z hz => low z (.tail _ hz)⟩
+  exact tallies_le.2 (mapExprs_own (narrow_keep sc.unchecked) h₄ fun a ha => bytesStmt_own casts
+    (bytesPure_keep constructors casts bytesTerms) _ _ h₃ a ha _
+    (mapExprs_own (s := .revertErr f as₂) (fnPure_keep constructors casts functions) h₂ wider))
 /-- **The assignment that a compound assignment becomes** is no higher than the statement as it was written. -/
 theorem compound_level (out : Outputs C R sc) {op : BinOp} {l r l' r' l₂ r₂ : RawExpr} {Γ' : ECtx}
     (prep : StmtDecreases.Prepared C sc Γ (.opAssign op l r) (.opAssign op l' r')) (left : R l' l₂)
     (right : Output R r' r₂) (wrap : narrowWrapNode C sc.unchecked Γ' (.binop op l₂ r₂) = .ok e) :
-    level C (params sc) (.stmt (.assign l₂ e)) ≤ level C (params sc) (.stmt (.opAssign op l r)) := by
+    callLevel C (params sc) (.stmt (.assign l₂ e)) ≤ callLevel C (params sc) (.stmt (.opAssign op l r)) := by
   have hl := own_level prep (.head _); have hr := own_level prep (.tail _ (.head _))
   have := out.tally _ _ left; have := output_le out.tally right
   have := node_keep (M := params sc) sc.unchecked _ _ wrap
@@ -329,7 +350,7 @@ theorem retained_tally (keep : ∀ a b, R a b → tally C M b ≤ tally C M a) {
 /-- **The calls below a retained call** `f(as)`: its `.callRet`, the captures of its dispatch and the chain of
 candidates are no higher than the call, where the passes do not write `f`. A written name is not counted. -/
 theorem retained_level (free : ¬ TryPushCodings.Written f) :
-    StmtDecreases.CallBelow C sc f as fun i => level C M i ≤ 2 * tally C M (.call f as) := by
+    StmtDecreases.CallBelow C sc f as fun i => callLevel C M i ≤ 2 * tally C M (.call f as) := by
   have parts {h : RawExpr} {rest : List RawExpr} (callee : HoistCallTailDecreases.Callee sc f as h rest) :
       (∀ x, (x = h ∨ x ∈ rest ∨ ∃ z, x = .name z) → tally C M x ≤ tallies C M as) ∧
         rest.length + 1 ≤ count f as.length := by
@@ -353,7 +374,7 @@ theorem retained_level (free : ¬ TryPushCodings.Written f) :
       simp only [CallArm.memoryChain, List.foldr_nil, List.mem_cons, List.not_mem_nil, or_false] at hf ⊢
       rcases hf with rfl | rfl <;> simp [level_flat, calls, RawStmt.exprs, RawStmt.blocks, literal_tally]
     | cons c cands ih =>
-      show level C M (.stmt (.ite (.binop .eqB tag (.num c.2)) [.assign (.name dst) (.call c.1 (ys.map .name))]
+      show callLevel C M (.stmt (.ite (.binop .eqB tag (.num c.2)) [.assign (.name dst) (.call c.1 (ys.map .name))]
         [CallArm.memoryChain tag dst (ys.map .name) fail cands])) ≤ _
       have := count_le c.1 ys.length; rw [level_le]
       simp only [level_flat, calls, RawStmt.exprs, RawStmt.blocks, tally, names, List.length_map, List.forall_mem_cons,
@@ -363,33 +384,33 @@ theorem retained_level (free : ¬ TryPushCodings.Written f) :
 and the reverts that read it. A binder without data and the decode checks of `try` have level 0. -/
 theorem operand_level (e : RawExpr) {b : Bool} {T : RawTy} {y : String} :
     (∀ s ∈ [.assign e (.bool b), .declMemory T y (some e), .revertReason e, .revertRaw e],
-      level C M (.stmt s) ≤ level C M (.hoist e)) ∧ level C M (.stmt (.declMemory T y none)) = 0 ∧
-      ∀ rets s, TryDecreases.DecodeCheck rets s → level C M (.stmt s) = 0 := by
+      callLevel C M (.stmt s) ≤ callLevel C M (.hoist e)) ∧ callLevel C M (.stmt (.declMemory T y none)) = 0 ∧
+      ∀ rets s, TryDecreases.DecodeCheck rets s → callLevel C M (.stmt s) = 0 := by
   refine ⟨?_, Nat.le_zero.mp ((level_flat rfl).mpr (by simp [calls, RawStmt.exprs])), fun rets s h => ?_⟩
-  · rw [show level C M (.hoist e) = 2 * tally C M e from rfl]
+  · rw [show callLevel C M (.hoist e) = 2 * tally C M e from rfl]
     simp [level_flat, RawStmt.blocks, calls, RawStmt.exprs, tally]
   · refine Nat.le_zero.mp ((level_flat (by cases h <;> rfl)).mpr ?_)
     cases h <;> (try unfold inTyCond; split) <;> simp [calls, RawStmt.exprs, tally]
 /-- **The external call** `e.g(as)` is no lower than the `try` with reverting clauses that is written for it. -/
 theorem external_level (rets : List (RawTy × String)) (res : Option (Var × PrimTy)) (w : Nat) (tg c rn sf : Bool) :
-    level C M (.stmt (.tryCall e f as rets [] [.revert] none [.revert] [.revert])) ≤
-      level C M (.callRet callValueName (.field e f :: as) res w tg c rn sf) := by
+    callLevel C M (.stmt (.tryCall e f as rets [] [.revert] none [.revert] [.revert])) ≤
+      callLevel C M (.callRet callValueName (.field e f :: as) res w tg c rn sf) := by
   rw [level_le]; simp only [level_flat, calls, RawStmt.exprs, RawStmt.blocks, List.forall_mem_cons, List.not_mem_nil,
     false_implies, implies_true, and_true]
-  simp only [level, tally, tallies]
+  simp only [callLevel, tally, tallies]
   exact ⟨by omega, fun a ha => by have := tally_mem (C := C) (M := M) ha; omega⟩
 /-! ## Where the level rises -/
 /-- **A request of a higher level is above the statement** in `last C t`, whatever `t` is, if the statement
 costs no more than the bound `grown` on the request. So `last C t` does not drop there. -/
-theorem rises (base : Follows C t) (up : level C (params sc) j < level C (params sc') i)
-    (cheap : refined C j sc ≤ grown C (level C (params sc) j) (refined C i sc')) :
+theorem rises (base : Follows C t) (up : callLevel C (params sc) j < callLevel C (params sc') i)
+    (cheap : refined C j sc ≤ grown C (callLevel C (params sc) j) (refined C i sc')) :
     last C t j sc < last C t i sc' := by
-  obtain ⟨k, hk⟩ : ∃ k, level C (params sc') i = k + 1 := ⟨level C (params sc') i - 1, by omega⟩
-  have more : grown C (level C (params sc) j) (refined C i sc') ≤ grown C k (refined C i sc') :=
+  obtain ⟨k, hk⟩ : ∃ k, callLevel C (params sc') i = k + 1 := ⟨callLevel C (params sc') i - 1, by omega⟩
+  have more : grown C (callLevel C (params sc) j) (refined C i sc') ≤ grown C k (refined C i sc') :=
     Nat.mul_le_mul_left _ (Nat.mul_le_mul_right _ (by omega))
   have first : t j sc < t (.hoist (tower (grown C k (refined C i sc')))) { funs := [] } :=
     base _ _ _ _ (by rw [tower_high]; omega)
-  have := charge_mono base (show level C (params sc) j ≤ k by omega) (Nat.le_trans cheap more)
+  have := charge_mono base (show callLevel C (params sc) j ≤ k by omega) (Nat.le_trans cheap more)
   unfold last; rw [hk]; show _ < _ + (_ + _); omega
 /-- The statements below cost next to nothing, and `grown` is large at every level and cost. -/
 private theorem cheap {m : Nat} (h : refined C j sc ≤ 100) {k : Nat} : refined C j sc ≤ grown C k m :=
@@ -414,7 +435,7 @@ theorem requests_rise (base : Follows C t) (g : String) (free : ¬ TryPushCoding
   have count_free {f : String} (h : ¬ TryPushCodings.Written f) (n : Nat) : count f n = n + 1 := if_neg h
   have receive : ¬ TryPushCodings.Written "receive" := RaisedEntry.unwritten rfl (by decide)
   have flat {s : RawStmt} {M : Nat} (own : ∀ a ∈ s.exprs, tally C M a = 0) (call : calls s = [])
-      (none : ∀ b ∈ s.blocks, b = []) : level C M (.stmt s) = 0 :=
+      (none : ∀ b ∈ s.blocks, b = []) : callLevel C M (.stmt s) = 0 :=
     Nat.le_zero.mp (level_le.mpr ⟨fun a ha => by rw [own a ha]; omega, by simp [call],
       fun b hb u hu => by rw [none b hb] at hu; cases hu⟩)
   refine ⟨fun tg => ?_, fun y z m v d => ?_, fun op y m b v => ?_, fun op y b v => ?_, ?_⟩ <;>
@@ -422,7 +443,7 @@ theorem requests_rise (base : Follows C t) (g : String) (free : ¬ TryPushCoding
   all_goals
     rw [flat (by simp [RawStmt.exprs, tally]) rfl (by simp [RawStmt.blocks])]
     try simp only [level_call]
-    simp only [level, called, tally, tallies, count_self, count_free free, count_free receive,
+    simp only [callLevel, called, tally, tallies, count_self, count_free free, count_free receive,
       List.length_cons, List.length_nil]; omega
 /-! ## What an additive change would have to pay -/
 /-- The tally does not fall with the bound on the number of parameters. -/
@@ -435,17 +456,17 @@ private theorem tally_mono {M' : Nat} (h : M ≤ M') :
 passes: twice the tally of `g(args)`, of `receive(a)` at one parameter at least, and of `b.push(r)`, plus one. -/
 theorem requests_paid (keep : ∀ M a b, R a b → tally C M b ≤ tally C M a) :
     (∀ g raw args tg, raw.length = args.length → (∀ a ∈ raw, TryDecreases.SimpleRaw a) →
-      level C M (.callRet g raw none 256 tg false false true) ≤ 2 * tally C M (.call g args)) ∧
-    (∀ a v d, R a v → level C (params (StmtDecreases.receiveReader d sc))
+      callLevel C M (.callRet g raw none 256 tg false false true) ≤ 2 * tally C M (.call g args)) ∧
+    (∀ a v d, R a v → callLevel C (params (StmtDecreases.receiveReader d sc))
         (.callRet "receive" [v] none 256 true false false true) ≤
       2 * tally C (max (params sc) 1) (.call "receive" [a])) ∧
     ∀ op b r u, StmtDecreases.Pushes op b r u →
-      level C M (.stmt u) ≤ 2 * tally C M (called (.field b "push") [r]) + 1 := by
+      callLevel C M (.stmt u) ≤ 2 * tally C M (called (.field b "push") [r]) + 1 := by
   refine ⟨fun g raw args tg len simple => ?_, fun a v d h => ?_, fun op b r u h => ?_⟩
   · have : tallies C M raw = 0 := Nat.le_zero.mp (tallies_le.2 fun a ha => by
       have := simple a ha
       unfold TryDecreases.SimpleRaw at this; split at this <;> first | exact Nat.zero_le _ | cases this)
-    simp only [level, tally, this, len]; omega
+    simp only [callLevel, tally, this, len]; omega
   · have := keep (params (StmtDecreases.receiveReader d sc)) a v h
     have few : params (StmtDecreases.receiveReader d sc) ≤ max (params sc) 1 := by
       refine fold_le.2 fun m hm => ?_
@@ -454,7 +475,7 @@ theorem requests_paid (keep : ∀ M a b, R a b → tally C M b ≤ tally C M a) 
       have := fold_le.1 (Nat.le_refl (params sc)) _ (List.mem_map_of_mem he)
       split <;> simp_all <;> omega
     have := (tally_mono (C := C) few).1 a
-    simp only [level, tally, tallies, List.length_cons, List.length_nil]; omega
+    simp only [callLevel, tally, tallies, List.length_cons, List.length_nil]; omega
   · have cast (q : PrimTy) (n : Nat) : count (tyName q n) 1 = 0 := if_pos (.type q n)
     cases h with
     | capture q n y => simp [level_flat, calls, RawStmt.exprs, RawStmt.blocks, called, tally, tallies]; omega
@@ -464,32 +485,11 @@ theorem requests_paid (keep : ∀ M a b, R a b → tally C M b ≤ tally C M a) 
         rcases h with ⟨q, n, rfl⟩ | ⟨y, rfl⟩ <;> simp [tally, tallies, cast]
       cases h <;> (try have := operand ‹_›) <;>
         simp only [called, tally, tallies, List.length_cons, List.length_nil] <;> omega
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryLevelStatement.named_comparisons' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms named_comparisons
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryLevelStatement.computed_comparisons' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms computed_comparisons
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryLevelStatement.nested_last' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms nested_last
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryLevelStatement.unchecked_last' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms unchecked_last
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryLevelStatement.own_last' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms own_last
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryLevelStatement.hoists_level' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms hoists_level
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryLevelStatement.loop_level' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms loop_level
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryLevelStatement.compound_level' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms compound_level
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryLevelStatement.retained_tally' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms retained_tally
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryLevelStatement.retained_level' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms retained_level
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryLevelStatement.operand_level' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms operand_level
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryLevelStatement.external_level' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms external_level
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryLevelStatement.requests_rise' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms requests_rise
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryLevelStatement.requests_paid' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms requests_paid
+/-! ## Axioms -/
+#eval show Lean.Elab.Command.CommandElabM Unit from do
+  for name in [``named_comparisons, ``computed_comparisons, ``nested_last, ``unchecked_last, ``own_last, ``hoists_level,
+      ``loop_level, ``error_tally, ``compound_level, ``retained_tally, ``retained_level, ``operand_level,
+      ``external_level, ``requests_rise, ``requests_paid] do
+    unless (← Lean.collectAxioms name).all [``propext, ``Classical.choice, ``Quot.sound].contains do
+      throwError "{name} uses another axiom"
 end Solidity.ElabKnotLaws.RankClosed.EntryLevelStatement
