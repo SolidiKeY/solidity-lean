@@ -1328,6 +1328,11 @@ import Solidity.Examples.Stress.VaultVirtualShares.Contract
 import Solidity.Examples.Stress.VaultVirtualShares.Flows
 import Solidity.Examples.Stress.VaultVirtualShares.Gaps
 import Solidity.Examples.Stress.VaultVirtualShares.Reverts
+import Solidity.Examples.Stress.VoteEscrow
+import Solidity.Examples.Stress.VoteEscrow.Cells
+import Solidity.Examples.Stress.VoteEscrow.Contract
+import Solidity.Examples.Stress.VoteEscrow.Run
+import Solidity.Examples.Stress.VoteEscrow.Views
 import Solidity.Examples.StringLaws
 import Solidity.Examples.SumInvariants.Accounting
 import Solidity.Examples.SumInvariants.Burnable

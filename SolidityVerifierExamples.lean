@@ -528,6 +528,7 @@ import Solidity.Examples.Stress.PaymentChannel
 import Solidity.Examples.Stress.RebasingToken
 import Solidity.Examples.Stress.SlashingStaking
 import Solidity.Examples.Stress.VaultVirtualShares
+import Solidity.Examples.Stress.VoteEscrow
 import Solidity.Examples.StringLaws
 import Solidity.Examples.SumInvariants.Coin
 import Solidity.Examples.SumInvariants.DocsBallot

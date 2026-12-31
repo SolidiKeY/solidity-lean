@@ -649,6 +649,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Stress/VaultVirtualShares/Flows.lean` | [st-vault-virtual-shares.md](examples.d/st-vault-virtual-shares.md) |  |
 | `Examples/Stress/VaultVirtualShares/Reverts.lean` | [st-vault-virtual-shares.md](examples.d/st-vault-virtual-shares.md) |  |
 | `Examples/Stress/VaultVirtualShares/Gaps.lean` | [st-vault-virtual-shares.md](examples.d/st-vault-virtual-shares.md) |  |
+| `Examples/Stress/VoteEscrow.lean` | [st-vote-escrow.md](examples.d/st-vote-escrow.md) |  |
 | `Examples/SumInvariants/StakingPool.lean` | [staking-pool-sum-invariant.md](examples.d/staking-pool-sum-invariant.md) |  |
 | `Examples/TotalSpecs/StaticDispatch.lean` | [static-dispatch-total.md](examples.d/static-dispatch-total.md) |  |
 | `Examples/TotalSpecs/StorageMapping.lean` | [storage-mapping-total.md](examples.d/storage-mapping-total.md) |  |
