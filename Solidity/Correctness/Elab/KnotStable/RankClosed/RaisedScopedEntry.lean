@@ -1,6 +1,8 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.BuiltinLoopPaymentCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DispatchReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EarlyGeneratedReserve
+import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryScoped
+import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementWrites
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RefinedPotential
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedEntryAssembly
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedGeneratedReserve
@@ -10,9 +12,10 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceGeneratedReserve
 # The scoped member and early entry bounds at the raised rank
 
 `rank K u C` is the leading count and the payment of `DispatchReserve.raised`, with reserves 1 and 3
-at the names in `K`, before `refined C`; `u` is the leading charge, `LeadingCount.lead` in use. This
-file proves both fields of `ScopedEntryRoute.MemberScoped` and `EarlyScoped` there. The parent of
-each comparison is a hoist, so what a component charges heads matters only in a call statement.
+at every head and at the calls of the names in `K`, before `refined C`; `u` is the leading charge,
+`LeadingCount.lead` in use. This file proves both fields of `ScopedEntryRoute.MemberScoped` and
+`EarlyScoped` there. The parent of each comparison is a hoist, so what a component charges heads
+matters only in a call statement.
 
 * The statement comparisons use that no generated statement has a dispatch root
   (`DispatchReserve.roots`), at any depth: `ScopedGeneratedReserve.generated_roots` and
@@ -42,15 +45,22 @@ At `u = LeadingCount.lead`, `rank K u C` unfolds to `ScopedEntryClosed.raisedRan
 the early one. This is shown if `K` leaves out some name that starts with `#bytesPrefix`; a `K` that
 holds all of those is not treated.
 
+`EntryScoped.member` and `early` cover any two schemes that meet `EntryScoped.Meets`, with a payment
+that may read the scope, and `EntryScoped.rank` leads with `leadV2`. `Meets` asks that every name of
+`TryPushCodings.Written` is free. `Charges` and `Names` ask it only of the names above, so that
+`raised_iff` can be exact, and the leading charge in use here is `LeadingCount.lead`.
+
 The bounds on outputs are not discharged here, and `Solidity.Goals.elabKernelTotal` is not proved.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.RaisedScopedEntry
 open Semantics ElabV2 ElabV3 ElabAgree ElabAgree.HoistBuiltinDecreases
-open DispatchReserve (Callable Light Scheme charge charge_le raised scheme scheme_light value)
+open DispatchReserve (Callable Light Scheme charge charge_le raised scheme scheme_call
+  scheme_light value)
 open EarlyGeneratedReserve (roots_eq)
 open LoopCodings (most peak)
 open LoopPayment (hoistWeights)
-open NestedOrdinaryOutside (stays_pair_iff)
+open EntryScoped (slot_value)
+open RaisedStatementWrites (rel_nested)
 open OutputCodings (callWeights count)
 open RankPotential (Within)
 open RankPotential.LexLift (bounds_narrow early_narrow)
@@ -58,26 +68,21 @@ open ScopedEntryRoute (EarlyScoped MemberScoped ScopedGenerated ScopedRequest Un
 open ScopedGeneratedReserve (generated_roots)
 open SliceGeneratedReserve (leading_eq payment_eq)
 open SlicePayment (cost sliced)
-open StatementLexLift (pair rel_iff)
+
+local notation "pair" => StatementLexLift.pair
 
 variable {C : Contract} {R : RawExpr → RawExpr → Prop} {sc : ElabScope} {e a : RawExpr}
   {s : RawStmt} {S T : ElabScope → Scheme}
 
 /-! ## Operands and named arguments, at any charges -/
 
-/-- Two components that do not rise and a last one that drops. -/
-private theorem below {d p q : Call → ElabScope → Nat} {i j : Call} (first : d i sc ≤ d j sc)
-    (second : p i sc ≤ p j sc) (last : q i sc < q j sc) : WellFoundedRelation.rel
-      (pair (pair d p) q i sc) (pair (pair d p) q j sc) :=
-  rel_iff.mpr (.of_stays (stays_pair_iff.mpr (.inr ⟨first, second⟩)) last)
-
 /-- **An operand is below its parent**, in every scope and at any two schemes. -/
 theorem operand_below (h : a ∈ operands e) : WellFoundedRelation.rel
     (pair (pair (value S) (value T)) (FreshCallValue.refined C) (.hoist a) sc)
     (pair (pair (value S) (value T)) (FreshCallValue.refined C) (.hoist e) sc) :=
   have part := BuiltinCodings.operand_part h
-  below (part_potential_le _ _ _ part) (part_potential_le _ _ _ part)
-    ((RefinedPotential.refined_bounds C).request _ _ _ (.operand h))
+  rel_nested.mpr ⟨part_potential_le _ _ _ part, fun _ => ⟨part_potential_le _ _ _ part, fun _ =>
+    (RefinedPotential.refined_bounds C).request _ _ _ (.operand h)⟩⟩
 
 private theorem named_le (L : Light (S sc)) (f : String) (ns : List String) (args : List RawExpr) :
     value S (.hoist (namedCall C f ns args)) sc ≤ value S (.hoist (.named f ns args)) sc := by
@@ -91,8 +96,8 @@ theorem named_below (L : Light (S sc)) (M : Light (T sc)) (f : String) (ns : Lis
     (args : List RawExpr) : WellFoundedRelation.rel
       (pair (pair (value S) (value T)) (FreshCallValue.refined C) (.hoist (namedCall C f ns args)) sc)
       (pair (pair (value S) (value T)) (FreshCallValue.refined C) (.hoist (.named f ns args)) sc) :=
-  below (named_le L f ns args) (named_le M f ns args)
-    ((RefinedPotential.refined_bounds C).request _ _ _ (.named f ns args))
+  rel_nested.mpr ⟨named_le L f ns args, fun _ => ⟨named_le M f ns args, fun _ =>
+    (RefinedPotential.refined_bounds C).request _ _ _ (.named f ns args)⟩⟩
 
 /-! ## The fields at any charges that meet the conditions -/
 
@@ -294,12 +299,6 @@ theorem callable_early (within : ∀ e a, R e a → Within C e a)
 
 /-! ## The conditions on `K` are needed -/
 
-private theorem not_above {i j : Call} (low : WellFoundedRelation.rel
-    (pair (pair (value S) (value T)) q i sc) (pair (pair (value S) (value T)) q j sc)) :
-    value S i sc ≤ value S j sc ∧ (value S i sc = value S j sc → value T i sc ≤ value T j sc) := by
-  have := stays_pair_iff.mp (StatementLexLift.Falls.stays (rel_iff.mp low))
-  unfold NestedOrdinaryOutside.NestedLow at this; omega
-
 /-- The two raised components in use before any last component `q`. -/
 private noncomputable abbrev before (K : String → Prop) (q : Call → ElabScope → Nat) :
     Call → ElabScope → (Nat × Nat) × Nat :=
@@ -320,7 +319,8 @@ private theorem bytes_needed (M : MemberScoped C R (before K q)) : ¬ K bytesLit
   have shape : Generated R (.binop .pow (.num 0) (.num 0)) _ :=
     .power (x := .num 0) (y := .num 0) (.inl rfl) (.inl rfl) (.intro 256 "r" "i") (.tail _ (.head _))
   have low := Nat.le_trans (Nat.le_of_eq (leading_eq (generated_roots shape)).symm)
-    (not_above (M.statement { funs := [] } (.binop .pow (.num 0) (.num 0)) _ ⟨True.intro, shape⟩)).1
+    (rel_nested.mp (M.statement { funs := [] } (.binop .pow (.num 0) (.num 0)) _
+      ⟨True.intro, shape⟩)).1
   have lit : charge K 1 (LeadingCount.lead { funs := [] }) bytesLitName ≤ 0 := by
     refine Nat.le_trans ?_ low
     simp only [callWeights, exprPotential, peak, LoopCodings.peaks, most,
@@ -334,28 +334,22 @@ private theorem recover_needed (M : MemberScoped C R (before K q)) (h : K "abi.e
       charge K 1 (LeadingCount.lead { funs := [] }) "ecrecover" + 0 →
       charge K 3 (sliced hoistWeights.call) "abi.encode" + 0 ≤
         charge K 3 (sliced hoistWeights.call) "ecrecover" + 0 :=
-    (not_above (M.request { funs := [] } _ _ (.ecrecover [] rfl))).2
+    fun tie => ((rel_nested.mp (M.request { funs := [] } _ _ (.ecrecover [] rfl))).2 tie).1
   rw [charge_in h, charge_in h, charge_out no, charge_out no, leads.1, leads.2.1,
     show sliced hoistWeights.call "ecrecover" = 0 by decide] at low
   have := low rfl; omega
 
-private theorem slot_eval (p : DispatchReserve.Part) (u : ElabScope → String → Nat) :
-    value (raised K r u p) (.hoist (erc7201Synth (.num 0))) sc =
-      2 * charge K r (u sc) "uint256" + 2 * charge K r (u sc) "keccak256" +
-        charge K r (u sc) "abi.encode" := by
-  cases p <;> simp only [erc7201Synth, value, raised, scheme, SlicePayment.withCalls, hoistWeights,
-    callWeights, exprPotential, exprPotentials] <;> omega
-
 private theorem slot_needed (E : EarlyScoped R (before K q)) :
     (¬ K "uint256" ∧ ¬ K "keccak256") ∧ (K "abi.encode" → K "erc7201") := by
-  have low := not_above (E.request { funs := [] } (.call "erc7201" [.num 0]) _
-    ⟨fun _ => rfl, .erc7201 (.num 0)⟩)
-  rw [slot_eval, slot_eval,
+  have low := (rel_nested.mp (E.request { funs := [] } (.call "erc7201" [.num 0]) _
+    ⟨fun _ => rfl, .erc7201 (.num 0)⟩)).imp_right fun low tie => (low tie).1
+  rw [slot_value (scheme_light ..), slot_value (scheme_light ..),
     show value (raised K 1 LeadingCount.lead .leading) (.hoist (.call "erc7201" [.num 0]))
       { funs := [] } = charge K 1 (LeadingCount.lead { funs := [] }) "erc7201" from rfl,
     show value (raised K 3 (fun _ => sliced hoistWeights.call) .payment)
       (.hoist (.call "erc7201" [.num 0])) { funs := [] } =
         charge K 3 (sliced hoistWeights.call) "erc7201" from rfl] at low
+  simp only [raised, scheme_call, exprPotential, (scheme_light _ _ _).atom, Nat.add_zero] at low
   have encode := (charge_le (K := K) (r := 1) (LeadingCount.lead { funs := [] }) "abi.encode").1
   have bound := (charge_le (K := K) (r := 1) (LeadingCount.lead { funs := [] }) "erc7201").2
   rw [leads.1] at encode
@@ -376,7 +370,7 @@ private theorem cast_needed {f : String} (hf : f.startsWith "#bytesPrefix" = tru
   fun h => by
   have low : charge K 1 (LeadingCount.lead { funs := [] }) (tyName .uint (8 * n)) + 0 ≤
       charge K 1 (LeadingCount.lead { funs := [] }) f + 0 :=
-    (not_above (E.request { funs := [] } (.call f [.num 0]) _
+    (rel_nested.mp (E.request { funs := [] } (.call f [.num 0]) _
       ⟨fun _ => rfl, .prefixWord (.num 0) "w" hf hn⟩)).1
   have free : f ∉ CallCodings.coders := fun hc => by
     have other : ∀ g ∈ CallCodings.coders, g.data.take 12 ≠ "#bytesPrefix".data := by decide
