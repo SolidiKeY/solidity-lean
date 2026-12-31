@@ -18,39 +18,43 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementLoopPrepareReser
 not rise. This file compares `D` at a statement and at its requests, family by family of `StatementClosed.selected`.
 
 **Conditions on the charge** `d` (`Charges`): names that the passes write are free, `#callValue` is charged, only the names of the
-functions in scope are read, the slice charges hold, and hoisting returns nothing that counts more. Heads cost what calls do.
+functions in scope are read, the slice charges hold, the inner name of `abi.decode` costs no more than `abi.decode`, and hoisting
+returns nothing that counts more. Heads cost what calls do.
 
-**Both statement values** are treated: `DispatchReserve.value` and the repaired `entry d`, which is `EntryStatementValue.entryValue` with
-the self calls of `try` and of sends as further base calls (`paid`). A child is bounded at the second and the parent at the first,
-so each result holds at every value `Between` them.
+**Two statement values**: the first is `DispatchReserve.value`; the repaired one, `entry d`, is `EntryStatementValue.entryValue` with the
+self calls of `try` and of sends as further base calls (`paid`). Theorems with `Between` hold at both and at values between them;
+the others say at which value they hold. **Neither value is shown to work for every family**: self calls and `require` need the
+repaired one, and source loops are settled at the first one only.
 
 | Family | The count |
 |---|---|
 | `branch`; `hoist` | level (`branch_ahead`, `hoist_ahead`) |
-| blocks, the `unchecked` rewrite | level (`nested_ahead`) |
-| `Nested.loop`, a lowered source loop | level at `DispatchReserve.value` (`Charges.loop`); **open** at the repaired value |
-| `Own`: transfer, lowered loop, declarations, assignments, storage and memory initializers, compound and pushed assignments, pushes with a value, call statements | level (`own_ahead`), but for dispatches, which are premises |
-| `Own.tryCall`; sends | level at the repaired value, which pays for self calls (`selfPaid`), and at each value that meets `SelfPaid` |
-| the self call of `try` | can rise at `DispatchReserve.value` (`attempt_fails`) |
-| `Own.revertErr`; `Own.requireErr` | dropping at the repaired value (`error_ahead`); at `DispatchReserve.value` the first is level (`revert_ahead`) and the second can rise (`require_fails`) |
+| blocks, the `unchecked` rewrite | level (`nested_ahead`, which takes the loop comparison as a premise) |
+| `Nested.loop`, a lowered source loop | level at the first value (`Charges.loop`); **open** at the repaired one |
+| `Own`: transfer, hoists of a lowered loop, declarations, assignments, storage and memory initializers, compound and pushed assignments, pushes with a value, call statements | level (`own_ahead`), but for the next rows |
+| `Own.tryCall`; sends | level at the repaired value, which pays for self calls (`selfPaid`, `own_ahead`); at the first value the attempted call and the write of a send can rise (`attempt_fails`, `send_fails`) |
+| `Own.revertErr`; `Own.requireErr` | dropping at the repaired value (`error_ahead`); at the first value the former is level (`revert_ahead`) and the latter can rise (`require_fails`) |
 | dispatches of `Own.assignCalled`, `Own.memoryCalled`, and `Own.sliceBase` | level where the callee covers the declared functions (`assign_called`, `memory_called`, `slice_ahead`) |
 | `Open.pushEmpty`; `Open.pop` | level (`empty_ahead`) |
-| `Open.tupleDecl`; `Open.tupleAssign` | level where each dispatched callee covers (`Charges.tuple`, `repaired_tuple`); `abi.decode` is level (`Charges.decoded`) |
-| the early `#sliceDecode` | the prelude drops, from `RawOpenAgrees` (`slice_prelude`); the resumed statement is level (`slice_resumed`, `slice_resume`) |
+| `Open.tupleDecl`; `Open.tupleAssign` | level for charges at most one, where each dispatched callee costs what each name that a dispatch may call does (`Charges.tuple`); `abi.decode` is level (`decode_ahead`) |
+| the early `#sliceDecode` | the prelude drops, from `RawOpenAgrees` (`slice_prelude`); the resumed statement is level (`slice_resumed`), and the field follows from its certificate at `ahead D p` and a transitive order (`slice_resume`) |
 
-`own_ahead` is for every rank `q` that drops where `p` drops and the count does not rise (`Carries`), as `ahead D p` does. The dispatches,
-the slice base, the error statements and the early decode are premises of it at `q`, and so is the drop of a pushed value.
+`own_ahead` gives the fields of `Own` in `OwnLevel`, from the drops of `p` in `Own C R p`. Its other premises: hoisting at the new rank
+returns nothing outside `R`, the value pays for self calls (`SelfPaid`), and `p` drops at a computed callee (`ComputedDrops`, at
+every request) and at a value pushed to a getter (reached at the new rank), as these fields of `Own` mention the knot at the rank.
 
 **Functions named `#slice` or `#sliceRaw`.** `nesting` charges calls of these, so a dispatch that may run one counts more. The repaired
 charge `repaired` adds one at `#callValue` and, in a scope that declares such a name or `#callValue` (`Loud`), at each `Callable` name.
 It keeps `Opens` (`repaired_opens`), meets `Charges` for a relation that the hoister satisfies (`repaired_outputs`), and covers every
-callee in a scope that is not loud and every `Callable` callee elsewhere (`repaired_covers`).
+callee in a scope that is not loud and every `Callable` callee elsewhere (`repaired_covers`). For tuples it is also asked that no fresh
+name is `#slice`, `#sliceRaw` or `#callValue` (`repaired_tuple`).
 
-**What is left cannot be repaired by a charge of this form.** The passes write names such as `keccak256`, which must be free. If a local
-of a function type has that name and `#sliceRaw` is declared, `(a, b) = keccak256();` requests a chain that counts more, at every charge
-with `Opens` that leaves written names free (`dispatch_rises`, `opens_rises`). `StatementClosed.Own` asks for that dispatch whatever the types are, so at every charge with `Charges` and `Opens`
-`Own` fails at `ahead D p` if the contract has a function (`memory_fails`): `own_ahead` then needs another `q`. Other
-weights than those of calls were not tried.
+**What is left cannot be repaired by a charge of this form.** The passes write names such as `keccak256`, which must be free. In a scope
+that declares `#sliceRaw` but not `keccak256`, where `keccak256` is a local of a function type, `(a, b) = keccak256();` has a candidate
+request that counts more, at every charge with `Opens` that leaves written names free (`dispatch_rises`, `opens_rises`); the
+candidates, `RaisedStatementTuples.Reached`, leave out some guards of production. Separately, `StatementClosed.Own` asks for such a
+dispatch whatever the types are, so at every charge with `Charges` and `Opens` it fails at `ahead D p` if the contract has a function
+(`memory_fails`). Other weights than those of calls were not tried.
 
 The drop of `p` is a premise throughout. That the requests compared are all that production makes is what the landed theorems
 on the families say, not this file. **`Solidity.Goals.elabKernelTotal` is not proved here.**
@@ -133,7 +137,7 @@ local notation "cnts" => exprPotentials (callWeights (d sc))
 
 omit [FreshNames] in
 /-- Arguments count at most `n` together if each does. -/
-theorem args_iff {as : List RawExpr} : cnts as ≤ n ↔ ∀ a ∈ as, cnt a ≤ n :=
+private theorem args_iff {as : List RawExpr} : cnts as ≤ n ↔ ∀ a ∈ as, cnt a ≤ n :=
   ⟨fun h _ ha => Nat.le_trans (argument_le _ ha) h, potentials_le _ _ _⟩
 
 omit [FreshNames] in
@@ -229,25 +233,26 @@ theorem Charges.same (H : Charges R d) (q : Quiet t) (low : val (.stmt t) sc ≤
   H.quiet q (Nat.le_trans (Nat.le_max_left _ _) (Nat.le_trans (Nat.le_add_right _ _) low))
 
 omit [FreshNames] in
+/-- The callee and the arguments of a dispatch, and names, count at most the call. -/
+private theorem dispatched_le {h : RawExpr} {rest : List RawExpr} (low : cnt (.call f as) ≤ n)
+    (callee : HoistCallTailDecreases.Callee sc f as h rest) {e : RawExpr} (he : e = h ∨ e ∈ rest ∨ ∃ z, e = .name z) : cnt e ≤ n := by
+  rcases callee with ⟨rfl, rfl⟩ | ⟨_, rfl, rfl⟩ <;> rcases he with rfl | he | ⟨_, rfl⟩ <;>
+    (first | exact Nat.zero_le _ | exact parts_le low _ (.head _) | exact parts_le low _ he | exact parts_le low _ (.tail _ he))
+
+omit [FreshNames] in
 /-- **The calls of a dispatch**: every candidate counts at most `n`. -/
 theorem Charges.called (H : Charges R d) (low : cnt (.call f as) ≤ n)
     (cover : ∀ g, sc.funs.any (·.1 == g) = true → d sc g ≤ n) : CallBelow C sc f as fun i => entry d i sc ≤ n where
   result _ _ := low
   capture h rest callee T y e s he hs := by
-    have : cnt e ≤ n := by
-      rcases callee with ⟨rfl, rfl⟩ | ⟨_, rfl, rfl⟩ <;> rcases he with rfl | he | ⟨_, rfl⟩ <;>
-        (first | exact Nat.zero_le _ | exact parts_le low _ (.head _) | exact parts_le low _ he |
-          exact parts_le low _ (.tail _ he))
+    have := dispatched_le low callee he
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hs
     rcases hs with rfl | rfl | rfl | rfl <;>
       exact H.quiet (by intro q none; simp [RawStmt.flatMapDeep_eq, RawStmt.blocks, none])
         (most_le.mpr (by simp [RawStmt.exprs, this]))
   tree h rest callee tag dst fail ys cands ht _ _ declared last := by
     have last : fail = .revert ∨ fail = panicRevert := by simpa [panicRevert] using last
-    have tag : cnt tag ≤ n := by
-      rcases callee with ⟨rfl, rfl⟩ | ⟨_, rfl, rfl⟩ <;> rcases ht with rfl | ht | ⟨_, rfl⟩ <;>
-        (first | exact Nat.zero_le _ | exact parts_le low _ (.head _) | exact parts_le low _ ht |
-          exact parts_le low _ (.tail _ ht))
+    have tag := dispatched_le low callee ht
     refine H.same (chain_quiet (body := fun g => .assign (.name dst) (.call g (ys.map .name)))
       (fun _ q none => by simp [RawStmt.flatMapDeep_eq, RawStmt.blocks, none]) last cands) ?_
     refine chain_le (scheme_light ..) (body := fun g => .assign (.name dst) (.call g (ys.map .name))) tag cands
@@ -350,24 +355,6 @@ theorem Between.up (B : Between d D) {i : Call} {sc' : ElabScope} (low : rel (p 
     (le : entry d i sc' ≤ val (.stmt s) sc) :
     rel (ahead D p i sc') (ahead D p (.stmt s) sc) :=
   (ahead_iff low).mpr (Nat.le_trans (B.high _ _) (Nat.le_trans le (B.low _ _)))
-
-/-- **A rank `q` for which a drop of `p` suffices where the count `D` does not rise**, as for `ahead D p`. -/
-def Carries {β : Type} [WellFoundedRelation β] (D : Call → ElabScope → Nat) (p : Call → ElabScope → α)
-    (q : Call → ElabScope → β) : Prop :=
-  ∀ i sc' s sc, rel (p i sc') (p (.stmt s) sc) → D i sc' ≤ D (.stmt s) sc →
-    rel (q i sc') (q (.stmt s) sc)
-
-omit [FreshNames] in
-/-- `ahead D p` is such a rank. -/
-theorem carries_ahead (D : Call → ElabScope → Nat) (p : Call → ElabScope → α) : Carries D p (ahead D p) :=
-  fun _ _ _ _ low => (ahead_iff low).mpr
-
-omit [FreshNames] in
-/-- The comparison of `Between.up`, at any such rank. -/
-theorem Carries.up (c : Carries D p q) (B : Between d D) {i : Call} {sc' : ElabScope}
-    (low : rel (p i sc') (p (.stmt s) sc)) (le : entry d i sc' ≤ val (.stmt s) sc) :
-    rel (q i sc') (q (.stmt s) sc) :=
-  c _ _ _ _ low (Nat.le_trans (B.high _ _) (Nat.le_trans le (B.low _ _)))
 
 omit [FreshNames] in
 /-- A statement in a block, in a scope with the same functions. -/
@@ -671,7 +658,7 @@ theorem Charges.sent (H : Charges R d) {T : Option RawTy} {x r a x' r' a' : RawE
   exact ⟨all hx₁ hx₂ hx₃ hx₄, all ha₁ ha₂ ha₃ ha₄⟩
 
 omit [FreshNames] in
-theorem reader_names (fd : FunDecl) (sc : ElabScope) :
+private theorem reader_names (fd : FunDecl) (sc : ElabScope) :
     (receiveReader fd sc).funs.map (·.1) = sc.funs.map (·.1) := by
   simp only [receiveReader, List.map_map]
   exact List.map_congr_left fun x _ => by dsimp only [Function.comp]; split <;> rfl
@@ -691,55 +678,74 @@ structure ComputedDrops (C : Contract) (R : RawExpr → RawExpr → Prop) (p : C
     HoistCallTailDecreases.Prepared R as' actual →
     rel (p (.callRet callValueName actual none 256 false false false false) sc) (p (.stmt s) sc)
 
-omit [DecidableRel (WellFoundedRelation.rel (α := α))] in
 /-- **Call statements with a computed callee**: level. -/
-theorem computed_ahead [DecidableRel (WellFoundedRelation.rel (α := β))] (H : Charges R d) (B : Between d D)
-    (c : Carries D p q) (out : WithinV2 C R q) (name : ∀ g, e ≠ .name g)
+theorem computed_ahead (H : Charges R d) (B : Between d D)
+    (out : WithinV2 C R (ahead D p)) (name : ∀ g, e ≠ .name g)
     (kept : ∀ b m, e = .field b m → ["push", "pop", "transfer"].contains m = false)
     (k : ComputedDrops C R p (.call e as) sc Γ) :
-    StatementComputedCallGeneralOrder.Comparisons C R (q) (.call e as) sc Γ where
-  builtin es es' prep x hx i q _ _ _ _ _ := c.up B (k.builtin es es' prep x hx i q)
+    StatementComputedCallGeneralOrder.Comparisons C R (ahead D p) (.call e as) sc Γ where
+  builtin es es' prep x hx i q _ _ _ _ _ := B.up (k.builtin es es' prep x hx i q)
     (H.asks q ((H.computed name kept prep).1 es rfl x hx))
-  argument xs bs prep x hx i q _ _ _ _ _ := c.up B (k.argument xs bs prep x hx i q)
+  argument xs bs prep x hx i q _ _ _ _ _ := B.up (k.argument xs bs prep x hx i q)
     (H.asks q (parts_le ((H.computed name kept prep).2 xs bs rfl rfl) x hx))
-  lateCopy _ _ _ T y x _ _ _ _ _ := c.up B (k.lateCopy T y x) (H.late T y x)
+  lateCopy _ _ _ T y x _ _ _ _ _ := B.up (k.lateCopy T y x) (H.late T y x)
   dispatch xs bs prep st memo P actual next nextMemo run := by
     have outs : HoistCallTailDecreases.Prepared R bs actual := HoistCallTailDecreases.prepared_of_outputs
       (fun e sc st memo o st' memo' run => out e sc o ⟨st, memo, st', memo', run⟩)
       _ callValueName bs sc st memo (P, actual) next nextMemo run
-    exact c.up B (k.dispatch xs bs actual prep outs) (Nat.le_trans (Nat.add_le_add_left (H.args outs (Nat.le_refl _)) _)
+    exact B.up (k.dispatch xs bs actual prep outs) (Nat.le_trans (Nat.add_le_add_left (H.args outs (Nat.le_refl _)) _)
       ((H.computed name kept prep).2 xs bs rfl rfl))
 
-/-- **The families of `StatementClosed.Own`.** -/
-theorem own_ahead [DecidableRel (WellFoundedRelation.rel (α := β))] (H : Charges R d) (B : Between d D)
-    (carry : Carries D p q) (out : WithinV2 C R q) (h : Own C R p) (paid : SelfPaid d D)
+/-- The type of the field `f` of the structure `T`. -/
+local elab "field% " T:term:max f:ident : term => do
+  let T ← Lean.Elab.Term.elabType T
+  Lean.Elab.Term.synthesizeSyntheticMVarsNoPostponing
+  let some name := (← Lean.instantiateMVars T).getAppFn.constName? | throwError "a structure is expected"
+  Lean.Meta.withLocalDeclD `self T fun self => do Lean.Meta.inferType (← Lean.Meta.mkAppM (name ++ f.getId) #[self])
+
+/-- **The fields of `StatementClosed.Own` that need no more than drops of `p`**: each is the field of `Own` of that name. Left out are
+`assignCalled` and `memoryCalled`, which `Own` asks for whatever the types are (`memory_fails`), `sliceBase`, the error statements
+`revertErr` and `requireErr`, and the four fields of the early decode: each of them has a theorem of its own. -/
+structure OwnLevel (C : Contract) (R : RawExpr → RawExpr → Prop) (q : Call → ElabScope → β) [DecidableRel (WellFoundedRelation.rel (α := β))] :
+    Prop where
+  transfer : field% (Own C R q) transfer
+  loweredLoop : field% (Own C R q) loweredLoop
+  declInitLow : field% (Own C R q) declInitLow
+  declInitCalled : field% (Own C R q) declInitCalled
+  assignLow : field% (Own C R q) assignLow
+  storageWhole : field% (Own C R q) storageWhole
+  storageArgument : field% (Own C R q) storageArgument
+  storageLateCopy : field% (Own C R q) storageLateCopy
+  storageResult : field% (Own C R q) storageResult
+  memoryLow : field% (Own C R q) memoryLow
+  opAssignOther : field% (Own C R q) opAssignOther
+  pushOpAssign : field% (Own C R q) pushOpAssign
+  pushIncDec : field% (Own C R q) pushIncDec
+  sendOperands : field% (Own C R q) sendOperands
+  sendBody : field% (Own C R q) sendBody
+  sendWrite : field% (Own C R q) sendWrite
+  sendNested : field% (Own C R q) sendNested
+  pushValue : field% (Own C R q) pushValue
+  pushManyGetter : field% (Own C R q) pushManyGetter
+  pushManyLateCopy : field% (Own C R q) pushManyLateCopy
+  pushManyOrdinary : field% (Own C R q) pushManyOrdinary
+  callName : field% (Own C R q) callName
+  callMember : field% (Own C R q) callMember
+  callValue : field% (Own C R q) callValue
+  tryCall : field% (Own C R q) tryCall
+  receiverPush : field% (Own C R q) receiverPush
+
+/-- **The families of `StatementClosed.Own`**, at a value that pays for self calls. -/
+theorem own_ahead (H : Charges R d) (B : Between d D) (out : WithinV2 C R (ahead D p)) (h : Own C R p) (paid : SelfPaid d D)
     (member : ∀ b m args, m ≠ "push" → m ≠ "pop" → m ≠ "transfer" → ∀ sc Γ, ComputedDrops C R p (.call (.field b m) args) sc Γ)
     (computed : ∀ f args, (∀ g, f ≠ .name g) → (∀ b m, f ≠ .field b m) → ∀ sc Γ, ComputedDrops C R p (.call f args) sc Γ)
     (pushed : ∀ b a, (∀ f args, b ≠ .call f args) → ∀ sc Γ r x g as x',
       Prepared C sc Γ (.call (.field b "push") [a]) (.call (.field r "push") [x]) → Received R x r g as x' →
       ∀ st memo result next nextMemo,
-        knotWith (ElabV3.weightedRank C (q)) C (getterCall g as) sc st memo = .ok ((result, next), nextMemo) →
+        knotWith (ElabV3.weightedRank C (ahead D p)) C (getterCall g as) sc st memo = .ok ((result, next), nextMemo) →
         ReceiverPushDecreases.StorageArray result.1 → ∀ i, Requests C R x' i →
-          rel (p i sc) (p (.stmt (.call (.field b "push") [a])) sc))
-    (assign : ∀ l r sc Γ l' r', Prepared C sc Γ (.assign l r) (.assign l' r') →
-      ∀ f as, Left R r' (.call f as) → CallBelow C sc f as fun i =>
-        rel (q i sc) (q (.stmt (.assign l r)) sc))
-    (memory : ∀ T x e, T ≠ .named "#sliceBase" → ∀ sc Γ r,
-      Prepared C sc Γ (.declMemory T x (some e)) (.declMemory T x (some r)) →
-      ∀ f as, Left R r (.call f as) → StatementMemoryInitGeneralOrder.MemoryCallBounds C sc f as fun i =>
-        rel (q i sc) (q (.stmt (.declMemory T x (some e))) sc))
-    (slice : StatementSliceBaseGeneralOrder.SliceBaseComparisons C R (q))
-    (revert : StatementRevertErrorGeneralOrder.RevertErrorBounds C R (q))
-    (require : ∀ c e args sc st, StatementRequireErrorGeneralOrder.Bounds C R (q) c e args sc st)
-    (declPrelude : ∀ vs view rest sc st memo, StatementSliceTuplesGeneralOrder.PreludeDecrease C (q)
-      (.tupleDecl vs (.call "#sliceDecode" (view :: rest))) view sc st memo)
-    (declResume : ∀ vs view rest sc st memo,
-      StatementSliceTuplesGeneralOrder.ResumeDecrease C (q) (.tupleDecl vs) view rest sc st memo)
-    (assignPrelude : ∀ ls view rest sc st memo, StatementSliceTuplesGeneralOrder.PreludeDecrease C (q)
-      (.tupleAssign ls (.call "#sliceDecode" (view :: rest))) view sc st memo)
-    (assignResume : ∀ ls view rest sc st memo,
-      StatementSliceTuplesGeneralOrder.ResumeDecrease C (q) (.tupleAssign ls) view rest sc st memo) :
-    Own C R (q) := by
+          rel (p i sc) (p (.stmt (.call (.field b "push") [a])) sc)) :
+    OwnLevel C R (ahead D p) := by
   have target {T x r a sc Γ x' r' a'} (prep : Prepared C sc Γ (.send T x r a true) (.send T x' r' a' true)) (b : Bool) :
       entry d (.stmt (.assign x' (.bool b))) sc ≤ D (.stmt (.send T x r a true)) sc :=
     H.quiet (by still) (most_le.mpr (List.forall_mem_cons.mpr ⟨Nat.le_trans (H.sent prep).1 (Nat.le_trans (Nat.le_trans
@@ -748,25 +754,24 @@ theorem own_ahead [DecidableRel (WellFoundedRelation.rel (α := β))] (H : Charg
   exact {
     transfer := fun e as Γ e' as' sc prep i q => by
       have ⟨he, ha⟩ := List.forall_mem_cons.mp (H.prep prep)
-      exact carry.up B (h.transfer e as Γ e' as' sc prep i q) (q.elim (H.asks · (by simpa [exprPotential, callWeights] using he))
+      exact B.up (h.transfer e as Γ e' as' sc prep i q) (q.elim (H.asks · (by simpa [exprPotential, callWeights] using he))
         fun ⟨a, m, q⟩ => H.asks q (ha a m))
-    loweredLoop := fun a c ss Γ a' c' sc prep e he i q => carry.up B (h.loweredLoop a c ss Γ a' c' sc prep e he i q) <|
+    loweredLoop := fun a c ss Γ a' c' sc prep e he i q => B.up (h.loweredLoop a c ss Γ a' c' sc prep e he i q) <|
       H.asks q (Nat.le_trans (loopHoists_count (H.conditions sc) a' c' e he) (most_le.mpr (H.prep prep)))
-    declInitLow := fun T x r sc Γ r' prep i q => carry.up B (h.declInitLow T x r sc Γ r' prep i q)
+    declInitLow := fun T x r sc Γ r' prep i q => B.up (h.declInitLow T x r sc Γ r' prep i q)
       (H.reaches q (H.prep prep r' (.head _)))
-    declInitCalled := fun T x r sc Γ r' prep f as left res w => carry.up B (h.declInitCalled T x r sc Γ r' prep f as left res w)
+    declInitCalled := fun T x r sc Γ r' prep f as left res w => B.up (h.declInitCalled T x r sc Γ r' prep f as left res w)
       (H.left left (H.prep prep r' (.head _)))
-    assignLow := fun l r sc Γ l' r' prep i q => carry.up B (h.assignLow l r sc Γ l' r' prep i q)
+    assignLow := fun l r sc Γ l' r' prep i q => B.up (h.assignLow l r sc Γ l' r' prep i q)
       (q.elim (H.asks · (H.prep prep l' (.head _))) (H.reaches · (H.prep prep r' (.tail _ (.head _)))))
-    assignCalled := assign
-    storageWhole := fun T x e sc Γ e' prep whole i q => carry.up B (h.storageWhole T x e sc Γ e' prep whole i q)
+    storageWhole := fun T x e sc Γ e' prep whole i q => B.up (h.storageWhole T x e sc Γ e' prep whole i q)
       (H.asks q (H.prep prep e' (.head _)))
-    storageArgument := fun T x e sc Γ f args prep known a ha i q => carry.up B
+    storageArgument := fun T x e sc Γ f args prep known a ha i q => B.up
       (h.storageArgument T x e sc Γ f args prep known a ha i q) (H.asks q (parts_le (H.prep prep _ (.head _)) a ha))
-    storageLateCopy := fun T x e sc Γ f args prep known order U y z => carry.up B
+    storageLateCopy := fun T x e sc Γ f args prep known order U y z => B.up
       (h.storageLateCopy T x e sc Γ f args prep known order U y z) (H.late U y z)
     storageResult := fun T x e sc Γ e' prep f args call Γ' ref widths ty shape => by
-      refine carry.up B (h.storageResult T x e sc Γ e' prep f args call Γ' ref widths ty shape) ?_
+      refine B.up (h.storageResult T x e sc Γ e' prep f args call Γ' ref widths ty shape) ?_
       have low := H.prep prep e' (.head _)
       cases call with
       | ordinary _ out => exact Nat.le_trans (H.output sc _ _ out) low
@@ -774,19 +779,18 @@ theorem own_ahead [DecidableRel (WellFoundedRelation.rel (α := β))] (H : Charg
     memoryLow := fun T x e other sc Γ r prep => by
       have k := h.memoryLow T x e other sc Γ r prep
       have low := H.prep prep r (.head _)
-      exact ⟨fun U n eq i q => carry.up B (k.size U n eq i q) (H.asks q (by
+      exact ⟨fun U n eq i q => B.up (k.size U n eq i q) (H.asks q (by
           subst eq; simpa [exprPotential, callWeights] using low)),
-        fun whole i q => carry.up B (k.whole whole i q) (H.asks q low),
-        fun f args eq keep a ha i q => carry.up B (k.argument f args eq keep a ha i q) (H.asks q (parts_le (eq ▸ low) a ha)),
-        fun f args eq keep order known T y z => carry.up B (k.lateCopy f args eq keep order known T y z) (H.late T y z)⟩
-    memoryCalled := memory
+        fun whole i q => B.up (k.whole whole i q) (H.asks q low),
+        fun f args eq keep a ha i q => B.up (k.argument f args eq keep a ha i q) (H.asks q (parts_le (eq ▸ low) a ha)),
+        fun f args eq keep order known T y z => B.up (k.lateCopy f args eq keep order known T y z) (H.late T y z)⟩
     opAssignOther := {
-      left := fun op l r sc Γ l' r' other prep i q => carry.up B (h.opAssignOther.left op l r sc Γ l' r' other prep i q)
+      left := fun op l r sc Γ l' r' other prep i q => B.up (h.opAssignOther.left op l r sc Γ l' r' other prep i q)
         (H.asks q (H.prep prep l' (.head _)))
-      right := fun op l r sc Γ l' r' other prep i q => carry.up B (h.opAssignOther.right op l r sc Γ l' r' other prep i q)
+      right := fun op l r sc Γ l' r' other prep i q => B.up (h.opAssignOther.right op l r sc Γ l' r' other prep i q)
         (H.asks q (H.prep prep r' (.tail _ (.head _))))
       rewritten := fun op l r sc Γ l' r' other re prep l₂ r₂ Γ' e hl hr narrow called => by
-        refine carry.up B (h.opAssignOther.rewritten op l r sc Γ l' r' other re prep l₂ r₂ Γ' e hl hr narrow called) ?_
+        refine B.up (h.opAssignOther.rewritten op l r sc Γ l' r' other re prep l₂ r₂ Γ' e hl hr narrow called) ?_
         have left := Nat.le_trans (H.output sc _ _ hl) (H.prep prep l' (.head _))
         have right : count (d sc) r₂ ≤ val (.stmt (.opAssign op l r)) sc := by
           rcases hr with ⟨x, rfl⟩ | hr
@@ -798,74 +802,71 @@ theorem own_ahead [DecidableRel (WellFoundedRelation.rel (α := β))] (H : Charg
         exact ⟨left, Nat.le_trans node (by simp only [count, exprPotential, callWeights] at *; omega)⟩ }
     pushOpAssign := fun op b r sc un Γ b' r' prep t push => by
       have low := passed_le (H.conditions sc) prep
-      exact carry.up B (h.pushOpAssign op b r sc un Γ b' r' prep t push)
+      exact B.up (h.pushOpAssign op b r sc un Γ b' r' prep t push)
         (H.pushes push (low b' (.head _)) (low r' (.tail _ (.head _))))
-    pushIncDec := fun op b sc un Γ b' prep t push => carry.up B (h.pushIncDec op b sc un Γ b' prep t push)
+    pushIncDec := fun op b sc un Γ b' prep t push => B.up (h.pushIncDec op b sc un Γ b' prep t push)
       (H.pushes push (passed_le (H.conditions sc) prep b' (.head _)) (Nat.zero_le _))
-    sendOperands := fun T x r a sc Γ x' r' a' prep e he i q => carry.up B (h.sendOperands T x r a sc Γ x' r' a' prep e he i q)
+    sendOperands := fun T x r a sc Γ x' r' a' prep e he i q => B.up (h.sendOperands T x r a sc Γ x' r' a' prep e he i q)
       (H.asks q (H.prep prep e (by cases T <;> rcases he with rfl | rfl <;> simp [RawStmt.exprs])))
     sendBody := fun T x r a sc Γ x' r' a' prep v out fd found plain => by
       have own := H.output sc _ _ out
       have arg : count (d sc) a' ≤ count (d sc) a := (H.sent prep).2
-      refine carry _ _ _ _ (h.sendBody T x r a sc Γ x' r' a' prep v out fd found plain)
+      refine (fun low => (ahead_iff low).mpr : rel _ _ → _ ≤ _ → _) (h.sendBody T x r a sc Γ x' r' a' prep v out fd found plain)
         (Nat.le_trans (B.high _ _) (Nat.le_trans ?_ (paid.receive T x r a sc)))
       have same : heads d (receiveReader fd sc) = heads d sc := by simp only [heads, H.names _ _ (reader_names fd sc)]
       simp only [entry, entryValue, valueAt, value, same, scheme, exprPotentials, Nat.max_zero] at *
       exact Nat.add_le_add_left (Nat.le_trans (Nat.le_trans own arg) (Nat.le_max_right _ _)) _
-    sendWrite := fun T x r a sc Γ x' r' a' prep b => carry _ _ _ _ (h.sendWrite T x r a sc Γ x' r' a' prep b)
+    sendWrite := fun T x r a sc Γ x' r' a' prep b => (fun low => (ahead_iff low).mpr : rel _ _ → _ ≤ _ → _) (h.sendWrite T x r a sc Γ x' r' a' prep b)
       (Nat.le_trans (B.high _ _) (target prep b))
-    sendNested := fun T x r a sc Γ x' r' a' prep => carry _ _ _ _ (h.sendNested T x r a sc Γ x' r' a' prep)
+    sendNested := fun T x r a sc Γ x' r' a' prep => (fun low => (ahead_iff low).mpr : rel _ _ → _ ≤ _ → _) (h.sendNested T x r a sc Γ x' r' a' prep)
       (Nat.le_trans (B.high _ _) (H.top (target prep false)))
     pushValue := fun b a plain => by
       have k := h.pushValue b a plain
       have got {sc Γ r x x' g as'} (prep : Prepared C sc Γ _ (own "push" r [x])) (h : Received R x r g as' x') :=
         Asked.received (b := b) (args := [a]) prep (.inr ⟨rfl, ⟨a, rfl⟩, x, rfl⟩) nofun h
-      exact ⟨fun sc Γ r x prep e he i q => carry.up B (k.first sc Γ r x prep e he i q) (H.asked (.inl rfl) (.first prep he q)),
-        fun sc Γ g as x prep order known T y z => carry.up B (k.lateCopy sc Γ g as x prep order known T y z) (H.late T y z),
-        fun sc Γ r x g as x' prep path => carry.up B (k.getter sc Γ r x g as x' prep path) (H.asked (.inl rfl) (got prep path).1),
-        fun sc Γ r x g as x' prep path st memo result next nextMemo run array i q => carry.up B
+      exact ⟨fun sc Γ r x prep e he i q => B.up (k.first sc Γ r x prep e he i q) (H.asked (.inl rfl) (.first prep he q)),
+        fun sc Γ g as x prep order known T y z => B.up (k.lateCopy sc Γ g as x prep order known T y z) (H.late T y z),
+        fun sc Γ r x g as x' prep path => B.up (k.getter sc Γ r x g as x' prep path) (H.asked (.inl rfl) (got prep path).1),
+        fun sc Γ r x g as x' prep path st memo result next nextMemo run array i q => B.up
           (pushed b a plain sc Γ r x g as x' prep path st memo result next nextMemo run array i q)
           (H.asked (.inl rfl) ((got prep path).2 i q))⟩
-    pushManyGetter := fun r a a' args sc Γ f as b b' bs prep e he i q => carry.up B
+    pushManyGetter := fun r a a' args sc Γ f as b b' bs prep e he i q => B.up
       (h.pushManyGetter r a a' args sc Γ f as b b' bs prep e he i q) (H.asked (.inl rfl) (.getterArgument prep he q))
-    pushManyLateCopy := fun r a a' args sc Γ f as b b' bs prep order known T y x => carry.up B
+    pushManyLateCopy := fun r a a' args sc Γ f as b b' bs prep order known T y x => B.up
       (h.pushManyLateCopy r a a' args sc Γ f as b b' bs prep order known T y x) (H.late T y x)
-    pushManyOrdinary := fun r a a' args sc Γ e b b' bs plain prep x hx i q => carry.up B
+    pushManyOrdinary := fun r a a' args sc Γ e b b' bs plain prep x hx i q => B.up
       (h.pushManyOrdinary r a a' args sc Γ e b b' bs plain prep x hx i q) (H.asked (.inl rfl) (.ordinary prep plain hx q))
     callName := fun f args sc Γ => by
       have k := h.callName f args sc Γ
       have call {bs} (low : exprPotentials (callWeights (d sc)) bs ≤ exprPotentials (callWeights (d sc)) args) : count (d sc) (.call f bs) ≤ val (.stmt (.call (.name f) args)) sc :=
         Nat.le_trans (Nat.add_le_add_left low _) stmt_call
       exact {
-        discard := fun e prep i q => carry.up B (k.discard e prep i q) (H.asks q (by
+        discard := fun e prep i q => B.up (k.discard e prep i q) (H.asks q (by
           obtain ⟨o, t, w, _, order, fn, bytes, narrow⟩ := prep
           have c := H.conditions sc
           exact Nat.le_trans (TryPushCodings.narrowPure_le c _ _ narrow) (Nat.le_trans
             (TryPushCodings.bytesPure_le c _ _ bytes) (Nat.le_trans (TryPushCodings.fnPure_le c _ _ fn)
               (call (list_le (TryPushCodings.orderNamed_le c _) order))))))
-        builtin := fun bs prep un whole i q => carry.up B (k.builtin bs prep un whole i q) (H.asks q (call (H.named prep)))
-        modular := fun op a b c prep un whole mod i q => carry.up B (k.modular op a b c prep un whole mod i q) (H.asks q
+        builtin := fun bs prep un whole i q => B.up (k.builtin bs prep un whole i q) (H.asks q (call (H.named prep)))
+        modular := fun op a b c prep un whole mod i q => B.up (k.modular op a b c prep un whole mod i q) (H.asks q
           ((H.conditions sc).node_le rfl (parts_le (call (H.named prep)))))
-        argument := fun bs prep pre a ha i q => carry.up B (k.argument bs prep pre a ha i q)
+        argument := fun bs prep pre a ha i q => B.up (k.argument bs prep pre a ha i q)
           (H.asks q (parts_le (call (H.named prep)) a ha))
-        lateCopy := fun bs prep pre order known T y x => carry.up B (k.lateCopy bs prep pre order known T y x) (H.late T y x)
-        ordinary := fun bs prep pre ne cs out len => carry.up B (k.ordinary bs prep pre ne cs out len)
+        lateCopy := fun bs prep pre order known T y x => B.up (k.lateCopy bs prep pre order known T y x) (H.late T y x)
+        ordinary := fun bs prep pre ne cs out len => B.up (k.ordinary bs prep pre ne cs out len)
           (call (H.args out (H.named prep)))
-        constructor := fun bs prep pre eq top cs out len => carry.up B (k.constructor bs prep pre eq top cs out len)
+        constructor := fun bs prep pre eq top cs out len => B.up (k.constructor bs prep pre eq top cs out len)
           (by subst eq; exact call (H.args out (H.named prep))) }
-    callMember := fun b m args push pop transfer sc Γ => computed_ahead H B carry out nofun
+    callMember := fun b m args push pop transfer sc Γ => computed_ahead H B out nofun
       (fun _ _ eq => by cases eq; simp [push, pop, transfer]) (member b m args push pop transfer sc Γ)
-    callValue := fun f args name field sc Γ => computed_ahead H B carry out name (fun b m eq => absurd eq (field b m))
+    callValue := fun f args name field sc Γ => computed_ahead H B out name (fun b m eq => absurd eq (field b m))
       (computed f args name field sc Γ)
-    sliceBase := slice
-    revertErr := revert
-    requireErr := require
     tryCall := fun e g args rets ok err code pnc other sc => by
       have k := h.tryCall e g args rets ok err code pnc other sc
-      refine ⟨fun s' Γ prep a ha i q => carry.up B (k.operand s' Γ prep a ha i q) (H.asks q (H.prep prep a ha)),
-        fun known outside raw targets len simple => carry _ _ _ _ (k.attempt known outside raw targets len simple) ?_,
-        fun t check => carry.up B (k.check t check) ?_, fun t ht => ?_, fun t ht => ?_,
-        fun T x n mem => carry.up B (k.binder T x n mem) (H.quiet (by still) (Nat.zero_le _))⟩
+      refine ⟨fun s' Γ prep a ha i q => B.up (k.operand s' Γ prep a ha i q) (H.asks q (H.prep prep a ha)),
+        fun known outside raw targets len simple => (fun low => (ahead_iff low).mpr : rel _ _ → _ ≤ _ → _) (k.attempt known outside raw targets len simple) ?_,
+        fun t check => B.up (k.check t check) ?_, fun t ht => ?_, fun t ht => ?_,
+        fun T x n mem => B.up (k.binder T x n mem) (H.quiet (by still) (Nat.zero_le _))⟩
       · refine Nat.le_trans (B.high _ _) (Nat.le_trans ?_ (paid.attempt e g args rets ok err code pnc other sc))
         have none : exprPotentials (callWeights (d sc)) raw ≤ 0 := args_iff.mpr fun a ha => by
           have := simple a ha
@@ -875,9 +876,9 @@ theorem own_ahead [DecidableRel (WellFoundedRelation.rel (α := β))] (H : Charg
       · cases check <;> refine H.quiet (by still) (most_le.mpr (List.forall_mem_singleton.mpr ?_))
         · rename_i q m _; unfold inTyCond; split <;> simp [exprPotential, callWeights]
         · exact Nat.zero_le _
-      · refine carry _ _ _ _ (k.own t ht) (ht.elim (fun m => B.nested (.head _) m rfl) fun m => ?_)
+      · refine (fun low => (ahead_iff low).mpr : rel _ _ → _ ≤ _ → _) (k.own t ht) (ht.elim (fun m => B.nested (.head _) m rfl) fun m => ?_)
         exact B.nested (.tail _ (.tail _ (.head _))) m.2 rfl
-      · refine carry _ _ _ _ (k.clause t ht) ?_
+      · refine (fun low => (ahead_iff low).mpr : rel _ _ → _ ≤ _ → _) (k.clause t ht) ?_
         rcases ht with m | m | m
         · exact B.nested (.tail _ (.head _)) m rfl
         · exact B.nested (.tail _ (.tail _ (.head _))) m rfl
@@ -886,17 +887,14 @@ theorem own_ahead [DecidableRel (WellFoundedRelation.rel (α := β))] (H : Charg
       have k := h.receiverPush
       have got {f args a sc Γ r x x' g as'} (prep : Prepared C sc Γ _ (own "push" r [x])) (h : Received R x r g as' x') :=
         Asked.received (b := .call f args) (args := [a]) prep (.inr ⟨rfl, ⟨a, rfl⟩, x, rfl⟩) nofun h
-      exact ⟨fun f args a sc Γ r b prep e he i q => carry.up B (k.first f args a sc Γ r b prep e he i q)
+      exact ⟨fun f args a sc Γ r b prep e he i q => B.up (k.first f args a sc Γ r b prep e he i q)
           (H.asked (.inl rfl) (.first prep he q)),
-        fun f args a sc T y x => carry.up B (k.late f args a sc T y x) (H.late T y x),
-        fun f args a sc Γ r b g as b' prep path => carry.up B (k.getter f args a sc Γ r b g as b' prep path)
+        fun f args a sc T y x => B.up (k.late f args a sc T y x) (H.late T y x),
+        fun f args a sc Γ r b g as b' prep path => B.up (k.getter f args a sc Γ r b g as b' prep path)
           (H.asked (.inl rfl) (got prep path).1),
-        fun f args a sc Γ r b g as b' prep path i q => carry.up B (k.pushed f args a sc Γ r b g as b' prep path i q)
+        fun f args a sc Γ r b g as b' prep path i q => B.up (k.pushed f args a sc Γ r b g as b' prep path i q)
           (H.asked (.inl rfl) ((got prep path).2 i q))⟩
-    declPrelude := declPrelude
-    declResume := declResume
-    assignPrelude := assignPrelude
-    assignResume := assignResume }
+    }
 
 /-! ### Error statements -/
 
@@ -1114,6 +1112,27 @@ theorem Charges.decoded (H : Charges R d) {x : String} {e : RawExpr} {ts : List 
     exact H.quiet (by still) (most_le.mpr (by
       simpa [RawStmt.exprs] using ⟨targets _ (List.fst_mem_of_mem_zipIdx mem), (one k).2⟩))
 
+omit [DecidableRel (WellFoundedRelation.rel (α := α))] in
+/-- **`abi.decode` tuples**: level, in the form that the premises `low` of `StatementAbiDecodeTuples.tupleDecl` and `tupleAssign`
+have, from the same drops of `p`. -/
+theorem decode_ahead (H : Charges R d) (B : Between d D) {r r₁ e : RawExpr} {ts : List RawExpr} {x : String} :
+    (∀ vs, r.orderNamed sc.funs = .ok r₁ → fnPure C Γ r₁ = .ok (.call "abi.decode" [e, .tuple ts]) →
+      ∀ t ∈ StatementAbiDecodeTuples.decodeDecls C x vs e ts, rel (p (.stmt t) sc) (p (.stmt (.tupleDecl vs r)) sc) →
+        rel (ahead D p (.stmt t) sc) (ahead D p (.stmt (.tupleDecl vs r)) sc)) ∧
+    ∀ ls ls₁ ls₂, (RawStmt.tupleAssign ls r).mapExprsM (·.orderNamed sc.funs) = .ok (.tupleAssign ls₁ r₁) →
+      (RawStmt.tupleAssign ls₁ r₁).mapExprsM (fnPure C Γ) = .ok (.tupleAssign ls₂ (.call "abi.decode" [e, .tuple ts])) →
+      ∀ t ∈ StatementAbiDecodeTuples.decodeAssigns C x ls₂ e ts, rel (p (.stmt t) sc) (p (.stmt (.tupleAssign ls r)) sc) →
+        rel (ahead D p (.stmt t) sc) (ahead D p (.stmt (.tupleAssign ls r)) sc) := by
+  have c := H.conditions sc
+  constructor
+  · intro vs order fn t ht low
+    exact B.up low ((H.decoded (Nat.le_trans (TryPushCodings.fnPure_le c _ _ fn) (Nat.le_trans
+      (TryPushCodings.orderNamed_le c _ _ _ order) (own_le (s := .tupleDecl vs r) (.head _))))).1 vs t ht)
+  · intro ls ls₁ ls₂ order fn t ht low
+    have kept := most_le.mp (Nat.le_trans ((PassCodings.mapExprsM_kept (TryPushCodings.orderNamed_le c _) order).trans
+      (PassCodings.mapExprsM_kept (TryPushCodings.fnPure_le c) fn)).2 (most_le.mpr fun _ => own_le))
+    exact B.up low ((H.decoded (kept _ (by simp [RawStmt.exprs]))).2 ls₂ (fun l hl => kept l (by simp [RawStmt.exprs, hl])) t ht)
+
 /-! ### The early form `#sliceDecode` -/
 
 /-- **The prelude of a raw view drops**, whatever `p` is. -/
@@ -1275,7 +1294,8 @@ variable {C : Contract} {d : ElabScope → String → Nat} {R : RawExpr → RawE
 
 /-- **The obstruction at a tuple**: where `keccak256` is a local of a function type and `g` is declared, no charge
 that is free at the names the passes write and positive at `g` keeps `(a, b) = keccak256();` level: the chain that
-calls `g` costs more, in both values. -/
+calls `g`, a candidate request (`RaisedStatementTuples.Reached`), costs more, in both values. That production makes it is not
+proved: `Reached` leaves out some guards. -/
 theorem dispatch_rises {sc : ElabScope} {Γ : ECtx} {g : String} (free : d sc "keccak256" = 0) (pos : 0 < d sc g)
     (scope : sc.funs.any (·.1 == g) = true) (own : sc.funs.all (·.1 != "keccak256") = true)
     (typed : ∃ ty, fnTyOfExpr C Γ (.name "keccak256") = some ty) :
@@ -1317,8 +1337,8 @@ private theorem level {i j : Call} {sc sc' : ElabScope} (h : rel (ahead D p i sc
   · exact Nat.le_of_eq h.1
 
 /-- **`bytes memory x = keccak256();` breaks `Own.memoryCalled`** at both values, in a scope that declares `#sliceRaw`: that
-field asks for the dispatch of every name, and the chain that calls `#sliceRaw` counts one. So `own_ahead` cannot give `Own` at
-`ahead D p` for a charge that opens slices, unless the contract has no functions. -/
+field asks for the dispatch of every name, and the chain that calls `#sliceRaw` counts one. So `Own` fails at
+`ahead D p` for a charge that opens slices if the contract has a function: `OwnLevel` leaves the field out. -/
 theorem memory_fails [DecidableRel (WellFoundedRelation.rel (α := α))] (H : Charges R d) (B : Between d D)
     (opens : ∀ sc, Opens (d sc))
     (funs : C.funs ≠ []) : ¬ Own C R (ahead D p) := fun own => by
@@ -1365,6 +1385,36 @@ theorem attempt_fails [DecidableRel (WellFoundedRelation.rel (α := α))] (opens
     peak, LoopCodings.peaks, most, exprPotentials, exprPotential, callWeights] at low
   omega
 
+private theorem raw_bytes : bytesPure C [] (.call "#sliceRaw" []) = pure (.call "#sliceRaw" []) := by
+  have ty : bytesTy? "#sliceRaw" = none := by
+    unfold bytesTy?; rw [HoistConditional.prefix_first_ne_export _ "bytes" (by decide) (by decide)]; rfl
+  have own : "#sliceRaw".startsWith "#bytesPrefix" = false := by decide
+  rw [bytesPure_call _ _ _ _ (by decide), own, ty,
+    show dynBytesTy "#sliceRaw" = false by decide, show encodeBuiltin "#sliceRaw" = false by decide,
+    show ("#sliceRaw" == "string.concat") = false by decide, show ("#sliceRaw" == "bytes.concat") = false by decide,
+    show ("#sliceRaw" == "erc7201") = false by decide]
+  simp only [Bool.false_and, Bool.false_eq_true, if_false, List.mapM_nil, pure_bind]
+  split
+  · simp only [List.zip_nil_right, List.mapM_nil, pure_bind, ite_self]
+  · rfl
+
+/-- **A send that assigns its result to `#sliceRaw()` breaks `Own.sendWrite` at `DispatchReserve.value`**: `RawStmt.exprs` leaves the
+target out, and the assignment to it counts one. The repaired value pays (`selfPaid`). -/
+theorem send_fails [DecidableRel (WellFoundedRelation.rel (α := α))] (opens : ∀ sc, Opens (d sc)) (T : RawTy) :
+    ¬ Own C R (ahead (value (heads d)) p) := fun own => by
+  let sc : ElabScope := { funs := [] }
+  have prep : Prepared C sc [] (.send (some T) (.call "#sliceRaw" []) (.num 0) (.num 0) true)
+      (.send (some T) (.call "#sliceRaw" []) (.num 0) (.num 0) true) := by
+    refine ⟨.send (some T) (.call "#sliceRaw" []) (.num 0) (.num 0) true, .send (some T) (.call "#sliceRaw" []) (.num 0) (.num 0) true,
+      .send (some T) (.call "#sliceRaw" []) (.num 0) (.num 0) true, ?_, ?_, ?_, ?_⟩ <;>
+      simp only [bytesStmt, RawStmt.mapExprsM, fnPure_call_nil, fnPure_other C [], raw_bytes, bytesPure_other C [], narrowPure_call,
+        narrowPure_other C _ []] <;> rfl
+  have low := level (own.sendWrite _ _ _ _ sc [] _ _ _ prep true)
+  have pos := (opens sc).positive
+  simp [value, Scheme.weight, RawStmt.flatMapDeep_eq, RawStmt.blocks, RawStmt.exprs, roots, scheme, stmtCount,
+    peak, most, exprPotentials, exprPotential, callWeights] at low
+  omega
+
 /-- **`require(true, #sliceRaw());` breaks `Own.requireErr` at `DispatchReserve.value`**, where `#sliceRaw` is no error of the
 contract: it is lowered to `require(true, m)` with the call as its message `m`, whose hoist counts one. The repaired value drops
 there (`error_ahead`). -/
@@ -1377,20 +1427,8 @@ theorem require_fails [DecidableRel (WellFoundedRelation.rel (α := α))] (opens
     ⟨.bool true, [], [], {}, {}, rfl, by unfold ElabAgree.entryErrorArgs; rw [undeclared]; rfl, .inl ⟨undeclared, rfl⟩⟩
   have prep : StatementRequireErrorGeneralOrder.Prepared C sc [] (.requireReason (.bool true) (.call "#sliceRaw" []))
       (.requireReason (.bool true) (.call "#sliceRaw" [])) := by
-    have bytes : bytesPure C [] (.call "#sliceRaw" []) = pure (.call "#sliceRaw" []) := by
-      have ty : bytesTy? "#sliceRaw" = none := by
-        unfold bytesTy?; rw [HoistConditional.prefix_first_ne_export _ "bytes" (by decide) (by decide)]; rfl
-      have own : "#sliceRaw".startsWith "#bytesPrefix" = false := by decide
-      rw [bytesPure_call _ _ _ _ (by decide), own, ty,
-        show dynBytesTy "#sliceRaw" = false by decide, show encodeBuiltin "#sliceRaw" = false by decide,
-        show ("#sliceRaw" == "string.concat") = false by decide, show ("#sliceRaw" == "bytes.concat") = false by decide,
-        show ("#sliceRaw" == "erc7201") = false by decide]
-      simp only [Bool.false_and, Bool.false_eq_true, if_false, List.mapM_nil, pure_bind]
-      split
-      · simp only [List.zip_nil_right, List.mapM_nil, pure_bind, ite_self]
-      · rfl
     refine ⟨.requireReason (.bool true) (.call "#sliceRaw" []), .requireReason (.bool true) (.call "#sliceRaw" []), ?_, ?_, ?_⟩ <;>
-      simp only [bytesStmt, RawStmt.mapExprsM, fnPure_call_nil, fnPure_other C [], bytes, bytesPure_other C [], narrowPure_call,
+      simp only [bytesStmt, RawStmt.mapExprsM, fnPure_call_nil, fnPure_other C [], raw_bytes, bytesPure_other C [], narrowPure_call,
         narrowPure_other C _ []] <;> rfl
   have low := level ((own.requireErr (.bool true) "#sliceRaw" [] sc ([], 0)).hoist lowered prep (.tail _ (.head _)) (.call _ _))
   have pos := (opens sc).positive
@@ -1409,8 +1447,6 @@ end Rises
 #guard_msgs (whitespace := lax) in #print axioms hoist_ahead
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement.nested_ahead' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms nested_ahead
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement.selfPaid' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms selfPaid
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement.own_ahead' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms own_ahead
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement.error_ahead' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -1421,12 +1457,14 @@ end Rises
 #guard_msgs (whitespace := lax) in #print axioms slice_ahead
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement.empty_ahead' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms empty_ahead
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement.Charges.decoded' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms Charges.decoded
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement.decode_ahead' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms decode_ahead
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement.slice_prelude' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms slice_prelude
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement.slice_resume' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms slice_resume
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement.repaired_opens' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms repaired_opens
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement.repaired_outputs' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms repaired_outputs
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement.repaired_covers' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -1439,6 +1477,8 @@ end Rises
 #guard_msgs (whitespace := lax) in #print axioms memory_fails
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement.attempt_fails' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms attempt_fails
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement.send_fails' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms send_fails
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement.require_fails' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms require_fails
 end Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement
