@@ -1,0 +1,62 @@
+{
+ "Solidity/Examples/PartialVerification/Sequence.lean:Solidity.Examples.PartialVerification.Sequence.guarded_claim": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/PartialVerification/Sequence.lean:Solidity.Examples.PartialVerification.Sequence.guarded_filled": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/PartialVerification/Sequence.lean:Solidity.Examples.PartialVerification.Sequence.guarded_first_check": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/PartialVerification/Sequence.lean:Solidity.Examples.PartialVerification.Sequence.guarded_reaches": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/PartialVerification/Sequence.lean:Solidity.Examples.PartialVerification.Sequence.idle_returns": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/PartialVerification/Sequence.lean:Solidity.Examples.PartialVerification.Sequence.repaired_claim": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/PartialVerification/Sequence.lean:Solidity.Examples.PartialVerification.Sequence.repaired_filled": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/PartialVerification/Sequence.lean:Solidity.Examples.PartialVerification.Sequence.second_hole_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/PartialVerification/Sequence.lean:Solidity.Examples.PartialVerification.Sequence.swap_holes": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/PartialVerification/Sequence.lean:Solidity.Examples.PartialVerification.Sequence.swap_holes_separated": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/PartialVerification/Sequence.lean:Solidity.Examples.PartialVerification.Sequence.swap_holes_then": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/PartialVerification/Sequence.lean:Solidity.Examples.PartialVerification.Sequence.variant_refuted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

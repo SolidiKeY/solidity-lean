@@ -1,0 +1,1 @@
+| `Examples/InvariantCandidates/InitFlag.lean` | Houdini's filter on implications between the flags of an initialisable contract: three candidates kept and inductive, two dropped in successive rounds with the runs that break them; `stopped → limit ≠ 0` in every reached storage, though that claim is not inductive on its own |

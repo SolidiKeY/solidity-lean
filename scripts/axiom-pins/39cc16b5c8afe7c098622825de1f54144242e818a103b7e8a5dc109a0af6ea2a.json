@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/RedTeam/Hunt/AbiEntry.lean:Solidity.HuntAbiEntry.audited": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

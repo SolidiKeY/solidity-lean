@@ -1,25 +1,24 @@
-import Solidity.Goals.LoweringSessionV2
+import Solidity.Examples.NonVacuity.SessionOrigin
 import Solidity.Correctness.Lowering.Sim.Coverage.BooleanStatements
 import Solidity.Lowering.P9.InferenceCuts
 import Solidity.Lowering.P9.ElaborationAdmission
 import Solidity.Correctness.Lowering.Loops.Identity
 
 /-!
-# Non-vacuity of `loweringBySimulationV6`: the session lift is vacuous, the run premises are met
+# Premises of `loweringBySimulationV6` at a storage write and a revert
 
 `Solidity.Goals.loweringBySimulationV6` is neither proved nor restated here.
-* **`Names` cannot be met** (`not_names`). `Compilation.Names` ranges over every declaration
-  with a body, not over the unit's, and the body table (`Source.elabBody`) reads neither a
-  declaration's name nor its membership. An empty function under a name the compilation lacks
-  (`stray`) refutes `Names` for every elaborated program. So `SessionLiftV4 D` holds of **every**
-  `D` (`sessionLiftV4_vacuous`), and the goal says only what `v6_iff` states.
+* **One premise cannot be met**: no compilation has `Compilation.Names` of an elaborated program
+  (`Sim.SessionLiftV4.not_names`), so `SessionLiftV4` holds vacuously of every diagram
+  (`SessionOrigin.sessionLiftV4_vacuous`). Neither is evidence for the goal.
 * **The other compilation and run premises are met together** (`premises`) by `contract C {
-  bool x; function set() internal { x = true; } function fail() internal { revert(); } }`.
+  bool x; function set() internal { x = true; } function fail() internal { revert(); } }`,
+  with `Names` read over the unit's declarations (`SessionOrigin.DeclaredNames`).
   `ProductionV2` is met under `elabKernelTotal`, an open goal: the raw elaborator is `partial`.
   Not covered: the functions are internal, so no calldata enters them and the premises on
   entries hold trivially; the session's own state premises (`LiftV3`); and `valRel`, as there
-  are no locals. The diagram is `diagramV4`, which is **not** a witness of the goal: it fails
-  `TotalV2` at other sites (`CoverageV4.Callee.not_totalV2_v4`).
+  are no locals. The diagram is `diagramV4`, which is not a witness of the goal here: under the
+  same `elabKernelTotal` it fails `TotalV2` at another site (`CoverageV4.Callee.not_totalV2_v4`).
 * **Separation.** With the relations of `diagramV4` the simulation clause holds of `x = b;` for
   `set` exactly when `b = true` (`set_separates`), and of `revert` for `fail` (`fail_right`),
   which no diagram matches with a normal end (`fail_wrong`). For storage this rests on `globRel`:
@@ -112,7 +111,7 @@ theorem elaborated (p : Roadmap.Pipeline) : ∃ el, Source.elaborate (resolution
     rw [some_of set_resolved, some_of fail_resolved, bases]; rfl
   simp only [Source.elaborate, resolution_env, ok, ↓reduceIte]; exact ⟨_, rfl⟩
 
-/-! ## `Names` cannot be met -/
+/-! ## The premises of the session lift, `Names` over the unit only -/
 /-- An elaborated program has the canonical body table of its environment, with all its facts. -/
 theorem prog_body {r : Source.Resolution} {el : Source.Elaborated} {E : Source.Env}
     (h : Source.elaborate r = some el) (env : r.env = E) {d : Source.Decl} {rb : Source.RBody E}
@@ -121,41 +120,6 @@ theorem prog_body {r : Source.Resolution} {el : Source.Elaborated} {E : Source.E
     ∃ rb, el.prog.body d = some rb ∧ motive el.res.env rb := by
   obtain ⟨hr, hp⟩ := elaborate_program h; subst hr env
   exact ⟨rb, by rw [eq_of_heq hp]; exact hb, fact⟩
-/-- `function f() internal {}` as a declaration of `main`; it need not be in any unit. -/
-def stray (main f : String) : Source.Decl := fnDecl main f .nil
-
-/-- **No compilation has the `Names` of an elaborated program.** -/
-theorem not_names {r : Source.Resolution} {el : Source.Elaborated}
-    (h : Source.elaborate r = some el) (fixed : Roadmap.Fixed) (main : String) (c : Compilation) :
-    ¬ c.Names (srcProgOf el fixed main) := by
-  intro names
-  obtain ⟨f, long⟩ : ∃ f : String, f.length = (c.C.funs.map (·.1.length)).sum + 1 :=
-    ⟨⟨List.replicate _ 'a'⟩, List.length_replicate⟩
-  obtain ⟨b, hb⟩ := Option.isSome_iff_exists.mp
-    (InferenceCuts.body_some r.env (stray main f) (frameOf .nil) rfl rfl (no_mods ..))
-  obtain ⟨rb, hb, _⟩ := prog_body h rfl (d := stray main f) (rb := b.val)
-    (by simp only [Source.progOf, hb, Option.map_some]) (fun _ _ => True) trivial
-  obtain ⟨fd, mem⟩ := names.1 (stray main f) rb ⟨hb, rfl, rfl⟩
-  obtain ⟨s, t, split⟩ := List.append_of_mem mem
-  simp only [split, stray, fnDecl, List.map_append, List.map_cons, List.sum_append_nat, List.sum_cons] at long
-  omega
-
-/-- **The v4 session lift holds of every diagram**, whatever it associates or relates. -/
-theorem sessionLiftV4_vacuous [FreshNames] (D : Diagram) : SessionLiftV4 D :=
-  fun _ _ _ fixed main c h _ names _ => absurd names (not_names h fixed main c)
-
-/-- **What the goal says**: only the diagram's own conjuncts; the lift is vacuous, the caller bound proved. -/
-theorem v6_iff : Solidity.Goals.loweringBySimulationV6 ↔ letI : FreshNames := productionNames
-    ∃ D : Diagram, D.SimulatesV2 ∧ D.FrameTotal ∧ D.TotalV2 :=
-  letI : FreshNames := productionNames
-  ⟨fun ⟨_, D, a, b, c, _⟩ => ⟨D, a, b, c⟩,
-    fun ⟨D, a, b, c⟩ => ⟨caller_bound, D, a, b, c, sessionLiftV4_vacuous D⟩⟩
-
-/-! ## The other premises of the session lift -/
-/-- `Compilation.Names` read over the declarations of the unit only. -/
-def NamesOfUnit {E : Source.Env} (c : Compilation) (P : Source.SrcProg E) : Prop :=
-  (∀ d ∈ E.decls, ∀ rb, SrcFun P d rb → ∃ fd, (d.name, fd) ∈ c.C.funs) ∧
-  ∀ f fd, (f, fd) ∈ c.C.funs → ∃ d ∈ E.decls, ∃ rb, SrcFun P d rb ∧ d.name = f
 section Session
 variable {p : Roadmap.Pipeline} {el : Source.Elaborated}
   (h : Source.elaborate (resolution p) = some el) (fixed : Roadmap.Fixed)
@@ -173,18 +137,18 @@ theorem origin : Origin (srcProgOf el fixed "C") unit compilation := by
     · exact .mk (.tail _ (.head _)) ⟨rfl, rfl, rfl, rfl, Total.Spells.items_spellsT _ _ _ rfl⟩
   · simp only [compilation, entryOf, Source.Glob.pickFn, hF, srcProgOf, hx, List.find?_nil]
 
-theorem namesOfUnit : NamesOfUnit compilation (srcProgOf el fixed "C") := by
+theorem declaredNames : SessionOrigin.DeclaredNames compilation (srcProgOf el fixed "C") := by
   obtain ⟨_, hs, _⟩ := prog_body h (resolution_env p) set_resolved (fun _ _ => True) trivial
   obtain ⟨_, hf, _⟩ := prog_body h (resolution_env p) fail_resolved (fun _ _ => True) trivial
-  refine ⟨fun d hd rb hb => ?_, fun f fd mem => ?_⟩
+  refine ⟨fun d rb hd hb => ?_, fun f fd mem => ?_⟩
   · rw [env_eq h] at hd
     simp only [E, List.mem_cons, List.not_mem_nil, or_false] at hd
     rcases hd with rfl | rfl | rfl | rfl
     all_goals first | exact ⟨setFun, .head _⟩ | exact ⟨failFun, .tail _ (.head _)⟩ | cases hb.2.1
   · simp only [compilation, contract, List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at mem
     rcases mem with ⟨rfl, _⟩ | ⟨rfl, _⟩
-    · exact ⟨setDecl, by rw [env_eq h]; exact .tail _ (.tail _ (.head _)), _, ⟨hs, rfl, rfl⟩, rfl⟩
-    · exact ⟨failDecl, by rw [env_eq h]; exact .tail _ (.tail _ (.tail _ (.head _))), _, ⟨hf, rfl, rfl⟩, rfl⟩
+    · exact ⟨setDecl, _, by rw [env_eq h]; exact .tail _ (.tail _ (.head _)), ⟨hs, rfl, rfl⟩, rfl⟩
+    · exact ⟨failDecl, _, by rw [env_eq h]; exact .tail _ (.tail _ (.tail _ (.head _))), ⟨hf, rfl, rfl⟩, rfl⟩
 end Session
 theorem accepted [FreshNames] : compilation.Accepted :=
   ⟨fun _ P h => by cases (Option.some.inj h : _ = P); exact .nil, nofun⟩
@@ -466,11 +430,11 @@ theorem premises (hk : Solidity.Goals.elabKernelTotal) (p : Roadmap.Pipeline)
     (fixed : Roadmap.Fixed) :
     ∃ el, Source.elaborate (Source.resolveUnit { pipeline := p } unit) = some el ∧
       Origin (srcProgOf el fixed "C") unit compilation ∧
-      NamesOfUnit compilation (srcProgOf el fixed "C") ∧ compilation.Accepted ∧
+      SessionOrigin.DeclaredNames compilation (srcProgOf el fixed "C") ∧ compilation.Accepted ∧
       Met (srcProgOf el fixed "C") setDecl setFun (writeStmt true) ∧
       Met (srcProgOf el fixed "C") failDecl failFun .revert :=
   let ⟨el, h⟩ := elaborated p
-  ⟨el, h, origin h fixed, namesOfUnit h fixed, accepted,
+  ⟨el, h, origin h fixed, declaredNames h fixed, accepted,
     met h fixed 0 rfl rfl rfl rfl rfl set_resolved (by repeat constructor)
       ⟨production _ _ (lowered _ _ rfl rfl rfl rfl (fun _ => by simp only [freshenStmt]) rfl)
         (set_elaborated hk), fun m => (set_separates m true).mpr rfl⟩,
@@ -481,7 +445,7 @@ end Together
 
 -- The build fails if a main theorem uses an axiom other than the three standard ones.
 open Lean Elab Command in run_elab do
-  for decl in [``not_names, ``sessionLiftV4_vacuous, ``v6_iff, ``premises, ``set_separates,
+  for decl in [``premises, ``set_separates,
       ``fail_right, ``fail_wrong, ``blind_accepts] do
     let deps ← collectAxioms decl
     unless deps.all ([``propext, ``Classical.choice, ``Quot.sound].contains ·) do

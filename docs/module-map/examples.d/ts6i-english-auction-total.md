@@ -1,0 +1,1 @@
+| `Examples/TotalSpecs/EnglishAuction.lean` | `Benchmark/Governance/EnglishAuction` totally specified: exact return conditions of `bid`, `withdraw` and `auctionEnd` (payment included), a second `auctionEnd` reverts, and both time checks admit `auctionEndTime`. |

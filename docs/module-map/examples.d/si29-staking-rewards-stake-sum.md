@@ -1,0 +1,1 @@
+| `Examples/SumInvariants/StakingRewards.lean` | Staking reward calculator: the port declares no state, so the sum of stakes, the bound by the total and a withdrawal that lowers a stake have no instance over it; every committed program over the port, its two functions included, leaves the storage as it was. |

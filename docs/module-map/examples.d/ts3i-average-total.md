@@ -1,0 +1,1 @@
+| `Examples/TotalSpecs/Average.lean` | Total specification of the overflow-free average (`Examples/Benchmark/MathLib/Average.lean`): the carry identity on words (`carry_words`), no overflow (`word_steps`), `average_total`, the floor at run level (`average_floor`), the port's obligation (`averageTarget_proved`) and the unguarded clause refuted (`unguarded_not_total`). |

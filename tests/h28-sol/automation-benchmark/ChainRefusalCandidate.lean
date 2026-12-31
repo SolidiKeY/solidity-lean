@@ -3,8 +3,8 @@ import Solidity.Examples.Tactics.CallbackStrategy
 import Solidity.Examples.Tactics.Rigid
 import Solidity.Examples.Chains.Storage
 import Lean
-import Solidity.Automation.H28.Prove
-import Solidity.Automation.H28.Chain
+import Solidity.Automation.Benchmark.Prove
+import Solidity.Automation.Benchmark.Chain
 open Lean Elab Term Command Meta
 set_option Elab.async false
 

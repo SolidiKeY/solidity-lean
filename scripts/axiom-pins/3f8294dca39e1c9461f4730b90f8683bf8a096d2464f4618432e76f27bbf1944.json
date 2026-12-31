@@ -1,0 +1,22 @@
+{
+ "Solidity/Examples/MutationKills/BackendCalldataPackets.lean:Solidity.Examples.MutationKills.BackendCalldataPackets.bool_table_input": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendCalldataPackets.lean:Solidity.Examples.MutationKills.BackendCalldataPackets.packedViews_unknown_key": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendCalldataPackets.lean:Solidity.Examples.MutationKills.BackendCalldataPackets.rawViews_references": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendCalldataPackets.lean:Solidity.Examples.MutationKills.BackendCalldataPackets.uint_table_input": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendCalldataPackets.lean:Solidity.Examples.MutationKills.BackendCalldataPackets.width_le_248": [
+  "Quot.sound",
+  "propext"
+ ]
+}

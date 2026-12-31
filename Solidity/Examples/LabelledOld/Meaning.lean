@@ -11,7 +11,7 @@ namespace Solidity.Examples.LabelledOld
 
 open Solidity.LabelledOld
 
-local instance : InContract := ⟨StandardExample⟩
+local instance meaningContract : InContract := ⟨StandardExample⟩
 
 /-- Without its marks the loop example is this Solidity. -/
 theorem Grow.erase_program : Grow.program.erase =

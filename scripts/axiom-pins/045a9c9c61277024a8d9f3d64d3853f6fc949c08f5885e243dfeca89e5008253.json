@@ -1,0 +1,26 @@
+{
+ "Solidity/Examples/MutationKills/MappingSums.lean:Solidity.Examples.MutationKills.MappingSums.base_box_no_panic": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/MappingSums.lean:Solidity.Examples.MutationKills.MappingSums.dollar_call": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/MappingSums.lean:Solidity.Examples.MutationKills.MappingSums.extend_outside": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/MappingSums.lean:Solidity.Examples.MutationKills.MappingSums.readWord_empty_array": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/MappingSums.lean:Solidity.Examples.MutationKills.MappingSums.readWord_missing": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/MappingSums.lean:Solidity.Examples.MutationKills.MappingSums.sat_base": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

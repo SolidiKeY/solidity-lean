@@ -1,0 +1,62 @@
+{
+ "Solidity/Examples/SpecPredicates/Layered.lean:Solidity.Examples.SpecPredicates.Layered.betweenOrdered": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SpecPredicates/Layered.lean:Solidity.Examples.SpecPredicates.Layered.centre_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SpecPredicates/Layered.lean:Solidity.Examples.SpecPredicates.Layered.centre_needs_ordered": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SpecPredicates/Layered.lean:Solidity.Examples.SpecPredicates.Layered.centre_unordered": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SpecPredicates/Layered.lean:Solidity.Examples.SpecPredicates.Layered.good_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SpecPredicates/Layered.lean:Solidity.Examples.SpecPredicates.Layered.goodOrdered": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SpecPredicates/Layered.lean:Solidity.Examples.SpecPredicates.Layered.ordered_not_good": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SpecPredicates/Layered.lean:Solidity.Examples.SpecPredicates.Layered.setCur_checks": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SpecPredicates/Layered.lean:Solidity.Examples.SpecPredicates.Layered.setCur_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SpecPredicates/Layered.lean:Solidity.Examples.SpecPredicates.Layered.setHigh_breaks": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SpecPredicates/Layered.lean:Solidity.Examples.SpecPredicates.Layered.setHigh_not_kept": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SpecPredicates/Layered.lean:Solidity.Examples.SpecPredicates.Layered.widen_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

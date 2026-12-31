@@ -1,0 +1,60 @@
+{
+ "Solidity/Examples/MutationKills/YulCompilation.lean:Solidity.MutationKillsYulCompilation.blockCode_word": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulCompilation.lean:Solidity.MutationKillsYulCompilation.caseCompile_nil": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulCompilation.lean:Solidity.MutationKillsYulCompilation.compile_literals": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulCompilation.lean:Solidity.MutationKillsYulCompilation.frame_arg_lt": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulCompilation.lean:Solidity.MutationKillsYulCompilation.frame_limit_tight": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulCompilation.lean:Solidity.MutationKillsYulCompilation.frame?_isSome": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulCompilation.lean:Solidity.MutationKillsYulCompilation.label_succ": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulCompilation.lean:Solidity.MutationKillsYulCompilation.observeWords_two": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulCompilation.lean:Solidity.MutationKillsYulCompilation.physicalProgram_returns": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulCompilation.lean:Solidity.MutationKillsYulCompilation.physicalSuffix_copy": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulCompilation.lean:Solidity.MutationKillsYulCompilation.selectCode_word": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulCompilation.lean:Solidity.MutationKillsYulCompilation.selectInstr_word": [],
+ "Solidity/Examples/MutationKills/YulCompilation.lean:Solidity.MutationKillsYulCompilation.selectTernaryOpcode_opcode": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulCompilation.lean:Solidity.MutationKillsYulCompilation.selectUnaryOpcode_opcode": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/YulCompilation.lean:Solidity.MutationKillsYulCompilation.supported_skip": []
+}

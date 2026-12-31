@@ -1,0 +1,1 @@
+| `Examples/MutationKills/BackendFlowEnvironment.lean` | Properties of compiled environment-read definitions (`admittedOp`, `sliceOpSupported`, `metadataSelector`, `precompileResult`) that fail under the mutants the existing modules accepted. |

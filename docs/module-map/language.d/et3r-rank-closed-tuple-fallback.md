@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/StatementTupleFallback.lean` | `tupleAssign` and `tupleDecl` prove selected-site decreases after bypassing slice and ordinary ABI decoding, when preparation leaves a right-hand side handled by the final refusal, with a decrease hypothesis for each declaration request. |

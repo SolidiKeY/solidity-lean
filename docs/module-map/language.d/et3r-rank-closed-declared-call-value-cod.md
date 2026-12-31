@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/DeclaredCallValueCodings.lean` | `callValueNoRise` bounds all seven declared `#callValue` requests from local coding inequalities. `namedTarget` and `capturedName` expose the head charge and maximum argument cost. |

@@ -1,0 +1,32 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/PassPaymentCharges.lean:Solidity.ElabKnotLaws.RankClosed.PassPaymentCharges.loop_drops": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/PassPaymentCharges.lean:Solidity.ElabKnotLaws.RankClosed.PassPaymentCharges.own_stays": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/PassPaymentCharges.lean:Solidity.ElabKnotLaws.RankClosed.PassPaymentCharges.passes_keep": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/PassPaymentCharges.lean:Solidity.ElabKnotLaws.RankClosed.PassPaymentCharges.prepared_peak": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/PassPaymentCharges.lean:Solidity.ElabKnotLaws.RankClosed.PassPaymentCharges.sliced_loop": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/PassPaymentCharges.lean:Solidity.ElabKnotLaws.RankClosed.PassPaymentCharges.sliced_own": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

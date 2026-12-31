@@ -3,5 +3,10 @@
   "Classical.choice",
   "Quot.sound",
   "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/DocsBallot.lean:Solidity.Examples.TotalSpecs.DocsBallot.vote_results": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
  ]
 }

@@ -1,0 +1,199 @@
+{
+ "base": "5b5b68ea708da214713ff9a785a00586fe0b3e6c",
+ "before": "8bacf6237703a2fdb2f7e9ee673498c8cb70f91d",
+ "removed_since": {
+  "modules": 385,
+  "lines": 44748,
+  "cut_listed_modules": 379,
+  "cut_listed_lines": 44464,
+  "cut_listed_still_present": 6674,
+  "pairs": 8
+ },
+ "modules": 9361,
+ "lines": 1670092,
+ "cone_modules": 1938,
+ "declarations": 177327,
+ "totals": {
+  "dirty/cut-listed/exact": {
+   "pairs": 4,
+   "lines": 10,
+   "smaller_side_lines": 5
+  },
+  "dirty/cut-listed/near": {
+   "pairs": 3,
+   "lines": 20,
+   "smaller_side_lines": 10
+  },
+  "pipeline/cone/exact": {
+   "pairs": 15,
+   "lines": 32,
+   "smaller_side_lines": 16
+  },
+  "pipeline/cone/near": {
+   "pairs": 6,
+   "lines": 32,
+   "smaller_side_lines": 16
+  },
+  "pipeline/cut-listed/exact": {
+   "pairs": 269,
+   "lines": 1387,
+   "smaller_side_lines": 693
+  },
+  "pipeline/cut-listed/near": {
+   "pairs": 85,
+   "lines": 942,
+   "smaller_side_lines": 459
+  },
+  "pipeline/outside/exact": {
+   "pairs": 14,
+   "lines": 36,
+   "smaller_side_lines": 18
+  },
+  "pipeline/outside/near": {
+   "pairs": 6,
+   "lines": 33,
+   "smaller_side_lines": 16
+  }
+ },
+ "records": {
+  "Artifact": {
+   "pairs": 10,
+   "cone_pairs": 7,
+   "lines": 44,
+   "smaller_side_lines": 22
+  },
+  "Imported": {
+   "pairs": 163,
+   "cone_pairs": 0,
+   "lines": 974,
+   "smaller_side_lines": 487
+  },
+  "Observed": {
+   "pairs": 73,
+   "cone_pairs": 4,
+   "lines": 670,
+   "smaller_side_lines": 325
+  },
+  "Operands": {
+   "pairs": 3,
+   "cone_pairs": 0,
+   "lines": 80,
+   "smaller_side_lines": 40
+  },
+  "Ordered": {
+   "pairs": 44,
+   "cone_pairs": 0,
+   "lines": 321,
+   "smaller_side_lines": 160
+  },
+  "Payload": {
+   "pairs": 7,
+   "cone_pairs": 0,
+   "lines": 30,
+   "smaller_side_lines": 15
+  },
+  "Pipeline": {
+   "pairs": 98,
+   "cone_pairs": 10,
+   "lines": 276,
+   "smaller_side_lines": 138
+  },
+  "Placeholder": {
+   "pairs": 4,
+   "cone_pairs": 0,
+   "lines": 97,
+   "smaller_side_lines": 46
+  }
+ },
+ "rejected": {
+  "dirty: a different fixture; no value is cleaned": 12,
+  "dirty: a different statement": 5,
+  "dirty: clean = typed source local, raw = word local: two constructors of one LocalValue": 33,
+  "dirty: dirty = leftover storage tail, not unclean high bits": 6,
+  "dirty: only the name matches": 180,
+  "dirty: raw = optional storage cell against its defaulted read": 7,
+  "dirty: raw = physical slots against their decoded snapshot": 21,
+  "dirty: raw = raw expression resolved by the producer": 12,
+  "dirty: raw or clean has another meaning here": 27,
+  "dirty: the accepting and the reverting half of one case split": 3,
+  "dirty: the dirty payload holds other values or words, not the same value with unclean bits": 15,
+  "pipeline: different programs, fixtures or refuted values, not only the pipeline": 29,
+  "pipeline: only the name matches": 109
+ },
+ "near_module_pairs": 350,
+ "near_module_pairs_with_other_axis_words": [
+  [
+   0.88,
+   "Solidity.Backend.Passes.AxiomPins",
+   "Solidity.Backend.Passes.ContinuationPins",
+   [
+    "dirty"
+   ]
+  ],
+  [
+   0.84,
+   "Solidity.Backend.Passes.AssignmentAdditionControls",
+   "Solidity.Backend.Passes.AssignmentMultiplicationControls",
+   [
+    "pipeline",
+    "dirty"
+   ]
+  ],
+  [
+   0.83,
+   "Solidity.Backend.Passes.LoopPins",
+   "Solidity.Backend.Passes.StatefulValuePins",
+   [
+    "pipeline"
+   ]
+  ],
+  [
+   0.72,
+   "Solidity.Backend.Passes.LoopPins",
+   "Solidity.Backend.Passes.MemoryCallReusePins",
+   [
+    "pipeline"
+   ]
+  ],
+  [
+   0.65,
+   "Solidity.Yul.Views.FixedInventoryCursorControls",
+   "Solidity.Yul.Views.FixedNominalTransportControls",
+   [
+    "dirty"
+   ]
+  ],
+  [
+   0.62,
+   "Solidity.Yul.LocalBoolDoWhile",
+   "Solidity.Yul.LocalDefaultDoWhile",
+   [
+    "dirty"
+   ]
+  ],
+  [
+   0.62,
+   "Solidity.Yul.Views.PrimitiveDynamicSequence",
+   "Solidity.Yul.Views.RecursiveDynamicSequence",
+   [
+    "dirty"
+   ]
+  ],
+  [
+   0.61,
+   "Solidity.Yul.LocalBoolPostIter",
+   "Solidity.Yul.LocalDefaultPostIter",
+   [
+    "dirty"
+   ]
+  ],
+  [
+   0.61,
+   "Solidity.Yul.LocalBoolWhile",
+   "Solidity.Yul.LocalDefaultWhile",
+   [
+    "dirty"
+   ]
+  ]
+ ]
+}

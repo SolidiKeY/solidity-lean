@@ -1,0 +1,57 @@
+{
+ "Solidity/Examples/TotalRecursion/Accumulator.lean:Solidity.Examples.TotalRecursion.Accumulator.acc_kept": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalRecursion/Accumulator.lean:Solidity.Examples.TotalRecursion.Accumulator.acc_measured": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalRecursion/Accumulator.lean:Solidity.Examples.TotalRecursion.Accumulator.acc_runs": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalRecursion/Accumulator.lean:Solidity.Examples.TotalRecursion.Accumulator.acc_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalRecursion/Accumulator.lean:Solidity.Examples.TotalRecursion.Accumulator.beyond_reverts": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalRecursion/Accumulator.lean:Solidity.Examples.TotalRecursion.Accumulator.down_measured": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalRecursion/Accumulator.lean:Solidity.Examples.TotalRecursion.Accumulator.down_runs": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalRecursion/Accumulator.lean:Solidity.Examples.TotalRecursion.Accumulator.down_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalRecursion/Accumulator.lean:Solidity.Examples.TotalRecursion.Accumulator.forgetful_base": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalRecursion/Accumulator.lean:Solidity.Examples.TotalRecursion.Accumulator.forgetful_refused": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalRecursion/Accumulator.lean:Solidity.Examples.TotalRecursion.Accumulator.same_value": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

@@ -1,0 +1,42 @@
+{
+ "Solidity/Examples/TotalSpecs/Maximum.lean:Solidity.Examples.TotalSpecs.Maximum.empty_first_read": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Maximum.lean:Solidity.Examples.TotalSpecs.Maximum.ensures_determine": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Maximum.lean:Solidity.Examples.TotalSpecs.Maximum.maximum_call_reverts": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Maximum.lean:Solidity.Examples.TotalSpecs.Maximum.maximum_empty": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Maximum.lean:Solidity.Examples.TotalSpecs.Maximum.maximum_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Maximum.lean:Solidity.Examples.TotalSpecs.Maximum.maximum_returns": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Maximum.lean:Solidity.Examples.TotalSpecs.Maximum.maximum_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/Maximum.lean:Solidity.Examples.TotalSpecs.Maximum.maximum_true_not_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

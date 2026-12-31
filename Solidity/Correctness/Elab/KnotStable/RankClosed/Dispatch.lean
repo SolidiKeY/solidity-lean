@@ -14,13 +14,19 @@ calls that are `Outside`: no constructor, and no function in scope as callee.
   callees of cost one, shown in a scope without functions (`captured_fails`).
 * Production asks for those two clauses only in the arm `callValueWith`, which
   `elabCallRetCore` runs only for `#callValue`; `ReachedDecreases` asks for them at every
-  callee. The cut agreement of the Call arm at the other callees is not proved here.
+  callee. So `call_cut_agree_outside` proves what `dispatch` was used for, the cut agreement
+  of the Call arm, at any knot and every callee, `#callValue` only for fresh names that
+  never spell it (`outsideAgree` at the measured knot).
+* `stable_of_outsideAgree`, `elabKernelTotal_of_outsideAgree`: the two theorems of
+  `RankCompose` for any potential, with `OutsideAgree` in place of `dispatch`.
 * A `FreshNames` whose `se0` is `#callValue` exists (`fresh_callValue`), and `captured` fails
   there at `#callValue` as well (`captured_fails_callValue`). The premise `fresh` excludes it;
-  the default names meet it (`fresh_default`), but the public goal quantifies over all.
+  the default names meet it (`fresh_default`), but the public goal quantifies over all, so
+  `OutsideAgree` stays open for the others.
 
 The nine other clause lemmas are about `stmtCost` and use only `Room`: any bound with that
-much room has them. `named` and `captured` are for `#callValue` and compare its reserve. Nothing is claimed at parents that are not `Outside`, and nothing here proves
+much room has them. `named` and `captured` are for `#callValue` and compare its reserve.
+Nothing is proved unconditionally at parents that are not `Outside`, and nothing here proves
 `Solidity.Goals.elabKernelTotal`. -/
 namespace Solidity.ElabKnotLaws.RankClosed
 open Semantics ElabV2 ElabAgree ElabAgree.CallDispatchConditional
@@ -413,10 +419,218 @@ theorem captured_fails_callValue (h : Outside sc callValueName false) {k : Nat}
     Bool.false_eq_true]
   omega
 
+/-! ## The Call arm at every parent outside the scope -/
+
+/-- `elabCallRetCore_agree` without its premise on `callValue`, which a callee of another
+name does not reach. -/
+private theorem core_agree (rc rc' : ElabRec C) (f : String) (args : List RawExpr)
+    (res : Option (Var × PrimTy)) (w : Nat) (t c rn sf : Bool) (hf : f ≠ callValueName)
+    (hm : ∀ h ty as, (args = h :: as ∨ (h = .name f ∧ as = args)) →
+      Agree sc (rc.fnMemoryDispatch h ty as) (rc'.fnMemoryDispatch h ty as))
+    (hd : ∀ ty, Agree sc (rc.fnDispatch f ty args res w rn) (rc'.fnDispatch f ty args res w rn))
+    (hin : ∀ sc' body, sc'.top = false → sc'.recs = sc.recs →
+      (c = true ∨ ∃ i, sc.funs.findIdx? (·.1 == f) = some i ∧ sc'.funs = sc.funs.take i) →
+      Agree sc' (rc.elabStmtsP body) (rc'.elabStmtsP body))
+    (hfr : isRecursiveC C f = true → sc.recs.find? (·.name == f) = none →
+      ∀ (rf : RecFrame) (sc' : ElabScope) body, rf.name = f → sc'.top = false →
+        sc'.recs = rf :: sc.recs → Agree sc' (rc.elabStmtsP body) (rc'.elabStmtsP body)) :
+    Agree sc (elabCallRetCore C rc f args res w t c rn sf)
+      (elabCallRetCore C rc' f args res w t c rn sf) := by
+  have skip : Agree sc (elabCallRetCore C rc f args res w t c rn sf)
+      (elabCallRetCore C { rc with callValue := rc'.callValue } f args res w t c rn sf) := by
+    have off : (!c && f == callValueName) = false := by simp [hf]
+    intro st memo
+    unfold elabCallRetCore
+    apply read_at
+    rw [off]
+    rfl
+  exact fun st memo => (skip st memo).trans (elabCallRetCore_agree C
+    { rc with callValue := rc'.callValue } rc' sc f args res w t c rn sf hm
+    (fun _ _ _ => agree_refl _ _) hd hin hfr st memo)
+
+-- As in the modules of these factorizations: do not unfold the parsers.
+attribute [local irreducible] fnParts? fnMemoryDispatchWith memoryDispatchPrefix fnDispatchWith
+  extDispatchWith internalDispatchPrefix extDispatchPrefix
+
+variable {f : String} {res : Option (Var × PrimTy)} {w : Nat} {t c rn sf : Bool}
+
+/-- The parent's rank, at which its callbacks are cut. -/
+private abbrev parentRank (C : Contract) (sc : ElabScope) (f : String) (args : List RawExpr)
+    (res : Option (Var × PrimTy)) (w : Nat) (t c rn sf : Bool) : (Nat × Nat × Nat) × Nat :=
+  ElabV3.weightedRank C (potential C) (.callRet f args res w t c rn sf) sc
+
+omit [FreshNames] in
+private theorem below {s : RawStmt} {sc' : ElabScope} (hsc : sc' = sc ∨ sc' = { sc with top := false })
+    (h : stmtCost C sc s < callCost C sc f args) :
+    WellFoundedRelation.rel (ElabV3.weightedRank C (potential C) (.stmt s) sc')
+      (parentRank C sc f args res w t c rn sf) :=
+  weighted_stmt_lt (p := potential C) hsc h
+
+private theorem memory_agree (k : DecodeKnot C)
+    (room : Room C args (callCost C sc f args)) (e : RawExpr) (ty : String) (as : List RawExpr)
+    (he : args = e :: as ∨ (e = .name f ∧ as = args)) :
+    Agree sc ((rec C k).fnMemoryDispatch e ty as)
+      ((rec C (cut (ElabV3.weightedRank C (potential C)) (parentRank C sc f args res w t c rn sf)
+        k)).fnMemoryDispatch e ty as) := by
+  intro st memo
+  refine memory_cut C _ _ k sc e ty as st memo fun d st₁ m₁ hp => ?_
+  obtain ⟨pre, tag, names, _, cands⟩ := memoryPrefix_out C ⟨_, _, _, _, hp⟩ (Operand args)
+    (by rcases he with rfl | ⟨rfl, _⟩
+        · exact .inl (by simp)
+        · exact .inr ⟨f, rfl⟩)
+    (by rcases he with rfl | ⟨_, rfl⟩
+        · exact fun a ha => .inl (by simp [ha])
+        · exact fun a ha => .inl ha) (fun z => .inr ⟨z, rfl⟩)
+  refine ⟨statementsDecrease_of_mem (fun s hs => below (.inl rfl) ?_) _ _,
+    fun _ _ _ _ => ⟨below (.inl rfl) ?_, fun _ _ _ _ => trivial⟩⟩
+  · rcases List.mem_append.mp hs with hs | hs
+    · exact capture room (pre s hs)
+    · cases List.mem_singleton.mp hs
+      exact destination room _ _
+  · refine memoryChain room d.dst tag names cands.1 cands.2 ?_
+    split
+    · exact .inr rfl
+    · exact .inl rfl
+
+private theorem scalar_agree (k : DecodeKnot C)
+    (room : Room C args (callCost C sc f args)) (ty : String) :
+    Agree sc ((rec C k).fnDispatch f ty args res w rn)
+      ((rec C (cut (ElabV3.weightedRank C (potential C)) (parentRank C sc f args res w t c rn sf)
+        k)).fnDispatch f ty args res w rn) := by
+  intro st memo
+  have name (z : String) : Operand args (.name z) := .inr ⟨z, rfl⟩
+  cases parts : fnParts? ty with
+  | none =>
+    change fnDispatchWith C _ f ty args res w rn sc st memo =
+      fnDispatchWith C _ f ty args res w rn sc st memo
+    unfold fnDispatchWith
+    rw [parts]
+  | some row =>
+    obtain ⟨ps, rs, _ | _⟩ := row
+    · refine internal_cut C _ _ k sc f ty ps rs args res w rn st memo parts
+        fun cands pre tag as Γ₀ st₁ m₁ ho => ?_
+      have hs := internalDispatchPrefix_bounds C sc f ty ps rs args res w rn _ ⟨_, _, _, _, ho⟩
+      have hp := shape_captures hs.1 (Operand args) (name f) (fun _ => .inl) name
+      have hc := internalPrefix_candidates C ⟨_, _, _, _, ho⟩
+      exact ⟨statementsDecrease_of_mem (fun s h =>
+          below (.inr rfl) (capture room (hp.1 s h))) _ _,
+        fun _ _ _ _ _ _ _ _ => loopGuard_of_mem (fun cand h _ _ _ _ _ _ _ =>
+          below (.inr rfl) (candidate room res (hc.2 cand h) hs.2.1)) _ _ _⟩
+    · refine external_cut C _ _ k sc f ty ps rs args res w rn st memo parts
+        fun pre disp Γ st₁ m₁ ho => ?_
+      obtain ⟨hp, r, sl, as, n, s, rfl, ha, _, hn, chain⟩ := extPrefix_out C ⟨_, _, _, _, ho⟩
+      refine statementsDecrease_of_mem (fun s hs => below (.inr rfl) ?_) _ _
+      rcases List.mem_append.mp hs with hs | hs
+      · obtain ⟨T, y, e, rfl, rfl | ⟨a, rfl⟩ | ⟨a, rfl⟩ | he⟩ := hp s hs
+        · exact address room f T y
+        · exact selector room f a T y
+        · exact receiver room a T y
+        · exact capture room ⟨e, T, y, .inl he, .inl rfl⟩
+      · cases List.mem_singleton.mp hs
+        exact selectorChain room ha hn chain
+
+/-- **The Call arm at every parent that is `Outside`**, at any knot: the cut below the
+parent's rank keeps its result, at `#callValue` for fresh names that never spell it. Unlike
+`reached_callValue` this covers the other callees too, since it asks the two clauses of the function-value dispatch only at `#callValue`, where
+`elabCallRetCore` selects it. -/
+theorem call_cut_agree_outside (k : DecodeKnot C) (f : String) (args : List RawExpr)
+    (res : Option (Var × PrimTy)) (w : Nat) (t c rn sf : Bool) (h : Outside sc f c)
+    (fresh : f = callValueName → ∀ k, seName k ≠ callValueName) :
+    Agree sc (knotF C k (.callRet f args res w t c rn sf))
+      (knotF C (cut (ElabV3.weightedRank C (potential C))
+        (ElabV3.weightedRank C (potential C) (.callRet f args res w t c rn sf) sc) k)
+        (.callRet f args res w t c rn sf)) := by
+  by_cases hf : f = callValueName
+  · subst hf
+    exact call_cut_agree C _ k sc _ args res w t c rn sf
+      (reached_callValue (fresh rfl) args res w t c rn sf sc h)
+  have room := room_outside (C := C) h args
+  apply elabCallRetWith_agree
+  apply core_agree _ _ f args res w t c rn sf hf
+  · exact memory_agree k room
+  · exact scalar_agree k room
+  · intro sc' body ht hr hs
+    exact callBody_cut_agree C _ k sc sc' body f args res w t c rn sf ht (.inl ⟨hr, hs⟩)
+  · intro hrec hnone rf sc' body hn ht hr
+    exact callBody_cut_agree C _ k sc sc' body f args res w t c rn sf ht
+      (.inr ⟨hrec, hnone, rf, hn, hr⟩)
+
+/-- **The Call arm's cut agreement at the parents that are `Outside`**, in the form of
+`DeclaredCallValue`: at every callee that no function in scope declares, `#callValue`
+included. It takes the place of the hypothesis `dispatch`, which is false at the landed
+potential (`dispatch_fails`). -/
+def OutsideAgree {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))] (C : Contract)
+    (p : Call → ElabScope → α) : Prop :=
+  ∀ f args res w t rn sf sc, sc.funs.all (·.1 != f) = true →
+    Agree sc (knotF C (knotWith (ElabV3.weightedRank C p) C)
+        (.callRet f args res w t false rn sf))
+      (knotF C (cut (ElabV3.weightedRank C p)
+        (ElabV3.weightedRank C p (.callRet f args res w t false rn sf) sc)
+        (knotWith (ElabV3.weightedRank C p) C)) (.callRet f args res w t false rn sf))
+
+/-- `OutsideAgree` at the landed potential, for fresh names that never spell `#callValue`.
+For a `FreshNames` with such a name (`fresh_callValue`) it stays open. -/
+theorem outsideAgree (fresh : ∀ k, seName k ≠ callValueName) : OutsideAgree C (potential C) :=
+  fun f args res w t rn sf _ h =>
+    call_cut_agree_outside _ f args res w t false rn sf ⟨rfl, h⟩ fun _ => fresh
+
+section General
+open ElabAgree.HoistConditional ElabAgree.HoistBuiltinDecreases
+variable {α : Type} [WellFoundedRelation α] [DecidableRel (WellFoundedRelation.rel (α := α))]
+  {R : RawExpr → RawExpr → Prop} {p : Call → ElabScope → α}
+
+/-- `RankOpen.stable_guarded` for any potential, with `OutsideAgree` in place of `dispatch`. -/
+theorem stable_of_outsideAgree (o : RankOpen C R p) (trans : Transitive α)
+    (outside : OutsideAgree C p) (declared : DeclaredCallValue C p) :
+    Stable (ElabV3.weightedRank C p) (knotF C) (knotWith (ElabV3.weightedRank C p) C) :=
+  stableOfArms C _
+    (fun e sc => funext fun st => funext fun memo => hoist_cut_agreement _ _ e sc st memo
+      (hoistEntryBelow trans o.bounds o.early o.outputs o.routes e sc st memo))
+    (StmtArmConditional.stmtArm C p o.stmt)
+    fun f args res w t c rn sf sc => funext fun st => funext fun memo => Eq.symm <|
+      if d : CallArm.Dispatches sc f c then by
+        obtain ⟨rfl, d⟩ := d
+        cases all : sc.funs.all (·.1 != f) with
+        | true => exact outside f args res w t rn sf sc all st memo
+        | false =>
+          obtain rfl : f = callValueName := d.resolve_right (by simp [all])
+          exact declared args res w t rn sf sc all st memo
+      else CallArm.call_cut_agreeV2 C p _ sc f args res w t c rn sf (fun hd => absurd hd d) st memo
+
+omit [FreshNames] in
+/-- **The public goal conditionally**, as `elabKernelTotal_of_open_guarded` for any potential,
+with `OutsideAgree` in place of `dispatch`. No hypothesis is proved here. They range over
+every `FreshNames`, while `outsideAgree` gives `outside` at the landed potential only under
+`fresh`: the case where a fresh name is `#callValue` is open. -/
+theorem elabKernelTotal_of_outsideAgree (trans : Transitive α)
+    (p : Contract → Call → ElabScope → α)
+    (R : ∀ [FreshNames], Contract → RawExpr → RawExpr → Prop)
+    (parts : ∀ [FreshNames] (C : Contract), RankOpen C (R C) (p C))
+    (outside : ∀ [FreshNames] (C : Contract), OutsideAgree C (p C))
+    (declared : ∀ [FreshNames] (C : Contract), DeclaredCallValue C (p C))
+    (record : ∀ [FreshNames] (C : Contract),
+      elabRec C () = elabRecV2 (ElabV3.weightedRank C (p C)) C ())
+    (call : ∀ [FreshNames] (C : Contract) f args res resW targets ctor resNew selfFrame,
+      elabCallRet C f args res resW targets ctor resNew selfFrame =
+        elabCallRetV2 (ElabV3.weightedRank C (p C)) C
+          f args res resW targets ctor resNew selfFrame) :
+    Goals.elabKernelTotal :=
+  kernelTotalOfMeasured (fun C => ElabV3.weightedRank C (p C))
+    (fun C => stable_of_outsideAgree (parts C) trans (outside C) (declared C)) record call
+
+end General
+
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.reached_callValue' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms reached_callValue
 
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.dispatch_fails' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms dispatch_fails
+
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.outsideAgree' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms outsideAgree
+
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.elabKernelTotal_of_outsideAgree' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms elabKernelTotal_of_outsideAgree
 
 end Solidity.ElabKnotLaws.RankClosed
