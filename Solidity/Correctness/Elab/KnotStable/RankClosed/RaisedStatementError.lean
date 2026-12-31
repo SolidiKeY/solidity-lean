@@ -19,8 +19,8 @@ encoder loops and memory capture, which are not compared there.
 * **Parents.** No arm requests a `requireErr`, and only `requireErr` requests a `revertErr`; both also
   come from the source, through a block (`nestedWith_le`, at one scheme), an `unchecked`, a lowered loop, or
   the body that a `.callRet` runs, with its rewrites. The last three must cover the charge too: open here.
-
-`Solidity.Goals.elabKernelTotal` stays open.
+* `RaisedStatementErrors` gives the two fields without the added charge, from its hypotheses `CallPaid`
+  and `encoder`; `fields` needs neither. `Solidity.Goals.elabKernelTotal` stays open.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.RaisedStatementError
 open Semantics ElabV2 ElabV3 ElabAgree ElabAgree.HoistCallTailDecreases DispatchReserve
