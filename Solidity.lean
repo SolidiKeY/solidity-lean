@@ -2423,6 +2423,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementTry
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementTupleDecode
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementTuples
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementWrites
+import Solidity.Correctness.Elab.KnotStable.RankClosed.RankInsert
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RankTransfer
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ReasonTrailing
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ReceiverPush
