@@ -1002,6 +1002,11 @@ Stress.VaultVirtualShares.Contract	79834	c06a57018b78f631
 Stress.VaultVirtualShares.Flows	922067	c06a57018b78f631
 Stress.VaultVirtualShares.Gaps	1286220	c06a57018b78f631
 Stress.VaultVirtualShares.Reverts	260725	c06a57018b78f631
+Stress.VoteEscrow	565857	c06a57018b78f631
+Stress.VoteEscrow.Cells	109167	c06a57018b78f631
+Stress.VoteEscrow.Contract	50209	c06a57018b78f631
+Stress.VoteEscrow.Run	6106	c06a57018b78f631
+Stress.VoteEscrow.Views	111682	c06a57018b78f631
 SumInvariants.Accounting	4021
 SumInvariants.Burnable	242658	c06a57018b78f631
 SumInvariants.Capped	35535	c06a57018b78f631
