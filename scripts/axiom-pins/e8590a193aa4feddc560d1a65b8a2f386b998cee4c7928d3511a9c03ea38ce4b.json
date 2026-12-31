@@ -1,0 +1,56 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryDepthHoist.lean:Solidity.ElabKnotLaws.RankClosed.EntryDepthHoist.callValue": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryDepthHoist.lean:Solidity.ElabKnotLaws.RankClosed.EntryDepthHoist.decode": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryDepthHoist.lean:Solidity.ElabKnotLaws.RankClosed.EntryDepthHoist.early": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryDepthHoist.lean:Solidity.ElabKnotLaws.RankClosed.EntryDepthHoist.encoding": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryDepthHoist.lean:Solidity.ElabKnotLaws.RankClosed.EntryDepthHoist.member": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryDepthHoist.lean:Solidity.ElabKnotLaws.RankClosed.EntryDepthHoist.outputs": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryDepthHoist.lean:Solidity.ElabKnotLaws.RankClosed.EntryDepthHoist.outside_callValue": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryDepthHoist.lean:Solidity.ElabKnotLaws.RankClosed.EntryDepthHoist.outside_fails": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryDepthHoist.lean:Solidity.ElabKnotLaws.RankClosed.EntryDepthHoist.outside_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryDepthHoist.lean:Solidity.ElabKnotLaws.RankClosed.EntryDepthHoist.tail_fails": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryDepthHoist.lean:Solidity.ElabKnotLaws.RankClosed.EntryDepthHoist.tail_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
