@@ -13,22 +13,22 @@ or holds one after a rewrite or in another scope.
 | request | the addition | here |
 |---|---|---|
 | a block, `checked`; a clause of a `try` | does not rise | `nested`; `roomed_lt` |
+| a branch of an `if`, the body of a lowered loop | does not rise | `EntryStatementTry.deep_child` |
 | `unchecked`, after its rewrite | does not rise | `unchecked_deep` |
 | a source loop, prepared and lowered | not compared: the payment drops | `entry_nested` |
-| `.callRet` of `#callValue(r.g, …)` or of an external function value | **rises** (`external_rises` there) | `Writes`, `final_writes` |
+| `.callRet` of `#callValue(r.g, …)` or of an external function value | **can rise** (`external_rises` there, at `x.g()`) | `Writes`, `final_writes` |
 | the other statements of a dispatch (`SelfCallHeads.dispatch_none`) | none | `added_none` |
-| what a hoist, or an operand of a statement, asks for | none | `added_request` |
+| what the hoist of an operand asks for up to its calls (`Requests`) | none | `added_request` |
 | any `.callRet`; the body of an inlined function | none; reads no scope | `added`; `raw` |
 
-At an inlined body `ElabScope.callRank` has to drop; that is not proved here. `final`, the exported
-form, makes two changes.
+At an inlined body `ElabScope.callRank` has to drop; that is not proved here. `final` has two changes.
 * **The room reads the operands as they are written** (`raw`), not ordered by the functions in scope. It
   is no smaller (`room_le`), and neither the scope nor the rewrite of `unchecked` raises it.
 * **A component `tally S` stands before the last one**: `value S`, except that a `.callRet` marked
   `selfFrame`, as the self calls of a `try` and of a send are, does not pay its head. It rises at no
-  request of a `try` (`tally_try`), and drops where a dispatch writes one, if the head of the name is
-  charged (`writes_tally`). `EntryStatementTry.paid` drops there itself where every charge that is due
-  is below the head (`writes_paid`).
+  request of a `try` (`tally_try`), and drops where an unmarked `.callRet` writes one, if the head of
+  the name is charged (`writes_tally`). `EntryStatementTry.paid` drops there itself where every charge
+  that is due is below the head (`writes_paid`).
 
 **The base `t` is a parameter.** `carries`: a drop of `t` stays one if the addition does not rise.
 `lift`: so does a comparison at the rank that ends in `t`, if `tally S` does not rise either. `TryBase`
@@ -40,7 +40,8 @@ is what a `try` asks of `t` and the room (`tryBounds`); `refined C` and `raw C` 
 * `final_writes` excludes a parent marked `selfFrame`. Such a `.callRet` of `#callValue` needs a contract
   function of that name; `tally S` can then rise to the call of a function value (`self_dispatch`).
 * A dispatch through a name that is not `RaisedEntry.Raised` is not covered.
-* The arms not in this file have to show that `tally S` does not rise, or that an earlier component drops.
+* The other arms (branches, lowered loops, the hoist of a call and of a builtin among them) have to show
+  that `tally S` and the addition do not rise, or that an earlier component drops.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.EntryTryRoom
 open Semantics ElabV2 ElabV3 ElabAgree CallArm StatementLexLift
@@ -268,7 +269,7 @@ theorem added_none (h : s.flatMapDeep SelfCallHeads.selfRoots = []) : added ρ (
     refine deep_iff.mpr ⟨(by cases s <;> first | exact Nat.le_refl _ | cases own), fun b hb t ht => ?_⟩
     have := (mem_le ht).2.2; have := (block_le hb).2.2
     exact ih _ (by omega) (List.flatMap_eq_nil_iff.mp (List.flatMap_eq_nil_iff.mp blocks b hb) t ht) rfl
-/-- **A hoist asks for no `try`**: its requests, and those of an operand of a statement, add nothing. -/
+/-- **The requests of `Requests` hold no `try`**, so nothing is added to them. -/
 theorem added_request {a : RawExpr} (h : Requests C R a i) : added ρ i = 0 := by
   cases i <;> first | rfl | exact deep_quiet (request_plain h _ rfl)
 
@@ -295,7 +296,7 @@ theorem writes_value (L : Light (S sc)) (h : Writes f args s) :
     rcases ha e he with h | ⟨z, rfl⟩
     · exact argument_le _ h
     · rw [exprPotential, L.atom]; exact Nat.zero_le _
-/-- What is due in it is due at one name. -/
+/-- A bound on what is due at every name bounds what is due in it. -/
 theorem writes_due {funs : List (Name × FunDecl)} {T : Scheme} (h : Writes f args s)
     (all : ∀ g, due C funs T g ≤ n) : deep (dues C funs T) s ≤ n := by
   have one {r g as s} (h : GeneratedExtCall r g as s) : deep (dues C funs T) s ≤ n :=
@@ -333,7 +334,7 @@ theorem writes_tally (L : Light (S sc)) (head : 0 < (S sc).head f) (h : Writes f
     tally S (.stmt s) sc < tally S (.callRet f args res w tg c₀ rn false) sc := by
   have := writes_value L h
   simp only [tally, value] at this ⊢; omega
-/-- **The self call of a name `#callValue`** is the one step that `tally S` may not cover: it rises to the
+/-- **The self call of a name `#callValue`** is a step that `tally S` may not cover: it rises to the
 call of the function value in its first argument exactly if that name is charged. -/
 theorem self_dispatch (L : Light (S sc)) (h : String) : tally S (.callRet h as res w tg false rn false) sc ≤
       tally S (.callRet callValueName (.name h :: as) none 256 tg false false true) sc ↔
