@@ -34,7 +34,8 @@ The transfers do not use the landed bounds they are given: each reserved compari
 `Solidity.Goals.elabKernelTotal` is not proved here.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.TailDispatchReserve
-open Semantics ElabV2 ElabV3 ElabV3.StructLiterals ElabAgree HoistCallTailDecreases CallArm
+open ElabV2 hiding rank
+open Semantics ElabV3 ElabV3.StructLiterals ElabAgree HoistCallTailDecreases CallArm
 open RankPotential (Within)
 open TailLexLift (TailRequest)
 open StatementLexLift (Stays stays_nat_iff)
@@ -291,7 +292,7 @@ theorem dispatchTree_iff (dst : String) (value : ValueCall C sc f args h rest)
   rw [TreeFits, ← stays.1, ← stays.2]
   rcases TailLexLift.pays_iff.mpr low with low | ⟨same, -⟩
   · rcases TailLexLift.pays_iff.mpr low with low | ⟨same, low⟩
-    · exact ⟨.inl low, fun tie => absurd low (by rw [Lowers, tie]; exact Nat.lt_irrefl _)⟩
+    · exact ⟨.inl low, fun tie => absurd tie (Nat.ne_of_lt low)⟩
     · exact ⟨.inr same, fun _ => .inl low⟩
   · exact ⟨.inr (congrArg Prod.fst same), fun _ => .inr (congrArg Prod.snd same)⟩
 
