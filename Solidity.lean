@@ -2340,6 +2340,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryDeclaredCallValue
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryEncodeDecode
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryEnumNames
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryLastComponent
+import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryOutside
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryPushLast
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryRank
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryRawPrelude
@@ -2359,6 +2360,8 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementTuples
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementValue
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementWrites
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryTail
+import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryTailDispatch
+import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryTupleLast
 import Solidity.Correctness.Elab.KnotStable.RankClosed.FreshCallValue
 import Solidity.Correctness.Elab.KnotStable.RankClosed.FreshCallValuePayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.FreshCallValuePaymentCharges
