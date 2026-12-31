@@ -2,6 +2,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.DispatchReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementNamedCallGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementComputedCallGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementCalls
+import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementWrites
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCallReserve
 
 /-!
@@ -59,7 +60,8 @@ variable {S : ElabScope → Scheme} {sc : ElabScope} {f : String} {as args : Lis
 /-! ## The uses of `roots` -/
 section Roots
 
-/-- The late copy of a reference argument is free. -/
+/-- The late copy of a reference argument is free, at any light scheme; `EntryStatementCalls.copy_free` is
+the case where a head costs what its call costs. -/
 theorem copy_free (L : Light (S sc)) (T : RawTy) (x y : String) :
     value S (.stmt (.declMemory T y (some (.name x)))) sc = 0 := by
   refine Nat.le_zero.mp (Nat.le_trans (capture_le L (args := [.name x])
@@ -83,7 +85,8 @@ structure Reads (C : Contract) (R : RawExpr → RawExpr → Prop) (S : Scheme)
   request : ∀ e i, Requests C R e i → V i sc ≤ exprPotential S.w e
 
 /-- **The premises on a scheme**, at the scope `sc`: light atoms, a call that costs at most its head,
-and passes and outputs that keep the charge of an expression. -/
+and passes and outputs that keep the charge of an expression. `EntryStatementCalls.Suits` asks for a head
+that costs what its call costs, which `raised` does not have. -/
 structure Meets [FreshNames] (C : Contract) (R : RawExpr → RawExpr → Prop) (S : Scheme)
     (sc : ElabScope) : Prop where
   light : Light S
@@ -148,34 +151,6 @@ theorem payment_meets [FreshNames] {u : String → Nat} (out : ∀ f, TryPushCod
 
 variable [FreshNames] {S : Scheme} {w : ExprWeights} {Γ : ECtx}
 
-/-- The function-value pass keeps the name of a call. -/
-theorem fnPure_head {f : String} {as : List RawExpr} {e : RawExpr}
-    (run : fnPure C Γ (.call f as) = .ok e) : ∃ xs, e = .call f xs := by
-  cases as with
-  | nil => rw [fnPure_call_nil] at run; cases run; exact ⟨_, rfl⟩
-  | cons h as =>
-    by_cases h₁ : (f == "abi.encodeCall") = true
-    · rw [fnPure_encodeCall C Γ f h as h₁] at run; dsimp only at run
-      repeat' first
-        | (cases run; done)
-        | (cases run; exact ⟨_, rfl⟩)
-        | split at run
-        | obtain ⟨_, _, run⟩ := bind_ok run
-    · by_cases h₂ : (encodeBuiltin f && (lookupBy f C.funs).isNone) = true
-      · rw [fnPure_encodeBuiltin C Γ f h as h₁ h₂] at run
-        obtain ⟨_, _, run⟩ := bind_ok run
-        cases run; exact ⟨_, rfl⟩
-      · by_cases h₃ : (f == callValueName) = true
-        · rw [fnPure_callValue C Γ f h as h₁ h₂ h₃] at run; dsimp only at run
-          repeat' first
-            | (cases run; exact ⟨_, rfl⟩)
-            | split at run
-            | obtain ⟨_, _, run⟩ := bind_ok run
-        · rw [fnPure_call_cons C Γ f h as h₁ h₂ h₃] at run
-          obtain ⟨_, _, run⟩ := bind_ok run
-          obtain ⟨_, _, run⟩ := bind_ok run
-          cases run; exact ⟨_, rfl⟩
-
 variable (M : Meets C R S sc)
 include M
 
@@ -183,8 +158,9 @@ private theorem fn_args {ordered typed : List RawExpr} (run : fnArgs C Γ f orde
     exprPotentials S.w typed ≤ exprPotentials S.w ordered := by
   unfold fnArgs at run
   split at run
-  · obtain ⟨v, hv, run⟩ := bind_ok run
-    obtain ⟨xs, rfl⟩ := fnPure_head hv
+  · obtain rfl := eq_of_beq ‹_›
+    obtain ⟨v, hv, run⟩ := bind_ok run
+    obtain ⟨xs, rfl⟩ := EntryStatementCalls.fnPure_value hv
     cases run
     have := M.fn Γ _ _ hv
     simp only [exprPotential] at this; omega
@@ -231,11 +207,8 @@ variable {V W q : Call → ElabScope → Nat} {j : Call} {A B : Scheme}
 
 /-- **Where neither component rises**, the rank falls exactly if `q` drops at the double tie. -/
 theorem rank_iff (v : V i sc ≤ V j sc) (w : W i sc ≤ W j sc) :
-    WellFoundedRelation.rel (rank V W q i sc) (rank V W q j sc) ↔ Last V W q sc i j := by
-  change Prod.Lex (Prod.Lex _ _) _ _ _ ↔ _
-  simp only [Prod.lex_def, Last, Prod.mk.injEq]
-  change ((V i sc < V j sc ∨ _ ∧ W i sc < W j sc) ∨ _ ∧ q i sc < q j sc) ↔ _
-  omega
+    WellFoundedRelation.rel (rank V W q i sc) (rank V W q j sc) ↔ Last V W q sc i j :=
+  RaisedStatementWrites.rel_nested.trans (by unfold Last; omega)
 
 private theorem rank_first (v : V i sc < V j sc) :
     WellFoundedRelation.rel (rank V W q i sc) (rank V W q j sc) :=
@@ -322,27 +295,20 @@ structure Premises (R : RawExpr → RawExpr → Prop) (K : String → Prop)
   payment : LoopPaymentCharges.OutputsKeep (charge K 3 (sliced hoistWeights.call)) R
 
 omit [FreshNames] in
-private theorem sliced_written (f : String) (h : TryPushCodings.Written f) :
-    sliced hoistWeights.call f = 0 := by
-  by_cases lit : f = bytesLitName
-  · subst lit; decide
-  · exact PassPaymentCharges.sliced_free.free f h lit
-
-omit [FreshNames] in
 /-- **At `Callable` and `LeadingCount.lead` only the two facts on outputs are left.** -/
 theorem callable_premises
     (count : ∀ a a', R a a' → OutputCodings.count (charge Callable 1 (LeadingCount.lead sc)) a' ≤
       OutputCodings.count (charge Callable 1 (LeadingCount.lead sc)) a)
     (payment : LoopPaymentCharges.OutputsKeep (charge Callable 3 (sliced hoistWeights.call)) R) :
     Premises R Callable LeadingCount.lead sc :=
-  ⟨callable_written, fun _ h => LeadingCount.lead_other (PassCodings.coding_unwritten h), count, payment⟩
+  ⟨callable_written, RaisedStatementWrites.charged_callable.1.written sc, count, payment⟩
 
 private theorem Premises.meets (H : Premises R K u sc) :
     (Meets C R (raised K 1 u .leading sc) sc ∧ Reads C R (raised K 1 u .leading sc) (first K u) sc) ∧
     (Meets C R (raised K 3 (fun _ => sliced hoistWeights.call) .payment sc) sc ∧
       Reads C R (raised K 3 (fun _ => sliced hoistWeights.call) .payment sc) (second K) sc) ∧
     ∀ f, 0 < (raised K 1 u .leading sc).head f :=
-  ⟨leading_meets H.out H.free H.count, payment_meets H.out sliced_written H.payment, fun f => by
+  ⟨leading_meets H.out H.free H.count, payment_meets H.out ((RaisedStatementWrites.charged H.out).2.written sc) H.payment, fun f => by
     simp only [raised, scheme_call]; omega⟩
 
 /-- **The comparisons at the raised rank are exactly the last component's**, for a named call. -/
@@ -490,7 +456,7 @@ theorem Meets.computed {S : Scheme} (M : Meets C R S sc) (name : ∀ x, e ≠ .n
     cases hv : fnPure C Γ (.call callValueName (e' :: args')) with
     | error _ => rw [hv] at h₂; cases h₂
     | ok v =>
-      obtain ⟨xs, rfl⟩ := fnPure_head hv
+      obtain ⟨xs, rfl⟩ := EntryStatementCalls.fnPure_value hv
       have fn := M.fn Γ _ _ hv
       rw [hv] at h₂; cases h₂
       obtain ⟨bs, rfl, hb⟩ := call_bytes h₃
@@ -719,17 +685,13 @@ theorem member_tie (H : Premises R K u sc) {Γ : ECtx} {n : String} {es : List R
 only `erc7201` can tie. -/
 theorem callable_builtin (h : byteBuiltin f = true ∨ f.startsWith "#slice" = true) :
     ¬ Held Callable LeadingCount.lead sc f := by
-  have paid : 3 ≤ sliced hoistWeights.call f → f = "#slice" ∨ f = "#sliceCopy" := by
-    simp only [sliced, hoistWeights]; repeat' split
-    all_goals simp_all
-  rintro (c | ⟨one, three⟩)
+  rintro (c | paid)
   · rcases c with rfl | ⟨hash, plain, _⟩
     · exact absurd h (by rw [startsWith_lit]; decide)
     · rcases h with h | h
       · simp [plain] at h
       · exact absurd h (by rw [HoistConditional.prefix_first_ne_export f "#slice" (by decide) hash]; decide)
-  · have := LeadingCount.lead_other (sc := sc) (f := f) (by rcases paid three with rfl | rfl <;> decide)
-    omega
+  · exact RaisedStatementWrites.entry_none f paid
 
 /-- **A built-in member statement, such as `abi.encode(as);`, leaves nothing to the last component** at
 `Callable` and `LeadingCount.lead`: with `callMember` this is its field at the rank, for every `q`. -/
