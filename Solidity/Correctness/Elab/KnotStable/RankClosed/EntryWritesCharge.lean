@@ -1,98 +1,58 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementValue
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementWrites
+import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryTailDispatch
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementMemoryInitGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStorageInitGeneralOrder
-import Solidity.Correctness.Elab.KnotStable.RankClosed.TailAlignedRoute
 
 /-!
 # The dispatch charge and the unchecked power at the write statements
-`EntryStatementWrites.assign` asks that no function in scope costs more than the callee (`Covers`), and `EntryStatementInit` the same of names in
-`Written` and of `#sliceV` (`ExemptPay`); `EntryStatementWrites.pushes_low` leaves out `**`. The repaired rank here asks none of this.
-**What production reaches.** The arm of a memory init binds only a call whose callee is declared or `Silent` (`init_callee`), that of a storage init
-too (`result_callee`), and that of an assignment also one whose target the run reads as a value local (`assign_callee`). A declared callee gets a
-chain only as `#callValue` (`declared_chain`). Other names are dispatched, if at all, by the hoist of the right-hand side. Whether a `Silent` name is
-dispatched is left open: the comparisons hold for every callee.
-**The repair of the calls** is that of the lane `et3r-rank-closed-entry-tail-dispatch`, copied until `EntryTailDispatch` lands: `calls`, and
-`leading` over `LeadingCount.lead`. The leading charge of `EntryRank`, `DecodeDeclaredSlice.leadV2`, is not treated.
-**The repair of `**`.** Production pushes `0 ** r` for an unchecked `b.push() **= r` with, say, a name `r`. The landed payment charges that `**`, so
-the input fails (`power_rises`; at the raised charges, `RaisedStatementWrites.push_power_rises`). `loops` lets the statement pay (`powerRoots`).
-**The result.** At the sites of the write statements (`Sites`) none of the three components rises (`stays`), for every contract, scope, choice of
-fresh names and callee, if the output relation is `Kept`, as the outputs of the knot are (`kept_outputs`). So a request drops at `rank q` where `q`
-drops at the ties (`drops`). `Sites.inputs` has the inputs `assignCalled`, `storageResult`, `memoryCalled` and `pushOpAssign` of `Own` from it.
-**Open.** The drop of `q`, and that no component rises at any other request. These are: call statements, `b.push()++` and `--`, the other pushes and
-`pop`, sends, `try`, slice bases, compound assignments, tuples, `require` and `revert`, `if`, blocks, `unchecked` and source loops; the hoists of an
-expression and the `.callRet` arms. `loops_transfer` carries a comparison of the payment with free calls over to `loops` where the child holds no push
-`**=`; `if`, blocks, `unchecked` and loops can hold one. The first component that the lane `et3r-rank-closed-entry-residual` adds for a declared
-`#callValue` is not treated. **`Solidity.Goals.elabKernelTotal` is not proved here.**
+
+`EntryStatementWrites.assign` asks that no function in scope costs more than the callee (`Covers` there), and
+`EntryStatementInit` the same of names in `Written` and of `#sliceV` (`ExemptPay`); `EntryStatementWrites.pushes_low`
+leaves out `**`. The repaired rank here asks none of this.
+
+**What production reaches.** The arm of a memory init binds only a call whose callee is declared or `Silent`
+(`init_callee`), that of a storage init too (`result_callee`), and that of an assignment also one whose target the run
+reads as a value local (`assign_callee`). A declared callee gets a chain only as `#callValue` (`declared_chain`).
+Other names are dispatched, if at all, by the hoist of the right-hand side. Whether a `Silent` name is dispatched is
+left open: the comparisons hold for every callee.
+
+**The repair of the calls** is that of `EntryTailDispatch`: its components `leading` and `calls`, here at the sites of
+the write statements. The leading charge of `EntryRank`, `DecodeDeclaredSlice.leadV2`, is not treated.
+
+**The repair of `**`.** Production pushes `0 ** r` for an unchecked `b.push() **= r` with, say, a name `r`. The landed
+payment charges that `**`, so the input fails (`power_rises`; at the raised charges,
+`RaisedStatementWrites.push_power_rises`). `loops` lets the statement pay (`powerRoots`), where
+`EntryTailDispatch.loops` is the landed payment with every call free.
+
+**The result.** At the sites of the write statements (`Sites`) none of the three components rises (`stays`), for every
+contract, scope, choice of fresh names and callee, if the output relation is `Kept`, as the outputs of the knot are
+(`kept_outputs`). So a request drops at `rank q` where `q` drops at the ties (`drops`). `Sites.inputs` has the inputs
+`assignCalled`, `storageResult`, `memoryCalled` and `pushOpAssign` of `Own` from it.
+
+**Open.** The drop of `q`, and that no component rises at any other request. These are: call statements, `b.push()++`
+and `--`, the other pushes and `pop`, sends, `try`, slice bases, compound assignments, tuples, `require` and `revert`,
+`if`, blocks, `unchecked` and source loops; the hoists of an expression and the `.callRet` arms. For the call tail
+`EntryTailDispatch.rank_bounds` has this at its own third component, not at `loops` here. `loops_transfer` carries a
+comparison of the payment with free calls over to `loops` where the child holds no push `**=`; `if`, blocks,
+`unchecked` and loops can hold one. The rank of `EntryResidual` is not treated. **`Solidity.Goals.elabKernelTotal` is
+not proved here.**
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.EntryWritesCharge
 open Semantics ElabV2 ElabV3 ElabAgree ElabAgree.CallDispatchConditional CallArm HoistBuiltinDecreases LoopCodings OutputCodings
 open HoistCallTailDecreases (Requests Output Callee)
 open ElabAgree.StmtDecreases (settled isCall top_settled lift_ok Prepared Passed Pushes Appended Left Reaches CallBelow)
-open DispatchReserve (roots charge value) open EntryStatementValue (valueAt)
+open DispatchReserve (roots value)
+open EntryStatementValue (valueAt)
 open EntryStatementWrites (Charges Suits headed prepared_low)
-open TailCodings (Declared) open TryPushCodings (Written Conditions le_most)
-open StatementMemoryInitGeneralOrder (MemoryCallBounds) open StatementStorageInitGeneralOrder (ResultCall)
+open EntryTailDispatch (weigh entry comp weigh_le Covers leading calls silent leading_covers calls_covers)
+open TailCodings (Declared)
+open TryPushCodings (Written Conditions le_most)
+open StatementMemoryInitGeneralOrder (MemoryCallBounds)
+open StatementStorageInitGeneralOrder (ResultCall)
 variable {g : RawExpr → Nat} {k n : Nat} {sc : ElabScope} {f : String} {as : List RawExpr}
-/-! ## The repair of `EntryTailDispatch`, copied until it lands -/
-/-- The most that `g` gives an expression of `s`, or a call that a call statement in `s` makes. -/
-def weigh (g : RawExpr → Nat) (s : RawStmt) : Nat := max (peak g s) (most g (s.flatMapDeep roots))
-/-- A `.callRet`: only `#callValue` pays for its head. -/ def entry (g : RawExpr → Nat) (f : String) (as : List RawExpr) : Nat := if f = callValueName then g (.call f as) else most g as
-/-- **The component of a measure `g`**, which may read the scope, less a floor `k`. -/
-def comp (g : ElabScope → RawExpr → Nat) (k : Nat) : Call → ElabScope → Nat
-  | .hoist e, sc => g sc e - k | .callRet f as .., sc => entry (g sc) f as - k | .stmt s, sc => weigh (g sc) s - k
-theorem weigh_le {s : RawStmt} : weigh g s ≤ n ↔ (∀ e ∈ s.exprs, g e ≤ n) ∧ (∀ e ∈ roots s, g e ≤ n) ∧ ∀ b ∈ s.blocks, ∀ t ∈ b, weigh g t ≤ n := by
-  rw [weigh, Nat.max_le, peak_le, RawStmt.flatMapDeep_eq]; simp only [weigh, Nat.max_le, peaks_le, most_le, List.mem_append, List.mem_flatMap]; grind
-open Classical in
-/-- **What a call of `f` is due**, if its arguments are due `n`: `n` for a name that the passes write; one for a name in `D` if `n` is zero; else `u
-f` more than `n`, or than one if `n` is zero. -/
-noncomputable def owed (D : String → Prop) (u : String → Nat) (f : String) (n : Nat) : Nat :=
-  if Written f then n else if n = 0 ∧ D f then 1 else u f + max n 1
-mutual
-/-- The due of an expression along its costliest path. Operators are free, `**` included. -/
-noncomputable def due (D : String → Prop) (u : String → Nat) : RawExpr → Nat
-  | .field a _ | .unop _ a | .incDec _ a | .newArr _ a => due D u a
-  | .index a b | .assign a b | .opAssign _ a b | .binop _ a b => max (due D u a) (due D u b)
-  | .ternary c a b | .modular _ c a b => max (due D u c) (max (due D u a) (due D u b))
-  | .call f as | .named f _ as => owed D u f (dues D u as)
-  | .tuple as => dues D u as | .num _ | .name _ | .bool _ | .env _ => 0
-/-- The largest due in a list. -/ noncomputable def dues (D : String → Prop) (u : String → Nat) : List RawExpr → Nat
-  | [] => 0 | a :: as => max (due D u a) (dues D u as)
-end
-variable {D : String → Prop} {u : String → Nat}
-theorem owed_bounds {i j : Nat} (h : i ≤ j) : i ≤ owed D u f i ∧ owed D u f i ≤ owed D u f j := by
-  unfold owed; repeat' split
-  all_goals first | omega | simp_all
-theorem dues_most (as : List RawExpr) : dues D u as = most (due D u) as := by induction as <;> simp_all [dues, most]
-theorem conditions : Conditions (due D u) where
-  part e := by
-    cases e <;> simp only [RawExpr.parts, ← dues_most, due, dues, Nat.le_refl]
-    case call | named => exact (owed_bounds (Nat.le_refl _)).1
-    all_goals omega
-  plain e p := by cases e <;> first | (cases p; done) | (simp only [due, RawExpr.parts, most, dues_most]; omega)
-  written f as h := by rw [due, owed, if_pos h, dues_most]; exact Nat.le_refl _
-  call f as bs h := (owed_bounds (by simpa only [dues_most] using h)).2
-  named f ns as bs h := have low := (owed_bounds (by simpa only [dues_most] using h)).2; ⟨low, low⟩
-/-- The names spared a charge on arguments that are due nothing. -/
-def Spared (sc : ElabScope) (f : String) : Prop := Declared sc callValueName ∨ Declared sc f ∨ f ≠ callValueName ∧ f ≠ "#slice"
-/-- The charge of `LeadingCount.lead`, with one at `#callValue` where it is undeclared. -/
-noncomputable def coders (sc : ElabScope) : String → Nat := charge (fun f => f = callValueName ∧ ¬ Declared sc callValueName) 1 (LeadingCount.lead sc)
-/-- **The leading count**: nothing is spared. -/
-noncomputable abbrev leading : Call → ElabScope → Nat := comp (fun sc => due (fun _ => False) (coders sc)) 1
-/-- **The payment for calls**: the landed charges, with a reserve of three at `#callValue`. -/
-noncomputable abbrev calls : Call → ElabScope → Nat :=
-  comp (fun sc => due (Spared sc) (charge (· = callValueName) 3 (SlicePayment.sliced LoopPayment.hoistWeights.call))) 1
-/-- **What is used of a measure**: the landed conditions, and that a call of a function in scope on names costs at most `k`. -/
-structure Covers (g : RawExpr → Nat) (k : Nat) (sc : ElabScope) : Prop extends Conditions g where
-  scope : ∀ f as, Declared sc f → DispatchNames as → g (.call f as) ≤ k
-/-- **When the due `Covers`**: each function in scope is free, or is spared. -/
-theorem due_covering (free : ∀ f, Declared sc f → u f = 0 ∨ D f) : Covers (due D u) 1 sc where
-  toConditions := conditions
-  scope f as h names := by
-    have none : dues D u as = 0 := (dues_most as).trans (Nat.le_zero.mp (most_le.mpr fun a ha => by
-      obtain ⟨z, rfl⟩ := names a ha; exact Nat.le_refl _))
-    have := free f h; rw [due, none, owed]; repeat' split <;> simp_all
-/-- A chain of tests costs no more than its tag or the floor, whatever functions in scope it calls. -/
+/-! ## What is used of `EntryTailDispatch` -/
+/-- A chain of tests costs no more than its tag or the floor, whatever functions in scope it calls: a private step of `EntryTailDispatch.comp_stays`. -/
 private theorem chain_weighs (L : Covers g k sc) {tag fail dst} {cands : List (String × Nat)} (names : DispatchNames as)
     (ht : g tag ≤ n) (floor : k ≤ n) (known : ∀ c ∈ cands, Declared sc c.1) (hf : fail = .revert ∨ fail = panicRevert) :
     weigh g (CallArm.memoryChain tag dst as fail cands) ≤ n := by
@@ -107,21 +67,7 @@ private theorem chain_weighs (L : Covers g k sc) {tag fail dst} {cands : List (S
     have test : g (.binop .eqB tag (.num c.2)) ≤ n := L.node_le rfl (by simpa [RawExpr.parts] using ⟨ht, num _⟩)
     exact weigh_le.mpr ⟨by simpa [CallArm.memoryChain, RawStmt.exprs] using test, nofun, by
       simpa [CallArm.memoryChain, RawStmt.blocks, one] using ih fun c hc => known c (.tail _ hc)⟩
-/-- **An expression without effects costs nothing**, at any measure with the landed conditions. -/
-theorem silent (h : Conditions g) (e : RawExpr) (calm : e.hasIncDec = false) : g e ≤ 0 := by
-  have parts (a) (ha : a ∈ e.parts) : g a ≤ 0 := by
-    have : a.nodes < e.nodes := RawExpr.measure_nodes.part e a ha; refine silent h a ?_
-    cases e <;> simp_all [RawExpr.parts, RawExpr.hasIncDec, RawExpr.any] <;>
-      first | exact calm.2 a ha | (rcases ha with rfl | rfl | rfl <;> simp_all) | skip
-  cases e with
-  | call f args =>
-    refine h.written_le ?_ parts; simp only [RawExpr.hasIncDec, RawExpr.any, Bool.or_eq_false_iff] at calm
-    by_cases lit : f = bytesLitName; · exact .fixed (lit ▸ by decide)
-    cases hc : castTy? f <;> cases hb : bytesTy? f <;> simp_all <;> exact .primitive (by simp_all)
-  | named => simp [RawExpr.hasIncDec, RawExpr.any] at calm
-  | _ => exact h.node_le rfl parts
-termination_by e.nodes
-/-- **What is used of a hoisted value**: it has no effect and no more `**` than its source. -/
+/-- **What is used of a hoisted value**: it has no effect and no more `**` than its source. `EntryTailDispatch.Kept` also bounds its weight. -/
 def Kept (e a : RawExpr) : Prop := a.hasIncDec = false ∧ OutputsPayment.powers a ≤ OutputsPayment.powers e
 /-- The outputs of the knot of any rank are `Kept`. -/
 theorem kept_outputs {α : Type} [WellFoundedRelation α] [DecidableRel (WellFoundedRelation.rel (α := α))] [FreshNames]
@@ -324,8 +270,7 @@ theorem stays [FreshNames] (kept : ∀ e a, R e a → Kept e a) : Sites C R Stay
   have quiet {G : ElabScope → RawExpr → Nat} (L : ∀ sc, Covers (G sc) 1 sc) := comp_sites (C := C) L fun sc e a h =>
     Nat.le_trans (silent (L sc).toConditions a (kept e a h).1) (Nat.zero_le _)
   exact .all (P := fun a i sc s => component a i sc ≤ component a (.stmt s) sc) (fun
-    | 0 => quiet fun _ => due_covering fun _ h => .inl ((if_neg fun k => k.2 (k.1 ▸ h)).trans (LeadingCount.lead_declared h))
-    | 1 => quiet fun _ => due_covering fun _ h => .inr (.inr (.inl h)) | 2 => loops_sites kept) id
+    | 0 => quiet fun _ => leading_covers | 1 => quiet fun _ => calls_covers | 2 => loops_sites kept) id
 /-- **So every request there drops at the repaired rank**, if `q` drops where all three components tie. -/
 theorem drops [FreshNames] {β : Type} [WellFoundedRelation β] (q : Call → ElabScope → β) (kept : ∀ e a, R e a → Kept e a) :
     Sites C R fun i sc s => (leading i sc = leading (.stmt s) sc → calls i sc = calls (.stmt s) sc → loops i sc = loops (.stmt s) sc →
