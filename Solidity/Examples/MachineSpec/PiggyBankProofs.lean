@@ -6,11 +6,10 @@ import Solidity.Tools.Verify
 /-!
 # The PiggyBank machine's obligations
 
-`breakPiggyBank`, `total` and the constructor meet their generated obligations.
-`addMoney` does not: nothing in its obligation says that `state` holds a member
-of the enum, so from `state = 3` the call passes `state != Broken` and ends in
-`InUse`, although `\old(state)` is no source of its line. With `state <= 2`
-assumed on entry the obligation is valid.
+The constructor, `addMoney`, `breakPiggyBank` and `total` meet their generated
+obligations. `addMoney` needs the invariant that `state` is one of the enum's
+states: without it, the call from `state = 3` passes `state != Broken` and ends
+in `InUse`, although `\old(state)` is no source of its line.
 
 `Proved C f` also asks for `specObligation C f = .ok φ`. That equation stays a
 hypothesis here: `spec[C]{f}` is `φ` by evaluating the compiler, and the kernel
@@ -34,25 +33,15 @@ theorem spec_breakPiggyBank : ⊨ᶠ spec[Specified]{breakPiggyBank} := by sol_s
 /-- `total` keeps the state and the facts. -/
 theorem spec_total : ⊨ᶠ spec[Specified]{total} := by sol_spec
 
-/-- `addMoney`'s obligation is false; the witness is pinned below. -/
-theorem spec_addMoney_refuted : ¬ (⊨ᶠ spec[Specified]{addMoney}) := by sol_refute
-
-/--
-info: ✗ addMoney (certified):
-  msg.sender = 2, msg.value = 0
-  before: owner = 2; state = 3; balance = 0
-  after: owner = 2; state = 1; balance = 0
-  fails: ensures \in uint (\old(state); PiggyBankState.Unused, PiggyBankState.InUse) && state == PiggyBankState.InUse
--/
-#guard_msgs in #verify Specified.addMoney
-
-/-- A precondition that suffices: `addMoney`'s own obligation, once `state` is a
-member of the enum. `sol_spec` leaves three goals: it does not read
-`msg.sender = owner` as an equation of ledger keys, nor the last write back. -/
-theorem spec_addMoney_of_enum :
-    ⊨ᶠ (.imp dl[Specified]{ state <= 2 } spec[Specified]{addMoney} : Fml Specified []) := by
+/-- `addMoney` ends in `InUse`, the payment booked. `sol_spec` leaves four goals:
+it does not read `msg.sender = owner` as an equation of ledger keys, nor the
+last write back. -/
+theorem spec_addMoney : ⊨ᶠ spec[Specified]{addMoney} := by
   sol_spec_try
   case left =>
+    rename_i f₂ _ _ _ _ _ _ _ h
+    exact absurd (by rw [f₂]; rfl) h
+  case right.left =>
     rename State Specified [] => σ
     have key : σ.tx.msgSender =
         ((σ.storage.find (.ofRoot "owner" rfl)).getD (.prim PrimTy.uint.dflt)).view :=
@@ -65,13 +54,28 @@ theorem spec_addMoney_of_enum :
     rw [← key] at inv ⊢
     rw [if_pos rfl, ← inv]
     exact CloseS.uintOf_val ⟨by omega, by unfold Semantics.uintBound; omega⟩
-  case right.left =>
+  case right.right.left =>
     rename_i f₂ _ _ _ _ _ _ h
     rw [f₂] at h
     cases h
-  case right.right.right =>
+  case right.right.right.right =>
     rename_i f₂ _ _ _ _ _ _
     rw [f₂]; rfl
+
+/-- `Specified` without the invariant that lists the states. -/
+def Unranged : Contract := { Specified with inv := Specified.inv.tail }
+
+/-- `addMoney`'s obligation is then false; the witness is pinned below. -/
+theorem spec_addMoney_refuted : ¬ (⊨ᶠ spec[Unranged]{addMoney}) := by sol_refute
+
+/--
+info: ✗ addMoney (certified):
+  msg.sender = 2, msg.value = 0
+  before: owner = 2; state = 3; balance = 0
+  after: owner = 2; state = 1; balance = 0
+  fails: ensures \in uint (\old(state); PiggyBankState.Unused, PiggyBankState.InUse) && state == PiggyBankState.InUse
+-/
+#guard_msgs in #verify Unranged.addMoney
 
 /-! ## The premises of `Solidity.Goals.machineLifetime` about the contract -/
 
@@ -81,39 +85,27 @@ theorem specified_persistent : ∀ e ∈ Specified.inv, Persistent Specified e :
   intro e he
   simp only [Specified, Machine.annotate, PiggyBank, piggy, List.map, List.nil_append,
     List.mem_cons, List.not_mem_nil, or_false] at he
-  rcases he with rfl | rfl <;> exact ⟨by simp [ht], by
-    simp [Machine.factClause, Machine.isIn, Machine.here, Machine.state, SpecExpr.any,
-      SpecExpr.foldMap, EnvKey.ofParts]⟩
+  rcases he with rfl | rfl | rfl <;> exact ⟨by simp [ht], by
+    simp [Machine.rangeClause, Machine.factClause, Machine.isIn, Machine.here, Machine.state,
+      Machine.states, Semantics.lookupBy, SpecExpr.any, SpecExpr.foldMap, EnvKey.ofParts]⟩
 
 /-- The constructor's premise, given what its obligation compiles to. -/
 theorem proved_constructor
     (h : specObligation Specified "constructor" = .ok spec[Specified]{constructor}) :
     Proved Specified "constructor" := ⟨_, h, spec_constructor⟩
 
-/-- The external functions' premise except for `addMoney`, given what their
-obligations compile to. -/
+/-- The external functions' premise, given what their obligations compile to. -/
 theorem proved_external
+    (ha : specObligation Specified "addMoney" = .ok spec[Specified]{addMoney})
     (hb : specObligation Specified "breakPiggyBank" = .ok spec[Specified]{breakPiggyBank})
     (ht : specObligation Specified "total" = .ok spec[Specified]{total}) :
-    ∀ f ∈ piggy.external, f ≠ "addMoney" → Proved Specified f := by
-  intro f hf hne
+    ∀ f ∈ piggy.external, Proved Specified f := by
+  intro f hf
   simp only [piggy, List.mem_cons, List.not_mem_nil, or_false] at hf
   rcases hf with rfl | rfl | rfl
-  · exact absurd rfl hne
+  · exact ⟨_, ha, spec_addMoney⟩
   · exact ⟨_, hb, spec_breakPiggyBank⟩
   · exact ⟨_, ht, spec_total⟩
-
-/-- An obligation with a counterexample is not proved. -/
-theorem not_proved {C : Contract} {f : Name} {φ : Fml C []}
-    (h : specObligation C f = .ok φ) (hn : ¬ (⊨ᶠ φ)) : ¬ Proved C f :=
-  fun ⟨_, h', hv⟩ => hn (Except.ok.inj (h.symm.trans h') ▸ hv)
-
-/-- So the premise for every external function fails for `Specified`, given what
-`addMoney`'s obligation compiles to. -/
-theorem not_proved_external
-    (h : specObligation Specified "addMoney" = .ok spec[Specified]{addMoney}) :
-    ¬ ∀ f ∈ piggy.external, Proved Specified f :=
-  fun hp => not_proved h spec_addMoney_refuted (hp "addMoney" (by simp [piggy]))
 
 /-! ## Control: a function that writes the state and has no line -/
 
@@ -173,16 +165,14 @@ info: opaque Solidity.layoutAt : {C : Contract} → Ty → NPTerm C → List (Va
 #guard_msgs in #print axioms spec_total
 /-- info: 'Solidity.Examples.MachineSpec.spec_addMoney_refuted' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms spec_addMoney_refuted
-/-- info: 'Solidity.Examples.MachineSpec.spec_addMoney_of_enum' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms spec_addMoney_of_enum
+/-- info: 'Solidity.Examples.MachineSpec.spec_addMoney' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms spec_addMoney
 /-- info: 'Solidity.Examples.MachineSpec.specified_persistent' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms specified_persistent
 /-- info: 'Solidity.Examples.MachineSpec.proved_constructor' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms proved_constructor
 /-- info: 'Solidity.Examples.MachineSpec.proved_external' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms proved_external
-/-- info: 'Solidity.Examples.MachineSpec.not_proved_external' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms not_proved_external
 /-- info: 'Solidity.Examples.MachineSpec.spec_reopen_refuted' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms spec_reopen_refuted
 
