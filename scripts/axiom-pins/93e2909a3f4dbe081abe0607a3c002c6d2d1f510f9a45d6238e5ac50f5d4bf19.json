@@ -1,0 +1,7 @@
+{
+ "Solidity/MachineSpec/ObligationRun/Call.lean:Solidity.MachineSpec.Call.prog_blind": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
