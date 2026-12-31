@@ -231,7 +231,7 @@ private theorem literal (bs : List Nat) : tally C M (.bytesLit bs) = 0 := by
   simp only [RawExpr.bytesLit, tally, this, free (.fixed (by decide) : Written bytesLitName)]
 /-- The level of a statement that is written out. -/
 local macro "leveled" : tactic => `(tactic| (simp [CallTrailing.level, RawStmt.flatMapDeep_eq, top, called, RawStmt.blocks, RawStmt.exprs,
-  tally, tallies, count_self, CallArm.panicRevert, literal, CallDispatchConditional.candidateCall, *] <;> omega))
+  tally, tallies, count_self, CallArm.panicRevert, CallDispatchConditional.candidateCall, *] <;> omega))
 omit [FreshNames] in
 private theorem test_level {n : Nat} {u : RawStmt} (he : 2 * tally C M e ≤ n) (hs : CallTrailing.level C M (.stmt s) ≤ n)
     (hu : CallTrailing.level C M (.stmt u) ≤ n) : CallTrailing.level C M (.stmt (.ite e [s] [u])) ≤ n := level_le.2 fun x hx => by
@@ -255,6 +255,7 @@ theorem dispatch_level {res : Option (Var × PrimTy)} (h : RawExpr) (w : Nat) (u
     · exact Nat.zero_le _
   have many {as} (h : ∀ a ∈ as, CallArm.Operand args a) : tallies C (params sc) as ≤ tallies C (params sc) args := by
     rw [lists]; exact LoopCodings.most_le.mpr fun a ha => low (h a ha)
+  have bytes := literal (C := C) (M := params sc)
   exact {
     capture := by rintro _ ⟨e, _, _, he, rfl | rfl | rfl⟩ <;> have := low he <;> leveled
     destination := fun _ _ => by leveled
