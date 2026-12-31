@@ -34,6 +34,11 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementOwn.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementOwn.loop_fails": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementOwn.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementOwn.loop_low": [
   "Classical.choice",
   "Quot.sound",

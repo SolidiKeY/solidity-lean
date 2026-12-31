@@ -29,8 +29,7 @@ second if the outputs of hoisting are charged no more than their sources.
 **Hypotheses.** `Outputs` holds the facts about the output relation, which `et3r-rank-open-discharge` is
 to supply. `LastDrops` lists the drops of `q`: every strict drop of `refined C`, and four more, from
 `requireReason` to its two reverts and to a holder, and from `revertReason` or `revertRaw` to a holder.
-Those are apart because `refined C` can tie there (`holder_ties`; `StatementOwnCharges.reason_fails` has the
-tie of the part that it refines). `ReasonTrailing.trailing C` has them all (`trailing_last`), so
+Those are apart because `refined C` can tie there (`ReasonTrailing.refined_costs`). `ReasonTrailing.trailing C` has them all (`trailing_last`), so
 `BranchBoundsV2` holds at `EntryRank.rank (trailing C)` without a hypothesis (`trailing_branch`).
 
 **What is false.** Where both schemes tie, `Paid` asks that an expression as written is charged at least
@@ -40,7 +39,7 @@ of `refined C`, whatever the output relation:
 | false | statement form | the strict drop of `refined C` that `q` keeps |
 |---|---|---|
 | `HoistBoundsV2` where `S` has the form (`own_fails`) | `if (x[y] == b) {}`, `x` a `bytes32` | from the hoist of `uint8(#bytesIndex(x, y, 32))` to the statement |
-| `low` of `loweredLoop` (`loop_fails`) | the lowered `while (x[y] == b) {}` | from a hoist that a prepared clause requests to the loop |
+| `low` of `loweredLoop` (`loop_fails`) | the lowered `while (x[y] == b) {}` | from a hoist that the prepared condition or a clause requests to the loop |
 | `low` of `transfer` (`transfer_fails`) | `msg.sender.transfer(f())`, `f` declared, no function `transfer` | from the hoist of `f()` to the statement |
 
 The theorems ask that `q` keeps all strict drops of `refined C`; each proof uses the one in its row. In the
@@ -50,8 +49,8 @@ are asked for by the inputs of `StatementClosed.selected`: `hoist` at `Chosen`, 
 `Own.transfer`. So these inputs are not all met at such a rank.
 
 `entry_fails` has these at the entry rank. They refute statements about the rank, not a run of the
-elaborator. What is left are the statements outside `Covered` and `Paid`: there `q` has to give up some
-strict drops of `refined C`, or a component before it has to drop. A rank with such a component, as
+elaborator. At the three forms `q` has to give up a strict drop of `refined C`, or a component before
+it has to drop. The other statements outside `Covered` and `Paid` are not decided. A rank with such a component, as
 `EntryRank.frontRank`, `EntryLastComponent.level` or `PassCostTrailing.pending` allow, is not treated here.
 **`Solidity.Goals.elabKernelTotal` is not proved here.**
 -/
@@ -258,7 +257,7 @@ private theorem Steady.transfer (a : Steady C A) {e e' x : RawExpr} {as as' : Li
 /-- **A steady component does not rise at the four sites of `BranchBoundsV2`.** The first two are
 `StatementStructuralReserve.branch` and `.body` without its condition on the readers of `checked` and
 `unchecked` (`Kept`).
-`StatementOwnReserve.leading_reserved` and `payment_reserved` have the last two at their two charges, the
+`RaisedStatementOwn.leading_sites` and `payment_sites` have the last two at their charges, the
 fourth for a literal reason only. -/
 theorem branch_stays (a : Steady C A) :
     (∀ c t e sc, ∀ s, s ∈ t ∨ s ∈ e →
@@ -278,8 +277,8 @@ theorem branch_stays (a : Steady C A) :
 
 /-- **Nor at the sites of `HoistBoundsV2` and of the two inputs `low`**, for every statement: `own` and
 the loop, the holders and the revert that reads one, and the operands of `transfer`.
-`StatementOwnReserve.leading_reserved` and `payment_reserved` have the own expressions, the thrown data and
-the holders at their two charges; this is for any scheme, with the loop and `transfer` besides. -/
+`RaisedStatementOwn.leading_sites` and `payment_sites` have the own expressions, the thrown data and
+the holders at their charges; this is for any scheme, with the loop and `transfer` besides. -/
 theorem hoist_stays (a : Steady C A) (ka : Keeps C R A) :
     StatementOwnCharges.HoistStays C R S (value A) ∧ StatementOwnCharges.HolderStays C R S (value A) ∧
     ∀ e as Γ e' as' sc,
@@ -457,7 +456,8 @@ theorem steady [FreshNames] (free : ∀ sc f, Written f → c sc f = 0)
 
 /-- **Both parts keep the requests of hoisting**, where its outputs are charged no more than their
 sources: `out` is not proved here. `TryPushReserve.leading_keeps` and `payment_keeps` are the case of the
-reserve at `#callValue` alone. -/
+reserve at `#callValue` alone, `EntryStatementTuples.weighs_leading` and `weighs_payment` of heads that cost
+what their calls cost; here heads may cost anything. -/
 theorem keeps (free : ∀ sc f, Written f → c sc f = 0) (out : ∀ sc e v, R e v →
       exprPotential (scheme (c sc) (h sc) p).w v ≤ exprPotential (scheme (c sc) (h sc) p).w e) :
     Keeps C R fun sc => scheme (c sc) (h sc) p where
@@ -640,7 +640,9 @@ end Schemes
 /-! ## At the entry rank -/
 
 /-- **What is assumed of the output relation**; the step `et3r-rank-open-discharge` is to supply it.
-`EntrySchemeLaws.outputsWithin` has a relation with `within`, `first` and `second` at every measured knot. -/
+`EntrySchemeLaws.outputsWithin` has a relation with `within`, `first` and `second` at every measured knot,
+for schemes that are `Reserved`; that these are is not shown here. `EntryStatementTuples.Outputs` has `first`
+and `second` at one scope. -/
 structure Outputs (C : Contract) (R : RawExpr → RawExpr → Prop) : Prop where
   within : ∀ e v, R e v → RankPotential.Within C e v
   cheap : ∀ e v, R e v → hoistCost C v ≤ hoistCost C e
@@ -726,10 +728,6 @@ example (chosen : S PassCostTrailing.test) :
   (entry_fails ReasonTrailing.of_refined).1 chosen
 end Entry
 
-/-- `refined C` ties at a holder of the name that is thrown, so its strict drops alone give no `data`. -/
-theorem holder_ties (y x : String) (sc : ElabScope) :
-    refined C (.stmt (holder "bytes" x (.name y))) sc = refined C (.stmt (.revertReason (.name y))) sc := rfl
-
 section Met
 variable [FreshNames]
 
@@ -771,6 +769,9 @@ end Met
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryStatementOwn.own_fails' depends on
   axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms own_fails
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryStatementOwn.loop_fails' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms loop_fails
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryStatementOwn.transfer_fails' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms transfer_fails
