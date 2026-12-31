@@ -1,0 +1,1 @@
+| `Examples/SumInvariants/Coin.lean` | Coin: every returning `send` keeps the exact `sum(balances)`, every returning `mint` is by the minter and raises it by `amount`, the constructor keeps it; a deployment and two mints after which the sum exceeds a `uint256`; a `send` without the debit as control. |

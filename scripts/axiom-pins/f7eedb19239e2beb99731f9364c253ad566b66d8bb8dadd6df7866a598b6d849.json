@@ -1,0 +1,81 @@
+{
+ "Solidity/Examples/MachineSpec/RefundEscrow.lean:Solidity.Examples.MachineSpec.RefundEscrow.beneficiaryWithdraw_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/RefundEscrow.lean:Solidity.Examples.MachineSpec.RefundEscrow.close_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/RefundEscrow.lean:Solidity.Examples.MachineSpec.RefundEscrow.constructor_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/RefundEscrow.lean:Solidity.Examples.MachineSpec.RefundEscrow.deposit_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/RefundEscrow.lean:Solidity.Examples.MachineSpec.RefundEscrow.enableRefunds_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/RefundEscrow.lean:Solidity.Examples.MachineSpec.RefundEscrow.escrow_accepted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/RefundEscrow.lean:Solidity.Examples.MachineSpec.RefundEscrow.misclosed_accepted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/RefundEscrow.lean:Solidity.Examples.MachineSpec.RefundEscrow.misclosed_close_refuted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/RefundEscrow.lean:Solidity.Examples.MachineSpec.RefundEscrow.numbered_beneficiaryWithdraw": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/RefundEscrow.lean:Solidity.Examples.MachineSpec.RefundEscrow.numbered_close": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/RefundEscrow.lean:Solidity.Examples.MachineSpec.RefundEscrow.numbered_constructor": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/RefundEscrow.lean:Solidity.Examples.MachineSpec.RefundEscrow.numbered_deposit": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/RefundEscrow.lean:Solidity.Examples.MachineSpec.RefundEscrow.numbered_enableRefunds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/RefundEscrow.lean:Solidity.Examples.MachineSpec.RefundEscrow.numbered_withdraw": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/RefundEscrow.lean:Solidity.Examples.MachineSpec.RefundEscrow.port_refused": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/RefundEscrow.lean:Solidity.Examples.MachineSpec.RefundEscrow.withdraw_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

@@ -2,8 +2,8 @@ import Solidity.Correctness.Elab.KnotStable.StmtDecreases
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Builtin
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Unchecked
 
-/-! `potential` at statements: the four fields of `StmtBounds` on nested scopes
-(`potential_scopeBounds`), and its field `own` where the preprocessing does not raise the
+/-! `potential` at statements: the fields `block`, `branch`, `unchecked` and `checked` of
+`StmtBounds` (`potential_scopeBounds`), and its field `own` where the preprocessing does not raise the
 potential of an expression (`potential_ownBounds`). Where it does, as at an index into a `bytesN`,
 production makes the request and `potential` fails its decrease.
 
@@ -13,7 +13,7 @@ open Semantics ElabV2 ElabAgree StmtDecreases
 
 variable {C : Contract} {sc : ElabScope} {p : Call → ElabScope → Nat}
 
-/-- The fields of `StmtBounds` on the statements entered in a nested scope. -/
+/-- The fields of `StmtBounds` on nested scopes, except a loop's `body`. -/
 structure ScopeBounds (p : Call → ElabScope → Nat) : Prop where
   block : ∀ ss sc, ∀ t ∈ ss, p (.stmt t) {sc with top := false} < p (.stmt (.block ss)) sc
   branch : ∀ c t e sc, ∀ s, s ∈ t ∨ s ∈ e →

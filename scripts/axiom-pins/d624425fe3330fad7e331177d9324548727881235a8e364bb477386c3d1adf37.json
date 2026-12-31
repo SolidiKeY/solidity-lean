@@ -1,0 +1,51 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/NestedCallLift.lean:Solidity.ElabKnotLaws.RankClosed.NestedCallLift.bounds_iff": [
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/NestedCallLift.lean:Solidity.ElabKnotLaws.RankClosed.NestedCallLift.bounds_of_stays": [
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/NestedCallLift.lean:Solidity.ElabKnotLaws.RankClosed.NestedCallLift.callValueBounds_iff": [
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/NestedCallLift.lean:Solidity.ElabKnotLaws.RankClosed.NestedCallLift.callValueBounds_of_stays": [
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/NestedCallLift.lean:Solidity.ElabKnotLaws.RankClosed.NestedCallLift.leading_noRise_of_nested": [
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/NestedCallLift.lean:Solidity.ElabKnotLaws.RankClosed.NestedCallLift.named_needs_leading": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/NestedCallLift.lean:Solidity.ElabKnotLaws.RankClosed.NestedCallLift.nested_bounds_iff": [
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/NestedCallLift.lean:Solidity.ElabKnotLaws.RankClosed.NestedCallLift.nested_bounds_of_noRise": [
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/NestedCallLift.lean:Solidity.ElabKnotLaws.RankClosed.NestedCallLift.nested_callValueBounds_iff": [
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/NestedCallLift.lean:Solidity.ElabKnotLaws.RankClosed.NestedCallLift.nested_callValueBounds_of_noRise": [
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/NestedCallLift.lean:Solidity.ElabKnotLaws.RankClosed.NestedCallLift.nested_declaredCallValue": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/NestedCallLift.lean:Solidity.ElabKnotLaws.RankClosed.NestedCallLift.nested_reached": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/NestedCallLift.lean:Solidity.ElabKnotLaws.RankClosed.NestedCallLift.pays_iff": [
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/NestedCallLift.lean:Solidity.ElabKnotLaws.RankClosed.NestedCallLift.reached": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

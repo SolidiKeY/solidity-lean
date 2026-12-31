@@ -6,6 +6,7 @@ open Solidity.Lowering.V07
 open Solidity.Correctness.Lowering.Sim
 open Solidity.Correctness.Lowering.Sim.UncheckedShortCircuit
 open Source.SemanticsExamples
+local notation "srcGlob" => G0
 
 private abbrev C : Contract := { vars := [] }
 private abbrev S : Source.RCtx := [.bool,.bool]
@@ -14,7 +15,7 @@ private def src : Source.EMState E0 S := (.cons (.bool false) (.cons (.bool true
 private def tgt : State C T := ((State.init C).push (t := .val .bool) true).push (t := .val .bool) false
 private def mapping : ContextMap S T := (ContextMap.empty.cons .bool (.val .bool)).cons .bool (.val .bool)
 private def sourceRun (conj : Bool) (i a j b : Source.Idx S .bool) (n : Nat := 4) :=
-  (Source.execS (G0 .legacy) {F0 with checked := false} n 0 none
+  (Source.execS (srcGlob .legacy) {F0 with checked := false} n 0 none
     (statement (R := []) (M := false) (k := .body) conj i a j b) src.1).run (.nil,src.2)
 private def sourceBoth (v : Bool) : Source.Locals E0.layout S := .cons (.bool v) (.cons (.bool v) .nil)
 private def targetBoth (v : Bool) : State C T := (tgt.setLocal .here v).setLocal (.there .here) v
@@ -70,7 +71,7 @@ example (conj : Bool) :
       diagramV3.Final mapping (.drop .refl)
         (sourceRun conj .here (.there .here) (.there .here) .here n)
         ((shortAssignPrefix conj .here (.there .here) (.there .here) .here).runF (diagramV3.fuel n) tgt)) :=
-  (simulates (R := []) (M := false) (k := .body) (G0 .legacy) {F0 with checked := false}
+  (simulates (R := []) (M := false) (k := .body) (srcGlob .legacy) {F0 with checked := false}
     0 none src tgt mapping initial globals conj .here (.there .here) (.there .here) .here
     .here (.there .here) (.there .here) .here rfl rfl rfl rfl).1
 
@@ -92,7 +93,7 @@ example : diagramV3.Final (mapping.wk (.drop .refl)) (.drop .refl)
     (sourceRun true .here (.there .here) (.there .here) .here)
     ((shortAssignPrefix true (.there .here) (.there (.there .here))
       (.there (.there .here)) (.there .here)).runF (diagramV3.fuel 4) extra) := by
-  have h := simulates (R := []) (M := false) (k := .body) (G0 .legacy)
+  have h := simulates (R := []) (M := false) (k := .body) (srcGlob .legacy)
     {F0 with checked := false} 0 none src extra (mapping.wk (.drop .refl))
     extra_initial globals true .here (.there .here) (.there .here) .here
     (.there .here) (.there (.there .here)) (.there (.there .here)) (.there .here)

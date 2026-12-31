@@ -3,7 +3,7 @@ import Solidity.Goals.GoalPinsSpec
 
 **Claim**: `goalPinsCorrect := ∃ ops, GoalPinSpecV2.Laws ops` asks for a pin checker that
 refines the reference graphs exactly.
-**Culprit**: `Solidity/Goals/GoalPinsSpec.lean:387` (`Laws.check_exact`). `→` binds tighter
+**Culprit**: `Laws.check_exact` of `Solidity/Goals/GoalPinsSpec.lean`. `→` binds tighter
 than `↔`, so the law reads `(ObservedSnapshot s → check … = out) ↔ CheckGraph … out`. For a
 snapshot that no `readSnapshot` run returns the left side holds for every `out`, so
 `CheckGraph` must relate it to every output, against `Laws.check_deterministic`.

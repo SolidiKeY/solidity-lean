@@ -1,0 +1,30 @@
+{
+ "Solidity/Examples/LabelledOld/Phases.lean:Solidity.Examples.LabelledOld.Phases.correct": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/LabelledOld/Phases.lean:Solidity.Examples.LabelledOld.Phases.ends_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/LabelledOld/Phases.lean:Solidity.Examples.LabelledOld.Phases.exchanged_not_correct": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/LabelledOld/Phases.lean:Solidity.Examples.LabelledOld.Phases.oneBranch_refused": [
+  "propext"
+ ],
+ "Solidity/Examples/LabelledOld/Phases.lean:Solidity.Examples.LabelledOld.Phases.pots_contract": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/LabelledOld/Phases.lean:Solidity.Examples.LabelledOld.Phases.total_exact": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

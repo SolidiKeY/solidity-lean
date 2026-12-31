@@ -7,7 +7,7 @@ const root = path.resolve(__dirname, '../..');
 async function observeTests(files, {signal} = {}) {
   const unique = [...new Set(files)].sort();
   for (const file of unique) {
-    if (!/^vscode\/test\/(?:parity-rows\/)?[A-Za-z0-9_-]+\.test\.cjs$/.test(file)) throw Error('Invalid row test file: ' + file);
+    if (!/^vscode\/test\/(?:parity-rows\/|features\/[A-Za-z0-9_-]+\/)?[A-Za-z0-9_-]+\.test\.cjs$/.test(file)) throw Error('Invalid row test file: ' + file);
     if (!fs.statSync(path.join(root, file)).isFile()) throw Error('Missing row test file: ' + file);
   }
   const started = performance.now(), assertions = [];

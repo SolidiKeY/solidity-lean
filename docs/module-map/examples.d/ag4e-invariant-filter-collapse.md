@@ -1,0 +1,1 @@
+| `Examples/InvariantCandidates/Collapse.lean` | Houdini's filter on `a == 0`, `b == 0`, `c == 0` for a contract whose `step` shifts `c` to `b` to `a`: one drop a round until nothing is kept, the refused obligations refuted by runs, too few rounds, the empty list, and `<= 1` bounds inductive by `Goals.invariantCandidatesFiltered`. |

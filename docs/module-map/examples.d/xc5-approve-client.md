@@ -1,0 +1,1 @@
+| `Examples/CallPatternClients/Approve.lean` | A client of the external-call pattern goal: `approve` for a fixed spender, then the amount stored; the store before the call; `approve(0)` first. No token allowance is modelled. |
