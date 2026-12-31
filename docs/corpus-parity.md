@@ -64,6 +64,8 @@ the file, else `pending`; the goal is `Solidity.Goals.solkeyTacletsDerived`
 are checked by Lean through the Lake cache-isolation wrapper against their
 named theorems in `Solidity/Taclets/Storage/Settled.lean` and `DerivedSpec.lean`.
 Other specified rows remain pending when their evidence is not resolved here.
+`scripts/check-testsuite.sh` invokes this generator, so its audit requires Lean
+and runs these checks through the same Lake cache-isolation wrapper.
 
 | File | derived | refuted | pending | unsupported | skip | total |
 |---|---:|---:|---:|---:|---:|---:|
