@@ -105,8 +105,7 @@ abbrev closed {α : Type} (d : Call → ElabScope → α) (t : Call → ElabScop
 does not rise. -/
 theorem keeps_iff {α : Type} [WellFoundedRelation α] {d : Call → ElabScope → α} (tie : d i sc = d j sc')
     (drop : t i sc < t j sc') : closed d t i sc ≺ closed d t j sc' ↔ level i sc ≤ level j sc' := by
-  have irrefl (a : α) : ¬ a ≺ a :=
-    WellFoundedRelation.wf.induction (C := fun a => ¬ a ≺ a) a fun a ih h => ih a h h
+  have irrefl (a : α) : ¬ a ≺ a := WellFoundedRelation.wf.induction (C := fun a => ¬ a ≺ a) a fun a ih h => ih a h h
   change Prod.Lex (Prod.Lex _ _) _ _ _ ↔ _
   simp only [Prod.lex_def, Prod.mk.injEq, tie, irrefl, false_or, true_and]
   change (level i sc < level j sc' ∨ level i sc = level j sc' ∧ t i sc < t j sc') ↔ _
@@ -187,9 +186,7 @@ theorem prepared_depth {Γ : ECtx} {s' : RawStmt} (prep : Prepared C sc Γ s s' 
     (PassCodings.mapExprsM_kept (narrow_keep _ Γ) run).peak (three ⟨a, b, h₁, h₂, h₃⟩)) three)
 /-! ## What a statement or a hoist requests -/
 /-- An assignment or a compound assignment. -/
-def compound : RawStmt → Bool
-  | .assign .. | .opAssign .. => true
-  | _ => false
+def compound : RawStmt → Bool | .assign .. | .opAssign .. => true | _ => false
 /-- **Not a statement that adds to its depth**, an assignment or a compound assignment apart. -/
 def Quiet (i : Call) : Prop := ∀ t, i = .stmt t → mark t = 0 ∨ compound t = true
 /-- What `level` owes at a request below the depth `n`: at most one more, and none if the request is `Quiet`. -/
@@ -297,8 +294,7 @@ theorem capture_fresh {b : String} (h : b ∈ ["se", "sp", "ie", "mv", "cnt", "b
     fresh (toString (Var.fresh b k)) = true := by
   simp only [fresh, show toString (Var.fresh b k) = FreshNames.name b k from rfl, FreshNames.roundTrip b h k,
     Option.isSome_some]
-/-- **At fresh names the statements that hoisting writes for a structural node, the captures and the dispatch chain
-add nothing.** -/
+/-- **At fresh names what hoisting writes for a structural node, the captures and the dispatch chain add nothing.** -/
 theorem written_quiet {x y : String} (hx : fresh x = true) (hy : fresh y = true) (T : RawTy) (a b g : RawExpr)
     (v : Option RawExpr) (cands : List (String × Nat)) {fail : RawStmt} (none : mark fail = 0) :
     (∀ u ∈ powerBlock T x y a b, mark u = 0) ∧ mark (.decl T x v) = 0 ∧ mark (.ite g [.assign (.name x) a] []) = 0 ∧
@@ -424,7 +420,7 @@ theorem sliceBase (cover : ∀ sc f, Covers c sc f) (rest : ∀ x e sc i, ¬ Qui
   have V := (base x e sc).output H keep hv; have N : Pays c _ sc r := .passed H (.inl prep) (List.mem_singleton.mpr rfl)
   have P : Pays c (.declMemory (.named "#sliceBase") x (some e)) sc r := ⟨fun p => Nat.le_trans (N.charge p)
     (Fits.value ⟨rfl, weight_le.mpr ⟨fun a ha => List.mem_singleton.mp ha ▸ V.charge p, Nat.zero_le _, nofun⟩⟩), by
-    have := N.deep; have := V.deep; simp only [depth, peak, peaks, RawStmt.exprs, Option.toList, most] at *; omega⟩
+    have := N.deep; have := V.deep; simp only [depth, peak, RawStmt.exprs, Option.toList, most] at *; omega⟩
   refine ⟨fun a ha i h => P.reached (C := C) H keep (.inl ?_) (left ..),
     fun f as eq _ a ha i h => P.reached (C := C) H keep (.inr ⟨f, as, eq, .inl ⟨a, ha, h⟩⟩) (left ..),
     fun f as eq _ _ _ T y z => P.reached (C := C) H keep (.inr ⟨f, as, eq, .inr ⟨T, y, z, rfl⟩⟩) (left ..), fun f as h => ?_⟩
@@ -482,6 +478,12 @@ theorem member_last (keep : ∀ e a, R e a → depth a ≤ depth e) {U : Part �
   have := (requests_bound (sc := sc) keep req).1; have := arg_depth ha; have two : mark (.call e as) = 2 := mark_nil rfl
   have : most depth as ≤ peak depth (.call e as) := most_le.mpr fun _ h => own_depth (.tail _ h)
   simp only [level] at *; omega
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryWritesLast.keeps_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms keeps_iff
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryWritesLast.capture_fresh' depends on axioms: [propext] -/
+#guard_msgs (whitespace := lax) in #print axioms capture_fresh
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryWritesLast.written_quiet' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms written_quiet
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryWritesLast.assign_call' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms assign_call
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryWritesLast.pushes' depends on axioms: [propext, Classical.choice, Quot.sound] -/
