@@ -1,0 +1,50 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryErrorLoops.lean:Solidity.ElabKnotLaws.RankClosed.EntryErrorLoops.emitted_low": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryErrorLoops.lean:Solidity.ElabKnotLaws.RankClosed.EntryErrorLoops.entry_low": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryErrorLoops.lean:Solidity.ElabKnotLaws.RankClosed.EntryErrorLoops.loop_field": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryErrorLoops.lean:Solidity.ElabKnotLaws.RankClosed.EntryErrorLoops.loop_low": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryErrorLoops.lean:Solidity.ElabKnotLaws.RankClosed.EntryErrorLoops.loop_paid": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryErrorLoops.lean:Solidity.ElabKnotLaws.RankClosed.EntryErrorLoops.loop_transfer": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryErrorLoops.lean:Solidity.ElabKnotLaws.RankClosed.EntryErrorLoops.lowers_calls": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryErrorLoops.lean:Solidity.ElabKnotLaws.RankClosed.EntryErrorLoops.prepared_calls": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryErrorLoops.lean:Solidity.ElabKnotLaws.RankClosed.EntryErrorLoops.readers": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryErrorLoops.lean:Solidity.ElabKnotLaws.RankClosed.EntryErrorLoops.spare_exact": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
