@@ -53,7 +53,6 @@ private_names Solidity.Correctness.Elab.KnotStable.RankClosed.LoopPreparationPea
   Solidity.ElabKnotLaws.RankClosed.LoopPreparationPeak mapExprs_own bytesStmt_own
 private_names Solidity.Correctness.Elab.KnotStable.RankClosed.LoopPaymentCharges
   Solidity.ElabKnotLaws.RankClosed.LoopPaymentCharges uncheck_peaks
-
 variable {C : Contract} {M : Nat} {sc sc' : ElabScope} {i j : Call} {e x : RawExpr} {f : String}
   {as bs : List RawExpr} {s s' u : RawStmt} {ss bodies : List RawStmt} {t : Call → ElabScope → Nat}
   {R : RawExpr → RawExpr → Prop} {n : Nat}
@@ -63,7 +62,6 @@ private theorem half {m : Nat} : m ≤ n / 2 ↔ 2 * m ≤ n := by omega
 private theorem output_le (keep : ∀ a b, R a b → tally C M b ≤ tally C M a) (h : Output R e x) :
     tally C M x ≤ tally C M e := by
   rcases h with ⟨z, rfl⟩ | h <;> first | exact Nat.zero_le _ | exact keep _ _ h
-
 /-! ## The remaining fields of the two call statements -/
 /-- **Below a call statement drop the requests of every argument of an image of its call**, and the copy
 that the source order runs last. An argument may weigh more than the ones that were written. -/
@@ -80,11 +78,9 @@ theorem arguments_last (base : Follows C t) (out : Outputs C R sc)
   · have := (ReceiverPush.request_cost (sc := sc) (TailLexLift.requests_mono out.within h)).1
     have := hoistCost_le (C := C) a; have := weight_le_weights (C := C) ha; omega
   · simp [level, RawStmt.flatMapDeep_eq, RawStmt.blocks, top, RawStmt.exprs, tallies, tally]
-  · have : potential C (.stmt (.declMemory T y (some (.name z)))) sc = 2 := rfl
-    omega
+  · have : potential C (.stmt (.declMemory T y (some (.name z)))) sc = 2 := rfl; omega
 section Fields
 variable [FreshNames] {Γ : ECtx}
-
 /-- **All fields of the comparisons of a named call statement** hold at `last C t`. -/
 theorem named_comparisons (base : Follows C t) (out : Outputs C R sc) :
     StatementNamedCallGeneralOrder.Comparisons C R (last C t) f as sc Γ where
@@ -116,7 +112,6 @@ theorem computed_comparisons (base : Follows C t) (out : Outputs C R sc)
       (HoistCallTailDecreases.prepared_of_outputs outputs _ _ _ _ _ _ _ _ _ run)
       (HoistCallTailDecreases.prepared_length _ _ _ _ _ _ _ _ _ _ run) _ _ _ _ _ _
 end Fields
-
 /-! ## The level, by the expressions and the calls of a statement -/
 /-- The call that a call statement makes; no other statement makes one here. -/
 def calls : RawStmt → List RawExpr
@@ -165,7 +160,6 @@ decreasing_by exact SurfacePlainRun.sizeOf_blocks hb hu
 private theorem of_refined (base : Follows C t) (low : refined C i sc < refined C j sc')
     (lev : level C (params sc) i ≤ level C (params sc') j) : last C t i sc < last C t j sc' :=
   transfer base (base _ _ _ _ low) (Nat.le_of_lt low) lev
-
 /-- **A statement in a block** of any statement drops, at every reader with the same functions: the
 fields `block`, `checked`, `branch` and `body`, and the clauses of `try`. -/
 theorem nested_last (base : Follows C t) (same : sc'.funs = sc.funs) {b : List RawStmt}
@@ -173,7 +167,6 @@ theorem nested_last (base : Follows C t) (same : sc'.funs = sc.funs) {b : List R
   refine of_refined base (RefinedPotential.transfer_stmt (by cases s <;> first | rfl | cases hb) ?_) ?_
   · exact Nat.lt_of_le_of_lt (Nat.le_of_eq (stmtCost_scope sc sc' same u)) (stmtCost_child hb hu)
   · rw [show params sc' = params sc by simp only [params, same]]; exact (statement_level s).2 b hb u hu
-
 /-! ## `unchecked` -/
 private theorem uncheck_keep : Keeps (tally C M) RawExpr.uncheck := by
   intro e out run
@@ -201,8 +194,7 @@ attribute [local irreducible] RawExpr.uncheck in
 private theorem uncheck_calls : RaisedStatementCore.Keeps (2 * tally C M · + 1) calls := by
   intro s s' run; cases s <;> try cases ‹OFMode›
   all_goals
-    rw [uncheckStmts.eq_def] at run
-    simp only [RawStmt.mapExprsM, bind_assoc, pure_bind] at run
+    rw [uncheckStmts.eq_def] at run; simp only [RawStmt.mapExprsM, bind_assoc, pure_bind] at run
     first | (cases run; done) | (
          repeat' (obtain ⟨_, _, next⟩ := bind_ok run; clear run; have run := next; clear next)
          cases run)
@@ -211,7 +203,6 @@ private theorem uncheck_calls : RaisedStatementCore.Keeps (2 * tally C M · + 1)
     | (have := called_le (C := C) (M := M) (uncheck_keep _ _ ‹_›) (maps ‹_› fun a _ b => uncheck_keep a b)
          fun g h => by subst h; exact uncheck_name ‹_›
        simp only [calls, LoopCodings.most]; omega)
-
 /-- **`unchecked`**: a statement of a rewritten block drops, where its rewrite succeeds. -/
 theorem unchecked_last (base : Follows C t) (run : uncheckStmts ss = .ok bodies) (hu : u ∈ bodies) :
     last C t (.stmt u) {sc with unchecked := true, top := false} < last C t (.stmt (.unchecked ss)) sc := by
@@ -233,7 +224,6 @@ theorem own_last (base : Follows C t) (out : Outputs C R sc) (h : Requests C R e
   of_refined base (RefinedPotential.transfer_stmt other (Nat.lt_of_le_of_lt
     (ReceiverPush.request_cost (TailLexLift.requests_mono out.within h)).1 cheap))
     (Nat.le_trans (requests_level out.tally h) lev)
-
 /-! ## The passes, the own requests and loops -/
 /-- **What a lowered loop hoists** is no higher than its condition and clauses: the conjunction of the
 invariants, the components of the variant and the quantified clauses. -/
@@ -248,8 +238,7 @@ theorem loopHoists_tally (a : RawLoopSpec) (c : RawExpr) (low : ∀ x ∈ a.expr
       simp only [RawExpr.andAll, List.foldr_cons, tally] at *; omega
   simp only [RawLoopSpec.exprs, List.mem_append, List.mem_singleton, List.mem_flatMap] at low
   have invariant : ∀ y ∈ (StmtDecreases.loopNormal a).inv, tally C M y ≤ n := by
-    unfold StmtDecreases.loopNormal; split
-    · intro y hy; cases List.mem_singleton.mp hy; exact Nat.zero_le _
+    unfold StmtDecreases.loopNormal; split; · intro y hy; cases List.mem_singleton.mp hy; exact Nat.zero_le _
     · exact fun y hy => low y (by simp [hy])
   have rest : (StmtDecreases.loopNormal a).dec = a.dec ∧ (StmtDecreases.loopNormal a).qinv = a.qinv := by
     unfold StmtDecreases.loopNormal; split <;> exact ⟨rfl, rfl⟩
@@ -267,10 +256,8 @@ theorem loopHoists_tally (a : RawLoopSpec) (c : RawExpr) (low : ∀ x ∈ a.expr
     · exact Nat.le_trans (tally_mem hx) (low (.tuple _) (by simp_all))
     · exact low x (by simp_all)
   · exact low x (by simp_all)
-
 section Passes
 variable [FreshNames] {Γ : ECtx}
-
 /-- **Three passes keep the tally** of every own expression below a bound, and so does the fourth. -/
 theorem passes_tally (low : ∀ a ∈ s.exprs, tally C (params sc) a ≤ n) :
     (LoopPrepared C sc Γ s s' → ∀ a ∈ s'.exprs, tally C (params sc) a ≤ n) ∧
@@ -318,7 +305,6 @@ theorem compound_level (out : Outputs C R sc) {op : BinOp} {l r l' r' l₂ r₂ 
   have := node_keep (M := params sc) sc.unchecked _ _ wrap
   rw [level_flat rfl]; simp only [tally] at this; simp [calls, RawStmt.exprs]; omega
 end Passes
-
 /-! ## The calls that a statement requests -/
 /-- **The remaining call of an initializer, an assignment, a push receiver or a storage result** has no
 larger tally than the expression `r` that it comes from. -/
@@ -362,8 +348,7 @@ theorem retained_level (free : ¬ TryPushCodings.Written f) :
       (rw [level_flat rfl]; simp [calls, RawStmt.exprs, tally]; try omega)
   · have low := (parts callee).1 tag ht; have many := (parts callee).2
     have names : tallies C M (ys.map .name) = 0 := Nat.le_zero.mp (tallies_le.2 (by simp [tally]))
-    clear fits known
-    induction cands with
+    clear fits known; induction cands with
     | nil =>
       simp only [CallArm.memoryChain, List.foldr_nil, List.mem_cons, List.not_mem_nil, or_false] at hf ⊢
       rcases hf with rfl | rfl <;> simp [level_flat, calls, RawStmt.exprs, RawStmt.blocks, literal_tally]
@@ -389,12 +374,10 @@ theorem operand_level (e : RawExpr) {b : Bool} {T : RawTy} {y : String} :
 theorem external_level (rets : List (RawTy × String)) (res : Option (Var × PrimTy)) (w : Nat) (tg c rn sf : Bool) :
     level C M (.stmt (.tryCall e f as rets [] [.revert] none [.revert] [.revert])) ≤
       level C M (.callRet callValueName (.field e f :: as) res w tg c rn sf) := by
-  rw [level_le]
-  simp only [level_flat, calls, RawStmt.exprs, RawStmt.blocks, List.forall_mem_cons, List.not_mem_nil,
+  rw [level_le]; simp only [level_flat, calls, RawStmt.exprs, RawStmt.blocks, List.forall_mem_cons, List.not_mem_nil,
     false_implies, implies_true, and_true]
   simp only [level, tally, tallies]
   exact ⟨by omega, fun a ha => by have := tally_mem (C := C) (M := M) ha; omega⟩
-
 /-! ## Where the level rises -/
 /-- **A request of a higher level is above the statement** in `last C t`, whatever `t` is, if the statement
 costs no more than the bound `grown` on the request. So `last C t` does not drop there. -/
@@ -440,16 +423,13 @@ theorem requests_rise (base : Follows C t) (g : String) (free : ¬ TryPushCoding
     rw [flat (by simp [RawStmt.exprs, tally]) rfl (by simp [RawStmt.blocks])]
     try simp only [level_call]
     simp only [level, called, tally, tallies, count_self, count_free free, count_free receive,
-      List.length_cons, List.length_nil]
-    omega
-
+      List.length_cons, List.length_nil]; omega
 /-! ## What an additive change would have to pay -/
 /-- The tally does not fall with the bound on the number of parameters. -/
 private theorem tally_mono {M' : Nat} (h : M ≤ M') :
     (∀ e, tally C M e ≤ tally C M' e) ∧ ∀ as, tallies C M as ≤ tallies C M' as := by
   apply tally.mutual_induct <;> intros <;> simp only [tally, tallies] at * <;> try omega
-  rename_i g ns as ih
-  have := count_mono (f := g) (show max M (C.structFields g).length ≤ max M' (C.structFields g).length by omega)
+  rename_i g ns as ih; have := count_mono (f := g) (show max M (C.structFields g).length ≤ max M' (C.structFields g).length by omega)
   omega
 /-- **Bounds on the requests that rise at a `try`, a send and a push**, by expressions of the statement after the
 passes: twice the tally of `g(args)`, of `receive(a)` at one parameter at least, and of `b.push(r)`, plus one. -/
@@ -486,10 +466,30 @@ theorem requests_paid (keep : ∀ M a b, R a b → tally C M b ≤ tally C M a) 
         simp only [called, tally, tallies, List.length_cons, List.length_nil] <;> omega
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryLevelStatement.named_comparisons' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms named_comparisons
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryLevelStatement.computed_comparisons' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms computed_comparisons
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryLevelStatement.nested_last' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms nested_last
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryLevelStatement.unchecked_last' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms unchecked_last
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryLevelStatement.own_last' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms own_last
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryLevelStatement.hoists_level' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms hoists_level
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryLevelStatement.loop_level' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms loop_level
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryLevelStatement.compound_level' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms compound_level
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryLevelStatement.retained_tally' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms retained_tally
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryLevelStatement.retained_level' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms retained_level
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryLevelStatement.operand_level' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms operand_level
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryLevelStatement.external_level' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms external_level
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryLevelStatement.requests_rise' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms requests_rise
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryLevelStatement.requests_paid' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms requests_paid
 end Solidity.ElabKnotLaws.RankClosed.EntryLevelStatement

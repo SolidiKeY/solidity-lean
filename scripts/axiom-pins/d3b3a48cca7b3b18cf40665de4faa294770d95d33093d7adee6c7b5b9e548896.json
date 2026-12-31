@@ -1,4 +1,24 @@
 {
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryLevelStatement.lean:Solidity.ElabKnotLaws.RankClosed.EntryLevelStatement.compound_level": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryLevelStatement.lean:Solidity.ElabKnotLaws.RankClosed.EntryLevelStatement.computed_comparisons": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryLevelStatement.lean:Solidity.ElabKnotLaws.RankClosed.EntryLevelStatement.external_level": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryLevelStatement.lean:Solidity.ElabKnotLaws.RankClosed.EntryLevelStatement.hoists_level": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryLevelStatement.lean:Solidity.ElabKnotLaws.RankClosed.EntryLevelStatement.loop_level": [
   "Classical.choice",
   "Quot.sound",
@@ -9,7 +29,37 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryLevelStatement.lean:Solidity.ElabKnotLaws.RankClosed.EntryLevelStatement.nested_last": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryLevelStatement.lean:Solidity.ElabKnotLaws.RankClosed.EntryLevelStatement.operand_level": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryLevelStatement.lean:Solidity.ElabKnotLaws.RankClosed.EntryLevelStatement.own_last": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryLevelStatement.lean:Solidity.ElabKnotLaws.RankClosed.EntryLevelStatement.requests_paid": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryLevelStatement.lean:Solidity.ElabKnotLaws.RankClosed.EntryLevelStatement.requests_rise": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryLevelStatement.lean:Solidity.ElabKnotLaws.RankClosed.EntryLevelStatement.retained_level": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryLevelStatement.lean:Solidity.ElabKnotLaws.RankClosed.EntryLevelStatement.retained_tally": [
   "Classical.choice",
   "Quot.sound",
   "propext"
