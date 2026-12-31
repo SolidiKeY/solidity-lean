@@ -1,0 +1,12 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementCore.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementCore.entry_core": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryStatementCore.lean:Solidity.ElabKnotLaws.RankClosed.EntryStatementCore.loop": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
