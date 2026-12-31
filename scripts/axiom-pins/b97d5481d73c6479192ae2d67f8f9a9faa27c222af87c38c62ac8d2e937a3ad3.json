@@ -1,0 +1,27 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedStatementCalls.lean:Solidity.ElabKnotLaws.RankClosed.RaisedStatementCalls.callable_premises": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedStatementCalls.lean:Solidity.ElabKnotLaws.RankClosed.RaisedStatementCalls.callName": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedStatementCalls.lean:Solidity.ElabKnotLaws.RankClosed.RaisedStatementCalls.leading_meets": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedStatementCalls.lean:Solidity.ElabKnotLaws.RankClosed.RaisedStatementCalls.payment_meets": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedStatementCalls.lean:Solidity.ElabKnotLaws.RankClosed.RaisedStatementCalls.statement_dispatch": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/RaisedStatementStructural.lean` | `raised_rank`: the pair of the leading count and the payment at the `raised` schemes does not rise from a block, branch, loop body, checked or successfully unchecked statement to its children. `fields` bounds one component at any scheme and call-root function that meet its premises. |

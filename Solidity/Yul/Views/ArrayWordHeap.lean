@@ -1,3 +1,4 @@
+import Solidity.Yul.Views.HeapPreparationMemOK
 import Solidity.Yul.Views.ArrayWordStore
 
 /-! Every typed image after a same-type array word update reads the actual
@@ -130,9 +131,9 @@ theorem whole {E Γ} (H : Source.HeapTy) (s : Source.EMState E Γ) (p : Placemen
       exact supported root _ _ found
     · rw [Source.Heap.write_other s.2.heap same] at actual
       exact supported a σ d actual
-  have before := ownerMemOK_prepares_inventory H s p ok supported
+  have before := heapInventory.owner_prepares H s p ok supported
   have coverage := (prepareHeapInventory_ok p _ before).2.1
-  have ready := ownerMemOK_prepares_inventory H after q safe nextSupport
+  have ready := heapInventory.owner_prepares H after q safe nextSupport
   have wholeMap : encodeMixedHeap q (generatedHeapEntries q) patch=patch :=
     encodeMixedHeap_unchanged q _ patch (fun e _ => reads s.2.heap p _ coverage root τ k n hl old words encoded
       found index value word newEncoded memory oldReads e)

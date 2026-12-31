@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/EncoderGeneratedLeading.lean` | `statements_below` supplies the reserved-rank statement descent for the standard and packed ABI encoders and the string and bytes concatenations, using the existing output and charge premises. |
