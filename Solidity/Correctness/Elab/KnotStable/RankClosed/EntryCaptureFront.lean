@@ -5,36 +5,34 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryResidual
 
 `EntryResidual.captured_conflict` leaves one case: where `#callValue` is declared and a fresh name spells a counted
 coder, the leading count rises at the captured call. The runs at the end make all requests of that conflict from one
-statement, for one contract and one `FreshNames`, in the production body `knotF` without a cut. They are evaluated,
-not proved. So the case is not excluded, and `front` repairs it: it counts the arguments still to be captured.
+statement, for one contract and one `FreshNames`, in the production body `knotF` without a cut (evaluated, not
+proved). So the case is not excluded, and `front` repairs it: it counts the arguments still to be captured.
 
-* `enters`: `front` does not rise at the steps to a `.callRet`. `dispatch`, `callValue`: nor at a clause of
-  `LeadingBounds` or `CallValueBounds`. `captured`: it drops at the captured call.
-* `leading_pays`: at each clause of `CallValueBounds` the leading count does not rise, or `front` drops.
-  `final`: so `front`, then `leading`, then any rank with these bounds has them, for every spelling of fresh names.
-* `Keeps`: the condition on every other route of a rank that starts with `front`. `tail` proves it at each request
-  of the call tail, if no hoisted output costs more than its source; `statement` from a statement to its parts.
+* `front` does not rise at the steps to a `.callRet` (`enters`), at a clause of `LeadingBounds` at a name that is not
+  `Entered` (`dispatch`; production dispatches only undeclared names) or at one of `CallValueBounds` (`callValue`),
+  and it drops at the captured call (`captured`).
+* The leading count rises only where `front` drops (`leading_pays`). So `front`, then `leading`, then any rank with
+  `CallValueBounds` has them, for every spelling of the fresh names (`final`).
+* `Keeps` is the condition on every other route of a rank that starts with `front`, but for the body of a callee, where
+  the scope component before it falls. If no hoisted output costs more than its source, it holds at each request of
+  the call tail (`tail`) and of hoisting an expression (`requests_le`); also from a statement to its parts (`statement`).
 
-**Left**: `Keeps` where a request does not come from `tail` or `statement`. These are the outputs that `tail` assumes;
-the pure passes (`own` reduces an own expression to them); the lowering of `unchecked` and of loops; the hoist arms
-before the tail (slices, encoders, decoders, hashes) and the statements they write; and statements rewritten as
-others (tuples, errors, pushes, sends, `try`, compound assignments). `Solidity.Goals.elabKernelTotal` stays open.
+**Left**: `Keeps` at the other requests, which need: the outputs that `tail` assumes; the pure passes (`own` reduces an
+own expression to them); that the prepared arguments of a statement's call meet `enters`; calls in push receivers; the
+lowering of `unchecked` and of loops; the hoist arms before the tail (slices, encoders, decoders, hashes) and what they
+write; statements rewritten as others (tuples, `#sliceBase`, reasons, errors, pushes, sends, `try`, compound
+assignments). `Solidity.Goals.elabKernelTotal` stays open.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.EntryCaptureFront
 open Semantics ElabV2 ElabV3 ElabV3.StructLiterals ElabAgree ElabAgree.CallDispatchConditional CallArm
 open ElabAgree.HoistCallTailDecreases
-open LoopCodings (most most_le)
-open OutsideOrdinary (LeadingBounds)
-open NestedCallLift (CallValueClauses callValueBounds_iff_clauses)
-open TailLexLift (TailRequest pair)
-open TryPushCodings (le_most)
-open DispatchReserve (roots)
-open EntryResidual (Declared leading)
+open LoopCodings (most most_le) open OutsideOrdinary (LeadingBounds) open TailLexLift (TailRequest pair)
+open NestedCallLift (CallValueClauses callValueBounds_iff_clauses) open TryPushCodings (le_most)
+open DispatchReserve (roots) open EntryResidual (Declared leading)
 
-variable {C : Contract} {k m n : Nat} {sc : ElabScope} {f : String} {args as : List RawExpr}
+variable {C : Contract} {m n : Nat} {sc : ElabScope} {f : String} {args as : List RawExpr}
   {res : Option (Var × PrimTy)} {w : Nat} {t c₀ rn sf v : Bool} {R : RawExpr → RawExpr → Prop} {i : Call}
   {a h : RawExpr} {rest : List RawExpr}
-
 /-! ## The charge -/
 /-- The charge of a call of `n` arguments, the largest of which costs `m`: one per argument. -/
 def full (n m : Nat) : Nat := if n = 0 then m else max m 1 + (n - 1)
@@ -46,14 +44,12 @@ theorem full_mono {i j : Nat} (len : n ≤ m) (h : i ≤ j) : full n i ≤ full 
 /-- The built-ins for which passes and arms write unary calls of other names, such as `#abiBytes8(b)`. -/
 def holder (f : String) : Bool :=
   encodeBuiltin f || f == "ecrecover" || f == "erc7201" || (bytesTy? f).isSome || f.startsWith "#bytesPrefix"
-/-- `f` is a function in scope whose call is free. Not free are `#callValue`, which production takes for the call
-of a value first, and the names of `holder`. -/
+/-- `f` is in scope and its call is free: not a `holder`, nor `#callValue`, which production takes as a value call. -/
 def Entered (sc : ElabScope) (f : String) : Prop := Declared sc f ∧ f ≠ callValueName ∧ holder f = false
 /-- `f(as)` is hoisted as a struct literal, of any number of arguments. -/
 def Struct (C : Contract) (sc : ElabScope) (f : String) (as : List RawExpr) : Prop :=
   Enters sc f as ∧ Conversion.select C sc f as = none ∧ ¬ Declared sc f ∧ (C.structFields f).isEmpty = false
-/-- The calls that an assignment can pass on to the `.callRet` though their hoist does not dispatch them: a
-dedicated name, a literal, a struct literal. -/
+/-- The calls that an assignment can pass on to the `.callRet` though their hoist does not dispatch them. -/
 def Routed (C : Contract) (sc : ElabScope) (f : String) (as : List RawExpr) : Prop :=
   Conversion.dedicated f as = true ∨ (RawExpr.call f as).bytesLit?.isSome = true ∨ Struct C sc f as
 /-- What a call costs that is not dispatched, if its arguments cost at most `m`. -/
@@ -117,13 +113,12 @@ theorem call_le (f as) : arity C sc v (.call f as) ≤ full as.length (most (ari
 /-- An argument that is hoisted costs no more than the call. -/
 theorem arg_le {a : RawExpr} (h : a ∈ as) : arity C sc false a ≤ arity C sc false (.call f as) := by
   have low : arity C sc false a ≤ arities C sc false as := arities_most (v := false) as ▸ le_most h
-  have := belows (C := C) (sc := sc) as
-  rw [arity]; unfold head held full; repeat' split
+  have := belows (C := C) (sc := sc) as; rw [arity]; unfold head held full; repeat' split
   all_goals first | omega | simp_all
 theorem names_zero (h : DispatchNames as) : most (arity C sc v) as = 0 :=
   Nat.le_zero.mp (most_le.mpr fun a ha => by obtain ⟨z, rfl⟩ := h a ha; exact name_le z)
-private theorem unheld : holder "address" = false ∧ holder "#bytes" = false := by
-  constructor <;> unfold holder bytesTy? <;>
+private theorem unheld : holder "address" = false ∧ holder "#bytes" = false ∧ holder "#selector" = false := by
+  refine ⟨?_, ?_, ?_⟩ <;> unfold holder bytesTy? <;>
     rw [HoistConditional.prefix_first_ne_export _ "bytes" (by decide) (by decide)] <;> decide
 theorem literal_zero (bs : List Nat) : arity C sc false (.bytesLit bs) = 0 := by
   have zero : arities C sc false (bs.map .num) = 0 := by
@@ -136,7 +131,7 @@ theorem literal_zero (bs : List Nat) : arity C sc false (.bytesLit bs) = 0 := by
     simpa only [RawExpr.bytesLit?, beq_self_eq_true, if_true] using fun none => nomatch h.symm.trans none
   rw [RawExpr.bytesLit, arity, if_neg fun d => lit d.enters.literal, if_neg nofun, zero,
     if_neg fun h => h.elim (by decide) fun s => lit s.1.literal]
-  simp [held, show holder bytesLitName = false from unheld.2]
+  simp [held, show holder bytesLitName = false from unheld.2.1]
 theorem undeclared_iff : sc.funs.all (·.1 != f) = true ↔ ¬ Declared sc f := by
   simp only [Declared, List.any_eq_true, List.all_eq_true, bne_iff_ne, beq_iff_eq, not_exists, not_and, ne_eq]
 /-- `address(z)`, which the dispatch of an external value writes, is free. -/
@@ -145,21 +140,18 @@ theorem address_le (z : String) : arity C sc true (.call "address" [.name z]) �
   have zero v : arities C sc v [.name z] = 0 := by simp [arities, arity]
   have sel (e : Enters sc "address" [.name z]) (undeclared : ¬ Declared sc "address") :
       Conversion.select C sc "address" [.name z] ≠ none := by
-    have free := undeclared_iff.mpr undeclared
-    have later := e.later
-    rw [free] at later
+    have free := undeclared_iff.mpr undeclared; have later := e.later; rw [free] at later
     simp [Conversion.select, e.generic, e.literal, free, later]
   rw [arity, zero, zero]; split
   · next d => exact if_pos (Classical.byContradiction fun k => sel d.enters (fun h => k ⟨h, by decide, unheld.1⟩) d.unselected)
   · rw [if_neg]; simp [held, unheld.1]
     rintro ⟨-, h | h | ⟨e, s, u, _⟩⟩ <;> first | exact sel e u s | simp [Conversion.dedicated, RawExpr.bytesLit?, bytesLitName] at h
-
 /-! ## The component -/
 /-- The right side of an assignment or a declaration, which can make its call without a hoist. -/
 def direct : RawStmt → List RawExpr
-  | .assign _ e | .decl _ _ (some e) => [e] | _ => []
+  | .assign _ e | .decl _ _ (some e) | .declMemory _ _ (some e) | .declStorage _ _ (some e) => [e] | _ => []
 /-- The calls that a statement makes besides hoisting: those of a call statement, the right side of a tuple,
-whose function value is dispatched in place, and `f(as)` in `require(c, f(as))`, read as `requireErr`. -/
+whose function value is dispatched in place, and `f(as)` in `require(c, f(as))`. -/
 def made : RawStmt → List RawExpr
   | .requireErr _ f as => [.call f as]
   | .tupleAssign _ e | .tupleDecl _ e => [e]
@@ -169,10 +161,15 @@ noncomputable def headed (C : Contract) (sc : ElabScope) : RawExpr → Nat
   | .call f as => head sc f as.length (most (arity C sc true) as)
   | .ternary _ a b => max (headed C sc a) (headed C sc b)
   | e => arity C sc true e
-/-- The largest charge in `s`: of its expressions, of `direct` and `made`, and in its nested statements. -/
+open Classical in
+/-- What the call of `try this.f(as)` costs, which the contract makes itself if `f` is in scope. -/
+noncomputable def tried (C : Contract) (sc : ElabScope) : RawStmt → List Nat
+  | .tryCall _ f as .. => if Declared sc f then [head sc f as.length (most (arity C sc true) as)] else []
+  | _ => []
+/-- The largest charge in `s`: of its expressions, `direct`, `made` and `tried`, and in its nested statements. -/
 noncomputable def spread (C : Contract) (sc : ElabScope) (s : RawStmt) : Nat :=
   (s.flatMapDeep fun s => s.exprs.map (arity C sc false) ++ (direct s).map (arity C sc true) ++
-    (made s).map (headed C sc)).foldr max 0
+    (made s).map (headed C sc) ++ tried C sc s).foldr max 0
 /-- What the measure reads of a scope: its functions. -/
 abbrev bare (sc : ElabScope) : ElabScope := { funs := sc.funs }
 /-- **The component in front of the leading count.** -/
@@ -182,55 +179,53 @@ noncomputable def front (C : Contract) : Call → ElabScope → Nat
   | .stmt s, sc => spread C (bare sc) s
 theorem spread_le {s : RawStmt} : spread C sc s ≤ n ↔ (∀ e ∈ s.exprs, arity C sc false e ≤ n) ∧
     (∀ e ∈ direct s, arity C sc true e ≤ n) ∧ (∀ e ∈ made s, headed C sc e ≤ n) ∧
-    ∀ b ∈ s.blocks, ∀ t ∈ b, spread C sc t ≤ n := by
+    (∀ c ∈ tried C sc s, c ≤ n) ∧ ∀ b ∈ s.blocks, ∀ t ∈ b, spread C sc t ≤ n := by
   have fold {l : List Nat} : l.foldr max 0 ≤ n ↔ ∀ c ∈ l, c ≤ n := by
     induction l <;> simp_all [Nat.max_le]
-  simp only [spread, fold]
-  rw [RawStmt.flatMapDeep_eq]
-  simp only [List.mem_append, List.mem_map, List.mem_flatMap]
+  simp only [spread, fold]; rw [RawStmt.flatMapDeep_eq]; simp only [List.mem_append, List.mem_map, List.mem_flatMap]
   grind
 /-- A statement that makes no call costs no more than its parts, all read as assigned. -/
-theorem stmt_le {s : RawStmt} (own : ∀ e ∈ s.exprs, arity C sc true e ≤ n) (none : made s = [])
+theorem stmt_le {s : RawStmt} (own : ∀ e ∈ s.exprs, arity C sc true e ≤ n) (none : made s = []) (call : tried C sc s = [])
     (all : ∀ b ∈ s.blocks, ∀ t ∈ b, spread C sc t ≤ n) : spread C sc s ≤ n :=
   spread_le.mpr ⟨fun e he => Nat.le_trans (below e) (own e he), fun e he => own e (by
-    unfold direct at he; split at he <;> simp_all [RawStmt.exprs]), by rw [none]; nofun, all⟩
+    unfold direct at he; split at he <;> simp_all [RawStmt.exprs]), by rw [none]; nofun, by rw [call]; nofun, all⟩
 theorem literal_le (bs : List Nat) : spread C sc (.revertRaw (.bytesLit bs)) ≤ n :=
-  spread_le.mpr ⟨fun e he => by cases List.mem_singleton.mp he; simp [literal_zero], nofun, nofun, nofun⟩
-theorem candidate_le [FreshNames] :
-    spread C sc (candidateCall res as f) ≤ full as.length (most (arity C sc true) as) := by
+  spread_le.mpr ⟨fun e he => by cases List.mem_singleton.mp he; simp [literal_zero], nofun, nofun, nofun, nofun⟩
+theorem candidate_le [FreshNames] : spread C sc (candidateCall res as f) ≤ full as.length (most (arity C sc true) as) := by
   have own := call_le (C := C) (sc := sc) (v := true) f as
   have low := call_le (C := C) (sc := sc) (v := false) f as
   have all := fun a (ha : a ∈ as) =>
     Nat.le_trans (below (C := C) (sc := sc) a) (Nat.le_trans (le_most ha) (full_le (n := as.length)))
-  rcases res with _ | ⟨x, p⟩ <;> refine spread_le.mpr ⟨?_, ?_, ?_, nofun⟩ <;>
+  rcases res with _ | ⟨x, p⟩ <;> refine spread_le.mpr ⟨?_, ?_, ?_, nofun, nofun⟩ <;>
     simp_all [candidateCall, RawStmt.exprs, direct, made, roots, headed, head_le, name_le]
-
 /-! ## What the dispatches write -/
 /-- Bounds a written statement that makes no call by its expressions, with the bounds in the context. -/
 local macro "calm" : tactic => `(tactic| repeat' first
-  | assumption
-  | exact name_le _
-  | exact num_le _
-  | exact literal_le _
-  | exact address_le _
-  | exact List.forall_mem_nil _
+  | assumption | exact name_le _ | exact num_le _ | exact literal_le _ | exact address_le _ | exact List.forall_mem_nil _
   | refine List.forall_mem_cons.mpr ⟨?_, ?_⟩
-  | refine stmt_le ?_ rfl ?_
+  | refine stmt_le ?_ rfl rfl ?_
   | refine node_le rfl ?_)
-theorem external_le {r : RawExpr} {h : String} {s : RawStmt} (gen : GeneratedExtCall r h as s)
-    (hr : arity C sc true r ≤ n) (ha : ∀ a ∈ as, arity C sc true a ≤ n) : spread C sc s ≤ n := by
-  cases gen <;> calm
+/-- An external call. `#selector` can have an argument more than the parent, but is free if it is in scope. -/
+theorem external_le {r : RawExpr} {g : String} {s : RawStmt} (gen : GeneratedExtCall r g as s)
+    (hr : arity C sc true r ≤ n) (ha : ∀ a ∈ as, arity C sc true a ≤ n)
+    (room : g = "#selector" ∨ full as.length (most (arity C sc true) as) ≤ n) : spread C sc s ≤ n := by
+  have all : ∀ e ∈ r :: as, arity C sc true e ≤ n := List.forall_mem_cons.mpr ⟨hr, ha⟩
+  have call : ∀ c ∈ (if Declared sc g then [head sc g as.length (most (arity C sc true) as)] else []), c ≤ n := by
+    split
+    · next d => exact fun c hc => List.mem_singleton.mp hc ▸ room.elim (fun e => by
+        subst e; rw [head, if_pos ⟨d, by decide, unheld.2.2⟩]; exact most_le.mpr ha) (Nat.le_trans head_le)
+    · exact nofun
+  cases gen <;> refine spread_le.mpr ⟨fun e he => Nat.le_trans (below e) (all e he), nofun, nofun, by simpa [tried] using call, ?_⟩ <;> calm
 theorem selectorChain_le {r sl : String} {j : Nat} {s : RawStmt} (h : SelectorChain r sl as j s)
-    (ha : ∀ a ∈ as, arity C sc true a ≤ n) : spread C sc s ≤ n := by
+    (ha : ∀ a ∈ as, arity C sc true a ≤ n) (room : full as.length (most (arity C sc true) as) ≤ n) : spread C sc s ≤ n := by
   induction h with
-  | other e => exact external_le e (name_le _) (List.forall_mem_cons.mpr ⟨name_le _, ha⟩)
-  | test h sel _ e ih => have := external_le e (name_le _) ha; calm
+  | other e => exact external_le e (name_le _) (List.forall_mem_cons.mpr ⟨name_le _, ha⟩) (.inl rfl)
+  | test h sel _ e ih => have := external_le e (name_le _) ha (.inr room); calm
 theorem memoryChain_le {tag : RawExpr} {dst : String} {fail : RawStmt} {cands : List (String × Nat)}
     (htag : arity C sc true tag ≤ n) (hn : DispatchNames as) (len : full as.length 0 ≤ n)
     (hf : fail = .revert ∨ fail = panicRevert) : spread C sc (CallArm.memoryChain tag dst as fail cands) ≤ n := by
   have call c : arity C sc true (.call c as) ≤ n := Nat.le_trans (call_le c as) (by rwa [names_zero hn])
-  unfold CallArm.memoryChain
-  induction cands with
+  unfold CallArm.memoryChain; induction cands with
   | nil => rcases hf with rfl | rfl <;> calm
   | cons c cs ih => have := call c.1; calm
 theorem operand_le {e : RawExpr} (h : Operand args e) (hn : most (arity C sc true) args ≤ n) :
@@ -239,34 +234,37 @@ theorem operand_le {e : RawExpr} (h : Operand args e) (hn : most (arity C sc tru
 theorem capture_le {s : RawStmt} (h : Capture (Operand args) s) (hn : most (arity C sc true) args ≤ n) :
     spread C sc s ≤ n := by
   obtain ⟨e, T, y, he, rfl | rfl | rfl⟩ := h <;> have := operand_le he hn <;> calm
-
 /-! ## The condition on the other routes -/
 /-- **The condition on a parent and a call that it requests**: the front does not rise. -/
 def Keeps (C : Contract) (parent : Call) (sc : ElabScope) (child : Call) (sc' : ElabScope) : Prop :=
   front C child sc' ≤ front C parent sc
 /-- **The steps to a `.callRet` do not rise** from the hoist of a `Dispatched` call, from a statement that makes
-the call, or from one that assigns a `Dispatched` or `Routed` call. -/
-theorem enters : (Dispatched C (bare sc) f as →
-      front C (.callRet f as res w t c₀ rn sf) sc ≤ front C (.hoist (.call f as)) sc) ∧
-    ∀ s, (.call f as ∈ made s ∨ .call f as ∈ direct s ∧ (Dispatched C (bare sc) f as ∨ Routed C (bare sc) f as)) →
-      front C (.callRet f as res w t c₀ rn sf) sc ≤ front C (.stmt s) sc := by
-  have hoisted (v) (d : Dispatched C (bare sc) f as) :
-      front C (.callRet f as res w t c₀ rn sf) sc ≤ arity C (bare sc) v (.call f as) := by
-    rw [arity, if_pos d, arities_most]; exact Nat.le_refl _
+the call, from one that assigns a `Dispatched` or `Routed` call, or from a `try` of a function in scope, on
+arguments that are no more and cost no more. -/
+theorem enters (len : args.length ≤ as.length)
+    (le : most (arity C (bare sc) true) args ≤ most (arity C (bare sc) true) as) : (Dispatched C (bare sc) f as →
+      front C (.callRet f args res w t c₀ rn sf) sc ≤ front C (.hoist (.call f as)) sc) ∧
+    ∀ s, (.call f as ∈ made s ∨ .call f as ∈ direct s ∧ (Dispatched C (bare sc) f as ∨ Routed C (bare sc) f as) ∨
+        Declared sc f ∧ ∃ r rets ok err code pnc other, s = .tryCall r f as rets ok err code pnc other) →
+      front C (.callRet f args res w t c₀ rn sf) sc ≤ front C (.stmt s) sc := by
+  have base : front C (.callRet f args res w t c₀ rn sf) sc ≤ front C (.callRet f as res w t c₀ rn sf) sc := by
+    simp only [front, head]; split <;> first | exact le | exact full_mono len le
+  have hoisted (v) (d : Dispatched C (bare sc) f as) := show _ ≤ arity C (bare sc) v (.call f as) by
+    rw [arity, if_pos d, arities_most]; exact base
   refine ⟨hoisted _, fun s h => ?_⟩
   have low := spread_le.mp (Nat.le_refl (spread C (bare sc) s))
-  rcases h with h | ⟨h, d⟩
-  · exact low.2.2.1 _ h
-  refine Nat.le_trans ?_ (low.2.1 _ h)
-  by_cases e : Dispatched C (bare sc) f as
+  rcases h with h | ⟨h, d⟩ | ⟨d, _, _, _, _, _, _, _, rfl⟩
+  · exact Nat.le_trans base (low.2.2.1 _ h)
+  rotate_left
+  · exact Nat.le_trans base (low.2.2.2.1 _ (by rw [tried, if_pos d]; exact .head _))
+  refine Nat.le_trans ?_ (low.2.1 _ h); by_cases e : Dispatched C (bare sc) f as
   · exact hoisted _ e
-  · rw [arity, if_neg e, if_pos ⟨rfl, d.resolve_left e⟩, arities_most]; exact head_le
+  · rw [arity, if_neg e, if_pos ⟨rfl, d.resolve_left e⟩, arities_most]; exact Nat.le_trans base head_le
 /-- A named construction costs as much as the call of its arguments in the order of the members. -/
 theorem named_le (f ns as) : arity C sc false (.call f
     (((C.structFields f).map (·.1)).map fun g => (lookupBy g (ns.zip as)).getD (.num 0))) ≤
       arity C sc true (.named f ns as) := by
-  refine Nat.le_trans (call_le _ _) ?_
-  rw [arity, arities_most]
+  refine Nat.le_trans (call_le _ _) ?_; rw [arity, arities_most]
   refine full_mono (by simp; omega) (most_le.mpr fun a ha => ?_)
   obtain ⟨g, _, rfl⟩ := List.mem_map.mp ha
   cases found : lookupBy g (ns.zip as) with
@@ -275,8 +273,7 @@ theorem named_le (f ns as) : arity C sc false (.call f
 theorem output_le (out : ∀ e e', R e e' → arity C sc true e' ≤ arity C sc true e) {b : RawExpr}
     (o : Output R a b) : arity C sc true b ≤ arity C sc true a := by
   rcases o with ⟨x, rfl⟩ | o <;> first | exact name_le x | exact out _ _ o
-/-- **What hoisting an expression requests costs no more than hoisting it**, if no hoisted output costs more
-than its source. -/
+/-- **What hoisting an expression requests costs no more than it**, if no output costs more than its source. -/
 theorem requests_le (out : ∀ e e', R e e' → arity C (bare sc) true e' ≤ arity C (bare sc) true e)
     (r : Requests C R a i) : front C i sc ≤ arity C (bare sc) false a := by
   induction r with
@@ -320,16 +317,14 @@ theorem tail (out : ∀ e e', R e e' → arity C (bare sc) true e' ≤ arity C (
     have e : Struct C (bare sc) f args :=
       ⟨⟨l.enters.generic, l.enters.literal, l.enters.later⟩, l.unselected, undeclared_iff.mp l.undeclared, l.members⟩
     refine Nat.le_trans (arities_most (C := C) (sc := bare sc) (v := true) args ▸ le_most h) ?_
-    simp only [front]
-    rw [arity, if_neg fun d => by have := d.plain; simp_all [l.undeclared, l.members], if_neg nofun, if_pos (.inr e)]
+    rw [front, arity, if_neg fun d => by have := d.plain; simp_all [l.undeclared, l.members], if_neg nofun, if_pos (.inr e)]
     unfold held; split <;> first | exact Nat.le_refl _ | exact Nat.le_max_left _ _
   have operand {f args h rest e} (v : ValueCall C sc f args h rest) (he : e = h ∨ e ∈ rest ∨ ∃ z, e = .name z) :
       arity C (bare sc) true e ≤ front C (.hoist (.call f args)) sc := by
     rcases v.callee with ⟨rfl, rfl⟩ | ⟨_, rfl, rfl⟩ <;> rcases he with rfl | he | ⟨z, rfl⟩ <;>
       first | exact name_le _ | exact cover v.dispatched (.head _) | exact cover v.dispatched (.tail _ he) |
         exact cover v.dispatched he
-  unfold Keeps
-  cases r with
+  unfold Keeps; cases r with
   | conversion _ _ r => exact Nat.le_trans (requests_le out r) (arg_le (.head _))
   | argument _ _ m r => exact Nat.le_trans (requests_le out r) (arg_le m)
   | base _ r =>
@@ -377,16 +372,13 @@ theorem statement {s : RawStmt} {sc' : ElabScope} (funs : sc'.funs = sc.funs) :
     (∀ m, Keeps C (.stmt s) sc (.stmt (.revertMsg m)) sc') ∧
     ∀ m, m.bytesLit?.isSome = true → Keeps C (.stmt s) sc (.stmt (.revertReason m)) sc' := by
   have low := spread_le.mp (Nat.le_refl (spread C (bare sc) s))
-  simp only [Keeps, front, bare, funs]
-  refine ⟨low.1, low.2.2.2, fun m => by calm, fun m lit => ?_⟩
-  obtain ⟨bs, h⟩ := Option.isSome_iff_exists.mp lit
-  rw [bytesLit_shape m bs h]
-  exact spread_le.mpr ⟨fun e he => by cases List.mem_singleton.mp he; simp [literal_zero], nofun, nofun, nofun⟩
+  simp only [Keeps, front, bare, funs]; refine ⟨low.1, low.2.2.2.2, fun m => by calm, fun m lit => ?_⟩
+  obtain ⟨bs, h⟩ := Option.isSome_iff_exists.mp lit; rw [bytesLit_shape m bs h]
+  exact spread_le.mpr ⟨fun e he => by cases List.mem_singleton.mp he; simp [literal_zero], nofun, nofun, nofun, nofun⟩
 /-- **The requests of an own expression**, prepared by the passes, need one inequality on the prepared expression. -/
 theorem own {s : RawStmt} {e r : RawExpr} (passes : Keeps C (.stmt s) sc (.hoist e) sc)
     (h : r ∈ StmtDecreases.requests C e) : Keeps C (.stmt s) sc (.hoist r) sc :=
   Nat.le_trans (requests_le (R := fun _ _ => False) nofun (ReceiverPushDecreases.requests_mem e r h)) passes
-
 /-! ## The call of a value -/
 /-- What `#callValue(h, rest…)` costs. -/
 theorem value_eq (h rest) : front C (.callRet callValueName (h :: rest) res w t c₀ rn sf) sc =
@@ -409,7 +401,8 @@ theorem dispatch (value : ¬ Entered (bare sc) f) :
     memoryChain := fun _ _ _ _ ht hn len _ => memoryChain_le (up ht) hn
       (Nat.le_trans (full_mono (Nat.le_refl _) (Nat.zero_le _)) (low hn len)) (by unfold memoryFail; split <;> simp)
     candidate := fun _ _ _ _ hn len => Nat.le_trans candidate_le (low hn (Nat.le_of_eq len))
-    selectorChain := fun _ _ _ _ _ _ ha _ _ chain => selectorChain_le chain fun a h => up (ha a h)
+    selectorChain := fun _ _ _ _ _ _ ha len _ chain => selectorChain_le chain (fun a h => up (ha a h))
+      (full_mono len (most_le.mpr fun a h => operand_le (ha a h) (Nat.le_refl _)))
     receiver := fun _ _ _ a => by unfold front; calm
     address := fun _ _ _ => by unfold front; calm, selector := fun _ _ _ _ => by unfold front; calm }
 /-- **The component drops at the captured call**, whatever the fresh name spells: an argument fewer. -/
@@ -429,14 +422,13 @@ theorem callValue : CallValueClauses C sc h rest res w rn fun i =>
     member := fun r _ g _ e hr hs => external_le hs
       (hr.elim (fun k => k ▸ by
           subst e; have := up (.inl (.head _)); rw [plain_eq rfl] at this
-          exact most_le.mp this _ (.head _)) fun k => k ▸ node_le rfl nofun) fun _ ha => up (.inl (.tail _ ha))
+          exact most_le.mp this _ (.head _)) fun k => k ▸ node_le rfl nofun) (fun _ ha => up (.inl (.tail _ ha))) (.inr (Nat.le_of_lt less))
     capture := fun _ _ hs => capture_le hs full_le
     destination := fun _ _ _ => by unfold front; calm
     memoryChain := fun _ _ _ as _ _ ht hn len _ _ hf => memoryChain_le (up ht) hn
       (full_mono (Nat.le_succ_of_le (Nat.le_of_eq len)) (Nat.zero_le _)) hf }
 variable {α : Type} [WellFoundedRelation α] {p : Call → ElabScope → α} {a : α}
-/-- **The leading count rises only where the front drops**, for every spelling of the fresh names. The other
-clauses do not mention the fresh names, so `final_callValue` gives them at the default spelling. -/
+/-- **The leading count rises only where the front drops**. The other clauses do not mention the fresh names. -/
 theorem leading_pays : CallValueClauses C sc h rest res w rn fun i =>
     leading i sc ≤ leading (.callRet callValueName (h :: rest) res w false false rn sf) sc ∨
     front C i sc < front C (.callRet callValueName (h :: rest) res w false false rn sf) sc := by
@@ -456,19 +448,19 @@ theorem final (low : CallValueBounds C p sc h rest res w rn a) :
     (fun _ x z => Prod.lex_def.mpr <| (Nat.lt_or_eq_of_le x.1).imp_right fun e => ⟨e, Prod.lex_def.mpr <|
       (Nat.lt_or_eq_of_le (x.2.resolve_right (Nat.not_lt.mpr (Nat.le_of_eq e.symm)))).imp_right (⟨·, z⟩)⟩)
     (callValueBounds_iff_clauses.mp low)
-
 /-! ## Runs -/
 /-- `#callValue(function() returns (uint) g) returns (uint)` and `j() returns (uint)`. -/
 private def world : Contract :=
   let r : List (Name × Ty) := [("r", .prim .uint)]
   { vars := [], funs := [("j", { params := [], rets := r, body := [] }), (callValueName,
       { params := [("g", .prim .uint)], rets := r, body := [], widths := [("g#function()returns(uint)", 1)] })] }
-/-- The production body, unfolded `n` times, stopping at the first request that `stop` picks. -/
+/-- The production body, unfolded `n` times, stopping at the first request below the top level that `stop` picks. -/
 private def upTo (F : FreshNames) (stop : Call → Bool) : Nat → DecodeKnot world
   | 0 => fun _ => throw "fuel"
-  | n + 1 => fun i => if stop i then throw "reached" else @knotF F world (upTo F stop n) i
-/-- `{ y = bool8(h) + 1; y = #callValue(true ? h : h) + 1; }` in a later function, where the locals `bool8` and `h`
-have the types of the two functions. -/
+  | n + 1 => fun i => do
+    if stop i && !(← read).top && (← read).funs.map (·.1) == ["j", callValueName] then throw "reached"
+    @knotF F world (upTo F stop n) i
+/-- `{ y = bool8(h) + 1; y = #callValue(true ? h : h) + 1; }`, where `bool8` and `h` have the types of the functions. -/
 private def outcome (F : FreshNames) (stop : Call → Bool) : String :=
   let add (e : RawExpr) : RawStmt := .assign (.name "y") (.binop .add e (.num 1))
   let row (x ty : String) : String × LocalTy := (x, .val .uint 256 [("#" ++ ty, 1)])
@@ -479,14 +471,14 @@ private def outcome (F : FreshNames) (stop : Call → Bool) : String :=
   | .ok _ => "ok" | .error e => e
 -- One statement, contract and spelling of the fresh names make every request of `captured_conflict`, at a `Written` name.
 example : TryPushCodings.Written "bool8" := .type .bool 8
-#guard [(· matches .hoist (.call "bool8" [.name "h"])), (· matches .callRet "bool8" [.name "h"] ..),
+#guard LeadingCount.lead { funs := world.funs } "abi.encode" == 1
+#guard [(· matches .hoist (.call "bool8" [.name "h"])), (· matches .callRet "bool8" [.name "h"] (some _) _ _ false ..),
   (· matches .stmt (.assign _ (.call "#callValue" [.name _]))), (· matches .hoist (.call "#callValue" [.ternary ..])),
-  (· matches .callRet "#callValue" [.ternary ..] ..), (· matches .stmt (.assign _ (.call "abi.encode" [])))].all
+  (· matches .callRet "#callValue" [.ternary ..] (some _) _ false false ..), (· matches .stmt (.assign _ (.call "abi.encode" [])))].all
     (outcome (.ofTable [("abi.encode", "se2")]) · == "reached")
 -- The run then stops, as the encoder is not a `uint`; the default spelling elaborates the statement.
 #guard outcome (.ofTable [("abi.encode", "se2")]) (fun _ => false) == "a storage reference where a uint is expected" &&
   outcome (.ofPrefixes "se" "sp" "ie" "mv") (fun _ => false) == "ok"
-
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryCaptureFront.final' depends on axioms: [propext, Classical.choice, Quot.sound] -/ #guard_msgs (whitespace := lax) in #print axioms final
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryCaptureFront.enters' depends on axioms: [propext, Classical.choice, Quot.sound] -/ #guard_msgs (whitespace := lax) in #print axioms enters
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryCaptureFront.dispatch' depends on axioms: [propext, Classical.choice, Quot.sound] -/ #guard_msgs (whitespace := lax) in #print axioms dispatch
