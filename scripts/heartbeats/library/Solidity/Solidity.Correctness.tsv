@@ -411,6 +411,7 @@ Lowering.Loops.ReturnFamily	3898
 Lowering.Loops.ReturnThen	109576
 Lowering.Loops.Returns	13014
 Lowering.Loops.Statement	17
+Lowering.Loops.StudyTarget	2377	c06a57018b78f631
 Lowering.Loops.WhileBreak	4087
 Lowering.Loops.WhileContinue	14521
 Lowering.Loops.WhileReset	11435

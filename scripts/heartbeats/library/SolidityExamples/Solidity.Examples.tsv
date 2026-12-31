@@ -428,7 +428,7 @@ Goals.Hash	11398
 Goals.Headline	7914
 Goals.InvariantCandidatesFiltered	1391	c06a57018b78f631
 Goals.LabelledOld	42730	c06a57018b78f631
-Goals.Loops	208794
+Goals.Loops	176879	c06a57018b78f631
 Goals.LoopsProducer	13768
 Goals.LowerLoopsValidated	9	c06a57018b78f631
 Goals.LoweringSessionV2	1428	c06a57018b78f631
