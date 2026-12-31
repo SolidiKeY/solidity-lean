@@ -488,11 +488,13 @@ private def entries (f : String) : List String :=
     (["keccak256", "abi.encode"], ["", "hoist ", "hoist ", "callRet "])].all fun (fs, row) =>
   fs.all fun f => entries f == row.map (fun x => if x == "" then "" else x ++ f) ++ ["calls #sliceCopy"]
 
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryResidual.conditions' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms conditions
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryResidual.final_callValue' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms final_callValue
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryResidual.leading_rises' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms leading_rises
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryResidual.conditions' depends on axioms: [propext, Classical.choice, Quot.sound] -/ #guard_msgs (whitespace := lax) in #print axioms conditions
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryResidual.final_callValue' depends on axioms: [propext, Classical.choice, Quot.sound] -/ #guard_msgs (whitespace := lax) in #print axioms final_callValue
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryResidual.leading_rises' depends on axioms: [propext, Classical.choice, Quot.sound] -/ #guard_msgs (whitespace := lax) in #print axioms leading_rises
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryResidual.tail_enters' depends on axioms: [propext] -/ #guard_msgs (whitespace := lax) in #print axioms tail_enters
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryResidual.statement_hoists' depends on axioms: [propext, Quot.sound] -/ #guard_msgs (whitespace := lax) in #print axioms statement_hoists
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryResidual.copy_pays' depends on axioms: [propext, Classical.choice, Quot.sound] -/ #guard_msgs (whitespace := lax) in #print axioms copy_pays
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryResidual.loops_pay' depends on axioms: [propext] -/ #guard_msgs (whitespace := lax) in #print axioms loops_pay
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryResidual.default_quiet' depends on axioms: [propext] -/ #guard_msgs (whitespace := lax) in #print axioms default_quiet
 
 end Solidity.ElabKnotLaws.RankClosed.EntryResidual
