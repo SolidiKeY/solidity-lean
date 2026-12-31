@@ -357,9 +357,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementInitReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementSendReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStructuralNested
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementTupleAbi
-import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementTupleCallReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementTupleDecodeReserve
-import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementTupleSites
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementUpdateReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StructuralWeight
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDeclaredReachedPayment
@@ -368,6 +366,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDispatchReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailEntryAnyRank
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailLanded
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TryPushPayment
+import Solidity.Correctness.Elab.KnotStable.RankClosed.TupleDispatchComparisons
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.BytesCall
 import Solidity.Correctness.Elab.KnotV2SliceDecode
 import Solidity.Correctness.Elab.ModifiedCallbackAssemblyV2
