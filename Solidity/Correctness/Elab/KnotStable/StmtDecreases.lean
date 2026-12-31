@@ -13,7 +13,11 @@ bounds for expression hoists, including generated statement callbacks, for
 the forms selected by `hoistOnly` and for its separate transfer and lowered-loop
 theorems. `StmtDecreases.Assign` proves the selected declaration and assignment
 decreases from its potential inequalities and `Within` premise, using
-`anyDecl` and `anyAssign`. The kernel totality goal remains open. -/
+`anyDecl` and `anyAssign`. The companion modules also cover compound assignment with
+`anyOpAssign`, unchecked push arithmetic with `anyWrappedPush`, and
+gas-forwarding value sends with `anyValueSend`, under their stated premises.
+`revertErr_route` reduces the custom-revert callback bound to a final-arm certificate.
+The kernel totality goal remains open. -/
 namespace Solidity.ElabAgree.StmtDecreases
 open Semantics ElabV2 StmtTraceExistence StmtArmConditional
 

@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/StatementComputedCallGeneralOrder.lean` | `callMember` and `callValue` give the guarded statement families in any decidable well-founded order from `WithinV2` and comparisons for reached builtin evaluation, argument preparation, late copies and generated dispatch. |

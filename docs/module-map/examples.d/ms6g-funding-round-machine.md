@@ -1,0 +1,1 @@
+| `Examples/MachineSpec/FundingRound.lean` | A funding round whose `close` has two targets chosen by the amount raised: machine accepted, its clauses, one obligation per function, no run in both closed phases; a strict `close` and a `give` allowed in `Failed`, each refuted. |

@@ -10,7 +10,8 @@ Playground.GoalProof.RenameClean	10491	c06a57018b78f631
 Playground.GoalProof.RenamePost	21546	c06a57018b78f631
 Playground.GoalProof.RenameUnroll	24068	c06a57018b78f631
 Playground.GoalProof.ReturnPath	2365	c06a57018b78f631
-Playground.GoalProof.Transport.Checks	264	c06a57018b78f631
+Playground.GoalProof.Transport.Checks	394	c06a57018b78f631
+Playground.GoalProof.Transport.Eval	20530	c06a57018b78f631
 Playground.GoalProof.Transport.Map	21767	c06a57018b78f631
 Playground.LoopReturn	2813	c06a57018b78f631
 Playground.LoopReturnClosed	72	c06a57018b78f631

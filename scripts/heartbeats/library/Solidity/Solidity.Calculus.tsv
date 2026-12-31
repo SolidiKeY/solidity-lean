@@ -17,6 +17,7 @@ Blocks	24176
 Budget	1788
 CallFrames.Agree	3588	c06a57018b78f631
 CallFrames.Check	10749	c06a57018b78f631
+CallFrames.Contract	3942	c06a57018b78f631
 CallFrames.Frame	5513	c06a57018b78f631
 CallFrames.LocSet	9018	c06a57018b78f631
 CallFrames.Locals	13914	c06a57018b78f631
@@ -404,8 +405,10 @@ SoundSummary	66939
 Spec	9299
 SpecCollections.Definedness	11021	c06a57018b78f631
 SpecCollections.Eval	11951	c06a57018b78f631
+SpecCollections.Maps	7285	c06a57018b78f631
 SpecCollections.Notation	52555	c06a57018b78f631
 SpecCollections.Print	55051	c06a57018b78f631
+SpecCollections.Sequence	15652	c06a57018b78f631
 SpecCollections.Symbols	14023	c06a57018b78f631
 SpecCollections.Term	24559	c06a57018b78f631
 SpecCollections.Values	12600	c06a57018b78f631

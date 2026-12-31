@@ -4433,10 +4433,18 @@ for _lsdv2_doc_case in (243, 247):
                   for frame in _lsdv2_doc_entry['bindings']])
 
 
+# The benchmark modules moved to Solidity/Automation/Benchmark: these two controls changed
+# only their import lines. Refresh source blob and revision; driver, frames and purpose stay.
+for _lsdv2_move_case, _lsdv2_move_blob in ((279, 'a1b26a71f704dd83a128881a18009b9295af005f'), (280, 'f793aceb97310b0f1103d3d7bd6ec9a0da8c30e3')):
+    H62_LSDV2_REVIEWED[_lsdv2_move_case] = dict(
+        H62_LSDV2_REVIEWED[_lsdv2_move_case], source_blob=_lsdv2_move_blob,
+        input_revision='fbf82caa6cbc11ff62d7b021390f6b732518d336')
+
+
 # The pin fragments became the walker's only record. Refresh its blob, frame lines,
 # revision and that one sentence; selectors, sources and fragment pins are unchanged.
-_LSDV2_PIN_BLOB = 'a1d4f46a93ef51265963e2669f6e0e75f517275c'
-_LSDV2_PIN_LINES = {24: 27, 25: 28, 28: 196, 78: 80, 226: 235, 237: 246, 242: 251, 259: 268, 260: 269, 261: 270, 268: 274, 269: 276}
+_LSDV2_PIN_BLOB = 'eead9f97943a2189e20055f84b3ae7d7a73a747d'
+_LSDV2_PIN_LINES = {24: 27, 25: 28, 28: 235, 78: 119, 226: 274, 237: 285, 242: 290, 259: 307, 260: 308, 261: 309, 268: 313, 269: 315}
 
 
 def _lsdv2_pin_frame(frame):
@@ -4451,7 +4459,7 @@ for _lsdv2_pin_case, _lsdv2_pin_entry in list(H62_LSDV2_REVIEWED.items()):
         'the reviewed walker checks the validated union of the tracked pin fragments, this one included.')
     if _lsdv2_pin_purpose == _lsdv2_pin_entry['purpose']: raise ValueError('unrefreshed H62 source-data v2 pin purpose')
     H62_LSDV2_REVIEWED[_lsdv2_pin_case] = dict(
-        _lsdv2_pin_entry, input_revision='444c1d8afb25b66a1dc6469e4db52823ec3044b3',
+        _lsdv2_pin_entry, input_revision='ec66ee3621430b0cbfa073406f9c2e55113e9778',
         driver=_lsdv2_pin_frame(_lsdv2_pin_entry['driver']),
         bindings=[_lsdv2_pin_frame(frame) for frame in _lsdv2_pin_entry['bindings']], purpose=_lsdv2_pin_purpose)
 

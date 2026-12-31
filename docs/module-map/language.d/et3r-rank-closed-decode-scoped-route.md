@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/DecodeScopedRoute.lean` | `decode_route` supplies `OpenRoutes.decode` in a transitive well-founded order from `MemberScoped`, `DecodeBounds` and `OutputsWithin`. |
