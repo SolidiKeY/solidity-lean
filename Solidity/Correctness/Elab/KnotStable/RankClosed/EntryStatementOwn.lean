@@ -1,6 +1,6 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.AnyHoistV2
-import Solidity.Correctness.Elab.KnotStable.RankClosed.DecodeDeclaredSlice
-import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedEntry
+import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryRank
+import Solidity.Correctness.Elab.KnotStable.RankClosed.PassCostTrailing
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ReasonTrailing
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementOwnCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TryPushReserve
@@ -8,9 +8,8 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.TryPushReserve
 /-!
 # Statements whose own expressions generate statements, at the entry rank
 
-`rank A B q` compares `DispatchReserve.value` at two schemes, then a last component `q`. The entry rank
-has the schemes `leading` (reserve 1 over `DecodeDeclaredSlice.leadV2`) and `payment` (reserve 3 over
-`sliced hoistWeights.call`), each charging a call and a head alike and raising the names in `K sc`.
+`rank A B q` compares `DispatchReserve.value` at two schemes, then a last component `q`. The entry rank is
+`EntryRank.rank q`: the schemes `EntryRank.leading` and `RaisedEntry.payment`, then `q`.
 
 | input of `AnyHoistV2` | neither scheme rises | the relation |
 |---|---|---|
@@ -25,19 +24,14 @@ contract without a function of that name.
 
 **Conditions.** `Steady` and `Keeps` say what a scheme has to meet. For charges that may read the scope but
 not `top`, where a call of a name that the passes write is free, `steady` gives the first, and `keeps` the
-second if the outputs of hoisting are charged no more than their sources. Of `K` only that is asked: it
-holds no name of `TryPushCodings.Written` and does not read `top`.
+second if the outputs of hoisting are charged no more than their sources.
 
 **Hypotheses.** `Outputs` holds the facts about the output relation, which `et3r-rank-open-discharge` is
 to supply. `LastDrops` lists the drops of `q`: every strict drop of `refined C`, and four more, from
-`requireReason` to its two reverts and to a holder, and from `revertReason` or `revertRaw` to a holder. Those are apart because `refined C` can
-tie there (`holder_ties`; `StatementOwnCharges.reason_fails` has the tie of the part that it refines).
-
-**At landed components.** `raisedRank C` takes `RaisedEntry.Raised` for `K`, which holds no written name
-(`RaisedEntry.raised_written`) and does not read `top`, and `ReasonTrailing.trailing C` for `q`, which has the
-`LastDrops` (`trailing_last`). So `BranchBoundsV2` holds there without a hypothesis (`raised_branch`), and the
-other inputs under `Outputs`, at `Covered` statements and `Paid` expressions (`raised_inputs`). It is not
-the final rank: what is false below is false there (`raised_fails`), so its last component has to change.
+`requireReason` to its two reverts and to a holder, and from `revertReason` or `revertRaw` to a holder.
+Those are apart because `refined C` can tie there (`holder_ties`; `StatementOwnCharges.reason_fails` has the
+tie of the part that it refines). `ReasonTrailing.trailing C` has them all (`trailing_last`), so
+`BranchBoundsV2` holds at `EntryRank.rank (trailing C)` without a hypothesis (`trailing_branch`).
 
 **What is false.** Where both schemes tie, `Paid` asks that an expression as written is charged at least
 what hoisting the prepared one costs. Without it the bounds fail for every `q` that keeps the strict drops
@@ -56,10 +50,9 @@ are asked for by the inputs of `StatementClosed.selected`: `hoist` at `Chosen`, 
 `Own.transfer`. So these inputs are not all met at such a rank.
 
 `entry_fails` has these at the entry rank. They refute statements about the rank, not a run of the
-elaborator. What is left are the statements outside `Covered` and `Paid`. At the three examples a
-last component has to give up some strict drops of `refined C`, so `LastDrops.refined` has to be weakened
-with it, for example by charging what the passes write, and a declared call in `transfer` for more than
-its arguments. Whether that is enough is not shown.
+elaborator. What is left are the statements outside `Covered` and `Paid`: there `q` has to give up some
+strict drops of `refined C`, or a component before it has to drop. A rank with such a component, as
+`EntryRank.frontRank`, `EntryLastComponent.level` or `PassCostTrailing.pending` allow, is not treated here.
 **`Solidity.Goals.elabKernelTotal` is not proved here.**
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.EntryStatementOwn
@@ -73,6 +66,8 @@ open SlicePayment (cost paymentAt sliced)
 open StatementLexLift (Falls rel_iff stays_nat_iff)
 open TryPushCodings (asked Written)
 open DispatchReserve (Scheme Light scheme scheme_light value roots charge)
+open EntryRank (leading)
+open RaisedEntry (Raised payment)
 open FreshCallValue (refined selfCall?)
 open RefinedPotential (transfer_stmt refined_eq slack_hoist_le)
 open StmtArmConditional (StmtSelectedDecreasesAt)
@@ -519,36 +514,21 @@ include last
 section Bytes
 include free₁ free₂
 
-/-- **`own` is false** at `if (x[y] == b) {}` with `x` a `bytes32`, for any charges where a call of a name that the
-passes write is free, and any last component that keeps the drops of `refined C`: the passes write `uint8(#bytesIndex(x, y, 32))`, which is free at
-both parts and dearer than the statement at `refined C`. `RefinedPotential.residuals_fail` has the rise of
-`refined C` alone at this statement; here the two schemes tie as well. -/
-theorem own_fails (chosen : S (.ite (byteTest (.name "y")) [] [])) :
+/-- **`own` is false** at `if (x[y] == b) {}` with `x` a `bytes32`, for any charges where a call of a name
+that the passes write is free, and any last component that keeps the drops of `refined C`. The passes write
+`uint8(#bytesIndex(x, y, 32))`: `PassCostTrailing.tied` has the ties there, `.refined_rises` the rise. -/
+theorem own_fails (chosen : S PassCostTrailing.test) :
     ¬ HoistBoundsV2 C R (rank (fun sc => scheme (c₁ sc) (h₁ sc) p₁) (fun sc => scheme (c₂ sc) (h₂ sc) p₂) q) S := by
   intro b
   let sc : ElabScope := { funs := [] }
-  have prep : Prepared C sc byteCtx (.ite (byteTest (.name "y")) [] []) _ :=
+  have prep : Prepared C sc byteCtx PassCostTrailing.test _ :=
     byteTest_prepared (j := .name "y") (k := .name "y") [] [] rfl ((fnPure_other C byteCtx).2.1 "y")
       ((bytesPure_other C byteCtx).2.1 "y") (by simp only [RawExpr.hasIncDec, RawExpr.any]; rfl) rfl
       ((narrowPure_other C sc.unchecked byteCtx).2.1 "y")
-  have tie {c h : ElabScope → String → Nat} {p} (free : ∀ sc f, Written f → c sc f = 0) :
-      value (fun sc => scheme (c sc) (h sc) p) (.hoist (byteAt (.name "y"))) sc =
-        value (fun sc => scheme (c sc) (h sc) p) (.stmt (.ite (byteTest (.name "y")) [] [])) sc := by
-    have := free sc "uint8" (.fixed (by decide)); have := free sc bytesIndexName (.fixed (by decide))
-    have parent : value (fun sc => scheme (c sc) (h sc) p)
-        (.stmt (.ite (byteTest (.name "y")) [] [])) sc = 0 := Nat.le_zero.mp (DispatchReserve.Fits.value
-      ⟨rfl, DispatchReserve.weight_le.mpr ⟨by simp [RawStmt.exprs, byteTest_free], Nat.zero_le _,
-        by simp [RawStmt.blocks]⟩⟩)
-    rw [parent]
-    cases p <;> simp_all [value, byteAt, exprPotential, exprPotentials, scheme, SlicePayment.withCalls,
-      hoistWeights, OutputCodings.callWeights]
-  refine not_below (tie free₁) (tie free₂) (last (refined_up ?_))
+  exact not_below (PassCostTrailing.tied rfl (free₁ sc) "").1 (PassCostTrailing.tied rfl (free₂ sc) "").1
+    (last (PassCostTrailing.refined_rises "").1)
     (b.own _ _ byteCtx sc chosen rfl prep _ List.mem_cons_self _
       (.operand (a := byteAt (.name "y")) List.mem_cons_self (.call ..)))
-  have := sixteen_le_unit (C := C)
-  have : potential C (.hoist (byteAt (.name "y"))) sc = unit C * 1 + 0 + (unit C * 6 + 0 + 1) := rfl
-  have : potential C (.stmt (.ite (byteTest (.name "y")) [] [])) sc = 7 := rfl
-  omega
 
 /-- **The input `low` is false** at the lowered `while (x[y] == b) {}`, likewise. -/
 theorem loop_fails : ¬ LoopLow C R
@@ -659,109 +639,74 @@ end Schemes
 
 /-! ## At the entry rank -/
 
-/-- The scheme of the entry step: a name in `K sc` costs at least `r`, for a call and for a head. -/
-noncomputable abbrev entry (K : ElabScope → String → Prop) (r : Nat) (u : ElabScope → String → Nat)
-    (p : DispatchReserve.Part) (sc : ElabScope) : Scheme :=
-  scheme (charge (K sc) r (u sc)) (charge (K sc) r (u sc)) p
-
-/-- The leading scheme: reserve 1 over `DecodeDeclaredSlice.leadV2`. -/
-noncomputable abbrev leading (K : ElabScope → String → Prop) : ElabScope → Scheme :=
-  entry K 1 DecodeDeclaredSlice.leadV2 .leading
-
-/-- The payment scheme: reserve 3 over `sliced hoistWeights.call`. -/
-noncomputable abbrev payment (K : ElabScope → String → Prop) : ElabScope → Scheme :=
-  entry K 3 (fun _ => sliced hoistWeights.call) .payment
-
-/-- **What is assumed of the output relation**; the step `et3r-rank-open-discharge` is to supply it. -/
-structure Outputs (C : Contract) (R : RawExpr → RawExpr → Prop) (K : ElabScope → String → Prop) : Prop where
+/-- **What is assumed of the output relation**; the step `et3r-rank-open-discharge` is to supply it.
+`EntrySchemeLaws.outputsWithin` has a relation with `within`, `first` and `second` at every measured knot. -/
+structure Outputs (C : Contract) (R : RawExpr → RawExpr → Prop) : Prop where
   within : ∀ e v, R e v → RankPotential.Within C e v
   cheap : ∀ e v, R e v → hoistCost C v ≤ hoistCost C e
-  first : ∀ sc e v, R e v → exprPotential (leading K sc).w v ≤ exprPotential (leading K sc).w e
-  second : ∀ sc e v, R e v → exprPotential (payment K sc).w v ≤ exprPotential (payment K sc).w e
+  first : ∀ sc e v, R e v → exprPotential (leading sc).w v ≤ exprPotential (leading sc).w e
+  second : ∀ sc e v, R e v → exprPotential (payment sc).w v ≤ exprPotential (payment sc).w e
 
 section Entry
-variable {K : ElabScope → String → Prop} (out : ∀ sc f, Written f → ¬ K sc f)
-include out
 
-/-- The names that the passes write are free at both charges. -/
-theorem entry_free (sc : ElabScope) (f : String) (hf : Written f) :
-    charge (K sc) 1 (DecodeDeclaredSlice.leadV2 sc) f = 0 ∧ charge (K sc) 3 (sliced hoistWeights.call) f = 0 := by
-  refine ⟨(if_neg (out sc f hf)).trans ?_, (if_neg (out sc f hf)).trans ?_⟩
-  · have := PassCodings.coding_unwritten hf
-    refine (DecodeDeclaredSlice.leadV2_other fun h => this ?_).trans (LeadingCount.lead_other this)
-    exact (by decide : ∀ g ∈ ["abi.decode", abiDecodeName, "#sliceDecode"], g ∈ CallCodings.coders) f h
-  · by_cases lit : f = bytesLitName
-    · subst lit; decide
-    · exact PassPaymentCharges.sliced_free.free f hf lit
+/-- `EntryRank.written_free`, at the charges themselves. -/
+private theorem entry_free (sc : ElabScope) (f : String) (hf : Written f) :
+    charge (Raised sc) 1 (DecodeDeclaredSlice.leadV2 sc) f = 0 ∧
+      charge (Raised sc) 3 (sliced hoistWeights.call) f = 0 := by
+  simpa only [RaisedEntry.entry, DispatchReserve.scheme_call] using EntryRank.written_free sc hf
 
 /-- Both schemes keep the requests of hoisting. -/
-theorem Outputs.keeps (o : Outputs C R K) : Keeps C R (leading K) ∧ Keeps C R (payment K) :=
-  ⟨EntryStatementOwn.keeps (fun sc f hf => (entry_free out sc f hf).1) o.first,
-    EntryStatementOwn.keeps (fun sc f hf => (entry_free out sc f hf).2) o.second⟩
+theorem Outputs.keeps (o : Outputs C R) : Keeps C R leading ∧ Keeps C R payment :=
+  ⟨EntryStatementOwn.keeps (fun sc f hf => (entry_free sc f hf).1) o.first,
+    EntryStatementOwn.keeps (fun sc f hf => (entry_free sc f hf).2) o.second⟩
 
-section Bounds
-variable [FreshNames] (top : ∀ sc, K {sc with top := false} = K sc)
-include top
+variable [FreshNames]
 
 /-- Both schemes are steady. -/
-theorem entry_steady : Steady C (leading K) ∧ Steady C (payment K) :=
-  ⟨steady (fun sc f hf => (entry_free out sc f hf).1) fun sc => by
-      have : DecodeDeclaredSlice.leadV2 {sc with top := false} = DecodeDeclaredSlice.leadV2 sc := rfl
-      simp only [top sc, this, and_self],
-    steady (fun sc f hf => (entry_free out sc f hf).2) fun sc => by simp only [top sc, and_self]⟩
+theorem entry_steady : Steady C leading ∧ Steady C payment :=
+  ⟨steady (fun sc f hf => (entry_free sc f hf).1) fun _ => ⟨rfl, rfl⟩,
+    steady (fun sc f hf => (entry_free sc f hf).2) fun _ => ⟨rfl, rfl⟩⟩
 
 variable (last : LastDrops C q)
 include last
 
 /-- **`BranchBoundsV2` at the entry rank.** -/
-theorem entry_branch : BranchBoundsV2 C (rank (leading K) (payment K) q) :=
-  branchBounds (entry_steady out top).1 (entry_steady out top).2 last
+theorem entry_branch : BranchBoundsV2 C (EntryRank.rank q) :=
+  branchBounds entry_steady.1 entry_steady.2 last
 
-variable (o : Outputs C R K)
+variable (o : Outputs C R)
 include o
 
 /-- **`HoistBoundsV2` at the entry rank**, for `Covered` statements. -/
-theorem entry_hoist (covered : ∀ s, S s → Covered C (leading K) (payment K) s) :
-    HoistBoundsV2 C R (rank (leading K) (payment K) q) S :=
-  hoistBounds (entry_steady out top).1 (entry_steady out top).2 last (o.keeps out).1 (o.keeps out).2
-    o.within o.cheap covered
+theorem entry_hoist (covered : ∀ s, S s → Covered C leading payment s) :
+    HoistBoundsV2 C R (EntryRank.rank q) S :=
+  hoistBounds entry_steady.1 entry_steady.2 last o.keeps.1 o.keeps.2 o.within o.cheap covered
 
 /-- **The input `low` at the entry rank**, at one `transfer` with `Paid` operands. -/
-theorem entry_transfer {as : List RawExpr} (paid : OperandsPaid C (leading K) (payment K) e as sc) :
-    TransferLow C R (rank (leading K) (payment K) q) e as sc :=
-  transfer_low (entry_steady out top).1 (entry_steady out top).2 last (o.keeps out).1 (o.keeps out).2
-    o.within paid
+theorem entry_transfer {as : List RawExpr} (paid : OperandsPaid C leading payment e as sc) :
+    TransferLow C R (EntryRank.rank q) e as sc :=
+  transfer_low entry_steady.1 entry_steady.2 last o.keeps.1 o.keeps.2 o.within paid
 
 /-- **The input `low` at the entry rank**, at one lowered loop with `Paid` clauses. -/
 theorem entry_loop {i : RawLoopSpec} {c : RawExpr} {ss : List RawStmt}
-    (paid : ClausesPaid C (leading K) (payment K) i c ss sc) :
-    LoopLow C R (rank (leading K) (payment K) q) i c ss sc :=
-  loop_low (entry_steady out top).1 (entry_steady out top).2 last (o.keeps out).1 (o.keeps out).2
-    o.within paid
+    (paid : ClausesPaid C leading payment i c ss sc) : LoopLow C R (EntryRank.rank q) i c ss sc :=
+  loop_low entry_steady.1 entry_steady.2 last o.keeps.1 o.keeps.2 o.within paid
 
-omit top last o in
+omit last o in
 /-- **Without `Covered` and `Paid` these fail at the entry rank**, for any `q` that keeps the strict drops
 of `refined C`: `HoistBoundsV2` for any selection with `if (x[y] == b) {}`. `low` does not hold at all
 loops (`loop_fails` has the one), nor, in a contract without a function `transfer`, at all `transfer`s
 (`transfer_fails`). -/
 theorem entry_fails (last : ∀ {i j sc sc'}, refined C i sc < refined C j sc' → q i sc < q j sc') :
-    (S (.ite (byteTest (.name "y")) [] []) → ¬ HoistBoundsV2 C R (rank (leading K) (payment K) q) S) ∧
-    (¬ ∀ a c ss sc, LoopLow C R (rank (leading K) (payment K) q) a c ss sc) ∧
-    (lookupBy "transfer" C.funs = none →
-      ¬ ∀ e as sc, TransferLow C R (rank (leading K) (payment K) q) e as sc) :=
-  have free₁ := fun sc f hf => (entry_free out sc f hf).1
-  have free₂ := fun sc f hf => (entry_free out sc f hf).2
+    (S PassCostTrailing.test → ¬ HoistBoundsV2 C R (EntryRank.rank q) S) ∧
+    (¬ ∀ a c ss sc, LoopLow C R (EntryRank.rank q) a c ss sc) ∧
+    (lookupBy "transfer" C.funs = none → ¬ ∀ e as sc, TransferLow C R (EntryRank.rank q) e as sc) :=
+  have free₁ := fun sc f hf => (entry_free sc f hf).1
+  have free₂ := fun sc f hf => (entry_free sc f hf).2
   ⟨own_fails free₁ free₂ last, fun h => loop_fails free₁ free₂ last (h _ _ _ _),
     fun absent h => (transfer_fails (S := S) last absent).1 (h _ _ _)⟩
 
-end Bounds
-end Entry
-
-/-! ## At the raised names and the trailing component -/
-
-section Raised
-variable [FreshNames]
-
+omit last o in
 /-- **`ReasonTrailing.trailing` has the drops** that are asked of the last component. -/
 theorem trailing_last (C : Contract) : LastDrops C (ReasonTrailing.trailing C) where
   refined := ReasonTrailing.of_refined
@@ -770,38 +715,16 @@ theorem trailing_last (C : Contract) : LastDrops C (ReasonTrailing.trailing C) w
   data _ form _ _ x _ le := (ReasonTrailing.data_iff form x).mpr le
   held _ _ _ x _ le := (ReasonTrailing.held_iff x).mpr le
 
-/-- The rank with the raised names of `RaisedEntry` and the last component of `ReasonTrailing`. -/
-noncomputable abbrev raisedRank (C : Contract) : Call → ElabScope → (Nat × Nat) × Nat :=
-  rank (leading RaisedEntry.Raised) (payment RaisedEntry.Raised) (ReasonTrailing.trailing C)
+omit last o in
+/-- **`BranchBoundsV2` at the entry rank with `trailing C` last**, without a hypothesis. -/
+theorem trailing_branch (C : Contract) : BranchBoundsV2 C (EntryRank.rank (ReasonTrailing.trailing C)) :=
+  entry_branch (trailing_last C)
 
-/-- The schemes are `RaisedEntry.entry`. The leading one is over `leadV2`, where `RaisedEntry.leading` is over
-`LeadingCount.lead`. -/
-example : leading RaisedEntry.Raised = RaisedEntry.entry 1 DecodeDeclaredSlice.leadV2 .leading ∧
-    payment RaisedEntry.Raised = RaisedEntry.payment := ⟨rfl, rfl⟩
-
-/-- **`BranchBoundsV2` at `raisedRank`**, without a hypothesis. -/
-theorem raised_branch (C : Contract) : BranchBoundsV2 C (raisedRank C) :=
-  entry_branch (fun _ _ => RaisedEntry.raised_written) (fun _ => rfl) (trailing_last C)
-
-/-- **The other inputs at `raisedRank`**, under `Outputs`: `HoistBoundsV2` for `Covered` statements, and `low`
-at one `transfer` with `Paid` operands and at one lowered loop with `Paid` clauses. -/
-theorem raised_inputs (o : Outputs C R RaisedEntry.Raised) :
-    let A := leading RaisedEntry.Raised; let B := payment RaisedEntry.Raised
-    ((∀ s, S s → Covered C A B s) → HoistBoundsV2 C R (raisedRank C) S) ∧
-    (∀ e as sc, OperandsPaid C A B e as sc → TransferLow C R (raisedRank C) e as sc) ∧
-    (∀ i c ss sc, ClausesPaid C A B i c ss sc → LoopLow C R (raisedRank C) i c ss sc) :=
-  have out := fun _ _ => RaisedEntry.raised_written
-  ⟨entry_hoist out (fun _ => rfl) (trailing_last C) o,
-    fun _ _ _ => entry_transfer out (fun _ => rfl) (trailing_last C) o,
-    fun _ _ _ _ => entry_loop out (fun _ => rfl) (trailing_last C) o⟩
-
-/-- **Without `Covered` and `Paid` these fail at `raisedRank`**, for every `R`: `entry_fails` there. -/
-theorem raised_fails :
-    (S (.ite (byteTest (.name "y")) [] []) → ¬ HoistBoundsV2 C R (raisedRank C) S) ∧
-    (¬ ∀ a c ss sc, LoopLow C R (raisedRank C) a c ss sc) ∧
-    (lookupBy "transfer" C.funs = none → ¬ ∀ e as sc, TransferLow C R (raisedRank C) e as sc) :=
-  entry_fails (fun _ _ => RaisedEntry.raised_written) ReasonTrailing.of_refined
-end Raised
+/-- `entry_fails` applies there too, whatever `R` is. -/
+example (chosen : S PassCostTrailing.test) :
+    ¬ HoistBoundsV2 C R (EntryRank.rank (ReasonTrailing.trailing C)) S :=
+  (entry_fails ReasonTrailing.of_refined).1 chosen
+end Entry
 
 /-- `refined C` ties at a holder of the name that is thrown, so its strict drops alone give no `data`. -/
 theorem holder_ties (y x : String) (sc : ElabScope) :
@@ -811,7 +734,7 @@ section Met
 variable [FreshNames]
 
 /-- **The conditions are met**, `Covered` above: `Outputs` by the relation that has every name as an output, -/
-example {K : ElabScope → String → Prop} : Outputs C (fun _ v => ∃ x, v = .name x) K where
+example : Outputs C (fun _ v => ∃ x, v = .name x) where
   within := by rintro e _ ⟨x, rfl⟩; simpa [RankPotential.Within, weight] using weight_pos e
   cheap := by rintro e _ ⟨x, rfl⟩; simpa [hoistCost, weight] using hoistCost_pos e
   first := by rintro sc e _ ⟨x, rfl⟩; exact Nat.zero_le _
@@ -866,14 +789,8 @@ end Met
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryStatementOwn.entry_fails' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms entry_fails
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryStatementOwn.raised_branch' depends on
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryStatementOwn.trailing_branch' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms raised_branch
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryStatementOwn.raised_inputs' depends on
-  axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms raised_inputs
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryStatementOwn.raised_fails' depends on
-  axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms raised_fails
+#guard_msgs (whitespace := lax) in #print axioms trailing_branch
 
 end Solidity.ElabKnotLaws.RankClosed.EntryStatementOwn
