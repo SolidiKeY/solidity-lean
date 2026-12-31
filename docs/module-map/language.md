@@ -329,6 +329,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/EntryStatementCore.lean` | [et3r-rank-closed-entry-stmt-core.md](language.d/et3r-rank-closed-entry-stmt-core.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntryStatementInit.lean` | [et3r-rank-closed-entry-stmt-init.md](language.d/et3r-rank-closed-entry-stmt-init.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntryStatementPush.lean` | [et3r-rank-closed-entry-stmt-push.md](language.d/et3r-rank-closed-entry-stmt-push.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/EntryStatementTry.lean` | [et3r-rank-closed-entry-stmt-try.md](language.d/et3r-rank-closed-entry-stmt-try.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntryStatementTupleDecode.lean` | [et3r-rank-closed-entry-stmt-tuple-decode.md](language.d/et3r-rank-closed-entry-stmt-tuple-decode.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntryStatementValue.lean` | [et3r-rank-closed-entry-stmt-value.md](language.d/et3r-rank-closed-entry-stmt-value.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntryStatementWrites.lean` | [et3r-rank-closed-entry-stmt-writes.md](language.d/et3r-rank-closed-entry-stmt-writes.md) |  |
