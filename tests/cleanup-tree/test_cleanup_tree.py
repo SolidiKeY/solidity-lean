@@ -53,12 +53,28 @@ PINS = {"statements": [{"decl": "Solidity.Ledger.quoted", "module": "Solidity.Le
         "keptExamples": []}
 
 
-def write_package(root):
+def write_package(root, cone_check=False):
     types = (REPO / "Solidity/Goals/EndCleanup.lean").read_text()
-    types = types[types.index("namespace Solidity.EndCleanup"):types.index("/-- A goal module, its checks")]
+    end = "/-- The declarations the pins must include" if cone_check else "/-- A goal module, its checks"
+    types = types[types.index("namespace Solidity.EndCleanup"):types.index(end)]
     files = {**FILES, "Solidity/Goals/EndCleanup.lean": types + "\nend Solidity.EndCleanup\n",
              "Solidity/Tools/Goal.lean": (REPO / "Solidity/Tools/Goal.lean").read_text(),
              "lean-toolchain": (REPO / "lean-toolchain").read_text(), ".gitignore": ".lake\nSolidity/Scratch/\nlake-manifest.json\n"}
+    if cone_check:
+        closure = (REPO / "Solidity/Controls/ImportClosure.lean").read_text()
+        files.update({
+            "Solidity/Controls/ImportClosure.lean": closure[closure.index("namespace Solidity.Controls"):
+                closure.index("structure ImportCertificate")] + "end Solidity.Controls\n",
+            "Solidity/Goals/EndCleanup.lean": ("import Solidity.Tools.Goal\nimport Solidity.Controls.ImportClosure\n\n"
+                                              + files["Solidity/Goals/EndCleanup.lean"]),
+            "Solidity/EndCleanup/ConeCheck.lean": (REPO / "Solidity/EndCleanup/ConeCheck.lean").read_text(),
+            "Solidity/Dead.lean": FILES["Solidity/Dead.lean"] + "\ntheorem Solidity.Dead.marker : True := trivial\n",
+            # Bundle keeps Ledger, but Ledger.Sum is reachable only by the proof pin.
+            "Solidity/Ledger.lean": "-- The area's own file.\n",
+            "Solidity/Examples/Shop/Bundle.lean": (
+                "import Solidity.EndCleanup.ConeCheck\nimport Solidity.Ledger\n"
+                + "".join(f"import Solidity.Many.M{i}\n" for i in range(70))),
+        })
     for path, text in files.items():
         (root / path).parent.mkdir(parents=True, exist_ok=True)
         (root / path).write_text(text)
@@ -281,6 +297,41 @@ open Solidity.EndCleanup {tool.SPACE}
         # A pinned statement that proves no registered goal makes its home no root.
         other = self.with_pins(statements=[{"decl": "Solidity.anything", "module": "Solidity.Dead"}])
         self.assertIn("Solidity.Dead", json.loads(self.run_tool("--cone", pins=other).stdout)["outside_library"]["names"])
+
+    def test_certificate(self):
+        root = self.scratch / "certificate-package"
+        write_package(root, cone_check=True)
+        pins = self.with_pins(
+            statements=[PINS["statements"][1], {"decl": "Solidity.Dead.marker", "module": "Solidity.Dead"}],
+            keptExamples=["Solidity.Examples.Shop.Top", "Solidity.Examples.Shop.Bundle"])
+        snapshot = self.run_tool(root=root, pins=pins)
+        self.assertEqual(snapshot.returncode, 0, snapshot.stderr)
+        first = self.run_tool("--certificate", root=root, pins=pins)
+        self.assertEqual(first.returncode, 0, first.stderr)
+        again = self.run_tool("--certificate", root=root, pins=pins)
+        self.assertEqual((again.returncode, again.stdout), (0, first.stdout))
+        check = self.scratch / "Certificate.lean"
+        check.write_text(first.stdout + snapshot.stdout.split("\n", 1)[1] + f"""
+open Solidity.EndCleanup {tool.SPACE} Solidity.EndCleanup.GeneratedCone Solidity.EndCleanup.ConeCheck
+def pins : Pins := ⟨tree.statements, ["Solidity.Examples.Shop.Top", "Solidity.Examples.Shop.Bundle"], []⟩
+
+example : tree.modules = certificate.modules := rfl
+example : accepts tree pins certificate = true := by decide +kernel
+example : tree.HeadlineCone pins :=
+  have first : run tree pins certificate 0 entries0 = some mask0 := by decide +kernel
+  have second : run tree pins certificate mask0 entries1 = some mask1 := by decide +kernel
+  run_sound rfl (run_append first second) (by decide +kernel)
+""")
+        done = subprocess.run(["lake", "lean", str(check), "--", "--tstack=131072"],
+                              cwd=root, capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        # A statement outside the goal registry does not keep its home.
+        unpinned = self.with_pins(statements=json.loads(pins.read_text())["statements"],
+                                  keptExamples=["Solidity.Examples.Shop.Bundle"])
+        done = self.run_tool("--certificate", root=root, pins=unpinned)
+        self.assertEqual((done.returncode, done.stdout, done.stderr), (2, "",
+            "cleanup-tree: unreachable modules:\nSolidity.Dead\n"
+            "Solidity.Examples.Shop.Base\nSolidity.Examples.Shop.Top\n"))
 
     def test_ambiguous_home(self):
         texts = {f"Solidity/{m}.lean": "theorem Solidity.twice : True := trivial\n" for m in "AB"}
