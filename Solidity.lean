@@ -2483,6 +2483,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStructuralCharge
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStructuralNested
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStructuralReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementTupleAbi
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementTupleCallReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementTupleCallTernary
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementTupleClosed
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementTupleDecodeReserve
@@ -2506,6 +2507,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDeclaredReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDispatchAssembly
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDispatchPayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDispatchPaymentCharges
+import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDispatchReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailEntryAnyRank
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailLanded
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailLexLift
