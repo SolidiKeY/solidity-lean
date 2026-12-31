@@ -8,14 +8,14 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementTupleCallTernary
 
 `tupleDecl` and `tupleAssign` certify `(…) = abi.decode(v, (T, …))` and `(…) = #sliceDecode(view, (T, …))` in every scope, at the rank
 `counted`: the count `d` stands **first**, before the leading count `a` and the payment `b`. Of the charges they use `Fit` only.
-* **Types**: `typed_of_read`: what `abiTyExpr?` reads is `Typed`. Not every type that is reached is: `unread` (`true`). So the
+* **Types**: `typed_of_read`: what `abiTyExpr?` reads is `Typed`. Not every type in an emitted request is: `unread` (`true`). So the
   comparison is for all types, under `Held`, which `Typed` types meet at `Steady` data (`held_typed`).
 * **Scopes that declare `abi.decode`**: production makes the ordinary call, also from the resumed statement; `Asks` lists what it asks.
-* **`Opens`** fails at the leading charge raised from `leadV2`: `opens_fails`, at the view `crossed`. With the count first the prelude
-  drops at both forms and every view (`prelude`), under `RawOpenAgrees`.
+* **`Opens`** fails at the leading charge raised from `leadV2`: `opens_fails`, at the view `crossed` where the scope declares none of
+  its names. With the count first the prelude drops at both forms and every view (`prelude`). Both take `RawOpenAgrees`.
 * **Targets of the slice arm** are arbitrary in `prelude`, `resumed_le` and `resume`, which takes a certificate of the resumed statement.
 * **The names raised by `RaisedEntry.entry`** satisfy `Raises` where one of the two decoders is undeclared, and only there
-  (`raises_iff`); `entry_fit` gives `Fit` in every scope. The count is not part of `RaisedEntry.entry`: its rank is not `counted`.
+  (`raises_iff`); `entry_fit` gives `Fit` in every scope. `EntryRank.frontRank` nests the same components otherwise.
 
 **What is left**: `RawOpenAgrees`, the output relation `WithinV2`, and at the data and at each view that the opener returns `Left`
 (`Held`, `Asks`) and for an assignment `Targets` (`Light`; where `abi.decode` is declared, the writes). `Held` is not decided here at
@@ -202,7 +202,7 @@ private theorem names_lower (flat : Flat t) (names : ∀ e ∈ t.exprs, ∃ y, e
   · rw [call_cost (k := 2) rfl (by decide) (by decide) (by decide), unit] at cost; omega
 /-- The inequality that the resumption uses. -/
 abbrev Pays (u : String → Nat) : Prop := u "abi.decode" + u sliceViewName ≤ u "#sliceDecode"
-/-- **The resumed statement raises no component**, whatever its targets and arguments are. -/
+/-- **The resumed statement raises no component** where the charge `Pays`, whatever its targets and arguments are. -/
 theorem resumed_le (F : Form tuple) (opened : inlineSliceOpen x view = .ok (sv, pre)) :
     (∀ c p, Pays (c sc) → val c p (resumed tuple rest sv) sc ≤ val c p (tuple (.call "#sliceDecode" (view :: rest))) sc) ∧
       refined C (.stmt (resumed tuple rest sv)) sc ≤ refined C (.stmt (tuple (.call "#sliceDecode" (view :: rest)))) sc := by
@@ -235,7 +235,7 @@ theorem raises_iff : Raises (Raised sc) ↔ Undeclared sc "abi.decode" ∨ Undec
   · simpa [Raised, RaisedEntry.partners, show "abi.decode" ≠ callValueName by decide, coder,
       show "abi.decode" ≠ sliceViewName by decide] using h.decode
   all_goals simpa [RaisedEntry.partners, or_comm] using h
-/-- **`Opens` fails at `Raised sc`** for `crossed`: what the opener declares first costs three there, and `crossed` two. -/
+/-- **`Opens` fails at `Raised sc`** for `crossed`, whose names are undeclared: what the opener declares first costs three, `crossed` two. -/
 theorem opens_fails (agrees : RawOpenAgrees) (names : ∀ f ∈ viewNames, Undeclared sc f) :
     ¬ EntryStatementTupleDecode.Opens lead sc .leading crossed := by
   have one : ∀ f ∈ viewNames, lead sc f = 1 := fun f hf => by
@@ -310,8 +310,8 @@ private theorem Form.prepared {tuple' : RawExpr → RawStmt} (F : Form tuple) (F
     rw [narrowPure_call] at four; obtain ⟨_, _, eq'⟩ := bind_ok four; cases eq'
     cases F' <;> cases F₄ <;> cases eq <;> exact ⟨_, rfl⟩
 private abbrev bad (T : RawTy) (x y : String) : RawStmt := .tupleDecl [some (T, y)] (decoding (.name x) [.bool true])
-/-- **A type is reached that production has not read**: `(T y) = abi.decode(x, (true))` hands its request to every knot `K`, where
-the scope does not declare `abi.decode`. Production cannot read `true`, and `true` is not `Typed`. -/
+/-- **Production runs a list that holds a request for a type that it has not read**, over every knot `K`: at `(T y) = abi.decode(x, (true))`,
+where the scope does not declare `abi.decode`. The capture of `x` comes first. `abiTyExpr?` refuses `true`, which is not `Typed`. -/
 theorem unread (K : DecodeKnot C) (T : RawTy) (x y : String) (st : ECtx × Nat) (memo : CallMemo) (free : Undeclared sc "abi.decode") :
     abiTyExpr? (.bool true) = none ∧ ¬ Typed (.bool true) ∧ knotF C K (.stmt (bad T x y)) sc st memo =
       elabStmtsPWith C (fun s => K (.stmt s)) (decodeDecls C (toString (Var.fresh "mv" st.2)) [some (T, y)] (.name x) [.bool true])
