@@ -326,6 +326,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.ReasonTrailing
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedEntryClosed
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedGeneratedReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedReservedRequests
+import Solidity.Correctness.Elab.KnotStable.RankClosed.SelfCallHeads
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceOpenBounds
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceRawBoundsReserved
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceReservedRequests
