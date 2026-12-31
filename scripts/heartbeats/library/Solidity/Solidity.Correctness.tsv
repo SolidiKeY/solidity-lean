@@ -143,6 +143,7 @@ Elab.KnotStable.RankClosed.RaisedStatementEffects	21823	c06a57018b78f631
 Elab.KnotStable.RankClosed.RaisedStatementErrors	65475	c06a57018b78f631
 Elab.KnotStable.RankClosed.RaisedStatementInit	28502	c06a57018b78f631
 Elab.KnotStable.RankClosed.RaisedStatementOwn	22231	c06a57018b78f631
+Elab.KnotStable.RankClosed.RaisedStatementTuples	49540	c06a57018b78f631
 Elab.KnotStable.RankClosed.RaisedStatementWrites	221044	c06a57018b78f631
 Elab.KnotStable.RankClosed.ReasonTrailing	94252	c06a57018b78f631
 Elab.KnotStable.RankClosed.ReceiverPush	284542	c06a57018b78f631
