@@ -964,6 +964,37 @@ theorem stmt_sim_outside {Γ Γ' : Ctx} (s : Solidity.Stmt C Γ Γ') (h : Stmt.e
         (Solidity.Stmt.run σ s) (run (compileStmt b s) m) m :=
   fun _ hw _ => Option.noConfusion ((inFrag_outside _ _ h).symm.trans hw)
 
+private theorem cons_family {Γ Γ₁ Γ₂ : Ctx} (s : Solidity.Stmt C Γ Γ₁)
+    (P : Solidity.Prog C Γ₁ Γ₂) {L b : Nat} {F : Frag Γ} {F₂ : Frag Γ₂}
+    {σ : State C Γ} {m : Machine} (hw : inFragP F (.cons s P) = some F₂)
+    (hL : L + Prog.pushes (.cons s P) ≤ Lmax)
+    (head : ∀ {F₁}, inFrag F s = some F₁ → L + Stmt.pushes s ≤ Lmax →
+      StmtOut C (L + Stmt.pushes s) b F₁ (Stmt.shrinks s) (Stmt.pays s) (Stmt.asserts s)
+        (Solidity.Stmt.run σ s) (run (compileStmt b s) m) m)
+    (tail : ∀ {F₁} {τ : State C Γ₁} {m₁ : Machine},
+      inFragP F₁ P = some F₂ → (L + Stmt.pushes s) + Prog.pushes P ≤ Lmax →
+      Sim C (L + Stmt.pushes s) b F₁ τ m₁ →
+      StmtOut C ((L + Stmt.pushes s) + Prog.pushes P) b F₂
+        (Prog.shrinks P) (Prog.pays P) (Prog.asserts P)
+        (Solidity.Prog.run τ P) (run (compileProg b P) m₁) m₁) :
+    StmtOut C (L + Prog.pushes (.cons s P)) b F₂
+      (Prog.shrinks (.cons s P)) (Prog.pays (.cons s P)) (Prog.asserts (.cons s P))
+      (Solidity.Prog.run σ (.cons s P)) (run (compileProg b (.cons s P)) m) m := by
+  change (match inFrag F s with
+    | some F₁ => inFragP F₁ P
+    | none => none) = some F₂ at hw
+  cases hs : inFrag F s with
+  | none => rw [hs] at hw; cases hw
+  | some F₁ =>
+    rw [hs] at hw
+    have assoc := Nat.add_assoc L (Stmt.pushes s) (Prog.pushes P)
+    have tailBound : (L + Stmt.pushes s) + Prog.pushes P ≤ Lmax := assoc.symm ▸ hL
+    have headBound := Nat.le_trans (Nat.le_add_right (L + Stmt.pushes s) (Prog.pushes P)) tailBound
+    have assembled :=
+      seq_sim (L₂ := (L + Stmt.pushes s) + Prog.pushes P) s P (head hs headBound)
+        fun hm₁ => tail hw tailBound hm₁
+    exact assoc ▸ assembled
+
 set_option maxHeartbeats 11000 in
 mutual
 
@@ -1041,16 +1072,9 @@ theorem prog_sim : ∀ {Γ Γ' : Ctx} (P : Solidity.Prog C Γ Γ') {L b : Nat} {
     simp only [inFragP, Option.some.injEq] at hw
     subst hw
     exact .inl ⟨_, _, rfl, rfl, rfl, Keeps.refl _, hm⟩
-  | _, _, .cons s P => fun hm hw hL => by
-    simp only [inFragP] at hw
-    split at hw
-    · rename_i F₁ hs
-      have hL' : _ + (Stmt.pushes s + Prog.pushes P) ≤ Lmax := hL
-      have he : Prog.pushes (.cons s P) = Stmt.pushes s + Prog.pushes P := rfl
-      rw [he] at hL ⊢
-      exact seq_sim s P (stmt_sim s hm hs (by omega))
-        fun hm₁ => (prog_sim P hm₁ hw (by omega)).mono (by omega) hL'
-    · cases hw
+  | _, _, .cons s P => fun hm hw hL =>
+    cons_family s P hw hL (fun hs hL₁ => stmt_sim s hm hs hL₁)
+      (fun hP hL₂ hm₁ => prog_sim P hm₁ hP hL₂)
 
 end
 
