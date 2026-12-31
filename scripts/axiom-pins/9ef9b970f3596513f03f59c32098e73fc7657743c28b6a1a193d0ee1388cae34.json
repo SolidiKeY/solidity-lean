@@ -9,6 +9,11 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntrySpreadStatement.lean:Solidity.ElabKnotLaws.RankClosed.EntrySpreadStatement.decode_tuple": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/EntrySpreadStatement.lean:Solidity.ElabKnotLaws.RankClosed.EntrySpreadStatement.loop": [
   "Classical.choice",
   "Quot.sound",
@@ -34,6 +39,11 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntrySpreadStatement.lean:Solidity.ElabKnotLaws.RankClosed.EntrySpreadStatement.own_sites": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/EntrySpreadStatement.lean:Solidity.ElabKnotLaws.RankClosed.EntrySpreadStatement.passes_keep": [
   "Classical.choice",
   "Quot.sound",
@@ -49,12 +59,42 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntrySpreadStatement.lean:Solidity.ElabKnotLaws.RankClosed.EntrySpreadStatement.require_lift": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntrySpreadStatement.lean:Solidity.ElabKnotLaws.RankClosed.EntrySpreadStatement.revert_argument": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntrySpreadStatement.lean:Solidity.ElabKnotLaws.RankClosed.EntrySpreadStatement.send_le": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/EntrySpreadStatement.lean:Solidity.ElabKnotLaws.RankClosed.EntrySpreadStatement.site_le": [
   "Classical.choice",
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntrySpreadStatement.lean:Solidity.ElabKnotLaws.RankClosed.EntrySpreadStatement.slice_resume": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/EntrySpreadStatement.lean:Solidity.ElabKnotLaws.RankClosed.EntrySpreadStatement.storage_le": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntrySpreadStatement.lean:Solidity.ElabKnotLaws.RankClosed.EntrySpreadStatement.try_le": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntrySpreadStatement.lean:Solidity.ElabKnotLaws.RankClosed.EntrySpreadStatement.tuple_le": [
   "Classical.choice",
   "Quot.sound",
   "propext"
