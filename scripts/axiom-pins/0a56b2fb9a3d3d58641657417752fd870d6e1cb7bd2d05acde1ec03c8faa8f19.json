@@ -1,0 +1,32 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryWritesLast.lean:Solidity.ElabKnotLaws.RankClosed.EntryWritesLast.assign_call": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryWritesLast.lean:Solidity.ElabKnotLaws.RankClosed.EntryWritesLast.member_last": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryWritesLast.lean:Solidity.ElabKnotLaws.RankClosed.EntryWritesLast.opAssignOther": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryWritesLast.lean:Solidity.ElabKnotLaws.RankClosed.EntryWritesLast.push_last": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryWritesLast.lean:Solidity.ElabKnotLaws.RankClosed.EntryWritesLast.pushes": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryWritesLast.lean:Solidity.ElabKnotLaws.RankClosed.EntryWritesLast.sliceBase": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
