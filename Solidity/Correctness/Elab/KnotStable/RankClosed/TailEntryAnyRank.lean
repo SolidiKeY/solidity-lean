@@ -114,7 +114,7 @@ theorem drops_tail_iff : Drops (TailAll C R) p ↔ AlignedTailBounds C R p :=
 /-- **The aligned bounds pass from `p` to `p'`** by the transfer at the requests of the call tail. -/
 theorem aligned_carry (b : AlignedTailBounds C R p) (t : Transfer (TailAll C R) p p') :
     AlignedTailBounds C R p' :=
-  drops_tail_iff.mp ((drops_tail_iff.mpr b).carry t)
+  Iff.mp drops_tail_iff ((Iff.mpr drops_tail_iff b).carry t)
 
 variable {X : TailSet}
 
@@ -241,25 +241,25 @@ variable {u v : ElabScope → String → Nat}
 
 theorem memberRequests_carry (b : MemberRequests C p) (t : Transfer (MemberRequestEdge C) p p') :
     MemberRequests C p' :=
-  drops_hoist_iff.mp ((drops_hoist_iff.mpr b).carry t)
+  Iff.mp drops_hoist_iff ((Iff.mpr drops_hoist_iff b).carry t)
 
 theorem earlyRequests_carry (b : EarlyRequests p) (t : Transfer EarlyRequestEdge p p') :
     EarlyRequests p' :=
-  drops_hoist_iff.mp ((drops_hoist_iff.mpr b).carry t)
+  Iff.mp drops_hoist_iff ((Iff.mpr drops_hoist_iff b).carry t)
 
 theorem drops_kept_iff {G : (RawExpr → RawExpr → Prop) → ElabScope → RawExpr → RawStmt → Prop} :
     Drops (KeptEdge C u v G) p ↔ ∀ R, Keeps C u v R → ∀ sc e s, G R sc e s →
       WellFoundedRelation.rel (p (.stmt s) sc) (p (.hoist e) sc) :=
-  drops_stmt_iff.trans ⟨fun b R keeps sc e s h => b sc e s ⟨R, keeps, h⟩,
+  Iff.trans drops_stmt_iff ⟨fun b R keeps sc e s h => b sc e s ⟨R, keeps, h⟩,
     fun b sc e s ⟨R, keeps, h⟩ => b R keeps sc e s h⟩
 
 theorem memberStatements_carry (b : MemberStatements C u v p)
     (t : Transfer (MemberStatementEdge C u v) p p') : MemberStatements C u v p' :=
-  drops_kept_iff.mp ((drops_kept_iff.mpr b).carry t)
+  Iff.mp drops_kept_iff ((Iff.mpr drops_kept_iff b).carry t)
 
 theorem earlyStatements_carry (b : EarlyStatements C u v p)
     (t : Transfer (EarlyStatementEdge C u v) p p') : EarlyStatements C u v p' :=
-  drops_kept_iff.mp ((drops_kept_iff.mpr b).carry t)
+  Iff.mp drops_kept_iff ((Iff.mpr drops_kept_iff b).carry t)
 
 /-- **`MemberScoped` at `p'`**, for every relation that meets the three bounds on outputs. -/
 theorem memberScoped_carry (keeps : Keeps C u v R) (requests : MemberRequests C p)
