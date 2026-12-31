@@ -11,7 +11,7 @@ about the storages in between, about a body that fails, or about the frames `Ses
 
 The overview `Solidity/Correctness/Panic/Preimages.lean` describes the parts before this one. Its
 sentence that no theorem speaks of `Replay.program`, and that a completed body remains, no longer
-holds: this file has that theorem. The rest of what it says remains is still open. -/
+holds: this file has that theorem. `Failure.lean` treats bodies that fail. -/
 
 namespace Solidity.Correctness.Panic.Preimages
 

@@ -3,7 +3,7 @@ import Solidity.Correctness.Panic.Preimages.Success
 
 /-! The storages a run passes through, also in a part that fails. A completed body passes through
 its final storage (`passes_last`), where the replay lists what differs from the first one
-(`good_program`). For the storages in between that is open, also for a body that completes.
+(`good_program`). `Failure.lean` lists the same for every storage a run passes through.
 Limits: `Solidity/Correctness/Panic/Preimages.lean`. -/
 
 namespace Solidity.Correctness.Panic.Preimages

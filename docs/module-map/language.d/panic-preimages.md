@@ -5,3 +5,4 @@
 | `Correctness/Panic/Preimages/Checks.lean` | `observer_misses`: the current observer misses a write to `m[1]` after a caught panic of the contract's own function. |
 | `Correctness/Panic/Preimages/Success.lean` | `good_program`: the replay of a completed panic-carrying body has its result and lists the hash inputs of every word that differs between its first and final storage. |
 | `Correctness/Panic/Preimages/Passes.lean` | `passes`, the storages a run goes through, also in failing callees and handlers, excluding turns of nonterminating loops; `passes_last`. |
+| `Correctness/Panic/Preimages/Failure.lean` | `listed_passes`: every storage a panic-carrying body passes through (`passes`), whether it completes or fails, differs from the first one only in listed words. |
