@@ -344,6 +344,8 @@ import Solidity.Examples.MutationKills.TacletShapes
 import Solidity.Examples.MutationKills.TokenSpec
 import Solidity.Examples.MutationKills.TypeGrammar
 import Solidity.Examples.MutationKills.TypingRuns
+import Solidity.Examples.NonVacuity.CertificateCheck
+import Solidity.Examples.NonVacuity.PartialVerification
 import Solidity.Examples.NonVacuity.SurfaceLowering
 import Solidity.Examples.Notation
 import Solidity.Examples.Panic.Capture
@@ -362,8 +364,10 @@ import Solidity.Examples.PartialVerification.Branches
 import Solidity.Examples.PartialVerification.ExternalCall
 import Solidity.Examples.PartialVerification.Sequence
 import Solidity.Examples.PrecompileSpec.Blake2f
+import Solidity.Examples.PrecompileSpec.Bls12381
 import Solidity.Examples.PrecompileSpec.Bn254
 import Solidity.Examples.PrecompileSpec.Keccak
+import Solidity.Examples.PrecompileSpec.Pairing
 import Solidity.Examples.PrecompileSpec.Sha2Ripemd
 import Solidity.Examples.Preconditions
 import Solidity.Examples.PredicateSpec.Declarations
@@ -534,8 +538,11 @@ import Solidity.Examples.Stress.ClonesFactory.Salt
 import Solidity.Examples.Stress.DoubleEndedQueue
 import Solidity.Examples.Stress.ERC1967Proxy.Limits
 import Solidity.Examples.Stress.ERC1967Proxy.UpgradeToAndCall
+import Solidity.Examples.Stress.EcdsaLib
 import Solidity.Examples.Stress.Eip712Hashing
 import Solidity.Examples.Stress.Eip712Hashing.Refusals
+import Solidity.Examples.Stress.EnumerableMap
+import Solidity.Examples.Stress.EnumerableMap.Blockers
 import Solidity.Examples.Stress.GovernorTimelock
 import Solidity.Examples.Stress.GovernorTimelock.Blockers
 import Solidity.Examples.Stress.HookedToken
@@ -544,6 +551,8 @@ import Solidity.Examples.Stress.LendingPool.Functions
 import Solidity.Examples.Stress.LendingPool.Gaps
 import Solidity.Examples.Stress.LendingPool.Operations
 import Solidity.Examples.Stress.LendingPool.Properties
+import Solidity.Examples.Stress.MerkleDistributor
+import Solidity.Examples.Stress.NftMarketplace
 import Solidity.Examples.Stress.PaymentChannel
 import Solidity.Examples.Stress.PredictionMarket
 import Solidity.Examples.Stress.RebasingToken

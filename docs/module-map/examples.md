@@ -518,6 +518,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/MutationKills/YulComposition.lean` | [mutation-kills-yul-composition.md](examples.d/mutation-kills-yul-composition.md) |  |
 | `Examples/TotalSpecs/Mutex.lean` | [mutex-store-total.md](examples.d/mutex-store-total.md) |  |
 | `Examples/Tactics/OpenLoops/RowsNine.lean` | [native-browser-h109.md](examples.d/native-browser-h109.md) |  |
+| `Examples/NonVacuity/PartialVerification.lean` | [nv-partial-verification.md](examples.d/nv-partial-verification.md) |  |
 | `Examples/NonVacuity/SurfaceLowering.lean` | [nv-surface-lowering.md](examples.d/nv-surface-lowering.md) |  |
 | `Examples/TotalSpecs/OpenCountdown.lean` | [open-countdown-recursion.md](examples.d/open-countdown-recursion.md) |  |
 | `Examples/TotalSpecs/OpenWordOperations.lean` | [open-word-operations.md](examples.d/open-word-operations.md) |  |
@@ -650,6 +651,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Stress/ClonesFactory/Address.lean` | [st-clones-factory.md](examples.d/st-clones-factory.md) |  |
 | `Examples/Stress/ClonesFactory/Blockers.lean` | [st-clones-factory.md](examples.d/st-clones-factory.md) |  |
 | `Examples/Stress/DoubleEndedQueue.lean`, `Examples/Stress/DoubleEndedQueue/` | [st-double-ended-queue.md](examples.d/st-double-ended-queue.md) |  |
+| `Examples/Stress/EnumerableMap.lean` | [st-enumerable-map.md](examples.d/st-enumerable-map.md) |  |
+| `Examples/Stress/EnumerableMap/Blockers.lean` | [st-enumerable-map.md](examples.d/st-enumerable-map.md) |  |
 | `Examples/Stress/ERC1967Proxy.lean` | [st-erc1967-proxy.md](examples.d/st-erc1967-proxy.md) |  |
 | `Examples/Stress/ERC1967Proxy/UpgradeToAndCall.lean` | [st-erc1967-proxy.md](examples.d/st-erc1967-proxy.md) |  |
 | `Examples/Stress/ERC1967Proxy/ContractWide.lean` | [st-erc1967-proxy.md](examples.d/st-erc1967-proxy.md) |  |
@@ -667,6 +670,12 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Stress/LendingPool/Operations.lean` | [st-lending-pool.md](examples.d/st-lending-pool.md) |  |
 | `Examples/Stress/LendingPool/Properties.lean` | [st-lending-pool.md](examples.d/st-lending-pool.md) |  |
 | `Examples/Stress/LendingPool/Gaps.lean` | [st-lending-pool.md](examples.d/st-lending-pool.md) |  |
+| `Examples/Stress/NftMarketplace.lean` | [st-nft-marketplace.md](examples.d/st-nft-marketplace.md) |  |
+| `Examples/Stress/NftMarketplace/Contract.lean` | [st-nft-marketplace.md](examples.d/st-nft-marketplace.md) |  |
+| `Examples/Stress/NftMarketplace/Clauses.lean` | [st-nft-marketplace.md](examples.d/st-nft-marketplace.md) |  |
+| `Examples/Stress/NftMarketplace/Specs.lean` | [st-nft-marketplace.md](examples.d/st-nft-marketplace.md) |  |
+| `Examples/Stress/NftMarketplace/Sales.lean` | [st-nft-marketplace.md](examples.d/st-nft-marketplace.md) |  |
+| `Examples/Stress/NftMarketplace/Blockers.lean` | [st-nft-marketplace.md](examples.d/st-nft-marketplace.md) |  |
 | `Examples/Stress/PaymentChannel.lean` | [st-payment-channel.md](examples.d/st-payment-channel.md) |  |
 | `Examples/Stress/PaymentChannel/Contract.lean` | [st-payment-channel.md](examples.d/st-payment-channel.md) |  |
 | `Examples/Stress/PaymentChannel/Paths.lean` | [st-payment-channel.md](examples.d/st-payment-channel.md) |  |
