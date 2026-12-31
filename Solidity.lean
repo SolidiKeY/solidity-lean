@@ -2437,6 +2437,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementAbiDecodeTuples
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementAllGasSendGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementAnyRank
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementAssignGeneralOrder
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementAssignReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCases
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCasesV2
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementClosed
