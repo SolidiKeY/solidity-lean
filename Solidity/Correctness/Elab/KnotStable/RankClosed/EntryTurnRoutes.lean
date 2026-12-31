@@ -7,6 +7,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.NestedCallValueOutside
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementLoopLowerReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedEntryRoute
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementErrors
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementPushPopReserve
 import Solidity.Correctness.Elab.CallBodyCut
 import Solidity.Syntax.Elab.Surface.PlainRun
 
@@ -21,12 +22,14 @@ import Solidity.Syntax.Elab.Surface.PlainRun
   (`clauses_quiet`, `callValue_quiet`, `reached_quiet`) are quiet; slices are exactly under `RawQuiet` (`slice_iff`), **which is not proved**.
 * **Entered bodies.** Into a body with a tuple statement the turn rises, and the scope part of `weightedRank` drops (`body_rises`).
 * **Loops** (`prepared_deep`, `lowers_deep`), `unchecked` (`unchecked_stays`): the turn does not rise. `return` in a lowered loop is refused.
-* **Other scopes.** It does not rise if no settled name is lost (`deep_stays`); if one is, it can (`lost_rises`).
-* **Statements.** `nested_lifts`, `branch_lifts`, `hoist_lifts`, `try_lifts` carry these comparisons over without a premise. `own_lifts` does so
-  for `StatementClosed.Own`, with premises for computed calls, a pushed value, `revert E(…)` (`revert_quiet`) and `#sliceDecode` tuples.
+* **Other scopes.** It does not rise if no settled name is lost (`deep_stays`); if one is, it can (`lost_rises`, at two given
+  scopes; no request of production is shown to do so). So of the requests treated, only entered bodies are shown to raise it.
+* **Statements.** `nested_lifts`, `branch_lifts`, `hoist_lifts`, `try_lifts` carry the comparisons without the turn over. `own_lifts` does so for
+  `StatementClosed.Own`, with premises for computed calls, a pushed value, `revert E(…)` (`revert_quiet`) and `#sliceDecode` tuples. The
+  requests that `StatementPushPopReserve.Asks` lists, for `push` and `pop`, are quiet (`asks_quiet`).
 
-That the rank without the turn drops is a premise throughout. Tuple statements as parents are not treated, and
-**`Solidity.Goals.elabKernelTotal` is not proved here**.
+That the rank without the turn drops is a premise throughout, and `WithinV2` at `rank d t` is not derived. Tuple statements as parents are
+not treated, and **`Solidity.Goals.elabKernelTotal` is not proved here**.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.EntryTurnRoutes
 open Semantics ElabV2 ElabV3 ElabAgree ElabAgree.StmtDecreases ElabAgree.HoistBuiltinDecreases ElabAgree.HoistBuiltinDecreases.Encodings
@@ -34,8 +37,7 @@ open Semantics ElabV2 ElabV3 ElabAgree ElabAgree.StmtDecreases ElabAgree.HoistBu
 open ElabAgree.CallDispatchConditional (candidateCall)
 open HoistCallTailDecreases (Requests CallTailBoundsV2)
 open StatementLexLift (Stays) open TailLexLift renaming pair → bare
-open TailLexLift (TailRequest boundsV2_iff_requests)
-open EntryTupleLast
+open TailLexLift (TailRequest boundsV2_iff_requests) open EntryTupleLast
 variable {C : Contract} {R : RawExpr → RawExpr → Prop} {sc sc' : ElabScope} {e r r' : RawExpr} {f g : String} {args as : List RawExpr}
   {i j : Call} {n m : Nat} {s s' u : RawStmt} {ss body : List RawStmt} {h k : RawExpr → Nat}
   {α β : Type} [WellFoundedRelation α] [WellFoundedRelation β] {d : Call → ElabScope → α} {t : Call → ElabScope → β}
@@ -147,7 +149,7 @@ theorem encode_quiet (x : EncodeGenerated R e s) : Quiet (.stmt s) := by cases x
 theorem decode_quiet [FreshNames] (x : DecodeGenerated C R e s) : Quiet (.stmt s) := by
   obtain ⟨_, rfl⟩ : ∃ args, e = .call abiDecodeName args := by cases x <;> exact ⟨_, rfl⟩
   obtain ⟨_, _, _, _, _, ⟨_, _, _, rfl⟩ | x⟩ := DecodeCodings.generated_named x <;> first | exact decoded_quiet x | hush
-/-- **The one obligation left**: the production opener of a raw slice writes no tuple statement. It is `partial`, so no proof can unfold it. -/
+/-- **What slices leave open**: the prelude of a raw slice has no tuple statement. It comes from `sliceOpen`, which is `partial`. -/
 def RawQuiet : Prop := ∀ x b i j v pre, inlineSliceOpen x (.call "#sliceRaw" [b, i, j]) = .ok (v, pre) → ∀ s ∈ pre, Quiet (.stmt s)
 /-- It follows from the agreement with the total opener (a premise of the slice routes, not proved). -/
 theorem raw_quiet (agrees : SliceRawOpenTransfer.RawOpenAgrees) : RawQuiet := fun x b i j v pre run s hs => by
@@ -187,7 +189,7 @@ theorem call_bounds : let p := Call.callRet f args res w a b rn c
   exact ⟨clauses_quiet.map₂ fun _ q => (quiet_rank q quiet_ret).mp, clauses_quiet.map₂ fun _ q => (quiet_rank q quiet_ret).mpr⟩
 end Calls
 /-- **Entering a body with a tuple statement the turn rises and the scope pays.** The premises on `sc'` are those of
-`weightedRank_body`; `knotF_call_cut_agree` shows that production enters a body only under them. -/
+`weightedRank_body`; `elabCallRetCore_agree` asks for agreement at entered bodies only at such scopes. `s` is any statement there. -/
 theorem body_rises {res : Option (Var × PrimTy)} {w : Nat} {rn a b c : Bool} (tuple : ¬ Quiet (.stmt s)) (top : sc'.top = false)
     (enter : (sc'.recs = sc.recs ∧ (b = true ∨ ∃ i, sc.funs.findIdx? (·.1 == f) = some i ∧ sc'.funs = sc.funs.take i)) ∨
       (isRecursiveC C f = true ∧ sc.recs.find? (·.name == f) = none ∧ ∃ rf : RecFrame, rf.name = f ∧ sc'.recs = rf :: sc.recs)) :
@@ -254,7 +256,7 @@ private theorem finish_keeps {spec : RawLoopSpec} {c : RawExpr} {init upd : List
   have h0 : ∀ before cond heads iter y, Keeps h n before → Keeps h n iter → Small h n (j0 before cond heads iter y) := by
     intros; simp -zeta only [j0]; clear_value j1; follow h1
   clear_value j0; simp only [before, iter]; follow h0
-/-- The induction over the lowering kernel: lists, statements, loops. -/
+/-- The induction over the lowering kernel, the walk of `LoopCodings.kernel_le`: lists, statements, loops. -/
 private theorem kernel_keeps (m : Nat) :
     (∀ ss, LowerKernel.listMeasure ss = m → Keeps h n ss → Obs' (lowerList none ss) fun out => Keeps h n out.1) ∧
     (∀ s, LowerKernel.stmtMeasure s = m → deep h s ≤ n → Small h n (lowerStmt none s)) ∧
@@ -377,8 +379,7 @@ theorem unchecked_stays (run : uncheckStmts ss = .ok body) (hs : s ∈ body) (na
   have b := uncheck_deep (h := kind sc') (k := kind sc) (fun _ _ q => Nat.le_trans (kind_mono names _) (uncheck_kind q)) _ _ _ run (whole _) s hs
   simp only [Stays, turn, Prod.mk.injEq]; exact Classical.byCases .inr fun ne => .inl (lex' (by omega))
 /-! ## The statement families -/
-/-- A drop at a quiet request needs nothing of the turn, whatever the parent is. -/
-theorem quiet_low (q : Quiet i) (low : bare d t i sc' ≺ bare d t j sc) : rank d t i sc' ≺ rank d t j sc := carry q.stays low
+private theorem quiet_low (q : Quiet i) (low : bare d t i sc' ≺ bare d t j sc) : rank d t i sc' ≺ rank d t j sc := carry q.stays low
 /-- Into a block, below the top or in another mode. -/
 theorem nested_low {b} (hb : b ∈ s.blocks) (hu : u ∈ b) (same : sc'.funs = sc.funs)
     (low : bare d t (.stmt u) sc' ≺ bare d t (.stmt s) sc) : rank d t (.stmt u) sc' ≺ rank d t (.stmt s) sc := carry (nested_stays hb hu same) low
@@ -391,6 +392,9 @@ theorem stop_list {bs : List Nat} (hs : s ∈ [.revert, .revertRaw (.bytesLit bs
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hs; rcases hs with rfl | rfl <;> hush
 theorem reaches_quiet (q : Reaches C R e i) : Quiet i := by
   rcases q with q | ⟨_, _, _, ⟨_, _, q⟩ | ⟨_, _, _, rfl⟩⟩ <;> first | exact requests_quiet q | exact copy_quiet
+/-- **The requests of `push` and `pop`**, whatever is known of the getter's run. -/
+theorem asks_quiet {Run} {m : String} (q : StatementPushPopReserve.Asks C R sc Run m r as i) : Quiet i := by
+  cases q <;> first | exact requests_quiet ‹_› | exact copy_quiet | exact quiet_ret
 /-- `CallBelow` names quiet requests only. -/
 theorem below_low (low : CallBelow C sc f as fun i => bare d t i sc' ≺ bare d t j sc) :
     CallBelow C sc f as fun i => rank d t i sc' ≺ rank d t j sc where
@@ -449,8 +453,8 @@ local macro "lift " b:term : tactic => `(tactic| (intros; refine quiet_low ?_ ?_
 theorem hoist_lifts {S} (low : AnyHoistV2.HoistBoundsV2 C R (bare d t) S) : AnyHoistV2.HoistBoundsV2 C R (rank d t) S :=
   ⟨by lift low.own, by lift low.data, by lift low.held, by lift low.read⟩
 /-- **The other families** of `StatementClosed.Own`: transfers, declarations, assignments, `op=`, sends, pushes, call statements, `try`.
-Premises are the four fields of tuple parents and those whose guards read runs of the measured knot, which differs between the two ranks. The
-requests of the latter are quiet as well (`requests_quiet`, `copy_quiet`, `quiet_ret`, `revert_quiet`), so `quiet_low` applies to each. -/
+Premises are the four fields of tuple parents and, whole, the four with a clause guarded by a run of the measured knot, which differs between
+the ranks. Their requests are quiet too, which leaves the drop without the turn at runs of the knot of `rank d t`; `low` does not give it. -/
 theorem own_lifts [DecidableRel (WellFoundedRelation.rel (α := α × β))] [DecidableRel (WellFoundedRelation.rel (α := α × (Nat × Nat) × β))]
     (low : StatementClosed.Own C R (bare d t))
     (member : ∀ b m args, m ≠ "push" → m ≠ "pop" → m ≠ "transfer" → ∀ sc Γ,
@@ -489,8 +493,6 @@ theorem own_lifts [DecidableRel (WellFoundedRelation.rel (α := α × β))] [Dec
 end Statements
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryTurnRoutes.call_bounds' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms call_bounds
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryTurnRoutes.body_rises' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms body_rises
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryTurnRoutes.lowers_deep' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms lowers_deep
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryTurnRoutes.own_lifts' depends on axioms: [propext, Classical.choice, Quot.sound] -/
