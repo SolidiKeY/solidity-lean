@@ -98,6 +98,9 @@ Canonical descriptions and source links are in the linked fragments.
 | `Backend/Passes/Bytes/FullMachine/LocalInputStoreRead.lean`, `Examples/Backend/BytesFullMachine/LocalInputStoreRead.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
 | `Goals/LoweringDiagramV3.lean` | [caller-placement.md](roadmap.d/caller-placement.md) |  |
 | `Examples/Goals/LoweringDiagramV3.lean` | [caller-placement.md](roadmap.d/caller-placement.md) |  |
+| `Docs/CommentsAsCode.lean` | [comments-as-code-proposal.md](roadmap.d/comments-as-code-proposal.md) |  |
+| `Goals/CommentsAsCodeProposal.lean` | [comments-as-code-proposal.md](roadmap.d/comments-as-code-proposal.md) |  |
+| `Examples/Goals/CommentsAsCodeProposal.lean` | [comments-as-code-proposal.md](roadmap.d/comments-as-code-proposal.md) |  |
 | `Controls/ImportClosure.lean` | [controls-off-path-completion.md](roadmap.d/controls-off-path-completion.md) |  |
 | `Controls/OffPath.lean` | [controls-off-path-completion.md](roadmap.d/controls-off-path-completion.md) |  |
 | `Goals/CleanTailFlowCheck.lean` | [ct1a-clean-tail-flow.md](roadmap.d/ct1a-clean-tail-flow.md) |  |

@@ -3135,6 +3135,7 @@ import Solidity.Dedup.Preserved
 import Solidity.DocLint.Calibration
 import Solidity.DocLint.Corpus
 import Solidity.DocLint.Model
+import Solidity.Docs.CommentsAsCode
 import Solidity.Docs.HistoryPurged
 import Solidity.Docs.HistoryPurged.Corpus
 import Solidity.Docs.ProseCalibrated
@@ -3867,6 +3868,7 @@ import Solidity.Goals.CallSummarySound
 import Solidity.Goals.CertificateCheckSound
 import Solidity.Goals.CleanTailFlowCheck
 import Solidity.Goals.CommentsAsCode
+import Solidity.Goals.CommentsAsCodeProposal
 import Solidity.Goals.CounterexamplesReplayed
 import Solidity.Goals.DedupStatementsPreserved
 import Solidity.Goals.DifferentialAgreement

@@ -594,6 +594,7 @@ import Solidity.Frontend.Yul.Checks.WordSyntax
 import Solidity.Frontend.Yul.Parsing
 import Solidity.GhostSpec.Place
 import Solidity.Goals
+import Solidity.Goals.CommentsAsCodeProposal
 import Solidity.Hash.MachineV2Bridge
 import Solidity.Language.FeatureInfo
 import Solidity.Lowering.G17.Conditional
