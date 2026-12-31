@@ -307,12 +307,12 @@ Compilation.ArgumentLowering	6671
 Compilation.ArithmeticMachine	4804
 Compilation.ArithmeticVisitorShapes	8834
 Compilation.ArityShapes	4423
-Compilation.Artifact	3493
-Compilation.ArtifactPreparation	3330
+Compilation.Artifact	16982	c06a57018b78f631
+Compilation.ArtifactPreparation	606	c06a57018b78f631
 Compilation.BitExpressions	10616
 Compilation.BitMachineExecution	4918
 Compilation.ByteLowering	21429
-Compilation.CaseCompilation	9866
+Compilation.CaseCompilation	10183	c06a57018b78f631
 Compilation.CaseCompletion	5450
 Compilation.ClzBounds	31021
 Compilation.ClzLowering	2563321
@@ -320,11 +320,11 @@ Compilation.ClzShapes	28430
 Compilation.ComparisonBranch	7690
 Compilation.ComparisonMachine	7149
 Compilation.CompletionControls	3582
-Compilation.ConditionalCompilation	11784
+Compilation.ConditionalCompilation	5833	c06a57018b78f631
 Compilation.ControlLowering	2412
 Compilation.ExponentMachine	1760
 Compilation.ExpressionShapes	4520
-Compilation.ForCompilation	9558
+Compilation.ForCompilation	3500	c06a57018b78f631
 Compilation.FramedBranch	3311
 Compilation.FramedConditional	3485
 Compilation.FramedControl	1775
@@ -333,24 +333,24 @@ Compilation.FramedWordLowering	4027
 Compilation.GuardedFor	6986
 Compilation.GuardedForCompilation	9178
 Compilation.GuardedForCompletion	3669
-Compilation.InitializedLoopCompletion	3919
+Compilation.InitializedLoopCompletion	3917	c06a57018b78f631
 Compilation.InitializedSequenceCompilation	13036
-Compilation.LetBranchCompilation	10898
+Compilation.LetBranchCompilation	2069	c06a57018b78f631
 Compilation.LetBranchCompletion	6804
-Compilation.LetControlCompilation	16163
+Compilation.LetControlCompilation	2345	c06a57018b78f631
 Compilation.LetControlCompletion	9025
-Compilation.LetScopeCompilation	14455
+Compilation.LetScopeCompilation	6727	c06a57018b78f631
 Compilation.LetScopeCompletion	4929
-Compilation.LetSequenceCompilation	14421
+Compilation.LetSequenceCompilation	2338	c06a57018b78f631
 Compilation.LetSequenceCompletion	5379
 Compilation.LocalScopeLowering	3634
-Compilation.LoopControlCompilation	15648
+Compilation.LoopControlCompilation	3439	c06a57018b78f631
 Compilation.LoopControlCompletion	10051
 Compilation.MachineAdapter	13218
 Compilation.MachineControl	2125
 Compilation.MemoryHarness	1065
 Compilation.ModularExpressions	12276
-Compilation.MultiSwitchCompilation	12293
+Compilation.MultiSwitchCompilation	6958	c06a57018b78f631
 Compilation.MultiSwitchCompletion	5876
 Compilation.NestedWrites	14025
 Compilation.NormalControl	9789
@@ -368,6 +368,7 @@ Compilation.P20InterfaceV2	25564
 Compilation.PhysicalCombination	3476
 Compilation.PhysicalHash	1929
 Compilation.PhysicalStore	2554
+Compilation.ProducerArtifact	134	c06a57018b78f631
 Compilation.ProducerExpressions	9175
 Compilation.ProducerStatements	8519
 Compilation.PureAssignmentShapes	7045
@@ -382,16 +383,16 @@ Compilation.RemainingWordBridges	10376
 Compilation.ResultAssignment	12747
 Compilation.ResultFrame	5721
 Compilation.ScopeSemantics	16979
-Compilation.ScopedControlCompilation	20694
+Compilation.ScopedControlCompilation	2381	c06a57018b78f631
 Compilation.ScopedControlCompletion	13327
-Compilation.ScopedForCompilation	12265
+Compilation.ScopedForCompilation	5686	c06a57018b78f631
 Compilation.ScopedForCompletion	5186
-Compilation.ScopedLoopCompletion	11046
-Compilation.ScopedLoopExecution	6625
+Compilation.ScopedLoopCompletion	9484	c06a57018b78f631
+Compilation.ScopedLoopExecution	5518	c06a57018b78f631
 Compilation.ScopedRawStatements	4710
 Compilation.ScopedStatements	11800
 Compilation.ScopedVisitorShapes	10490
-Compilation.SequenceCompilation	12074
+Compilation.SequenceCompilation	2465	c06a57018b78f631
 Compilation.SequenceCompletion	6191
 Compilation.ShapeCapacity	5297
 Compilation.ShiftSubMachine	5839
@@ -404,15 +405,15 @@ Compilation.SignedMachine	1028
 Compilation.SignedQuotientMachine	4223
 Compilation.Slices	4542
 Compilation.SlotSemantics	11950
-Compilation.SourceLoop	10399
-Compilation.SourceLoopCompletion	5473
-Compilation.SourceLoopInitializer	6004
-Compilation.SourceLoopModelCompletion	5937
+Compilation.SourceLoop	10355	c06a57018b78f631
+Compilation.SourceLoopCompletion	5430	c06a57018b78f631
+Compilation.SourceLoopInitializer	6003	c06a57018b78f631
+Compilation.SourceLoopModelCompletion	5934	c06a57018b78f631
 Compilation.StatementVisitorShapes	5308
 Compilation.StructuredLoopExecution	6954
-Compilation.StructuredSequenceCompilation	20527
+Compilation.StructuredSequenceCompilation	2450	c06a57018b78f631
 Compilation.StructuredSequenceCompletion	10573
-Compilation.SwitchCompilation	20948
+Compilation.SwitchCompilation	5508	c06a57018b78f631
 Compilation.SwitchCompletion	8429
 Compilation.SwitchSequence	6826
 Compilation.SwitchSequenceCompletion	4486
@@ -429,10 +430,10 @@ Compilation.WordExpressions	12055
 Compilation.WordInstructionCertificates	3158
 Compilation.WordMachine	1051
 Compilation.WordVisitorShapes	10726
-Compilation.ZeroControlCompilation	11973
+Compilation.ZeroControlCompilation	2083	c06a57018b78f631
 Compilation.ZeroControlCompletion	4578
-Compilation.ZeroLoopScope	6151
-Compilation.ZeroScopeCompilation	9494
+Compilation.ZeroLoopScope	8436	c06a57018b78f631
+Compilation.ZeroScopeCompilation	2077	c06a57018b78f631
 Compilation.ZeroScopeCompletion	4645
 Compilation.ZeroSequenceCompilation	10816
 Composition.AttemptPhysical	361138	c06a57018b78f631

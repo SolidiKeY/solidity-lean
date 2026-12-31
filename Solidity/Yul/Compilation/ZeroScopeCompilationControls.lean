@@ -13,10 +13,10 @@ theorem selected : artifact.code = ZeroScopeCompletion.Controls.retiringCode := 
 
 theorem success_iff (locals out : Vector Scalar.Word 1) (m : Evm.Machine) (caller : List Evm.Word) :
  (∃ horizon, evalStmt horizon .nil True.intro ZeroScopeCompletion.Controls.retiringSource
-   artifact.compiled.profile (sourceLocals locals) = some ⟨sourceLocals out,.normal⟩) ↔
+   artifact.profile (sourceLocals locals) = some ⟨sourceLocals out,.normal⟩) ↔
  Evm.run artifact.code {m with stack := locals.toList.map coreWord++caller} =
  .ok {m with stack := out.toList.map coreWord++caller} 0 :=
- artifact.completion_iff locals out m caller
+ artifact.normal_iff locals out m caller
 
 theorem target (b : Scalar.Word) (m : Evm.Machine) (caller : List Evm.Word) :
  Evm.run artifact.code {m with stack := coreWord b::caller} =
@@ -26,13 +26,13 @@ theorem target (b : Scalar.Word) (m : Evm.Machine) (caller : List Evm.Word) :
 
 theorem recovered (b : Scalar.Word) (m : Evm.Machine) (caller : List Evm.Word) :
  ∃ horizon, evalStmt horizon .nil True.intro ZeroScopeCompletion.Controls.retiringSource
- artifact.compiled.profile (sourceLocals #v[b]) = some ⟨sourceLocals #v[(~~~(~~~b+3)+3)+3],.normal⟩ :=
+ artifact.profile (sourceLocals #v[b]) = some ⟨sourceLocals #v[(~~~(~~~b+3)+3)+3],.normal⟩ :=
  (success_iff #v[b] #v[(~~~(~~~b+3)+3)+3] m caller).mpr (target b m caller)
 
 theorem reflected (locals : Vector Scalar.Word 1) (m final : Evm.Machine) (caller : List Evm.Word) (skip : Nat)
  (ran : Evm.run artifact.code {m with stack := locals.toList.map coreWord++caller} = .ok final skip) :
  ∃ (horizon : Nat) (out : Vector Scalar.Word 1),
- evalStmt horizon .nil True.intro ZeroScopeCompletion.Controls.retiringSource artifact.compiled.profile
+ evalStmt horizon .nil True.intro ZeroScopeCompletion.Controls.retiringSource artifact.profile
    (sourceLocals locals) = some ⟨sourceLocals out,.normal⟩ ∧ skip = 0 ∧
  final = {m with stack := out.toList.map coreWord++caller} :=
  artifact.reflected locals m final caller skip ran
@@ -42,11 +42,11 @@ def emptyArtifact := (lower 8 emptySource).get (by rfl)
 theorem empty_selected : emptyArtifact.code = ZeroScopeCompletion.Controls.noFreshCode := by rfl
 
 theorem empty_iff (locals out : Vector Scalar.Word 2) (m : Evm.Machine) (caller : List Evm.Word) :
- (∃ horizon, evalStmt horizon .nil True.intro emptySource emptyArtifact.compiled.profile (sourceLocals locals) =
+ (∃ horizon, evalStmt horizon .nil True.intro emptySource emptyArtifact.profile (sourceLocals locals) =
  some ⟨sourceLocals out,.normal⟩) ↔
  Evm.run emptyArtifact.code {m with stack := locals.toList.map coreWord++caller} =
  .ok {m with stack := out.toList.map coreWord++caller} 0 :=
- emptyArtifact.completion_iff locals out m caller
+ emptyArtifact.normal_iff locals out m caller
 
 #guard (lower 0 ZeroScopeCompletion.Controls.retiringSource).isNone
 #guard (lower 10 (Solidity.Yul.Stmt.skip (F := []) (X := []) (c := root) (n := 1))).isNone
@@ -56,7 +56,7 @@ def nestedSource : Solidity.Yul.Stmt [] [] root 1 := .zero 1 (.zero 0 ZeroScopeC
 #guard dirty ≠ 0
 #guard (~~~(~~~dirty+3)+3)+3 ≠ dirty
 #guard (evalStmt 0 .nil True.intro ZeroScopeCompletion.Controls.retiringSource
- artifact.compiled.profile (sourceLocals #v[dirty])).isNone
+ artifact.profile (sourceLocals #v[dirty])).isNone
 -- Capacity and missing operands remain distinct from compiler/model success.
 #guard Scalar.stackBound (ZeroLoopScope.entry 1) (1024 : Int) = false
 #guard Scalar.run (popPrefix 1) [] = none

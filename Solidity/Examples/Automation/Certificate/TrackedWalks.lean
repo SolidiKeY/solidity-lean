@@ -4,10 +4,10 @@ import Solidity.Calculus.Notation
 /-!
 # Worked walks certified over a tracked state
 
-`#certify_walk` on three small programs under the diamond (a loop, an array in
-memory, a walk cut in two), and `segment` on certificates written by hand: the
-one accepted, and each way of being wrong refused.  `segment`'s verdicts are
-the kernel's (`by decide`, `rfl`); the refusals of the command are messages.
+`#certify_walk` on two small programs under the diamond (a loop and an array in
+memory), including a walk cut in two, and `segment` on certificates written by
+hand: one accepted and several invalid certificates refused. `segment`'s
+verdicts are the kernel's (`by decide`, `rfl`); the command refusals are messages.
 -/
 
 namespace Solidity.Examples.Automation.Certificate.TrackedWalks
@@ -19,6 +19,20 @@ open scoped Solidity.Scoped
 local instance : InContract := ⟨StandardExample⟩
 
 /-! ## The command -/
+
+/-- error: #certify_walk: segments must be positive -/
+#guard_msgs in
+#certify_walk zeroSegments (steps := 10) (segments := 0) :
+  ⊢ cdl!{ ⟨ uint x = 0; ⟩ true }
+
+run_cmd do
+  for name in [`Solidity.Examples.Automation.Certificate.TrackedWalks.zeroSegments,
+      `Solidity.Examples.Automation.Certificate.TrackedWalks.zeroSegmentsGoal,
+      `Solidity.Examples.Automation.Certificate.TrackedWalks.zeroSegments.search,
+      `Solidity.Examples.Automation.Certificate.TrackedWalks.zeroSegments.s0,
+      `Solidity.Examples.Automation.Certificate.TrackedWalks.zeroSegments.H0] do
+    if (← Lean.getEnv).contains name then
+      throwError "zero-segment walk emitted {name}"
 
 -- A loop unrolled: each guard is decided at the state reached.
 #certify_walk sumTo3 (steps := 200) (segments := 1) :
