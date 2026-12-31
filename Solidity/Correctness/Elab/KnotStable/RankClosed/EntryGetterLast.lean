@@ -1,5 +1,6 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementPush
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryPushLast
+import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryLastComponent
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.PushWrap
 /-! The last component of the final common rank at the getter receivers of `b.push(…);` and `b.pop(…);`: a charge on top of any base `t`,
 in place of the drop that `EntryPushLast.getter_stuck` shows missing at `refined C`.
@@ -12,8 +13,10 @@ at a hoist or a `.callRet`.
 * **The definition for the final rank** is `component C`, on the base `trailing C`. It is `Capped` if hoisting returns nothing heavier
   (`trailing_capped`), by an upper bound, far from tight, on the weights of the statement's own expressions after the four passes
   (`prepared_ceiling`). It also drops from push arithmetic to what `unchecked` writes for it (`arithmetic_drops`), where `refined C` need
-  not (`EntryStatementWrites.pushIncDec_fails`). The fields `pushOpAssign` and `pushIncDec` are not proved here: the earlier components
-  are compared in `EntryStatementWrites`, at every operator but `**`.
+  not (`EntryStatementWrites.pushIncDec_fails`). The fields `pushOpAssign` and `pushIncDec` are not proved here.
+* **Why not `EntryLastComponent.level`.** It counts nothing below an encoder. Where a contract names a function `abi.encode`, both entry
+  components tie at the hoist in `abi.encode(uint8(u / (v / u))).push();` (`encoder_ties`), production asks for it in one evaluated run,
+  and `level` rises there. For contracts without such a name nothing is claimed of `level` here.
 * **`Last`.** `kept_last` has it through `last_of` where the passes keep the statement light, if a drop of `refined C` there is one of
   `t`. `owed` fails at the request of `getter_stuck`, so `site_last` and `asked_last` take it from `Capped`, and leave the hoist of a
   pushed or popped argument (`x.push(f());`) to the premise `Arguments`.
@@ -26,8 +29,7 @@ at a hoist or a `.callRet`.
   hoist of `uint8(#bytesIndex(x, y, 32))` exactly where a call of `f` is free (`entry_ties`).
 * **The runs.** `hoistCallArgsWith` leaves the arguments of a function value as they are (`value_unhoisted`). In the runs evaluated below,
   of two small contracts and one choice of fresh names, the getter is asked for at the prepared argument where `f` is a local function
-  value, and at captured names, after that hoist, where `f` is declared or unknown. No theorem says so of every run.
-`Solidity.Goals.elabKernelTotal` is not proved here. -/
+  value, and at captured names, after that hoist, where `f` is declared or unknown. No theorem says so of every run. `Solidity.Goals.elabKernelTotal` is not proved here. -/
 namespace Solidity.ElabKnotLaws.RankClosed.EntryGetterLast
 open Semantics ElabV2 ElabV3 ElabAgree RankPotential FreshCallValue
 open ElabAgree.StmtDecreases (Prepared Passed Pushes)
@@ -40,8 +42,7 @@ variable {C : Contract} {sc : ElabScope} {e : RawExpr} {f : String} {as bs : Lis
 mutual
 /-- The largest number of arguments of a call of `#callValue`, or of labels of named members, in an expression. -/
 def arity : RawExpr → Nat
-  | .num _ | .name _ | .bool _ | .env _ => 0
-  | .field a _ | .unop _ a | .incDec _ a | .newArr _ a => arity a
+  | .num _ | .name _ | .bool _ | .env _ => 0 | .field a _ | .unop _ a | .incDec _ a | .newArr _ a => arity a
   | .index a b | .binop _ a b | .assign a b | .opAssign _ a b => max (arity a) (arity b)
   | .ternary a b c | .modular _ a b c => max (arity a) (max (arity b) (arity c))
   | .call f as => max (if f = callValueName then as.length else 0) (arities as)
@@ -50,8 +51,7 @@ def arity : RawExpr → Nat
 def arities : List RawExpr → Nat
   | [] => 0 | a :: as => max (arity a) (arities as)
 end
-private theorem arities_le {n : Nat} : arities as ≤ n ↔ ∀ a ∈ as, arity a ≤ n := by
-  induction as <;> simp_all [arities, Nat.max_le]
+private theorem arities_le {n : Nat} : arities as ≤ n ↔ ∀ a ∈ as, arity a ≤ n := by induction as <;> simp_all [arities, Nat.max_le]
 private theorem written (h : TryPushCodings.Written f) : ¬ f = callValueName := fun eq => DispatchReserve.callable_written _ h (.inl eq)
 local macro "free" : tactic => `(tactic|
   first | exact .type _ _ | exact .mark _ | exact .bytePrefix _ | exact .primitive ‹_› | (refine .fixed ?_; decide))
@@ -60,8 +60,7 @@ local macro "narrowed" : tactic => `(tactic| (simp (disch := free) only [arity, 
 private theorem args_le (h : ArgsLE arity bs as) : arities bs ≤ arities as ∧ bs.length = as.length := by
   induction h <;> simp only [arities, List.length_cons] <;> first | omega | simp
 private theorem constructors : Constructors arity := by
-  constructor
-  case call | named | tuple => intros; rename_i h; have := args_le h; simp only [arity, this.2] at *; omega
+  constructor; case call | named | tuple => intros; rename_i h; have := args_le h; simp only [arity, this.2] at *; omega
   all_goals intros; simp only [arity] at *; omega
 private theorem casts : ByteCasts arity := by constructor <;> intros <;> (try unfold widenBytes) <;> narrowed
 private theorem maps {F : RawExpr → Except String RawExpr} (run : as.mapM F = .ok bs)
@@ -90,8 +89,7 @@ private theorem order_keep : Keeps arity (RawExpr.orderNamed sc.funs) := by
   case named f ns as =>
     have pick (ps : List String) : arities (ps.map fun p => (lookupBy p (ns.zip as)).getD (.num 0)) ≤ arities as :=
       arities_le.2 fun a ha => by
-        obtain ⟨p, _, rfl⟩ := List.mem_map.mp ha; cases hl : lookupBy p (ns.zip as)
-        · exact Nat.zero_le _
+        obtain ⟨p, _, rfl⟩ := List.mem_map.mp ha; cases hl : lookupBy p (ns.zip as); exact Nat.zero_le _
         · exact arities_le.1 (Nat.le_refl _) _ (List.of_mem_zip (lookupBy_eq_some_mem hl)).2
     (repeat' first | simp only [pure_bind] at hb | split at hb) <;> cases hb <;> try exact Nat.le_refl _
     have len : ns.length = ‹FunDecl›.params.length := by simp_all
@@ -100,27 +98,23 @@ private theorem order_keep : Keeps arity (RawExpr.orderNamed sc.funs) := by
     first | exact Nat.le_refl _ | (simp only [arity, arities]; omega)
 variable [FreshNames] {Γ : ECtx}
 private theorem functions : FunctionTerms C Γ arity := by
-  constructor
-  case receiver =>
+  constructor; case receiver =>
     intro e r f hm; unfold extMember? extRecv? at hm; repeat' split at hm
     all_goals simp only [Option.map_some, Option.map_none, Option.some.injEq, Prod.mk.injEq, reduceCtorEq] at hm
     all_goals obtain ⟨rfl, rfl⟩ := hm; narrowed
   case project => intro m e _; dsimp only; split <;> narrowed
   case cast =>
-    intro T a b run
-    rcases FreshBounds.encodeCallArg_primitive run with rfl | ⟨rfl, _⟩ <;> first | exact Nat.le_refl _ | narrowed
+    intro T a b run; rcases FreshBounds.encodeCallArg_primitive run with rfl | ⟨rfl, _⟩ <;> first | exact Nat.le_refl _ | narrowed
   all_goals intros; narrowed
 private theorem bytesTerms : ByteTerms C Γ arity := by
-  constructor
-  case fixed =>
+  constructor; case fixed =>
     intro f n o a out _ run; cases lit : o.bytesLit? <;> simp only [lit, pure_bind] at run
     case some => obtain ⟨_, _, run⟩ := bind_ok run; cases run; exact Nat.zero_le _
     split at run <;> cases run <;> (repeat' split) <;> first | (unfold widenBytes; narrowed; done) | narrowed
   case byteIndex => intro n b i y run; unfold bytesAt at run; (repeat' split at run) <;> cases run <;> narrowed
   all_goals intros; narrowed
 private theorem node_keep (unc : Bool) (e : RawExpr) : ElabNarrowBounds.Obs (narrowWrapNode C unc Γ e) (arity · ≤ arity e) := by
-  unfold narrowWrapNode; dsimp only
-  repeat' first
+  unfold narrowWrapNode; dsimp only; repeat' first
     | cases ‹RawExpr.binop _ _ _ = .binop .shl _ _› | with_reducible exact obs_pure (Nat.le_refl _)
     | (with_reducible refine obs_pure ?_; (repeat' split) <;> narrowed; done) | (intro _ run; cases run; done)
     | rw [pure_bind] | with_reducible refine iteInduction (motive := (ElabNarrowBounds.Obs · _)) (fun _ => ?_) fun _ => ?_
@@ -158,26 +152,22 @@ private theorem weighs (C : Contract) (g : Nat) :
   case case15 f as ih h =>
     simp only [arity] at h; have := ih (by omega); have := reserve f as.length (by omega); simp only [weight, height, Nat.mul_add]; omega
   case case16 f _ as ih h =>
-    simp only [arity] at h; have := ih (by omega)
-    have := reserve f (C.structFields f).length (by split <;> first | (subst_vars; omega) | omega)
+    simp only [arity] at h; have := ih (by omega); have := reserve f (C.structFields f).length (by split <;> (try subst_vars) <;> omega)
     simp only [weight, height, Nat.mul_add]; omega
   all_goals
     have (op : BinOp) : binary C op ≤ 2 * unit C + 24 := by unfold binary; split <;> (try split) <;> omega
     simp only [arity, arities, weight, weights, height, heights, Nat.mul_add, ← Nat.mul_max_mul_left] at *
     first | omega | (rename_i op _ _ _ _ _; have := this op; omega)
-omit [FreshNames] in
-private theorem mapped {F : RawExpr → Except String RawExpr} (keep : Keeps arity F) {s out : RawStmt} {n : Nat}
+omit [FreshNames] in private theorem mapped {F : RawExpr → Except String RawExpr} (keep : Keeps arity F) {s out : RawStmt} {n : Nat}
     (run : s.mapExprsM F = .ok out) (low : ∀ x ∈ s.exprs, arity x ≤ n) : ∀ y ∈ out.exprs, arity y ≤ n := fun y hy => by
   simpa using RawStmt.mapExprsM_own_bound F s out run y hy arity 1 0 n (Nat.le_refl _) low (by simpa using keep)
 private theorem bytes_own {s out : RawStmt} {n : Nat} (run : bytesStmt C Γ s = .ok out)
     (low : ∀ x ∈ s.exprs, arity x ≤ n) : ∀ y ∈ out.exprs, arity y ≤ n := by
   unfold bytesStmt at run; obtain ⟨mid, step, run⟩ := bind_ok run
-  have kept := mapped (bytesPure_keep constructors casts bytesTerms) step low
-  split at run
+  have kept := mapped (bytesPure_keep constructors casts bytesTerms) step low; split at run
   case h_5 => cases run; exact kept
   all_goals
-    obtain ⟨v, cast, run⟩ := bind_ok run; cases run; have := toBytesAt_keep casts _ _ _ _ cast
-    simp only [RawStmt.exprs, List.forall_mem_cons] at kept ⊢; grind
+    obtain ⟨v, cast, run⟩ := bind_ok run; cases run; have := toBytesAt_keep casts _ _ _ _ cast; simp only [RawStmt.exprs, List.forall_mem_cons] at kept ⊢; grind
 /-- The factor of weight against height. -/
 def factor (C : Contract) (n : Nat) : Nat := 3 * unit C + 28 + (C.structFields callValueName).length + n
 /-- **A bound on the weights of what the passes leave of a statement's own expressions**, for `n` above `arity` and `h` above the height. -/
@@ -200,12 +190,10 @@ open RankPotential.ReceiverPush (request_cost callCost_lt_weight callCost_le pre
 /-- The charges of `b.push(…);`, `b.pop(…);` and push arithmetic, one above `B`. Every other statement has none. -/
 def paid (B : RawStmt → Nat) (s : RawStmt) : List Nat := match s with
   | .call (.field _ m) _ => if m = "push" ∨ m = "pop" then [1 + B s] else []
-  | .pushOpAssign .. | .pushIncDec .. => [1 + B s]
-  | _ => []
+  | .pushOpAssign .. | .pushIncDec .. => [1 + B s] | _ => []
 /-- **The charge**: the largest one in a statement, and none at another request. -/
 def charge (B : RawStmt → Nat) : Call → Nat
-  | .stmt s => (s.flatMapDeep (paid B)).foldr max 0
-  | _ => 0
+  | .stmt s => (s.flatMapDeep (paid B)).foldr max 0 | _ => 0
 /-- **The last component**: the charge on top of the base `t`. -/
 def last (B : RawStmt → Nat) (t : Call → ElabScope → Nat) (i : Call) (sc : ElabScope) : Nat := t i sc + charge B i
 /-- **The requests at a getter receiver**, those of `EntryPushLast.Site` but for its `argument`, with fewer guards. -/
@@ -237,8 +225,7 @@ theorem charge_own (hm : m = "push" ∨ m = "pop") (B : RawStmt → Nat) : charg
 /-- **Nothing is charged at a request of an expression**, a statement that hoisting writes included. -/
 theorem charge_request (h : Requests C R e i) : charge B i = 0 := by
   induction h with
-  | call | named => rfl
-  | operand _ _ ih => exact ih
+  | call | named => rfl | operand _ _ ih => exact ih
   | generated g => cases g with
     | power _ _ _ _ _ hs | shortCircuit _ _ _ hs | ternary _ _ _ hs =>
       simp only [HoistCallTailDecreases.powerBlock, List.mem_cons, List.not_mem_nil, or_false] at hs
@@ -248,8 +235,7 @@ end Charge
 /-- Nothing is charged at the requests of `b.push(…);` and `b.pop(…);`. -/
 theorem Getter.free (h : Getter C R m b args sc i) : charge B i = 0 := by
   cases h with
-  | late => simp [charge, RawStmt.flatMapDeep_eq, RawStmt.blocks, paid]
-  | getter | hoistedGetter => rfl
+  | late => simp [charge, RawStmt.flatMapDeep_eq, RawStmt.blocks, paid] | getter | hoistedGetter => rfl
   | getterArgument _ _ q | receiver _ _ q | hoistedArgument _ _ q => exact charge_request q
 /-- **The strict drop at every getter site**, for every contract and `FreshNames`, tied or not. -/
 theorem getter_drops (cap : Capped C R B t) (hm : m = "push" ∨ m = "pop") (h : Getter C R m b args sc i) :
@@ -259,13 +245,10 @@ theorem getter_drops (cap : Capped C R B t) (hm : m = "push" ∨ m = "pop") (h :
 theorem of_site (h : Site C R Γ m b args sc i c) : Getter C R m b args sc i ∨
     ∃ r args' e, Prepared C sc Γ (own m b args) (own m r args') ∧ e ∈ args' ∧ Requests C R e i := by
   cases h with
-  | late T y x => exact .inl (.late T y x)
-  | getterArgument p he q => exact .inl (.getterArgument p he q)
-  | receiver p plain q => exact .inl (.receiver p plain q)
-  | argument p _ he q => exact .inr ⟨_, _, _, p, he, q⟩
+  | late T y x => exact .inl (.late T y x) | getterArgument p he q => exact .inl (.getterArgument p he q)
+  | receiver p plain q => exact .inl (.receiver p plain q) | argument p _ he q => exact .inr ⟨_, _, _, p, he, q⟩
   | getter p _ len out => exact .inl (.getter p len out)
-  | hoistedGetter p _ plain to => exact .inl (.hoistedGetter p plain to)
-  | hoistedArgument p _ _ _ to q => exact .inl (.hoistedArgument p to q)
+  | hoistedGetter p _ plain to => exact .inl (.hoistedGetter p plain to) | hoistedArgument p _ _ _ to q => exact .inl (.hoistedArgument p to q)
 /-- **`EntryPushLast.Last`** from the drops, without `owed`: `last_of` cannot give it at a `Stuck` request. -/
 theorem site_last {K : String → Prop} (cap : Capped C R B t) (hm : m = "push" ∨ m = "pop")
     (rest : Arguments C R (last B t) m b args sc) : Last K C R Γ m b args sc (last B t) := fun _ _ h _ =>
@@ -275,8 +258,7 @@ must be one of the base. -/
 theorem kept_last {K : String → Prop} (sub : ∀ e e', R e e' → Within C e e') (k : Kept C Γ m b args sc)
     (follow : ∀ i, refined C i sc < refined C (.stmt (own m b args)) sc → t i sc < t (.stmt (own m b args)) sc) :
     Last K C R Γ m b args sc (last B t) := by
-  have free {i c} (h : Site C R Γ m b args sc i c) : charge B i = 0 :=
-    (of_site h).elim (·.free) fun ⟨_, _, _, _, _, q⟩ => charge_request q
+  have free {i c} (h : Site C R Γ m b args sc i c) : charge B i = 0 := (of_site h).elim (·.free) fun ⟨_, _, _, _, _, q⟩ => charge_request q
   refine last_of sub (fun _ _ h _ => Nat.lt_of_lt_of_le (k.low h) (Nat.le_add_right _ _))
     (fun i _ h _ low => ?_) fun s _ h _ low => ?_
   all_goals have := follow _ low; have := free h; simp only [last] at *; omega
@@ -308,8 +290,7 @@ def level (C : Contract) : RawStmt → Nat
   | s => 12 * ceiling C s + 2
 /-- **The component for `et3r-rank-closed-final-rank`**, on the base `ReasonTrailing.trailing C`. -/
 def component (C : Contract) : Call → ElabScope → Nat := last (level C) (ReasonTrailing.trailing C)
-omit [FreshNames] in
-private theorem trailing_le (i : Call) (sc : ElabScope) : ReasonTrailing.trailing C i sc ≤ 12 * potential C i sc + 2 := by
+omit [FreshNames] in private theorem trailing_le (i : Call) (sc : ElabScope) : ReasonTrailing.trailing C i sc ≤ 12 * potential C i sc + 2 := by
   have := refined_le (C := C) i sc; have := ReasonTrailing.level_le i; unfold ReasonTrailing.trailing; omega
 theorem trailing_capped (sub : ∀ e e', R e e' → Within C e e') : Capped C R (level C) (ReasonTrailing.trailing C) :=
   capped (cap := fun n => 12 * n + 2) sub (fun _ _ h => by dsimp only; omega) trailing_le
@@ -346,33 +327,29 @@ theorem arithmetic_drops {s' : RawStmt} {op : BinOp} {r : RawExpr} (hs : (∃ o 
     Nat.le_trans ((weighs C _).1 e (Nat.add_le_add_left (arities_le.1 (Nat.le_refl _) e he) _))
       (Nat.mul_le_mul_left _ (by have := ElabCallHeight.mem_height_le he; omega))
   have cost : potential C (.stmt u) sc ≤ 1 + ceiling C u := by
-    have none : nested C sc u = 0 := by cases w <;> rfl
-    show 1 + max (charges C sc (direct u) _) (nested C sc u) ≤ _; rw [none, Nat.max_zero]
+    have none : nested C sc u = 0 := (by cases w <;> rfl); show 1 + max (charges C sc (direct u) _) (nested C sc u) ≤ _; rw [none, Nat.max_zero]
     exact Nat.add_le_add_left (charges_le.2 fun e he => Nat.le_trans (charge_le e) (each e (by cases w <;> exact he))) 1
-  have base := trailing_le (C := C) (.stmt u) sc
-  have own : EntryGetterLast.charge (level C) (.stmt u) ≤ 1 + (12 * ceiling C u + 2) := by
+  have base := trailing_le (C := C) (.stmt u) sc; have own : EntryGetterLast.charge (level C) (.stmt u) ≤ 1 + (12 * ceiling C u + 2) := by
     cases w <;> simp [EntryGetterLast.charge, RawStmt.flatMapDeep_eq, RawStmt.blocks, paid, level]
   have : EntryGetterLast.charge (level C) (.stmt s) = 1 + (24 * bound C (arities s.exprs) (192 * heights s.exprs + 40) + 17) := by
     rcases hs with ⟨_, _, _, rfl⟩ | ⟨_, _, rfl⟩ <;> simp [EntryGetterLast.charge, RawStmt.flatMapDeep_eq, RawStmt.blocks, paid, level]
   unfold component last; omega
 /-! ## The transfer -/
 /-- A statement that holds no push, no pop and no push arithmetic. -/
-local macro "uncharged" : tactic => `(tactic| simp [charge, RawStmt.flatMapDeep_eq, RawStmt.blocks,
-  paid, CallArm.panicRevert, CallDispatchConditional.candidateCall])
+local macro "uncharged" : tactic =>
+  `(tactic| simp [charge, RawStmt.flatMapDeep_eq, RawStmt.blocks, paid, CallArm.panicRevert, CallDispatchConditional.candidateCall])
 section Transfer
 omit [FreshNames]
 /-- **The exact condition**, given that the base drops: the charge rises by less than the base falls. -/
-theorem transfer_iff (low : t i sc < t j sc') : last B t i sc < last B t j sc' ↔ charge B i < (t j sc' - t i sc) + charge B j := by
-  unfold last; omega
+theorem transfer_iff (low : t i sc < t j sc') : last B t i sc < last B t j sc' ↔ charge B i < (t j sc' - t i sc) + charge B j := by unfold last; omega
 /-- **It does not rise into a block.** -/
 theorem nested_charge (hb : as' ∈ s.blocks) (hu : u ∈ as') : charge B (.stmt u) ≤ charge B (.stmt s) :=
   fold_le.2 fun x hx => fold_le.1 (Nat.le_refl _) x (by
     rw [RawStmt.flatMapDeep_eq _ s]; exact List.mem_append_right _ (List.mem_flatMap.mpr ⟨_, hb, List.mem_flatMap.mpr ⟨u, hu, hx⟩⟩))
 private theorem test_charge {e : RawExpr} (hs : charge B (.stmt s) ≤ 0) (hu : charge B (.stmt u) ≤ 0) :
     charge B (.stmt (.ite e [s] [u])) ≤ 0 := fold_le.2 fun x hx => by
-  simp only [RawStmt.flatMapDeep_eq _ (.ite ..), RawStmt.blocks, paid, List.nil_append, List.flatMap_cons,
-    List.flatMap_nil, List.append_nil, List.mem_append] at hx
-  exact hx.elim (fold_le.1 hs x) (fold_le.1 hu x)
+  simp only [RawStmt.flatMapDeep_eq _ (.ite ..), RawStmt.blocks, paid, List.nil_append, List.flatMap_cons, List.flatMap_nil, List.append_nil,
+    List.mem_append] at hx; exact hx.elim (fold_le.1 hs x) (fold_le.1 hu x)
 /-- **A chain of tests is charged nothing**, if the statements it guards and its end are not. Such are those of a memory and of a tuple dispatch. -/
 theorem chain_charge {tag : RawExpr} {body : String → RawStmt} {fail : RawStmt} (cands : List (String × Nat))
     (low : ∀ g, charge B (.stmt (body g)) ≤ 0) (last : charge B (.stmt fail) ≤ 0) :
@@ -401,11 +378,9 @@ theorem dispatch_charge {res : Option (Var × PrimTy)} {f : String} :
 theorem asked_last {V W : Call → ElabScope → Nat} (cap : Capped C R B t) (hm : m = "push" ∨ m = "pop")
     (rest : Arguments C R (last B t) m b args sc) : EntryStatementPush.Last C R V W (last B t) m b args sc := by
   intro i ask _ _; have low {i} := getter_drops (i := i) (sc := sc) (b := b) (args := args) cap hm; cases ask with
-  | copy T y x | late T y x => exact low (.late T y x)
-  | getterArgument p he q => exact low (.getterArgument p he q)
+  | copy T y x | late T y x => exact low (.late T y x) | getterArgument p he q => exact low (.getterArgument p he q)
   | ordinary p plain he q => exact (List.mem_cons.mp he).elim (fun eq => low (.receiver p plain (eq ▸ q))) (rest _ _ _ _ _ p · q)
-  | getter p _ len out => exact low (.getter p len out)
-  | hoistedGetter p _ plain to => exact low (.hoistedGetter p plain to)
+  | getter p _ len out => exact low (.getter p len out) | hoistedGetter p _ plain to => exact low (.hoistedGetter p plain to)
   | argument p _ q => exact rest _ _ _ _ _ p (.head _) q
   | hoistedArgument p _ _ _ to q => exact low (.hoistedArgument p to q)
 /-- Without arguments nothing is left to `rest`. -/
@@ -466,28 +441,52 @@ theorem value_unhoisted {hoist : RawExpr → ElabM (SProg C × RawExpr)} {stmt :
   have go : (f != "constructor" && sc.funs.all (·.1 != f) && (fnTyOf? C Γ f).isSome) = true := by simp [ne, free, typed]
   show (if (f != "constructor" && sc.funs.all (·.1 != f) && (fnTyOf? C Γ f).isSome) = true then _ else _ : ElabM _) sc (Γ, k) memo = _
   rw [if_pos go]; rfl
+/-- `uint8(u / (v / u))`, and `abi.encode(uint8(u / (v / u))).push();`, for a contract with a function named `abi.encode`. -/
+private def quotient : RawExpr := .call "uint8" [.binop .div (.name "u") (.binop .div (.name "v") (.name "u"))]
+private def encoded : RawStmt := own "push" (.call "abi.encode" [quotient]) []
+omit [FreshNames] in
+/-- **Both entry components tie at the hoist of that argument** where `abi.encode` is declared. `EntryLastComponent.level` rises there. -/
+theorem encoder_ties (h : sc.funs.any (·.1 == "abi.encode") = true) {S : ElabScope → DispatchReserve.Scheme}
+    (hS : S = EntryStatementPush.leading ∨ S = RaisedEntry.payment) :
+    DispatchReserve.value S (.hoist quotient) sc = DispatchReserve.value S (.stmt encoded) sc := by
+  have ⟨a, un, bin, free, u8⟩ : (S sc).w.atom = 0 ∧ (S sc).w.unary = 0 ∧ (S sc).w.binary .div = 0 ∧ (S sc).w.call "abi.encode" = 0 ∧
+      (S sc).w.call "uint8" = 0 := by
+    have w : TryPushCodings.Written "uint8" := .fixed (by decide)
+    have ⟨g, any, same⟩ := List.any_eq_true.mp h
+    have calm : ¬ RaisedEntry.Raised sc "abi.encode" := fun k => k.elim (by decide) fun ⟨⟨x, mem, un⟩, _⟩ => by
+      cases mem with | head => simp at un; exact un _ _ any (beq_iff_eq.mp same) | tail _ mem => exact nomatch mem
+    rcases hS with rfl | rfl <;> refine ⟨rfl, rfl, rfl, (DispatchReserve.scheme_call _).1.trans ((if_neg calm).trans ?_),
+      (DispatchReserve.scheme_call _).1.trans ((if_neg (RaisedEntry.raised_written w)).trans ?_)⟩
+    all_goals first
+      | exact EntryStatementPush.lead_free w | exact (DecodeDeclaredSlice.leadV2_other (by decide)).trans (LeadingCount.lead_declared h)
+      | exact (by decide : ∀ g ∈ ["abi.encode", "uint8"], SlicePayment.sliced LoopPayment.hoistWeights.call g = 0) _ (by decide)
+  show _ = max (max _ (LoopCodings.most _ _)) (LoopCodings.most _ (RawStmt.flatMapDeep _ _)) + _ * 0
+  rw [RawStmt.flatMapDeep_eq, show DispatchReserve.roots encoded = [] from rfl]
+  simp [encoded, quotient, DispatchReserve.value, RawStmt.blocks, LoopCodings.most, exprPotential, exprPotentials, a, un, bin, free, u8]
 section Runs
 local instance : FreshNames := .ofPrefixes "se" "sp" "ie" "mv"
 /-- A contract that declares `f(bool) returns (uint[] storage)`, or nothing. -/
-private def world (d : Bool) : Contract := { vars := [], funs := if d then [("f",
+private def world (d : Bool) (nm := "f") : Contract := { vars := [], funs := if d then [(nm,
   { params := [("c", .prim .bool)], rets := [("r", .ref (.array (.prim .uint)))], retStorage := true, body := [] })] else [] }
-private def run (d : Bool) : Nat → ElabV2.Knot Call (Call.Res (world d))
-  | 0 => fun _ => throw "fuel" | n + 1 => fun i => knotF (world d) (run d n) i
+private def run (d : Bool) (nm : String) : Nat → ElabV2.Knot Call (Call.Res (world d nm))
+  | 0 => fun _ => throw "fuel" | n + 1 => fun i => knotF (world d nm) (run d nm n) i
 /-- The first call that `s` asks for, or the first hoist if `stop`. -/
-private def asks (d stop : Bool) (Γ : ECtx) (s : RawStmt) : String := match knotF (world d) (fun
+private def asks (d stop : Bool) (Γ : ECtx) (s : RawStmt) (nm := "f") : String := match knotF (world d nm) (fun
     | .callRet f as .. => throw s!"{f}({as.map (·.toStr)})"
-    | .hoist e => if stop then throw s!"hoist {e.toStr}" else run d 30 (.hoist e)
-    | i => run d 30 i) (.stmt s) { funs := (world d).funs, top := false } (Γ, 0) {} with
+    | .hoist e => if stop then throw s!"hoist {e.toStr}" else run d nm 30 (.hoist e)
+    | i => run d nm 30 i) (.stmt s) { funs := (world d nm).funs, top := false } (Γ, 0) {} with
   | .ok _ => "" | .error e => e
 /-- `f(x[y] == b).push();`, `f(x[y] == b).push(0);` and `f(x[y] == b).pop();`. -/
 private def sites : List RawStmt := [("push", []), ("push", [.num 0]), ("pop", [])].map fun (m, as) => own m (.call "f" [byteTest (.name "y")]) as
 -- A function value is asked for at the prepared argument, with no hoist before it.
 #guard sites.all fun s => [true, false].all fun stop =>
-  asks false stop (byteCtx ++ [("f", .val .uint 256 [("#function(bool)returns(uint[]storage)", 0)])]) s ==
-    s!"f([{EntryPushLast.raisedTest.toStr}])"
+  asks false stop (byteCtx ++ [("f", .val .uint 256 [("#function(bool)returns(uint[]storage)", 0)])]) s == s!"f([{EntryPushLast.raisedTest.toStr}])"
 -- At `byteCtx`, `f` declared or not, the byte read is hoisted first, and then `f` is asked for at captured names.
 #guard sites.all fun s => [true, false].all fun d => asks d true byteCtx s == s!"hoist {(byteAt (.name "y")).toStr}" &&
   asks d false byteCtx s == "f([se3 == se0])"
+-- With `abi.encode` declared, production asks for that hoist, and `EntryLastComponent.level` is above the one of the statement.
+#guard asks true true byteCtx encoded "abi.encode" == s!"hoist {quotient.toStr}" &&
+  (EntryLastComponent.level (.hoist quotient), EntryLastComponent.level (.stmt encoded)) == ((2, 0), (1, 1))
 end Runs
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryGetterLast.site_last' depends on axioms: [propext, Classical.choice, Quot.sound] -/ #guard_msgs (whitespace := lax) in #print axioms site_last
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryGetterLast.transfer_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/ #guard_msgs (whitespace := lax) in #print axioms transfer_iff
@@ -496,5 +495,6 @@ end Runs
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryGetterLast.dispatch_charge' depends on axioms: [propext, Quot.sound] -/ #guard_msgs (whitespace := lax) in #print axioms dispatch_charge
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryGetterLast.component_fields' depends on axioms: [propext, Classical.choice, Quot.sound] -/ #guard_msgs (whitespace := lax) in #print axioms component_fields
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryGetterLast.entry_ties' depends on axioms: [propext, Classical.choice, Quot.sound] -/ #guard_msgs (whitespace := lax) in #print axioms entry_ties
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryGetterLast.encoder_ties' depends on axioms: [propext, Classical.choice, Quot.sound] -/ #guard_msgs (whitespace := lax) in #print axioms encoder_ties
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryGetterLast.value_unhoisted' depends on axioms: [propext, Quot.sound] -/ #guard_msgs (whitespace := lax) in #print axioms value_unhoisted
 end Solidity.ElabKnotLaws.RankClosed.EntryGetterLast
