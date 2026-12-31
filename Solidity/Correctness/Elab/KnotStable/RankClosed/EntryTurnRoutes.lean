@@ -177,7 +177,7 @@ theorem callValue_quiet : NestedCallLift.CallValueClauses C sc x args res w rn Q
 theorem call_bounds : let p := Call.callRet f args res w a b rn c
     CallBoundsV2 C (rank d t) sc f args res w rn (rank d t p sc) ↔ CallBoundsV2 C (bare d t) sc f args res w rn (bare d t p sc) := by
   simp only [CallLexLift.bounds_iff_clauses]
-  exact ⟨clauses_quiet.map₂ fun _ q => (quiet_rank q quiet_ret).mp, clauses_quiet.map₂ fun _ q => (quiet_rank q quiet_ret).mpr⟩
+  exact ⟨(clauses_quiet).map₂ fun _ q => (quiet_rank q quiet_ret).mp, clauses_quiet.map₂ fun _ q => (quiet_rank q quiet_ret).mpr⟩
 end Calls
 /-- **Entering a body with a tuple statement the turn rises and the scope pays.** The premises on `sc'` are those of
 `weightedRank_body`; `elabCallRetCore_agree` asks for agreement at entered bodies only at such scopes. `s` is any statement there. -/
@@ -187,7 +187,7 @@ theorem body_rises {res : Option (Var × PrimTy)} {w : Nat} {rn a b c : Bool} (t
     turn (.callRet f args res w a b rn c) sc ≺ turn (.stmt s) sc' ∧
     weightedRank C (rank d t) (.stmt s) sc' ≺ weightedRank C (rank d t) (.callRet f args res w a b rn c) sc := by
   refine ⟨?_, weightedRank_body C _ _ _ _ _ _ _ _ _ _ _ _ top enter⟩
-  exact (quiet_ret.stays (sc := sc')).resolve_right fun z => tuple (quiet_at.mpr (Prod.mk.inj z).1.symm)
+  exact (quiet_ret.stays (sc := sc')).resolve_right fun z => tuple ((quiet_at).mpr (Prod.mk.inj z).1.symm)
 /-! ## Loops -/
 section Loops
 borrow LoopCodings Obs obs_pure obs_bind obs_any obs_throw obs_outside
@@ -259,7 +259,7 @@ private theorem kernel_keeps (m : Nat) :
       cases s with
       | nil => exact obs_pure' keeps_nil
       | cons s ss =>
-        obtain ⟨h₁, h₂⟩ := keeps_cons.mp hn
+        obtain ⟨h₁, h₂⟩ := (keeps_cons).mp hn
         simp only [LowerKernel.listStep]; refine obs_bind' ((ih _ (LowerKernel.list_head_lt s ss)).2.1 s rfl h₁) fun out h => ?_
         repeat' first
           | (with_reducible apply obs_pure'; fits) | (with_reducible refine obs_bind' ((ih _ (LowerKernel.list_tail_lt s ss)).1 ss rfl h₂) fun out' h' => ?_)
