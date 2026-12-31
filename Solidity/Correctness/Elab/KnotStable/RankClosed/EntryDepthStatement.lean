@@ -1,11 +1,8 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryRawPrelude
-import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementCalls
-import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementPush
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementValue
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementCore
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementClosed
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementLoopLowerReserve
-import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementLoopNested
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementLoopPrepareReserve
 
 /-!
@@ -16,53 +13,43 @@ not rise. This file compares `D` at a statement and at its requests, for some of
 is *level* if `D` does not rise, and *dropping* if it falls strictly.
 
 **Conditions on the charge** `d` (`Charges`): names that the passes write are free, `#callValue` is charged, only the names of the
-functions in scope are read, and hoisting returns nothing that counts more. `own_ahead` also asks that no name costs more than `#callValue`. Heads cost what calls do. That `d` charges the slice names,
+functions in scope are read, and hoisting returns nothing that counts more. Heads cost what calls do. That `d` charges the slice names,
 so that the count is one of opened slices, is `EntryRawPrelude.Opens`; no theorem here needs it.
 
 **Two statement values**: the first is `DispatchReserve.value`; the repaired one, `entry d`, is `EntryStatementValue.entryValue` with the
 self calls of `try` and of sends of all the gas as further base calls (`paid`). A theorem that assumes `Between` applies to both
 (`Charges.between`), and to any value that meets all of `Between`, under its other premises. Lying between the two is only part of
 `Between`: the value must also not rise to a statement in a block or of a rewritten `unchecked` block, which the bounds alone do not give.
-**Neither value is shown to work for every family**: `require(c, f(as))`, `try` and sends are settled at the repaired one only, and source
-loops at the first one only.
+**Neither value is shown to work for every family**: `require(c, f(as))` is settled at the repaired one, and source loops are settled
+at the first one only.
 
 | Family | The count |
 |---|---|
 | `branch`; `hoist` | level (`branch_ahead`, `hoist_ahead`) |
 | blocks, the `unchecked` rewrite | level (`nested_ahead`, which takes the comparison for source loops as a premise) |
 | `Nested.loop`, a lowered source loop | level at the first value (`Charges.loop`); **open** at the repaired one |
-| `Own`: transfer, hoists of a lowered loop, declarations, assignments, storage and memory initializers, compound and pushed assignments, pushes with a value, call statements | level (`own_ahead`), but for the dispatches named below |
-| `Own.tryCall`; sends | level at a value that pays for self calls (`own_ahead`), as the repaired one does (`selfPaid`); not settled at the first one |
 | `Own.revertErr`; `Own.requireErr` | dropping at the repaired value (`error_ahead`); at the first value the former is level (`revert_ahead`) and the latter is not settled |
 
-`own_ahead` gives the fields of `Own` that `OwnLevel` lists, from the same fields at `p`, at a value that meets `Between` and pays for self
-calls (`SelfPaid`). It also asks that hoisting at the new rank returns nothing outside `R`, and that `p` drops at a computed callee
-(`ComputedDrops`, at every request) and at a value pushed to a getter (reached at the new rank), as these fields of `Own` mention the
-knot at the rank. So `SelfPaid` is a premise of all these fields, though only `try` and sends use it.
-
-The dispatches of `Own.assignCalled` and `Own.memoryCalled`, `Own.sliceBase`, the early `#sliceDecode` and the fields of `Open` are not
-treated here.
+The fields of `Own` other than the error statements, among them the early `#sliceDecode`, and those of `Open` are not treated here.
 
 Where a family is level, the drop of `p` is a premise. For error statements it is also a premise that the outputs of hoisting at
-the rank built from `ahead` are in the relation `R` of `Charges` (`OutputsWithin`; `own_ahead` asks the same). That the requests compared are all that
+the rank built from `ahead` are in the relation `R` of `Charges` (`OutputsWithin`). That the requests compared are all that
 production makes is what the landed theorems on the families say, not this file. **`Solidity.Goals.elabKernelTotal` is not
 proved here.**
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement
 open Semantics ElabV2 ElabV3 DispatchReserve
 open ElabAgree hiding entryValue
-open ElabAgree.StmtDecreases (Prepared Passed Pushes Left Reaches LoopPrepared Lowers receiveReader sourceLoop)
+open ElabAgree.StmtDecreases (Prepared LoopPrepared Lowers sourceLoop)
 open ElabAgree.HoistCallTailDecreases (Requests)
-open ElabAgree.ReceiverPushDecreases (Received getterCall)
-open LoopCodings (most peak most_le peak_le)
+open LoopCodings (most peak most_le)
 open ElabLoopMeasure (stmtCount)
 open TryPushCodings (Written)
 open OutputCodings (count callWeights)
-open EntryStatementValue (Base Meets Quiet base_roots entryValue errorRoots request_le valueAt valueAt_le withErrors)
+open EntryStatementValue (Base Meets Quiet base_roots entryValue request_le valueAt valueAt_le)
 open EntryRawPrelude (ahead ahead_iff)
-open EntryStatementPush (Asked own)
-open StatementClosed (Own Nested)
-open AnyHoistV2 (BranchBoundsV2 HoistBoundsV2 WithinV2)
+open StatementClosed (Nested)
+open AnyHoistV2 (BranchBoundsV2 HoistBoundsV2)
 
 /-- Read private lemmas of landed modules, instead of copying them. -/
 local elab "from_module " m:ident n:ident ids:ident* : command =>
@@ -71,8 +58,6 @@ local elab "from_module " m:ident n:ident ids:ident* : command =>
       (`Solidity.Correctness.Elab.KnotStable.RankClosed ++ m.getId)
       (`Solidity.ElabKnotLaws.RankClosed ++ n.getId ++ id.getId))) ++ s.openDecls }
 from_module EntryStatementValue EntryStatementValue Meets.quiet operands_low prepared_low
-from_module StatementLoopNested StatementLoopNested loopHoists_count
-from_module TryPushCodings TryPushCodings narrowNode_le
 
 variable [FreshNames]
 
@@ -106,23 +91,12 @@ structure Charges (R : RawExpr → RawExpr → Prop) (d : ElabScope → String �
   output : ∀ sc a b, R a b → count (d sc) b ≤ count (d sc) a
 
 variable {C : Contract} {R : RawExpr → RawExpr → Prop} {d : ElabScope → String → Nat} {n : Nat}
-  {sc : ElabScope} {Γ : ECtx} {s s' t : RawStmt} {e a : RawExpr} {f : String} {as bs : List RawExpr} {i : Call}
+  {sc : ElabScope} {Γ : ECtx} {s s' t : RawStmt} {e : RawExpr} {i : Call}
 
 /-- `DispatchReserve.value` at the scheme `heads d`. -/
 local notation "val" => value (heads d)
 local notation "cnt" => count (d sc)
 local notation "rel" => WellFoundedRelation.rel
-local notation "cnts" => exprPotentials (callWeights (d sc))
-
-omit [FreshNames] in
-/-- Arguments count at most `n` together if each does. -/
-private theorem args_iff {as : List RawExpr} : cnts as ≤ n ↔ ∀ a ∈ as, cnt a ≤ n :=
-  ⟨fun h _ ha => Nat.le_trans (argument_le _ ha) h, potentials_le _ _ _⟩
-
-omit [FreshNames] in
-/-- An argument counts at most the call. -/
-theorem parts_le (h : cnt (.call f as) ≤ n) : ∀ a ∈ as, cnt a ≤ n :=
-  args_iff.mp (Nat.le_trans (Nat.le_add_left _ _) h)
 
 omit [FreshNames] in
 /-- A statement counts at least each of its expressions. -/
@@ -165,46 +139,6 @@ private theorem Charges.passes (H : Charges R d) (prep : Prepared C sc Γ s s') 
 /-- An expression that the passes leave counts at most the statement. -/
 private theorem Charges.prep (H : Charges R d) (prep : Prepared C sc Γ s s') : ∀ e ∈ s'.exprs, cnt e ≤ val (.stmt s) sc :=
   H.passes prep fun _ => own_le
-
-omit [FreshNames] in
-/-- Prepared arguments count at most the arguments. -/
-theorem Charges.args (H : Charges R d) (prep : HoistCallTailDecreases.Prepared R as bs) (low : cnts as ≤ n) : cnts bs ≤ n :=
-  args_iff.mpr fun b hb => by
-    rcases prep b hb with hb | ⟨a, ha, ⟨x, rfl⟩ | h⟩
-    · exact args_iff.mp low b hb
-    · exact Nat.zero_le _
-    · exact Nat.le_trans (H.output sc _ _ h) (args_iff.mp low a ha)
-
-omit [FreshNames] in
-/-- The call that hoisting leaves on the right counts at most the source. -/
-theorem Charges.left (H : Charges R d) (left : Left R a (.call f as)) (low : cnt a ≤ n) : cnt (.call f as) ≤ n := by
-  rcases left with ⟨_, h⟩ | h | ⟨_, args, _, rfl, ⟨⟩, prep, _⟩
-  · exact Nat.le_trans (H.output sc _ _ h) low
-  · cases h
-  · exact Nat.le_trans (Nat.add_le_add_left (H.args prep (Nat.le_refl _)) _) low
-
-omit [FreshNames] in
-/-- The late copy of an argument counts nothing. -/
-theorem Charges.late (H : Charges R d) (T : RawTy) (y x : String) : entry d (.stmt (.declMemory T y (some (.name x)))) sc ≤ n :=
-  H.quiet (by intro q none; simp [RawStmt.flatMapDeep_eq, RawStmt.blocks, none]) (Nat.zero_le _)
-
-omit [FreshNames] in
-/-- What hoisting an initializer, or the arguments of its call, requests. -/
-theorem Charges.reaches (H : Charges R d) (q : Reaches C R a i) (low : cnt a ≤ n) : entry d i sc ≤ n := by
-  rcases q with q | ⟨f, args, rfl, ⟨b, hb, q⟩ | ⟨T, y, x, rfl⟩⟩
-  · exact H.asks q low
-  · exact H.asks q (parts_le low b hb)
-  · exact H.late T y x
-
-omit [FreshNames] in
-/-- The repaired value of a quiet statement is at most its `DispatchReserve.value`. -/
-theorem Charges.same (H : Charges R d) (q : Quiet t) (low : val (.stmt t) sc ≤ n) : entry d (.stmt t) sc ≤ n :=
-  H.quiet q (Nat.le_trans (Nat.le_max_left _ _) (Nat.le_trans (Nat.le_add_right _ _) low))
-
-omit [FreshNames] in
-/-- The conditions of the landed theorems on call statements. -/
-theorem Charges.suits (H : Charges R d) (dearest : ∀ f, d sc f ≤ d sc callValueName) : EntryStatementCalls.Suits R d .leading sc :=
-  ⟨H.free sc, dearest, H.output sc⟩
 
 end Requests
 
@@ -294,7 +228,6 @@ theorem Charges.between (H : Charges R d) : Between d val ∧ Between d (entry d
 /-! ## The families -/
 section Families
 variable {α : Type} [WellFoundedRelation α] {p : Call → ElabScope → α} {D : Call → ElabScope → Nat}
-  {β : Type} [WellFoundedRelation β]
 
 omit [FreshNames] in
 /-- A drop of `p` carries over to `ahead D p` where the repaired value of the child is at most `DispatchReserve.value` of the parent. -/
@@ -402,345 +335,6 @@ theorem revert_ahead (H : Charges R d) (B : Between d D)
       (V := fun e => e ∈ values ∨ (∃ n, e = .num n) ∨ ∃ x, e = .name x) (.inr (.inr ⟨x, rfl⟩)) _ sc _ _).1 _ _ _ _ _ reached
     exact .right _ (code run ready enc)
 end Errors
-
-/-! ### Every family of `StatementClosed.Own` -/
-variable [DecidableRel (WellFoundedRelation.rel (α := α))]
-
-/-- What the value pays at a statement for the calls that the contract may make to itself. -/
-structure SelfPaid (d : ElabScope → String → Nat) (D : Call → ElabScope → Nat) : Prop where
-  attempt : ∀ e g args rets ok err code pnc other sc,
-    d sc g ≤ D (.stmt (.tryCall e g args rets ok err code pnc other)) sc
-  receive : ∀ T x r a sc, d sc "receive" + max (count (d sc) x) (count (d sc) a) ≤ D (.stmt (.send T x r a true)) sc
-
-omit [FreshNames] in
-/-- **The repaired value pays them.** -/
-theorem selfPaid (d) : SelfPaid d (entry d) := by
-  have root {s sc e} (h : e ∈ self s) : (heads d sc).root e ≤ entry d (.stmt s) sc := by
-    refine Nat.le_trans (Nat.le_trans ?_ ((paid_iff s sc _).mp (Nat.le_refl _)).2) (valueAt_le _ _)
-    exact Nat.le_trans (most_le.mp (Nat.le_refl _) e (by rw [RawStmt.flatMapDeep_eq]; exact List.mem_append_left _ h))
-      (Nat.le_add_right _ _)
-  exact ⟨fun e g args rets ok err code pnc other sc =>
-      Nat.le_trans (Nat.le_add_right _ _) (root (e := .call g args) (.head _)),
-    fun T x r a sc => by simpa [Scheme.root, exprPotentials] using root (s := .send T x r a true) (sc := sc) (.head _)⟩
-
-private theorem passed_le (h : TryPushCodings.Conditions cnt) (run : Passed C sc Γ s s')
-    : ∀ e ∈ s'.exprs, cnt e ≤ val (.stmt s) sc :=
-  most_le.mp (Nat.le_trans (PassCodings.loopPrepared_kept h run).2 (most_le.mpr fun _ => own_le))
-
-omit [FreshNames] in
-/-- A push that `unchecked` writes for `0 op r`. -/
-theorem Charges.pushes (H : Charges R d) {op : BinOp} {b r : RawExpr} (push : Pushes op b r t) (hb : cnt b ≤ n) (hr : cnt r ≤ n) :
-    entry d (.stmt t) sc ≤ n := by
-  have cast q k : d sc (tyName q k) = 0 := H.free sc _ (.type q k)
-  cases push with
-  | capture q k y => exact H.quiet (by still) (most_le.mpr (List.forall_mem_singleton.mpr hr))
-  | @push v h =>
-    have operand {v} (h : StmtDecreases.Operand r v) : cnt v ≤ n := by
-      rcases h with ⟨q, k, rfl⟩ | ⟨y, rfl⟩
-      · simpa [exprPotential, exprPotentials, callWeights, cast] using hr
-      · exact Nat.zero_le _
-    have low : cnt v ≤ n := by
-      cases h <;> try have := operand ‹_›
-      all_goals simp only [count, exprPotential, callWeights] at *; try omega
-    have none : ∀ q : RawStmt → List RawExpr, q = withErrors paid →
-        (RawStmt.call (.field b "push") [v]).flatMapDeep q = [] := by
-      rintro _ rfl
-      rw [RawStmt.flatMapDeep_eq]
-      cases b <;> simp [withErrors, paid, roots, self, errorRoots, RawStmt.blocks, builtinMember]
-    simp only [entry, entryValue, valueAt, none _ rfl, most, scheme, Nat.zero_mul, Nat.add_zero, Nat.max_zero]
-    exact peak_le.mpr ⟨by simpa [RawStmt.exprs, exprPotential, callWeights] using ⟨hb, low⟩, nofun⟩
-
-omit [FreshNames] in
-/-- A statement that hoisting writes is quiet. -/
-private theorem request_quiet (q : Requests C R e (.stmt t)) : Quiet t := by
-  generalize same : Call.stmt t = i at q
-  induction q with
-  | call | named => cases same
-  | operand _ _ ih => exact ih same
-  | generated g =>
-    cases same; intro q none; cases g with
-    | power _ _ _ _ _ h | shortCircuit _ _ _ h | ternary _ _ _ h =>
-      simp only [HoistCallTailDecreases.powerBlock, List.mem_cons, List.not_mem_nil, or_false] at h
-      rcases h with rfl | rfl | rfl <;> simp [RawStmt.flatMapDeep_eq, RawStmt.blocks, none]
-    | assign | opAssign => simp [RawStmt.flatMapDeep_eq, RawStmt.blocks, none]
-
-/-- **Every request of a push or pop is level**, by `EntryStatementPush.Suits.le` at the scheme of the count. -/
-theorem Charges.asked (H : Charges R d) {m : String} {b : RawExpr} (own' : m = "push" ∨ m = "pop")
-    (ask : Asked C R m b as sc i) : entry d i sc ≤ val (.stmt (own m b as)) sc := by
-  have low := EntryStatementPush.Suits.le (.refl (heads d)) (p := .leading)
-    ⟨⟨_, _, rfl⟩, fun _ => Nat.le_refl _, H.free sc, H.output sc⟩ own' ask
-  cases i with
-  | stmt t =>
-    refine H.same ?_ low
-    cases ask with
-    | copy | late => still
-    | getterArgument _ _ q | ordinary _ _ _ q | argument _ _ q | hoistedArgument _ _ _ _ _ q => exact request_quiet q
-  | _ => exact low
-
-/-- The target and the amount of a send, each through the four passes. -/
-theorem Charges.sent (H : Charges R d) {T : Option RawTy} {x r a x' r' a' : RawExpr}
-    (prep : Prepared C sc Γ (.send T x r a true) (.send T x' r' a' true)) : cnt x' ≤ cnt x ∧ cnt a' ≤ cnt a := by
-  have h := H.conditions sc
-  obtain ⟨s₁, s₂, s₃, order, fn, bytes, narrow⟩ := prep
-  obtain ⟨x₁, hx₁, order⟩ := StmtDecreases.bind_ok order
-  obtain ⟨r₁, _, order⟩ := StmtDecreases.bind_ok order
-  obtain ⟨a₁, ha₁, ⟨⟩⟩ := StmtDecreases.bind_ok order
-  obtain ⟨x₂, hx₂, fn⟩ := StmtDecreases.bind_ok fn
-  obtain ⟨r₂, _, fn⟩ := StmtDecreases.bind_ok fn
-  obtain ⟨a₂, ha₂, ⟨⟩⟩ := StmtDecreases.bind_ok fn
-  obtain ⟨_, bytes, eq⟩ := StmtDecreases.bind_ok bytes
-  obtain ⟨x₃, hx₃, bytes⟩ := StmtDecreases.bind_ok bytes
-  obtain ⟨r₃, _, bytes⟩ := StmtDecreases.bind_ok bytes
-  obtain ⟨a₃, ha₃, ⟨⟩⟩ := StmtDecreases.bind_ok bytes
-  cases eq
-  obtain ⟨x₄, hx₄, narrow⟩ := StmtDecreases.bind_ok narrow
-  obtain ⟨r₄, _, narrow⟩ := StmtDecreases.bind_ok narrow
-  obtain ⟨a₄, ha₄, ⟨⟩⟩ := StmtDecreases.bind_ok narrow
-  have all {e₀ e₁ e₂ e₃ e₄} (h₁ : e₀.orderNamed sc.funs = .ok e₁) (h₂ : fnPure C Γ e₁ = .ok e₂)
-      (h₃ : bytesPure C Γ e₂ = .ok e₃) (h₄ : narrowPure C sc.unchecked Γ e₃ = .ok e₄) : cnt e₄ ≤ cnt e₀ :=
-    Nat.le_trans (TryPushCodings.narrowPure_le h _ _ h₄) (Nat.le_trans (TryPushCodings.bytesPure_le h _ _ h₃)
-      (Nat.le_trans (TryPushCodings.fnPure_le h _ _ h₂) (TryPushCodings.orderNamed_le h _ _ _ h₁)))
-  exact ⟨all hx₁ hx₂ hx₃ hx₄, all ha₁ ha₂ ha₃ ha₄⟩
-
-omit [FreshNames] in
-private theorem reader_names (fd : FunDecl) (sc : ElabScope) :
-    (receiveReader fd sc).funs.map (·.1) = sc.funs.map (·.1) := by
-  simp only [receiveReader, List.map_map]
-  exact List.map_congr_left fun x _ => by dsimp only [Function.comp]; split <;> rfl
-
-/-- **The drops of `p` at a computed callee**: `StatementComputedCallGeneralOrder.Comparisons` at every
-request, reached or not, as the knot that decides what is reached is that of the new rank. -/
-structure ComputedDrops (C : Contract) (R : RawExpr → RawExpr → Prop) (p : Call → ElabScope → α)
-    (s : RawStmt) (sc : ElabScope) (Γ : ECtx) : Prop where
-  builtin : ∀ es es', StatementComputedCallGeneralOrder.PreparedCall C sc Γ s (.eval es) (.eval es') →
-    ∀ e ∈ es', ∀ i, Requests C R e i → rel (p i sc) (p (.stmt s) sc)
-  argument : ∀ as as', StatementComputedCallGeneralOrder.PreparedCall C sc Γ s
-      (.call (.name callValueName) as) (.call (.name callValueName) as') →
-    ∀ e ∈ as', ∀ i, Requests C R e i → rel (p i sc) (p (.stmt s) sc)
-  lateCopy : ∀ T y x, rel (p (.stmt (.declMemory T y (some (.name x)))) sc) (p (.stmt s) sc)
-  dispatch : ∀ as as' actual, StatementComputedCallGeneralOrder.PreparedCall C sc Γ s
-      (.call (.name callValueName) as) (.call (.name callValueName) as') →
-    HoistCallTailDecreases.Prepared R as' actual →
-    rel (p (.callRet callValueName actual none 256 false false false false) sc) (p (.stmt s) sc)
-
-/-- **Call statements with a computed callee**: level. -/
-theorem computed_ahead (H : Charges R d) (dearest : ∀ sc f, d sc f ≤ d sc callValueName) (B : Between d D)
-    (out : WithinV2 C R (ahead D p)) (name : ∀ g, e ≠ .name g)
-    (kept : ∀ b m, e = .field b m → ["push", "pop", "transfer"].contains m = false)
-    (k : ComputedDrops C R p (.call e as) sc Γ) :
-    StatementComputedCallGeneralOrder.Comparisons C R (ahead D p) (.call e as) sc Γ where
-  builtin es es' prep x hx i q _ _ _ _ _ := B.up (k.builtin es es' prep x hx i q)
-    (H.asks q (args_iff.mp (((H.suits (dearest sc)).computed ⟨name, kept⟩).1 _ prep) x hx))
-  argument xs bs prep x hx i q _ _ _ _ _ := B.up (k.argument xs bs prep x hx i q)
-    (H.asks q (parts_le (((H.suits (dearest sc)).computed ⟨name, kept⟩).2 _ prep) x hx))
-  lateCopy _ _ _ T y x _ _ _ _ _ := B.up (k.lateCopy T y x) (H.late T y x)
-  dispatch xs bs prep st memo P actual next nextMemo run := by
-    have outs : HoistCallTailDecreases.Prepared R bs actual := HoistCallTailDecreases.prepared_of_outputs
-      (fun e sc st memo o st' memo' run => out e sc o ⟨st, memo, st', memo', run⟩)
-      _ callValueName bs sc st memo (P, actual) next nextMemo run
-    exact B.up (k.dispatch xs bs actual prep outs) (Nat.le_trans (Nat.add_le_add_left (H.args outs (Nat.le_refl _)) _)
-      (((H.suits (dearest sc)).computed ⟨name, kept⟩).2 _ prep))
-
-/-- The type of the field `f` of the structure `T`. -/
-local elab "field% " T:term:max f:ident : term => do
-  let T ← Lean.Elab.Term.elabType T
-  Lean.Elab.Term.synthesizeSyntheticMVarsNoPostponing
-  let some name := (← Lean.instantiateMVars T).getAppFn.constName? | throwError "a structure is expected"
-  Lean.Meta.withLocalDeclD `self T fun self => do Lean.Meta.inferType (← Lean.Meta.mkAppM (name ++ f.getId) #[self])
-
-/-- **The fields of `StatementClosed.Own` that compare counts alone**: each is the field of `Own` of that name. Left out are
-`assignCalled` and `memoryCalled`, which `Own` asks for whatever the types are, `sliceBase`, the error statements
-`revertErr` and `requireErr`, and the four fields of the early decode: some of them have theorems of their own. -/
-structure OwnLevel (C : Contract) (R : RawExpr → RawExpr → Prop) (q : Call → ElabScope → β) [DecidableRel (WellFoundedRelation.rel (α := β))] :
-    Prop where
-  transfer : field% (Own C R q) transfer
-  loweredLoop : field% (Own C R q) loweredLoop
-  declInitLow : field% (Own C R q) declInitLow
-  declInitCalled : field% (Own C R q) declInitCalled
-  assignLow : field% (Own C R q) assignLow
-  storageWhole : field% (Own C R q) storageWhole
-  storageArgument : field% (Own C R q) storageArgument
-  storageLateCopy : field% (Own C R q) storageLateCopy
-  storageResult : field% (Own C R q) storageResult
-  memoryLow : field% (Own C R q) memoryLow
-  opAssignOther : field% (Own C R q) opAssignOther
-  pushOpAssign : field% (Own C R q) pushOpAssign
-  pushIncDec : field% (Own C R q) pushIncDec
-  sendOperands : field% (Own C R q) sendOperands
-  sendBody : field% (Own C R q) sendBody
-  sendWrite : field% (Own C R q) sendWrite
-  sendNested : field% (Own C R q) sendNested
-  pushValue : field% (Own C R q) pushValue
-  pushManyGetter : field% (Own C R q) pushManyGetter
-  pushManyLateCopy : field% (Own C R q) pushManyLateCopy
-  pushManyOrdinary : field% (Own C R q) pushManyOrdinary
-  callName : field% (Own C R q) callName
-  callMember : field% (Own C R q) callMember
-  callValue : field% (Own C R q) callValue
-  tryCall : field% (Own C R q) tryCall
-  receiverPush : field% (Own C R q) receiverPush
-
-/-- **The families of `StatementClosed.Own`**, at a value that pays for self calls. -/
-theorem own_ahead (H : Charges R d) (dearest : ∀ sc f, d sc f ≤ d sc callValueName) (B : Between d D) (out : WithinV2 C R (ahead D p)) (h : OwnLevel C R p) (paid : SelfPaid d D)
-    (member : ∀ b m args, m ≠ "push" → m ≠ "pop" → m ≠ "transfer" → ∀ sc Γ, ComputedDrops C R p (.call (.field b m) args) sc Γ)
-    (computed : ∀ f args, (∀ g, f ≠ .name g) → (∀ b m, f ≠ .field b m) → ∀ sc Γ, ComputedDrops C R p (.call f args) sc Γ)
-    (pushed : ∀ b a, (∀ f args, b ≠ .call f args) → ∀ sc Γ r x g as x',
-      Prepared C sc Γ (.call (.field b "push") [a]) (.call (.field r "push") [x]) → Received R x r g as x' →
-      ∀ st memo result next nextMemo,
-        knotWith (ElabV3.weightedRank C (ahead D p)) C (getterCall g as) sc st memo = .ok ((result, next), nextMemo) →
-        ReceiverPushDecreases.StorageArray result.1 → ∀ i, Requests C R x' i →
-          rel (p i sc) (p (.stmt (.call (.field b "push") [a])) sc)) :
-    OwnLevel C R (ahead D p) := by
-  have target {T x r a sc Γ x' r' a'} (prep : Prepared C sc Γ (.send T x r a true) (.send T x' r' a' true)) (b : Bool) :
-      entry d (.stmt (.assign x' (.bool b))) sc ≤ D (.stmt (.send T x r a true)) sc :=
-    H.quiet (by still) (most_le.mpr (List.forall_mem_cons.mpr ⟨Nat.le_trans (H.sent prep).1 (Nat.le_trans (Nat.le_trans
-      (Nat.le_max_left _ _) (Nat.le_add_left _ _)) (paid.receive T x r a sc)),
-      List.forall_mem_singleton.mpr (Nat.zero_le _)⟩))
-  exact {
-    transfer := fun e as Γ e' as' sc prep i q => by
-      have ⟨he, ha⟩ := List.forall_mem_cons.mp (H.prep prep)
-      exact B.up (h.transfer e as Γ e' as' sc prep i q) (q.elim (H.asks · (by simpa [exprPotential, callWeights] using he))
-        fun ⟨a, m, q⟩ => H.asks q (ha a m))
-    loweredLoop := fun a c ss Γ a' c' sc prep e he i q => B.up (h.loweredLoop a c ss Γ a' c' sc prep e he i q) <|
-      H.asks q (Nat.le_trans (loopHoists_count (H.conditions sc) a' c' e he) (most_le.mpr (H.prep prep)))
-    declInitLow := fun T x r sc Γ r' prep i q => B.up (h.declInitLow T x r sc Γ r' prep i q)
-      (H.reaches q (H.prep prep r' (.head _)))
-    declInitCalled := fun T x r sc Γ r' prep f as left res w => B.up (h.declInitCalled T x r sc Γ r' prep f as left res w)
-      (H.left left (H.prep prep r' (.head _)))
-    assignLow := fun l r sc Γ l' r' prep i q => B.up (h.assignLow l r sc Γ l' r' prep i q)
-      (q.elim (H.asks · (H.prep prep l' (.head _))) (H.reaches · (H.prep prep r' (.tail _ (.head _)))))
-    storageWhole := fun T x e sc Γ e' prep whole i q => B.up (h.storageWhole T x e sc Γ e' prep whole i q)
-      (H.asks q (H.prep prep e' (.head _)))
-    storageArgument := fun T x e sc Γ f args prep known a ha i q => B.up
-      (h.storageArgument T x e sc Γ f args prep known a ha i q) (H.asks q (parts_le (H.prep prep _ (.head _)) a ha))
-    storageLateCopy := fun T x e sc Γ f args prep known order U y z => B.up
-      (h.storageLateCopy T x e sc Γ f args prep known order U y z) (H.late U y z)
-    storageResult := fun T x e sc Γ e' prep f args call Γ' ref widths ty shape => by
-      refine B.up (h.storageResult T x e sc Γ e' prep f args call Γ' ref widths ty shape) ?_
-      have low := H.prep prep e' (.head _)
-      cases call with
-      | ordinary _ out => exact Nat.le_trans (H.output sc _ _ out) low
-      | retained _ _ prep => exact Nat.le_trans (Nat.add_le_add_left (H.args prep (Nat.le_refl _)) _) low
-    memoryLow := fun T x e other sc Γ r prep => by
-      have k := h.memoryLow T x e other sc Γ r prep
-      have low := H.prep prep r (.head _)
-      exact ⟨fun U n eq i q => B.up (k.size U n eq i q) (H.asks q (by
-          subst eq; simpa [exprPotential, callWeights] using low)),
-        fun whole i q => B.up (k.whole whole i q) (H.asks q low),
-        fun f args eq keep a ha i q => B.up (k.argument f args eq keep a ha i q) (H.asks q (parts_le (eq ▸ low) a ha)),
-        fun f args eq keep order known T y z => B.up (k.lateCopy f args eq keep order known T y z) (H.late T y z)⟩
-    opAssignOther := {
-      left := fun op l r sc Γ l' r' other prep i q => B.up (h.opAssignOther.left op l r sc Γ l' r' other prep i q)
-        (H.asks q (H.prep prep l' (.head _)))
-      right := fun op l r sc Γ l' r' other prep i q => B.up (h.opAssignOther.right op l r sc Γ l' r' other prep i q)
-        (H.asks q (H.prep prep r' (.tail _ (.head _))))
-      rewritten := fun op l r sc Γ l' r' other re prep l₂ r₂ Γ' e hl hr narrow called => by
-        refine B.up (h.opAssignOther.rewritten op l r sc Γ l' r' other re prep l₂ r₂ Γ' e hl hr narrow called) ?_
-        have left := Nat.le_trans (H.output sc _ _ hl) (H.prep prep l' (.head _))
-        have right : count (d sc) r₂ ≤ val (.stmt (.opAssign op l r)) sc := by
-          rcases hr with ⟨x, rfl⟩ | hr
-          · exact Nat.zero_le _
-          · exact Nat.le_trans (H.output sc _ _ hr) (H.prep prep r' (.tail _ (.head _)))
-        have node := narrowNode_le (H.conditions sc) _ _ narrow
-        refine H.quiet (by still) (most_le.mpr ?_)
-        simp only [RawStmt.exprs, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
-        exact ⟨left, Nat.le_trans node (by simp only [count, exprPotential, callWeights] at *; omega)⟩ }
-    pushOpAssign := fun op b r sc un Γ b' r' prep t push => by
-      have low := passed_le (H.conditions sc) prep
-      exact B.up (h.pushOpAssign op b r sc un Γ b' r' prep t push)
-        (H.pushes push (low b' (.head _)) (low r' (.tail _ (.head _))))
-    pushIncDec := fun op b sc un Γ b' prep t push => B.up (h.pushIncDec op b sc un Γ b' prep t push)
-      (H.pushes push (passed_le (H.conditions sc) prep b' (.head _)) (Nat.zero_le _))
-    sendOperands := fun T x r a sc Γ x' r' a' prep e he i q => B.up (h.sendOperands T x r a sc Γ x' r' a' prep e he i q)
-      (H.asks q (H.prep prep e (by cases T <;> rcases he with rfl | rfl <;> simp [RawStmt.exprs])))
-    sendBody := fun T x r a sc Γ x' r' a' prep v out fd found plain => by
-      have own := H.output sc _ _ out
-      have arg : count (d sc) a' ≤ count (d sc) a := (H.sent prep).2
-      refine (fun low => (ahead_iff low).mpr : rel _ _ → _ ≤ _ → _) (h.sendBody T x r a sc Γ x' r' a' prep v out fd found plain)
-        (Nat.le_trans (B.high _ _) (Nat.le_trans ?_ (paid.receive T x r a sc)))
-      have same : heads d (receiveReader fd sc) = heads d sc := by simp only [heads, H.names _ _ (reader_names fd sc)]
-      simp only [entry, entryValue, valueAt, value, same, scheme, exprPotentials, Nat.max_zero] at *
-      exact Nat.add_le_add_left (Nat.le_trans (Nat.le_trans own arg) (Nat.le_max_right _ _)) _
-    sendWrite := fun T x r a sc Γ x' r' a' prep b => (fun low => (ahead_iff low).mpr : rel _ _ → _ ≤ _ → _) (h.sendWrite T x r a sc Γ x' r' a' prep b)
-      (Nat.le_trans (B.high _ _) (target prep b))
-    sendNested := fun T x r a sc Γ x' r' a' prep => (fun low => (ahead_iff low).mpr : rel _ _ → _ ≤ _ → _) (h.sendNested T x r a sc Γ x' r' a' prep)
-      (Nat.le_trans (B.high _ _) (H.top (target prep false)))
-    pushValue := fun b a plain => by
-      have k := h.pushValue b a plain
-      have got {sc Γ r x x' g as'} (prep : Prepared C sc Γ _ (own "push" r [x])) (h : Received R x r g as' x') :=
-        Asked.received (b := b) (args := [a]) prep (.inr ⟨rfl, ⟨a, rfl⟩, x, rfl⟩) nofun h
-      exact ⟨fun sc Γ r x prep e he i q => B.up (k.first sc Γ r x prep e he i q) (H.asked (.inl rfl) (.first prep he q)),
-        fun sc Γ g as x prep order known T y z => B.up (k.lateCopy sc Γ g as x prep order known T y z) (H.late T y z),
-        fun sc Γ r x g as x' prep path => B.up (k.getter sc Γ r x g as x' prep path) (H.asked (.inl rfl) (got prep path).1),
-        fun sc Γ r x g as x' prep path st memo result next nextMemo run array i q => B.up
-          (pushed b a plain sc Γ r x g as x' prep path st memo result next nextMemo run array i q)
-          (H.asked (.inl rfl) ((got prep path).2 i q))⟩
-    pushManyGetter := fun r a a' args sc Γ f as b b' bs prep e he i q => B.up
-      (h.pushManyGetter r a a' args sc Γ f as b b' bs prep e he i q) (H.asked (.inl rfl) (.getterArgument prep he q))
-    pushManyLateCopy := fun r a a' args sc Γ f as b b' bs prep order known T y x => B.up
-      (h.pushManyLateCopy r a a' args sc Γ f as b b' bs prep order known T y x) (H.late T y x)
-    pushManyOrdinary := fun r a a' args sc Γ e b b' bs plain prep x hx i q => B.up
-      (h.pushManyOrdinary r a a' args sc Γ e b b' bs plain prep x hx i q) (H.asked (.inl rfl) (.ordinary prep plain hx q))
-    callName := fun f args sc Γ => by
-      have k := h.callName f args sc Γ
-      have call {bs} (low : exprPotentials (callWeights (d sc)) bs ≤ exprPotentials (callWeights (d sc)) args) : count (d sc) (.call f bs) ≤ val (.stmt (.call (.name f) args)) sc :=
-        Nat.le_trans (Nat.add_le_add_left low _) (Nat.le_of_eq (EntryStatementCalls.statement_value (c := d) (p := .leading)).symm)
-      exact {
-        discard := fun e prep i q => B.up (k.discard e prep i q) (H.asks q (by
-          obtain ⟨o, t, w, _, order, fn, bytes, narrow⟩ := prep
-          have c := H.conditions sc
-          exact Nat.le_trans (TryPushCodings.narrowPure_le c _ _ narrow) (Nat.le_trans
-            (TryPushCodings.bytesPure_le c _ _ bytes) (Nat.le_trans (TryPushCodings.fnPure_le c _ _ fn)
-              (call (EntryStatementCalls.maps_le (c := d) (p := .leading) (TryPushCodings.orderNamed_le c _) order))))))
-        builtin := fun bs prep un whole i q => B.up (k.builtin bs prep un whole i q) (H.asks q (call ((H.suits (dearest sc)).named prep)))
-        modular := fun op a b c prep un whole mod i q => B.up (k.modular op a b c prep un whole mod i q) (H.asks q
-          ((H.conditions sc).node_le rfl (parts_le (call ((H.suits (dearest sc)).named prep)))))
-        argument := fun bs prep pre a ha i q => B.up (k.argument bs prep pre a ha i q)
-          (H.asks q (parts_le (call ((H.suits (dearest sc)).named prep)) a ha))
-        lateCopy := fun bs prep pre order known T y x => B.up (k.lateCopy bs prep pre order known T y x) (H.late T y x)
-        ordinary := fun bs prep pre ne cs out len => B.up (k.ordinary bs prep pre ne cs out len)
-          (call (H.args out ((H.suits (dearest sc)).named prep)))
-        constructor := fun bs prep pre eq top cs out len => B.up (k.constructor bs prep pre eq top cs out len)
-          (by subst eq; exact call (H.args out ((H.suits (dearest sc)).named prep))) }
-    callMember := fun b m args push pop transfer sc Γ => computed_ahead H dearest B out nofun
-      (fun _ _ eq => by cases eq; simp [push, pop, transfer]) (member b m args push pop transfer sc Γ)
-    callValue := fun f args name field sc Γ => computed_ahead H dearest B out name (fun b m eq => absurd eq (field b m))
-      (computed f args name field sc Γ)
-    tryCall := fun e g args rets ok err code pnc other sc => by
-      have k := h.tryCall e g args rets ok err code pnc other sc
-      refine ⟨fun s' Γ prep a ha i q => B.up (k.operand s' Γ prep a ha i q) (H.asks q (H.prep prep a ha)),
-        fun known outside raw targets len simple => (fun low => (ahead_iff low).mpr : rel _ _ → _ ≤ _ → _) (k.attempt known outside raw targets len simple) ?_,
-        fun t check => B.up (k.check t check) ?_, fun t ht => ?_, fun t ht => ?_,
-        fun T x n mem => B.up (k.binder T x n mem) (H.quiet (by still) (Nat.zero_le _))⟩
-      · refine Nat.le_trans (B.high _ _) (Nat.le_trans ?_ (paid.attempt e g args rets ok err code pnc other sc))
-        have none : exprPotentials (callWeights (d sc)) raw ≤ 0 := args_iff.mpr fun a ha => by
-          have := simple a ha
-          cases a <;> first | exact Nat.zero_le _ | (cases this; done) | skip
-          rename_i op b; cases op <;> cases b <;> first | exact Nat.zero_le _ | (cases this; done)
-        simp only [entry, entryValue, valueAt, value, scheme, Nat.le_zero.mp none]; omega
-      · cases check <;> refine H.quiet (by still) (most_le.mpr (List.forall_mem_singleton.mpr ?_))
-        · rename_i q m _; unfold inTyCond; split <;> simp [exprPotential, callWeights]
-        · exact Nat.zero_le _
-      · refine (fun low => (ahead_iff low).mpr : rel _ _ → _ ≤ _ → _) (k.own t ht) (ht.elim (fun m => B.nested (.head _) m rfl) fun m => ?_)
-        exact B.nested (.tail _ (.tail _ (.head _))) m.2 rfl
-      · refine (fun low => (ahead_iff low).mpr : rel _ _ → _ ≤ _ → _) (k.clause t ht) ?_
-        rcases ht with m | m | m
-        · exact B.nested (.tail _ (.head _)) m rfl
-        · exact B.nested (.tail _ (.tail _ (.head _))) m rfl
-        · exact B.nested (.tail _ (.tail _ (.tail _ (.head _)))) m rfl
-    receiverPush := by
-      have k := h.receiverPush
-      have got {f args a sc Γ r x x' g as'} (prep : Prepared C sc Γ _ (own "push" r [x])) (h : Received R x r g as' x') :=
-        Asked.received (b := .call f args) (args := [a]) prep (.inr ⟨rfl, ⟨a, rfl⟩, x, rfl⟩) nofun h
-      exact ⟨fun f args a sc Γ r b prep e he i q => B.up (k.first f args a sc Γ r b prep e he i q)
-          (H.asked (.inl rfl) (.first prep he q)),
-        fun f args a sc T y x => B.up (k.late f args a sc T y x) (H.late T y x),
-        fun f args a sc Γ r b g as b' prep path => B.up (k.getter f args a sc Γ r b g as b' prep path)
-          (H.asked (.inl rfl) (got prep path).1),
-        fun f args a sc Γ r b g as b' prep path i q => B.up (k.pushed f args a sc Γ r b g as b' prep path i q)
-          (H.asked (.inl rfl) ((got prep path).2 i q))⟩
-    }
-
 end Families
 
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement.Charges.loop' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -757,6 +351,4 @@ end Families
 #guard_msgs (whitespace := lax) in #print axioms error_ahead
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement.revert_ahead' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms revert_ahead
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement.own_ahead' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms own_ahead
 end Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement
