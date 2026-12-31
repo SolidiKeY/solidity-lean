@@ -404,6 +404,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/FeeOnTransfer.lean` | [fee-on-transfer-total.md](examples.d/fee-on-transfer-total.md) |  |
 | `Examples/TotalSpecs/FeeSplit.lean` | [fee-split-total.md](examples.d/fee-split-total.md) |  |
 | `Examples/RedTeam/Hunt/LibraryCallsSourceAdmission.lean` | [fix-library-admission-source-refusals.md](examples.d/fix-library-admission-source-refusals.md) |  |
+| `Examples/RedTeam/Hunt/StipendCheckedCharge.lean` | [fix-world-checked-operator-charge.md](examples.d/fix-world-checked-operator-charge.md) |  |
 | `Examples/SumInvariants/FixedRateVault.lean` | [fixed-rate-vault-solvency.md](examples.d/fixed-rate-vault-solvency.md) |  |
 | `Examples/DecreasesSpec/Measures.lean` | [function-decreases-core.md](examples.d/function-decreases-core.md) |  |
 | `Examples/DecreasesSpec/Groups.lean` | [function-decreases-core.md](examples.d/function-decreases-core.md) |  |
@@ -423,6 +424,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/LinkedList.lean` | [linked-list-total.md](examples.d/linked-list-total.md) |  |
 | `Correctness/Lowering/Loops/Refusals.lean` | [lower-loops-refusals.md](examples.d/lower-loops-refusals.md) |  |
 | `Examples/Lowering/Loops/Refusals.lean` | [lower-loops-refusals.md](examples.d/lower-loops-refusals.md) |  |
+| `Examples/RedTeam/Statements/LoweringV2.lean` | [lowering-session-refutation.md](examples.d/lowering-session-refutation.md) |  |
 | `Examples/RedTeam/Statements/SessionLiftAddress.lean` | [ls1-session-lift-address-witness.md](examples.d/ls1-session-lift-address-witness.md) |  |
 | `Examples/BenchmarkCorpus/MachineSpec/PurchaseTransitions.lean`, `Examples/BenchmarkCorpus/MachineSpec/SimpleAuctionTransitions.lean`, `Examples/BenchmarkCorpus/MachineSpec/OzTransitions.lean` | [machine-port-transition-facts.md](examples.d/machine-port-transition-facts.md) |  |
 | `Examples/TotalSpecs/MinMax.lean` | [min-max-clamp-total.md](examples.d/min-max-clamp-total.md) |  |
