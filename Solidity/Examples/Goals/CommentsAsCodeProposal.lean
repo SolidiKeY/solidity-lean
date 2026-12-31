@@ -1,8 +1,8 @@
 import Solidity.Goals.CommentsAsCodeProposal
 
-/-! Controls for the proposed statement of `commentsAsCode`. The committed `rows` fail it: no
-named theorem states the whole of nine sentences. The check reads only the dispositions, so an
-accepted list says nothing about what its sentences mean. -/
+/-! Controls for the proposed statement of `commentsAsCode`. The committed `rows` fail it: for ten
+sentences no named theorem is known to state the whole. The check reads only the dispositions, so
+an accepted list says nothing about what its sentences mean. -/
 
 namespace Solidity.Examples.Goals.CommentsAsCodeProposal
 
@@ -15,7 +15,7 @@ private def outline : Row := ⟨`Solidity.Yul.RawCoherent, "An outline.", .aside
 
 -- A made-up claim about a declaration that does not exist.
 private def missing : Row := ⟨`Solidity.Yul.RawCoherent, "Gone.", .absent `Solidity.Yul.gone⟩
--- A committed row: `capture_ofClean` states its capture half, nothing states the write half.
+-- A committed row: `capture_ofClean` states only the first clause.
 private def partly : Row := ⟨`Solidity.Yul.RawCoherent,
   "Source steps may retain actual already-clean results; assembly writes/capture remain unchanged.",
   .unbound⟩
@@ -52,11 +52,11 @@ example : Disposition := stated_by% Solidity.Yul.RawCoherent.coherent
 private def proofValued : True := trivial
 example : Disposition := stated_by% proofValued
 
--- The committed rows: 5 stated, 1 aside, 9 unbound; refused until those 9 are bound.
+-- The committed rows: 5 stated, 10 unbound; refused while any row is unbound.
 #guard rows.length = 15
 #guard (rows.filter Row.isStated).length = 5
-#guard (rows.filter Row.isAside).length = 1
-#guard (rows.filter (·.disposition matches .unbound)).length = 9
+#guard (rows.filter Row.isAside).length = 0
+#guard (rows.filter (·.disposition matches .unbound)).length = 10
 example : ¬ Solidity.Goals.commentsAsCodeProposal := by
   unfold Solidity.Goals.commentsAsCodeProposal; decide
 -- Accepted once the unbound rows are dropped: the check cannot tell that sentences are missing.
