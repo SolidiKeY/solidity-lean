@@ -32,7 +32,6 @@ import Solidity.Examples.CallPatternClients.Sweep
 import Solidity.Examples.CallPatternClients.TokenDeposit
 import Solidity.Examples.CallPatternClients.TokenWithdraw
 import Solidity.Examples.CallPatternClients.ValuePayout
-import Solidity.Examples.CallPatterns.ERC20
 import Solidity.Examples.CallPatterns.ProtocolPolicy
 import Solidity.Examples.CallReduction
 import Solidity.Examples.ChainExpand
@@ -343,6 +342,7 @@ import Solidity.Examples.MutationKills.TacletShapes
 import Solidity.Examples.MutationKills.TokenSpec
 import Solidity.Examples.MutationKills.TypeGrammar
 import Solidity.Examples.MutationKills.TypingRuns
+import Solidity.Examples.NonVacuity.CallPatterns
 import Solidity.Examples.NonVacuity.CertificateCheck
 import Solidity.Examples.NonVacuity.GhostErasure
 import Solidity.Examples.NonVacuity.InvariantFilter
