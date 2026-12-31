@@ -490,7 +490,6 @@ end Passes
 
 /-! ## Requests -/
 theorem Le.fst (h : Le p q) : p.1 ≤ q.1 := by unfold Le at h; omega
-theorem rel_iff' : WellFoundedRelation.rel p q ↔ p.1 < q.1 ∨ p.1 = q.1 ∧ p.2 < q.2 := Prod.lex_def
 theorem toll_up (f : String) (h : Le p q) : Le (toll f p) (up q) := by
   unfold toll Le up at *; repeat' split
   all_goals (try dsimp only); omega
@@ -555,7 +554,9 @@ theorem deep_le (h : word s = false) : Le (deep s) (level (.stmt s)) := by
 /-- **Below a statement that is not `quiet`** is all that is no deeper than its expressions. -/
 theorem below (dark : word s = false ∧ quiet s = false) (h : Le p (raise (joined s) (deep s))) :
     WellFoundedRelation.rel p (level (.stmt s)) := by
-  rw [rel_iff', level, dark.1, dark.2]; unfold Le raise at h; simp only [Bool.false_eq_true, if_false, raise]; omega
+  refine Prod.lex_def.2 (show p.1 < (level (.stmt s)).1 ∨ p.1 = (level (.stmt s)).1 ∧
+    p.2 < (level (.stmt s)).2 from ?_)
+  rw [level, dark.1, dark.2]; unfold Le raise at h; simp only [Bool.false_eq_true, if_false, raise]; omega
 
 /-! ## The arms of the hoist -/
 section Arms
@@ -633,9 +634,9 @@ theorem falls (stay : Stays d i sc' (d j sc)) (low : WellFoundedRelation.rel (le
 theorem keeps (stay : Stays d i sc' (d j sc)) (le : Le (level i) (level j)) (low : q i sc' < q j sc) :
     WellFoundedRelation.rel (closing d q i sc') (closing d q j sc) := by
   rcases le with h | ⟨h, k⟩
-  · exact falls stay (rel_iff'.2 (.inl h))
+  · exact falls stay (Prod.lex_def.2 (.inl h))
   · rcases Nat.lt_or_eq_of_le k with k | k
-    · exact falls stay (rel_iff'.2 (.inr ⟨h, k⟩))
+    · exact falls stay (Prod.lex_def.2 (.inr ⟨h, k⟩))
     · exact rel_iff.2 (stay.elim (fun s => .inl (Prod.lex_def.2 (.inl s)))
         fun s => .inr ⟨Prod.ext s (Prod.ext h k), low⟩)
 /-- **And only there**, at a tie of `d`: the exact condition at every site where `q` drops. -/
@@ -645,7 +646,7 @@ theorem keeps_iff (tie : d i sc' = d j sc) (low : q i sc' < q j sc) :
   rcases rel_iff.1 h with h | ⟨h, _⟩
   · rcases Prod.lex_def.1 h with h | ⟨_, h⟩
     · have h : WellFoundedRelation.rel (d i sc') (d j sc) := h; rw [tie] at h; exact absurd h (Stratified.irrefl _)
-    · exact (rel_iff'.1 h).imp_right fun h => ⟨h.1, Nat.le_of_lt h.2⟩
+    · exact (Prod.lex_def.1 h).imp_right fun h => ⟨h.1, Nat.le_of_lt h.2⟩
   · exact .inr ⟨congrArg (·.2.1) h, Nat.le_of_eq (congrArg (·.2.2) h)⟩
 /-- What is asked of the output relation: an output is no deeper than its input. -/
 def Shallow (R : RawExpr → RawExpr → Prop) : Prop := ∀ a b, R a b → Le (depth b) (depth a)
@@ -924,6 +925,8 @@ theorem trailing_inputs [FreshNames] {α : Type} [WellFoundedRelation α] {d : C
     ⟨b.branch, body, message, fun _ _ _ _ _ _ prep lit => ReasonTrailing.reason_drops prep lit⟩⟩
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryLastComponent.prepared_depth' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms prepared_depth
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryLastComponent.prepared_invariants' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms prepared_invariants
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryLastComponent.trailing_inputs' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms trailing_inputs
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryLastComponent.transfer' depends on axioms: [propext, Classical.choice, Quot.sound] -/

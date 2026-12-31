@@ -42,6 +42,10 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryLastComponent.lean:Solidity.ElabKnotLaws.RankClosed.EntryLastComponent.prepared_invariants": [
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryLastComponent.lean:Solidity.ElabKnotLaws.RankClosed.EntryLastComponent.sites_fall": [
   "Classical.choice",
   "Quot.sound",
