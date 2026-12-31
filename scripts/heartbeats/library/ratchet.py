@@ -65,7 +65,9 @@ import contextlib
 import ctypes
 import select
 import signal
+import stat
 import struct
+import threading
 import weakref
 import concurrent.futures, hashlib, importlib.util, itertools, json, os, pathlib, platform, re, shutil, subprocess, sys, tempfile, time
 
@@ -237,7 +239,15 @@ class DirectoryMoves:
 class NameWatch:
     """Changes of chosen names in a directory, ignoring its other entries."""
 
-    MASK = 0x100 | 0x200 | 0x40 | 0x80 | 0x400 | 0x800  # create, delete, moved from/to, self deleted/moved
+    NAME_EVENTS = 0x100 | 0x200 | 0x40 | 0x80 | 0x400 | 0x800
+    MOVED_FROM = 0x40
+    MOVED_TO = 0x80
+    MODIFY = 0x02
+    CLOSE_WRITE = 0x08
+    # Read-only opens from other worktrees are neither changes nor evidence
+    # about the collector. Keep them out of the bounded kernel queue.
+    CONFIG_EDITS = MODIFY | 0x04 | CLOSE_WRITE  # modify, attrib, close_write
+    MASK_ADD = 0x20000000
 
     def __init__(self):
         self.libc = ctypes.CDLL(None, use_errno=True)
@@ -247,14 +257,62 @@ class NameWatch:
         weakref.finalize(self, os.close, self.fd)
         self.names = {}
         self.changed = None
+        self.configs = {}
+        self.config_inodes = {}
+        self.config_locks = {}
+        self.replaced = set()
+        self.verify_lock = threading.Lock()
 
-    def watch(self, directory, name):
-        wd = self.libc.inotify_add_watch(self.fd, os.fsencode(directory), self.MASK)
+    def add_watch(self, path, mask):
+        wd = self.libc.inotify_add_watch(self.fd, os.fsencode(path), mask | self.MASK_ADD)
         if wd < 0:
-            raise OSError(ctypes.get_errno(), "heartbeats: cannot watch directory", directory)
-        self.names.setdefault(wd, set()).add(os.fsencode(name))
+            raise OSError(ctypes.get_errno(), "heartbeats: cannot watch Git metadata", path)
+        return wd
 
-    def verify(self):
+    def watch(self, directory, name, shared_config=False):
+        mask = self.NAME_EVENTS | (self.CONFIG_EDITS if shared_config else 0)
+        wd = self.add_watch(directory, mask)
+        name = os.fsencode(name)
+        self.names.setdefault(wd, set()).add(name)
+        return wd, name
+
+    def config_state(self, path):
+        # Watch the inode as well, so writes via an already open descriptor
+        # are seen even when they do not generate a directory event.
+        # Pin the inode before opening it for a read, so a substitution
+        # with a non-regular file cannot block or redirect that read.
+        fd = os.open(path, os.O_PATH | os.O_NOFOLLOW)
+        try:
+            info = os.fstat(fd)
+            if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+                self.reject(path)
+            opened = pathlib.Path("/proc/self/fd") / str(fd)
+            wd = self.add_watch(opened, self.MODIFY)
+            self.config_inodes[wd] = path
+            digest = file_sha256(opened)
+            stamp = stat_stamp(info)
+        finally:
+            os.close(fd)
+        if stat_stamp(path.lstat()) != stamp:
+            self.reject(path)
+        return stamp, (info.st_mode, info.st_uid, info.st_gid, digest)
+
+    def watch_config(self, path):
+        key = self.watch(path.parent, path.name, shared_config=True)
+        if key in self.configs:
+            return
+        self.configs[key] = (path, self.config_state(path))
+        self.config_locks[key[0]] = None
+        # The baseline must predate any substitution we let through.
+        self.read_events()
+        if key in self.replaced:
+            self.reject(path)
+
+    def reject(self, path):
+        self.changed = path
+        raise ValueError(f"heartbeats: measurement input changed: Git metadata {self.changed}")
+
+    def read_events(self):
         while self.changed is None:
             try:
                 data = os.read(self.fd, 65536)
@@ -262,13 +320,63 @@ class NameWatch:
                 break
             offset = 0
             while offset < len(data):
-                wd, mask, _, size = struct.unpack_from("iIII", data, offset)
+                wd, mask, cookie, size = struct.unpack_from("iIII", data, offset)
                 name = data[offset + 16:offset + 16 + size].rstrip(b"\0")
                 offset += 16 + size
-                if wd in self.names and (mask & 0xC00 or name in self.names[wd]):
-                    self.changed = os.fsdecode(name)
+                key = wd, name
+                if mask & 0x4000:  # IN_Q_OVERFLOW
+                    self.reject("event queue overflow")
+                if wd in self.config_inodes and mask & self.MODIFY:
+                    self.reject(self.config_inodes[wd])
+                if mask & 0x8000:  # IN_IGNORED
+                    self.config_inodes.pop(wd, None)
+                if wd in self.names and mask & 0xC00:
+                    self.reject("directory moved")
+                if wd in self.config_locks and name == b"config.lock":
+                    if mask == self.CLOSE_WRITE:
+                        self.config_locks[wd] = 0  # Git closed the staged write.
+                    elif mask == self.MOVED_FROM and self.config_locks[wd] == 0:
+                        self.config_locks[wd] = cookie
+                    elif mask & self.NAME_EVENTS:
+                        self.config_locks[wd] = None
+                if key in self.configs:
+                    path = self.configs[key][0]
+                    # Check Git's lockfile publication. A second unverified
+                    # publication can hide changed bytes in an intermediate file.
+                    if (mask != self.MOVED_TO or not cookie or cookie != self.config_locks[wd]
+                            or key in self.replaced):
+                        self.reject(path)
+                    self.config_locks[wd] = None
+                    self.replaced.add(key)
+                elif name in self.names.get(wd, ()) and mask & self.NAME_EVENTS:
+                    self.reject(os.fsdecode(name))
         if self.changed is not None:
-            raise ValueError(f"heartbeats: measurement input changed: Git metadata {self.changed}")
+            self.reject(self.changed)
+
+    def verify(self):
+        # Parallel replays share the event stream and the earliest stamps.
+        # Registration happens outside the replay workers.
+        with self.verify_lock:
+            self.read_events()
+            # A rename may arrive during the stat pass. Take a new observation
+            # for it before accepting, with a bound on concurrent churn.
+            for _ in range(2):
+                for key, (path, (stamp, identity)) in self.configs.items():
+                    current = stat_stamp(path.lstat())
+                    self.read_events()
+                    if key in self.replaced:
+                        current, found = self.config_state(path)
+                        self.read_events()
+                        if current[:2] == stamp[:2] or found != identity:
+                            self.reject(path)
+                        self.configs[key] = (path, (current, found))
+                        self.replaced.remove(key)
+                    elif current != stamp:
+                        self.reject(path)
+                self.read_events()
+                if not self.replaced:
+                    return
+            self.reject("shared config changed during verification")
 
 
 def olean_hashes(value):
@@ -657,8 +765,8 @@ class Tools:
         return tuple([name for name in listing.split("\n") if name.endswith(".lean")]
                      for listing in (broad, restricted))
 
-    def watch_git(self, path):
-        """Bind a file inside a Git directory by content, never by a directory stamp.
+    def watch_git(self, path, shared_config=False):
+        """Bind a file inside a Git directory without stamping the directory.
 
         The common Git directory is shared with concurrent fetches, ref updates
         and worktree commands that cannot change what ls-files reports (H11421).
@@ -672,6 +780,9 @@ class Tools:
             return
         if getattr(self, "git_names_watch", None) is None:
             self.git_names_watch = NameWatch()
+        if shared_config and path.is_file() and not path.is_symlink() and path.stat().st_nlink == 1:
+            self.git_names_watch.watch_config(path)
+            return
         # Creation, deletion or replacement of this very name, even if undone.
         parent = path.parent
         while not parent.is_dir():
@@ -694,7 +805,7 @@ class Tools:
             path = ROOT / path
             resolved = path.parent.resolve() / path.name
             if any(resolved == d or resolved.is_relative_to(d) for d in dirs):
-                self.watch_git(path)
+                self.watch_git(path, shared_config=resolved == dirs[1] / "config")
             else:
                 self.watch(path)
 
@@ -1120,6 +1231,9 @@ class Tools:
         return out
 
     def verify_snapshot(self):
+        # Bind any replacement before the verifier itself invokes Git.
+        if getattr(self, "git_names_watch", None) is not None:
+            self.git_names_watch.verify()
         inventories = {}
         for path, expected in self.external.items():
             if self.external_inputs(path, inventories, self.child, getattr(self, "git_readers", {}).get(path, False)) != expected:
@@ -1551,16 +1665,24 @@ def measure(tools, module, records, inputs):
     if (argv != expected or
             fingerprint(dict(env, HEARTBEATS_DIR="<records>")) != inputs["replay"]["env"]):
         raise ValueError(f"heartbeats: replay command changed for {module}")
-    if requires_fresh_replay(inputs) and tools.git_sources(env) != tools.git_names:
+    git_reader = requires_fresh_replay(inputs)
+    git_watch = getattr(tools, "git_names_watch", None) if git_reader else None
+    if git_watch is not None:
+        git_watch.verify()
+    if git_reader and tools.git_sources(env) != tools.git_names:
         raise ValueError("heartbeats: Git inventory changed with reserved outputs")
     # Output goes to unnamed files outside the checkout; only a failure reads them.
     parent = scratch_parent()
     with tempfile.TemporaryFile(dir=parent) as out, tempfile.TemporaryFile(dir=parent) as err:
+        if git_watch is not None:
+            git_watch.verify()
         done = subprocess.run(argv, cwd=ROOT, env=env, stdout=out, stderr=err)
         if done.returncode != 0:
             raise ValueError(f"heartbeats: pinned measurement failed for {module}: "
                              f"{exit_status(done.returncode)}\n"
                              f"stdout tail:\n{output_tail(out)}\nstderr tail:\n{output_tail(err)}")
+    if git_watch is not None:
+        git_watch.verify()
     if setup_path.read_bytes() != payload or file_stamp(setup_path) != stamp:
         raise ValueError(f"heartbeats: setup replaced during replay of {module}")
     tools.verify_files(module, inputs)

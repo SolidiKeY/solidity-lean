@@ -1,0 +1,37 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementUpdateReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementUpdateReserve.captured_drops": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementUpdateReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementUpdateReserve.opAssign_drops": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementUpdateReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementUpdateReserve.power_drops": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementUpdateReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementUpdateReserve.power_fails": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementUpdateReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementUpdateReserve.power_low": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementUpdateReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementUpdateReserve.push_low": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementUpdateReserve.lean:Solidity.ElabKnotLaws.RankClosed.StatementUpdateReserve.siteComparisons": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

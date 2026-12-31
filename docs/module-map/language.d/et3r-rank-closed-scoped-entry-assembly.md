@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/ScopedEntryAssembly.lean` | `member_scoped` and `early_scoped` assemble the scoped entry bounds at `pair (pair leading payment) q` from local expression and statement peak comparisons, scoped payment at a leading tie, and descent in `q` at a double tie. |
