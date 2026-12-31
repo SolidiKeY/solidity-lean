@@ -303,6 +303,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValueRemainin
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValueReserved
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EncoderAnyRank
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EncoderReservedInputs
+import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryCapturePasses
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryCoderFields
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryDeclaredCallValue
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryDepthHoist
@@ -348,7 +349,6 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.RankTransfer
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedReservedRequests
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceOpenBounds
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceReservedRequests
-import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementAnyRank
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementAssignReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCallReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCases
