@@ -827,6 +827,7 @@ RedTeam.Hunt.FunctionValues	38622	c06a57018b78f631
 RedTeam.Hunt.Getters	46146	c06a57018b78f631
 RedTeam.Hunt.GhostState	57910	c06a57018b78f631
 RedTeam.Hunt.Grammars	251145	c06a57018b78f631
+RedTeam.Hunt.ImportLocationSuffix	450	c06a57018b78f631
 RedTeam.Hunt.InheritanceOverrides	164633	c06a57018b78f631
 RedTeam.Hunt.InlineAssembly	236151	c06a57018b78f631
 RedTeam.Hunt.InternalDispatch	234988	c06a57018b78f631
