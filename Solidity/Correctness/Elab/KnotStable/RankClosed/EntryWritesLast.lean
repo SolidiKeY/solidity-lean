@@ -1,11 +1,13 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementPush
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementWrites
+import Solidity.Correctness.Elab.KnotStable.RankClosed.RankInsert
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementAnyRank
 
 /-! # A last component for the write statements
 `level` is a component between the two charges and a base `t`, for every contract and `FreshNames`. A hoist, or a call,
 costs twice the depth of nested assignments; a statement also adds a `bonus` for what it writes. `final` is the rank.
-* **The exact condition** (`keeps_iff`): where the charges tie, a drop of the base stays one iff `level` does not rise.
+* **The exact condition** (`keeps_iff`, a case of `RankInsert`): where the charges tie, a drop of the base stays one
+  iff `level` does not rise.
   From a hoist (`requests_bound`) and from a call (`called_bound`) it rises, by one, only to a declaration or an
   `if` that writes a source name. Those that production writes for structural nodes and calls use names of
   `freshCapture` and add nothing (`capture_fresh`, `written_quiet`); the literal writes of built-ins are not treated.
@@ -101,11 +103,10 @@ abbrev closed {α : Type} (d : Call → ElabScope → α) (t : Call → ElabScop
 /-- **The exact condition**: where `d` ties, a drop of the base `t` is one of the rank exactly if `level` does not rise. -/
 theorem keeps_iff {α : Type} [WellFoundedRelation α] {d : Call → ElabScope → α} (tie : d i sc = d j sc')
     (drop : t i sc < t j sc') : closed d t i sc ≺ closed d t j sc' ↔ level i sc ≤ level j sc' := by
-  have irrefl (a : α) : ¬ a ≺ a := WellFoundedRelation.wf.induction (C := fun a => ¬ a ≺ a) a fun a ih h => ih a h h
-  change Prod.Lex (Prod.Lex _ _) _ _ _ ↔ _
-  simp only [Prod.lex_def, Prod.mk.injEq, tie, irrefl, false_or, true_and]
-  change (level i sc < level j sc' ∨ level i sc = level j sc' ∧ t i sc < t j sc') ↔ _
-  omega
+  refine RankInsert.pair_iff.trans ?_
+  rw [RankInsert.pair_stays_iff]
+  simp only [tie, Prod.mk.injEq, true_and, true_implies, StatementLexLift.stays_nat_iff]
+  exact ⟨fun h => h.1.2, fun h => ⟨⟨.inr tie, h⟩, fun _ => drop⟩⟩
 /-- **The definition for the final rank**: the leading count, the payment, `level`, then a base `t`. -/
 abbrev final (c : Charges) (t : Call → ElabScope → Nat) : Call → ElabScope → ((Nat × Nat) × Nat) × Nat :=
   closed (StatementLexLift.pair (value (headed c .leading)) (value (headed c .payment))) t
@@ -116,10 +117,9 @@ theorem final_iff (low : ∀ p, value (headed c p) i sc ≤ value (headed c p) j
   have a := low .leading; have b := low .payment
   rw [show (∀ p, value (headed c p) i sc = value (headed c p) j sc') ↔ _ ∧ _ from
     ⟨fun h => ⟨h .leading, h .payment⟩, fun h p => p.casesOn h.2 h.1⟩]
-  change Prod.Lex (Prod.Lex (Prod.Lex _ _) _) _ _ _ ↔ _
-  simp only [Prod.lex_def, Prod.mk.injEq]
-  change (((value _ i sc < value _ j sc' ∨ _ ∧ value _ i sc < value _ j sc') ∨ _ ∧ level i sc < level j sc') ∨
-    _ ∧ t i sc < t j sc') ↔ _
+  refine RankInsert.pair_iff.trans ?_
+  simp only [RankInsert.pair_stays_iff, StatementLexLift.stays_nat_iff, Prod.mk.injEq]
+  change _ ∧ (_ → t i sc < t j sc') ↔ _
   omega
 /-! ## The depth under the passes -/
 private theorem functionTerms {Γ : ECtx} : FunctionTerms C Γ depth := by
@@ -469,7 +469,7 @@ theorem push_last (keep : ∀ e a, R e a → depth a ≤ depth e) {V W : Call �
     exact (requests_bound keep q).mono (Nat.le_trans (keep _ _ low) (deep p (.tail _ (.head _))))
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryWritesLast.sliceBase_met' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms sliceBase_met
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryWritesLast.keeps_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryWritesLast.keeps_iff' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms keeps_iff
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryWritesLast.capture_fresh' depends on axioms: [propext] -/
 #guard_msgs (whitespace := lax) in #print axioms capture_fresh

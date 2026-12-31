@@ -289,7 +289,6 @@ import Solidity.Backend.WorldCalls.SelfCalls
 import Solidity.Backend.WorldCalls.SourceCallHistory
 import Solidity.Backend.WorldCalls.SourceExpressionFailure
 import Solidity.Backend.WorldCalls.SourceSelfDispatch
-import Solidity.Correctness.Elab.KnotStable.CallDecreases.Assembly
 import Solidity.Correctness.Elab.KnotStable.CallDispatchConditional.Checks
 import Solidity.Correctness.Elab.KnotStable.DeclaredCallValue.Witness
 import Solidity.Correctness.Elab.KnotStable.HoistAssignmentEntry
@@ -297,7 +296,6 @@ import Solidity.Correctness.Elab.KnotStable.HoistCompoundAssignmentEntry
 import Solidity.Correctness.Elab.KnotStable.HoistIndexConditional
 import Solidity.Correctness.Elab.KnotStable.RankClosed.BuiltinEncodingClosed
 import Solidity.Correctness.Elab.KnotStable.RankClosed.BuiltinLoopPayment
-import Solidity.Correctness.Elab.KnotStable.RankClosed.CallTrailing
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ComputableCharge
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValueAssembly
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValuePayment
@@ -324,6 +322,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementOwn
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementSend
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementTry
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementTupleDecode
+import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryTupleSpecial
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryWritesCharge
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryWritesLast
 import Solidity.Correctness.Elab.KnotStable.RankClosed.FreshCallValuePaymentCharges

@@ -8,7 +8,6 @@
   "propext"
  ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryWritesLast.lean:Solidity.ElabKnotLaws.RankClosed.EntryWritesLast.keeps_iff": [
-  "Classical.choice",
   "Quot.sound",
   "propext"
  ],
