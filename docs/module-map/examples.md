@@ -650,6 +650,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Stress/ClonesFactory/Address.lean` | [st-clones-factory.md](examples.d/st-clones-factory.md) |  |
 | `Examples/Stress/ClonesFactory/Blockers.lean` | [st-clones-factory.md](examples.d/st-clones-factory.md) |  |
 | `Examples/Stress/DoubleEndedQueue.lean`, `Examples/Stress/DoubleEndedQueue/` | [st-double-ended-queue.md](examples.d/st-double-ended-queue.md) |  |
+| `Examples/Stress/EnumerableMap.lean` | [st-enumerable-map.md](examples.d/st-enumerable-map.md) |  |
+| `Examples/Stress/EnumerableMap/Blockers.lean` | [st-enumerable-map.md](examples.d/st-enumerable-map.md) |  |
 | `Examples/Stress/ERC1967Proxy.lean` | [st-erc1967-proxy.md](examples.d/st-erc1967-proxy.md) |  |
 | `Examples/Stress/ERC1967Proxy/UpgradeToAndCall.lean` | [st-erc1967-proxy.md](examples.d/st-erc1967-proxy.md) |  |
 | `Examples/Stress/ERC1967Proxy/ContractWide.lean` | [st-erc1967-proxy.md](examples.d/st-erc1967-proxy.md) |  |
