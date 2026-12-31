@@ -1,6 +1,7 @@
 import Solidity.Calculus.LeafExport.Tactic
 import Solidity.Examples.Stress.RebasingToken.Allowance
 import Solidity.Examples.Stress.RebasingToken.Shares
+import Solidity.Examples.Stress.RebasingToken.Sum
 import Solidity.Examples.Stress.RebasingToken.Transfer
 import Solidity.Examples.Stress.RebasingToken.TransferFrom
 
@@ -18,8 +19,9 @@ weaker one. `sol_export` closes none of those tried on the full contract.
 
 Not proved here: that a call moving shares, or a view, succeeds; that an overflow of
 `amount * ONE` or of `totalShares + shares` reverts (the premises `x = amount * ONE / index` and
-`t1 = t0 + x` leave these runs out); which error a revert raises; and that `sum(sharesOf) ==
-totalShares` is kept, which no clause can say. `dl!` does not check `msg.value`.
+`t1 = t0 + x` leave these runs out); and which error a revert raises. `dl!` does not check `msg.value`.
+No clause can say that `sum(sharesOf) == totalShares` is kept, nor bound the sum of the balances:
+`RebasingToken/Sum.lean` proves both through `MappingSum`.
 -/
 namespace Solidity.Examples.Stress.RebasingToken
 open scoped Scoped
