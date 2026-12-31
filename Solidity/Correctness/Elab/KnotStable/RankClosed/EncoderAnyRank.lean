@@ -9,8 +9,10 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.NestedBuiltinLift
 `EncoderGeneratedLeading.statements_below` has the statements of an encoder below its call at
 `pair (pair d m) q`, where `d` is the leading count. Here the rank `p` is any.
 
-* `Reached`: the statements that some run of an encoder call requests, from any state.
-  `statementsBelow_iff`: `EncoderCodings.StatementsBelow` asks a decrease at exactly these.
+* `Reached`: what runs of the selector, standard and packed routes request, each from any state, for any
+  markers, after some run of the preparation or of the argument hoister. The name `f` does not select
+  the route, so this can be more than the call's own route requests. `statementsBelow_iff`:
+  `EncoderCodings.StatementsBelow` asks a decrease at exactly these.
 * `leading_drop`: the leading count drops at each of them, for an undeclared encoder with paid charges
   at a knot whose outputs do not raise the count.
 * `Transfer d p`: at the reached statements of one call, a drop of `d` is a drop of `p`.
@@ -84,9 +86,10 @@ theorem PlanReaches.holds {Φ : RawStmt → Prop} {β : Type} {x : Packed.Plan C
 
 variable [FreshNames]
 
-/-- **The statements that the encoder call `f args` reaches** at the knot `k`: those of the standard
+/-- **The statements that `StatementsBelow` bounds** for `f args` at the knot `k`: those of the standard
 encoder after a run of the selector preparation, and those of the standard and of the packed encoder
-after a run of the argument hoister. -/
+after a run of the argument hoister. Each encoder runs from any state, and all three count for every
+`f`, whichever route production selects. -/
 inductive Reached (k : DecodeKnot C) (f : String) (args : List RawExpr) (sc : ElabScope)
     (s : RawStmt) : Prop
   | selector {P sel rest marks st memo site sc' st' memo'}
@@ -277,8 +280,8 @@ omit [FreshNames] in
 theorem ahead_repaired_trans : Transitive (Nat × (((Nat × Nat) × Nat) × Nat)) :=
   lex_trans Nat.lt_trans repaired_trans
 
--- The conclusion is the field, word for word, at both repairs together: five components. At a
--- measured knot the transfer needs no further premise.
+-- `encoding_field` has the type of the field `encoding`, here at both repairs together, which are five
+-- components; the other fields come from `routes`. At a measured knot the transfer needs no premise.
 example {γ : Type} [WellFoundedRelation γ] [DecidableRel (WellFoundedRelation.rel (α := γ))]
     (μ : Call → ElabScope → γ) {R : RawExpr → RawExpr → Prop} {D q : Call → ElabScope → Nat}
     {B : ElabScope → DispatchReserve.Scheme} {h : ElabScope → String → Nat} :
