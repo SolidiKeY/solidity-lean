@@ -6,8 +6,9 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.TailAlignedRoute
 
 /-!
 # The dispatch charge and the unchecked power at the write statements
-`EntryStatementWrites` leaves two comparisons open: `assign` asks that no function in scope costs more than the callee (`Covers`), which the names in
-`Written` and `#sliceV` miss, and `pushes_low` leaves out `**`. Both are settled here at a repaired rank, not at the landed one.
+`EntryStatementWrites.assign` asks that no function in scope costs more than the callee (`Covers`), and `EntryStatementInit` the same of names in
+`Written` and of `#sliceV` (`ExemptPay`); `EntryStatementWrites.pushes_low` leaves out `**`. None is asked here, at a repaired rank, not at the landed
+one.
 **What production reaches.** A memory init keeps only a call whose callee is declared or `Silent` (`init_callee`), the input of a storage init too
 (`result_callee`), and an assignment also one whose target was read as a value local (`assign_callee`). A declared callee gets a chain only as
 `#callValue` (`declared_chain`). The inputs of `StatementClosed.Own` do not keep these facts, so the comparisons here are for every callee.
