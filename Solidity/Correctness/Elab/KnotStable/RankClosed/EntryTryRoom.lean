@@ -272,8 +272,6 @@ theorem added_none (h : s.flatMapDeep SelfCallHeads.selfRoots = []) : added ρ (
 /-- **The requests of `Requests` hold no `try`**, so nothing is added to them. -/
 theorem added_request {a : RawExpr} (h : Requests C R a i) : added ρ i = 0 := by
   cases i <;> first | rfl | exact deep_quiet (request_plain h _ rfl)
-
-/-! ## The external calls that a dispatch writes -/
 /-- **The statements with a `try` that the `.callRet` of `f` writes**: the external call of a member, by
 `callValueWith`, and the selector chain of an external function value, by `extDispatchWith`. -/
 inductive Writes : String → List RawExpr → RawStmt → Prop
@@ -417,8 +415,6 @@ theorem tryBounds (M : Meets C R S sc tryStmt) (same : S {sc with top := false} 
   exact ⟨fun s' Γ prep a ha i hi => all i sc (.operand prep ha hi), fun declared entry raw targets
     len simple => all _ sc (.attempt targets declared entry len simple), fun t ht => all _ sc (.check ht),
     fun t ht => all _ sc (.own ht), fun t ht => all _ _ (.clause ht), fun T x k hk => all _ _ (.binder hk)⟩
-
-/-! ## Blocks, `checked`, `unchecked` and source loops -/
 /-- **The four comparisons of `StatementClosed.Nested` pass to the repaired rank.** The addition does not
 rise at the first three, which come from the rank that ends in `t` (`lift`). At a loop the two earlier
 components have to drop (`loop`), whatever the addition does. -/
@@ -490,6 +486,9 @@ theorem final_tryCall [DecidableRel (WellFoundedRelation.rel (α := ((Nat × Nat
       by exact request_le (paid_follows _ _) M' (top'.top sc) paid_self h⟩) (OutputRelation.outputsWithin_scoped _ C (c .leading) (c .payment)
       (fun sc f h => lead sc f (written h)) (fun sc f h => by
         have := landed sc f; have : c .payment sc f = 0 := pay sc f (written h); omega) landed) st memo
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryTryRoom.entry_nested' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms entry_nested
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryTryRoom.final_writes' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms final_writes
