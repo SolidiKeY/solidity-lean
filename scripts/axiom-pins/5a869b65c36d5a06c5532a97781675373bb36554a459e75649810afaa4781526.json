@@ -1,0 +1,27 @@
+{
+ "Solidity/Examples/TotalSpecs/HardhatToken.lean:Solidity.Examples.TotalSpecs.HardhatToken.balanceOf_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/HardhatToken.lean:Solidity.Examples.TotalSpecs.HardhatToken.not_total_without_overflow": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/HardhatToken.lean:Solidity.Examples.TotalSpecs.HardhatToken.transfer_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/HardhatToken.lean:Solidity.Examples.TotalSpecs.HardhatToken.transferBox": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/HardhatToken.lean:Solidity.Examples.TotalSpecs.HardhatToken.transferReturns": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

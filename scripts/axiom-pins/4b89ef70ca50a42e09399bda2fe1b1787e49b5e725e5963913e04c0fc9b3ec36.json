@@ -1,0 +1,31 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EncodingRoute.lean:Solidity.ElabKnotLaws.RankClosed.EncodingRoute.declared_conflict": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EncodingRoute.lean:Solidity.ElabKnotLaws.RankClosed.EncodingRoute.encoding_at_scope": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EncodingRoute.lean:Solidity.ElabKnotLaws.RankClosed.EncodingRoute.encoding_route": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EncodingRoute.lean:Solidity.ElabKnotLaws.RankClosed.EncodingRoute.input_count": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EncodingRoute.lean:Solidity.ElabKnotLaws.RankClosed.EncodingRoute.nested_encoding_route": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EncodingRoute.lean:Solidity.ElabKnotLaws.RankClosed.EncodingRoute.premises_consistent": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

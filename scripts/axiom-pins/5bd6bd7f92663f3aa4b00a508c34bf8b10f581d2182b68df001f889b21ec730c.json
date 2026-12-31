@@ -1,0 +1,42 @@
+{
+ "Solidity/Examples/TotalSpecs/ConstructorOrder.lean:Solidity.Examples.TotalSpecs.ConstructorOrder.ConstructorOrder.constructor_appends": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ConstructorOrder.lean:Solidity.Examples.TotalSpecs.ConstructorOrder.ConstructorOrder.f_exact_normal": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ConstructorOrder.lean:Solidity.Examples.TotalSpecs.ConstructorOrder.ConstructorOrder.f_exact_not_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ConstructorOrder.lean:Solidity.Examples.TotalSpecs.ConstructorOrder.ConstructorOrder.f_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ConstructorOrder.lean:Solidity.Examples.TotalSpecs.ConstructorOrder.ConstructorOrder.header_differs": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ConstructorOrder.lean:Solidity.Examples.TotalSpecs.ConstructorOrder.ModifierOrder.constructor_appends": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ConstructorOrder.lean:Solidity.Examples.TotalSpecs.ConstructorOrder.ModifierOrder.header_differs": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ConstructorOrder.lean:Solidity.Examples.TotalSpecs.ConstructorOrder.pushAll_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

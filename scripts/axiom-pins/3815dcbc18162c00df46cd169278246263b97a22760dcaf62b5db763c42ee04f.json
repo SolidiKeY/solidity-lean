@@ -1,0 +1,47 @@
+{
+ "Solidity/Examples/TotalSpecs/ModifierStacking.lean:Solidity.Examples.TotalSpecs.ModifierStacking.f_grows": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ModifierStacking.lean:Solidity.Examples.TotalSpecs.ModifierStacking.f_then_f": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ModifierStacking.lean:Solidity.Examples.TotalSpecs.ModifierStacking.f_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ModifierStacking.lean:Solidity.Examples.TotalSpecs.ModifierStacking.fReq_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ModifierStacking.lean:Solidity.Examples.TotalSpecs.ModifierStacking.mod2_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ModifierStacking.lean:Solidity.Examples.TotalSpecs.ModifierStacking.mod25_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ModifierStacking.lean:Solidity.Examples.TotalSpecs.ModifierStacking.partial_overflows": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ModifierStacking.lean:Solidity.Examples.TotalSpecs.ModifierStacking.partials_fit": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ModifierStacking.lean:Solidity.Examples.TotalSpecs.ModifierStacking.third_reverts": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

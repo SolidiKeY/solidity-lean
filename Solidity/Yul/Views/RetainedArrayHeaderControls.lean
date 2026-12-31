@@ -1,3 +1,4 @@
+import Solidity.Yul.Views.HeapPreparationMemOK
 import Solidity.Yul.Views.RetainedArrayHeader
 import Solidity.Yul.Views.ReferenceDeleteRetainedControls
 
@@ -22,7 +23,7 @@ theorem whole_regrowth :
   obtain ⟨_,current,addresses,free,safe,full,history,wb,reserved⟩ := source_and_retained
   have supportAllocated := heapAlloc_inventory_supported retainedRefZeroHeap (Source.Data.bytes (l:=.memory) []) trivial support
   have supportOut := heapWrite_inventory_supported allocated.2.heap 3 (.struct MemoryDelete.Controls.refFields) (by rfl) supportAllocated
-  have ready := ownerMemOK_prepares_inventory mixedHeap.ty post current safe supportOut
+  have ready := heapInventory.owner_prepares mixedHeap.ty post current safe supportOut
   have coverage := (prepareHeapInventory_ok current _ ready).2.1
   have address0 : current.address 0=128 := by rw [addresses];rfl
   have address4 : current.address 4=1152 := by rw [addresses];rfl

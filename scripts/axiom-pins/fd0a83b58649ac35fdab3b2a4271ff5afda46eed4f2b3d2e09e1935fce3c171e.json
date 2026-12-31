@@ -1,0 +1,14 @@
+{
+ "Solidity/Examples/MutationKills/StorageRepresentation.lean:Solidity.MutationKillsStorageRepresentation.finiteRun_hash_at_bound": [],
+ "Solidity/Examples/MutationKills/StorageRepresentation.lean:Solidity.MutationKillsStorageRepresentation.finiteRun_region_past_bound": [],
+ "Solidity/Examples/MutationKills/StorageRepresentation.lean:Solidity.MutationKillsStorageRepresentation.fixed_fixed_separate": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/StorageRepresentation.lean:Solidity.MutationKillsStorageRepresentation.storeRep_wrong_words": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

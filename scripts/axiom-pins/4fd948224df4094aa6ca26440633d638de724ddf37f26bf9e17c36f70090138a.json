@@ -1,0 +1,39 @@
+{
+ "Solidity/Examples/MutationKills/FailureReports.lean:Solidity.Examples.MutationKills.FailureReports.classes_shown": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FailureReports.lean:Solidity.Examples.MutationKills.FailureReports.goal_iff": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FailureReports.lean:Solidity.Examples.MutationKills.FailureReports.mem_classes": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FailureReports.lean:Solidity.Examples.MutationKills.FailureReports.mem_declared": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FailureReports.lean:Solidity.Examples.MutationKills.FailureReports.old_readable": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FailureReports.lean:Solidity.Examples.MutationKills.FailureReports.proved_iff_no_report": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FailureReports.lean:Solidity.Examples.MutationKills.FailureReports.row_readable": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FailureReports.lean:Solidity.Examples.MutationKills.FailureReports.src_readable": [
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/FailureReports.lean:Solidity.Examples.MutationKills.FailureReports.statuses_shown": [
+  "Quot.sound",
+  "propext"
+ ]
+}

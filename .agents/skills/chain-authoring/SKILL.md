@@ -1,0 +1,1 @@
+../../../.claude/skills/chain-authoring/SKILL.md

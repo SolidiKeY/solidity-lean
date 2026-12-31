@@ -1,0 +1,1 @@
+| `Examples/TotalSpecs/SwcWallet.lean` | SWC-105 wallets `WalletOk` and `WalletRefundNoSub`: total specifications of the constructor and `deposit`; when `withdraw`, `refund` and `migrateTo` return; what `withdraw` and `refund` pay, once and repeatedly. |

@@ -1,0 +1,3 @@
+| Module | What it defines |
+|---|---|
+| `Semantics/Surface/LowerCorrect/DoWhileTurn.lean` | One turn of a lowered `do … while` on the thinned state and the flags, the outcome of its body a hypothesis: the value of the condition `goes` once `continue` is cleared (`XLower.DoWhile.goes_eval`, `resume_thin`); a body that leaves `return` and `break` clear, where the turn runs as the source's `XRun.cond`, halts included (`turn_again_rel`); one that sets either, where prefix and condition are skipped (`turn_stop_rel`); the thinned state and flags at the loop's start (`enter_thin`, `enter_up`, `enter_get`). Stated with `TRes.Rel` for `TLoop.run_rel`; neither the surface body nor the surface loop is run. |

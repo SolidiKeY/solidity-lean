@@ -1,0 +1,61 @@
+{
+ "Solidity/Correctness/Surface/Frame.lean:Solidity.SurfaceFrame.surface_storeAt": [
+  "propext"
+ ],
+ "Solidity/Correctness/Surface/Frame.lean:Solidity.SurfaceFrame.surface_within": [
+  "propext"
+ ],
+ "Solidity/Correctness/Surface/Frame.lean:Solidity.SurfaceFrame.surface_writesAt": [
+  "propext"
+ ],
+ "Solidity/Correctness/Surface/Frame.lean:Solidity.SurfaceFrame.XProg.run_frame": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Surface/Frame.lean:Solidity.SurfaceFrame.XProg.run_frame_jump": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Surface/Frame.lean:Solidity.SurfaceFrame.XProg.run_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Surface/Frame.lean:Solidity.SurfaceFrame.XProg.run_keeps_jump": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Surface/Frame.lean:Solidity.SurfaceFrame.XProg.runTop_frame": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Surface/Frame.lean:Solidity.SurfaceFrame.XProg.runTop_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Surface/Frame.lean:Solidity.SurfaceFrame.XStmt.run_frame": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Surface/Frame.lean:Solidity.SurfaceFrame.XStmt.run_frame_jump": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Surface/Frame.lean:Solidity.SurfaceFrame.XStmt.run_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Surface/Frame.lean:Solidity.SurfaceFrame.XStmt.run_keeps_jump": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

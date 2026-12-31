@@ -10,6 +10,7 @@ per-lane fragments (`docs/parallelism.md`, "Shared registries"):
   docs/README.md                  docs/README.d/**/*.md
   TERRA-TODO.md                   TERRA-TODO.d/*.md
   scripts/g07-axiom-pins.json     seeded legacy fragments + neutral scripts/axiom-pins/<sha256>.json
+                                  (local Git-ignored copy; the fragments are the record)
 
 Area maps project module labels and source links into indexes of canonical
 fragments. Other Markdown files concatenate their fragments, ordered by
@@ -17,7 +18,9 @@ path component (bytewise: `00-base.md` first, lane names next, `~tail.md`
 last; a subdirectory is a slot sorted by its name).  The pins inventory is the
 union of its fragments, one per Lean file (the file's pins, its keys
 `<file>.lean:<name>`), sorted and printed as `check-axiom-pins.mjs --write`
-prints it; JSON has no comments, so it carries no marker.
+orders it; JSON has no comments, so it carries no marker.  It is not
+tracked: the write refreshes the local copy, `--check` validates the fragments
+and never reads that copy, and both refuse a tree that still tracks it.
 
   fragments.sh            rewrite every combined file that differs; refuse
                           (exit 1) when a combined file holds lines no
@@ -28,7 +31,10 @@ prints it; JSON has no comments, so it carries no marker.
                           move each side's direct edits of a combined file
                           into fragments (the side's lane name), regenerate
                           the combined files and the library roots, stage
-                          them; exit 1 if other conflicts remain
+                          them; exit 1 if other conflicts remain.  A side that
+                          still tracks the pin inventory (a modify/delete
+                          conflict) has its pins moved into fragments and the
+                          file stays deleted
 
 Exit 0 = up to date (or rewritten / resolved), 1 = stale, refused or
 conflicts left, 2 = invalid input or another error.
@@ -38,8 +44,9 @@ from urllib.parse import quote
 
 FIXED = [("docs/module-map.md", "docs/module-map.d", "md"),
          ("docs/README.md", "docs/README.d", "md"),
-         ("TERRA-TODO.md", "TERRA-TODO.d", "md"),
-         ("scripts/g07-axiom-pins.json", "scripts/g07-axiom-pins.d", "json")]
+         ("TERRA-TODO.md", "TERRA-TODO.d", "md")]
+# Untracked: generated from the pin fragments; only a merge side can still track it.
+PINS = "scripts/g07-axiom-pins.json"
 PIN_HELPER = pathlib.Path(__file__).resolve().parents[1] / "check-axiom-pins.mjs"
 DOC_INDEX = "docs/document-index.md"
 PIN_FRAGMENT_ROOTS = ("scripts/g07-axiom-pins.d", "scripts/axiom-pins")
@@ -153,8 +160,7 @@ class Tree:
 
 
 def specs(t):
-    out = [(c, d, k) for c, d, k in FIXED if t.has_dir(d) or
-           (k == "json" and (t.has_dir(PIN_FRAGMENT_ROOTS[1]) or c in t.files))]
+    out = [(c, d, k) for c, d, k in FIXED if t.has_dir(d)]
     areas = sorted({f.split("/")[2] for f in t.files if f.startswith(AREAS + "/") and f.count("/") >= 3})
     out += [(f"{AREAS}/{a[:-2]}.md", f"{AREAS}/{a}", "md") for a in areas if a.endswith(".d")]
     return out
@@ -247,8 +253,45 @@ def direct_md(cur, gen_now, gen_head):
     return out
 
 
-def direct_json(cur, gen_now, gen_head):
-    return [k for k, v in cur.items() if gen_now.get(k) != v and gen_head.get(k) != v]
+def has_pins(t): return any(t.has_dir(d) for d in PIN_FRAGMENT_ROOTS)
+
+
+def tracked_pins():
+    """Whether the index still holds the combined pin inventory (a conflict stage counts)."""
+    return bool(git("ls-files", "-z", "--", PINS))
+
+
+def pin_text(w, head, errors):
+    """The pin inventory's text, or None in a tree without the pin checker; absent fragments are an error."""
+    if not (has_pins(w) or tracked_pins() or (head and has_pins(head)) or "scripts/check-axiom-pins.mjs" in w.files): return None
+    if not has_pins(w): errors.append(f"no pin fragments under {' or '.join(PIN_FRAGMENT_ROOTS)}"); return None
+    return generate(w, PINS, PIN_FRAGMENT_ROOTS[0], "json", errors)
+
+
+def merge_only_pins(sides, merged):
+    """Pins the merge result's own combined file (index/worktree, or HEAD) holds and no side or fragment does."""
+    texts = [Tree("HEAD").read(PINS)]
+    if tracked_pins() and os.path.isfile(PINS): texts.append(pathlib.Path(PINS).read_text())
+    known = [unique_json(t.read(PINS) or "{}") for t in sides] + [merged]
+    lost = []
+    for text in filter(None, texts):
+        if re.search(r"^<<<<<<< ", text, re.M): continue  # an unedited textual conflict of the two sides
+        try: have = unique_json(text)
+        except ValueError as e: raise Error(f"invalid combined pin inventory in the merge result: {e}")
+        if not isinstance(have, dict): raise Error("the merge result's combined pin inventory is not an object")
+        lost += [k for k, v in have.items() if k not in lost and not any(d.get(k) == v for d in known)]
+    return lost
+
+
+def refuse_tracked_pins(want):
+    print(f"{PINS}: still tracked, but it is generated from its fragments; run --resolve after a merge, "
+          "else record its pins in the fragments and remove it with `git rm`")
+    try: have = unique_json(pathlib.Path(PINS).read_text())
+    except (OSError, ValueError): have = None
+    if not isinstance(have, dict): return
+    extra = [k for k, v in have.items() if want.get(k) != v]
+    if extra: print(f"{PINS}: {len(extra)} pin(s) differ from the fragments:")
+    for k in extra[:10]: print("  " + k[:160])
 
 
 def write_mode(check, force):
@@ -260,6 +303,10 @@ def write_mode(check, force):
         if f.startswith(AREAS + "/") and f.count("/") == 2 and f.endswith(".md") and f not in have:
             errors.append(f"{f}: an area file without fragments; move it to {f[:-3]}.d/<lane>.md")
     out = {}
+    pins = pin_text(w, head, errors)
+    if pins is not None and not errors:
+        if tracked_pins(): refused = 1; refuse_tracked_pins(json.loads(pins))
+        elif not check: out[PINS] = pins  # a local copy is never read, only replaced
     for c, d, kind in sp:
         want = generate(w, c, d, kind, errors); have_text = w.read(c)
         if have_text == want: continue
@@ -271,20 +318,16 @@ def write_mode(check, force):
                 print(f"{c}: differs from its fragments in {d}/ ({sum(1 for l in diff if l[:1] in '+-') - 2} lines)")
                 for l in diff[2:14]: print("  " + l.rstrip("\n")[:160])
             continue
-        if have_text is not None and not force and head is not None and any(head.has_dir(prefix) for prefix in (PIN_FRAGMENT_ROOTS if kind == "json" else (d,))):
+        if have_text is not None and not force and head is not None and head.has_dir(d):
             hgen = generate(head, c, d, kind, [])
             if area_directory(d):
                 hgen += generate(head, c, d, kind, [], project=False)
-            if kind == "md":
-                # stale output: lines the fragments produced when c was last written are not direct edits
-                for rev in git("log", "-n", "3", "--format=%H", "HEAD", "--", c, check=False).decode().split():
-                    hgen += generate(Tree(rev), c, d, kind, [])
-                    if area_directory(d):
-                        hgen += generate(Tree(rev), c, d, kind, [], project=False)
-                extra = direct_md(unmark(have_text, d), unmark(want, d), unmark(hgen, d))
-            else:
-                try: extra = direct_json(unique_json(have_text), unique_json(want), unique_json(hgen))
-                except (ValueError, AttributeError): extra = ["(the file is not a JSON object)"]
+            # stale output: lines the fragments produced when c was last written are not direct edits
+            for rev in git("log", "-n", "3", "--format=%H", "HEAD", "--", c, check=False).decode().split():
+                hgen += generate(Tree(rev), c, d, kind, [])
+                if area_directory(d):
+                    hgen += generate(Tree(rev), c, d, kind, [], project=False)
+            extra = direct_md(unmark(have_text, d), unmark(want, d), unmark(hgen, d))
             if extra:
                 refused = 1
                 print(f"{c}: {len(extra)} line(s) no fragment produces (a direct edit or a union merge); "
@@ -295,6 +338,7 @@ def write_mode(check, force):
     if errors:
         for e in errors: print("fragments: " + e, file=sys.stderr)
         return 2
+    if os.path.islink(PINS) and PINS in out: os.remove(PINS)  # replace the local copy, not its target
     for c, s in out.items(): pathlib.Path(c).parent.mkdir(parents=True, exist_ok=True); pathlib.Path(c).write_bytes(s.encode())
     if check and stale: print("fragments: stale combined files; run scripts/coord-tools/fragments.sh", file=sys.stderr)
     return 1 if (check and stale) or refused else 0
@@ -336,8 +380,8 @@ def resolve(lane, ours_lane):
     for t in [w, tb, *(t for t, _ in sides)]:
         conflicted = t.rev is None and any(u.startswith(prefix + "/") for u in unmerged for prefix in PIN_FRAGMENT_ROOTS)
         if not conflicted and any(t.has_dir(prefix) for prefix in PIN_FRAGMENT_ROOTS): fragment_op(t)
-        raw = t.read("scripts/g07-axiom-pins.json")
-        if raw is not None and not (t.rev is None and "scripts/g07-axiom-pins.json" in unmerged):
+        raw = None if t.rev is None else t.read(PINS)  # the worktree copy may be stale or conflicted
+        if raw is not None:
             try: obj = unique_json(raw)
             except ValueError as e: raise Error(f"invalid combined pin inventory: {e}")
             fragment_op(t, "objects", objects=[obj])
@@ -351,6 +395,8 @@ def resolve(lane, ours_lane):
             dst = f"{f[:-3]}.d/{owner}.md"; pathlib.Path(dst).parent.mkdir(parents=True, exist_ok=True)
             pathlib.Path(dst).write_bytes(pathlib.Path(f).read_bytes()); notes.append(f"{f}: moved into {dst}")
             sp.append((f, f[:-3] + ".d", "md")); w = Tree()
+    if any(has_pins(t) or (t.rev is not None and PINS in t.files) for t in [w, tb, *(t for t, _ in sides)]):
+        sp.append((PINS, PIN_FRAGMENT_ROOTS[0], "json"))
     for c, d, kind in sp:
         if any(u.startswith(prefix + "/") for u in unmerged for prefix in (PIN_FRAGMENT_ROOTS if kind == "json" else (d,))):
             notes.append(f"{c}: a fragment under {d}/ is conflicted; left"); left.add(c); continue
@@ -380,14 +426,24 @@ def resolve(lane, ours_lane):
                             known.update(lines(generate(prior, c, d, kind, [], project=project)))
                 ok &= apply_md(w, c, d, unmark(gen, d), unmark(comb, d), name, notes, own, known)
             else:
-                ok &= apply_json(w, c, d, unmark(gen, d), unmark(comb, d), name, notes, own)
+                ok &= apply_json(w, c, d, unmark(gen, d), unmark(comb, d), name, notes, own,
+                                 fragment_op(tb)["merged"] if has_pins(tb) else unique_json(tb.read(c) or "{}"))
         if not ok: left.add(c); continue
         errors = []; w = Tree(); text = generate(w, c, d, kind, errors)
         if errors: notes += errors; left.add(c); continue
-        pathlib.Path(c).write_bytes(text.encode())
-        # A root can become empty during adoption but still have index deletions.
-        dirs = [p for p in PIN_FRAGMENT_ROOTS if w.has_dir(p) or git("ls-files", "-z", "--", p)] if kind == "json" else [d]
-        git("add", "-A", "--", c, *dirs); resolved.add(c)
+        if kind == "json":
+            lost = merge_only_pins([t for t, _ in sides], json.loads(text))
+            if lost:
+                notes.append(f"{c}: {len(lost)} pin(s) only in the merge result; record them in fragments first: " + ", ".join(lost[:3]))
+                left.add(c); continue
+            # Both sides' pins are in the fragments now: the combined file stays deleted.
+            git("rm", "-q", "-f", "--cached", "--ignore-unmatch", "--", c)
+            pathlib.Path(c).unlink(missing_ok=True)
+            # A root can become empty during adoption but still have index deletions.
+            stage = [p for p in PIN_FRAGMENT_ROOTS if w.has_dir(p) or git("ls-files", "-z", "--", p)]
+        else: pathlib.Path(c).write_bytes(text.encode()); stage = [c, d]
+        if stage: git("add", "-A", "--", *stage)
+        resolved.add(c)
     if any(r in unmerged for r in ROOTS) or os.path.isfile("scripts/coord-tools/register.sh"):
         r = subprocess.run(["bash", "scripts/coord-tools/register.sh"], capture_output=True, text=True)
         if r.returncode:
@@ -486,24 +542,33 @@ def apply_md(w, c, d, gen, comb, name, notes, own, known=()):
     return True
 
 
-def apply_json(w, c, d, gen, comb, name, notes, own):
+def apply_json(w, c, d, gen, comb, name, notes, own, base=None):
+    """Move the pins `comb` adds to or drops from `gen` into the working fragments.
+
+    A pin the side added since `base` that the merged fragments lack (a fragment
+    conflict resolved without it) is carried too: the other side cannot have removed it.
+    """
     try: a, b = unique_json(gen), unique_json(comb)
     except ValueError as e: notes.append(f"{c}: {name}'s file is not JSON ({e}); left"); return False
     try:
         fragment_op(w, "objects", objects=[a, b])
         cur = fragment_op(w)["merged"]
     except Error as e: notes.append(str(e)); return False
-    desired = dict(cur); ok = True
+    desired = dict(cur); ok = True; ignored = []
     for k, v in b.items():
+        if own and base is not None and a.get(k) == v and k not in cur and k not in base:
+            desired[k] = v; notes.append(f"{c}: {name}: carried {k}, missing from the merged fragments")
         if a.get(k) == v or cur.get(k) == v: continue
-        if own and (k in a or k in cur): continue
-        if k in cur and cur[k] != a.get(k):
+        if own and k in a: ignored.append(k); continue
+        if k in cur and (own or cur[k] != a.get(k)):
             notes.append(f"{c}: {k} changed on both sides; left"); ok = False; continue
         desired[k] = v
     for k in a:
         if not own and k not in b and k in cur:
             if cur[k] == a[k]: desired.pop(k, None)
             else: notes.append(f"{c}: {name} removed {k}, changed on the other side; left"); ok = False
+    if ignored: notes.append(f"{c}: {name}: kept its fragments' axiom sets over the combined file's for {len(ignored)} pin(s): "
+                             + ", ".join(ignored[:3]))
     if not ok: return False
     try: plan = fragment_op(w, "plan", desired)
     except Error as e: notes.append(str(e)); return False

@@ -1,0 +1,37 @@
+{
+ "Solidity/Examples/TotalSpecs/ERC20.lean:Solidity.Examples.TotalSpecs.ERC20.approve_then_transferFrom": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ERC20.lean:Solidity.Examples.TotalSpecs.ERC20.approve_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ERC20.lean:Solidity.Examples.TotalSpecs.ERC20.mint_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ERC20.lean:Solidity.Examples.TotalSpecs.ERC20.mintInternal_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ERC20.lean:Solidity.Examples.TotalSpecs.ERC20.transfer_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ERC20.lean:Solidity.Examples.TotalSpecs.ERC20.transfer_unbounded_not_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/ERC20.lean:Solidity.Examples.TotalSpecs.ERC20.transferFrom_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

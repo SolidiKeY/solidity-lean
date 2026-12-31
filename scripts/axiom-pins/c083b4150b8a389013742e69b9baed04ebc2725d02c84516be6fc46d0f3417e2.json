@@ -1,0 +1,17 @@
+{
+ "Solidity/Examples/RedTeam/Hunt/FrontendImport.lean:Solidity.Examples.RedTeam.Hunt.FrontendImport.base_args_deploys": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/FrontendImport.lean:Solidity.Examples.RedTeam.Hunt.FrontendImport.paren_immutable_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/RedTeam/Hunt/FrontendImport.lean:Solidity.Examples.RedTeam.Hunt.FrontendImport.return_name_param_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

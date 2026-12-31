@@ -1,0 +1,16 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/OutputRelation.lean:Solidity.ElabKnotLaws.RankClosed.OutputRelation.calm_cost_eq": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/OutputRelation.lean:Solidity.ElabKnotLaws.RankClosed.OutputRelation.outputsWithin_scoped": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/OutputRelation.lean:Solidity.ElabKnotLaws.RankClosed.OutputRelation.outputsWithin_sliced_callValue": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

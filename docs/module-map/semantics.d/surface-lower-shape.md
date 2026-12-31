@@ -1,0 +1,3 @@
+| Module | What it defines |
+|---|---|
+| `Semantics/Surface/LowerCorrect/Shape.lean` | Static facts about the output of `XStmt.lower` and `XProg.lower`, over the inversions of `StraightShape.lean`, `SequenceShape.lean`, `ForTarget.lean` and `DoWhileTarget.lean`: only an intrinsic statement has a false may-flag (`XStmt.lower_false`); the rest of a sequence is joined directly (`XProg.lower_cons_false`) or under the guard (`XProg.lower_cons_true`), by the head's may-flag; a lowered statement pushes what the statement pushes (`XStmt.lower_over`) and keeps the flags hidden and pairwise different (`XLower.Flags.Hidden.lower`), loops included. The checked instance `LowerShapeCheck` is a declaration, a branch that breaks and a statement after it. |

@@ -1,0 +1,1 @@
+| `Examples/MutationKills/CallSummaries.lean` | Laws of `Automation/SummaryCache.lean`, `Automation/SummaryContracts.lean` and `Calculus/CallSummary.lean` definitions that surviving mutants of those definitions break. |

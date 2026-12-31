@@ -25,7 +25,8 @@ theorem `lowerLoopsFamily_correct` (e1). Both hold at every boundary, so:
 The concrete boundary built on this reduction is in `Total.Decode` (the
 raw-to-Source decoder), `Total.Spells` (the spelling relation) and
 `Total.Boundary` (policies, simulation, allocation trace, state relation and
-what is left). `Solidity.Goals.lowerLoopsCorrect` stays unstated.
+what is left). `Solidity.Goals.lowerLoopsCorrect` is about the typed
+`XProg.lowerLoops`, not this lowering.
 * `Residual.fails_of_undecoded`: with `FullDomain`, the residual says that
   every request outside the decoder's domain fails in production.
 -/
