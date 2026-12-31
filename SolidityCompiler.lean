@@ -325,7 +325,6 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementPush
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementSend
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementTry
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementTupleDecode
-import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryWritesCharge
 import Solidity.Correctness.Elab.KnotStable.RankClosed.FreshCallValuePaymentCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.FreshOutsideOperands
 import Solidity.Correctness.Elab.KnotStable.RankClosed.FreshOutsideReserve
@@ -348,7 +347,6 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.RankTransfer
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedReservedRequests
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceOpenBounds
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceReservedRequests
-import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementAnyRank
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementAssignReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCallReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCases
@@ -368,6 +366,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDispatchReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailEntryAnyRank
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailLanded
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TryPushPayment
+import Solidity.Correctness.Elab.KnotStable.RankClosed.WriteGeneratedCharges
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.BytesCall
 import Solidity.Correctness.Elab.KnotV2SliceDecode
 import Solidity.Correctness.Elab.ModifiedCallbackAssemblyV2

@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/WriteGeneratedCharges.lean` | Weak charge comparisons at the original parent and reader for a pushed argument after a successful storage-array getter (`push_value`, `runs_pushed`) and for direct late copies (`own_late_copy`, `empty_late_copy`). |
