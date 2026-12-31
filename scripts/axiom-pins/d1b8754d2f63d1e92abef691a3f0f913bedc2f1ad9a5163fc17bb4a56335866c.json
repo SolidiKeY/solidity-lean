@@ -1,0 +1,32 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryCaptureFront.lean:Solidity.ElabKnotLaws.RankClosed.EntryCaptureFront.dispatch": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryCaptureFront.lean:Solidity.ElabKnotLaws.RankClosed.EntryCaptureFront.enters": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryCaptureFront.lean:Solidity.ElabKnotLaws.RankClosed.EntryCaptureFront.final": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryCaptureFront.lean:Solidity.ElabKnotLaws.RankClosed.EntryCaptureFront.own": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryCaptureFront.lean:Solidity.ElabKnotLaws.RankClosed.EntryCaptureFront.statement": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryCaptureFront.lean:Solidity.ElabKnotLaws.RankClosed.EntryCaptureFront.tail": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
