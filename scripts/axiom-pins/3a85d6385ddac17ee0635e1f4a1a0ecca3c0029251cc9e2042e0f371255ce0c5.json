@@ -1,0 +1,22 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryLevelHoist.lean:Solidity.ElabKnotLaws.RankClosed.EntryLevelHoist.route_cost": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryLevelHoist.lean:Solidity.ElabKnotLaws.RankClosed.EntryLevelHoist.route_last": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryLevelHoist.lean:Solidity.ElabKnotLaws.RankClosed.EntryLevelHoist.route_level": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryLevelHoist.lean:Solidity.ElabKnotLaws.RankClosed.EntryLevelHoist.tail_last": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
