@@ -350,6 +350,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/EntryStatementWrites.lean` | [et3r-rank-closed-entry-stmt-writes.md](language.d/et3r-rank-closed-entry-stmt-writes.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntryTailDispatch.lean` | [et3r-rank-closed-entry-tail-dispatch.md](language.d/et3r-rank-closed-entry-tail-dispatch.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntryTail.lean` | [et3r-rank-closed-entry-tail.md](language.d/et3r-rank-closed-entry-tail.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/EntryTryPaid.lean` | [et3r-rank-closed-entry-try-paid.md](language.d/et3r-rank-closed-entry-try-paid.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/EntryTryRoom.lean` | [et3r-rank-closed-entry-try-room.md](language.d/et3r-rank-closed-entry-try-room.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntryTupleLast.lean` | [et3r-rank-closed-entry-tuple-last.md](language.d/et3r-rank-closed-entry-tuple-last.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntryWritesCharge.lean` | [et3r-rank-closed-entry-writes-charge.md](language.d/et3r-rank-closed-entry-writes-charge.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntryWritesLast.lean` | [et3r-rank-closed-entry-writes-last.md](language.d/et3r-rank-closed-entry-writes-last.md) |  |
@@ -360,6 +362,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/FreshOutsideReserve.lean` | [et3r-rank-closed-fresh-outside-reserve.md](language.d/et3r-rank-closed-fresh-outside-reserve.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/StatementInitReserve.lean` | [et3r-rank-closed-init-reserve.md](language.d/et3r-rank-closed-init-reserve.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/LeadingCount.lean` | [et3r-rank-closed-leading-count.md](language.d/et3r-rank-closed-leading-count.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/EntryLevelHoist.lean` | [et3r-rank-closed-level-hoist-routes.md](language.d/et3r-rank-closed-level-hoist-routes.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/LexLift.lean` | [et3r-rank-closed-lex-lift.md](language.d/et3r-rank-closed-lex-lift.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/StatementLiteralTuples.lean` | [et3r-rank-closed-literal-tuple-statement.md](language.d/et3r-rank-closed-literal-tuple-statement.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/LoopCodings.lean` | [et3r-rank-closed-loop-codings.md](language.d/et3r-rank-closed-loop-codings.md) |  |
