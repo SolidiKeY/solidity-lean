@@ -20,6 +20,7 @@ encoder, decoder, `ecrecover`, `erc7201` or hash is undeclared in the scope, as 
 | `ecrecover`, `erc7201`, hashes, `**`, conditionals, prefixes | level, `leading_writes` | level | level, `loops_writes` |
 | held index of a slice | level | level | level, `loops_held` |
 | slice copy | level | dropping, `calls_copy` | **rises**, `loops_rise` |
+| what opens a `#sliceRaw` | level, `raw_leading` | **can rise**, `raw_fails` | level, `raw_loops` |
 
 For statements, `leading` and `calls` ask that no enum has a charged name. A rise of `loops` behind a drop is harmless.
 At members and early entries `loops` only collects what `BuiltinLoopPaymentCharges` has.
@@ -29,13 +30,23 @@ At members and early entries `loops` only collects what `BuiltinLoopPaymentCharg
 * **A lost drop.** In a scope that declares `#sliceDecode` but not `#abiDecode`, the first two components tie at
   `#abiDecode(b, bytes, 0, 1)` and the third rises, so `rank q` does not drop, for every `q` (`decode_fails`;
   `DecodeDeclaredSlice.landed_rises` is this at the landed charges).
-* **Enums.** `leading` does not drop at an enum with a charged name (`enum_ties`). At one
-  named `abi.decode` or `#abiDecode` no `comp G k` drops if `G` meets `Conditions` and the request of `abi.decode` for
+  **Repair** `leadingDoubled`: two at the decoders and at `#callValue`. It `Covers` the call tail (`leadingDoubled_covers`,
+  so `comp_stays` applies), is level (`leadingDoubled_asks`, `leadingDoubled_writes`), and drops at the encoders and at the
+  internal decoder in every scope that does not declare them (`leadingDoubled_encode`, `leadingDoubled_decode`).
+* **Enums.** `leading` does not drop at an enum with a charged name (`enum_ties`). `leadingDoubled` leaves two names,
+  `abi.decode` and `#abiDecode`: there no `comp G k` drops if `G` meets `Conditions` and the request of `abi.decode` for
   `#abiDecode` is level (`decoder_enum`; `EntryEnumNames.decoders_fail` is for charges by name). Production asks for that
   conversion (`EntryEnumNames.enum_reached`). `EntryEnumNames.spread` drops there, but misses `Conditions.call`.
+* **Raw slices**, for the opener of production under the open hypothesis `RawOpenAgrees`. `rank q` does not drop, for
+  every `q`, at `#sliceLength(crossed)` if the scope declares `#slice` or `#callValue` (`raw_fails`); the knot asks for that
+  statement there (`EntryRawPrelude.first_reached`). **Repair** `opens`, as the first component: it `Covers` the call tail
+  (`opens_covers`), is level at all the families (`opens_stays`, `raw_opens`) and drops where the parts of the view
+  hold a slice (`raw_opens`).
 
-**What is open**: what opens a `#sliceRaw`, which `Writes` leaves out, and a repair where the rank fails. That a checked
-source declares `#sliceDecode` is not established.
+**What is open.** A view whose parts hold no slice: `opens` can tie, and a later component has to decide. There
+`calls` and `leadingDoubled` are zero at the statement if the view is `Formed` and calls no name that they charge
+(`raw_calls`, `raw_leadingDoubled`, by `raw_free`). Else they are not settled, nor is `leadingDoubled` where the view holds a slice.
+That a checked source declares `#slice`, `#sliceDecode` or `#callValue`, or makes `crossed`, is not established.
 No final rank is chosen, and `Solidity.Goals.elabKernelTotal` is not proved here. -/
 namespace Solidity.ElabKnotLaws.RankClosed.EntryFloorHoist
 open Semantics ElabV2 ElabV3 ElabAgree ElabAgree.HoistBuiltinDecreases ElabAgree.HoistBuiltinDecreases.Decode
@@ -700,6 +711,291 @@ theorem decoder_enum [FreshNames] (R : RawExpr → RawExpr → Prop) (L : Condit
       (Nat.sub_le_sub_right (same (by simp)) k))
   · exact Nat.sub_le_sub_right (same (by simp)) k
 end Fails
+/-! ## A leading count that drops at the decoders in every scope -/
+section Repair
+open DecodeDeclaredSlice (leadV2 leadV2_other leadV2_le_one)
+private abbrev decoders : List String := ["abi.decode", abiDecodeName, "#sliceDecode"]
+/-- The charge `leadV2`, with two at the decoders and at `#callValue`. -/
+def doubled (sc : ElabScope) (f : String) : Nat :=
+  if f = callValueName then 2 else if f ∈ decoders then 2 * leadV2 sc f else leadV2 sc f
+/-- The names spared on free arguments: those of the scope, and two that an enum can have. -/
+def Exempt (sc : ElabScope) (f : String) : Prop := Declared sc f ∨ f = callValueName ∨ f = "#sliceDecode"
+/-- **The repaired leading count.** `leading` itself is unchanged. -/
+noncomputable abbrev leadingDoubled : Call → ElabScope → Nat := comp (fun sc => due (Exempt sc) (doubled sc)) 1
+private theorem doubled_le (f : String) : doubled sc f ≤ 2 := by
+  have := leadV2_le_one sc f; unfold doubled; repeat' split
+  all_goals omega
+private theorem doubled_other (h : f ∉ callValueName :: decoders) : doubled sc f = LeadingCount.lead sc f := by
+  simp only [List.mem_cons, not_or] at h
+  rw [doubled, if_neg h.1, if_neg (by simp [h]), leadV2_other (by simp [h])]
+/-- **It keeps the bounds of the call tail**: `comp_stays` applies to it. -/
+theorem leadingDoubled_covers : Covers (due (Exempt sc) (doubled sc)) 1 sc :=
+  due_covering fun _ h => .inr ⟨.inl h, doubled_le _⟩
+private theorem doubled_two (h : f ∈ ["abi.decode", abiDecodeName]) (free : ¬ Declared sc f) : doubled sc f = 2 := by
+  have := (by decide : ∀ f ∈ ["abi.decode", abiDecodeName], f ≠ callValueName ∧ f ∈ decoders ∧ f ≠ "#sliceDecode" ∧
+    f ∈ CallCodings.coders) f h
+  rw [doubled, if_neg this.1, if_pos this.2.1, leadV2, SliceCodings.settled, if_neg this.2.2.1, PassCodings.codingIn, CallCodings.coding,
+    all_free free, List.contains_iff_mem.mpr this.2.2.2]; rfl
+theorem leadingDoubled_trades : Trades (due (Exempt sc) (doubled sc)) 1 sc := by
+  have unspared {f} (free : ¬ Declared sc f) (h : f ∉ [callValueName, "#sliceDecode"]) : ¬ Exempt sc f := by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at h; exact fun e => e.elim free h
+  refine due_trades ?_ ?_ (Nat.le_of_eq rfl) (fun free => .inl ⟨?_, unspared free (by decide)⟩)
+    (fun free => .inl ⟨?_, unspared free (by decide)⟩) (fun free => .inl ⟨?_, unspared free (by decide)⟩)
+  · rw [doubled_other (by decide), LeadingCount.lead_other (by decide)]
+  · rw [doubled_other (by decide), LeadingCount.lead_other (by decide)]
+  · rw [doubled_two (f := "abi.decode") (by simp) free]; exact doubled_le _
+  · rw [doubled_other (by decide), doubled_other (by decide)]; exact LeadingCount.recover (all_free free)
+  · rw [doubled_other (by decide), doubled_other (by decide)]; have := LeadingCount.slot (all_free free); omega
+variable (keep : ∀ e a, R e a → due (Exempt sc) (doubled sc) a ≤ due (Exempt sc) (doubled sc) e)
+include keep
+/-- **It rises at no request.** -/
+theorem leadingDoubled_asks (h : Asks C R sc e a) : leadingDoubled (.hoist a) sc ≤ leadingDoubled (.hoist e) sc :=
+  hoist_stays (G := fun sc => due (Exempt sc) (doubled sc)) (asks_low mild leadingDoubled_trades keep h)
+/-- **It drops below an encoder that the scope does not declare**, as `leading` does. -/
+theorem leadingDoubled_encode (hf : isEncoder f = true) (free : ¬ Declared sc f) :
+    (∀ a, EncodeInput (.call f args) a → leadingDoubled (.hoist a) sc < leadingDoubled (.hoist (.call f args)) sc) ∧
+      ∀ s, EncodeGenerated R (.call f args) s → leadingDoubled (.stmt s) sc < leadingDoubled (.hoist (.call f args)) sc := by
+  obtain ⟨-, builtin, other⟩ := encoder_name hf
+  refine encode_drops (D := Exempt) (u := doubled) keep hf ?_ fun h => ?_
+  · rw [doubled_other other, LeadingCount.lead_encoder builtin (all_free free)]; exact Nat.one_pos
+  · simp only [List.mem_cons, not_or] at other; exact h.elim free (·.elim other.1 other.2.2.2.1)
+omit keep in
+/-- An enum is due at most what the internal decoder is charged, unless it has the name of one of the two decoders. -/
+private theorem doubled_enum (h : f ∉ ["abi.decode", abiDecodeName]) (x : String) :
+    due (Exempt sc) (doubled sc) (.call f [.name x]) ≤ 2 := by
+  by_cases spared : doubled sc f = 0 ∨ Exempt sc f
+  · exact Nat.le_trans (due_enum spared x) (by decide)
+  have : f ∉ callValueName :: decoders := fun m => by
+    simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at m h
+    rcases m with m | m | m | m
+    · exact spared (.inr (.inr (.inl m)))
+    · exact h.1 m
+    · exact h.2 m
+    · exact spared (.inr (.inr (.inr m)))
+  have : doubled sc f ≤ 1 := by rw [doubled_other this]; exact Bool.toNat_le _
+  rw [due_call, owed]; simp only [most, due]; repeat' split
+  all_goals omega
+/-- **It drops below the internal decoder in every scope that does not declare that name**, `#sliceDecode` declared or
+not, if no enum has the name of one of the two decoders; `decoder_enum` says why that is asked. -/
+theorem leadingDoubled_decode [FreshNames] (enums : ∀ E, (lookupBy E C.enums).isSome = true → E ∉ ["abi.decode", abiDecodeName])
+    (free : ¬ Declared sc abiDecodeName) (h : DecodeGenerated C R (.call abiDecodeName args) s) :
+    leadingDoubled (.stmt s) sc < leadingDoubled (.hoist (.call abiDecodeName args)) sc := by
+  have two := doubled_two (f := abiDecodeName) (by simp) free
+  exact decode_drops (D := Exempt) (u := doubled) keep (by omega)
+    (fun h => h.elim free (by decide)) (fun E x hE => two ▸ doubled_enum (enums E hE) x) h
+/-- **And it rises at no statement**, under the same condition on enums. -/
+theorem leadingDoubled_writes [FreshNames] (enums : ∀ E, (lookupBy E C.enums).isSome = true → E ∉ ["abi.decode", abiDecodeName])
+    (h : Writes C R sc e s) : leadingDoubled (.stmt s) sc ≤ leadingDoubled (.hoist e) sc := by
+  refine stmt_stays (G := fun sc => due (Exempt sc) (doubled sc)) (writes_low mild leadingDoubled_trades keep ?_ h)
+  rintro args E x free rfl hE
+  refine Nat.le_trans (doubled_enum (enums E hE) x) (Nat.le_trans ?_ (Nat.le_max_right _ _))
+  change 2 ≤ due (Exempt sc) (doubled sc) (.call abiDecodeName args)
+  rw [due_call, owed, if_neg fun w => PassCodings.coding_unwritten w (by decide), if_neg fun h => h.2.elim free (by decide),
+    doubled_two (f := abiDecodeName) (by simp) free]; omega
+end Repair
+/-! ## Raw slices -/
+section Count
+variable {D : String → Prop} {u : String → Nat}
+/-- The potential of a list is its dearest. -/
+private theorem potentials_most (u : String → Nat) (as : List RawExpr) :
+    exprPotentials (OutputCodings.callWeights u) as = most (count u) as := by
+  induction as <;> simp_all [exprPotentials, most, count]
+/-- **A due against the count of the same charges**: equal but for the floor where nothing is spared. -/
+theorem due_count (written : ∀ f, Written f → u f = 0) (e : RawExpr) :
+    due D u e ≤ 1 + count u e ∧ ((∀ f, ¬ D f) → 1 + count u e ≤ max 1 (due D u e)) := by
+  have ih (a) (ha : a ∈ e.parts) := by
+    have : a.nodes < e.nodes := RawExpr.measure_nodes.part e a ha
+    exact due_count written a
+  have parts : most (due D u) e.parts ≤ 1 + most (count u) e.parts ∧
+      ((∀ f, ¬ D f) → 1 + most (count u) e.parts ≤ max 1 (most (due D u) e.parts)) := by
+    generalize e.parts = as at ih
+    induction as with
+    | nil => simp [most]
+    | cons a as go =>
+      have := ih a (.head _); have := go fun a h => ih a (.tail _ h)
+      simp only [most]; refine ⟨by omega, fun h => ?_⟩
+      have := (ih a (.head _)).2 h; have := (go fun a h => ih a (.tail _ h)).2 h; omega
+  have c := TryPushCodings.count_conditions written
+  have d := conditions (D := D) (u := u)
+  have node {f as} (eq : e.parts = as) (h : due D u e = owed D u f (most (due D u) as)) (h' : count u e = u f + most (count u) as) :
+      due D u e ≤ 1 + count u e ∧ ((∀ f, ¬ D f) → 1 + count u e ≤ max 1 (due D u e)) := by
+    subst eq; rw [h, h']; unfold owed; have := written f; repeat' split
+    all_goals refine ⟨?_, fun free => ?_⟩
+    all_goals first | (have := parts.2 free; simp_all; omega) | (simp_all; omega) | simp_all
+  by_cases h : TryPushCodings.plain e = true
+  · have := c.part e; have := c.plain e h; have := d.part e; have := d.plain e h
+    refine ⟨by omega, fun free => ?_⟩; have := parts.2 free; omega
+  · cases e <;> first | exact absurd rfl h | skip
+    · exact node rfl due_call (by simp only [count, exprPotential, potentials_most]; rfl)
+    · rename_i f _ as; exact node (f := f) (as := as) rfl (by rw [due, dues_most]) (by
+        simp only [count, exprPotential, potentials_most]; exact congrArg (· + _) (Nat.zero_add (u f)))
+termination_by e.nodes
+end Count
+section Raw
+open EntryRawPrelude (nesting nesting_opens nesting_routes FromRaw)
+open SliceOpenBoundsV2 (NodeCharges Formed flat_count flat_cost)
+open SliceRawBoundsReserved (nodeNames charge_nodes crossed value_prelude)
+open SliceRawOpenTransfer (RawOpenAgrees)
+variable {t : String} {b i j : RawExpr} {v : SliceView} {pre : List RawStmt} {rest : List RawExpr}
+local notation "raw" => RawExpr.call "#sliceRaw" [b, i, j]
+private theorem opened_weigh {w : ExprWeights} {m : Nat} (h : SliceOpenBoundsV2.Writes w m s)
+    (low : ∀ e, exprPotential w e ≤ m → g e ≤ n) : weigh g s ≤ n := by
+  cases h <;> exact weigh_le.mpr ⟨by simpa [RawStmt.exprs] using low _ ‹_›, by simp [roots], by simp [RawStmt.blocks]⟩
+private theorem count_call {u : String → Nat} : count u (.call f args) = u f + exprPotentials (OutputCodings.callWeights u) args := rfl
+/-- **`leading` rises at nothing that opens a raw slice**, for the opener of production if the total one agrees. -/
+theorem raw_leading (agrees : RawOpenAgrees) (run : inlineSliceOpen t raw = .ok (v, pre)) (hs : s ∈ pre) :
+    leading (.stmt s) sc ≤ leading (.hoist (.call f (raw :: rest))) sc := by
+  have zero (f) (h : f ∈ [sliceRefusedName, "#sliceCopy", "#sliceRaw", "#sliceAt", "#sliceLength"]) : coders sc f = 0 :=
+    uncoded (by revert f; decide)
+  have nodes : NodeCharges (coders sc) := by
+    refine ⟨zero _ (by simp), ?_, zero _ (by simp), ?_, ?_⟩
+    · rw [zero "#sliceCopy" (by simp), zero "#sliceRaw" (by simp)]; exact Nat.zero_le _
+    · rw [zero "#sliceLength" (by simp), zero "#sliceRaw" (by simp)]; exact Nat.zero_le _
+    · rw [coders_eq (by decide), coders_eq (by decide)]; exact Nat.le_of_eq (LeadingCount.decode_same sc)
+  have written (f) (h : Written f) : coders sc f = 0 := uncoded fun m => by
+    rcases List.mem_cons.mp m with rfl | m
+    · exact DispatchReserve.callable_written _ h (.inl rfl)
+    · exact PassCodings.coding_unwritten h m
+  refine stmt_stays (G := fun sc => due (fun _ => False) (coders sc)) (opened_weigh
+    (EntryRawPrelude.parts_writes (flat_count _) nodes ⟨zero _ (by simp), zero _ (by simp)⟩ (agrees _ _ _ _ _ _ run) s hs) fun e he => ?_)
+  have low := (due_count (D := fun _ => False) written e).1
+  have high := (due_count (D := fun _ => False) written (.call f (raw :: rest))).2 fun _ => id
+  have : most (count (coders sc)) [b, i, j] ≤ count (coders sc) (.call f (raw :: rest)) := by
+    have : count (coders sc) raw = _ + _ := count_call
+    rw [count_call, potentials_most]; simp only [most.eq_2 _ raw]; rw [this, potentials_most]; omega
+  rw [potentials_most] at he; change count (coders sc) e ≤ most (count (coders sc)) [b, i, j] at he
+  exact Nat.le_trans low (Nat.le_trans (by omega) high)
+/-- **Nor does `loops`.** -/
+theorem raw_loops (agrees : RawOpenAgrees) (run : inlineSliceOpen t raw = .ok (v, pre)) (hs : s ∈ pre) :
+    loops (.stmt s) sc ≤ loops (.hoist (.call f (raw :: rest))) sc := by
+  have run := agrees _ _ _ _ _ _ run
+  have low := opened_weigh (g := SlicePayment.cost fun _ => 0) (EntryRawPrelude.parts_writes (flat_cost fun _ => 0)
+    ⟨rfl, Nat.le_refl _, rfl, Nat.le_refl _, Nat.le_refl _⟩ ⟨rfl, rfl⟩ run s hs) fun e he => he
+  have eq := (value_prelude (S := fun _ => DispatchReserve.scheme (fun _ => 0) (fun _ => 0) .payment) (sc := sc) run hs).2
+  rw [zeros] at eq; rw [eq]
+  refine Nat.le_trans (Nat.max_le.mp low).1 ?_
+  change _ ≤ SlicePayment.cost (fun _ => 0) (.call f (raw :: rest))
+  rw [cost_call]; simp only [most, cost_call, cost_most]; omega
+/-- **A due costs the floor at what opens a view without a charged call**. -/
+theorem raw_free {D : ElabScope → String → Prop} {u : ElabScope → String → Nat} (agrees : RawOpenAgrees)
+    (nodes : NodeCharges (u sc)) (written : ∀ f, Written f → u sc f = 0) (formed : Formed raw)
+    (free : count (u sc) raw = 0) (run : inlineSliceOpen t raw = .ok (v, pre)) (hs : s ∈ pre) :
+    comp (fun sc => due (D sc) (u sc)) 1 (.stmt s) sc = 0 := by
+  refine Nat.sub_eq_zero_of_le (opened_weigh (SliceOpenBoundsV2.open_writes (flat_count _) nodes (.inr formed)
+    (agrees _ _ _ _ _ _ run) s hs) fun e he => ?_)
+  change count (u sc) e ≤ count (u sc) raw at he
+  exact Nat.le_trans (due_count (D := D sc) written e).1 (by omega)
+/-- **So `calls` is zero there**, if the view holds no slice, no copy and no `#callValue`. -/
+theorem raw_calls (agrees : RawOpenAgrees) (formed : Formed raw) (free : count callCharges raw = 0)
+    (run : inlineSliceOpen t raw = .ok (v, pre)) (hs : s ∈ pre) : calls (.stmt s) sc = 0 := by
+  have at' (f) (h : f ≠ callValueName) : callCharges f = SlicePayment.sliced LoopPayment.hoistWeights.call f := if_neg h
+  refine raw_free (D := Spared) (u := fun _ => callCharges) agrees ?_ (fun f w => ?_) formed free run hs
+  · constructor <;> simp only [at' sliceRefusedName (by decide), at' "#sliceCopy" (by decide), at' "#sliceRaw" (by decide), at' "#slice" (by decide),
+      at' "#sliceAt" (by decide), at' "#sliceLength" (by decide), at' "#sliceDecode" (by decide), at' "abi.decode" (by decide)] <;> decide
+  · have slice : f ≠ "#slice" := fun e => absurd (nesting_routes.2.1 f w) (e ▸ by decide)
+    have copy : f ≠ "#sliceCopy" := fun e => marker (by decide) (e ▸ w)
+    exact (at' f fun e => DispatchReserve.callable_written _ w (.inl e)).trans (by
+      simp [SlicePayment.sliced, slice, LoopPayment.hoistWeights, copy])
+/-- **And so is `leadingDoubled`**, if the view calls no name that it charges. -/
+theorem raw_leadingDoubled (agrees : RawOpenAgrees) (formed : Formed raw) (free : count (doubled sc) raw = 0)
+    (run : inlineSliceOpen t raw = .ok (v, pre)) (hs : s ∈ pre) : leadingDoubled (.stmt s) sc = 0 := by
+  have zero (f) (h : f ∉ callValueName :: CallCodings.coders) : doubled sc f = 0 := by
+    simp only [List.mem_cons, not_or] at h
+    rw [doubled_other (by simp only [List.mem_cons, not_or]; exact ⟨h.1, fun e => h.2 (e ▸ by decide), fun e => h.2 (e ▸ by decide),
+      fun e => h.2 (e ▸ by decide), nofun⟩), LeadingCount.lead_other h.2]
+  refine raw_free (D := Exempt) (u := doubled) agrees ?_ (fun f w => zero f fun m => ?_) formed free run hs
+  · constructor <;> first | exact zero _ (by decide) | (repeat rw [zero _ (by decide)]) <;> first | exact Nat.le_refl _ | exact Nat.zero_le _
+  · rcases List.mem_cons.mp m with rfl | m
+    · exact DispatchReserve.callable_written _ w (.inl rfl)
+    · exact PassCodings.coding_unwritten w m
+/-- One for `#slice`, `#sliceRaw` and `#callValue`. -/
+noncomputable abbrev opening : String → Nat := charge (· = callValueName) 1 nesting
+/-- **The repair at a raw slice**: a count of the slices that are open along a path, less one. -/
+noncomputable abbrev opens : Call → ElabScope → Nat := comp (fun _ => count opening) 1
+private theorem opening_le (f : String) : opening f ≤ 1 := by
+  have := nesting_routes.2.2.2 f; unfold opening charge; split <;> omega
+private theorem opening_written (h : Written f) : opening f = 0 :=
+  (if_neg fun e => DispatchReserve.callable_written _ h (.inl e)).trans (nesting_routes.2.1 f h)
+private theorem opening_conditions : Conditions (count opening) := TryPushCodings.count_conditions fun _ => opening_written
+/-- **It keeps the bounds of the call tail**: `comp_stays` applies to it. -/
+theorem opens_covers : Covers (count opening) 1 sc where
+  toConditions := opening_conditions
+  scope f as _ names := by
+    have : most (count opening) as = 0 := Nat.le_zero.mp (most_le.mpr fun a ha => by
+      obtain ⟨z, rfl⟩ := names a ha; exact Nat.le_refl _)
+    rw [count_call, potentials_most, this]; exact opening_le f
+  redirect f x as _ := by
+    have one : opening callValueName = 1 := (if_pos rfl).trans (by decide)
+    have := opening_le f
+    rw [count_call, count_call, one, potentials_most, potentials_most]; simp only [most]; omega
+theorem opens_trades : Trades (count opening) 1 sc := by
+  have zero (f) (h : f ∈ ["#sliceIndex", sliceViewName, "abi.decode", abiDecodeName, "abi.encode"]) : opening f = 0 :=
+    (if_neg (by revert f; decide)).trans (by revert f; decide)
+  have yields {f h} (free : opening h = 0) : Yields (count opening) 1 f h := fun as bs low => by
+    rw [count_call, count_call, free, potentials_most, potentials_most]; omega
+  refine ⟨yields (zero _ (by simp)), fun v _ as bs rest low => ?_, fun _ => yields (zero _ (by simp)),
+    fun _ => yields (zero _ (by simp)), fun _ => yields (zero _ (by simp))⟩
+  simp only [count_call, potentials_most, most, zero "abi.decode" (by simp), zero sliceViewName (by simp)]; omega
+/-- **It rises at no request and at no statement**, whatever the names of enums are. -/
+theorem opens_stays [FreshNames] (keep : ∀ e a, R e a → count opening a ≤ count opening e) :
+    (∀ a, Asks C R sc e a → opens (.hoist a) sc ≤ opens (.hoist e) sc) ∧
+      ∀ s, Writes C R sc e s → opens (.stmt s) sc ≤ opens (.hoist e) sc :=
+  ⟨fun _ h => hoist_stays (G := fun _ => count opening) (asks_low (.of_conditions opening_conditions) opens_trades keep h),
+    fun _ h => stmt_stays (G := fun _ => count opening) (writes_low (.of_conditions opening_conditions) opens_trades keep
+      (fun _ E _ _ _ _ => Nat.le_trans (opening_le E) (Nat.le_max_left _ _)) h)⟩
+/-- **It drops at what opens a raw slice that holds a slice**, and rises at none, in every scope. -/
+theorem raw_opens (agrees : RawOpenAgrees) (run : inlineSliceOpen t raw = .ok (v, pre)) (hs : s ∈ pre) :
+    opens (.stmt s) sc ≤ opens (.hoist (.call f (raw :: rest))) sc ∧
+      (0 < most (count opening) [b, i, j] → opens (.stmt s) sc < opens (.hoist (.call f (raw :: rest))) sc) := by
+  have o := nesting_opens.charge (K := (· = callValueName)) (r := 1) (by decide)
+  have low := opened_weigh (g := count opening) (EntryRawPrelude.parts_writes (flat_count opening) o.nodes o.plain
+    (agrees _ _ _ _ _ _ run) s hs) fun e he => he
+  have high : most (count opening) [b, i, j] + 1 ≤ count opening (.call f (raw :: rest)) := by
+    have : opening "#sliceRaw" = 1 := (if_neg (by decide)).trans (by decide)
+    have own : count opening raw = _ + _ := count_call
+    rw [this, potentials_most] at own
+    rw [count_call, potentials_most]; simp only [most.eq_2 _ raw]; omega
+  rw [potentials_most] at low; simp only [comp]; omega
+private theorem due_light {D : String → Prop} {u : String → Nat} (h : u f = 0 ∨ D f ∧ most (due D u) as = 0)
+    (low : most (due D u) as ≤ 1) : due D u (.call f as) ≤ 1 := by
+  rw [due_call, owed]; repeat' split
+  all_goals first | omega | (rcases h with h | h <;> first | omega | simp_all)
+private theorem crossed_light {D : String → Prop} {u : String → Nat} (h : ∀ f ∈ ["#sliceLength", "#sliceRaw", "#sliceDesc", "#sliceEnd"], u f = 0)
+    (slice : u "#slice" = 0 ∨ D "#slice") : due D u (.call "#sliceLength" [crossed]) ≤ 1 := by
+  simp only [List.forall_mem_cons] at h
+  have one {f as} (free : u f = 0) := due_light (D := D) (u := u) (f := f) (as := as) (.inl free)
+  have z : due D u (.call "#slice" [.name "b", .num 0, .num 0]) ≤ 1 := due_light (slice.imp_right (⟨·, rfl⟩)) (Nat.zero_le _)
+  have := one (as := [.name "b", .num 0, .num 0]) h.2.2.1 (Nat.zero_le _); have := one (as := []) h.2.2.2.1 (Nat.zero_le _)
+  refine one h.1 ?_; simp only [most, Nat.max_zero]
+  refine one h.2.1 ?_
+  simp only [most, due] at *; simp; omega
+/-- **`calls` rises at `#sliceLength(crossed)`** where the scope declares `#slice` or `#callValue`: there a `#slice`
+of names is spared, but the `#sliceCopy` written for it is not. So the rank rises, whatever comes after `calls`. -/
+theorem raw_fails (R : RawExpr → RawExpr → Prop) {β : Type} [WellFoundedRelation β] {q : Call → ElabScope → β} (agrees : RawOpenAgrees)
+    (declared : Declared sc callValueName ∨ Declared sc "#slice") :
+    ∃ s, SliceGenerated R (.call "#sliceLength" [crossed]) s ∧
+      calls (.hoist (.call "#sliceLength" [crossed])) sc < calls (.stmt s) sc ∧
+      ¬ WellFoundedRelation.rel (rank q (.stmt s) sc) (rank q (.hoist (.call "#sliceLength" [crossed])) sc) := by
+  have copy : callCharges "#sliceCopy" = 3 := (if_neg (by decide)).trans (by decide)
+  obtain ⟨v, pre, run⟩ := EntryRawPrelude.crossed_first agrees "t"
+  have first : leading (.hoist (.call "#sliceLength" [crossed])) sc = 0 := Nat.sub_eq_zero_of_le
+    (crossed_light (fun f h => uncoded (by revert f; decide)) (.inl (uncoded (by decide))))
+  have second : calls (.hoist (.call "#sliceLength" [crossed])) sc = 0 := Nat.sub_eq_zero_of_le
+    (crossed_light (fun f h => (if_neg (by revert f; decide)).trans (by revert f; decide)) (.inr (declared.elim .inl (.inr ∘ .inl))))
+  have rises : 0 < calls (.stmt (EntryRawPrelude.crossedAt "t")) sc := by
+    let r : RawExpr := .call "#sliceRaw" [.name "b", .num 0, .num 0]
+    have pays := due_pays (D := Spared sc) (u := callCharges) (args := [r]) (f := "#sliceCopy") (by omega) (marker (by decide)) fun _ => by
+      simp only [most, r]; rw [due_call, owed, if_neg (marker (by decide))]; split <;> omega
+    have node : due (Spared sc) callCharges (.call "#sliceCopy" [r]) ≤ weigh (due (Spared sc) callCharges) (EntryRawPrelude.crossedAt "t") :=
+      Nat.le_trans (mild.mem (e := .binop .add _ _) (.head _)) ((weigh_le.mp (Nat.le_refl _)).1 _ (.head _))
+    exact Nat.sub_pos_of_lt (Nat.lt_of_le_of_lt (Nat.le_max_left 1 _) (Nat.lt_of_lt_of_le pays node))
+  refine ⟨_, .prelude [] rfl run (.head _), Nat.lt_of_le_of_lt (Nat.le_of_eq second) rises, fun low => ?_⟩
+  rcases Prod.lex_def.mp low with h | ⟨-, h⟩
+  · exact Nat.not_lt_zero _ (Nat.lt_of_lt_of_eq h first)
+  rcases Prod.lex_def.mp h with h | ⟨h, -⟩
+  · exact Nat.not_lt_zero _ (Nat.lt_of_lt_of_eq h second)
+  · exact Nat.lt_irrefl _ (Nat.lt_of_lt_of_eq rises (h.trans second))
+end Raw
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryFloorHoist.asks_low' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms asks_low
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryFloorHoist.writes_low' depends on axioms: [propext, Quot.sound] -/
@@ -740,4 +1036,32 @@ end Fails
 #guard_msgs (whitespace := lax) in #print axioms enum_ties
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryFloorHoist.decoder_enum' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms decoder_enum
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryFloorHoist.leadingDoubled_covers' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms leadingDoubled_covers
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryFloorHoist.leadingDoubled_asks' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms leadingDoubled_asks
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryFloorHoist.leadingDoubled_writes' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms leadingDoubled_writes
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryFloorHoist.leadingDoubled_encode' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms leadingDoubled_encode
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryFloorHoist.leadingDoubled_decode' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms leadingDoubled_decode
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryFloorHoist.raw_leading' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms raw_leading
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryFloorHoist.raw_loops' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms raw_loops
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryFloorHoist.raw_free' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms raw_free
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryFloorHoist.raw_calls' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms raw_calls
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryFloorHoist.raw_leadingDoubled' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms raw_leadingDoubled
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryFloorHoist.opens_covers' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms opens_covers
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryFloorHoist.opens_stays' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms opens_stays
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryFloorHoist.raw_opens' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms raw_opens
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryFloorHoist.raw_fails' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms raw_fails
 end Solidity.ElabKnotLaws.RankClosed.EntryFloorHoist

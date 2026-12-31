@@ -73,6 +73,31 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryFloorHoist.lean:Solidity.ElabKnotLaws.RankClosed.EntryFloorHoist.leadingDoubled_asks": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryFloorHoist.lean:Solidity.ElabKnotLaws.RankClosed.EntryFloorHoist.leadingDoubled_covers": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryFloorHoist.lean:Solidity.ElabKnotLaws.RankClosed.EntryFloorHoist.leadingDoubled_decode": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryFloorHoist.lean:Solidity.ElabKnotLaws.RankClosed.EntryFloorHoist.leadingDoubled_encode": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryFloorHoist.lean:Solidity.ElabKnotLaws.RankClosed.EntryFloorHoist.leadingDoubled_writes": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryFloorHoist.lean:Solidity.ElabKnotLaws.RankClosed.EntryFloorHoist.loops_asks": [
   "Quot.sound",
   "propext"
@@ -86,6 +111,51 @@
   "propext"
  ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryFloorHoist.lean:Solidity.ElabKnotLaws.RankClosed.EntryFloorHoist.loops_writes": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryFloorHoist.lean:Solidity.ElabKnotLaws.RankClosed.EntryFloorHoist.opens_covers": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryFloorHoist.lean:Solidity.ElabKnotLaws.RankClosed.EntryFloorHoist.opens_stays": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryFloorHoist.lean:Solidity.ElabKnotLaws.RankClosed.EntryFloorHoist.raw_calls": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryFloorHoist.lean:Solidity.ElabKnotLaws.RankClosed.EntryFloorHoist.raw_fails": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryFloorHoist.lean:Solidity.ElabKnotLaws.RankClosed.EntryFloorHoist.raw_free": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryFloorHoist.lean:Solidity.ElabKnotLaws.RankClosed.EntryFloorHoist.raw_leading": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryFloorHoist.lean:Solidity.ElabKnotLaws.RankClosed.EntryFloorHoist.raw_leadingDoubled": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryFloorHoist.lean:Solidity.ElabKnotLaws.RankClosed.EntryFloorHoist.raw_loops": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryFloorHoist.lean:Solidity.ElabKnotLaws.RankClosed.EntryFloorHoist.raw_opens": [
+  "Classical.choice",
   "Quot.sound",
   "propext"
  ],
