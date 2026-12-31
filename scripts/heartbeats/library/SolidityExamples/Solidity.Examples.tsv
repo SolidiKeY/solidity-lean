@@ -974,6 +974,12 @@ Stress.Base64Lib.Codec	237445	c06a57018b78f631
 Stress.Base64Lib.Import	26488	c06a57018b78f631
 Stress.Base64Lib.Publish	701612	c06a57018b78f631
 Stress.Base64Lib.Specs	849522	c06a57018b78f631
+Stress.CdpVault	192418	c06a57018b78f631
+Stress.CdpVault.Blockers	301832	c06a57018b78f631
+Stress.CdpVault.Contract	76887	c06a57018b78f631
+Stress.CdpVault.Liquidate	235895	c06a57018b78f631
+Stress.CdpVault.Run	41107	c06a57018b78f631
+Stress.CdpVault.Specs	475523	c06a57018b78f631
 Stress.ClonesFactory	121075	c06a57018b78f631
 Stress.ClonesFactory.Address	9026	c06a57018b78f631
 Stress.ClonesFactory.Blockers	294462	c06a57018b78f631
