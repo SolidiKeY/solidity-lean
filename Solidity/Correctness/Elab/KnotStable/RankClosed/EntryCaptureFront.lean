@@ -4,9 +4,10 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryResidual
 # A component in front of the leading count
 
 `EntryResidual.captured_conflict` leaves one case: where `#callValue` is declared and a fresh name spells a counted
-coder, the leading count rises at the captured call. The runs at the end make all requests of that conflict from one
-statement, for one contract and one `FreshNames`, in the production body `knotF` without a cut (evaluated, not
-proved). So the case is not excluded, and `front` repairs it: it counts the arguments still to be captured.
+coder, the leading count rises at the captured call. The runs at the end make all requests of that conflict, with
+its shared parameters, from two statements at one scope and state, for one contract and one `FreshNames`, in the
+production body `knotF` without a cut (evaluated, not proved). So the case is not excluded, and `front` repairs it:
+it counts the arguments still to be captured.
 
 * `front` does not rise at the steps to a `.callRet` (`enters`), at a clause of `LeadingBounds` at a name that is not
   `Entered` (`dispatch`; production dispatches only undeclared names) or at one of `CallValueBounds` (`callValue`),
@@ -260,7 +261,7 @@ theorem enters (len : args.length ≤ as.length)
   refine Nat.le_trans ?_ (low.2.1 _ h); by_cases e : Dispatched C (bare sc) f as
   · exact hoisted _ e
   · rw [arity, if_neg e, if_pos ⟨rfl, d.resolve_left e⟩, arities_most]; exact Nat.le_trans base head_le
-/-- A named construction costs as much as the call of its arguments in the order of the members. -/
+/-- The call of a named construction's arguments in the order of the members costs no more than the construction. -/
 theorem named_le (f ns as) : arity C sc false (.call f
     (((C.structFields f).map (·.1)).map fun g => (lookupBy g (ns.zip as)).getD (.num 0))) ≤
       arity C sc true (.named f ns as) := by
@@ -449,36 +450,35 @@ theorem final (low : CallValueBounds C p sc h rest res w rn a) :
       (Nat.lt_or_eq_of_le (x.2.resolve_right (Nat.not_lt.mpr (Nat.le_of_eq e.symm)))).imp_right (⟨·, z⟩)⟩)
     (callValueBounds_iff_clauses.mp low)
 /-! ## Runs -/
-/-- `#callValue(function() returns (uint) g) returns (uint)` and `j() returns (uint)`. -/
+/-- `#callValue() returns (uint)`. -/
 private def world : Contract :=
-  let r : List (Name × Ty) := [("r", .prim .uint)]
-  { vars := [], funs := [("j", { params := [], rets := r, body := [] }), (callValueName,
-      { params := [("g", .prim .uint)], rets := r, body := [], widths := [("g#function()returns(uint)", 1)] })] }
-/-- The production body, unfolded `n` times, stopping at the first request below the top level that `stop` picks. -/
-private def upTo (F : FreshNames) (stop : Call → Bool) : Nat → DecodeKnot world
+  { vars := [], funs := [(callValueName, { params := [], rets := [("r", .prim .uint)], body := [] })] }
+/-- The scope in which every request below is made: a later function, with nothing else set. -/
+private def plainScope (sc : ElabScope) : Bool :=
+  sc.funs.map (·.1) == [callValueName] && !sc.top && sc.inlined.isEmpty && sc.mutableFreshNames.isEmpty &&
+    sc.overflow.isNone && !sc.unchecked && !sc.selfFrame && !sc.retainFailureData && sc.recs.isEmpty
+/-- The production body, unfolded `n` times, stopping at the first request at `plainScope` that `stop` picks. -/
+private def upTo [FreshNames] (stop : Call → Bool) : Nat → DecodeKnot world
   | 0 => fun _ => throw "fuel"
   | n + 1 => fun i => do
-    if stop i && !(← read).top && (← read).funs.map (·.1) == ["j", callValueName] then throw "reached"
-    @knotF F world (upTo F stop n) i
-/-- `{ y = bool8(h) + 1; y = #callValue(true ? h : h) + 1; }`, where `bool8` and `h` have the types of the functions. -/
-private def outcome (F : FreshNames) (stop : Call → Bool) : String :=
-  let add (e : RawExpr) : RawStmt := .assign (.name "y") (.binop .add e (.num 1))
-  let row (x ty : String) : String × LocalTy := (x, .val .uint 256 [("#" ++ ty, 1)])
-  match upTo F stop 40 (.stmt (.block [add (.call "bool8" [.name "h"]),
-        add (.call callValueName [.ternary (.bool true) (.name "h") (.name "h")])]))
-      { funs := world.funs, top := false } ([row "bool8" "function(function()returns(uint))returns(uint)",
-        row "h" "function()returns(uint)", ("y", .val .uint 256 [])], 0) {} with
-  | .ok _ => "ok" | .error e => e
--- One statement, contract and spelling of the fresh names make every request of `captured_conflict`, at a `Written` name.
+    if stop i && plainScope (← read) then throw "reached" else knotF world (upTo stop n) i
+private instance spelling : FreshNames := .ofTable [("abi.encode", "se1")]
+/-- `y = e + 1;` reaches `stop`, where `bool8` and `h` are locals of type `function() returns (uint)`. -/
+private def reaches (e : RawExpr) (stop : Call → Bool) : Bool :=
+  let row (x : String) : String × LocalTy := (x, .val .uint 256 [("#function()returns(uint)", 1)])
+  match upTo stop 40 (.stmt (.assign (.name "y") (.binop .add e (.num 1)))) { funs := world.funs, top := false }
+      ([row "bool8", row "h", ("y", .val .uint 256 [])], 0) {} with
+  | .ok _ => false | .error e => e == "reached"
+-- The parameters of `captured_conflict`: `f` is `bool8`, `names` and `as` are `[]`, `h` is `true ? h : h`, `i` is 1
+-- and `x` is `se0`, in both `.callRet`s and as the target of both assignments. After these requests the runs fail.
 example : TryPushCodings.Written "bool8" := .type .bool 8
-#guard LeadingCount.lead { funs := world.funs } "abi.encode" == 1
-#guard [(· matches .hoist (.call "bool8" [.name "h"])), (· matches .callRet "bool8" [.name "h"] (some _) _ _ false ..),
-  (· matches .stmt (.assign _ (.call "#callValue" [.name _]))), (· matches .hoist (.call "#callValue" [.ternary ..])),
-  (· matches .callRet "#callValue" [.ternary ..] (some _) _ false false ..), (· matches .stmt (.assign _ (.call "abi.encode" [])))].all
-    (outcome (.ofTable [("abi.encode", "se2")]) · == "reached")
--- The run then stops, as the encoder is not a `uint`; the default spelling elaborates the statement.
-#guard outcome (.ofTable [("abi.encode", "se2")]) (fun _ => false) == "a storage reference where a uint is expected" &&
-  outcome (.ofPrefixes "se" "sp" "ie" "mv") (fun _ => false) == "ok"
+#guard seName 0 == "se0" && LeadingCount.lead { funs := world.funs, top := false } (seName 1) == 1
+#guard [(· matches .hoist (.call "bool8" [])), (· matches .callRet "bool8" [] (some (.fresh "se" 0, .uint)) _ _ false ..),
+  (· matches .stmt (.assign (.name "se0") (.call "#callValue" [])))].all (reaches (.call "bool8" []))
+#guard [(· matches .hoist (.call "#callValue" [.ternary (.bool true) (.name "h") (.name "h")])),
+  (· matches .callRet "#callValue" [.ternary (.bool true) (.name "h") (.name "h")] (some (.fresh "se" 0, .uint)) _ false false ..),
+  (· matches .stmt (.assign (.name "se0") (.call "abi.encode" [])))].all
+    (reaches (.call callValueName [.ternary (.bool true) (.name "h") (.name "h")]))
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryCaptureFront.final' depends on axioms: [propext, Classical.choice, Quot.sound] -/ #guard_msgs (whitespace := lax) in #print axioms final
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryCaptureFront.enters' depends on axioms: [propext, Classical.choice, Quot.sound] -/ #guard_msgs (whitespace := lax) in #print axioms enters
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryCaptureFront.dispatch' depends on axioms: [propext, Classical.choice, Quot.sound] -/ #guard_msgs (whitespace := lax) in #print axioms dispatch
