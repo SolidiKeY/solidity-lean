@@ -769,7 +769,7 @@ end Met
   axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms loop_low
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryStatementOwn.own_fails' depends on
-  axioms: [propext, Classical.choice, Quot.sound] -/
+  axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms own_fails
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryStatementOwn.transfer_fails' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
