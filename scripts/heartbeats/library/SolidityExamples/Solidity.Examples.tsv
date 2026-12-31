@@ -968,6 +968,23 @@ SpecPredicates.TotalUpdates	47567	c06a57018b78f631
 SpecPredicates.UseLemma	2443	c06a57018b78f631
 StaticCallOrder	2394
 StaticLinear	76909
+Stress.Base64Lib	291298	c06a57018b78f631
+Stress.Base64Lib.Codec	237445	c06a57018b78f631
+Stress.Base64Lib.Import	26488	c06a57018b78f631
+Stress.Base64Lib.Publish	701612	c06a57018b78f631
+Stress.Base64Lib.Specs	849522	c06a57018b78f631
+Stress.DoubleEndedQueue	33113	c06a57018b78f631
+Stress.DoubleEndedQueue.Contract	15511	c06a57018b78f631
+Stress.DoubleEndedQueue.Full	290446	c06a57018b78f631
+Stress.DoubleEndedQueue.Gaps	82332	c06a57018b78f631
+Stress.DoubleEndedQueue.Pop	302799	c06a57018b78f631
+Stress.DoubleEndedQueue.Push	344231	c06a57018b78f631
+Stress.DoubleEndedQueue.Rest	333170	c06a57018b78f631
+Stress.DoubleEndedQueue.Reverts	32249	c06a57018b78f631
+Stress.DoubleEndedQueue.Views	659750	c06a57018b78f631
+Stress.DoubleEndedQueue.Wrap	12340	c06a57018b78f631
+Stress.GovernorTimelock	271339	c06a57018b78f631
+Stress.GovernorTimelock.Blockers	765436	c06a57018b78f631
 Stress.PaymentChannel	1887255	c06a57018b78f631
 Stress.PaymentChannel.Close	3012400	c06a57018b78f631
 Stress.PaymentChannel.Contract	68540	c06a57018b78f631
@@ -987,6 +1004,11 @@ Stress.VaultVirtualShares.Contract	79834	c06a57018b78f631
 Stress.VaultVirtualShares.Flows	922067	c06a57018b78f631
 Stress.VaultVirtualShares.Gaps	1286220	c06a57018b78f631
 Stress.VaultVirtualShares.Reverts	260725	c06a57018b78f631
+Stress.VoteEscrow	565857	c06a57018b78f631
+Stress.VoteEscrow.Cells	109167	c06a57018b78f631
+Stress.VoteEscrow.Contract	50209	c06a57018b78f631
+Stress.VoteEscrow.Run	6106	c06a57018b78f631
+Stress.VoteEscrow.Views	111682	c06a57018b78f631
 SumInvariants.Accounting	4021
 SumInvariants.Burnable	242658	c06a57018b78f631
 SumInvariants.Capped	35535	c06a57018b78f631
