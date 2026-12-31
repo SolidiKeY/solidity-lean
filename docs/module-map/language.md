@@ -389,6 +389,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/RaisedDeclaredCallValue.lean` | [et3r-rank-closed-raised-declared.md](language.d/et3r-rank-closed-raised-declared.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/RaisedEncodeDecode.lean` | [et3r-rank-closed-raised-encode-decode.md](language.d/et3r-rank-closed-raised-encode-decode.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/RaisedEntry.lean` | [et3r-rank-closed-raised-entry.md](language.d/et3r-rank-closed-raised-entry.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/RaisedSlices.lean` | [et3r-rank-closed-raised-slices.md](language.d/et3r-rank-closed-raised-slices.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/RaisedStatementCore.lean` | [et3r-rank-closed-raised-stmt-core.md](language.d/et3r-rank-closed-raised-stmt-core.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/RaisedStatementEffects.lean` | [et3r-rank-closed-raised-stmt-effects.md](language.d/et3r-rank-closed-raised-stmt-effects.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/RaisedStatementErrors.lean` | [et3r-rank-closed-raised-stmt-errors.md](language.d/et3r-rank-closed-raised-stmt-errors.md) |  |
