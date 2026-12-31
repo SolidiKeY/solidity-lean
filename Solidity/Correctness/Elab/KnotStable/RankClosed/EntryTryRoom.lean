@@ -19,9 +19,12 @@ or holds one after a rewrite or in another scope.
 | `.callRet` of `#callValue(r.g, …)` or of an external function value | **can rise** (`external_rises` there, at `x.g()`) | `Writes`, `final_writes` |
 | the other statements of a dispatch (`SelfCallHeads.dispatch_none`) | none | `added_none` |
 | what the hoist of an operand asks for up to its calls (`Requests`) | none | `added_request` |
-| any `.callRet`; the body of an inlined function | none; reads no scope | `added`; `raw` |
+| any `.callRet` | none | `added` |
+| the body of an inlined function | **can rise**: its `.callRet` adds nothing | not compared |
+| the body of a recursive function, a frame at a time and with other `funs` | **can rise**, likewise | not compared |
 
-At an inlined body `ElabScope.callRank` has to drop; that is not proved here. `final` has two changes.
+At the last two `ElabScope.callRank`, which is compared before the rank, has to drop; that is not proved
+here. `final` has two changes.
 * **The room reads the operands as they are written** (`raw`), not ordered by the functions in scope. It
   is no smaller (`room_le`), and neither the scope nor the rewrite of `unchecked` raises it.
 * **A component `tally S` stands before the last one**: `value S`, except that a `.callRet` marked
@@ -459,33 +462,30 @@ theorem final_writes (raised : RaisedEntry.Raised sc f) (h : Writes f args s) :
   have P := EntryRank.raised_pays raised
   counted (writes_paid P.1 h).1 (writes_paid P.2 h).1 (writes_tally P.1.light (by
     rw [(EntryRank.head_call sc f).1, (EntryRank.raised_reserve raised).1]; exact Nat.one_pos) h)
-/-- **The field `tryCall` of `StatementCasesV2.StatementFamilies` at `final`**, without a premise. -/
-theorem final_tryCall [DecidableRel (WellFoundedRelation.rel (α := ((Nat × Nat) × Nat) × Nat))] :
+/-- **The field `tryCall` of `StatementCasesV2.StatementFamilies` at `final`**, from the facts on the output
+relation `R`, which are hypotheses: `outputs` admits every hoisted value, and at an admitted one the
+weight (`within`), the leading count (`counts`) and the payment (`pays`) do not rise. -/
+theorem final_tryCall [DecidableRel (WellFoundedRelation.rel (α := ((Nat × Nat) × Nat) × Nat))]
+    (outputs : HoistBuiltinDecreases.OutputsWithin R (knotWith (ElabV3.weightedRank C (final C)) C))
+    (within : ∀ e a, R e a → Within C e a)
+    (counts : ∀ e a, R e a → ∀ sc, OutputCodings.count (costs RaisedEntry.Raised .leading sc) a ≤
+      OutputCodings.count (costs RaisedEntry.Raised .leading sc) e)
+    (pays : ∀ e a, R e a → ∀ sc, SlicePayment.cost (costs RaisedEntry.Raised .payment sc) a ≤
+      SlicePayment.cost (costs RaisedEntry.Raised .payment sc) e) :
     StatementCasesV2.Always C (final C) tryStmt := by
-  have written {f} (h : OutputCodings.Silent f) : TryPushCodings.Written f := by
-    rcases h with h | rfl | h; exact .primitive (.inr (.inl h)); exact .fixed (by decide)
-    exact .primitive (.inl h)
   have lead (sc f) (h : TryPushCodings.Written f) :=
     (DispatchReserve.scheme_call ..).1.symm.trans (EntryRank.written_free sc h).1
   have pay (sc f) (h : TryPushCodings.Written f) :=
     (DispatchReserve.scheme_call ..).1.symm.trans (EntryRank.written_free sc h).2
-  let c := costs RaisedEntry.Raised
-  let Q (e a : RawExpr) : Prop := Within C e a ∧ ∀ sc,
-    OutputCodings.count (c .leading sc) a ≤ OutputCodings.count (c .leading sc) e ∧
-      SlicePayment.cost (c .payment sc) a ≤ SlicePayment.cost (c .payment sc) e
-  have landed (sc f) : LoopPayment.hoistWeights.call f ≤ c .payment sc f :=
-    Nat.le_trans (OutputsPaymentCharges.sliced_landed f) (DispatchReserve.charge_le _ f).1
   have ⟨top, top'⟩ := EntryRank.kept
   intro sc st memo
-  have M := RaisedStatementEffects.leading_meets (C := C) (R := Q) (S := EntryRank.leading) (sc := sc) rfl
-    (lead sc) (fun _ _ h => (h.2 sc).1) tryStmt
-  have M' := RaisedStatementEffects.payment_meets (C := C) (R := Q) (S := RaisedEntry.payment) (sc := sc)
-    rfl (pay sc) (fun _ _ h => (h.2 sc).2) tryStmt
-  refine TryDecreases.tryCallV2 (R := Q) (tryBounds M (top.top sc) (refined_base fun _ _ h => h.1)
+  have M := RaisedStatementEffects.leading_meets (C := C) (R := R) (S := EntryRank.leading) (sc := sc) rfl
+    (lead sc) (fun e a h => counts e a h sc) tryStmt
+  have M' := RaisedStatementEffects.payment_meets (C := C) (R := R) (S := RaisedEntry.payment) (sc := sc)
+    rfl (pay sc) (fun e a h => pays e a h sc) tryStmt
+  exact TryDecreases.tryCallV2 (tryBounds M (top.top sc) (refined_base within)
     fun _ _ h => ⟨by exact request_le (paid_follows _ _) M (top.top sc) paid_self h,
-      by exact request_le (paid_follows _ _) M' (top'.top sc) paid_self h⟩) (OutputRelation.outputsWithin_scoped _ C (c .leading) (c .payment)
-      (fun sc f h => lead sc f (written h)) (fun sc f h => by
-        have := landed sc f; have : c .payment sc f = 0 := pay sc f (written h); omega) landed) st memo
+      by exact request_le (paid_follows _ _) M' (top'.top sc) paid_self h⟩) outputs st memo
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryTryRoom.entry_nested' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms entry_nested
