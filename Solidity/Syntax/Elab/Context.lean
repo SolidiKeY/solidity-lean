@@ -352,25 +352,27 @@ local macro "direct_mem" : tactic => `(tactic| first
   | exact .tail _ (.tail _ (.tail _ (.head _)))
   | assumption)
 
+/-- `x < 1 + a + … + x + …`: a summand is smaller than a sum that starts with one. -/
+local macro "summand_lt" : tactic => `(tactic| repeat first
+  | exact Nat.lt_add_of_pos_left (by repeat first | exact Nat.one_pos | apply Nat.add_pos_left)
+  | apply Nat.lt_add_right)
+
 /-- An expression's direct parts are smaller than it. -/
 private theorem RawExpr.sizeOf_lt_of_part {e a : RawExpr} (h : a ∈ e.parts) :
     sizeOf a < sizeOf e := by
-  cases e <;> simp only [RawExpr.parts, List.mem_cons, List.not_mem_nil, or_false] at h
+  cases e <;> dsimp only [RawExpr.parts] at h
   case call | named | tuple =>
-    have := List.sizeOf_lt_of_mem h
+    refine Nat.lt_trans (List.sizeOf_lt_of_mem h) ?_
     simp only [RawExpr.call.sizeOf_spec, RawExpr.named.sizeOf_spec, RawExpr.tuple.sizeOf_spec]
-    omega
-  case ternary | modular =>
-    rcases h with rfl | rfl | rfl <;>
-      simp only [RawExpr.ternary.sizeOf_spec, RawExpr.modular.sizeOf_spec] <;> omega
-  case index | binop | assign | opAssign =>
-    rcases h with rfl | rfl <;> simp only [RawExpr.index.sizeOf_spec, RawExpr.binop.sizeOf_spec,
-      RawExpr.assign.sizeOf_spec, RawExpr.opAssign.sizeOf_spec] <;> omega
+    summand_lt
   all_goals
-    subst h
-    simp only [RawExpr.field.sizeOf_spec, RawExpr.unop.sizeOf_spec, RawExpr.incDec.sizeOf_spec,
-      RawExpr.newArr.sizeOf_spec]
-    omega
+    repeat (rcases h with _ | ⟨_, h⟩; focus
+      simp only [RawExpr.field.sizeOf_spec, RawExpr.unop.sizeOf_spec, RawExpr.incDec.sizeOf_spec,
+        RawExpr.newArr.sizeOf_spec, RawExpr.index.sizeOf_spec, RawExpr.binop.sizeOf_spec,
+        RawExpr.assign.sizeOf_spec, RawExpr.opAssign.sizeOf_spec, RawExpr.ternary.sizeOf_spec,
+        RawExpr.modular.sizeOf_spec]
+      summand_lt)
+    cases h
 
 /-- Whether `p` holds of the expression or of an expression inside it. -/
 def RawExpr.any (p : RawExpr → Bool) (e : RawExpr) : Bool :=
@@ -1027,18 +1029,14 @@ partial def RawStmt.anyDeep (p : RawStmt → Bool) (s : RawStmt) : Bool :=
 /-- A statement's blocks are smaller than it. -/
 private theorem RawStmt.sizeOf_block_lt {s : RawStmt} {b : List RawStmt} (hb : b ∈ s.blocks) :
     sizeOf b < sizeOf s := by
-  cases s <;> simp only [RawStmt.blocks, List.mem_cons, List.not_mem_nil, or_false] at hb
-  case ite => rcases hb with rfl | rfl <;> simp only [RawStmt.ite.sizeOf_spec] <;> omega
-  case tryCall =>
-    rcases hb with rfl | rfl | rfl | rfl <;> simp only [RawStmt.tryCall.sizeOf_spec] <;> omega
-  case forLoop =>
-    rcases hb with rfl | rfl | rfl <;> simp only [RawStmt.forLoop.sizeOf_spec] <;> omega
+  cases s <;> dsimp only [RawStmt.blocks] at hb
   all_goals
-    subst hb
-    simp only [RawStmt.unchecked.sizeOf_spec, RawStmt.checked.sizeOf_spec,
-      RawStmt.block.sizeOf_spec, RawStmt.whileLoop.sizeOf_spec, RawStmt.doWhile.sizeOf_spec,
-      RawStmt.loop.sizeOf_spec]
-    omega
+    repeat (rcases hb with _ | ⟨_, hb⟩; focus
+      simp only [RawStmt.ite.sizeOf_spec, RawStmt.tryCall.sizeOf_spec, RawStmt.forLoop.sizeOf_spec,
+        RawStmt.unchecked.sizeOf_spec, RawStmt.checked.sizeOf_spec, RawStmt.block.sizeOf_spec,
+        RawStmt.whileLoop.sizeOf_spec, RawStmt.doWhile.sizeOf_spec, RawStmt.loop.sizeOf_spec]
+      summand_lt)
+    cases hb
 
 /-- `f` of the statement, then of each one in its blocks, at any depth. -/
 def RawStmt.flatMapDeep {α : Type} (f : RawStmt → List α) (s : RawStmt) : List α :=
