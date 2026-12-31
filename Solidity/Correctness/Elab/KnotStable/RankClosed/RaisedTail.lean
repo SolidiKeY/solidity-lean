@@ -18,8 +18,8 @@ components do not rise and `refined C` drops. `request` puts the twelve together
 `dispatchTree` also assume `Entry K u sc f`: at both schemes the head of `f` costs no more than its
 call. It holds for `f` in `K` (`entry_mem`), at `LeadingCount.lead` for no other name (`entry_lead`).
 
-**Some requests of `TailRequest` do not meet it, and there these three fail**, for every `K` and `u`
-that are `Admissible`, so at `Callable` too:
+**Some requests of `TailRequest` do not meet `Entry`, and there the conclusions of these three fail**,
+for every `K` and `u` that are `Admissible`, so at `Callable` too:
 
 * `declaredResult_fails`: at `keccak256()` where the contract declares a function `keccak256`;
 * `valueResult_fails` and `dispatchTree_fails`: at a function value named `#bytesIndex`, which no
@@ -370,8 +370,9 @@ private theorem no_entry (A : Admissible K u) (hf : f = "keccak256" ∨ f = "#by
   have := A.free sc f w
   exact (entry_iff.mp enter).elim (A.unwritten f w) (by omega)
 
-/-- **`declaredResult` fails** for a contract that declares a function `keccak256`: the
-result request of `keccak256()`, under every guard of `declaredResult`. -/
+/-- **`declaredResult` fails without `Entry`**, for a contract that declares a function `keccak256`:
+the result request of `keccak256()` meets the guards of `BuiltinTailClosed.TailComparisons.declaredResult`,
+which do not ask for `Entry`; `Entry` is false there and the rank does not drop. -/
 theorem declaredResult_fails (A : Admissible K u) : ∃ (C : Contract) (sc : ElabScope),
     TailRequest C R sc "keccak256" [] (.callRet "keccak256" [] none 256 false false false false) ∧
     Aligned R [] [] ∧ ¬ Entry K u sc "keccak256" ∧
@@ -382,7 +383,7 @@ theorem declaredResult_fails (A : Admissible K u) : ∃ (C : Contract) (sc : Ela
       (.inr ⟨rfl, rfl, rfl⟩),
     .nil, no_entry A (.inl rfl), fun low => no_entry A (.inl rfl) (entry_of_result low)⟩
 
-/-- **`valueResult` fails** for a function value with an internal name, `#bytesIndex`. -/
+/-- **`valueResult` fails without `Entry`** for a function value with an internal name, `#bytesIndex`. -/
 theorem valueResult_fails (A : Admissible K u) (x : Var × PrimTy) (w : Nat) :
     ∃ (C : Contract) (sc : ElabScope), (∀ R, TailRequest C R sc "#bytesIndex" []
       (.callRet "#bytesIndex" [] (some x) w false false true false)) ∧ ¬ Entry K u sc "#bytesIndex" ∧
@@ -400,7 +401,7 @@ theorem comparisons_fail : ∃ C : Contract, ∀ R, ¬ BuiltinTailClosed.TailCom
   have ⟨C, _, r, _, no⟩ := valueResult_fails callable_admissible (.user "x", .uint) 256
   ⟨C, fun R b => no (b.aligned _ _ _ _ (r R) .nil)⟩
 
-/-- **`dispatchTree` fails** there too, with one candidate in scope, which every `K` here holds. -/
+/-- **`dispatchTree` fails without `Entry`** there too, with one candidate in scope, which every `K` here holds. -/
 theorem dispatchTree_fails (A : Admissible K u) :
     ∃ (C : Contract) (sc : ElabScope) (s : RawStmt),
     s = CallArm.memoryChain (.name "#bytesIndex") "x" [] .revert [(callValueName, 1)] ∧
