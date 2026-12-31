@@ -19,6 +19,49 @@ target remains [coverage-plan.md](coverage-plan.md); gaps are work, not exclusio
 | Specifications | Storage frames can be stronger than the pinned SolKey synthesizer. Ledger/length frame permissions remain separately supported or refused; no implicit frame coverage. |
 | Specification arithmetic | A clause's `+`, `-`, `*`, `/`, `%` are Solidity's checked operations at the operands' type (`Calculus/SurfaceSpec.lean`; arithmetic next to a ledger entry `net(a)` is KeY's): an overflowing term halts, and a relation or an `==` with one halting side is false (`==` of two halting sides holds). SolKey's `SpecCompiler` (pin `8f0bb7a5`) emits KeY's `+`, `-`, `*`, `div`, `mod` on the unbounded sort `int` (`intHeader.key`, `intDiv.key`), and bounds a `uint` parameter below only. So a clause true over the integers can be false here: OpenZeppelin's `ceilDiv` and `average` (SolKey's `contracts/real-world/OZMath.sol`) are refuted by the interpreter at `a = 2²⁵⁶ - 1` and are true of the same values over `Int`; `tryAdd` is proved here and holds for every argument over `Int` (`Examples/Tactics/SpecArithReading.lean`). Where no intermediate leaves its type's range, the readings agree on `+`, `-`, `*` and on `/`, `%` of nonnegative operands with a nonzero divisor. They also differ without overflow on signed `/`, `%` (Lean truncates, `Int.tdiv`/`Int.tmod`; KeY's `div`/`mod` are Euclidean: `-7 / 2` is `-3` against `-4`) and on a zero divisor (Lean halts; KeY's `div(a, 0)` is unspecified). Aligning them is a semantic change, not made. |
 
+## Playground verdict boundaries
+
+The witnesses in `Solidity/Examples/RedTeam/Hunt/PlaygroundVerdicts.lean`
+concern the request-to-obligation translation and the information in a row.
+The playground soundness claim concerns the obligation actually built; it does
+not itself establish that the obligation captures every Solidity call. The
+first three findings use requests derived from the pinned solc 0.8.34 AST;
+the fourth uses hand-edited requests that solc does not produce. The row
+results are checked evaluations of the runtime, while the named theorems below
+are kernel-checked properties of captured formulas or readers. The file's EVM
+comparisons are external executions, not Lean proofs of compiler equivalence.
+
+- **Constants (`Constant`).** `uint constant X = 5` is translated as a
+  storage root with its initializer retained separately, but the function
+  obligation does not assume that initializer. Returning `X` under
+  `ensures \result == 5` is refuted at `X = 0`, while returning literal `5`
+  is proved. `named_wrong`, `named_declared`, and `literal_right` capture the
+  distinction; the solc-compiled example returns 5.
+- **Call facts (`Environment`).** The plain obligations omit the value bound
+  `msg.value < 2^128`, payment credit to `address(this).balance`, and the
+  `0 .. 2^160 - 1` range of an address parameter. Thus `supply`, `balance`,
+  and `param` are refuted even though the corresponding call facts rule out
+  the exhibited states or argument. `supply_wrong`, `balance_wrong`, and
+  `param_wrong` witness the refutations; `supply_bounded`, `balance_credited`,
+  and `param_in_range` show the respective restricted claims. The value bound
+  is a chain-supply assumption, not an unrestricted EVM rule; an out-of-range
+  address argument is rejected by the ABI decoder.
+- **Vacuous precondition (`Vacuous`).** `requires false` and
+  `ensures \result == 1` yields a `proved [specified]` row with an empty
+  reason and no indication that the precondition is unsatisfiable. `no_entry`
+  and `vacuous_holds` establish the vacuity; `control_wrong` refutes the same
+  postcondition without the precondition. This is a valid partial claim, not
+  evidence that the postcondition holds for an actual call.
+- **Hand-edited AST (`Edited`).** A function returning `a` with
+  `ensures \result == b` is refuted with structured solc documentation. If
+  that documentation is replaced by a plain string, it is accepted as absent
+  and the row becomes `proved [diamond]`; `plain_lost` and `node_read` explain
+  the reader behavior. Separately, changing the identifier's
+  `referencedDeclaration` from `a` to `b` while retaining the name `a` leaves
+  the refuted row unchanged: `reference_ignored` shows that this identifier
+  translation uses the name. These edited inputs are not solc output, so the
+  examples do not assert that solc emits inconsistent references.
+
 ## Evaluation order
 
 Legacy and `.viaIR` presets select expression schedules, not every compiler
