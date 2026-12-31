@@ -46,5 +46,10 @@
   "Classical.choice",
   "Quot.sound",
   "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryErrorLoops.lean:Solidity.ElabKnotLaws.RankClosed.EntryErrorLoops.spare_needed": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
  ]
 }

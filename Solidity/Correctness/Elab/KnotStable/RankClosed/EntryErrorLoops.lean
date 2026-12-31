@@ -11,17 +11,18 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementLoopPrepareReser
 It leaves open whether a source loop with such a statement in it pays for them (`Paid`) at the statements of `Lowers`. It does.
 
 * **Preparation** keeps the calls that a `Reader` finds, at every depth (`prepared_calls`), so also their largest charge, with no
-  condition on the scheme: the entry schemes are a case.
+  condition on the scheme: the entry schemes are a case. `StatementLoopPrepareReserve.roots_prepared` is the case `roots`.
 * **Lowering** adds none (`lowers_calls`): each one in a written statement is one of the loop. This holds for `while`, `for` and
   `do … while`, with the loops, blocks, updates and flags in them. `StatementLoopLowerReserve.lowers_roots` is the case `roots`,
   by an induction that is private there and for `roots` only. The `#guard` is a run, which is evidence, no proof.
 * **Payment** (`loop_paid`): the loop pays for the prepared loop, and with a unit of the scheme to spare for each statement of `Lowers`, at
   every scheme and every `r`. `loop_transfer` carries a comparison at the value at `r` over to `entryValue r`: `≤` always, `<` where the unit
-  is positive. That unit is the one to spare. In the leading part it is zero, and `<` can fail there: `spare_exact` has a loop
-  that costs exactly a unit more than what it is lowered to. The strict drop is that of the payment.
+  is positive. That unit is the one to spare, and `<` needs it: without one, `spare_needed` has a loop whose value at `roots` drops, by a
+  call behind a `break`, while the new value is equal. There can be no more to spare than the unit (`spare_exact`).
 * **The values** (`loop_low`): for base calls that a `Reader` finds, the comparison at `r` holds too, if the passes keep the largest charge
-  of an expression and the written expressions are free. `emitted_low` takes a bound to the statements nested in what is written.
-  `entry_low` and `loop_field`, the field `StmtBoundsV2.loop`, are at the entry schemes, for every contract and any fresh names.
+  of an expression and the written expressions are free. `entry_low` and `loop_field`, the field `StmtBoundsV2.loop`, are at the entry
+  schemes, for every contract and any fresh names; there only the payment is shown to drop strictly. `emitted_low` takes a bound on what is
+  written to the statements nested in it through blocks, branches and loop bodies, if leaving the top keeps the scheme.
 
 A `Reader` is, for one, an `r` that meets `Base` and does not look into the blocks of a `try` (`readers`). What `r` has to
 hold for a `try` or a send is not treated, nor are the hoists of a lowered loop, and no final rank is chosen.
@@ -45,7 +46,7 @@ structure Reader (q : RawStmt → List RawExpr) : Prop where
 variable {q r : RawStmt → List RawExpr} {xs : List RawExpr}
 
 /-- **Which are such readers**: the added calls; base calls that meet `Base` and do not look into the blocks of a `try`, the
-landed `roots` among them; and base calls that are, together with the added ones. -/
+landed `roots` among them; and `withErrors r` for every reader `r`. -/
 theorem readers : Reader errorRoots ∧ Reader roots ∧
     (∀ r, Base r → (∀ e g as rets ok err code pnc other, r (.tryCall e g as rets ok err code pnc other) =
       r (.tryCall e g as rets [] [] code [] [])) → Reader r) ∧ ∀ r, Reader r → Reader (withErrors r) := by
@@ -297,8 +298,8 @@ theorem loop_low (H : Reader r) (keep : PassesKeep C (exprPotential (S sc).w) sc
     simp only [valueAt]; omega
 
 omit [FreshNames] in
-/-- **The same at any depth**, where the update of a `for` loop stands behind a guard and in the body: a bound on what the
-loop is lowered to bounds each nested statement, if leaving the top keeps the scheme. -/
+/-- **The same for nested statements**, through blocks, branches and loop bodies, where the update of a `for` loop stands: a bound
+on what the loop is lowered to bounds each of them, if leaving the top keeps the scheme. -/
 theorem emitted_low (top : ∀ sc, S {sc with top := false} = S sc) {root : ElabScope} {n : Nat}
     (low : ∀ t ∈ ss, entryValue r S (.stmt t) root ≤ n) (path : StatementLoopNested.EmittedAt ss root t sc) :
     entryValue r S (.stmt t) sc ≤ n := by
@@ -338,7 +339,7 @@ theorem loop_field (H : Reader r)
   exact StatementLexLift.rel_iff.mpr (.inl (StatementLexLift.rel_iff.mpr (.of_stays
     (StatementLexLift.stays_nat_iff.mpr first) second)))
 
-/-! ## No more than a unit to spare -/
+/-! ## The unit to spare -/
 
 /-- **The unit is all there is to spare**: `while (true) { revert f(as); }`, which the passes keep, is lowered to a loop that
 costs exactly one unit less, at every scheme. So the leading part, where source loops do not count, is equal and does not drop. -/
@@ -358,10 +359,28 @@ theorem spare_exact (base : Base r) (C : Contract) (Γ : ECtx) (f : String) (as 
     simp only [EntryStatementValue.entryValue, valueAt, RawStmt.flatMapDeep_eq _ (.whileLoop ..), RawStmt.flatMapDeep_eq _ (.loop ..), own,
       RawStmt.blocks, LoopCodings.peak, stmtCount, listCount]
     omega
+/-- **Without a unit, `<` does not carry over**, already at `roots`: in `while (true) { revert f(); break; g(); }` the lowering drops the
+call of `g` behind the `break`. Where heads cost one, calls nothing and source loops nothing, the value at `roots` drops, but the
+error call of `f` keeps the new value equal. -/
+theorem spare_needed (C : Contract) (Γ : ECtx) (sc : ElabScope) :
+    let s := RawStmt.whileLoop {} (.bool true) [.revertErr "f" [], .brk, .call (.name "g") []]
+    let S : ElabScope → Scheme := fun _ => scheme (fun _ => 0) (fun _ => 1) .leading
+    LoopPrepared C sc Γ s s ∧ ∃ t, Lowers sc s [t] ∧ valueAt roots S (.stmt t) sc < valueAt roots S (.stmt s) sc ∧
+      EntryStatementValue.entryValue roots S (.stmt t) sc = EntryStatementValue.entryValue roots S (.stmt s) sc := by
+  refine ⟨⟨_, .whileLoop {} (.bool true) [.revertErr "f" [], .brk, .call (.name "g") []], rfl,
+    by simp [RawStmt.mapExprsM, RawLoopSpec.mapM, fnPure]; rfl, by simp [bytesStmt, RawStmt.mapExprsM, bytesPure]; rfl⟩,
+    .block [.declBool (FreshNames.name "brk" 0) false, .loop {} (.binop .and (.unop .not (.name (FreshNames.name "brk" 0))) (.bool true))
+      [.revertErr "f" [], .setBool (FreshNames.name "brk" 0) true]], ⟨([], 0), {}, ([], 1), {}, ?_⟩, ?_, ?_⟩
+  · simp [lowerLoops, LowerKernel.fixed.1, LowerKernel.fixed.2.1, LowerKernel.fixed.2.2, LowerKernel.listStep,
+      LowerKernel.stmtStep, LowerKernel.stmtInside, LowerKernel.loopStep, LowerKernel.loopFinish, RawExpr.hasIncDec, RawExpr.any]
+    rfl
+  all_goals simp [EntryStatementValue.entryValue, valueAt, withErrors, roots, errorRoots, RawStmt.flatMapDeep_eq, RawStmt.blocks,
+    RawStmt.declBool, RawStmt.setBool, LoopCodings.peak, LoopCodings.peaks, most, RawStmt.exprs, RawLoopSpec.exprs, scheme,
+    Scheme.root, exprPotential, exprPotentials, OutputCodings.callWeights]
 end Loop
 
 /-- `for (revert A(); ; revert B();) { do { if (b) { require(c, C()); break; } unchecked { revert D(); } } while (d);
-while (x++) { revert E(); } if (e) break; }`: the update runs behind a guard, and the last condition moves into its body. -/
+while (x++) { revert E(); } if (e) break; }`: the update runs behind a guard, and the condition `x++` moves into its body. -/
 private def sample : RawStmt :=
   let err (f : String) : RawStmt := .revertErr f [.name "a"]
   .forLoop {} [err "A"] none [err "B"]
@@ -393,6 +412,8 @@ private def sample : RawStmt :=
 #guard_msgs (whitespace := lax) in #print axioms entry_low
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryErrorLoops.loop_field' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms loop_field
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryErrorLoops.spare_needed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms spare_needed
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryErrorLoops.spare_exact' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms spare_exact
 end Solidity.ElabKnotLaws.RankClosed.EntryErrorLoops
