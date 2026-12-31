@@ -4,6 +4,11 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryDepthStatement.lean:Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement.Charges.between": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryDepthStatement.lean:Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement.Charges.called": [
   "Quot.sound",
   "propext"

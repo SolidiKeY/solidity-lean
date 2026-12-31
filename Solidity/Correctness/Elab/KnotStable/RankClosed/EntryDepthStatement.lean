@@ -1,6 +1,5 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryRawPrelude
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntrySchemeLaws
-import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementCalls
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementPush
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementValue
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementCore
@@ -147,11 +146,6 @@ omit [FreshNames] in
 /-- The conditions of the landed theorems on the passes. -/
 theorem Charges.conditions (H : Charges R d) (sc : ElabScope) : TryPushCodings.Conditions (count (d sc)) :=
   TryPushCodings.count_conditions (H.free sc)
-
-omit [FreshNames] in
-/-- The conditions of the landed theorems on call statements. -/
-theorem Charges.suits (H : Charges R d) (sc : ElabScope) : EntryStatementCalls.Suits R d .leading sc :=
-  ⟨H.free sc, H.dearest sc, H.output sc⟩
 
 omit [FreshNames] in
 /-- What hoisting an expression requests counts at most the expression. -/
@@ -449,6 +443,8 @@ end Families
 #guard_msgs (whitespace := lax) in #print axioms Charges.called
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement.Charges.loop' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms Charges.loop
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement.Charges.between' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Charges.between
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement.branch_ahead' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms branch_ahead
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryDepthStatement.hoist_ahead' depends on axioms: [propext, Classical.choice, Quot.sound] -/
