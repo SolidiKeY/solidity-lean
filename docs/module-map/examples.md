@@ -655,6 +655,12 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Stress/HookedToken/Sum.lean` | [st-hooked-token.md](examples.d/st-hooked-token.md) |  |
 | `Examples/Stress/HookedToken/Model.lean` | [st-hooked-token.md](examples.d/st-hooked-token.md) |  |
 | `Examples/Stress/HookedToken/SupplyClauses.lean`, `Examples/Stress/HookedToken/MoveClauses.lean` | [st-hooked-token.md](examples.d/st-hooked-token.md) |  |
+| `Examples/Stress/LendingPool.lean` | [st-lending-pool.md](examples.d/st-lending-pool.md) |  |
+| `Examples/Stress/LendingPool/Import.lean` | [st-lending-pool.md](examples.d/st-lending-pool.md) |  |
+| `Examples/Stress/LendingPool/Functions.lean` | [st-lending-pool.md](examples.d/st-lending-pool.md) |  |
+| `Examples/Stress/LendingPool/Operations.lean` | [st-lending-pool.md](examples.d/st-lending-pool.md) |  |
+| `Examples/Stress/LendingPool/Properties.lean` | [st-lending-pool.md](examples.d/st-lending-pool.md) |  |
+| `Examples/Stress/LendingPool/Gaps.lean` | [st-lending-pool.md](examples.d/st-lending-pool.md) |  |
 | `Examples/Stress/PaymentChannel.lean` | [st-payment-channel.md](examples.d/st-payment-channel.md) |  |
 | `Examples/Stress/PaymentChannel/Contract.lean` | [st-payment-channel.md](examples.d/st-payment-channel.md) |  |
 | `Examples/Stress/PaymentChannel/Paths.lean` | [st-payment-channel.md](examples.d/st-payment-channel.md) |  |

@@ -113,7 +113,7 @@ def staleMembers (fresh : Snapshot) : List String × List String :=
 
 open Lean Elab Command in
 /--
-info: verifier 3007
+info: verifier 3013
 (top): LeanTeX SolidityCorpus SolidityVerifierControls SolkeyTestSuite
 LeanTeX: Basic Builtins Defs LatexChar LatexCmd MkAppN RuleSyntax
 Solidity: AST ERC7201 Eqns FreshNames Hashes Keccak KeySort RevertBytes Scope Secp256k1 Semantics Signature SpecSyntax Syntax TypeGraph Update
@@ -257,13 +257,14 @@ Solidity.Examples.Source: AggregateTraversal AssumptionV2EventApproximation Assu
 Solidity.Examples.Source.DispatchTraversal: CalldataSpecial EmptySpecial Getter NamedAdmission NamedSelectedChild
 Solidity.Examples.SpecCollections: Definedness Eval Laws Notation Print Sets Symbols Term Values
 Solidity.Examples.SpecPredicates: Calls Closed GlobalUpdates Layered Limited Meaning Permits Printed Rewriting Solvent TotalUpdates UseLemma
-Solidity.Examples.Stress: Base64Lib DoubleEndedQueue ERC1967Proxy GovernorTimelock HookedToken PaymentChannel PredictionMarket RebasingToken RewardAccumulator SlashingStaking VaultVirtualShares VoteEscrow
+Solidity.Examples.Stress: Base64Lib DoubleEndedQueue ERC1967Proxy GovernorTimelock HookedToken LendingPool PaymentChannel PredictionMarket RebasingToken RewardAccumulator SlashingStaking VaultVirtualShares VoteEscrow
 Solidity.Examples.Stress.Base64Lib: Codec Import Publish Specs
 Solidity.Examples.Stress.ClonesFactory: Blockers Clone Deterministic Initialize Salt Source
 Solidity.Examples.Stress.DoubleEndedQueue: Contract Full Gaps Pop Push Rest Reverts Views Wrap
 Solidity.Examples.Stress.ERC1967Proxy: Limits UpgradeToAndCall
 Solidity.Examples.Stress.GovernorTimelock: Blockers
 Solidity.Examples.Stress.HookedToken: Callbacks Model MoveClauses Sum SupplyClauses
+Solidity.Examples.Stress.LendingPool: Functions Gaps Import Operations Properties
 Solidity.Examples.Stress.PaymentChannel: Close Contract Paths
 Solidity.Examples.Stress.PredictionMarket: Books Runs Solvency Source Specs
 Solidity.Examples.Stress.RebasingToken: Allowance Contract Shares Transfer TransferFrom

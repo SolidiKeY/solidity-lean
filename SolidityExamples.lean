@@ -1330,6 +1330,12 @@ import Solidity.Examples.Stress.HookedToken.Model
 import Solidity.Examples.Stress.HookedToken.MoveClauses
 import Solidity.Examples.Stress.HookedToken.Sum
 import Solidity.Examples.Stress.HookedToken.SupplyClauses
+import Solidity.Examples.Stress.LendingPool
+import Solidity.Examples.Stress.LendingPool.Functions
+import Solidity.Examples.Stress.LendingPool.Gaps
+import Solidity.Examples.Stress.LendingPool.Import
+import Solidity.Examples.Stress.LendingPool.Operations
+import Solidity.Examples.Stress.LendingPool.Properties
 import Solidity.Examples.Stress.PaymentChannel
 import Solidity.Examples.Stress.PaymentChannel.Close
 import Solidity.Examples.Stress.PaymentChannel.Contract
