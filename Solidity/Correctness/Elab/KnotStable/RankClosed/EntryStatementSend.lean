@@ -1,4 +1,5 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DecodeDeclaredSlice
+import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementEffects
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementAllGasSendGeneralOrder
 
 /-!
@@ -17,12 +18,17 @@ reserve 1 and `sliced hoistWeights.call` with the reserve 3, at raised names `K 
   name in `Written` and agrees at the three readers (`meets_lead`, `meets_sliced`, `meets_charge`).
 * `HeadPaid` is the named bound. `value` meets it where a declared `receive` is free (`head_free`), as at
   the two charges if `K` does not raise that name (`receive_free`); otherwise `value` can miss it.
-* `last`, `descends`, `final`: the rank with `refined C` last descends if what the passes leave fits in the
-  charge of the send (`Fits`) and hoisted values weigh no more than their sources. `Fits` fails where
-  receiver, amount and target are all names or literals, as in `(ok, ) = to.call{value: amount}("");`:
-  the charge of that send is 1, and `write_last_iff` asks for more.
-* `pays`: if the statement pays one more than `noRise` asks, in either component, the rank descends at
-  every site before any later component, without `Fits`.
+* `descends`: under the hypotheses of `noRise` in both components, `OutputsKeep` included, the rank
+  descends at every site if the last component drops at every site.
+* `last`: `refined C` drops at every site if what the passes leave fits in the charge of the send (`Fits`)
+  and hoisted values weigh no more than their sources (`Within`).
+* `final`: the rank at the two charges with `refined C` last descends under `Fits`, `Within` and
+  `OutputsKeep` at both charges, if `K` raises neither a name in `Written` nor a declared `receive` and
+  agrees at the three readers. `Fits` fails where receiver, amount and target are all names or literals,
+  as in `(ok, ) = to.call{value: amount}("");`: the charge of that send is 1, and `write_last_iff` asks
+  for more.
+* `pays`: under the hypotheses of `noRise` in both components, if the statement pays one more than those
+  ask in either, the rank descends at every site before any later component, without `Fits`.
 
 **What fails** with `refined C` last (the comparisons, not the goal):
 
@@ -37,7 +43,7 @@ reserve 1 and `sliced hoistWeights.call` with the reserve 3, at raised names `K 
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.EntryStatementSend
 open Semantics ElabV2 ElabV3 ElabAgree StmtDecreases
-open ElabAgree.HoistCallTailDecreases (Requests powerBlock)
+open ElabAgree.HoistCallTailDecreases (Requests)
 open DispatchReserve (Scheme Part scheme value charge roots scheme_call)
 open FreshCallValue (refined)
 open LoopCodings (most peak peaks most_le)
@@ -126,12 +132,22 @@ theorem meets_sliced : Meets fun _ => sliced hoistWeights.call where
 
 /-! ## Leading count and payment -/
 
+/-- A hoisted value costs no more than its source, at the charge `c`. -/
+abbrev OutputsKeep (c : ElabScope → String → Nat) (p : Part) (R : RawExpr → RawExpr → Prop)
+    (sc : ElabScope) : Prop :=
+  ∀ e v, R e v → exprPotential (priced c p sc).w v ≤ exprPotential (priced c p sc).w e
+
+/-- Both parts are a landed instance of the passes and of the requests of an expression. -/
+private theorem landed [FreshNames] (h : Meets c) (keep : OutputsKeep c p R sc) (s : RawStmt) :
+    RaisedStatementEffects.Meets C R (priced c p) sc s := by
+  cases p with
+  | payment => exact RaisedStatementEffects.payment_meets rfl (h.free sc) keep s
+  | leading => exact RaisedStatementEffects.leading_meets rfl (h.free sc) keep s
+
 /-- The passes raise no maximum over a statement. -/
 private theorem peak_low [FreshNames] (h : Meets c) {s s' : RawStmt} (prep : Prepared C sc Γ s s') :
-    peak (exprPotential (priced c p sc).w) s' ≤ peak (exprPotential (priced c p sc).w) s := by
-  cases p with
-  | payment => exact PassPaymentCharges.prepared_peak ⟨fun f w _ => h.free sc f w⟩ prep
-  | leading => exact PassCodings.prepared_peak (TryPushCodings.count_conditions (h.free sc)) prep
+    peak (exprPotential (priced c p sc).w) s' ≤ peak (exprPotential (priced c p sc).w) s :=
+  (landed (R := fun _ _ => False) h (fun _ _ no => no.elim) s).passes Γ s' prep
 
 /-- **The passes do not raise the amount.** -/
 theorem amount_le [FreshNames] (h : Meets c)
@@ -156,43 +172,17 @@ theorem amount_le [FreshNames] (h : Meets c)
     exact ⟨rfl, rfl, rfl, rfl⟩
   simpa [peak, RawStmt.exprs, most, peaks, RawStmt.blocks] using peak_low (p := p) h prep
 
-/-- Hoisting requests no call statement. -/
-private theorem request_roots (q : Requests C R e i) : ∀ s, i = .stmt s → s.flatMapDeep roots = [] := by
-  induction q with
-  | call | named => exact fun _ eq => nomatch eq
-  | operand _ _ ih => exact ih
-  | generated g =>
-    rintro _ ⟨⟩
-    cases g with
-    | assign | opAssign => simp [RawStmt.flatMapDeep, roots]
-    | power _ _ _ _ _ hs | shortCircuit _ _ _ hs | ternary _ _ _ hs =>
-      simp only [powerBlock, List.mem_cons, List.not_mem_nil, or_false] at hs
-      rcases hs with rfl | rfl | rfl <;> simp [RawStmt.flatMapDeep, roots]
-
-/-- A hoisted value costs no more than its source, at the charge `c`. -/
-abbrev OutputsKeep (c : ElabScope → String → Nat) (p : Part) (R : RawExpr → RawExpr → Prop)
-    (sc : ElabScope) : Prop :=
-  ∀ e v, R e v → exprPotential (priced c p sc).w v ≤ exprPotential (priced c p sc).w e
-
 /-- **What hoisting requests costs no more than its expression.** -/
-theorem request_cost (h : Meets c) (keep : OutputsKeep c p R sc) (q : Requests C R e i) :
+theorem request_cost [FreshNames] (h : Meets c) (keep : OutputsKeep c p R sc) (q : Requests C R e i) :
     value (priced c p) i sc ≤ exprPotential (priced c p sc).w e := by
-  have none := request_roots q
-  have stmt {s} (eq : i = .stmt s) : value (priced c p) (.stmt s) sc =
-      peak (exprPotential (priced c p sc).w) s + (priced c p sc).unit * ElabLoopMeasure.stmtCount s := by
-    simp only [value, Scheme.weight, none s eq, most, Nat.max_zero]
-  have call {f as res w t c₀ rn sf} : i ≠ .callRet f as res w t c₀ rn sf := fun eq => by
-    clear stmt none; induction q <;> simp_all
-  cases p with
-  | payment =>
-    have low := StatementLexLift.stays_nat_iff.mp (LoopPaymentCharges.requests_stays (u := c sc) (sc := sc) (sc' := sc)
-      (h.free sc _ (.fixed (by decide))) keep q)
-    cases i <;> first | exact absurd rfl call | exact low |
-      exact Nat.le_trans (Nat.le_of_eq (stmt rfl)) (Nat.le_trans (Nat.le_of_eq (congrArg _ (Nat.one_mul _))) low)
-  | leading =>
-    have low := TryPushCodings.requests_le (TryPushCodings.count_conditions (h.free sc)) keep q
-    cases i <;> first | exact absurd rfl call | exact low |
-      exact Nat.le_trans (Nat.le_of_eq (stmt rfl)) (Nat.le_trans (Nat.le_of_eq (congrArg _ (Nat.zero_mul _))) low)
+  have free : value (priced c p) i sc = value (RaisedStatementEffects.freed (priced c p)) i sc := by
+    induction q with
+    | operand _ _ ih => exact ih
+    | generated g =>
+      rw [RaisedStatementEffects.plain_value (.generated g),
+        RaisedStatementEffects.plain_value (.generated g)]; rfl
+    | _ => rfl
+  exact free ▸ (landed h keep (.eval [e])).requests e i q
 
 /-- **The named bound: what the statement has to pay for its head**, `receive` with the source amount,
 asked only where `receive` passes the guards. `head_free` gives it at `value` where the head is free. -/
@@ -230,8 +220,9 @@ theorem write_value (x : RawExpr) (b : Bool) :
   have atom : (priced c p sc).w.atom = 0 := (DispatchReserve.scheme_light ..).atom
   simp [peak, roots, RawStmt.blocks, RawStmt.exprs, most, ElabLoopMeasure.stmtCount, exprPotential, atom]
 
-/-- **No site rises above `n`**, in the leading count and in the payment, if `n` is at least the value of
-the send and pays for the head: so `n` may be the value, or that and any charge more. -/
+/-- **No site rises above `n`**, in the leading count and in the payment, if hoisted values cost no more
+than their sources (`OutputsKeep`) and `n` is at least the value of the send and pays for the head:
+so `n` may be the value, or that and any charge more. -/
 theorem noRise [FreshNames] (h : Meets c) (keep : OutputsKeep c p R sc)
     (whole : value (priced c p) (.stmt (.send T x r a true)) sc ≤ n) (head : HeadPaid c p sc a n) :
     Arm C R T x r a sc fun i sc' => value (priced c p) i sc' ≤ n := by
@@ -357,13 +348,15 @@ variable [FreshNames] (h₁ : Meets c₁) (h₂ : Meets c₂)
   (head₁ : HeadPaid c₁ .leading sc a n₁) (head₂ : HeadPaid c₂ .payment sc a n₂)
 include h₁ h₂ keep₁ keep₂ whole₁ whole₂ head₁ head₂
 
-/-- **One more in the leading count or in the payment is enough**, whatever the last component does. -/
+/-- **One more in the leading count or in the payment is enough**, under the hypotheses of `noRise` in
+both components, whatever the last component does. -/
 theorem pays (more : n₁ < m₁ ∨ n₁ = m₁ ∧ n₂ < m₂) :
     Arm C R T x r a sc fun i sc' => WellFoundedRelation.rel (rank c₁ c₂ q i sc') ((m₁, m₂), m) :=
   (noRise h₁ keep₁ whole₁ head₁).map₂ (noRise h₂ keep₂ whole₂ head₂) fun _ _ _ _ =>
     below_iff.mpr (by omega)
 
-/-- **The rank descends at every site** if the last component drops at every site. -/
+/-- **The rank descends at every site** if the last component drops at every site, under the hypotheses of
+`noRise` in both components. -/
 theorem descends (low : Arm C R T x r a sc fun i sc' => q i sc' < m) :
     Arm C R T x r a sc fun i sc' => WellFoundedRelation.rel (rank c₁ c₂ q i sc') ((n₁, n₂), m) :=
   ((noRise h₁ keep₁ whole₁ head₁).map₂ (noRise h₂ keep₂ whole₂ head₂) fun _ _ => And.intro).map₂ low
@@ -372,7 +365,9 @@ theorem descends (low : Arm C R T x r a sc fun i sc' => q i sc' < m) :
 end Rank
 
 /-- **The rank at the two charges, with the raised names `K sc` and `refined C` last**, at `value` itself:
-it descends at every site where `K` does not raise a declared `receive` and the operands fit. -/
+it descends at every site under all of these: hoisted values cost no more than their sources at both charges
+(`OutputsKeep`) and weigh no more (`Within`), `Fits`, and `K` raises neither a declared `receive` nor a
+name in `Written` and agrees at the three readers. -/
 theorem final [FreshNames] {K : ElabScope → String → Prop} (out : ∀ sc f, Written f → ¬ K sc f)
     (receive : ∀ sc d, K (receiveReader d sc) = K sc)
     (branch : ∀ sc : ElabScope, K {sc with top := false} = K sc)
