@@ -1,23 +1,35 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryEnumNames
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementCore
-import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementLoopPrepareReserve
+import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementInit
+import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementOwn
+import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementWrites
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementComputedCallGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementLoopLowerReserve
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementLoopPrepareReserve
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementNamedCallGeneralOrder
 
 /-!
-# The wide-call count at a statement: passes, nested statements and loops
+# The wide-call count at a statement
 
 `EntryEnumNames.repaired` puts `spread`, the largest count `wide` of calls with two arguments or more along a
 path, between the leading count and the payment. By `EntryEnumNames.insert` an old comparison passes where
-`spread` does not rise. This file shows that for a first part of the requests whose parent is a statement, at
-every charge `D` of names that meets the premise written at each theorem.
+`spread` does not rise. This file shows that for a part of the requests whose parent is a statement, at every charge `D` of
+names that meets the premise written at each theorem.
 
 * **The passes do not raise `wide`**, where the names that they write (`TryPushCodings.Written`) are free: the
   four preprocessing passes (`prepared_peak`) and the preparation of a loop (`passes_keep`).
 * **Level**: a statement of a branch, a body, a block, a `checked` block or a clause of a `try` (`nested`), and
-  the statements that a source loop is lowered to (`loop`).
-* **Level where no name costs more than `#callValue`**: the statements of `unchecked { … }` (`unchecked`).
+  the statements that a source loop is lowered to (`loop`). Where no name costs more than `#callValue`, also the
+  statements of `unchecked { … }` (`unchecked`).
+* **Level at `Fit`** (written names free, no name above `#callValue`, outputs of the hoister no more than their
+  source): initializations, assignments, updates and wrapped pushes (`site_le`), memory and the slice base
+  (`memory_le`), storage (`storage_le`), a transfer, a push and a pop with the getter of the receiver
+  (`member_le`, `push_le`), the requests of a lowered loop (`lowered_loop`), and call statements (`call_sites`
+  and `request_le`, at the calls and the discarded built-ins of `named_low` and `computed_low`). A receiver put
+  first is no new argument there: the statement counts `#callValue(e, args)` already. An assignment and the
+  memory initializers also ask for `Plain`: no function in scope is charged.
 
-Not treated here: the other statements. Nothing here proves `Solidity.Goals.elabKernelTotal`.
+Not treated here: `require`, `revert`, `try`, sends and tuples. Nothing here proves `Solidity.Goals.elabKernelTotal`.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.EntrySpreadStatement
 open Semantics ElabV2 ElabV3 ElabAgree ElabAgree.StmtDecreases LoopPreparationPeak
@@ -25,6 +37,9 @@ open EntryEnumNames (wide wides spread call_le)
 open TryPushCodings (Written)
 open LoopCodings (most peak most_le peak_le peaks_le PassesKeep)
 open DispatchReserve (roots)
+open HoistCallTailDecreases (Requests powerBlock)
+open TryPushFamilies (PushRequest)
+open ReceiverPushDecreases (getterCall pushOn hoistedFirst)
 
 variable {c : String → Nat} {n : Nat} {as bs : List RawExpr} {f : String}
 
@@ -374,6 +389,441 @@ theorem loop {ss : List RawStmt} (h : ∀ f, Written f → D sc f = 0) (source :
   · rw [← StatementLoopPrepareReserve.roots_prepared source prep]
     exact StatementLoopLowerReserve.lowers_roots low t ht r hr
 end Prepared
+/-! ## Requests and leaf statements -/
+section Leaves
+omit [FreshNames]
+variable {D : ElabScope → String → Nat} {sc : ElabScope} {s : RawStmt} {e : RawExpr}
+theorem args_le : wides c as ≤ wide c (.call f as) := by simp only [wide]; omega
+theorem own_le (h : e ∈ s.exprs) : wide (D sc) e ≤ spread D (.stmt s) sc := (stmt_le.mp (Nat.le_refl _)).1 e h
+theorem root_le (h : e ∈ roots s) : wide (D sc) e ≤ spread D (.stmt s) sc :=
+  (stmt_le.mp (Nat.le_refl _)).2.1 e h
+theorem hoist_eq : spread D (.hoist e) sc = wide (D sc) e := by simp [spread, DispatchReserve.charged, most]
+theorem callRet_eq {res w t k rn sf} : spread D (.callRet f as res w t k rn sf) sc = wide (D sc) (.call f as) := by
+  simp [spread, DispatchReserve.charged, most]
+theorem leaf_le (none : roots s = []) (blocks : s.blocks = []) (all : ∀ e ∈ s.exprs, wide (D sc) e ≤ n) :
+    spread D (.stmt s) sc ≤ n := stmt_le.mpr ⟨all, by rw [none]; exact nofun, by rw [blocks]; exact nofun⟩
+
+theorem literal_free (h : ∀ f, Written f → c f = 0) (bs : List Nat) : wide c (.bytesLit bs) = 0 := by
+  have : c bytesLitName = 0 := h _ (.fixed (by decide))
+  have nums (bs : List Nat) : wides c (bs.map .num) = 0 := by induction bs <;> simp_all [wides, wide]
+  simp [RawExpr.bytesLit, wide, this, nums]
+
+theorem names_free (ys : List String) : wides c (ys.map .name) = 0 := by
+  induction ys <;> simp_all [wides, wide]
+end Leaves
+
+/-! ## The sites -/
+/-- **The conditions on the charge**: the names that the passes write are free, no name costs more than `#callValue`,
+and the outputs of the hoister cost no more than their source. -/
+structure Fit (R : RawExpr → RawExpr → Prop) (D : ElabScope → String → Nat) (sc : ElabScope) : Prop where
+  free : ∀ f, Written f → D sc f = 0
+  top : ∀ f, D sc f ≤ D sc callValueName
+  keep : ∀ e a, R e a → wide (D sc) a ≤ wide (D sc) e
+/-- No function in scope is charged. It is used where a function value is dispatched. -/
+def Plain (D : ElabScope → String → Nat) (sc : ElabScope) : Prop :=
+  ∀ g, sc.funs.any (·.1 == g) = true → D sc g = 0
+
+section Sites
+variable {D : ElabScope → String → Nat} {sc : ElabScope} {s s' : RawStmt} {i : Call} {e r b : RawExpr}
+  {R : RawExpr → RawExpr → Prop} {args : List RawExpr}
+local notation "W" => wide (D sc)
+local notation "cost" => fun i => spread D i sc
+
+omit [FreshNames] in
+/-- **What hoisting an expression requests costs no more than it.** -/
+theorem request_le (F : Fit R D sc) (q : Requests C R e i) : cost i ≤ W e := by
+  induction q with
+  | call => exact Nat.le_of_eq hoist_eq
+  | named f ns args =>
+    have := selected_le (c := D sc) ((C.structFields f).map (·.1)) ns args
+    simp only [hoist_eq, wide]; split <;> omega
+  | @operand e a i ha _ ih =>
+    refine Nat.le_trans ih ?_
+    cases e <;> simp only [HoistCallTailDecreases.operands, List.mem_cons, List.not_mem_nil, or_false] at ha <;>
+      simp only [wide] <;> grind
+  | generated g =>
+    refine split_le.mpr ⟨?_, by rw [RaisedStatementOwn.emitted_roots (.hoisted g)]; exact Nat.zero_le _⟩
+    have name {a a'} (h : HoistCallTailDecreases.Output R a a') : W a' ≤ W a := by
+      rcases h with ⟨x, rfl⟩ | h <;> first | exact Nat.zero_le _ | exact F.keep _ _ h
+    cases g with
+    | power T r i ha hb hs =>
+      have := name ha; have := name hb
+      simp only [powerBlock, List.mem_cons, List.not_mem_nil, or_false] at hs
+      rcases hs with rfl | rfl <;>
+        simp [peak, LoopCodings.peaks, RawStmt.exprs, RawLoopSpec.exprs, most, wide, literal_free F.free] <;> omega
+    | shortCircuit x _ ha hs =>
+      have := F.keep _ _ ha
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hs
+      rcases hs with rfl | rfl <;> (try split) <;>
+        simp [peak, LoopCodings.peaks, RawStmt.exprs, most, wide] <;> omega
+    | ternary T x hc hs =>
+      have := F.keep _ _ hc
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hs
+      rcases hs with rfl | rfl | rfl <;>
+        simp [peak, LoopCodings.peaks, RawStmt.exprs, most, wide] <;> omega
+    | assign h => have := name h; simp [peak, RawStmt.exprs, most, wide]; omega
+    | opAssign => simp [peak, RawStmt.exprs, most, wide]
+
+/-- **An expression that the passes leave** costs no more than the source statement. -/
+theorem prepared_own (F : Fit R D sc) (prep : Prepared C sc Γ s s') (he : e ∈ s'.exprs) :
+    W e ≤ spread D (.stmt s) sc :=
+  Nat.le_trans ((peak_le.mp (prepared_peak F.free prep)).1 e he) (split_le.mp (Nat.le_refl _)).1
+
+/-- **Every request of a prepared expression**: the hoist routes, `transfer`, the operands of a compound
+assignment, of a send and of a `try`. -/
+theorem prepared_request (F : Fit R D sc) (prep : Prepared C sc Γ s s') (he : e ∈ s'.exprs)
+    (q : Requests C R e i) : cost i ≤ spread D (.stmt s) sc :=
+  Nat.le_trans (request_le F q) (prepared_own F prep he)
+
+omit [FreshNames] in
+theorem prepared_args (F : Fit R D sc) (h : HoistCallTailDecreases.Prepared R args as) :
+    wides (D sc) as ≤ wides (D sc) args := wides_le.mpr fun b hb => by
+  rcases h b hb with hb | ⟨a, ha, ⟨x, rfl⟩ | h⟩
+  · exact wide_mem hb
+  · exact Nat.zero_le _
+  · exact Nat.le_trans (F.keep _ _ h) (wide_mem ha)
+
+omit [FreshNames] in
+/-- A call on prepared arguments, no more than the source ones. -/
+theorem call_prepared (F : Fit R D sc) (len : as.length ≤ args.length)
+    (h : HoistCallTailDecreases.Prepared R args as) : W (.call f as) ≤ W (.call f args) :=
+  call_le (Nat.le_refl _) len (prepared_args F h)
+
+omit [FreshNames] in
+theorem left_le (F : Fit R D sc) (h : Left R r (.call f as)) : W (.call f as) ≤ W r := by
+  rcases h with ⟨_, h⟩ | ⟨⟨⟩⟩ | ⟨g, args, _, rfl, ⟨⟩, prep, len⟩
+  · exact F.keep _ _ h
+  · exact call_prepared F len prep
+
+omit [FreshNames] in
+theorem reaches_le (F : Fit R D sc) (h : Reaches C R r i) : cost i ≤ W r := by
+  rcases h with h | ⟨f, args, rfl, ⟨a, ha, h⟩ | ⟨T, y, x, rfl⟩⟩
+  · exact request_le F h
+  · exact Nat.le_trans (request_le F h) (Nat.le_trans (wide_mem ha) args_le)
+  · exact leaf_le rfl rfl (by simp [RawStmt.exprs, wide])
+
+omit [FreshNames] in
+/-- A chain of tests, each before a statement `w g`. -/
+theorem chain_le {tag : RawExpr} {w : String → RawStmt} {fail : RawStmt} (ht : W tag ≤ n)
+    (hf : spread D (.stmt fail) sc ≤ n) (cands : List (String × Nat)) (hw : ∀ c ∈ cands, spread D (.stmt (w c.1)) sc ≤ n) :
+    spread D (.stmt (cands.foldr (fun (g, t) rest => .ite (.binop .eqB tag (.num t)) [w g] [rest]) fail)) sc ≤ n := by
+  induction cands with
+  | nil => exact hf
+  | cons c cs ih =>
+    have := ih fun c h => hw c (.tail _ h); have := hw c (.head _)
+    exact stmt_le.mpr ⟨by simpa [RawStmt.exprs, wide] using ht, nofun, by simp_all [RawStmt.blocks]⟩
+
+omit [FreshNames] in
+theorem fail_free (F : Fit R D sc) {fail : RawStmt}
+    (h : fail ∈ [.revert, .revertRaw (.bytesLit ((encodePanic 0x51).map UInt8.toNat))]) :
+    spread D (.stmt fail) sc ≤ n := by
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+  rcases h with rfl | rfl <;> exact leaf_le rfl rfl (by simp [RawStmt.exprs, literal_free F.free])
+
+omit [FreshNames] in
+/-- **Every request of binding the result of `f(as)`**: its `.callRet`, the captures and the dispatch. -/
+theorem called_le (F : Fit R D sc) (plain : Plain D sc) (low : W (.call f as) ≤ n) :
+    CallBelow C sc f as fun i => spread D i sc ≤ n := by
+  have operand {h rest e} (k : HoistCallTailDecreases.Callee sc f as h rest)
+      (he : e = h ∨ e ∈ rest ∨ ∃ z, e = .name z) : W e ≤ n := by
+    have part {a} (h : a ∈ as) := Nat.le_trans (wide_mem h) (Nat.le_trans args_le low)
+    rcases k with ⟨rfl, rfl⟩ | ⟨_, rfl, rfl⟩ <;> rcases he with rfl | he | ⟨z, rfl⟩ <;>
+      first | exact Nat.zero_le _ | exact part (by simp_all)
+  refine ⟨fun _ _ => Nat.le_trans (Nat.le_of_eq callRet_eq) low, fun h rest k T y e s he hs => ?_,
+    fun h rest k tag dst fail ys cands ht _ _ known hf =>
+      chain_le (w := fun g => .assign (.name dst) (.call g (ys.map .name))) (operand k ht) (fail_free F hf) cands fun g hg => ?_⟩
+  · have := operand k he
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hs
+    rcases hs with rfl | rfl | rfl | rfl <;> exact leaf_le rfl rfl (by simp [RawStmt.exprs, this])
+  · exact leaf_le rfl rfl (by simp [RawStmt.exprs, wide, plain _ (known g hg), names_free])
+
+omit [FreshNames] in
+/-- **A wrapped push**: the capture of its operand, or a push of one value. -/
+theorem pushes_le {op : BinOp} {t : RawStmt} (h : Pushes op b r t) (hb : W b ≤ n) (hr : W r ≤ n) :
+    spread D (.stmt t) sc ≤ n := by
+  cases h with
+  | capture => exact leaf_le rfl rfl (by simpa [RawStmt.exprs] using hr)
+  | push v =>
+    have arg {v} (h : StmtDecreases.Operand r v) : W v ≤ n := by
+      rcases h with ⟨q, m, rfl⟩ | ⟨y, rfl⟩ <;> simp [wide, wides, hr]
+    refine leaf_le (by cases b <;> simp [roots, builtinMember]) rfl (List.forall_mem_cons.mpr
+      ⟨by simpa [wide] using hb, List.forall_mem_singleton.mpr ?_⟩)
+    cases v with
+    | same h => exact arg h
+    | num | neg => exact Nat.zero_le _
+    | other => simpa [wide] using hr
+    | zero h | signed _ h | unsigned _ h => simpa [wide] using arg h
+
+/-- **Initializations, assignments and their updates, and wrapped pushes** (`RaisedStatementWrites.Site`). Only the
+dispatch of an assignment asks for `Plain`. -/
+theorem site_le (F : Fit R D sc) (plain : (∃ l r, s = .assign l r) → Plain D sc)
+    (h : RaisedStatementWrites.Site C R sc s i) : cost i ≤ spread D (.stmt s) sc := by
+  cases h with
+  | declLow prep h => exact Nat.le_trans (reaches_le F h) (prepared_own F prep (.head _))
+  | declCalled res w prep left =>
+    exact Nat.le_trans (Nat.le_of_eq callRet_eq) (Nat.le_trans (left_le F left) (prepared_own F prep (.head _)))
+  | assignLow prep h =>
+    exact h.elim (prepared_request F prep (.head _)) fun h =>
+      Nat.le_trans (reaches_le F h) (prepared_own F prep (.tail _ (.head _)))
+  | assignCalled prep left h =>
+    exact h _ (called_le F (plain ⟨_, _, rfl⟩) (Nat.le_trans (left_le F left) (prepared_own F prep (.tail _ (.head _)))))
+  | operand _ prep h =>
+    exact h.elim (prepared_request F prep (.head _)) (prepared_request F prep (.tail _ (.head _)))
+  | @rewritten Γ Γ' op l r l' r' l₂ r₂ e _ _ prep hl hr run _ =>
+    have left := Nat.le_trans (F.keep _ _ hl) (prepared_own F prep (.head _))
+    have right : W r₂ ≤ spread D (.stmt (.opAssign op l r)) sc := by
+      rcases hr with ⟨x, rfl⟩ | hr
+      · exact Nat.zero_le _
+      · exact Nat.le_trans (F.keep _ _ hr) (prepared_own F prep (.tail _ (.head _)))
+    have node := narrowNode_keep F.free _ _ _ run
+    exact leaf_le rfl rfl (by simp only [RawStmt.exprs, wide] at *; simp [left]; try omega)
+  | push _ prep h | step _ prep h =>
+    have own {e} (he) := Nat.le_trans ((peak_le.mp (passes_keep F.free sc _ _ prep)).1 e he) (split_le.mp (Nat.le_refl _)).1
+    exact pushes_le h (own (.head _)) (by first | exact own (.tail _ (.head _)) | exact Nat.zero_le _)
+
+/-- **A prepared initializer in memory.** -/
+theorem initializer_le (F : Fit R D sc) (plain : Plain D sc)
+    (h : RaisedStatementInit.InitializerRequest C R sc r i) : cost i ≤ W r := by
+  cases h with
+  | @hoist a _ reach q =>
+    refine Nat.le_trans (request_le F q) ?_
+    unfold StatementSliceBaseGeneralOrder.initializerHoist at reach
+    repeat' split at reach
+    all_goals first | exact Nat.le_refl _ | (cases reach; first | done | exact Nat.le_refl _)
+  | argument eq _ ha q => subst eq; exact Nat.le_trans (request_le F q) (Nat.le_trans (wide_mem ha) args_le)
+  | lateCopy => exact leaf_le rfl rfl (by simp [RawStmt.exprs, wide])
+  | called left asked =>
+    have B := called_le (C := C) F plain (left_le F left)
+    exact asked (cost · ≤ W r) ⟨fun res w _ _ => B.result res w, B.capture, B.tree⟩
+
+/-- **`T memory x = e;`** and the slice base. -/
+theorem memory_le (F : Fit R D sc) (plain : Plain D sc) {T : RawTy} {x : String} :
+    (RaisedStatementInit.MemoryRequest C R T x e sc i → cost i ≤ spread D (.stmt (.declMemory T x (some e))) sc) ∧
+    (RaisedStatementInit.SliceBaseRequest C R x e sc i →
+      cost i ≤ spread D (.stmt (.declMemory (.named "#sliceBase") x (some e))) sc) := by
+  refine ⟨fun ⟨Γ, r, prep, q⟩ => Nat.le_trans (initializer_le F plain q) (prepared_own F prep (.head _)), fun h => ?_⟩
+  cases h with
+  | base q => exact Nat.le_trans (request_le F q) (own_le (.head _))
+  | declared path out typed prep q =>
+    refine Nat.le_trans (initializer_le F plain q) (Nat.le_trans (prepared_own F prep (.head _)) ?_)
+    exact leaf_le rfl rfl (by simpa [RawStmt.exprs] using Nat.le_trans (F.keep _ _ out) (own_le (.head _)))
+
+/-- **`T storage x = e;`**. -/
+theorem storage_le (F : Fit R D sc) {T : RawTy} {x : String} (h : RaisedStatementInit.StorageRequest C R T x e sc i) :
+    cost i ≤ spread D (.stmt (.declStorage T x (some e))) sc := by
+  cases h with
+  | whole prep _ q => exact prepared_request F prep (.head _) q
+  | argument prep _ ha q =>
+    exact Nat.le_trans (request_le F q) (Nat.le_trans (Nat.le_trans (wide_mem ha) args_le) (prepared_own F prep (.head _)))
+  | lateCopy => exact leaf_le rfl rfl (by simp [RawStmt.exprs, wide])
+  | result prep call typed shape =>
+    refine Nat.le_trans (Nat.le_of_eq callRet_eq) (Nat.le_trans ?_ (prepared_own F prep (.head _)))
+    cases call with
+    | ordinary _ out => exact F.keep _ _ out
+    | retained _ _ prepared len => exact call_prepared F len prepared
+
+/-- **A push, a pop and a transfer** `r.m(outer)`: the receiver, the arguments, and the getter `f(args)` of `r`. -/
+theorem member_le (F : Fit R D sc) {m : String} (prep : Prepared C sc Γ s (.call (.field r m) args)) :
+    ((Requests C R r i ∨ ∃ a ∈ args, Requests C R a i) → cost i ≤ spread D (.stmt s) sc) ∧
+    (∀ f as, r = .call f as → (∀ a ∈ as, Requests C R a i → cost i ≤ spread D (.stmt s) sc) ∧
+      ∀ bs, bs.length ≤ as.length → HoistCallTailDecreases.Prepared R as bs →
+        cost (getterCall f bs) ≤ spread D (.stmt s) sc) ∧
+    ∀ f as, R r (.call f as) → cost (getterCall f as) ≤ spread D (.stmt s) sc := by
+  have callee : W r ≤ _ := prepared_own F prep (e := .field r m) (.head _)
+  refine ⟨?_, ?_, fun f as h => Nat.le_trans (Nat.le_of_eq callRet_eq) (Nat.le_trans (F.keep _ _ h) callee)⟩
+  · rintro (q | ⟨a, ha, q⟩)
+    · exact Nat.le_trans (request_le F q) callee
+    · exact prepared_request F prep (.tail _ ha) q
+  · rintro f as rfl
+    exact ⟨fun a ha q => Nat.le_trans (request_le F q) (Nat.le_trans (Nat.le_trans (wide_mem ha) args_le) callee),
+      fun bs len h => Nat.le_trans (Nat.le_of_eq callRet_eq) (Nat.le_trans (call_prepared F len h) callee)⟩
+
+/-- **A push of one value**, on any receiver. -/
+theorem push_le (F : Fit R D sc) (prep : Prepared C sc Γ s (pushOn r b)) (q : PushRequest C R r b i) :
+    cost i ≤ spread D (.stmt s) sc := by
+  have ⟨own, getter, out⟩ := member_le (i := i) F prep
+  cases q with
+  | @first e _ he q =>
+    cases r <;> simp only [hoistedFirst, List.mem_cons, List.not_mem_nil, or_false] at he
+    case call f as => exact (getter f as rfl).1 e he q
+    all_goals rcases he with rfl | rfl <;> first | exact own (.inl q) | exact own (.inr ⟨_, .head _, q⟩)
+  | getter h =>
+    cases h with
+    | getter len h => exact ((member_le (i := .hoist (.num 0)) F prep).2.1 _ _ rfl).2 _ (Nat.le_of_eq len) h
+    | value _ h _ => exact out _ _ h
+  | pushed h q =>
+    cases h with
+    | getter => exact own (.inr ⟨_, .head _, q⟩)
+    | value _ _ h => exact Nat.le_trans (request_le F q) (Nat.le_trans (F.keep _ _ h) (prepared_own F prep (.tail _ (.head _))))
+
+omit [FreshNames] in
+/-- What a lowered loop hoists costs no more than its condition and its clauses. -/
+theorem loopHoists_whole {a : RawLoopSpec} {b : RawExpr} (low : ∀ e ∈ a.exprs ++ [b], wide c e ≤ n) :
+    ∀ e ∈ loopHoists a b, wide c e ≤ n := by
+  have and (es : List RawExpr) (z) (hz : wide c z ≤ n) (h : ∀ e ∈ es, wide c e ≤ n) : wide c (RawExpr.andAll es z) ≤ n := by
+    induction es with
+    | nil => exact hz
+    | cons e es ih =>
+      have := h e (.head _); have := ih fun e he => h e (.tail _ he)
+      simp only [RawExpr.andAll, List.foldr_cons, wide] at *; omega
+  have clauses (inv : List RawExpr) (hi : ∀ i ∈ inv, i ∈ a.inv ∨ i = .bool true) :
+      ∀ e ∈ clauseHoists { a with inv }, wide c e ≤ n := by
+    have inn (i) (h : i ∈ inv) : wide c i ≤ n := by
+      rcases hi i h with h | rfl
+      · exact low _ (by simp [RawLoopSpec.exprs, h])
+      · exact Nat.zero_le _
+    intro e he
+    simp only [clauseHoists, List.mem_append] at he
+    rcases he with he | he | he
+    · cases inv with
+      | nil => cases he
+      | cons i is =>
+        cases List.mem_singleton.mp he
+        refine and _ _ (inn _ ?_) fun e he => inn e (List.dropLast_subset _ he)
+        rw [List.getLast?_eq_getLast (List.cons_ne_nil i is)]; exact List.getLast_mem _
+    · split at he
+      · rename_i ds dec
+        exact Nat.le_trans (Nat.le_trans (wide_mem he) (by simp [wide])) (low (.tuple ds) (by simp [RawLoopSpec.exprs, dec]))
+      · exact low _ (by simp only [RawLoopSpec.exprs, List.mem_append]; exact .inl (.inr he))
+    · exact low _ (by simp only [RawLoopSpec.exprs, List.mem_append]; exact .inl (.inl (.inr he)))
+  intro e he; simp only [loopHoists, List.mem_cons] at he
+  rcases he with rfl | he
+  · exact low _ (by simp)
+  · unfold loopNormal at he; split at he
+    · exact clauses [.bool true] (by simp) e he
+    · exact clauses a.inv (fun _ => .inl) e he
+
+/-- **Every request of a lowered loop.** -/
+theorem lowered_loop (F : Fit R D sc) {a a' : RawLoopSpec} {b b' : RawExpr} {ss : List RawStmt}
+    (prep : Prepared C sc Γ (.loop a b ss) (.loop a' b' ss)) (he : e ∈ loopHoists a' b') (q : Requests C R e i) :
+    cost i ≤ spread D (.stmt (.loop a b ss)) sc :=
+  Nat.le_trans (request_le F q) (loopHoists_whole (fun _ h => prepared_own F prep h) e he)
+end Sites
+/-! ## Call statements -/
+section Calls
+open StatementNamedCallGeneralOrder StatementComputedCallGeneralOrder
+variable {D : ElabScope → String → Nat} {sc : ElabScope} {s s' : RawStmt} {i : Call} {e e' : RawExpr}
+  {R : RawExpr → RawExpr → Prop} {args : List RawExpr}
+local notation "W" => wide (D sc)
+local notation "cost" => fun i => spread D i sc
+
+omit [FreshNames] in
+/-- **The entry of a call statement**: a discarded built-in, or a call of a name, is a call that the statement makes. -/
+theorem entry_roots (e : RawExpr) (as : List RawExpr) :
+    (∀ es, entryValue (entryBuiltin C (.call e as)) = .eval es → ∀ a ∈ es, a ∈ roots (.call e as)) ∧
+    ∀ f xs, entryValue (entryBuiltin C (.call e as)) = .call (.name f) xs → .call f xs ∈ roots (.call e as) := by
+  cases e with
+  | name f => simp only [entryBuiltin]; split <;> simp only [entryValue] <;> refine ⟨?_, ?_⟩ <;> rintro _ <;> simp_all [roots]
+  | field b m =>
+    cases b with
+    | name x =>
+      by_cases h : builtinMember x m = true
+      · simp [entryBuiltin, entryValue, roots, h]
+      · simp only [entryBuiltin, entryValue, roots, h]; constructor <;> simp <;> split <;> simp_all
+    | _ => simp only [entryBuiltin, entryValue, roots]; constructor <;> split <;> simp_all
+  | _ => simp [entryBuiltin, entryValue, roots]
+
+omit [FreshNames] in
+private theorem order_callee (fs) : (∀ x, (RawExpr.name x).orderNamed fs = .ok (.name x)) ∧
+    (∀ x m, (RawExpr.field (.name x) m).orderNamed fs = .ok (.field (.name x) m)) ∧
+    ∀ a m e, (RawExpr.field a m).orderNamed fs = .ok e → ∃ a', e = .field a' m := by
+  have fuel (e : RawExpr) : ∃ k, RawExpr.mapMSlack + e.fuel = k + 2 :=
+    ⟨_, (Nat.sub_add_cancel (by simp only [RawExpr.mapMSlack]; omega)).symm⟩
+  refine ⟨fun x => ?_, fun x m => ?_, fun a m e run => ?_⟩
+  · obtain ⟨k, eq⟩ := fuel (.name x); unfold RawExpr.orderNamed RawExpr.mapM; rw [eq, RawExpr.mapMFuel_succ]; rfl
+  · obtain ⟨k, eq⟩ := fuel (.field (.name x) m); unfold RawExpr.orderNamed RawExpr.mapM
+    rw [eq, RawExpr.mapMFuel_succ]; simp only [pure_bind]; rw [RawExpr.mapMFuel_succ]; rfl
+  · obtain ⟨k, eq⟩ := fuel (.field a m); unfold RawExpr.orderNamed RawExpr.mapM at run
+    rw [eq, RawExpr.mapMFuel_succ] at run; simp only [pure_bind] at run
+    obtain ⟨b, _, run⟩ := bind_ok run; cases run; exact ⟨b, rfl⟩
+
+omit [FreshNames] in
+/-- Putting named arguments in order leaves the call that a call statement makes level. -/
+theorem order_roots (F : Fit R D sc) {bs : List RawExpr} (he : e.orderNamed sc.funs = .ok e')
+    (ha : args.mapM (RawExpr.orderNamed sc.funs) = .ok bs) :
+    ∀ r ∈ roots (.call e' bs), W r ≤ spread D (.stmt (.call e args)) sc := by
+  have keep := orderNamed_keep (constructors (c := D sc)) orderTerms sc.funs
+  exact most_le.mp (Nat.le_trans (map_roots F.top (order_callee _) keep he ha) (most_wide fun _ => root_le))
+
+private theorem fnPure_value (run : fnPure C Γ (.call callValueName args) = .ok e) : ∃ xs, e = .call callValueName xs := by
+  cases args with
+  | nil => rw [fnPure_call_nil] at run; cases run; exact ⟨_, rfl⟩
+  | cons h as =>
+    rw [fnPure_callValue _ _ _ _ _ (by decide) (by simp [show encodeBuiltin callValueName = false by decide])
+      (by decide)] at run
+    dsimp only at run
+    repeat' first | (cases run; exact ⟨_, rfl⟩) | split at run | obtain ⟨_, _, run⟩ := bind_ok run
+
+/-- The passes after the entry, on a list of arguments. -/
+private theorem pass_args (F : Fit R D sc) {xs ys zs : List RawExpr} (hy : xs.mapM (bytesPure C Γ) = .ok ys)
+    (hz : ys.mapM (narrowPure C sc.unchecked Γ) = .ok zs) : zs.length = xs.length ∧ wides (D sc) zs ≤ wides (D sc) xs := by
+  have := maps_le (bytesPure_keep constructors byteCasts (byteTerms F.free)) hy
+  have := maps_le (narrowPure_keep F.free _) hz; omega
+
+/-- **`f(args);`**: the call on the arguments that the passes leave, and a discarded built-in. -/
+theorem named_low (F : Fit R D sc) :
+    (∀ as, NamedPrepared C sc Γ f args as → W (.call f as) ≤ spread D (.stmt (.call (.name f) args)) sc) ∧
+    ∀ e, DiscardPrepared C sc Γ f args e → W e ≤ spread D (.stmt (.call (.name f) args)) sc := by
+  have fn := fnPure_keep (C := C) (Γ := Γ) constructors byteCasts (functionTerms F.free)
+  have start {bs} (h : args.mapM (RawExpr.orderNamed sc.funs) = .ok bs) := order_roots F ((order_callee _).1 f) h _ (.head _)
+  constructor
+  · rintro as ⟨ordered, typed, widened, _, h₁, h₂, h₃, h₄⟩
+    refine Nat.le_trans ?_ (start h₁); have := pass_args F h₃ h₄
+    refine Nat.le_trans (call_le (Nat.le_refl _) (Nat.le_of_eq this.1) this.2) ?_
+    unfold fnArgs at h₂; split at h₂
+    · obtain rfl := eq_of_beq ‹_›; obtain ⟨v, hv, h₂⟩ := bind_ok h₂; obtain ⟨xs, rfl⟩ := fnPure_value hv
+      cases h₂; exact fn _ _ hv
+    · have := maps_le fn h₂; exact call_le (Nat.le_refl _) (Nat.le_of_eq this.1) this.2
+  · rintro e ⟨_, _, _, _, h₁, h₂, h₃, h₄⟩
+    exact Nat.le_trans (narrowPure_keep F.free _ _ _ h₄) (Nat.le_trans
+      (bytesPure_keep constructors byteCasts (byteTerms F.free) _ _ h₃) (Nat.le_trans (fn _ _ h₂) (start h₁)))
+
+/-- **`e(args);` at a callee that is no name**: a receiver put first is no new argument, since the call
+`#callValue(e, args)` is counted at the statement. -/
+theorem computed_low (F : Fit R D sc) :
+    (∀ es es', PreparedCall C sc Γ (.call e args) (.eval es) (.eval es') → ∀ a ∈ es', W a ≤ spread D (.stmt (.call e args)) sc) ∧
+    ∀ as as', PreparedCall C sc Γ (.call e args) (.call (.name callValueName) as) (.call (.name callValueName) as') →
+      W (.call callValueName as') ≤ spread D (.stmt (.call e args)) sc := by
+  have fn := fnPure_keep (C := C) (Γ := Γ) constructors byteCasts (functionTerms F.free)
+  constructor <;> rintro as as' ⟨_, _, _, _, _, _, h₁, path, h₂, h₃, h₄⟩ <;>
+    obtain ⟨e', he, h₁⟩ := bind_ok h₁ <;> obtain ⟨args', ha, h₁⟩ := bind_ok h₁ <;> cases h₁ <;>
+    have low := order_roots F he ha
+  · obtain ⟨h₂, _⟩ := lift_ok (sc := sc) h₂
+    obtain ⟨_, k₂, eq⟩ := bind_ok h₂; cases eq; obtain ⟨_, h₃, eq⟩ := bind_ok h₃; cases eq
+    obtain ⟨_, k₃, eq⟩ := bind_ok h₃; cases eq; obtain ⟨_, k₄, eq⟩ := bind_ok h₄; cases eq
+    exact wides_le.mp (Nat.le_trans (pass_args F k₃ k₄).2 (Nat.le_trans (maps_le fn k₂).2
+      (wides_le.mpr fun a ha => low a ((entry_roots _ _).1 _ path a ha))))
+  · refine Nat.le_trans ?_ (low _ ((entry_roots _ _).2 _ _ path))
+    unfold entryFn at h₂; simp only [beq_self_eq_true, if_true] at h₂
+    change ((ElabM.lift (fnPure C Γ (.call callValueName as)) >>= fun v =>
+      match v with
+      | .call _ xs => pure (.call (.name callValueName) xs)
+      | _ => pure (.call (.name callValueName) as)) : ElabM RawStmt) sc _ _ = _ at h₂
+    cases hv : fnPure C Γ (.call callValueName as) with
+    | error _ => rw [hv] at h₂; cases h₂
+    | ok v =>
+      obtain ⟨xs, rfl⟩ := fnPure_value hv
+      rw [hv] at h₂; cases h₂; obtain ⟨_, h₃, eq⟩ := bind_ok h₃; cases eq
+      simp only [RawStmt.mapExprsM, (bytesPure_other C Γ).2.1, pure_bind] at h₃
+      obtain ⟨_, k₃, eq⟩ := bind_ok h₃; cases eq
+      simp only [RawStmt.mapExprsM, (narrowPure_other C _ Γ).2.1, pure_bind] at h₄
+      obtain ⟨_, k₄, eq⟩ := bind_ok h₄; cases eq
+      have := pass_args F k₃ k₄
+      exact Nat.le_trans (call_le (Nat.le_refl _) (Nat.le_of_eq this.1) this.2) (fn _ _ hv)
+
+omit [FreshNames] in
+/-- **The requests of a call `f(as)` that costs at most `n`**: of the whole, of an argument, and the `.callRet` on
+prepared arguments. Those of `f(args);` and `e(args);` are at `named_low` and `computed_low`. -/
+theorem call_sites (F : Fit R D sc) (low : W (.call f as) ≤ n) :
+    (∀ i, Requests C R (.call f as) i → cost i ≤ n) ∧ (∀ a ∈ as, ∀ i, Requests C R a i → cost i ≤ n) ∧
+    (∀ bs, HoistCallTailDecreases.Prepared R as bs → bs.length ≤ as.length → ∀ t,
+      cost (.callRet f bs none 256 t t false false) ≤ n) ∧
+    ∀ op a b k, as = [a, b, k] → ∀ i, Requests C R (.modular op a b k) i → cost i ≤ n :=
+  ⟨fun _ q => Nat.le_trans (request_le F q) low,
+    fun a ha _ q => Nat.le_trans (request_le F q) (Nat.le_trans (Nat.le_trans (wide_mem ha) args_le) low),
+    fun _ h len _ => Nat.le_trans (Nat.le_of_eq callRet_eq) (Nat.le_trans (call_prepared F len h) low),
+    fun op a b k eq _ q => Nat.le_trans (request_le F q) (Nat.le_trans (by subst eq; simp only [wide, wides]; omega) low)⟩
+end Calls
 
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntrySpreadStatement.passes_keep' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms passes_keep
@@ -385,4 +835,20 @@ end Prepared
 #guard_msgs (whitespace := lax) in #print axioms loop
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntrySpreadStatement.unchecked' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms unchecked
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntrySpreadStatement.site_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms site_le
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntrySpreadStatement.memory_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms memory_le
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntrySpreadStatement.push_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms push_le
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntrySpreadStatement.named_low' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms named_low
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntrySpreadStatement.computed_low' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms computed_low
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntrySpreadStatement.storage_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms storage_le
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntrySpreadStatement.call_sites' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms call_sites
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntrySpreadStatement.lowered_loop' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms lowered_loop
 end Solidity.ElabKnotLaws.RankClosed.EntrySpreadStatement

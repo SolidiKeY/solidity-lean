@@ -1,5 +1,30 @@
 {
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntrySpreadStatement.lean:Solidity.ElabKnotLaws.RankClosed.EntrySpreadStatement.call_sites": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntrySpreadStatement.lean:Solidity.ElabKnotLaws.RankClosed.EntrySpreadStatement.computed_low": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/EntrySpreadStatement.lean:Solidity.ElabKnotLaws.RankClosed.EntrySpreadStatement.loop": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntrySpreadStatement.lean:Solidity.ElabKnotLaws.RankClosed.EntrySpreadStatement.lowered_loop": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntrySpreadStatement.lean:Solidity.ElabKnotLaws.RankClosed.EntrySpreadStatement.memory_le": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntrySpreadStatement.lean:Solidity.ElabKnotLaws.RankClosed.EntrySpreadStatement.named_low": [
   "Classical.choice",
   "Quot.sound",
   "propext"
@@ -15,6 +40,21 @@
   "propext"
  ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/EntrySpreadStatement.lean:Solidity.ElabKnotLaws.RankClosed.EntrySpreadStatement.prepared_peak": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntrySpreadStatement.lean:Solidity.ElabKnotLaws.RankClosed.EntrySpreadStatement.push_le": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntrySpreadStatement.lean:Solidity.ElabKnotLaws.RankClosed.EntrySpreadStatement.site_le": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntrySpreadStatement.lean:Solidity.ElabKnotLaws.RankClosed.EntrySpreadStatement.storage_le": [
   "Classical.choice",
   "Quot.sound",
   "propext"
