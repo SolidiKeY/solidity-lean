@@ -43,12 +43,14 @@ the output relation does not raise that cost either (`request_le`).
 `EntryStatementCalls` treats these fields. If the outputs do not raise the cost (`StatementPushPopReserve.Outputs`) and a built-in
 that is discarded or hoisted whole is free (`Free`), `value` does not rise at `leading` and `payment`:
 * from a call of a name: `StatementNamedCallGeneralOrder.Comparisons` holds before a last component exactly if
-  that drops where both tie (`named_comparisons`);
+  that drops where both tie (`named_comparisons`). As there, a `.callRet` ranges over every `Prepared` list that
+  is no longer than the arguments, not only over those that the preparer returns;
 * from a call of any other callee but the members `push`, `pop` and `transfer`, likewise for
   `StatementComputedCallGeneralOrder.Comparisons`, only at requests that production reaches and dispatches that it
   returns (`computed_comparisons`, with `ComputedLast`; it also assumes `WithinV2`, as `callMember` does).
-Both drop from a call of `#callValue` to its arguments (`named_drops`, `computed_stays`), and the payment
-drops to a request under a power in an argument (`named_power`), which loses the unit of its loop.
+Both drop from a call of `#callValue` to its arguments (`named_drops`, `computed_stays`), and the payment drops from
+a call of a name to a request under a power in a prepared argument, where hoisting enters (`named_power`). Other
+drops, as where a capture replaces a charged argument of the `.callRet`, have no theorem; there `q` has nothing to do.
 
 A discarded built-in has to be free: `call_fields_fail` is the case `abi.encode();`, where it is not. `Free` fails
 at every name in `CallCodings.coders`, so at every built-in member, unless the scope declares it or a name that
@@ -611,7 +613,7 @@ open StatementPushPopReserve (Outputs)
 variable [FreshNames] {C : Contract} {R : RawExpr → RawExpr → Prop} {sc : ElabScope} {Γ : ECtx}
   {c h : String → Nat} {p : Part} {S : ElabScope → Scheme} {i : Call} {n : Nat} {s' : RawStmt}
 
-/-- **The requests of `f(as);` after the passes**, with the guards of
+/-- **The requests that are compared for `f(as);` after the passes**, with the guards of
 `StatementNamedCallGeneralOrder.Comparisons`. -/
 inductive Reached (C : Contract) (R : RawExpr → RawExpr → Prop) (sc : ElabScope) (f : String)
     (as : List RawExpr) : Call → Prop
@@ -793,7 +795,7 @@ theorem named_drops (out : Outputs R sc) {args as : List RawExpr}
   value_drops out q ((named_bounds (at_leading sc) lead_free _ args).1 as prep)
     ((named_bounds (at_payment sc) pay_free _ args).1 as prep)
 
-/-- **The payment of a call of a name drops to every request under a power in its arguments.** -/
+/-- **The payment of a call of a name drops to every request under a power in its prepared arguments.** -/
 theorem named_power (out : Outputs R sc) {f : String} {args as : List RawExpr} {a x : RawExpr}
     (prep : NamedPrepared C sc Γ f args as) (ha : a ∈ as) (u : UnderPower a x) (q : Requests C R x i) :
     value payment i sc < value payment (.stmt (.call (.name f) args)) sc := by
@@ -802,7 +804,8 @@ theorem named_power (out : Outputs R sc) {f : String} {args as : List RawExpr} {
   have := (named_bounds (at_payment sc) pay_free f args).1 as prep; omega
 
 /-- **The comparisons of `StatementNamedCallGeneralOrder.callName`** at the two reserved components before
-a last one `q` say exactly that `q` drops at each of their requests where both components tie. -/
+a last one `q` say exactly that `q` drops at each of their requests where both components tie; these include
+`.callRet`s on lists that the preparer does not return, as in that structure. -/
 theorem named_comparisons {q : Call → ElabScope → Nat} (out : Outputs R sc) {f : String}
     {args : List RawExpr}
     (free : StatementNamedCallGeneralOrder.discardedBuiltin C f = true ∨
