@@ -546,6 +546,8 @@ import Solidity.Examples.Stress.RebasingToken
 import Solidity.Examples.Stress.RewardAccumulator
 import Solidity.Examples.Stress.SlashingStaking
 import Solidity.Examples.Stress.Subscriptions.Charge
+import Solidity.Examples.Stress.Subscriptions.ChargeKeeps
+import Solidity.Examples.Stress.Subscriptions.Entry
 import Solidity.Examples.Stress.Subscriptions.Keeps
 import Solidity.Examples.Stress.Subscriptions.Refusals
 import Solidity.Examples.Stress.VaultVirtualShares

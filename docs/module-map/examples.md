@@ -677,6 +677,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Stress/Subscriptions.lean`, `Examples/Stress/Subscriptions/Parts.lean`, `Examples/Stress/Subscriptions/Charge.lean` | [st-subscriptions.md](examples.d/st-subscriptions.md) |  |
 | `Examples/Stress/Subscriptions/Keeps.lean` | [st-subscriptions.md](examples.d/st-subscriptions.md) |  |
 | `Examples/Stress/Subscriptions/Refusals.lean` | [st-subscriptions.md](examples.d/st-subscriptions.md) |  |
+| `Examples/Stress/Subscriptions/Entry.lean`, `Examples/Stress/Subscriptions/ChargeKeeps.lean` | [st-subscriptions.md](examples.d/st-subscriptions.md) |  |
 | `Examples/Stress/VaultVirtualShares.lean` | [st-vault-virtual-shares.md](examples.d/st-vault-virtual-shares.md) |  |
 | `Examples/Stress/VaultVirtualShares/Contract.lean` | [st-vault-virtual-shares.md](examples.d/st-vault-virtual-shares.md) |  |
 | `Examples/Stress/VaultVirtualShares/Flows.lean` | [st-vault-virtual-shares.md](examples.d/st-vault-virtual-shares.md) |  |
