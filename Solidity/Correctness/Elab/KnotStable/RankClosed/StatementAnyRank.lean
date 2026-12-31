@@ -487,7 +487,7 @@ end Fields
 
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementAnyRank.own' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms own
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementAnyRank.computed_of_plain' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementAnyRank.computed_of_plain' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms computed_of_plain
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementAnyRank.selected' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms selected

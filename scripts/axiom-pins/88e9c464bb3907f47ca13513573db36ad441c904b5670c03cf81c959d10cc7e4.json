@@ -1,6 +1,5 @@
 {
  "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementAnyRank.lean:Solidity.ElabKnotLaws.RankClosed.StatementAnyRank.computed_of_plain": [
-  "Classical.choice",
   "Quot.sound",
   "propext"
  ],
