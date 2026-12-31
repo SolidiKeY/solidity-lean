@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/EntryShallowCall.lean` | `call_layer` bounds the last-component depth of successful results from the production call arm, given depth preservation for the knot's inner hoister. |
