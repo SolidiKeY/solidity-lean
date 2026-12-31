@@ -2120,6 +2120,7 @@ import Solidity.Calculus.SpecCollections.Maps
 import Solidity.Calculus.SpecCollections.Notation
 import Solidity.Calculus.SpecCollections.Print
 import Solidity.Calculus.SpecCollections.Sequence
+import Solidity.Calculus.SpecCollections.Sets
 import Solidity.Calculus.SpecCollections.Symbols
 import Solidity.Calculus.SpecCollections.Term
 import Solidity.Calculus.SpecCollections.Values
@@ -2353,6 +2354,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.EntrySchemeLaws
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryScoped
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntrySlices
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntrySlicesField
+import Solidity.Correctness.Elab.KnotStable.RankClosed.EntrySpreadStatement
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementCalls
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementCore
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementErrors
