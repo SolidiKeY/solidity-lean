@@ -52,7 +52,12 @@ are asked for by the inputs of `StatementClosed.selected`: `hoist` at `Chosen`, 
 
 `entry_fails` has these at the entry rank. They refute statements about the rank, not a run of the
 elaborator. At the three forms `q` has to give up a strict drop of `refined C`, or a component before
-it has to drop. The other statements outside `Covered` and `Paid` are not decided. A rank with such a component, as
+it has to drop. `entry_holder_fails` gives the same obstruction for the data
+and held fields for `revert(arr[u +% v])` and `require(y == 0, arr[u +% v])` in an unchecked scope.
+Both schemes tie when the output relation admits the prepared value itself. The explicit modulo in
+the prepared index makes the holder cost more at `refined C`. The identity output relation satisfies
+`Outputs` and admits that value. `trailing_read` proves the read field without `Covered` or `Outputs`.
+The other statements outside `Covered` and `Paid` are not decided. A rank with such a component, as
 `EntryRank.frontRank`, `EntryLastComponent.level` or `PassCostTrailing.pending` allow, is not treated here.
 **`Solidity.Goals.elabKernelTotal` is not proved here.**
 -/
@@ -187,6 +192,12 @@ private theorem flat {m : RawExpr} (h : exprPotential (A sc).w m ≤ n) :
       ⟨by simpa [exprs] using h, by rw [none]; exact Nat.zero_le _, by rw [blocks]; nofun⟩⟩
   exact ⟨one rfl rfl rfl rfl, fun _ _ => one rfl rfl rfl rfl⟩
 
+/-- Reading the holder is free at a light scheme. -/
+private theorem read_le (light : Light (A {sc with top := false})) (c m : RawExpr) (x : String) :
+    value A (.stmt (.revertReason (.name x))) {sc with top := false} ≤
+      value A (.stmt (.requireReason c m)) sc :=
+  (flat (by simp only [exprPotential, light.atom]; exact Nat.zero_le _)).1
+
 /-- An own expression costs at most the statement. -/
 private theorem own_le (h : exprPotential (A sc).w e ≤ peak (exprPotential (A sc).w) s) :
     value A (.hoist e) sc ≤ value A (.stmt s) sc :=
@@ -299,8 +310,7 @@ theorem hoist_stays (a : Steady C A) (ka : Keeps C R A) :
       (hold prep (by rcases form with rfl | rfl <;> simp [RawStmt.exprs]) out _ x)
   · exact fun c c' m m' v x Γ sc _ prep out =>
       stays_nat_iff.mpr (hold prep (by simp [RawStmt.exprs]) out _ x)
-  · exact fun c m x sc _ => stays_nat_iff.mpr (flat (by
-      simp only [exprPotential, (a.light _).atom]; exact Nat.zero_le _)).1
+  · exact fun c m x sc _ => stays_nat_iff.mpr (read_le (a.light _) c m x)
   · rintro e as Γ e' as' sc prep i (req | ⟨x, hx, req⟩)
     · exact Nat.le_trans (ka.requests req sc) (a.transfer prep (.inl rfl))
     · exact Nat.le_trans (ka.requests req sc) (a.transfer prep (.inr hx))
@@ -724,11 +734,84 @@ omit last o in
 theorem trailing_branch (C : Contract) : BranchBoundsV2 C (EntryRank.rank (ReasonTrailing.trailing C)) :=
   entry_branch (trailing_last C)
 
+omit [FreshNames] last o in
+/-- The generated revert that reads the holder drops at the entry rank. -/
+theorem trailing_read (C : Contract) (c m : RawExpr) (x : String) (sc : ElabScope) :
+    WellFoundedRelation.rel
+      (EntryRank.rank (ReasonTrailing.trailing C) (.stmt (.revertReason (.name x))) {sc with top := false})
+      (EntryRank.rank (ReasonTrailing.trailing C) (.stmt (.requireReason c m)) sc) :=
+  rel_iff.mpr (falls (read_le (EntryRank.light _).1 c m x) (read_le (EntryRank.light _).2 c m x)
+    fun _ _ => ReasonTrailing.read_drops c m x sc)
+
 /-- `entry_fails` applies there too, whatever `R` is. -/
 example (chosen : S PassCostTrailing.test) :
     ¬ HoistBoundsV2 C R (EntryRank.rank (ReasonTrailing.trailing C)) S :=
   (entry_fails ReasonTrailing.of_refined).1 chosen
 end Entry
+
+section HolderWitness
+open PassCostTrailing (element wrapped zero)
+
+private def holderWorld : Contract := { vars := [], funs := [] }
+private def holderScope : ElabScope := { funs := [], unchecked := true, top := false }
+private def holderCtx : ECtx := byteCtx ++ [("arr", .mem (.array (.ref (.array (.prim .uint))))
+  (((elabTyW holderWorld (.array (.named "string"))).toOption.map (·.2)).getD []))]
+variable [FreshNames]
+
+private theorem element_passes : ReasonTrailing.Passes holderWorld holderScope holderCtx element wrapped := by
+  refine ⟨element, element, element, rfl, ?_, ?_, ?_⟩
+  · simp only [element, fnPure_index, fnPure_binop, (fnPure_other holderWorld holderCtx).2.1, pure_bind]
+    rfl
+  · simp only [element, bytesPure_index, bytesPure_binop, (bytesPure_other holderWorld holderCtx).2.1, pure_bind]
+    rfl
+  · simp only [element, narrowPure_index, narrowPure_binop, (narrowPure_other holderWorld _ holderCtx).2.1, pure_bind]
+    rfl
+
+private theorem zero_passes : ReasonTrailing.Passes holderWorld holderScope holderCtx zero zero := by
+  refine ⟨zero, zero, zero, rfl, ?_, ?_, ?_⟩
+  · simp only [zero, fnPure_binop, (fnPure_other holderWorld holderCtx).1, (fnPure_other holderWorld holderCtx).2.1, pure_bind]
+    rfl
+  · simp only [zero, bytesPure_binop, (bytesPure_other holderWorld holderCtx).1, (bytesPure_other holderWorld holderCtx).2.1, pure_bind]
+    rfl
+  · simp only [zero, narrowPure_binop, (narrowPure_other holderWorld _ holderCtx).1,
+      (narrowPure_other holderWorld _ holderCtx).2.1, pure_bind]
+    rfl
+
+/-- The data and held comparisons fail at a tied unchecked index when the output relation
+admits the prepared value itself. The witness uses an array of strings and two `uint8` values
+added with wrapping arithmetic. -/
+theorem entry_holder_fails :
+    let C : Contract := { vars := [], funs := [] }
+    (∀ {i j sc sc'}, refined C i sc < refined C j sc' → q i sc < q j sc') →
+    R wrapped wrapped →
+    (∀ w, w = RawStmt.revertReason ∨ w = RawStmt.revertRaw → S (w element) →
+      ¬ HoistBoundsV2 C R (EntryRank.rank q) S) ∧
+    (S (.requireReason zero element) → ¬ HoistBoundsV2 C R (EntryRank.rank q) S) := by
+  intro C last out
+  have tied₁ := PassCostTrailing.tied (S := leading) (sc := holderScope) rfl
+    (fun f hf => (entry_free holderScope f hf).1) "se1"
+  have tied₂ := PassCostTrailing.tied (S := payment) (sc := holderScope) rfl
+    (fun f hf => (entry_free holderScope f hf).2) "se1"
+  have rises := PassCostTrailing.refined_rises (C := holderWorld) (sc := holderScope) "se1"
+  constructor
+  · intro w form chosen bounds
+    exact not_below (tied₁.2.1 w form) (tied₂.2.1 w form) (last (rises.2.1 w form))
+      (bounds.data w form element wrapped wrapped "se1" holderCtx holderScope chosen
+        (element_passes.prepared w form) out)
+  · intro chosen bounds
+    exact not_below tied₁.2.2 tied₂.2.2 (last rises.2.2)
+      (bounds.held zero zero element wrapped wrapped "se1" holderCtx holderScope chosen
+        (zero_passes.require element_passes) out)
+
+/-- The identity relation satisfies the output hypotheses and admits the holder witness. -/
+example : Outputs holderWorld Eq ∧
+    ¬ HoistBoundsV2 holderWorld Eq (EntryRank.rank (ReasonTrailing.trailing holderWorld))
+      (fun _ => True) := by
+  refine ⟨?_, (entry_holder_fails ReasonTrailing.of_refined rfl).1
+    RawStmt.revertRaw (.inr rfl) trivial⟩
+  constructor <;> (intros; subst_vars; exact Nat.le_refl _)
+
+end HolderWitness
 
 section Met
 variable [FreshNames]
@@ -795,5 +878,12 @@ end Met
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryStatementOwn.trailing_branch' depends on
   axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms trailing_branch
+
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryStatementOwn.trailing_read' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms trailing_read
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryStatementOwn.entry_holder_fails' depends on
+  axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms entry_holder_fails
 
 end Solidity.ElabKnotLaws.RankClosed.EntryStatementOwn
