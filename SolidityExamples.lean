@@ -1030,6 +1030,7 @@ import Solidity.Examples.MutationKills.YulLayout
 import Solidity.Examples.MutationKills.YulWorld
 import Solidity.Examples.NonVacuity.CertificateCheck
 import Solidity.Examples.NonVacuity.ElabKernelTotal
+import Solidity.Examples.NonVacuity.InvariantFilter
 import Solidity.Examples.NonVacuity.PartialVerification
 import Solidity.Examples.NonVacuity.SessionOrigin
 import Solidity.Examples.NonVacuity.SurfaceLowering
