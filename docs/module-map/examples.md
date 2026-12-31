@@ -518,6 +518,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/MutationKills/YulComposition.lean` | [mutation-kills-yul-composition.md](examples.d/mutation-kills-yul-composition.md) |  |
 | `Examples/TotalSpecs/Mutex.lean` | [mutex-store-total.md](examples.d/mutex-store-total.md) |  |
 | `Examples/Tactics/OpenLoops/RowsNine.lean` | [native-browser-h109.md](examples.d/native-browser-h109.md) |  |
+| `Examples/NonVacuity/PartialVerification.lean` | [nv-partial-verification.md](examples.d/nv-partial-verification.md) |  |
 | `Examples/NonVacuity/SurfaceLowering.lean` | [nv-surface-lowering.md](examples.d/nv-surface-lowering.md) |  |
 | `Examples/TotalSpecs/OpenCountdown.lean` | [open-countdown-recursion.md](examples.d/open-countdown-recursion.md) |  |
 | `Examples/TotalSpecs/OpenWordOperations.lean` | [open-word-operations.md](examples.d/open-word-operations.md) |  |

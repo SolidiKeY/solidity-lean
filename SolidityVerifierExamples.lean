@@ -345,6 +345,7 @@ import Solidity.Examples.MutationKills.TokenSpec
 import Solidity.Examples.MutationKills.TypeGrammar
 import Solidity.Examples.MutationKills.TypingRuns
 import Solidity.Examples.NonVacuity.CertificateCheck
+import Solidity.Examples.NonVacuity.PartialVerification
 import Solidity.Examples.NonVacuity.SurfaceLowering
 import Solidity.Examples.Notation
 import Solidity.Examples.Panic.Capture
