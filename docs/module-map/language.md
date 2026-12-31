@@ -288,6 +288,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/StatementAbiDecodeTuples.lean` | [et3r-rank-closed-abi-decode-tuples.md](language.d/et3r-rank-closed-abi-decode-tuples.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/AnyHoistV2.lean` | [et3r-rank-closed-any-hoist-general-order.md](language.d/et3r-rank-closed-any-hoist-general-order.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/StatementAssignGeneralOrder.lean` | [et3r-rank-closed-assign-general-order.md](language.d/et3r-rank-closed-assign-general-order.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/StatementAssignReserve.lean` | [et3r-rank-closed-assign-reserve.md](language.d/et3r-rank-closed-assign-reserve.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/BuiltinCodings.lean` | [et3r-rank-closed-builtin-codings.md](language.d/et3r-rank-closed-builtin-codings.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/BuiltinLoopPayment.lean` | [et3r-rank-closed-builtin-loop-payment.md](language.d/et3r-rank-closed-builtin-loop-payment.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/BuiltinTailClosed.lean` | [et3r-rank-closed-builtin-tail-closed.md](language.d/et3r-rank-closed-builtin-tail-closed.md) |  |
@@ -394,6 +395,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/RaisedStatementInit.lean` | [et3r-rank-closed-raised-stmt-init.md](language.d/et3r-rank-closed-raised-stmt-init.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/RaisedStatementOwn.lean` | [et3r-rank-closed-raised-stmt-own.md](language.d/et3r-rank-closed-raised-stmt-own.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/RaisedStatementPush.lean` | [et3r-rank-closed-raised-stmt-push.md](language.d/et3r-rank-closed-raised-stmt-push.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/RaisedStatementSend.lean` | [et3r-rank-closed-raised-stmt-send.md](language.d/et3r-rank-closed-raised-stmt-send.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/RaisedStatementTry.lean` | [et3r-rank-closed-raised-stmt-try.md](language.d/et3r-rank-closed-raised-stmt-try.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/RaisedStatementTuples.lean` | [et3r-rank-closed-raised-stmt-tuples.md](language.d/et3r-rank-closed-raised-stmt-tuples.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/RaisedStatementWrites.lean` | [et3r-rank-closed-raised-stmt-writes.md](language.d/et3r-rank-closed-raised-stmt-writes.md) |  |
