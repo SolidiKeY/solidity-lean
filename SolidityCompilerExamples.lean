@@ -83,7 +83,6 @@ import Solidity.Examples.Goals.LoopsProducer
 import Solidity.Examples.Goals.LowerLoopsValidated
 import Solidity.Examples.Goals.LoweringDiagramV2
 import Solidity.Examples.Goals.LoweringDiagramV3
-import Solidity.Examples.Goals.LoweringSessionV2
 import Solidity.Examples.Goals.OpcodeEval
 import Solidity.Examples.Goals.Optimized
 import Solidity.Examples.Goals.Pins
@@ -404,12 +403,15 @@ import Solidity.Examples.RedTeam.Hunt.WordLevel
 import Solidity.Examples.RedTeam.Hunt.YulWorld
 import Solidity.Examples.RedTeam.Statement
 import Solidity.Examples.RedTeam.Statements.BackendTotalZeroBound
-import Solidity.Examples.RedTeam.Statements.InFragmentNames
+import Solidity.Examples.RedTeam.Statements.LoweringV2
 import Solidity.Examples.RedTeam.Statements.SessionLiftAddress
 import Solidity.Examples.RedTeam.Statements.SessionLiftPanic
+import Solidity.Examples.RedTeam.Statements.SessionLiftV2Names
 import Solidity.Examples.RedTeam.Trust.HeadlineAxioms
 import Solidity.Examples.Roadmap.V16.FramedReasonConsumer
 import Solidity.Examples.Roadmap.V16.LoopControls
+import Solidity.Examples.Stress.ClonesFactory
+import Solidity.Examples.Stress.ERC1967Proxy.ContractWide
 import Solidity.Examples.Tactics.Boundaries
 import Solidity.Examples.Tactics.Operators
 import Solidity.Examples.Tactics.PositionedTrace

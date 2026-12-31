@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/Stress/Subscriptions/Parts.lean:Solidity.Examples.Stress.Subscriptions.subscribe_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
