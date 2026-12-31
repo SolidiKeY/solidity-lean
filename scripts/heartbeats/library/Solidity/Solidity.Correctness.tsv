@@ -367,7 +367,7 @@ Elab.UncheckedNegationEntryV2	1260565	c06a57018b78f631
 Elab.UncheckedNegationEntryV2.Output	248804	c06a57018b78f631
 Frontend.ValidatorsExercised	427	c06a57018b78f631
 Frontend.ValidatorsExercised.CallChecks	1429	c06a57018b78f631
-Frontend.ValidatorsExercised.IrAtoms	63367	c06a57018b78f631
+Frontend.ValidatorsExercised.IrAtoms	18313	c06a57018b78f631
 Frontend.ValidatorsExercised.IrChecks	16530	c06a57018b78f631
 Frontend.ValidatorsExercised.JsonFields	2468	c06a57018b78f631
 Frontend.ValidatorsExercised.RationalArith	18895	c06a57018b78f631

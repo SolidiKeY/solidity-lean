@@ -769,7 +769,7 @@ RecursiveCopy	16880
 RecursiveStorage	15459
 RedTeam.Backend.AliasNoWorld	10854	c06a57018b78f631
 RedTeam.Backend.TransientSstore	12325	c06a57018b78f631
-RedTeam.Backend.YulCommentCarriageReturn	389	c06a57018b78f631
+RedTeam.Backend.YulCommentCarriageReturn	432	c06a57018b78f631
 RedTeam.Calculus.DiamondRecursion	6234	c06a57018b78f631
 RedTeam.Calculus.NotationAndPrecedence	4062	c06a57018b78f631
 RedTeam.Calculus.NotationHiddenBinder	4701	c06a57018b78f631
@@ -831,7 +831,7 @@ RedTeam.Hunt.InheritanceOverrides	164633	c06a57018b78f631
 RedTeam.Hunt.InlineAssembly	236151	c06a57018b78f631
 RedTeam.Hunt.InternalDispatch	234988	c06a57018b78f631
 RedTeam.Hunt.InvariantFilter	420961	c06a57018b78f631
-RedTeam.Hunt.IrReader	65185	c06a57018b78f631
+RedTeam.Hunt.IrReader	91882	c06a57018b78f631
 RedTeam.Hunt.LabelsPredicates	56417	c06a57018b78f631
 RedTeam.Hunt.LibraryCalls	125561	c06a57018b78f631
 RedTeam.Hunt.LibraryCallsSourceAdmission	41985	c06a57018b78f631
