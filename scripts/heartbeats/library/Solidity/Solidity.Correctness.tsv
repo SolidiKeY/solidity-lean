@@ -118,6 +118,7 @@ Elab.KnotStable.RankClosed.EntryStatementCalls	76549	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntryStatementCore	12396	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntryStatementInit	90983	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntryStatementPush	172861	c06a57018b78f631
+Elab.KnotStable.RankClosed.EntryStatementSend	32556	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntryStatementTry	304715	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntryStatementTupleDecode	69379	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntryStatementTuples	35274	c06a57018b78f631
