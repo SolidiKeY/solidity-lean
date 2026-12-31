@@ -738,4 +738,16 @@ theorem raised_decoder [FreshNames] (zero : ∀ e a, R e a → ∀ sc,
 #guard_msgs (whitespace := lax) in #print axioms prelude_rises
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntrySpreadHoist.raised_decoder' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms raised_decoder
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntrySpreadHoist.keeps_of_zero' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms keeps_of_zero
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntrySpreadHoist.member_request' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms member_request
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntrySpreadHoist.early_request' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms early_request
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntrySpreadHoist.reserved_meets' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms reserved_meets
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntrySpreadHoist.RisesAt.stays' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms RisesAt.stays
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntrySpreadHoist.raised_outputs' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms raised_outputs
 end Solidity.ElabKnotLaws.RankClosed.EntrySpreadHoist
