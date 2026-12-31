@@ -1030,8 +1030,10 @@ import Solidity.Examples.MutationKills.YulLayout
 import Solidity.Examples.MutationKills.YulWorld
 import Solidity.Examples.NonVacuity.CertificateCheck
 import Solidity.Examples.NonVacuity.ElabKernelTotal
+import Solidity.Examples.NonVacuity.PartialVerification
 import Solidity.Examples.NonVacuity.SessionOrigin
 import Solidity.Examples.NonVacuity.SurfaceLowering
+import Solidity.Examples.NonVacuity.WordLevelPipeline
 import Solidity.Examples.Notation
 import Solidity.Examples.Panic.Capture
 import Solidity.Examples.Panic.Eval
@@ -1342,6 +1344,8 @@ import Solidity.Examples.Stress.EcdsaLib.Specs
 import Solidity.Examples.Stress.Eip712Hashing
 import Solidity.Examples.Stress.Eip712Hashing.Encoding
 import Solidity.Examples.Stress.Eip712Hashing.Refusals
+import Solidity.Examples.Stress.EnumerableMap
+import Solidity.Examples.Stress.EnumerableMap.Blockers
 import Solidity.Examples.Stress.GovernorTimelock
 import Solidity.Examples.Stress.GovernorTimelock.Blockers
 import Solidity.Examples.Stress.HookedToken
@@ -1358,6 +1362,12 @@ import Solidity.Examples.Stress.LendingPool.Operations
 import Solidity.Examples.Stress.LendingPool.Properties
 import Solidity.Examples.Stress.MerkleDistributor
 import Solidity.Examples.Stress.MerkleDistributor.Runs
+import Solidity.Examples.Stress.NftMarketplace
+import Solidity.Examples.Stress.NftMarketplace.Blockers
+import Solidity.Examples.Stress.NftMarketplace.Clauses
+import Solidity.Examples.Stress.NftMarketplace.Contract
+import Solidity.Examples.Stress.NftMarketplace.Sales
+import Solidity.Examples.Stress.NftMarketplace.Specs
 import Solidity.Examples.Stress.PaymentChannel
 import Solidity.Examples.Stress.PaymentChannel.Close
 import Solidity.Examples.Stress.PaymentChannel.Contract

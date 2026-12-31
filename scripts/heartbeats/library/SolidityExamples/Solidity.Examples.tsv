@@ -738,8 +738,10 @@ MutationKills.YulLayout	7993	c06a57018b78f631
 MutationKills.YulWorld	7470	c06a57018b78f631
 NonVacuity.CertificateCheck	74828	c06a57018b78f631
 NonVacuity.ElabKernelTotal	143706	c06a57018b78f631
+NonVacuity.PartialVerification	21087	c06a57018b78f631
 NonVacuity.SessionOrigin	280949	c06a57018b78f631
 NonVacuity.SurfaceLowering	52417	c06a57018b78f631
+NonVacuity.WordLevelPipeline	28411	c06a57018b78f631
 Notation	47001
 Panic.Capture	5743	c06a57018b78f631
 Panic.Eval	2936	c06a57018b78f631
@@ -1016,6 +1018,8 @@ Stress.EcdsaLib.Specs	271447	c06a57018b78f631
 Stress.Eip712Hashing	270140	c06a57018b78f631
 Stress.Eip712Hashing.Encoding	7796	c06a57018b78f631
 Stress.Eip712Hashing.Refusals	84954	c06a57018b78f631
+Stress.EnumerableMap	394236	c06a57018b78f631
+Stress.EnumerableMap.Blockers	283183	c06a57018b78f631
 Stress.GovernorTimelock	271339	c06a57018b78f631
 Stress.GovernorTimelock.Blockers	765436	c06a57018b78f631
 Stress.HookedToken	544484	c06a57018b78f631
@@ -1032,6 +1036,12 @@ Stress.LendingPool.Operations	878567	c06a57018b78f631
 Stress.LendingPool.Properties	364192	c06a57018b78f631
 Stress.MerkleDistributor	596320	c06a57018b78f631
 Stress.MerkleDistributor.Runs	45869	c06a57018b78f631
+Stress.NftMarketplace	1	c06a57018b78f631
+Stress.NftMarketplace.Blockers	589040	c06a57018b78f631
+Stress.NftMarketplace.Clauses	24793	c06a57018b78f631
+Stress.NftMarketplace.Contract	73581	c06a57018b78f631
+Stress.NftMarketplace.Sales	835824	c06a57018b78f631
+Stress.NftMarketplace.Specs	974407	c06a57018b78f631
 Stress.PaymentChannel	1887255	c06a57018b78f631
 Stress.PaymentChannel.Close	3012400	c06a57018b78f631
 Stress.PaymentChannel.Contract	68540	c06a57018b78f631

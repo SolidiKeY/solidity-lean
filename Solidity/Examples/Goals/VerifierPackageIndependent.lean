@@ -113,7 +113,7 @@ def staleMembers (fresh : Snapshot) : List String × List String :=
 
 open Lean Elab Command in
 /--
-info: verifier 3044
+info: verifier 3053
 (top): LeanTeX SolidityCorpus SolidityVerifierControls SolkeyTestSuite
 LeanTeX: Basic Builtins Defs LatexChar LatexCmd MkAppN RuleSyntax
 Solidity: AST ERC7201 Eqns FreshNames Hashes Keccak KeySort RevertBytes Scope Secp256k1 Semantics Signature SpecSyntax Syntax TypeGraph Update
@@ -231,7 +231,7 @@ Solidity.Examples.Lowering.Sim.UncheckedV2: ProducerQuotRem
 Solidity.Examples.Lowering.Total: CaptureRationalExecution
 Solidity.Examples.MachineSpec: EnglishAuction Enum FundingRound Order PiggyBank PiggyBankProofs Purchase RefundEscrow Stages
 Solidity.Examples.MutationKills: AgentServer C3Linearization CalcMemRead CalcRuleSyntax CallFrames CallPatterns CallSummaries CallerModel CertificateCheck CheckedFrontend CleanTailFlow ConstantDepth ContractLifetime CoreSyntax DifferentialObservation DirectRuntime ElabAbiGenerators ElabHoisting ElabModifiersReturns ElabNumericTyping ElabSurface ExecutableAst FailureReports FastMode FixedPoint FrontendAdmission FrontendConstants FrontendDeclarations FrontendExprStmt FrontendStatic GhostState GoalPinChecker GoalTables HashKeccak LabelledOld LiteralGrammar LoopFrames MachineSpec MappingSums MutabilityReachable OverrideValidation QualifiedUnits SemRecursiveStorage SmtRefute SourceTyping SpecCollections SpecPredicates SpecStrength StatementGrammar StipendRule StorageLayout StorageRepresentation TacletShapes TokenSpec TypeGrammar TypingRuns
-Solidity.Examples.NonVacuity: CertificateCheck SurfaceLowering
+Solidity.Examples.NonVacuity: CertificateCheck PartialVerification SurfaceLowering
 Solidity.Examples.Panic: Capture Eval GuardsArith GuardsState Origins ProvenanceControl ProvenanceEval ProvenanceUpdates Result SessionFrame SessionLaw Source
 Solidity.Examples.PartialVerification: AssemblyLocal Branches ExternalCall Sequence
 Solidity.Examples.PrecompileSpec: Blake2f Bls12381 Bn254 Keccak Pairing Sha2Ripemd
@@ -257,7 +257,7 @@ Solidity.Examples.Source: AggregateTraversal AssumptionV2EventApproximation Assu
 Solidity.Examples.Source.DispatchTraversal: CalldataSpecial EmptySpecial Getter NamedAdmission NamedSelectedChild
 Solidity.Examples.SpecCollections: Definedness Eval Laws Notation Print Sets Symbols Term Values
 Solidity.Examples.SpecPredicates: Calls Closed GlobalUpdates Layered Limited Meaning Permits Printed Rewriting Solvent TotalUpdates UseLemma
-Solidity.Examples.Stress: AmmRouter Base64Lib CdpVault DoubleEndedQueue ERC1967Proxy EcdsaLib Eip712Hashing GovernorTimelock HookedToken LendingPool MerkleDistributor PaymentChannel PredictionMarket RebasingToken RewardAccumulator SlashingStaking Subscriptions UpgradeableBeacon VaultVirtualShares VoteEscrow
+Solidity.Examples.Stress: AmmRouter Base64Lib CdpVault DoubleEndedQueue ERC1967Proxy EcdsaLib Eip712Hashing EnumerableMap GovernorTimelock HookedToken LendingPool MerkleDistributor NftMarketplace PaymentChannel PredictionMarket RebasingToken RewardAccumulator SlashingStaking Subscriptions UpgradeableBeacon VaultVirtualShares VoteEscrow
 Solidity.Examples.Stress.AmmRouter: Rules Swap Variant
 Solidity.Examples.Stress.Base64Lib: Codec Import Publish Specs
 Solidity.Examples.Stress.CdpVault: Blockers Contract Liquidate Run Specs
@@ -266,10 +266,12 @@ Solidity.Examples.Stress.DoubleEndedQueue: Contract Full Gaps Pop Push Rest Reve
 Solidity.Examples.Stress.ERC1967Proxy: Limits UpgradeToAndCall
 Solidity.Examples.Stress.EcdsaLib: Contract Forms Specs
 Solidity.Examples.Stress.Eip712Hashing: Encoding Refusals
+Solidity.Examples.Stress.EnumerableMap: Blockers
 Solidity.Examples.Stress.GovernorTimelock: Blockers
 Solidity.Examples.Stress.HookedToken: Callbacks Model MoveClauses Sum SupplyClauses
 Solidity.Examples.Stress.LendingPool: Functions Gaps Import Operations Properties
 Solidity.Examples.Stress.MerkleDistributor: Runs
+Solidity.Examples.Stress.NftMarketplace: Blockers Clauses Contract Sales Specs
 Solidity.Examples.Stress.PaymentChannel: Close Contract Paths
 Solidity.Examples.Stress.PredictionMarket: Books Runs Solvency Source Specs
 Solidity.Examples.Stress.RebasingToken: Allowance Contract Shares Sum Transfer TransferFrom
