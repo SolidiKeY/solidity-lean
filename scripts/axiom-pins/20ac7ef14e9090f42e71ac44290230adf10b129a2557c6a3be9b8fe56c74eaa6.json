@@ -1,0 +1,6 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/HoistBuiltinDecreases/CallEntry/DecodedSyntax.lean:Solidity.ElabAgree.HoistBuiltinDecreases.CallEntry.generated_decoded": [
+  "Quot.sound",
+  "propext"
+ ]
+}

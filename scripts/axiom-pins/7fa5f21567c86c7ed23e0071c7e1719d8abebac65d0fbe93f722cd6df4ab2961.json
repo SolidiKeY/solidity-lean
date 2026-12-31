@@ -1,0 +1,42 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedStatementTry.lean:Solidity.ElabKnotLaws.RankClosed.RaisedStatementTry.final_bounds_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedStatementTry.lean:Solidity.ElabKnotLaws.RankClosed.RaisedStatementTry.final_le": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedStatementTry.lean:Solidity.ElabKnotLaws.RankClosed.RaisedStatementTry.landed_fails": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedStatementTry.lean:Solidity.ElabKnotLaws.RankClosed.RaisedStatementTry.nested_call_le": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedStatementTry.lean:Solidity.ElabKnotLaws.RankClosed.RaisedStatementTry.potential_fails": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedStatementTry.lean:Solidity.ElabKnotLaws.RankClosed.RaisedStatementTry.raised_meets": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedStatementTry.lean:Solidity.ElabKnotLaws.RankClosed.RaisedStatementTry.try_le": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedStatementTry.lean:Solidity.ElabKnotLaws.RankClosed.RaisedStatementTry.tryCall": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

@@ -1,7 +1,5 @@
 import Solidity.Tools.Goal
 
-/-! The plan goal `counterexamplesReplayed` (`ag1-counterexample-replay`), one module per goal. -/
-
 namespace Solidity.Goals
 
 open Solidity.Goal

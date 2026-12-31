@@ -1,0 +1,1 @@
+| `Examples/TotalSpecs/ConstructorOrder.lean` | Pushes from any starting array: a general lemma for a sequence of pushes, the constructors of the `ConstructorOrder` and `ModifierOrder` ports by it, against their header orders, and `f`'s total specification with `requires true`; under the push's length condition it is refuted, a full array being exhausted, not reverted. |

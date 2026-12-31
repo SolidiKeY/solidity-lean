@@ -1,0 +1,11 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/ScopedEntryAssembly.lean:Solidity.ElabKnotLaws.RankClosed.ScopedEntryAssembly.early_scoped": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/ScopedEntryAssembly.lean:Solidity.ElabKnotLaws.RankClosed.ScopedEntryAssembly.member_scoped": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

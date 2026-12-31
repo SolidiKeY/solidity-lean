@@ -29,7 +29,7 @@ the top (`Fml.tkBody`). -/
   (fun φ => φ.hashCovered && φ.inTarget {})
 
 /-- A hash past an update, by the kernel. -/
-theorem namesLanded_covered : namesLanded.hashCovered = true := by decide +kernel
+theorem namesLanded_covered : namesLanded.hashCovered = true := names_covered_joint.2.2.2.2
 
 /-- `decideGoal_complete_hash`, applied past an update. -/
 theorem namesLanded_answers : decideGoal namesLanded ≠ .unknown :=

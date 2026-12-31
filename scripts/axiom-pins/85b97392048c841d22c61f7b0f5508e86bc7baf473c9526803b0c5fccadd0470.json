@@ -18,11 +18,25 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Examples/ElabTotal/HoistBuiltinDecreases.lean:Solidity.Examples.ElabTotal.HoistBuiltinDecreases.layered_decode": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Examples/ElabTotal/HoistBuiltinDecreases.lean:Solidity.Examples.ElabTotal.HoistBuiltinDecreases.layered_early": [
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Examples/ElabTotal/HoistBuiltinDecreases.lean:Solidity.Examples.ElabTotal.HoistBuiltinDecreases.layered_slice": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Examples/ElabTotal/HoistBuiltinDecreases.lean:Solidity.Examples.ElabTotal.HoistBuiltinDecreases.simple_bounds": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/ElabTotal/HoistBuiltinDecreases.lean:Solidity.Examples.ElabTotal.HoistBuiltinDecreases.simple_call": [
   "Quot.sound",
   "propext"
  ],

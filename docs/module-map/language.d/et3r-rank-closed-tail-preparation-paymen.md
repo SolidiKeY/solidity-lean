@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/TailPreparationPayment.lean` | Loop payment stays bounded at `conversion`, `argument`, and `base` under `OutputsKeep`, and at `lateCopy` and `valueResult` under the call-tail guards. |

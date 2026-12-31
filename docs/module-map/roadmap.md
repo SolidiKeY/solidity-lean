@@ -108,8 +108,10 @@ Canonical descriptions and source links are in the linked fragments.
 | `DocLint/Calibration.lean` | [doc-lint-clean.md](roadmap.d/doc-lint-clean.md) |  |
 | `Goals/RecursiveDecreases.lean` | [dv3-recursive-decreases.md](roadmap.d/dv3-recursive-decreases.md) |  |
 | `Examples/Goals/RecursiveDecreases.lean` | [dv3-recursive-decreases.md](roadmap.d/dv3-recursive-decreases.md) |  |
+| `EndCleanup/ConeCheck.lean` | [ec5a-headline-cone-checker.md](roadmap.d/ec5a-headline-cone-checker.md) |  |
 | `Goals/ElabTotal.lean` | [elab-total-goal.md](roadmap.d/elab-total-goal.md) |  |
 | `Examples/Goals/ElabTotal.lean` | [elab-total-goal.md](roadmap.d/elab-total-goal.md) |  |
+| `EndCleanup/PreservesCheck.lean` | [end-cleanup-preserves-check.md](roadmap.d/end-cleanup-preserves-check.md) |  |
 | `Roadmap/G49Final/PassCorrect.lean` | [final.md](roadmap.d/final.md) |  |
 | `Roadmap/G49Final/PassCorrectAdapters.lean` | [final.md](roadmap.d/final.md) |  |
 | `Roadmap/G49Final/FoldedPublic.lean` | [final.md](roadmap.d/final.md) |  |
@@ -121,6 +123,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Goals/{Headline,Endpoint,Loops,Hash,Panic,Taclets,Total}.lean` | [fl-goals.md](roadmap.d/fl-goals.md) |  |
 | `Goals/Plan.lean`, `Goals/Finish.lean` | [fl-goals.md](roadmap.d/fl-goals.md) |  |
 | `Examples/Goals/*` | [fl-goals.md](roadmap.d/fl-goals.md) |  |
+| `Finish.lean` | [fl-project-finished.md](roadmap.d/fl-project-finished.md) |  |
 | `Goals/FrontendValidation.lean` | [frontend-validation-goal.md](roadmap.d/frontend-validation-goal.md) |  |
 | `Examples/Goals/FrontendValidation.lean` | [frontend-validation-goal.md](roadmap.d/frontend-validation-goal.md) |  |
 | `Interfaces/FrontendExecution.lean` | [frontend-validation-interfaces.md](roadmap.d/frontend-validation-interfaces.md) | [Execution caveats](../audits/frontend-interfaces.md#execution-evidence) [Validation caveats](../audits/frontend-interfaces.md#structural-validation) |

@@ -2,16 +2,17 @@ import Solidity.Yul.Views.RetainedChronologyControls
 
 namespace Solidity.Yul.Views.Controls
 
-theorem rh_next_elements : rhPlan.nextImage.elements=rhImage.elements := by unfold rhPlan; rfl
+/-- The image packed at the written length. -/
+def rhNextImage : RetainedArrayImage rhLayout agFixed (retainedVisitIndices rhHistory) (rhPlan.nextRaw rhLayout.header.slot) :=
+  ⟨rhImage.elements,by unfold rhPlan; exact rhImage.computed⟩
 
-def rhFirst : {element // element ∈ rhPlan.nextImage.elements} :=
-  ⟨rhImage.elements[0]'(by decide),by rw [rh_next_elements]; exact List.mem_cons_self⟩
+def rhFirst : {element // element ∈ rhNextImage.elements} := ⟨rhImage.elements[0]'(by decide),List.mem_cons_self⟩
 def rhHeaderEntry : {entry // entry ∈ agChild.headers (rhLayout.path.go (.index rhFirst.val.1)) (rhLayout.childCursor agFixed rhFirst.val.1)} :=
   ⟨(agInner 0,.integer rcU16,3202),by decide⟩
 def rhHeader : PathIntHeader agEnv (agInner 0) rcU16 3202 := rhFirst.val.2.header rhHeaderEntry
 
 theorem rh_inner_length3 : (Source.readLen (E := agEnv) packedStepFrame (agInner 0)).run rhPlan.step.1.2 = (.ok 3,rhPlan.step.1.2) := by
-  have read := rhPlan.retained_header_read rfl rhFirst rhHeaderEntry
+  have read := rhPlan.retained_header_read rfl rhNextImage rhFirst rhHeaderEntry
   change (Source.readLen (E := agEnv) packedStepFrame (agInner 0)).run rhPlan.step.1.2 =
     (.ok (rhPlan.nextRaw (rhHeader.registration account).slot).val,rhPlan.step.1.2) at read
   have nextRaw : rhPlan.nextRaw=saveSlot rhRaw0 101 3 := congrArg (fun m => saveSlot m 101 3) rh_raw_input
@@ -19,7 +20,8 @@ theorem rh_inner_length3 : (Source.readLen (E := agEnv) packedStepFrame (agInner
   exact read
 
 theorem rh_tail_member : rhHeader.element agFixed account 2 ∈ rhPlan.next := by
-  change _ ∈ rhPlan.nextImage.snapshot rhPlan.nextRaw
+  rw [show rhPlan.next=rhNextImage.snapshot rhPlan.nextRaw from
+    Option.some.inj (rhPlan.nextComputed.symm.trans (rhLayout.snapshot_image agFixed _ rhPlan.nextRaw rhNextImage))]
   apply List.mem_cons.mpr
   right
   apply List.mem_flatMap.mpr
@@ -29,6 +31,7 @@ theorem rh_tail_member : rhHeader.element agFixed account 2 ∈ rhPlan.next := b
   refine ⟨rhHeaderEntry,List.mem_attach _ _,?_⟩
   apply (rhHeader.elements_member agFixed account _ _).mpr
   refine ⟨2,?_,rfl⟩
+  change 2 < (rhPlan.nextRaw 101).val
   have nextRaw : rhPlan.nextRaw=saveSlot rhRaw0 101 3 := congrArg (fun m => saveSlot m 101 3) rh_raw_input
   rw [nextRaw]
   decide

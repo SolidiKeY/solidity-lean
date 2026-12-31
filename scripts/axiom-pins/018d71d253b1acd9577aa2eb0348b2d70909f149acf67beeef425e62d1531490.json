@@ -1,0 +1,17 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/DeclaredCallValuePaymentCharges.lean:Solidity.ElabKnotLaws.RankClosed.DeclaredCallValuePaymentCharges.payment_le": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/DeclaredCallValuePaymentCharges.lean:Solidity.ElabKnotLaws.RankClosed.DeclaredCallValuePaymentCharges.paymentAt_le": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/DeclaredCallValuePaymentCharges.lean:Solidity.ElabKnotLaws.RankClosed.DeclaredCallValuePaymentCharges.Sites.of_bounds": [
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/DeclaredCallValuePaymentCharges.lean:Solidity.ElabKnotLaws.RankClosed.DeclaredCallValuePaymentCharges.sliced_stays": [
+  "Quot.sound",
+  "propext"
+ ]
+}

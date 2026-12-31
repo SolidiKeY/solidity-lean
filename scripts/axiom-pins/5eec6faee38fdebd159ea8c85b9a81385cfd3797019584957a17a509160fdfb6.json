@@ -1,0 +1,22 @@
+{
+ "Solidity/Examples/GhostState/CallOrder.lean:Solidity.Examples.GhostState.CallOrder.open_first": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/GhostState/CallOrder.lean:Solidity.Examples.GhostState.CallOrder.price_fixed": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/GhostState/CallOrder.lean:Solidity.Examples.GhostState.CallOrder.reached_inv": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/GhostState/CallOrder.lean:Solidity.Examples.GhostState.CallOrder.reopens": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

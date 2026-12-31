@@ -1,0 +1,12 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementAssignGeneralOrder.lean:Solidity.ElabKnotLaws.RankClosed.StatementAssignGeneralOrder.assign": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementAssignGeneralOrder.lean:Solidity.ElabKnotLaws.RankClosed.StatementAssignGeneralOrder.declInit": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

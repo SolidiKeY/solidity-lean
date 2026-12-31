@@ -9,34 +9,13 @@ open Solidity.Goal Solidity.GhostState
 
 /-- **Ghost state does not interfere with the run, and erases.**
 
-Ghost variables hold typed values (`GTy`) in a state of their own (`GSt`);
-ghost code assigns or declares them from ghost and runtime reads.
+The first two clauses are about the calculus's programs, which have no `emit`: the
+annotated program runs as the erased one, and ghost code alone cannot call, revert
+or diverge. The callee a `catch` runs again, only to read its revert data, is plain.
 
-For the calculus's programs, with ghost code in every body that a run enters
-(the callee a `catch` runs again, only to read its revert data, is plain),
-read by the typed run `Prog.run`:
-
-1. from every runtime state and every ghost state, the annotated program with
-   its ghost state forgotten runs as the erased one.  The equation is on the
-   whole typed result: the state of a normal end (storage, memory, locals,
-   ledger and own balance), or the halt (a revert with its data, a panic,
-   exhaustion, divergence);
-2. so a statement that names no ghost variable holds after the annotated
-   program exactly where it holds after the erased one, under both modalities;
-3. a program of ghost code alone (its erasure is empty) ends normally, in the
-   runtime state it started in: ghost code cannot call, revert or diverge.
-
-Those programs have no `emit`.  For the bodies the Source evaluator runs,
-which have, at every fuel, for one body at a time (what it calls, and the
-function a modifier wraps, run as the plain program table has them, and leave
-the ghost state alone):
-
-4. the annotated body, its ghost state forgotten, is the evaluator's own
-   computation on the erased body: from every state the same end or halt (a
-   revert with the same data) and the same transaction state, with its logs,
-   events, journal, accounts and balances;
-5. so a triple that names no ghost variable holds of the annotated body
-   exactly where it holds of the erased one. -/
+The last is about the bodies the Source evaluator runs, one body at a time: what it
+calls, and the function a modifier wraps, run as the plain program table has them,
+and leave the ghost state alone. -/
 @[goal Solidity.GhostState.ghost_erasure "dv5-ghost-state"]
 def ghostErasure : Prop :=
   (∀ {C : Contract} {F : GCtx} {Γ Γ' : Ctx} {Δ Δ' : GCtx} (P : GProg C F Γ Δ Γ' Δ')
