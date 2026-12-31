@@ -421,7 +421,8 @@ Goals.EndCleanup	10358	c06a57018b78f631
 Goals.Endpoint	8292
 Goals.ExternalCallPatterns	6571	c06a57018b78f631
 Goals.FailureReportsReadable	1404
-Goals.Finish	6288
+Goals.Finish	5997	c06a57018b78f631
+Goals.Finish.Axioms	46750	c06a57018b78f631
 Goals.GhostErasure	10425	c06a57018b78f631
 Goals.GoalPinsObserved	9032
 Goals.GoalPinsSpec	20
