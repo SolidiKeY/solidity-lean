@@ -17,6 +17,8 @@ costs twice the depth of nested assignments; a statement also adds a `bonus` for
   initializer leaves a call (`sliceBase_met`); where one does, the landed comparisons admit captures of every type (`asks_slice`).
 * **What is left** (`assign_call`): at a fresh name, such as a local of an inlined callee, `x = f(…)` ties in `level`
   with the hoist of `f(…)`, so the base must drop. A source name that `FreshNames.parse` reads counts as fresh.
+  The fields of `StatementClosed.Own` also allow requests there that write source names. At these `level` can rise,
+  whatever the base, and `Rest` does not hold: they need fields that keep to the names of production, or another repair.
 `Suits`, `Covers` and `keep` (outputs are no deeper) are premises. `Solidity.Goals.elabKernelTotal` is not proved. -/
 namespace Solidity.ElabKnotLaws.RankClosed.EntryWritesLast
 open Semantics ElabV2 ElabV3 ElabAgree ElabAgree.CallDispatchConditional DispatchReserve LoopPreparationPeak
