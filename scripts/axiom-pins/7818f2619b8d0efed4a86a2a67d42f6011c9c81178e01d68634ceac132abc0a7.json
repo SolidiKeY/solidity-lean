@@ -9,6 +9,11 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedStatementTupleDecode.lean:Solidity.ElabKnotLaws.RankClosed.RaisedStatementTupleDecode.dataBelow_of_kept": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedStatementTupleDecode.lean:Solidity.ElabKnotLaws.RankClosed.RaisedStatementTupleDecode.decode_shape": [
   "Quot.sound",
   "propext"
@@ -19,6 +24,16 @@
   "propext"
  ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedStatementTupleDecode.lean:Solidity.ElabKnotLaws.RankClosed.RaisedStatementTupleDecode.emitted_refined_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedStatementTupleDecode.lean:Solidity.ElabKnotLaws.RankClosed.RaisedStatementTupleDecode.lead_charged_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedStatementTupleDecode.lean:Solidity.ElabKnotLaws.RankClosed.RaisedStatementTupleDecode.lead_not_declared": [
   "Classical.choice",
   "Quot.sound",
   "propext"

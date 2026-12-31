@@ -764,15 +764,15 @@ theorem charged_tupleAssign (ls : List (Option RawExpr)) (d₀ : RawExpr) (ts₀
 
 end Everywhere
 
-/-- The conditions of `charged_tupleDecl` hold together: the declaration at the working names and
-`DecodeDeclaredSlice.leadV2`, under `TypesBelow`. -/
+/-- An instance of `charged_tupleDecl` at `rankV2`, the working names and `DecodeDeclaredSlice.leadV2`,
+under `TypesBelow`. -/
 theorem leadV2_tupleDecl (free : Undeclared sc "abi.decode") (vs : List (Option (RawTy × String)))
     (d₀ : RawExpr) (ts₀ : List RawExpr)
     (types : TypesBelow C sc (.tupleDecl vs (.call "abi.decode" [d₀, .tuple ts₀]))) (st : ECtx × Nat)
     (memo : CallMemo) :
-    StmtSelectedDecreasesAt C (rank DispatchReserve.Callable DecodeDeclaredSlice.leadV2 (refined C))
+    StmtSelectedDecreasesAt C (rankV2 DispatchReserve.Callable DecodeDeclaredSlice.leadV2 (refined C))
       (.tupleDecl vs (.call "abi.decode" [d₀, .tuple ts₀])) sc st memo :=
-  charged_tupleDecl reads_rank callable_names
+  charged_tupleDecl reads_rankV2 callable_names
     (fun _ h => DecodeDeclaredSlice.leadV2_outside fun d => by
       obtain ⟨g, mem, eq⟩ := List.any_eq_true.mp d
       exact absurd (List.all_eq_true.mp h g mem) (by simp [eq_of_beq eq]))
@@ -843,5 +843,14 @@ end Raised
 
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementTupleDecode.leadV2_tupleDecl' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms leadV2_tupleDecl
+
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementTupleDecode.lead_charged_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms lead_charged_iff
+
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementTupleDecode.lead_not_declared' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms lead_not_declared
+
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementTupleDecode.dataBelow_of_kept' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms dataBelow_of_kept
 
 end Solidity.ElabKnotLaws.RankClosed.RaisedStatementTupleDecode
