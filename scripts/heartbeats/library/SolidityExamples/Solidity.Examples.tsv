@@ -1006,6 +1006,10 @@ Stress.ERC1967Proxy	330936	c06a57018b78f631
 Stress.ERC1967Proxy.ContractWide	101109	c06a57018b78f631
 Stress.ERC1967Proxy.Limits	236232	c06a57018b78f631
 Stress.ERC1967Proxy.UpgradeToAndCall	331556	c06a57018b78f631
+Stress.EcdsaLib	93579	c06a57018b78f631
+Stress.EcdsaLib.Contract	36810	c06a57018b78f631
+Stress.EcdsaLib.Forms	98042	c06a57018b78f631
+Stress.EcdsaLib.Specs	271447	c06a57018b78f631
 Stress.Eip712Hashing	270140	c06a57018b78f631
 Stress.Eip712Hashing.Encoding	7796	c06a57018b78f631
 Stress.Eip712Hashing.Refusals	84954	c06a57018b78f631
