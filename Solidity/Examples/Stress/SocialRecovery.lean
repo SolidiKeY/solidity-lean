@@ -1,0 +1,17 @@
+import Solidity.Examples.Stress.SocialRecovery.Guardians
+import Solidity.Examples.Stress.SocialRecovery.Owner
+
+/-! # Stress test: a social-recovery wallet
+
+`Contract` imports the source and pins what is refused, `Clauses` closes what `sol_auto` leaves;
+`Owner` and `Guardians` prove every function with a NatSpec specification that is read.
+The constructor and `execute` are not covered. -/
+
+namespace Solidity.Examples.Stress.SocialRecovery
+
+/-- info: 'Solidity.Examples.Stress.SocialRecovery.removeGuardian_ok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms removeGuardian_ok
+/-- info: 'Solidity.Examples.Stress.SocialRecovery.proposeRecovery_ok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms proposeRecovery_ok
+
+end Solidity.Examples.Stress.SocialRecovery

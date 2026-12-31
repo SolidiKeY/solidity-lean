@@ -9,8 +9,8 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.ReasonTrailing
 
 `EntryStatementSend.final` needs `Fits` for its last component `refined C`, and `write_fails`,
 `body_fails` and `operand_fails` there refute the descent without it. This file adds to a base `t` at
-every statement: `sent C g t` is `t` and `extra C g`, which is one more than `g` at the largest `size` of a
-send in the statement. `size` reads the operands as written, and no scope.
+every statement: `sent C g t` is `t` and `extra C g`, the largest `g (size C e) + 1` over the operands `e`
+of the sends in the statement, or 0 without one. `size` reads the operands as written, and no scope.
 
 * `last`: `sent C g t` drops strictly at the four sites of `EntryStatementSend.Arm`, without `Fits`, for
   every contract, scope and `FreshNames`. Asked are `Capped C t g` and that hoisted values weigh no more
@@ -22,9 +22,10 @@ send in the statement. `size` reads the operands as written, and no scope.
 * The addition does not rise to a statement of a block (`nested_extra`), in the unchecked rewrite, for a
   monotone `g` (`unchecked_extra`), or in loop preparation (`prepared_extra`) and lowering (`lowered_extra`).
   Where the base drops, `sent` then drops, in any scope (`carries`, `loop_drops`), also to a call
-  without a send (`carries_sendless`). Where the base does not drop, an earlier component has to.
-* From a call to a send `sent` can rise (`entry_rises`), so at the entry to a body an earlier component has
-  to drop. `ElabV3.weightedRank_body` gives that for any potential below the rank of the scope.
+  without a send (`carries_sendless`). These are sufficient: `sent` may also drop because the
+  addition does. An earlier component has to drop only where `sent` itself does not.
+* From a call to a send `sent` can rise (`entry_rises`), so also at the entry to a body.
+  `ElabV3.weightedRank_body` gives the descent there for any potential below the rank of the scope.
 
 No final rank is defined, and `Solidity.Goals.elabKernelTotal` stays open.
 -/
@@ -62,7 +63,7 @@ def operands : RawStmt → List RawExpr
 /-- A bound on the potential of what a send asks for, read off its operands `e` as written. -/
 def size (C : Contract) (e : RawExpr) : Nat :=
   (EntryStatementTry.level C + arity e) * (2112 * height e + 110) + 1
-/-- **The addition**: at a statement, one more than `g` at the largest `size` of a send in it. -/
+/-- **The addition**: the largest `g (size C e) + 1` over the sends in a statement, 0 without one. -/
 def extra (C : Contract) (g : Nat → Nat) (s : RawStmt) : Nat :=
   most (fun e => g (size C e) + 1) (s.flatMapDeep operands)
 /-- **The last component** on the base `t`. It adds nothing at a hoist or a `.callRet`. -/
@@ -469,8 +470,8 @@ theorem descends [FreshNames] {c₁ c₂ : ElabScope → String → Nat} {n₁ n
       ((n₁, n₂), sent C g t (.stmt (.send T x r a true)) sc) :=
   EntryStatementSend.descends h₁ h₂ keep₁ keep₂ whole₁ whole₂ head₁ head₂ (last cap narrow)
 
-/-- **From a call to a send the last component can rise**, as at the entry to a body: it does where the
-potential of the call is at most the `size` of the send. `ElabV3.weightedRank_body` drops there. -/
+/-- **From a call to a send the last component can rise**: it does where the potential of the call is at
+most the `size` of the send. `ElabV3.weightedRank_body` gives the descent at the entry to a body. -/
 theorem entry_rises (cap : Capped C t g) {f : String} {as : List RawExpr} {res w k₁ k₂ k₃ k₄}
     (low : potential C (.callRet f as res w k₁ k₂ k₃ k₄) sc' ≤ size C (.tuple [x, r, a])) :
     ¬ sent C g t (.stmt (.send T x r a full)) sc ≤ sent C g t (.callRet f as res w k₁ k₂ k₃ k₄) sc' :=
