@@ -1,0 +1,26 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryTailDispatch.lean:Solidity.ElabKnotLaws.RankClosed.EntryTailDispatch.entry_covering": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryTailDispatch.lean:Solidity.ElabKnotLaws.RankClosed.EntryTailDispatch.memory_below": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryTailDispatch.lean:Solidity.ElabKnotLaws.RankClosed.EntryTailDispatch.Reached.request": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryTailDispatch.lean:Solidity.ElabKnotLaws.RankClosed.EntryTailDispatch.tail_fails": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryTailDispatch.lean:Solidity.ElabKnotLaws.RankClosed.EntryTailDispatch.tail_route": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
