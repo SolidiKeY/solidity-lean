@@ -32,7 +32,9 @@ theorem rasub_map (pipeline : Roadmap.Pipeline) :
     finiteEncode (rasSuccessPlan pipeline).next
       ((execute (raoPlan pipeline) (rasSuccessPlan pipeline) raState.1).1.2.2.ex.world.accounts account).storage
       (fun slot => (execute (raoPlan pipeline) (rasSuccessPlan pipeline) raState.1).2.cells (complementKey false account slot))=
-        some (rasSuccessPlan pipeline).nextRaw := reencode _ _ _ rfl rfl
+        some (rasSuccessPlan pipeline).nextRaw := by
+  rw [show account=packedStepFrame.this from rfl]
+  exact reencode (raoPlan pipeline) (rasSuccessPlan pipeline) raState.1 rfl rfl
 
 theorem rasub_static (pipeline : Roadmap.Pipeline) :
     execute (raoPlan pipeline) (rasPlan pipeline) raState.1=
