@@ -7,7 +7,7 @@ import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Nat
 # A last component that drops where hoists are prepared
 
 The common rank of the elaborator compares a leading component, a payment and `FreshCallValue.refined C`.
-On a tie of the first two, `refined C` rises where a pass writes conditionals: from `if (x[y] == b) {}` to its
+On a tie of the first two, `refined C` can rise where a pass writes calls: from `if (x[y] == b) {}` to its
 hoist. `level` is a component to stand in front of it. It is a pair of numbers in lexicographic order, and
 depends on neither the contract nor the scope.
 
@@ -139,7 +139,6 @@ theorem enc_sup (B : Nat) (p q : Nat × Nat) : enc B (sup p q) = max (enc B p) (
     · have : p.1 = q.1 := by omega
       simp only [enc, this] at *; omega
 theorem sup_zero : sup p (0, 0) = p := by obtain ⟨_ | _, _⟩ := p <;> simp [sup]
-theorem zero_sup : sup (0, 0) p = p := by obtain ⟨_ | _, _⟩ := p <;> simp [sup]
 theorem enc_zero (B : Nat) : enc B (0, 0) = 0 := by simp [enc]
 theorem sup_fst (p q : Nat × Nat) : (sup p q).1 = max p.1 q.1 := by unfold sup; repeat' split
                                                                     all_goals (try dsimp only); omega
@@ -222,17 +221,14 @@ private theorem fixed_eq : (∀ p, toll "uint8" p = p) ∧ (∀ p, toll "uint" p
     (∀ p, toll callValueName p = up p) ∧ ∀ p, toll "abi.encode" p = (0, 0) := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun _ => counted_eq (by simp [counted]),
     fun _ => encoder_eq (by decide)⟩ <;> exact fun _ => plain_eq (by decide)
-private theorem literal_eq (bs : List Nat) : depth (.bytesLit bs) = (0, 0) := by
-  have : depths (bs.map RawExpr.num) = (0, 0) := by induction bs <;> simp_all [depths, depth, sup]
-  rw [RawExpr.bytesLit, depth, plain_eq (by decide), this]
 
 /-! ## The passes -/
 attribute [local irreducible] depth depths
 /-- Reduce depths to those of the variables. -/
 local macro "sound" : tactic => `(tactic| (
-  (try simp only [↓literal_eq, writes, fixed_eq, depths, depth, step_eq, id, sup_zero, zero_sup] at *) <;>
+  (try simp only [fixed_eq, depths, depth, step_eq, id, sup_zero] at *) <;>
     (try with_reducible first
-      | refine up_mono ?_ | refine raise_mono ?_ | refine step_mono ?_ | refine enc_up ?_ | refine le_step ?_) <;>
+      | refine up_mono ?_ | refine raise_mono ?_ | refine step_mono ?_ | refine enc_up ?_) <;>
     (try simp only [enc_sup, enc_zero] at *) <;> first | with_reducible exact Nat.le_refl _ | omega))
 private theorem args_le (h : ArgsLE (fun e => enc B (depth e)) bs as) : enc B (depths bs) ≤ enc B (depths as) := by
   induction h <;> simp only [depths, enc_sup] at * <;> omega
@@ -264,7 +260,7 @@ private theorem order_terms : OrderTerms fun e => enc B (depth e) where
   select f ns args ps := by rw [depth, depth]; exact toll_mono (selected ps ns)
 private theorem casts : ByteCasts fun e => enc B (depth e) where
   literal _ _ := by simp only [depth, enc_zero]; exact Nat.zero_le _
-  widen m n e _ := by unfold widenBytes; sound
+  widen m n e _ := by unfold widenBytes; (try simp only [depth, writes]); sound
 section Passes
 variable [FreshNames] {Γ : ECtx}
 private theorem byte_terms : ByteTerms C Γ fun e => enc B (depth e) := by
@@ -275,9 +271,10 @@ private theorem byte_terms : ByteTerms C Γ fun e => enc B (depth e) := by
     intro f n o a out ty run; dsimp only; rw [depth, counted_eq (by simp [counted, ty])]
     cases lit : o.bytesLit? <;> simp only [lit, pure_bind] at run
     case some => obtain ⟨_, _, run⟩ := bind_ok run; cases run; simp only [depth, enc_zero]; exact Nat.zero_le _
-    split at run <;> cases run <;> (repeat' split) <;> (try unfold widenBytes) <;> sound
+    split at run <;> cases run <;> (repeat' split) <;> (try unfold widenBytes) <;>
+      (try simp only [depth, writes]) <;> sound
   case byteIndex => intro n b i y run; unfold bytesAt at run; (repeat' split at run) <;> cases run <;> sound
-  all_goals intros; sound
+  all_goals intros; (try simp only [depth, writes]); sound
 private theorem member_le (hm : extMember? C Γ e = some (x, f)) :
     ∃ a, e = .field a f ∧ Le (depth x) (depth a) ∧ Le (depth a) (depth e) ∧ x.nodes < e.nodes := by
   have size := extMember?_nodes hm
@@ -390,7 +387,9 @@ private theorem node_keep (unc : Bool) (e : RawExpr) :
   unfold narrowWrapNode; dsimp only
   repeat' first
     | cases ‹RawExpr.binop _ _ _ = .binop .shl _ _› | with_reducible exact obs_pure (Nat.le_refl _)
-    | (with_reducible refine obs_pure ?_; (repeat' split) <;> sound; done)
+    | (with_reducible refine obs_pure ?_; (repeat' split) <;> (try simp only [depth, writes]) <;>
+        first | sound | (with_reducible refine le_step ?_; sound)
+       done)
     | with_reducible exact obs_pure (quotient _ _)
     | (intro _ run; cases run; done)
     | rw [pure_bind] | with_reducible refine iteInduction (motive := (Obs · _)) (fun _ => ?_) fun _ => ?_
