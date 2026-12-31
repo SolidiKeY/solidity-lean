@@ -1,0 +1,35 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryTupleSpecial.lean:Solidity.ElabKnotLaws.RankClosed.EntryTupleSpecial.Asks.mem": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryTupleSpecial.lean:Solidity.ElabKnotLaws.RankClosed.EntryTupleSpecial.Endless.no_potential": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryTupleSpecial.lean:Solidity.ElabKnotLaws.RankClosed.EntryTupleSpecial.Endless.stable": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryTupleSpecial.lean:Solidity.ElabKnotLaws.RankClosed.EntryTupleSpecial.never_ends": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryTupleSpecial.lean:Solidity.ElabKnotLaws.RankClosed.EntryTupleSpecial.no_pair": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryTupleSpecial.lean:Solidity.ElabKnotLaws.RankClosed.EntryTupleSpecial.no_stmt": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryTupleSpecial.lean:Solidity.ElabKnotLaws.RankClosed.EntryTupleSpecial.no_tuple": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
