@@ -1,10 +1,9 @@
+import Solidity.Correctness.Panic.Preimages.Checks
 import Solidity.Correctness.Panic.Preimages.Success
 
-/-! The storages a run passes through, also in a part that fails.
-
-`passes` is a definition with one fact, `passes_last`: a completed body passes through its final
-storage. For that storage, `good_program` (`Success.lean`) says that the replay lists what differs
-from the first one. For the storages in between it is open, also for a body that completes.
+/-! The storages a run passes through, also in a part that fails. A completed body passes through
+its final storage (`passes_last`), where the replay lists what differs from the first one
+(`good_program`). For the storages in between that is open, also for a body that completes.
 Limits: `Solidity/Correctness/Panic/Preimages.lean`. -/
 
 namespace Solidity.Correctness.Panic.Preimages
@@ -104,5 +103,15 @@ theorem passes_last : {Γ Δ : Ctx} → (P : Prog C Γ Δ) → {σ : State C Γ}
       rw [passes]
       exact .inr (.inr ⟨_, ‹_›, passes_last P h'⟩)
     · cases h
+
+open Checks in
+/-- The body of `observer_misses`: its replay lists the word that the current observer misses. -/
+example : ∃ o, Run.program catchBody start = .ok o ∧ passes catchBody start o.st.storage ∧
+    encoded (.entry 1 0) ∈ (Replay.program catchBody start).inputs.slots := by
+  obtain ⟨_, o, ran, five, _⟩ := observer_misses
+  refine ⟨o, ran, passes_last _ ran, (good_program _ _ o ran).2 _ cell ?_ _
+    (by rw [cell_ancestry]; exact List.mem_cons_self ..)⟩
+  show value o.st.storage ≠ value start.storage
+  rw [five]; decide +kernel
 
 end Solidity.Correctness.Panic.Preimages
