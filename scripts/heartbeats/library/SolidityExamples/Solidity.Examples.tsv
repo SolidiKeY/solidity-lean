@@ -635,15 +635,15 @@ Lowering.Total.SuccessfulExpr.Capture.UDVT	14892	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Capture.UdvtInferV2	66319	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Normalize	285970
 Lowering.Total.SuccessfulExpr.Normalize.ShiftPower	279411
-MachineSpec.EnglishAuction	556315	c06a57018b78f631
-MachineSpec.Enum	437281	c06a57018b78f631
+MachineSpec.EnglishAuction	531091	c06a57018b78f631
+MachineSpec.Enum	529478	c06a57018b78f631
 MachineSpec.FundingRound	767387	c06a57018b78f631
-MachineSpec.Order	615310	c06a57018b78f631
-MachineSpec.PiggyBank	25924	c06a57018b78f631
-MachineSpec.PiggyBankProofs	512043	c06a57018b78f631
-MachineSpec.Purchase	353832	c06a57018b78f631
-MachineSpec.RefundEscrow	626154	c06a57018b78f631
-MachineSpec.Stages	1224177	c06a57018b78f631
+MachineSpec.Order	601197	c06a57018b78f631
+MachineSpec.PiggyBank	26195	c06a57018b78f631
+MachineSpec.PiggyBankProofs	548457	c06a57018b78f631
+MachineSpec.Purchase	311527	c06a57018b78f631
+MachineSpec.RefundEscrow	592423	c06a57018b78f631
+MachineSpec.Stages	1221845	c06a57018b78f631
 MemoryFloor	5894
 MemoryInstantiation	18787	c06a57018b78f631
 MemoryNegativeCountermodel	5996
@@ -838,7 +838,7 @@ RedTeam.Hunt.LibraryCalls	125561	c06a57018b78f631
 RedTeam.Hunt.LibraryCallsSourceAdmission	41985	c06a57018b78f631
 RedTeam.Hunt.LoopFrames	69245	c06a57018b78f631
 RedTeam.Hunt.LowLevelCalls	102482	c06a57018b78f631
-RedTeam.Hunt.MachineSpec	55988	c06a57018b78f631
+RedTeam.Hunt.MachineSpec	56520	c06a57018b78f631
 RedTeam.Hunt.Modifiers	134736	c06a57018b78f631
 RedTeam.Hunt.Mutability	138497	c06a57018b78f631
 RedTeam.Hunt.Nondeterminism	202603	c06a57018b78f631
