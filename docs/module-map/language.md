@@ -368,6 +368,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/ScopedEntryRoute.lean` | [et3r-rank-closed-scoped-entry-route.md](language.d/et3r-rank-closed-scoped-entry-route.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/ScopedGeneratedReserve.lean` | [et3r-rank-closed-scoped-generated-reserv.md](language.d/et3r-rank-closed-scoped-generated-reserv.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/ScopedReservedRequests.lean` | [et3r-rank-closed-scoped-reserved-request.md](language.d/et3r-rank-closed-scoped-reserved-request.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/SelfCallHeads.lean` | [et3r-rank-closed-self-call-heads.md](language.d/et3r-rank-closed-self-call-heads.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/StatementSliceBaseGeneralOrder.lean` | [et3r-rank-closed-slice-base-general-order.md](language.d/et3r-rank-closed-slice-base-general-order.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/SliceCodings.lean` | [et3r-rank-closed-slice-codings-rest.md](language.d/et3r-rank-closed-slice-codings-rest.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/SliceDecodeCosts.lean` | [et3r-rank-closed-slice-decode-costs.md](language.d/et3r-rank-closed-slice-decode-costs.md) |  |
