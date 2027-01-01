@@ -410,6 +410,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/RaisedStatementTupleDecode.lean` | [et3r-rank-closed-raised-stmt-tuple-decod.md](language.d/et3r-rank-closed-raised-stmt-tuple-decod.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/RaisedStatementTuples.lean` | [et3r-rank-closed-raised-stmt-tuples.md](language.d/et3r-rank-closed-raised-stmt-tuples.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/RaisedStatementWrites.lean` | [et3r-rank-closed-raised-stmt-writes.md](language.d/et3r-rank-closed-raised-stmt-writes.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/RaisedTail.lean` | [et3r-rank-closed-raised-tail.md](language.d/et3r-rank-closed-raised-tail.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/RankInsert.lean` | [et3r-rank-closed-rank-insert.md](language.d/et3r-rank-closed-rank-insert.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/RankTransfer.lean` | [et3r-rank-closed-rank-transfer.md](language.d/et3r-rank-closed-rank-transfer.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/ReasonTrailing.lean` | [et3r-rank-closed-reason-trailing.md](language.d/et3r-rank-closed-reason-trailing.md) |  |
@@ -441,6 +442,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/StatementLexLift.lean` | [et3r-rank-closed-stmt-lex-lift.md](language.d/et3r-rank-closed-stmt-lex-lift.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/StatementLoopNested.lean` | [et3r-rank-closed-stmt-loop-nested.md](language.d/et3r-rank-closed-stmt-loop-nested.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/StatementOwnReserve.lean` | [et3r-rank-closed-stmt-own-reserve.md](language.d/et3r-rank-closed-stmt-own-reserve.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/StatementRequestSites.lean` | [et3r-rank-closed-stmt-request-sites.md](language.d/et3r-rank-closed-stmt-request-sites.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/StatementStructuralNested.lean` | [et3r-rank-closed-stmt-structural-nested.md](language.d/et3r-rank-closed-stmt-structural-nested.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/StatementStructuralReserve.lean` | [et3r-rank-closed-stmt-structural-reserve.md](language.d/et3r-rank-closed-stmt-structural-reserve.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/StatementStructural.lean` | [et3r-rank-closed-stmt-structural.md](language.d/et3r-rank-closed-stmt-structural.md) |  |

@@ -3,7 +3,7 @@
 AliasConstraints	38070
 AuditData.RegenerationSound	711	c06a57018b78f631
 AutoComplete	101146
-Automation.Certificate.TrackedWalks	69655	c06a57018b78f631
+Automation.Certificate.TrackedWalks	74477	c06a57018b78f631
 Automation.Certificate.Walks	10658	c06a57018b78f631
 Automation.LeafReflectionKernel	2917
 Backend.BytesEndpointConsumer	885
@@ -190,6 +190,7 @@ CallFrames.Bodies	16716	c06a57018b78f631
 CallFrames.Callees	4140	c06a57018b78f631
 CallFrames.Carried	22410	c06a57018b78f631
 CallFrames.Frames	2603	c06a57018b78f631
+CallFrames.Kept	19123	c06a57018b78f631
 CallFrames.Known	2083	c06a57018b78f631
 CallFrames.Locations	3961	c06a57018b78f631
 CallFrames.SameRuns	4005	c06a57018b78f631
@@ -435,7 +436,7 @@ Goals.LoopsProducer	13768
 Goals.LowerLoopsValidated	9	c06a57018b78f631
 Goals.LoweringSessionV2	1428	c06a57018b78f631
 Goals.MachineSpecs	161	c06a57018b78f631
-Goals.OffCriticalPath	50131	c06a57018b78f631
+Goals.OffCriticalPath	49390	c06a57018b78f631
 Goals.OpcodeEval	486	c06a57018b78f631
 Goals.OracleRatchetGated	1308
 Goals.Panic	9379	c06a57018b78f631
@@ -746,6 +747,7 @@ NonVacuity.RecursiveDecreases	325272	c06a57018b78f631
 NonVacuity.ReentrancyShowcase	61160	c06a57018b78f631
 NonVacuity.SessionOrigin	280949	c06a57018b78f631
 NonVacuity.SolkeyTacletsGoal	111233	c06a57018b78f631
+NonVacuity.SpecStrength	16425	c06a57018b78f631
 NonVacuity.StorageMemoryTaclets	146144	c06a57018b78f631
 NonVacuity.SurfaceLowering	52417	c06a57018b78f631
 NonVacuity.WordLevelPipeline	28411	c06a57018b78f631
@@ -1029,7 +1031,7 @@ Stress.ERC1967Proxy.UpgradeToAndCall	331556	c06a57018b78f631
 Stress.EcdsaLib	93579	c06a57018b78f631
 Stress.EcdsaLib.Contract	36810	c06a57018b78f631
 Stress.EcdsaLib.Forms	98042	c06a57018b78f631
-Stress.EcdsaLib.Specs	271447	c06a57018b78f631
+Stress.EcdsaLib.Specs	271446	c06a57018b78f631
 Stress.Eip712Hashing	270140	c06a57018b78f631
 Stress.Eip712Hashing.Encoding	7796	c06a57018b78f631
 Stress.Eip712Hashing.Refusals	84954	c06a57018b78f631
