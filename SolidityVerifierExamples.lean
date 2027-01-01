@@ -848,6 +848,7 @@ import Solidity.Examples.TotalSpecs.StaticDispatch
 import Solidity.Examples.TotalSpecs.StructAssertCases
 import Solidity.Examples.TotalSpecs.TokenERC20
 import Solidity.Examples.TotalSpecs.TwoStepOwnership
+import Solidity.Examples.TotalSpecs.VestingWallet
 import Solidity.Examples.TotalSpecs.VestingWalletRelease
 import Solidity.Examples.TotalSpecs.Voting
 import Solidity.Examples.TotalSpecs.WETH9

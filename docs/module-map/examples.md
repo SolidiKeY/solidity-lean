@@ -757,6 +757,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/OpenArrayCopy.lean` | [ts7e-open-array-copy.md](examples.d/ts7e-open-array-copy.md) |  |
 | `Examples/SumInvariants/Vault.lean` | [vault-share-solvency.md](examples.d/vault-share-solvency.md) |  |
 | `Examples/TotalSpecs/VestingSchedule.lean` | [vesting-schedule-total.md](examples.d/vesting-schedule-total.md) |  |
+| `Examples/TotalSpecs/VestingWallet.lean` | [vesting-wallet-total.md](examples.d/vesting-wallet-total.md) |  |
 | `Examples/SumInvariants/Voting.lean` | [voting-tally-conservation.md](examples.d/voting-tally-conservation.md) |  |
 | `Examples/TotalSpecs/WadMath.lean` | [wad-math-total.md](examples.d/wad-math-total.md) |  |
 | `Examples/TotalSpecs/WithdrawalContract.lean` | [withdrawal-contract-total.md](examples.d/withdrawal-contract-total.md) |  |
