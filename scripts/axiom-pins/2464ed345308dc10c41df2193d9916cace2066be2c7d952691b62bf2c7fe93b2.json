@@ -1,0 +1,57 @@
+{
+ "Solidity/Examples/Stress/NftMarketplace/Specs.lean:Solidity.Examples.Stress.NftMarketplace.cancelListing_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/NftMarketplace/Specs.lean:Solidity.Examples.Stress.NftMarketplace.cancelOffer_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/NftMarketplace/Specs.lean:Solidity.Examples.Stress.NftMarketplace.constructor_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/NftMarketplace/Specs.lean:Solidity.Examples.Stress.NftMarketplace.feeOf_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/NftMarketplace/Specs.lean:Solidity.Examples.Stress.NftMarketplace.list_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/NftMarketplace/Specs.lean:Solidity.Examples.Stress.NftMarketplace.makeOffer_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/NftMarketplace/Specs.lean:Solidity.Examples.Stress.NftMarketplace.setFee_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/NftMarketplace/Specs.lean:Solidity.Examples.Stress.NftMarketplace.setPaused_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/NftMarketplace/Specs.lean:Solidity.Examples.Stress.NftMarketplace.transferOwnership_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/NftMarketplace/Specs.lean:Solidity.Examples.Stress.NftMarketplace.updatePrice_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/NftMarketplace/Specs.lean:Solidity.Examples.Stress.NftMarketplace.withdraw_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

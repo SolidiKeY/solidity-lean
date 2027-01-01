@@ -107,7 +107,10 @@ private theorem pair_below {a b} (ha : Operand H sc k B a) (hb : Operand H sc k 
   unfold hoistPairWith
   follow [ha, hb]
 
-private theorem binop_below {a b} (op : BinOp) (ha : Operand H sc k B a) (hb : Operand H sc k B b)
+/-- A binary operation uses the certificates for both operands in its selected evaluation order. -/
+theorem hoistBinopWith_below {a b} (op : BinOp)
+    (ha : ∀ st memo, Below C k B (fun K => H K a) sc st memo)
+    (hb : ∀ st memo, Below C k B (fun K => H K b) sc st memo)
     (st memo) : Below C k B (fun K => hoistBinopWith C (H K) op a b) sc st memo := by
   unfold hoistBinopWith
   follow [pair_below ha hb, pair_below hb ha]
@@ -146,7 +149,7 @@ private theorem binop_step {op a b} (hf : (RawExpr.binop op a b).foldConst = .ok
     have facts := silent_facts C sc' Γ b (lazy short)
     rw [facts.1, facts.2.1, facts.2.2.1, (silent_facts C sc' Γ' b (lazy short)).2.2.2]
     exact .const _ sc st₆ m₆
-  · exact .bind (binop_below op ha hb st₂ m₂) fun _ st₃ m₃ _ => .const _ sc st₃ m₃
+  · exact .bind (hoistBinopWith_below op ha hb st₂ m₂) fun _ st₃ m₃ _ => .const _ sc st₃ m₃
 
 private theorem modular_step {op a b n} (hf : (RawExpr.modular op a b n).foldConst = .ok (.modular op a b n))
     (ha : Operand H sc k B a) (hb : Operand H sc k B b) (hn : Operand H sc k B n) :

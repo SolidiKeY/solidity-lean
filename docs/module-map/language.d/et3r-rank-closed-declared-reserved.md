@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/DeclaredCallValueReserved.lean` | `declaredCallValue` proves the guarded declared call-value route at the nested rank with both dispatch reserves and `FreshCallValue.refined C`. |

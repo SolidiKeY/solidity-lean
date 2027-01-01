@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/Stress/ERC1967Proxy/UpgradeToAndCall.lean:Solidity.Examples.Stress.ERC1967Proxy.UpgradeToAndCall.upgradeToAndCall_ensures": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

@@ -1,7 +1,12 @@
-import Solidity.Yul.Views.ComputedSnapshotReads
 import Solidity.Yul.Views.DynamicFrameLaws
 
 namespace Solidity.Yul.Views
+
+theorem actualApplyOp_run {E Γ} (F : Source.Fr) (op : Source.Op E.layout E.lay E.lay) (s : Source.EMState E Γ) :
+    (Source.applyOp F op).run s = if F.static then (.error (.revert []),s)
+      else (.ok (),(s.1,{s.2 with ex := s.2.ex.apply op})) := by
+  unfold Source.applyOp
+  cases F.static <;> rfl
 
 /-- Only slots touched by the write or either actual inventory can change
 complement interpretation. Duplicates are harmless; no arbitrary domain cap. -/

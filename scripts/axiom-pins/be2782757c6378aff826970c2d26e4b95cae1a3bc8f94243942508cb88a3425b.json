@@ -1,0 +1,37 @@
+{
+ "Solidity/Examples/CallPatternClients/Sweep.lean:Solidity.Examples.CallPatternClients.Sweep.empties_denied": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/CallPatternClients/Sweep.lean:Solidity.Examples.CallPatternClients.Sweep.self_sweep": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/CallPatternClients/Sweep.lean:Solidity.Examples.CallPatternClients.Sweep.self_sweep_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/CallPatternClients/Sweep.lean:Solidity.Examples.CallPatternClients.Sweep.sweep_empties": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/CallPatternClients/Sweep.lean:Solidity.Examples.CallPatternClients.Sweep.sweep_safe": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/CallPatternClients/Sweep.lean:Solidity.Examples.CallPatternClients.Sweep.sweep_step": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/CallPatternClients/Sweep.lean:Solidity.Examples.CallPatternClients.Sweep.underreport_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
