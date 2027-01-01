@@ -82,10 +82,13 @@ theorem byteIndex (C : Contract) (shallow : Shallow R) :
         (DispatchReserve.value RaisedEntry.payment)) turn) q)
       (.hoist (byteAt (.name "y"))) sc PassCostTrailing.test sc := by
   let sc : ElabScope := { funs := [] }
-  have prep : Prepared C sc byteCtx PassCostTrailing.test _ :=
-    byteTest_prepared (j := .name "y") (k := .name "y") [] [] rfl ((fnPure_other C byteCtx).2.1 "y")
-      ((bytesPure_other C byteCtx).2.1 "y") (by simp only [RawExpr.hasIncDec, RawExpr.any]; rfl) rfl
-      ((narrowPure_other C sc.unchecked byteCtx).2.1 "y")
+  have prep : Prepared C sc byteCtx PassCostTrailing.test
+      (.ite (.binop .eqB (byteAt (.name "y")) (.name "b")) [] []) := by
+    refine byteTest_prepared (j := .name "y") [] [] rfl ?_ ?_ ?_ rfl ?_
+    · exact (fnPure_other C byteCtx).2.1 _
+    · exact (bytesPure_other C byteCtx).2.1 _
+    · simp only [RawExpr.hasIncDec, RawExpr.any]; rfl
+    · exact (narrowPure_other C sc.unchecked byteCtx).2.1 _
   have edge : HoistEdge C R Chosen .own (.hoist (byteAt (.name "y"))) sc PassCostTrailing.test sc :=
     .own trivial rfl prep List.mem_cons_self (.operand (a := byteAt (.name "y")) List.mem_cons_self (.call ..))
   exact closing shallow edge (.inr (Prod.ext
