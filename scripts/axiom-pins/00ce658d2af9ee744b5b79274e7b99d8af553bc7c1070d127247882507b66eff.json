@@ -1,0 +1,17 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceGeneratedErrorValue.lean:Solidity.ElabKnotLaws.RankClosed.SliceGeneratedErrorValue.prelude_values": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceGeneratedErrorValue.lean:Solidity.ElabKnotLaws.RankClosed.SliceGeneratedErrorValue.statement_le": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceGeneratedErrorValue.lean:Solidity.ElabKnotLaws.RankClosed.SliceGeneratedErrorValue.unopened_values": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
