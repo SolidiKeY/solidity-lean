@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/PrecompileSpec/Bls12381.lean:Solidity.PrecompileSpec.Bls12381.g1Add_eq_ref": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
