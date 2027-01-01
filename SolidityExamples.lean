@@ -1039,6 +1039,7 @@ import Solidity.Examples.NonVacuity.RecursiveDecreases
 import Solidity.Examples.NonVacuity.ReentrancyShowcase
 import Solidity.Examples.NonVacuity.SessionOrigin
 import Solidity.Examples.NonVacuity.SolkeyTacletsGoal
+import Solidity.Examples.NonVacuity.SpecStrength
 import Solidity.Examples.NonVacuity.StorageMemoryTaclets
 import Solidity.Examples.NonVacuity.SurfaceLowering
 import Solidity.Examples.NonVacuity.WordLevelPipeline
