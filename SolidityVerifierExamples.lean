@@ -208,7 +208,6 @@ import Solidity.Examples.Goals.EditorFeaturesProposalV2
 import Solidity.Examples.Goals.ElabTotal
 import Solidity.Examples.Goals.EndCleanup
 import Solidity.Examples.Goals.ExternalCallPatterns
-import Solidity.Examples.Goals.FailureReportsReadable
 import Solidity.Examples.Goals.FastModeAgrees
 import Solidity.Examples.Goals.GenericYulViewsPreserve
 import Solidity.Examples.Goals.GhostErasure
@@ -348,6 +347,7 @@ import Solidity.Examples.MutationKills.TypingRuns
 import Solidity.Examples.NonVacuity.CallPatterns
 import Solidity.Examples.NonVacuity.CertificateCheck
 import Solidity.Examples.NonVacuity.CleanTailFlow
+import Solidity.Examples.NonVacuity.FailureReports
 import Solidity.Examples.NonVacuity.GhostErasure
 import Solidity.Examples.NonVacuity.InvariantFilter
 import Solidity.Examples.NonVacuity.PartialVerification
