@@ -2335,6 +2335,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.EncoderAnyRank
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EncoderCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EncoderCosts
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EncoderGeneratedLeading
+import Solidity.Correctness.Elab.KnotStable.RankClosed.EncoderInputTransfer
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EncoderReservedInputs
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EncodingRoute
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryCoderFields

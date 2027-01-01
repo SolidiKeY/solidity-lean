@@ -1,0 +1,38 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EncoderInputTransfer.lean:Solidity.ElabKnotLaws.RankClosed.EncoderInputTransfer.added_input": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EncoderInputTransfer.lean:Solidity.ElabKnotLaws.RankClosed.EncoderInputTransfer.depth_stays_of_hash": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EncoderInputTransfer.lean:Solidity.ElabKnotLaws.RankClosed.EncoderInputTransfer.entry_added_input": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EncoderInputTransfer.lean:Solidity.ElabKnotLaws.RankClosed.EncoderInputTransfer.entry_inserted_input": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EncoderInputTransfer.lean:Solidity.ElabKnotLaws.RankClosed.EncoderInputTransfer.inserted_input": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EncoderInputTransfer.lean:Solidity.ElabKnotLaws.RankClosed.EncoderInputTransfer.nesting_input_stays": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EncoderInputTransfer.lean:Solidity.ElabKnotLaws.RankClosed.EncoderInputTransfer.replacement_stays_iff": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EncoderInputTransfer.lean:Solidity.ElabKnotLaws.RankClosed.EncoderInputTransfer.scheme_front_stays_iff": [
+  "Quot.sound",
+  "propext"
+ ]
+}
