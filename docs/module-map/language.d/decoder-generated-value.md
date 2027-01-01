@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/DecoderGeneratedValue.lean` | `generated_roots` and `value_eq` cover decoder-generated statements and their descendants. `components` and `statement` give the augmented leading non-rise and spread drop for the guarded decoder clause. |

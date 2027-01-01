@@ -20,7 +20,8 @@ open Solidity.ContractWorld (World)
 variable {contracts : List Contract}
 
 /-- `a` below `b` below `c`. -/
-theorem _root_.Solidity.Semantics.IntrinsicSession.Run.Le.trans {a b c : Run contracts} (ab : a.Le b) (bc : b.Le c) : a.Le c :=
+theorem _root_.Solidity.Semantics.IntrinsicSession.Run.Le.trans {a b c : Run contracts}
+    (ab : a.Le b) (bc : b.Le c) : a.Le c :=
   ⟨ab.1.trans bc.1, ab.2.1.trans bc.2.1, ab.2.2.trans bc.2.2⟩
 
 /-- A run and the boundary world it stands at, none when it ended or stopped. -/
