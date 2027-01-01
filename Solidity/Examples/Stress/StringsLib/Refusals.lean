@@ -19,8 +19,12 @@ open scoped Scoped
 
 /-! ### The front end -/
 
-/-- One function of fifteen, counting the constructor, is refused: `setLabel`. -/
-example : (StringsLib.report.filter (·.status != .elaborated)).map (·.name) = ["setLabel"] := by decide
+/- One function of fifteen, counting the constructor, is refused: `setLabel`. -/
+#guard StringsLib.report.length = 15
+#guard (StringsLib.report.filter (·.status != .elaborated)).map (fun r => (r.name, r.status, r.reason)) =
+  [("setLabel", .unsupported, "StringsLib.sol:172: labels[id]: a write through calldata or a memory \
+    binding of it: solc refuses the first and copies calldata to memory for the second, where the \
+    model would share the object")]
 
 /-- The refused store alone, and the same on a `memory` string. -/
 def Store : Contract := contract!{

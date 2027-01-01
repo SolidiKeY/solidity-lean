@@ -1,4 +1,5 @@
 import Solidity.Calculus.LoopFrames.Programs
+import Solidity.Examples.TotalSpecs.SliceCopy
 import Solidity.Semantics.AllocBytes
 import Solidity.Semantics.RunAccel
 
@@ -24,14 +25,6 @@ theorem word_U (w : PrimTy.uint.Denote) : w = U w.1.toNat ∧ w.1.toNat < 2 ^ 25
   have h2 : w.1.toNat < 2 ^ 256 := by omega
   exact ⟨Subtype.ext (by rw [uintOfNat_val h2]; omega), h2⟩
 
-theorem ofInt_U {z : Int} {n : Nat} (hn : n < 2 ^ 256) (e : z = n) :
-    PrimTy.uint.ofInt? z = some (U n) := by
-  subst e
-  have h : PrimTy.uint.inRange (n : Int) = true := by
-    simp only [PrimTy.inRange, decide_eq_true_eq]; omega
-  rw [PrimTy.ofInt?, dif_pos h]
-  exact congrArg some (Subtype.ext (uintOfNat_val hn).symm)
-
 theorem ev_lit {σ : State C Γ} (n : Nat) {z : Int} {h : PrimTy.uint.inRange z = true} (e : z = n) :
     (Val.simple (.lit z h) : Val C Γ .uint).evalT σ = .ok (U n) := by
   subst e
@@ -50,11 +43,9 @@ theorem ev_op {σ : State C Γ} {op : BinOp} {h : op.accepts .uint = true} {hq :
        show (b.evalT σ >>= _) = _
        rw [hb]
        simp only [bind, Except.bind, BinOp.evalT, BinOp.evalNum, uintOfNat_val hx, uintOfNat_val hy,
-         hz, Option.bind_some, ofInt_U hn e, TRes.ofOpt])
+         hz, Option.bind_some, Examples.TotalSpecs.SliceCopy.ofInt?_nat e hn, TRes.ofOpt])
 
-/-- An operator on `uint`, its checks decided. -/
-abbrev bin (o : BinOp) (a b : Val C Γ .uint) (h : o.accepts .uint = true := by rfl)
-    (hq : o.ret .uint = .uint := by rfl) : Val C Γ .uint := .binop o h hq a b
+/-- A comparison on `uint`, its checks decided. -/
 abbrev cmp (o : BinOp) (a b : Val C Γ .uint) (h : o.accepts .uint = true := by rfl)
     (hq : o.ret .uint = .bool := by rfl) : Val C Γ .bool := .binop o h hq a b
 
