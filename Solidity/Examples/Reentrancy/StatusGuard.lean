@@ -1,5 +1,8 @@
 import Solidity.Examples.Reentrancy.NoLock
-import Solidity.Examples.Reentrancy.Locked
+import Solidity.Calculus.Close
+import Solidity.Calculus.Closers
+import Solidity.Calculus.CallbackDerive
+import Solidity.Theory.CallerModel.Static
 import Solidity.Calculus.Lifetime
 
 /-!
@@ -19,9 +22,13 @@ lock.
   (`Early.once_any`), and, assuming no invariant, against the contract's own
   entries (`Early.once_own`).  In both cases the escrow ends closed, so either
   function only reverts afterwards: no second payment follows
-  (`Early.no_second_payment`).
-* `settled` is what `Early` owes when it pays, and its own functions keep it
-  (`Early.keeps_settled`).  Bounding the counter alone is **not enough**: a callee
+  (`Early.no_second_payment`).  Under its own entries a run is the one without
+  callbacks (`Early.own_run`), so the callee adds no payment to the ledger.  The
+  any-caller model leaves the ledger free during the callback: there the claim is
+  about what the contract counts, not about the ledger.
+* `settled` is a condition on the call, not on every state of the escrow: it is
+  false before the payment.  `Early` owes it when it pays, and its own functions
+  keep it, since they revert (`Early.keeps_settled`).  Bounding the counter alone is **not enough**: a callee
   may keep `counted` and reopen the escrow, which then pays again with
   `payments` still at most one (`Early.counted_reopens`).
 * The status is what turns the callee away: wherever `Early` pays, a callback
@@ -102,7 +109,7 @@ def callers (body : Entry → Prog Escrow [] []) (asLock : Bool) : Reentry Escro
   held := closed
 
 /-- The escrow is closed and has counted one payment: what `Early` owes when it
-pays, and what a callee must keep. -/
+pays, and what a callee must keep.  False of an unpaid escrow. -/
 def settled : Invariant Escrow :=
   ⟨dl!{ status != Status.Open ∧ payments == 1 }, rfl⟩
 
@@ -265,8 +272,7 @@ theorem Early.settles_own (f : Entry) :
     (holds_of_holdsC_imp (validM_any.1 (Early.settles_any f) σ) rfl (by cases f <;> rfl) ha)
 
 /-- `payments == 1 → payments <= 1`. -/
-theorem one_le : ⊨ᶠ dl!{ payments == 1 → payments <= 1 } := by
-  sol_close
+theorem one_le : ⊨ᶠ dl!{ payments == 1 → payments <= 1 } := by sol_close
 
 /-- A body that settles an unpaid escrow makes at most one payment. -/
 theorem once_of_settles {M : CallerModel Escrow} {I : Fml Escrow []} {pay : Bool}
@@ -274,7 +280,8 @@ theorem once_of_settles {M : CallerModel Escrow} {I : Fml Escrow []} {pay : Bool
     holdsR M I pay σ (onceF P) :=
   fun ha o ho => COut.thenFM_mono (fun _ _ _ _ hA => hA) (fun τ hq => one_le τ hq.2) o (h ha o ho)
 
-/-- **At most one payment, against every callee that keeps `settled`.** -/
+/-- **At most one payment counted, against every callee that keeps `settled`.**
+The model leaves the ledger the callee returns unconstrained. -/
 theorem Early.once_any (f : Entry) :
     ValidM .any (.withCallback settled) (onceF (Early.body f)) :=
   fun σ => once_of_settles (Early.settles_any f σ)
@@ -285,6 +292,14 @@ theorem Early.once_own (f : Entry) :
     ValidM (.nonReentrant (callers Early.body false)) (.withCallback .top)
       (onceF (Early.body f)) :=
   fun σ => once_of_settles (Early.settles_own f σ)
+
+/-- **Under the contract's own entries a run is the one without callbacks**, its
+ledger included: the callee adds no payment. -/
+theorem Early.own_run (f : Entry) {σ : State Escrow []} {c : COut Escrow σ.H []}
+    (h : ExecPM (.nonReentrant (callers Early.body false)) (Invariant.top.fml.stateInv true) σ
+      (Early.body f) c) : c = .ofRes (Prog.run σ (Early.body f)) :=
+  ExecPM.eq_run_inert (Early.inertAt _) (fun _ => trivial) _ (by cases f <;> rfl)
+    (Early.held_at_payment (fun _ h => h) f σ) h
 
 /-- After a run that settles the escrow, either function only reverts. -/
 theorem reverts_after {M : CallerModel Escrow} {I : Fml Escrow []} {pay : Bool}
@@ -435,7 +450,8 @@ theorem Early.release_pays :
 
 /-- **The claims of the module header**: `Late` refuted under its own entries;
 `Early` proved against callees that keep `settled` and under its own entries, with
-no second payment after; its functions keep `settled`, and `counted` would not do;
+no second payment after and, under its own entries, no run but the one without
+callbacks; its functions keep `settled`, and `counted` would not do;
 its callbacks revert; it satisfies `Reentry.Guards`, as does `Late`, which pays
 while the lock is not held; and it is refuted under the any-caller model with no
 invariant. -/
@@ -453,8 +469,13 @@ theorem status_guard :
           ExecP J τ (Early.body g) c ↔ c = .halt .revert) ∧
       (∀ f, ValidM .any (.withCallback .top)
         (.imp settled.fml (.modal .box (Early.body f) .nil settled.fml))) ∧
-      ∃ o, ExecPM .any (counted.fml.stateInv true) start Early.release (.ok o) ∧
+      (∀ f (σ : State Escrow []) c, ExecPM (.nonReentrant (callers Early.body false))
+        (Invariant.top.fml.stateInv true) σ (Early.body f) c →
+          c = .ofRes (Prog.run σ (Early.body f))) ∧
+      (∃ o, ExecPM .any (counted.fml.stateInv true) start Early.release (.ok o) ∧
         o.st = paidReceiver 0 0) ∧
+      Prog.run (paidReceiver 0 0) Early.refund =
+        .ok ⟨{ paidTwice with storage := escrow 2 1 }, List.prefix_refl _⟩) ∧
     (∀ (J : StateInv Escrow) (caller f : Entry) (σ : State Escrow []),
       Prog.LockedAt (fun st => ∀ g : State Escrow [], g.storage = st → ∀ o,
         ExecP J g (Early.body f) o ↔ o = .halt .revert) σ (Early.body caller)) ∧
@@ -463,7 +484,7 @@ theorem status_guard :
     ¬ ValidM .any (.withCallback .top) (onceF Early.release) :=
   ⟨fun b => Late.once_not_nonReentrant b (.inl rfl),
     ⟨Early.once_any, Early.once_own, Early.no_second_payment, Early.keeps_settled,
-      Early.counted_reopens.1⟩,
+      fun f _ _ => Early.own_run f, Early.counted_reopens⟩,
     Early.callback_reverts, ⟨Early.guards, Late.guards, Late.not_held_at_payment⟩,
     Early.once_not_any⟩
 
