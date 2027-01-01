@@ -10,30 +10,17 @@ import Solidity.Syntax.Elab.Surface.PlainRun
 /-!
 # The call level on the statement arm
 
-At a base `t` that follows `refined C` (`CallTrailing.Follows`), which requests of a statement drop in `last C t`,
-and which do not since their level is higher. That outputs do not raise the tally is a hypothesis: `Outputs`, or
-`keep`, which `requests_paid` asks at every number of parameters. That they hold for a knot is not shown.
-
-* **Call statements**: `named_comparisons` and `computed_comparisons` have every field, under the original guards;
-  `argument`, `lateCopy` and `modular` are new, also where a pass makes an argument heavier (`arguments_last`).
-  The computed callee assumes `WithinV2` at `last C t`.
-* **Drops**: a statement in a block (`nested_last`), one of a rewritten `unchecked` block (`unchecked_last`), and,
-  unless the statement calls `#callValue`, the requests of an expression no higher and cheaper (`own_last`). The passes
-  do not raise the level of an own expression (`own_level`), the tally of the arguments of a custom error
-  (`error_tally`), or the level of what a loop hoists, a joined invariant included (`hoists_level`).
-* **Levels alone**: the statements that a source loop is lowered to (`loop_level`);
-  the assignment of `x op= e;` (`compound_level`); the calls that initializers, assignments, storage results and
-  push receivers keep (`retained_tally`), and what is below them, if the passes do not write the callee
-  (`retained_level`); holders, reverts and decode checks (`operand_level`); the `try` of an external call
-  (`external_level`). `CallTrailing.transfer` turns a drop of `t` into one of `last C t` there, if `refined C`
-  does not rise, which is not shown for these.
-* **Levels that rise**: `requests_rise`, at simple instances of `try`, a send of all the gas, `push` with an
-  operator in `unchecked`, and `require` with an undeclared error. There `last C t` **does not drop, for any
-  such** `t` (`rises`), so an earlier component must. `requests_paid` bounds the first three by terms that a
-  level could add at these statements; whether the other drops survive that is not shown.
-
-Not treated: tuple encodings, the generated statements of `pop`, empty `push` and slices, and the drops of `t`.
-`Solidity.Goals.elabKernelTotal` stays open.
+`named_comparisons` and `computed_comparisons` cover every field, including prepared arguments that became heavier.
+The computed comparisons assume `WithinV2` at `last C t`.
+`nested_last` and `unchecked_last` give strict drops. `own_last` does so under its cost and `selfCall?` premises.
+`own_request_last` transfers a base drop at a prepared operand under the named refined-cost condition.
+`prepared_loop_level`, `loop_level`, `hoists_level` and `loop_last` cover preparation, lowering and joined invariants.
+`error_tally`, `compound_level`, `retained_tally`, `retained_level`, `operand_level` and `external_level` give
+bounds for their stated routes. `retained_level` requires an unwritten callee. `attempt_level` computes the
+self-call level on the simple arguments admitted by `try`.
+`requests_rise` gives examples of `try`, all-gas send, unchecked push and error-reason requests with a higher
+level and a larger `last C t`. It omits site guards. `requests_paid` bounds the first three by candidate reserves.
+Tuple encodings, generated empty push, pop and slice statements, and `Solidity.Goals.elabKernelTotal` remain open.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.EntryLevelStatement
 open Semantics ElabV2 ElabV3 ElabAgree RankPotential FreshCallValue CallTrailing
@@ -271,25 +258,33 @@ theorem passes_tally (low : ∀ a ∈ s.exprs, tally C (params sc) a ≤ n) :
 theorem own_level (prep : StmtDecreases.Prepared C sc Γ s s') (hx : x ∈ s'.exprs) :
     2 * tally C (params sc) x ≤ callLevel C (params sc) (.stmt s) := by
   exact half.mp ((passes_tally fun a ha => half.mpr ((statement_level s).1 a ha)).2 prep x hx)
+/-- At a prepared operand the base drop carries when the refined cost does not rise. -/
+theorem own_request_last (base : Follows C t) (out : Outputs C R sc)
+    (prep : StmtDecreases.Prepared C sc Γ s s') (hx : x ∈ s'.exprs) (ask : Requests C R x i)
+    (drop : t i sc < t (.stmt s) sc) (cost : refined C i sc ≤ refined C (.stmt s) sc) :
+    last C t i sc < last C t (.stmt s) sc :=
+  transfer base drop cost (Nat.le_trans (requests_level out.tally ask) (own_level prep hx))
 /-- **What a prepared loop hoists** at its lowering is no higher than the loop as it was written. -/
 theorem hoists_level {a a' : RawLoopSpec} {c c' : RawExpr} (prep : StmtDecreases.Prepared C sc Γ (.loop a c ss)
     (.loop a' c' ss)) (h : e ∈ loopHoists a' c') :
     2 * tally C (params sc) e ≤ callLevel C (params sc) (.stmt (.loop a c ss)) :=
   half.mp (loopHoists_tally a' c' (fun _ hx => half.mpr (own_level prep hx)) e h)
-/-- **From a source loop to a statement that it is lowered to** the level does not rise, after the passes that
-prepare the loop. The lowering makes no new call, and its flags cost nothing. -/
-theorem loop_level (source : sourceLoop s = true) (prep : LoopPrepared C sc Γ s s') (low : Lowers sc s' ss) :
-    ∀ u ∈ ss, callLevel C (params sc) (.stmt u) ≤ callLevel C (params sc) (.stmt s) := by
+/-- The three passes that prepare a source loop preserve its call-level bound. -/
+theorem prepared_loop_level (source : sourceLoop s = true) (prep : LoopPrepared C sc Γ s s') :
+    callLevel C (params sc) (.stmt s') ≤ callLevel C (params sc) (.stmt s) := by
   have top := level_le.mp (Nat.le_refl (callLevel C (params sc) (.stmt s)))
   have blocks : s'.blocks = s.blocks := by
     obtain ⟨_, _, h₁, h₂, h₃⟩ := prep
     rw [RawStmt.bytesStmt_blocks C Γ _ _ h₃, RawStmt.mapExprsM_blocks _ _ _ h₂, RawStmt.mapExprsM_blocks _ _ _ h₁]
   have loop := StatementLoopLowerReserve.prepared_loop source prep
-  have prepared : callLevel C (params sc) (.stmt s') ≤ callLevel C (params sc) (.stmt s) := by
-    refine level_le.mpr ⟨fun a ha => ?_, by cases s' <;> simp_all [sourceLoop, calls], blocks ▸ top.2.2⟩
-    exact half.mp ((passes_tally fun a ha => half.mpr (top.1 a ha)).1 prep a ha)
+  refine level_le.mpr ⟨fun a ha => ?_, by cases s' <;> simp_all [sourceLoop, calls], blocks ▸ top.2.2⟩
+  exact half.mp ((passes_tally fun a ha => half.mpr (top.1 a ha)).1 prep a ha)
+/-- **From a source loop to a statement that it is lowered to** the level does not rise, after the passes that
+prepare the loop. The lowering makes no new call, and its flags cost nothing. -/
+theorem loop_level (source : sourceLoop s = true) (prep : LoopPrepared C sc Γ s s') (low : Lowers sc s' ss) :
+    ∀ u ∈ ss, callLevel C (params sc) (.stmt u) ≤ callLevel C (params sc) (.stmt s) := by
   have terms : LoopCodings.LoweringTerms (tally C (params sc)) := by constructor <;> intros <;> simp [tally]
-  have deep := (level_iff s').mp prepared
+  have deep := (level_iff s').mp (prepared_loop_level source prep)
   have reader : EntryErrorLoops.Reader calls :=
     ⟨fun s h => by (cases s <;> first | rfl | cases h), fun _ _ _ _ _ _ _ _ _ => rfl⟩
   intro u hu
@@ -297,6 +292,11 @@ theorem loop_level (source : sourceLoop s = true) (prep : LoopPrepared C sc Γ s
     ⟨fun a ha => ?_, fun a ha => deep.2 a (EntryErrorLoops.lowers_calls reader low u hu a ha)⟩
   exact half.mp ((peak_iff u).mp (Nat.le_trans (LoopCodings.lowers_peak terms low u hu)
     ((peak_iff s').mpr fun a ha => half.mpr (deep.1 a ha))) a ha)
+/-- A base drop at a lowered loop statement carries to `last` when its refined cost does not rise. -/
+theorem loop_last (base : Follows C t) (source : sourceLoop s = true) (prep : LoopPrepared C sc Γ s s')
+    (low : Lowers sc s' ss) (hu : u ∈ ss) (drop : t (.stmt u) sc < t (.stmt s) sc)
+    (cost : refined C (.stmt u) sc ≤ refined C (.stmt s) sc) : last C t (.stmt u) sc < last C t (.stmt s) sc :=
+  transfer base drop cost (loop_level source prep low u hu)
 /-- **The preparation of the arguments of a custom error** does not raise their tally. -/
 theorem error_tally (prep : StmtDecreases.ErrorArgs C sc Γ f as bs) :
     tallies C (params sc) bs ≤ tallies C (params sc) as := by
@@ -452,6 +452,13 @@ private theorem tally_mono {M' : Nat} (h : M ≤ M') :
   apply tally.mutual_induct <;> intros <;> simp only [tally, tallies] at * <;> try omega
   rename_i g ns as ih; have := count_mono (f := g) (show max M (C.structFields g).length ≤ max M' (C.structFields g).length by omega)
   omega
+/-- At the attempted self call of `try`, only the head and the arity contribute to the level. -/
+theorem attempt_level (tg : Bool) (simple : ∀ a ∈ as, TryDecreases.SimpleRaw a) :
+    callLevel C M (.callRet f as none 256 tg false false true) = 2 * count f as.length := by
+  have zero : tallies C M as = 0 := Nat.le_zero.mp (tallies_le.2 fun a ha => by
+    have h := simple a ha
+    unfold TryDecreases.SimpleRaw at h; split at h <;> first | exact Nat.zero_le _ | cases h)
+  simp only [callLevel, tally, zero, Nat.add_zero]
 /-- **Bounds on the requests that rise at a `try`, a send and a push**, by expressions of the statement after the
 passes: twice the tally of `g(args)`, of `receive(a)` at one parameter at least, and of `b.push(r)`, plus one. -/
 theorem requests_paid (keep : ∀ M a b, R a b → tally C M b ≤ tally C M a) :
@@ -463,10 +470,7 @@ theorem requests_paid (keep : ∀ M a b, R a b → tally C M b ≤ tally C M a) 
     ∀ op b r u, StmtDecreases.Pushes op b r u →
       callLevel C M (.stmt u) ≤ 2 * tally C M (called (.field b "push") [r]) + 1 := by
   refine ⟨fun g raw args tg len simple => ?_, fun a v d h => ?_, fun op b r u h => ?_⟩
-  · have : tallies C M raw = 0 := Nat.le_zero.mp (tallies_le.2 fun a ha => by
-      have := simple a ha
-      unfold TryDecreases.SimpleRaw at this; split at this <;> first | exact Nat.zero_le _ | cases this)
-    simp only [callLevel, tally, this, len]; omega
+  · rw [attempt_level tg simple, len]; simp only [tally]; omega
   · have := keep (params (StmtDecreases.receiveReader d sc)) a v h
     have few : params (StmtDecreases.receiveReader d sc) ≤ max (params sc) 1 := by
       refine fold_le.2 fun m hm => ?_
@@ -488,8 +492,8 @@ theorem requests_paid (keep : ∀ M a b, R a b → tally C M b ≤ tally C M a) 
 /-! ## Axioms -/
 #eval show Lean.Elab.Command.CommandElabM Unit from do
   for name in [``named_comparisons, ``computed_comparisons, ``nested_last, ``unchecked_last, ``own_last, ``hoists_level,
-      ``loop_level, ``error_tally, ``compound_level, ``retained_tally, ``retained_level, ``operand_level,
-      ``external_level, ``requests_rise, ``requests_paid] do
+      ``own_request_last, ``prepared_loop_level, ``loop_level, ``loop_last, ``error_tally, ``compound_level, ``retained_tally, ``retained_level, ``operand_level,
+      ``external_level, ``requests_rise, ``attempt_level, ``requests_paid] do
     unless (← Lean.collectAxioms name).all [``propext, ``Classical.choice, ``Quot.sound].contains do
       throwError "unexpected axioms in {name}"
 end Solidity.ElabKnotLaws.RankClosed.EntryLevelStatement
