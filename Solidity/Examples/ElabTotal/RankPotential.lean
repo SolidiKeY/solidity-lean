@@ -12,6 +12,9 @@ import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Fn
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.FnCall
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Bytes
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.BytesCall
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Prepared
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Codec
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Rank
 
 /-! `RankPotential.weight` and `RankPotential.potential` evaluated at one contract, by
 `decide` in the kernel, and the axioms of the landed bounds and conflicts. No program is
@@ -94,6 +97,16 @@ example : potential C (.callRet callValueName [.name "h", x] none 256 false fals
       potential C (.stmt (.assign (.name "m") (.call "f" [x]))) sc := by
   decide +kernel
 
+private def rank (i : ElabV2.Call) : Rank := layered C i sc
+
+private def below (a b : Rank) : Bool := decide (WellFoundedRelation.rel a b)
+
+/-- The power and loop coordinate places the lowered loop below `x ** y`. -/
+example : below (rank (.stmt (.whileLoop {} (.binop .lt (.name "i") y)
+      [.assign (.name "r") (.binop .mul (.name "r") x),
+       .assign (.name "i") (.binop .add (.name "i") (.num 1))])))
+    (rank (.hoist (.binop .pow x y))) = true := by decide +kernel
+
 /-- Fixed-bytes and prefix names select the hash category, and the ABI marker selects the cast category. -/
 example (h : bytesTy? "bytes24" = some 24) : hashName "bytes24" = true ∧ castName "bytes24" = false ∧
     hashName ("#bytesPrefix" ++ toString 24) = true ∧ castName (abiBytesMark 24) = true :=
@@ -105,6 +118,24 @@ example {f : String} (h : encodeBuiltin f = true) : codecRank f = 1 ∧ bytesTy?
 
 example : (castName "keccak256" = false ∧ hashName "keccak256" = true) ∧
     (castName bytesIndexName = false ∧ hashName bytesIndexName = false) := ⟨keccak_hash, index_plain⟩
+
+/-- Two block descents remain strict when the outer request uses an equal function table. -/
+example (sc' : ElabScope) (same : sc'.funs = sc.funs) :
+    WellFoundedRelation.rel (rank (.stmt .revert))
+      (layered C (.stmt (.block [.block [.revert]])) sc') := by
+  rw [layered_scope C _ same]
+  apply rank_trans (b := rank (.stmt (.block [.revert])))
+  · exact layered_child C (b := [.revert]) (by simp [RawStmt.blocks]) (by simp)
+  · exact layered_child C (b := [.block [.revert]]) (by simp [RawStmt.blocks]) (by simp)
+
+/-- The layer bound of a block bounds the charge of the block itself. -/
+example (N : Nat) :
+    factor (.block [.revert]) * layers C N (reads sc (.block [.revert])) ≤
+      heavy C sc N (.block [.revert]) :=
+  most_own (k := 0) (f := fun s => factor s * layers C N (reads sc s)) _
+
+example : @codec codecRanks (.call "abi.encode" [x]) < @codec codecRanks (.call "ecrecover" [x]) :=
+  (codec_hash_drops [x] x).1
 
 open Lean Elab Command
 
@@ -197,7 +228,15 @@ local elab "#rank_potential_axioms" canonical:("compare_canonical")? "{" pins:ra
   Solidity.ElabKnotLaws.RankPotential.near_assign : [propext, Classical.choice, Quot.sound]
   Solidity.ElabKnotLaws.RankPotential.near_opAssign : [propext, Classical.choice, Quot.sound]
   Solidity.ElabKnotLaws.RankPotential.near_ternary : [propext, Classical.choice, Quot.sound]
+  Solidity.ElabKnotLaws.RankPotential.loopPrepared_origin : [propext, Classical.choice, Quot.sound]
+  Solidity.ElabKnotLaws.RankPotential.mosts_le : [propext, Quot.sound]
+  Solidity.ElabKnotLaws.RankPotential.most_le : [propext, Classical.choice, Quot.sound]
   Solidity.ElabKnotLaws.RankPotential.bytesPure_pass : [propext, Classical.choice, Quot.sound]
+  Solidity.ElabKnotLaws.RankPotential.codec_decode_chain : [Classical.choice, Quot.sound, propext]
+  Solidity.ElabKnotLaws.RankPotential.codec_drops : [Quot.sound, propext]
+  Solidity.ElabKnotLaws.RankPotential.decoder_nest_same : [Quot.sound, propext]
+  Solidity.ElabKnotLaws.RankPotential.encoder_nest_rises : [Quot.sound, propext]
+  Solidity.ElabKnotLaws.RankPotential.prepared_origin : [Classical.choice, Quot.sound, propext]
 }
 
 

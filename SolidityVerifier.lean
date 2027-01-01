@@ -61,6 +61,7 @@ import Solidity.Calculus.SpecCollections.Maps
 import Solidity.Calculus.SpecCollections.Print
 import Solidity.Calculus.SpecCollections.Sequence
 import Solidity.Calculus.SpecCollections.Sets
+import Solidity.Calculus.SpecCollections.StorageViews
 import Solidity.Calculus.SpecPredicates.GlobalUpdates
 import Solidity.Calculus.SpecPredicates.Goal
 import Solidity.Calculus.SpecPredicates.Print
@@ -204,7 +205,6 @@ import Solidity.Goals.GenericYulViewsPreserve
 import Solidity.Goals.InvariantCandidatesFiltered
 import Solidity.Goals.LabelledOld
 import Solidity.Goals.Loops
-import Solidity.Goals.MachineSpecs
 import Solidity.Goals.OracleRatchetGated
 import Solidity.Goals.ReentrancyShowcase
 import Solidity.Goals.SolkeyTaclets
@@ -214,7 +214,9 @@ import Solidity.Hash.CollisionBridgeCompiler
 import Solidity.Language.FixedPoint.Conformance
 import Solidity.Language.FixedPoint.Storage
 import Solidity.LeanInventory.Sound
-import Solidity.MachineSpec.Exact
+import Solidity.MachineSpec.ClauseMeaning
+import Solidity.MachineSpec.LifetimeCompose
+import Solidity.MachineSpec.ObligationRun.Place
 import Solidity.Precompiles.Osaka
 import Solidity.PredicateSpec.Meaning
 import Solidity.Roadmap.Controls
@@ -260,7 +262,6 @@ import Solidity.Source.MonetaryStorage
 import Solidity.Source.Preservation.MemoryBodyCalls
 import Solidity.Source.Progress.StaticDepthReachability
 import Solidity.Source.Unique
-import Solidity.Stipend.Rule
 import Solidity.Storage.Representation.GraphCompatibility
 import Solidity.Syntax.CheckedExact
 import Solidity.Syntax.Elab.CallFrameIntegrationV2

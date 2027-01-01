@@ -1541,6 +1541,22 @@ exec /usr/bin/git "$@"
             "LD_LIBRARY_PATH": str(self.root / "bin/lib"),
             "LD_PRELOAD": str(self.root / "bin/early.so")})
 
+    def test_unnamed_probed_program_is_skipped(self):
+        tools = self.tools({"A.Top": "1"})
+        unnamed, rest = "\t (0x1000)\n", "\tlinux-vdso.so.1 (0x2000)\n\t/bin/sh (0x3000)\n"
+        probe = lambda: list(ratchet.Tools.native_dependencies(tools, tools.lean, {}))
+        with mock.patch.object(ratchet, "elf_interpreter", return_value=ratchet.pathlib.Path("/bin/true")), \
+             mock.patch.object(ratchet.subprocess, "check_output") as listing:
+            listing.return_value = rest
+            expected = probe()
+            listing.return_value = unnamed + rest
+            self.assertEqual(probe(), expected)
+            self.assertIn(ratchet.pathlib.Path("/bin/sh"), expected)
+            for output in (rest + unnamed, unnamed * 2 + rest):
+                listing.return_value = output
+                with self.assertRaisesRegex(ValueError, "unresolved native dependency"):
+                    probe()
+
     def test_loader_relative_to_replay_directory(self):
         tools = self.tools({"A.Top": "1"})
         for name in ("./shared.so", "linux-vdso-cache/lib (0x1).so"):
@@ -2580,8 +2596,10 @@ class ImportTablesTests(unittest.TestCase):
         self.assertFalse((self.root / ".lake/heartbeats-lake-cache").exists())
 
 
+# A core limit of 1 byte makes the kernel skip a piped core dump (core(5)), which can outlast the stub's wait.
 READER_PROCESS = """
-import mmap, pathlib, sys, time
+import mmap, pathlib, resource, sys, time
+resource.setrlimit(resource.RLIMIT_CORE, (1, 1))
 with open(sys.argv[1], "rb") as f:
     data = mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ)
 stub = pathlib.Path(sys.argv[2])

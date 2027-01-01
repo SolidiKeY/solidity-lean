@@ -75,7 +75,7 @@ FailureDeploymentHorizon	232582	c06a57018b78f631
 FailureDeploymentReceipt	1087	c06a57018b78f631
 FailureEvaluatorApprox	2524264	c06a57018b78f631
 FailureEvaluatorGrow	288605	c06a57018b78f631
-FailureEvaluatorStability	620877	c06a57018b78f631
+FailureEvaluatorStability	307884	c06a57018b78f631
 FailureEventLaws	2621	c06a57018b78f631
 FailureFrameHorizon	13026	c06a57018b78f631
 FailureMachine	2562	c06a57018b78f631
@@ -96,10 +96,10 @@ FailureTransactionStability	474	c06a57018b78f631
 Funds	1491	c06a57018b78f631
 Hoare	2918	c06a57018b78f631
 Horizon	66050	c06a57018b78f631
-HorizonApproxExpressions	3301421	c06a57018b78f631
+HorizonApproxExpressions	326683	c06a57018b78f631
 HorizonApproxStatements	1159330	c06a57018b78f631
 HorizonConst	288693	c06a57018b78f631
-HorizonDeploy	260947	c06a57018b78f631
+HorizonDeploy	260945	c06a57018b78f631
 HorizonFuel	713657	c06a57018b78f631
 HorizonGrow	310718	c06a57018b78f631
 Infer	212056	c06a57018b78f631
@@ -193,7 +193,7 @@ Resolve	19691	c06a57018b78f631
 Resolved	64014	c06a57018b78f631
 Semantics	17221	c06a57018b78f631
 SemanticsExamples	57368	c06a57018b78f631
-Session	56971	c06a57018b78f631
+Session	56967	c06a57018b78f631
 SessionExamples	6050	c06a57018b78f631
 SoundnessExamples	290572
 State	9300

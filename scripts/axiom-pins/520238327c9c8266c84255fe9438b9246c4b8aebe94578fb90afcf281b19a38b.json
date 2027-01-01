@@ -7,5 +7,15 @@
  "Solidity/Examples/PrecompileSpec/Bn254.lean:Solidity.Bn254Spec.add_rejects": [
   "Quot.sound",
   "propext"
+ ],
+ "Solidity/Examples/PrecompileSpec/Bn254.lean:Solidity.Bn254Spec.mul_eq_ecmul": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/PrecompileSpec/Bn254.lean:Solidity.Bn254Spec.mul_succ": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
  ]
 }

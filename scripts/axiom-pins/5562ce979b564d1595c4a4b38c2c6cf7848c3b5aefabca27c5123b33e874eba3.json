@@ -1,0 +1,62 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SendWriteTargets.lean:Solidity.ElabKnotLaws.RankClosed.SendWriteTargets.components_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SendWriteTargets.lean:Solidity.ElabKnotLaws.RankClosed.SendWriteTargets.entry_write_le": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SendWriteTargets.lean:Solidity.ElabKnotLaws.RankClosed.SendWriteTargets.final_targets": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SendWriteTargets.lean:Solidity.ElabKnotLaws.RankClosed.SendWriteTargets.nested_obstruction": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SendWriteTargets.lean:Solidity.ElabKnotLaws.RankClosed.SendWriteTargets.odd_components": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SendWriteTargets.lean:Solidity.ElabKnotLaws.RankClosed.SendWriteTargets.odd_depth_fails": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SendWriteTargets.lean:Solidity.ElabKnotLaws.RankClosed.SendWriteTargets.odd_front_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SendWriteTargets.lean:Solidity.ElabKnotLaws.RankClosed.SendWriteTargets.odd_rank_fails": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SendWriteTargets.lean:Solidity.ElabKnotLaws.RankClosed.SendWriteTargets.own_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SendWriteTargets.lean:Solidity.ElabKnotLaws.RankClosed.SendWriteTargets.prepared_write_le": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SendWriteTargets.lean:Solidity.ElabKnotLaws.RankClosed.SendWriteTargets.transfer_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SendWriteTargets.lean:Solidity.ElabKnotLaws.RankClosed.SendWriteTargets.write_obstruction": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
