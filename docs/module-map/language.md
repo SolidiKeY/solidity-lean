@@ -330,6 +330,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/EntryOutside.lean` | [et3r-rank-closed-entry-outside.md](language.d/et3r-rank-closed-entry-outside.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntryPowerStructural.lean` | [et3r-rank-closed-entry-power-structural.md](language.d/et3r-rank-closed-entry-power-structural.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntryPowerTail.lean` | [et3r-rank-closed-entry-power-tail.md](language.d/et3r-rank-closed-entry-power-tail.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/EntryPowerTuple.lean` | [et3r-rank-closed-entry-power-tuple.md](language.d/et3r-rank-closed-entry-power-tuple.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntryPushLast.lean` | [et3r-rank-closed-entry-push-last.md](language.d/et3r-rank-closed-entry-push-last.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntryRankLaws.lean` | [et3r-rank-closed-entry-rank-laws.md](language.d/et3r-rank-closed-entry-rank-laws.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntryRank.lean` | [et3r-rank-closed-entry-rank.md](language.d/et3r-rank-closed-entry-rank.md) |  |
