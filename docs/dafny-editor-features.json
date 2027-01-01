@@ -178,7 +178,7 @@
         "missing",
         "injected",
         14,
-        6,
+        4,
         0,
         "partial",
         false
@@ -189,7 +189,7 @@
         "missing",
         "injected",
         15,
-        7,
+        6,
         0,
         "unexamined",
         false
@@ -200,7 +200,7 @@
         "fail",
         "injected",
         16,
-        8,
+        7,
         0,
         "partial",
         false
@@ -211,7 +211,7 @@
         "fail",
         "injected",
         17,
-        9,
+        8,
         0,
         "partial",
         false
@@ -222,7 +222,7 @@
         "missing",
         "injected",
         18,
-        6,
+        4,
         0,
         "unexamined",
         false
@@ -233,7 +233,7 @@
         "missing",
         "injected",
         19,
-        6,
+        4,
         0,
         "unexamined",
         false
@@ -244,7 +244,7 @@
         "fail",
         "injected",
         20,
-        10,
+        9,
         0,
         "unexamined",
         false
@@ -255,7 +255,7 @@
         "fail",
         "injected",
         21,
-        11,
+        10,
         0,
         "partial",
         false
@@ -266,7 +266,7 @@
         "missing",
         "injected",
         22,
-        6,
+        4,
         0,
         "unexamined",
         false
@@ -277,7 +277,7 @@
         "missing",
         "injected",
         23,
-        12,
+        11,
         0,
         "unexamined",
         false
@@ -299,7 +299,7 @@
         "fail",
         "injected",
         25,
-        11,
+        10,
         0,
         "partial",
         false
@@ -310,7 +310,7 @@
         "missing",
         "injected",
         26,
-        6,
+        4,
         0,
         "unexamined",
         false
@@ -321,7 +321,7 @@
         "fail",
         "injected",
         27,
-        13,
+        12,
         0,
         "partial",
         false
@@ -332,7 +332,7 @@
         "fail",
         "injected",
         28,
-        13,
+        12,
         0,
         "partial",
         false
@@ -343,7 +343,7 @@
         "fail",
         "injected",
         29,
-        13,
+        12,
         0,
         "partial",
         false
@@ -354,7 +354,7 @@
         "fail",
         "injected",
         30,
-        13,
+        12,
         0,
         "partial",
         false
@@ -365,7 +365,7 @@
         "fail",
         "injected",
         31,
-        14,
+        13,
         0,
         "partial",
         false
@@ -376,7 +376,7 @@
         "fail",
         "injected",
         32,
-        15,
+        14,
         0,
         "partial",
         false
@@ -387,7 +387,7 @@
         "fail",
         "injected",
         33,
-        14,
+        13,
         0,
         "partial",
         false
@@ -398,7 +398,7 @@
         "fail",
         "injected",
         34,
-        16,
+        15,
         0,
         "partial",
         false
@@ -409,29 +409,29 @@
         "fail",
         "injected",
         35,
+        16,
+        0,
+        "missing",
+        false
+      ],
+      [
+        "protocol:dafny/counterExample",
+        "protocol:dafny/counterExample",
+        "fail",
+        "injected",
+        36,
         17,
         0,
         "missing",
         false
       ],
       [
-        "protocol:dafny/counterExample",
-        "protocol:dafny/counterExample",
-        "fail",
-        "injected",
-        36,
-        18,
-        0,
-        "missing",
-        false
-      ],
-      [
         "protocol:dafny/ghost/diagnostics",
         "protocol:dafny/ghost/diagnostics",
         "fail",
         "injected",
         36,
-        7,
+        6,
         0,
         "missing",
         false
@@ -442,7 +442,7 @@
         "fail",
         "injected",
         37,
-        19,
+        18,
         0,
         "missing",
         false
@@ -453,7 +453,7 @@
         "fail",
         "injected",
         38,
-        20,
+        19,
         0,
         "missing",
         false
@@ -464,7 +464,7 @@
         "fail",
         "injected",
         39,
-        21,
+        20,
         0,
         "missing",
         false
@@ -475,7 +475,7 @@
         "fail",
         "injected",
         40,
-        17,
+        16,
         0,
         "missing",
         false
@@ -486,7 +486,7 @@
         "fail",
         "injected",
         41,
-        17,
+        16,
         0,
         "missing",
         false
@@ -497,7 +497,7 @@
         "fail",
         "injected",
         42,
-        22,
+        21,
         0,
         "missing",
         false
@@ -508,7 +508,7 @@
         "fail",
         "injected",
         43,
-        22,
+        21,
         0,
         "missing",
         false
@@ -519,7 +519,7 @@
         "fail",
         "injected",
         44,
-        23,
+        22,
         0,
         "partial",
         false
@@ -530,7 +530,7 @@
         "fail",
         "injected",
         45,
-        24,
+        23,
         0,
         "partial",
         false
@@ -541,7 +541,7 @@
         "fail",
         "injected",
         46,
-        25,
+        24,
         0,
         "partial",
         false
@@ -552,7 +552,7 @@
         "fail",
         "injected",
         47,
-        26,
+        25,
         0,
         "partial",
         false
@@ -563,7 +563,7 @@
         "fail",
         "injected",
         48,
-        27,
+        26,
         0,
         "partial",
         false
@@ -574,7 +574,7 @@
         "fail",
         "injected",
         49,
-        28,
+        27,
         0,
         "partial",
         false
@@ -585,7 +585,7 @@
         "fail",
         "injected",
         50,
-        29,
+        28,
         0,
         "partial",
         false
@@ -596,7 +596,7 @@
         "fail",
         "injected",
         51,
-        30,
+        29,
         0,
         "partial",
         false
@@ -607,7 +607,7 @@
         "fail",
         "injected",
         36,
-        31,
+        30,
         0,
         "unexamined",
         false
@@ -618,7 +618,7 @@
         "fail",
         "injected",
         52,
-        32,
+        31,
         0,
         "partial",
         false
@@ -629,7 +629,7 @@
         "fail",
         "injected",
         53,
-        33,
+        32,
         0,
         "partial",
         false
@@ -640,7 +640,7 @@
         "fail",
         "injected",
         36,
-        34,
+        33,
         0,
         "unexamined",
         false
@@ -651,7 +651,7 @@
         "fail",
         "injected",
         54,
-        35,
+        34,
         0,
         "partial",
         false
@@ -662,7 +662,7 @@
         "fail",
         "injected",
         55,
-        36,
+        35,
         0,
         "partial",
         false
@@ -673,7 +673,7 @@
         "fail",
         "injected",
         56,
-        7,
+        6,
         0,
         "missing",
         false
@@ -684,7 +684,7 @@
         "fail",
         "injected",
         57,
-        37,
+        36,
         0,
         "partial",
         false
@@ -695,7 +695,7 @@
         "fail",
         "injected",
         58,
-        38,
+        37,
         0,
         "partial",
         false
@@ -706,7 +706,7 @@
         "fail",
         "injected",
         59,
-        39,
+        38,
         0,
         "partial",
         false
@@ -717,7 +717,7 @@
         "fail",
         "injected",
         36,
-        40,
+        39,
         0,
         "partial",
         false
@@ -728,7 +728,7 @@
         "fail",
         "injected",
         60,
-        41,
+        40,
         0,
         "partial",
         false
@@ -739,7 +739,7 @@
         "fail",
         "injected",
         61,
-        6,
+        4,
         0,
         "partial",
         false
@@ -750,7 +750,7 @@
         "missing",
         "injected",
         62,
-        12,
+        11,
         0,
         "missing",
         false
@@ -761,7 +761,7 @@
         "fail",
         "injected",
         63,
-        42,
+        41,
         0,
         "partial",
         false
@@ -769,6 +769,17 @@
       [
         "commands:dafny.openStatusBarMenu",
         "commands:dafny.openStatusBarMenu",
+        "fail",
+        "injected",
+        36,
+        42,
+        0,
+        "partial",
+        false
+      ],
+      [
+        "behavior:language-editing-configuration",
+        "behavior:language-editing-configuration",
         "fail",
         "injected",
         36,
@@ -778,8 +789,8 @@
         false
       ],
       [
-        "behavior:language-editing-configuration",
-        "behavior:language-editing-configuration",
+        "behavior:project-discovery-and-ownership",
+        "behavior:project-discovery-and-ownership",
         "fail",
         "injected",
         36,
@@ -789,23 +800,12 @@
         false
       ],
       [
-        "behavior:project-discovery-and-ownership",
-        "behavior:project-discovery-and-ownership",
+        "behavior:project-includes-and-solver-options",
+        "behavior:project-includes-and-solver-options",
         "fail",
         "injected",
         36,
         45,
-        0,
-        "partial",
-        false
-      ],
-      [
-        "behavior:project-includes-and-solver-options",
-        "behavior:project-includes-and-solver-options",
-        "fail",
-        "injected",
-        36,
-        46,
         0,
         "partial",
         false
@@ -816,7 +816,7 @@
         "fail",
         "injected",
         64,
-        47,
+        46,
         0,
         "partial",
         false
@@ -827,7 +827,7 @@
         "fail",
         "injected",
         36,
-        48,
+        47,
         0,
         "partial",
         false
@@ -838,7 +838,7 @@
         "fail",
         "injected",
         65,
-        49,
+        48,
         0,
         "unexamined",
         false
@@ -849,7 +849,7 @@
         "fail",
         "injected",
         36,
-        50,
+        49,
         0,
         "partial",
         false
@@ -860,7 +860,7 @@
         "fail",
         "injected",
         36,
-        51,
+        50,
         0,
         "partial",
         false
@@ -871,7 +871,7 @@
         "fail",
         "injected",
         66,
-        52,
+        51,
         0,
         "partial",
         false
@@ -882,7 +882,7 @@
         "fail",
         "injected",
         67,
-        53,
+        52,
         0,
         "partial",
         false
@@ -893,7 +893,7 @@
         "fail",
         "injected",
         68,
-        54,
+        53,
         0,
         "unexamined",
         false
@@ -904,7 +904,7 @@
         "fail",
         "injected",
         69,
-        55,
+        54,
         0,
         "partial",
         false
@@ -915,7 +915,7 @@
         "fail",
         "injected",
         70,
-        56,
+        55,
         0,
         "partial",
         false
@@ -926,7 +926,7 @@
         "fail",
         "injected",
         71,
-        57,
+        56,
         0,
         "unexamined",
         false
@@ -937,7 +937,7 @@
         "fail",
         "injected",
         72,
-        58,
+        57,
         0,
         "partial",
         false
@@ -948,7 +948,7 @@
         "fail",
         "injected",
         73,
-        59,
+        58,
         0,
         "partial",
         false
@@ -959,7 +959,7 @@
         "fail",
         "injected",
         74,
-        40,
+        39,
         0,
         "partial",
         false
@@ -970,7 +970,7 @@
         "fail",
         "injected",
         75,
-        6,
+        4,
         0,
         "partial",
         false
@@ -981,7 +981,7 @@
         "fail",
         "injected",
         65,
-        54,
+        53,
         0,
         "unexamined",
         false
@@ -992,7 +992,7 @@
         "fail",
         "injected",
         65,
-        60,
+        59,
         0,
         "unexamined",
         false
@@ -1000,6 +1000,17 @@
       [
         "behavior:frontend-vc-generation-serialization",
         "behavior:frontend-vc-generation-serialization",
+        "fail",
+        "injected",
+        36,
+        60,
+        0,
+        "unexamined",
+        false
+      ],
+      [
+        "documentation:14.1. Dafny functionality within VSCode",
+        "documentation:14.1. Dafny functionality within VSCode",
         "fail",
         "injected",
         36,
@@ -1009,23 +1020,12 @@
         false
       ],
       [
-        "documentation:14.1. Dafny functionality within VSCode",
-        "documentation:14.1. Dafny functionality within VSCode",
-        "fail",
-        "injected",
-        36,
-        62,
-        0,
-        "unexamined",
-        false
-      ],
-      [
         "documentation:14.2. Gutter highlights {#sec-gutter-highlights}",
         "documentation:14.2. Gutter highlights {#sec-gutter-highlights}",
         "fail",
         "injected",
         36,
-        62,
+        61,
         0,
         "unexamined",
         false
@@ -1036,7 +1036,7 @@
         "fail",
         "injected",
         36,
-        62,
+        61,
         0,
         "unexamined",
         false
@@ -1124,7 +1124,7 @@
         "fail",
         "injected",
         79,
-        63,
+        62,
         0,
         "partial",
         false
@@ -1212,7 +1212,7 @@
         "fail",
         "injected",
         81,
-        44,
+        43,
         0,
         "unexamined",
         true
@@ -1223,7 +1223,7 @@
         "fail",
         "injected",
         82,
-        44,
+        43,
         0,
         "unexamined",
         false
@@ -1234,7 +1234,7 @@
         "fail",
         "injected",
         83,
-        11,
+        63,
         0,
         "unexamined",
         false
@@ -1256,7 +1256,7 @@
         "fail",
         "injected",
         85,
-        4,
+        65,
         0,
         "unexamined",
         false
@@ -1267,7 +1267,7 @@
         "fail",
         "injected",
         86,
-        4,
+        65,
         0,
         "unexamined",
         false
@@ -1278,7 +1278,7 @@
         "missing",
         "offline",
         87,
-        6,
+        4,
         0,
         "unexamined",
         false
@@ -1289,7 +1289,7 @@
         "missing",
         "offline",
         88,
-        6,
+        4,
         0,
         "unexamined",
         false
@@ -1300,7 +1300,7 @@
         "fail",
         "injected",
         89,
-        65,
+        66,
         0,
         "unexamined",
         true
@@ -1311,7 +1311,7 @@
         "fail",
         "injected",
         90,
-        65,
+        66,
         0,
         "unexamined",
         true
@@ -1322,7 +1322,7 @@
         "missing",
         "offline",
         91,
-        6,
+        4,
         0,
         "unexamined",
         false
@@ -1333,7 +1333,7 @@
         "missing",
         "offline",
         92,
-        6,
+        4,
         0,
         "unexamined",
         false
@@ -1344,7 +1344,7 @@
         "fail",
         "injected",
         93,
-        65,
+        66,
         0,
         "unexamined",
         false
@@ -1355,7 +1355,7 @@
         "fail",
         "injected",
         94,
-        66,
+        67,
         0,
         "unexamined",
         true
@@ -1366,7 +1366,7 @@
         "missing",
         "offline",
         95,
-        6,
+        4,
         0,
         "unexamined",
         false
@@ -1377,7 +1377,7 @@
         "missing",
         "offline",
         96,
-        6,
+        4,
         0,
         "unexamined",
         false
@@ -1388,7 +1388,7 @@
         "fail",
         "injected",
         97,
-        65,
+        66,
         0,
         "unexamined",
         false
@@ -1399,7 +1399,7 @@
         "fail",
         "injected",
         98,
-        67,
+        68,
         0,
         "partial",
         false
@@ -1410,7 +1410,7 @@
         "missing",
         "offline",
         99,
-        6,
+        4,
         0,
         "unexamined",
         false
@@ -1421,7 +1421,7 @@
         "fail",
         "injected",
         100,
-        15,
+        14,
         0,
         "unexamined",
         false
@@ -1432,7 +1432,7 @@
         "fail",
         "injected",
         100,
-        15,
+        14,
         0,
         "unexamined",
         false
@@ -1443,7 +1443,7 @@
         "fail",
         "injected",
         100,
-        15,
+        14,
         0,
         "unexamined",
         false
@@ -1454,7 +1454,7 @@
         "fail",
         "injected",
         100,
-        15,
+        14,
         0,
         "unexamined",
         false
@@ -1465,7 +1465,7 @@
         "fail",
         "injected",
         101,
-        15,
+        14,
         0,
         "unexamined",
         false
@@ -1476,7 +1476,7 @@
         "fail",
         "injected",
         102,
-        68,
+        69,
         0,
         "unexamined",
         false
@@ -1487,7 +1487,7 @@
         "fail",
         "injected",
         101,
-        15,
+        14,
         0,
         "unexamined",
         false
@@ -1498,7 +1498,7 @@
         "fail",
         "injected",
         100,
-        69,
+        70,
         0,
         "unexamined",
         true
@@ -1509,7 +1509,7 @@
         "fail",
         "injected",
         103,
-        70,
+        71,
         0,
         "partial",
         true
@@ -1520,7 +1520,7 @@
         "fail",
         "injected",
         104,
-        71,
+        72,
         0,
         "unexamined",
         false
@@ -1531,7 +1531,7 @@
         "fail",
         "injected",
         103,
-        16,
+        15,
         0,
         "unexamined",
         true
@@ -1542,7 +1542,7 @@
         "fail",
         "injected",
         105,
-        72,
+        73,
         0,
         "unexamined",
         false
@@ -1553,7 +1553,7 @@
         "fail",
         "injected",
         105,
-        72,
+        73,
         0,
         "unexamined",
         false
@@ -1564,7 +1564,7 @@
         "fail",
         "injected",
         106,
-        73,
+        74,
         0,
         "unexamined",
         false
@@ -1575,7 +1575,7 @@
         "fail",
         "injected",
         107,
-        74,
+        75,
         0,
         "unexamined",
         false
@@ -1586,7 +1586,7 @@
         "fail",
         "injected",
         108,
-        75,
+        76,
         0,
         "unexamined",
         false
@@ -1597,7 +1597,7 @@
         "fail",
         "injected",
         106,
-        76,
+        77,
         0,
         "unexamined",
         false
@@ -1608,7 +1608,7 @@
         "fail",
         "injected",
         106,
-        38,
+        37,
         0,
         "unexamined",
         false
@@ -1619,7 +1619,7 @@
         "fail",
         "injected",
         106,
-        77,
+        78,
         0,
         "partial",
         false
@@ -1630,7 +1630,7 @@
         "fail",
         "injected",
         106,
-        73,
+        74,
         0,
         "unexamined",
         false
@@ -1641,7 +1641,7 @@
         "fail",
         "injected",
         106,
-        73,
+        74,
         0,
         "unexamined",
         false
@@ -1652,7 +1652,7 @@
         "fail",
         "injected",
         106,
-        78,
+        79,
         0,
         "unexamined",
         false
@@ -1663,7 +1663,7 @@
         "fail",
         "injected",
         106,
-        78,
+        79,
         0,
         "unexamined",
         false
@@ -1674,7 +1674,7 @@
         "fail",
         "injected",
         105,
-        72,
+        73,
         0,
         "unexamined",
         false
@@ -1685,7 +1685,7 @@
         "fail",
         "injected",
         105,
-        72,
+        73,
         0,
         "unexamined",
         false
@@ -1696,7 +1696,7 @@
         "fail",
         "injected",
         105,
-        72,
+        73,
         0,
         "unexamined",
         false
@@ -1707,7 +1707,7 @@
         "fail",
         "injected",
         105,
-        72,
+        73,
         0,
         "unexamined",
         false
@@ -1718,7 +1718,7 @@
         "fail",
         "injected",
         105,
-        72,
+        73,
         0,
         "unexamined",
         false
@@ -1729,7 +1729,7 @@
         "fail",
         "injected",
         105,
-        72,
+        73,
         0,
         "unexamined",
         false
@@ -1740,7 +1740,7 @@
         "fail",
         "injected",
         105,
-        72,
+        73,
         0,
         "unexamined",
         false
@@ -1751,7 +1751,7 @@
         "fail",
         "injected",
         105,
-        72,
+        73,
         0,
         "unexamined",
         false
@@ -1762,7 +1762,7 @@
         "fail",
         "injected",
         103,
-        79,
+        80,
         0,
         "unexamined",
         false
@@ -1773,7 +1773,7 @@
         "notApplicable",
         "offline",
         109,
-        6,
+        4,
         0,
         "unexamined",
         false
@@ -1784,7 +1784,7 @@
         "notApplicable",
         "offline",
         109,
-        6,
+        4,
         0,
         "unexamined",
         false
@@ -1795,7 +1795,7 @@
         "notApplicable",
         "offline",
         109,
-        6,
+        4,
         0,
         "unexamined",
         false
@@ -1806,7 +1806,7 @@
         "fail",
         "injected",
         103,
-        79,
+        80,
         0,
         "unexamined",
         true
@@ -1817,7 +1817,7 @@
         "fail",
         "injected",
         103,
-        80,
+        81,
         0,
         "partial",
         true
@@ -1828,7 +1828,7 @@
         "fail",
         "injected",
         103,
-        16,
+        15,
         0,
         "partial",
         true
@@ -1839,7 +1839,7 @@
         "fail",
         "injected",
         103,
-        80,
+        81,
         0,
         "partial",
         true
@@ -1850,7 +1850,7 @@
         "fail",
         "injected",
         103,
-        79,
+        80,
         0,
         "partial",
         true
@@ -1861,7 +1861,7 @@
         "fail",
         "injected",
         103,
-        80,
+        81,
         0,
         "partial",
         true
@@ -1872,7 +1872,7 @@
         "fail",
         "injected",
         110,
-        81,
+        82,
         0,
         "unexamined",
         false
@@ -1883,7 +1883,7 @@
         "fail",
         "injected",
         110,
-        81,
+        82,
         0,
         "unexamined",
         false
@@ -1894,7 +1894,7 @@
         "fail",
         "injected",
         110,
-        81,
+        82,
         0,
         "unexamined",
         false
@@ -1905,7 +1905,7 @@
         "fail",
         "injected",
         110,
-        81,
+        82,
         0,
         "unexamined",
         false
@@ -1916,7 +1916,7 @@
         "fail",
         "injected",
         110,
-        81,
+        82,
         0,
         "unexamined",
         false
@@ -1927,7 +1927,7 @@
         "fail",
         "injected",
         103,
-        79,
+        80,
         0,
         "unexamined",
         true
@@ -1938,7 +1938,7 @@
         "fail",
         "injected",
         108,
-        75,
+        76,
         0,
         "unexamined",
         false
@@ -1949,7 +1949,7 @@
         "fail",
         "injected",
         108,
-        75,
+        80,
         0,
         "unexamined",
         false
@@ -1960,7 +1960,7 @@
         "fail",
         "injected",
         108,
-        75,
+        76,
         0,
         "unexamined",
         false
@@ -1971,7 +1971,7 @@
         "fail",
         "injected",
         108,
-        75,
+        76,
         0,
         "unexamined",
         false
@@ -1982,7 +1982,7 @@
         "fail",
         "injected",
         108,
-        75,
+        76,
         0,
         "unexamined",
         false
@@ -1993,7 +1993,7 @@
         "fail",
         "injected",
         111,
-        82,
+        83,
         0,
         "unexamined",
         false
@@ -2004,7 +2004,7 @@
         "fail",
         "injected",
         111,
-        82,
+        83,
         0,
         "unexamined",
         false
@@ -2015,7 +2015,7 @@
         "fail",
         "injected",
         111,
-        82,
+        83,
         0,
         "unexamined",
         false
@@ -2026,7 +2026,7 @@
         "fail",
         "injected",
         111,
-        82,
+        83,
         0,
         "unexamined",
         false
@@ -2037,7 +2037,7 @@
         "fail",
         "injected",
         103,
-        83,
+        84,
         0,
         "partial",
         true
@@ -2048,7 +2048,7 @@
         "fail",
         "injected",
         103,
-        83,
+        84,
         0,
         "partial",
         true
@@ -2059,7 +2059,7 @@
         "fail",
         "injected",
         103,
-        83,
+        84,
         0,
         "partial",
         false
@@ -2070,7 +2070,7 @@
         "fail",
         "injected",
         103,
-        83,
+        84,
         0,
         "partial",
         false
@@ -2081,7 +2081,7 @@
         "fail",
         "injected",
         103,
-        83,
+        84,
         0,
         "partial",
         true
@@ -2092,7 +2092,7 @@
         "fail",
         "injected",
         112,
-        84,
+        75,
         0,
         "partial",
         false
@@ -2103,7 +2103,7 @@
         "fail",
         "injected",
         112,
-        84,
+        75,
         0,
         "partial",
         false
@@ -2136,7 +2136,7 @@
         "fail",
         "injected",
         112,
-        74,
+        87,
         0,
         "partial",
         false
@@ -2147,7 +2147,7 @@
         "fail",
         "injected",
         112,
-        87,
+        88,
         0,
         "partial",
         false
@@ -2158,7 +2158,7 @@
         "fail",
         "injected",
         112,
-        87,
+        88,
         0,
         "partial",
         false
@@ -2169,7 +2169,7 @@
         "fail",
         "injected",
         112,
-        74,
+        87,
         0,
         "partial",
         false
@@ -2180,7 +2180,7 @@
         "fail",
         "injected",
         112,
-        74,
+        87,
         0,
         "partial",
         false
@@ -2191,7 +2191,7 @@
         "fail",
         "injected",
         113,
-        88,
+        89,
         0,
         "unexamined",
         false
@@ -2202,7 +2202,7 @@
         "fail",
         "injected",
         113,
-        89,
+        90,
         0,
         "unexamined",
         false
@@ -2213,7 +2213,7 @@
         "fail",
         "injected",
         113,
-        90,
+        91,
         0,
         "unexamined",
         false
@@ -2224,7 +2224,7 @@
         "fail",
         "injected",
         113,
-        91,
+        92,
         0,
         "partial",
         false
@@ -2235,7 +2235,7 @@
         "fail",
         "injected",
         113,
-        92,
+        93,
         0,
         "partial",
         false
@@ -2246,7 +2246,7 @@
         "fail",
         "injected",
         113,
-        93,
+        94,
         0,
         "unexamined",
         false
@@ -2257,7 +2257,7 @@
         "fail",
         "injected",
         113,
-        94,
+        95,
         0,
         "unexamined",
         false
@@ -2268,7 +2268,7 @@
         "fail",
         "injected",
         113,
-        95,
+        94,
         0,
         "unexamined",
         false
@@ -2301,7 +2301,7 @@
         "fail",
         "injected",
         113,
-        98,
+        94,
         0,
         "unexamined",
         false
@@ -2312,7 +2312,7 @@
         "fail",
         "injected",
         113,
-        98,
+        94,
         0,
         "unexamined",
         false
@@ -2323,7 +2323,7 @@
         "fail",
         "injected",
         113,
-        99,
+        98,
         0,
         "unexamined",
         false
@@ -2334,7 +2334,7 @@
         "fail",
         "injected",
         113,
-        94,
+        95,
         0,
         "unexamined",
         false
@@ -2345,7 +2345,7 @@
         "fail",
         "injected",
         113,
-        95,
+        99,
         0,
         "unexamined",
         false
@@ -2378,7 +2378,7 @@
         "fail",
         "injected",
         113,
-        98,
+        94,
         0,
         "unexamined",
         false
@@ -2389,7 +2389,7 @@
         "fail",
         "injected",
         113,
-        98,
+        94,
         0,
         "unexamined",
         false
@@ -2400,7 +2400,7 @@
         "fail",
         "injected",
         113,
-        99,
+        98,
         0,
         "unexamined",
         false
@@ -2411,7 +2411,7 @@
         "fail",
         "injected",
         113,
-        94,
+        95,
         0,
         "unexamined",
         false
@@ -2422,7 +2422,7 @@
         "fail",
         "injected",
         113,
-        100,
+        94,
         0,
         "unexamined",
         false
@@ -2444,7 +2444,7 @@
         "fail",
         "injected",
         113,
-        101,
+        100,
         0,
         "unexamined",
         false
@@ -2455,7 +2455,7 @@
         "fail",
         "injected",
         113,
-        98,
+        94,
         0,
         "unexamined",
         false
@@ -2466,7 +2466,7 @@
         "fail",
         "injected",
         113,
-        98,
+        94,
         0,
         "unexamined",
         false
@@ -2477,7 +2477,7 @@
         "fail",
         "injected",
         113,
-        99,
+        98,
         0,
         "unexamined",
         false
@@ -2488,7 +2488,7 @@
         "fail",
         "injected",
         113,
-        94,
+        95,
         0,
         "unexamined",
         false
@@ -2499,7 +2499,7 @@
         "fail",
         "injected",
         113,
-        100,
+        94,
         0,
         "unexamined",
         false
@@ -2532,7 +2532,7 @@
         "fail",
         "injected",
         113,
-        98,
+        94,
         0,
         "unexamined",
         false
@@ -2543,7 +2543,7 @@
         "fail",
         "injected",
         113,
-        98,
+        94,
         0,
         "unexamined",
         false
@@ -2554,7 +2554,7 @@
         "fail",
         "injected",
         113,
-        93,
+        98,
         0,
         "unexamined",
         false
@@ -2565,7 +2565,7 @@
         "fail",
         "injected",
         113,
-        94,
+        95,
         0,
         "unexamined",
         false
@@ -2576,7 +2576,7 @@
         "fail",
         "injected",
         113,
-        100,
+        94,
         0,
         "unexamined",
         false
@@ -2598,7 +2598,7 @@
         "fail",
         "injected",
         113,
-        102,
+        97,
         0,
         "unexamined",
         false
@@ -2609,7 +2609,7 @@
         "fail",
         "injected",
         113,
-        100,
+        94,
         0,
         "unexamined",
         false
@@ -2620,7 +2620,7 @@
         "fail",
         "injected",
         113,
-        100,
+        94,
         0,
         "unexamined",
         false
@@ -2631,7 +2631,7 @@
         "fail",
         "injected",
         114,
-        103,
+        101,
         0,
         "partial",
         false
@@ -2642,7 +2642,7 @@
         "fail",
         "injected",
         114,
-        104,
+        102,
         0,
         "partial",
         false
@@ -2653,7 +2653,7 @@
         "fail",
         "injected",
         114,
-        105,
+        103,
         0,
         "unexamined",
         false
@@ -2664,7 +2664,7 @@
         "fail",
         "injected",
         114,
-        106,
+        80,
         0,
         "partial",
         false
@@ -2675,7 +2675,7 @@
         "fail",
         "injected",
         114,
-        107,
+        104,
         0,
         "partial",
         false
@@ -2686,7 +2686,7 @@
         "fail",
         "injected",
         114,
-        108,
+        105,
         0,
         "partial",
         false
@@ -2697,7 +2697,7 @@
         "fail",
         "injected",
         114,
-        109,
+        106,
         0,
         "unexamined",
         false
@@ -2708,7 +2708,7 @@
         "fail",
         "injected",
         114,
-        110,
+        107,
         0,
         "partial",
         false
@@ -2719,7 +2719,7 @@
         "fail",
         "injected",
         114,
-        110,
+        107,
         0,
         "partial",
         false
@@ -2730,7 +2730,7 @@
         "fail",
         "injected",
         114,
-        110,
+        107,
         0,
         "partial",
         false
@@ -2741,7 +2741,7 @@
         "fail",
         "injected",
         114,
-        110,
+        107,
         0,
         "partial",
         false
@@ -2752,7 +2752,7 @@
         "fail",
         "injected",
         114,
-        110,
+        107,
         0,
         "unexamined",
         false
@@ -2763,7 +2763,7 @@
         "fail",
         "native",
         115,
-        111,
+        108,
         0,
         "unexamined",
         true
@@ -2774,7 +2774,7 @@
         "fail",
         "native",
         115,
-        111,
+        108,
         0,
         "unexamined",
         true
@@ -2785,7 +2785,7 @@
         "fail",
         "native",
         115,
-        111,
+        108,
         0,
         "unexamined",
         true
@@ -2796,7 +2796,7 @@
         "fail",
         "native",
         116,
-        112,
+        109,
         0,
         "unexamined",
         true
@@ -2807,7 +2807,7 @@
         "fail",
         "native",
         115,
-        111,
+        108,
         0,
         "unexamined",
         true
@@ -2818,7 +2818,7 @@
         "fail",
         "native",
         116,
-        112,
+        109,
         0,
         "unexamined",
         false
@@ -2829,7 +2829,7 @@
         "fail",
         "native",
         115,
-        111,
+        108,
         0,
         "unexamined",
         true
@@ -2840,7 +2840,7 @@
         "fail",
         "native",
         115,
-        111,
+        108,
         0,
         "unexamined",
         true
@@ -2851,7 +2851,7 @@
         "fail",
         "native",
         115,
-        111,
+        108,
         0,
         "unexamined",
         true
@@ -2862,7 +2862,7 @@
         "fail",
         "native",
         115,
-        111,
+        108,
         0,
         "unexamined",
         true
@@ -2873,7 +2873,7 @@
         "fail",
         "native",
         115,
-        111,
+        108,
         0,
         "unexamined",
         true
@@ -2884,7 +2884,7 @@
         "fail",
         "native",
         115,
-        111,
+        108,
         0,
         "unexamined",
         true
@@ -2895,7 +2895,7 @@
         "fail",
         "native",
         115,
-        111,
+        108,
         0,
         "unexamined",
         true
@@ -2906,7 +2906,7 @@
         "fail",
         "native",
         116,
-        112,
+        109,
         0,
         "unexamined",
         true
@@ -2917,7 +2917,7 @@
         "fail",
         "native",
         115,
-        111,
+        108,
         0,
         "unexamined",
         true
@@ -2928,7 +2928,7 @@
         "fail",
         "native",
         116,
-        112,
+        109,
         0,
         "unexamined",
         false
@@ -2939,7 +2939,7 @@
         "fail",
         "native",
         116,
-        112,
+        109,
         0,
         "unexamined",
         false
@@ -2950,7 +2950,7 @@
         "fail",
         "native",
         116,
-        112,
+        109,
         0,
         "unexamined",
         false
@@ -2961,7 +2961,7 @@
         "fail",
         "injected",
         117,
-        38,
+        37,
         0,
         "unexamined",
         false
@@ -2972,7 +2972,7 @@
         "fail",
         "injected",
         117,
-        113,
+        110,
         0,
         "unexamined",
         false
@@ -2983,7 +2983,7 @@
         "fail",
         "injected",
         117,
-        113,
+        110,
         0,
         "unexamined",
         false
@@ -2994,7 +2994,7 @@
         "fail",
         "injected",
         114,
-        40,
+        111,
         0,
         "partial",
         false
@@ -3005,7 +3005,7 @@
         "fail",
         "injected",
         114,
-        114,
+        112,
         0,
         "partial",
         false
@@ -3016,7 +3016,7 @@
         "fail",
         "injected",
         114,
-        115,
+        113,
         0,
         "partial",
         false
@@ -3027,7 +3027,7 @@
         "fail",
         "injected",
         114,
-        115,
+        113,
         0,
         "partial",
         false
@@ -3038,7 +3038,7 @@
         "fail",
         "injected",
         114,
-        115,
+        113,
         0,
         "partial",
         false
@@ -3049,7 +3049,7 @@
         "fail",
         "injected",
         114,
-        116,
+        114,
         0,
         "partial",
         false
@@ -3060,7 +3060,7 @@
         "fail",
         "injected",
         114,
-        116,
+        114,
         0,
         "partial",
         false
@@ -3071,7 +3071,7 @@
         "fail",
         "injected",
         114,
-        117,
+        115,
         0,
         "partial",
         false
@@ -3082,7 +3082,7 @@
         "fail",
         "injected",
         114,
-        117,
+        115,
         0,
         "partial",
         false
@@ -3093,7 +3093,7 @@
         "fail",
         "injected",
         114,
-        117,
+        115,
         0,
         "partial",
         false
@@ -3104,7 +3104,7 @@
         "fail",
         "injected",
         114,
-        117,
+        115,
         0,
         "partial",
         false
@@ -3115,7 +3115,7 @@
         "fail",
         "injected",
         114,
-        117,
+        115,
         0,
         "partial",
         false
@@ -3126,7 +3126,7 @@
         "fail",
         "injected",
         114,
-        118,
+        116,
         0,
         "partial",
         false
@@ -3137,7 +3137,7 @@
         "fail",
         "injected",
         114,
-        117,
+        115,
         0,
         "partial",
         false
@@ -3148,7 +3148,7 @@
         "fail",
         "injected",
         114,
-        117,
+        115,
         0,
         "partial",
         false
@@ -3159,7 +3159,7 @@
         "fail",
         "injected",
         114,
-        117,
+        115,
         0,
         "partial",
         false
@@ -3170,7 +3170,7 @@
         "fail",
         "injected",
         114,
-        119,
+        111,
         0,
         "partial",
         false
@@ -3181,7 +3181,7 @@
         "fail",
         "injected",
         114,
-        115,
+        113,
         0,
         "partial",
         false
@@ -3192,7 +3192,7 @@
         "fail",
         "injected",
         114,
-        120,
+        117,
         0,
         "partial",
         false
@@ -3203,7 +3203,7 @@
         "fail",
         "injected",
         114,
-        121,
+        118,
         0,
         "partial",
         false
@@ -3214,7 +3214,7 @@
         "fail",
         "injected",
         114,
-        122,
+        119,
         0,
         "partial",
         false
@@ -3225,7 +3225,7 @@
         "fail",
         "injected",
         114,
-        118,
+        116,
         0,
         "partial",
         false
@@ -3236,7 +3236,7 @@
         "fail",
         "injected",
         114,
-        123,
+        113,
         0,
         "partial",
         false
@@ -3247,7 +3247,7 @@
         "fail",
         "injected",
         114,
-        55,
+        54,
         0,
         "partial",
         false
@@ -3258,7 +3258,7 @@
         "fail",
         "injected",
         114,
-        124,
+        120,
         0,
         "partial",
         false
@@ -3269,7 +3269,7 @@
         "fail",
         "injected",
         114,
-        55,
+        54,
         0,
         "partial",
         false
@@ -3280,7 +3280,7 @@
         "fail",
         "injected",
         114,
-        55,
+        54,
         0,
         "partial",
         false
@@ -3291,7 +3291,7 @@
         "fail",
         "injected",
         114,
-        55,
+        54,
         0,
         "partial",
         false
@@ -3302,7 +3302,7 @@
         "fail",
         "injected",
         114,
-        55,
+        54,
         0,
         "partial",
         false
@@ -3313,7 +3313,7 @@
         "fail",
         "injected",
         114,
-        55,
+        54,
         0,
         "partial",
         false
@@ -3324,7 +3324,7 @@
         "fail",
         "injected",
         114,
-        55,
+        54,
         0,
         "partial",
         false
@@ -3335,7 +3335,7 @@
         "fail",
         "injected",
         114,
-        55,
+        54,
         0,
         "partial",
         false
@@ -3346,7 +3346,7 @@
         "fail",
         "injected",
         114,
-        55,
+        54,
         0,
         "partial",
         false
@@ -3357,7 +3357,7 @@
         "fail",
         "injected",
         114,
-        55,
+        54,
         0,
         "partial",
         false
@@ -3368,7 +3368,7 @@
         "fail",
         "injected",
         114,
-        55,
+        54,
         0,
         "partial",
         false
@@ -3379,7 +3379,7 @@
         "fail",
         "injected",
         114,
-        55,
+        54,
         0,
         "partial",
         false
@@ -3390,7 +3390,7 @@
         "fail",
         "injected",
         114,
-        55,
+        54,
         0,
         "partial",
         false
@@ -3401,7 +3401,7 @@
         "fail",
         "injected",
         114,
-        55,
+        54,
         0,
         "partial",
         false
@@ -3412,7 +3412,7 @@
         "fail",
         "injected",
         114,
-        55,
+        54,
         0,
         "partial",
         false
@@ -3423,7 +3423,7 @@
         "fail",
         "injected",
         114,
-        125,
+        121,
         0,
         "partial",
         false
@@ -3434,7 +3434,7 @@
         "fail",
         "injected",
         114,
-        125,
+        121,
         0,
         "partial",
         false
@@ -3445,7 +3445,7 @@
         "fail",
         "injected",
         114,
-        125,
+        121,
         0,
         "partial",
         false
@@ -3456,7 +3456,7 @@
         "fail",
         "injected",
         114,
-        125,
+        121,
         0,
         "partial",
         false
@@ -3467,7 +3467,7 @@
         "fail",
         "injected",
         114,
-        125,
+        121,
         0,
         "partial",
         false
@@ -3478,7 +3478,7 @@
         "fail",
         "injected",
         114,
-        125,
+        121,
         0,
         "partial",
         false
@@ -3489,7 +3489,7 @@
         "fail",
         "injected",
         114,
-        79,
+        80,
         0,
         "partial",
         false
@@ -3500,7 +3500,7 @@
         "fail",
         "injected",
         114,
-        125,
+        121,
         0,
         "partial",
         false
@@ -3511,7 +3511,7 @@
         "fail",
         "injected",
         114,
-        125,
+        121,
         0,
         "partial",
         false
@@ -3522,7 +3522,7 @@
         "fail",
         "injected",
         114,
-        79,
+        80,
         0,
         "partial",
         false
@@ -3533,7 +3533,7 @@
         "fail",
         "injected",
         114,
-        79,
+        80,
         0,
         "partial",
         false
@@ -3544,7 +3544,7 @@
         "fail",
         "injected",
         114,
-        125,
+        121,
         0,
         "partial",
         false
@@ -3555,7 +3555,7 @@
         "fail",
         "injected",
         114,
-        126,
+        112,
         0,
         "partial",
         false
@@ -3566,7 +3566,7 @@
         "fail",
         "injected",
         114,
-        125,
+        121,
         0,
         "partial",
         false
@@ -3577,7 +3577,7 @@
         "fail",
         "injected",
         114,
-        125,
+        121,
         0,
         "partial",
         false
@@ -3588,7 +3588,7 @@
         "fail",
         "injected",
         114,
-        79,
+        80,
         0,
         "partial",
         false
@@ -3599,7 +3599,7 @@
         "fail",
         "injected",
         114,
-        125,
+        121,
         0,
         "partial",
         false
@@ -3610,7 +3610,7 @@
         "fail",
         "injected",
         114,
-        127,
+        122,
         0,
         "partial",
         false
@@ -3621,7 +3621,7 @@
         "fail",
         "injected",
         114,
-        127,
+        122,
         0,
         "partial",
         false
@@ -3632,7 +3632,7 @@
         "fail",
         "injected",
         114,
-        127,
+        122,
         0,
         "partial",
         false
@@ -3643,7 +3643,7 @@
         "fail",
         "injected",
         114,
-        127,
+        122,
         0,
         "partial",
         false
@@ -3654,7 +3654,7 @@
         "fail",
         "injected",
         114,
-        127,
+        122,
         0,
         "partial",
         false
@@ -3665,7 +3665,7 @@
         "fail",
         "injected",
         114,
-        127,
+        122,
         0,
         "partial",
         false
@@ -3676,7 +3676,7 @@
         "fail",
         "injected",
         114,
-        127,
+        122,
         0,
         "partial",
         false
@@ -3687,7 +3687,7 @@
         "fail",
         "injected",
         114,
-        128,
+        123,
         0,
         "partial",
         false
@@ -3698,7 +3698,7 @@
         "fail",
         "injected",
         114,
-        79,
+        80,
         0,
         "partial",
         false
@@ -3709,7 +3709,7 @@
         "fail",
         "injected",
         114,
-        127,
+        122,
         0,
         "partial",
         false
@@ -3720,7 +3720,7 @@
         "fail",
         "injected",
         114,
-        127,
+        122,
         0,
         "partial",
         false
@@ -3731,7 +3731,7 @@
         "fail",
         "injected",
         114,
-        127,
+        122,
         0,
         "partial",
         false
@@ -3742,7 +3742,7 @@
         "fail",
         "injected",
         114,
-        127,
+        122,
         0,
         "partial",
         false
@@ -3753,7 +3753,7 @@
         "fail",
         "injected",
         114,
-        129,
+        124,
         0,
         "partial",
         false
@@ -3764,7 +3764,7 @@
         "fail",
         "injected",
         114,
-        127,
+        122,
         0,
         "partial",
         false
@@ -3775,7 +3775,7 @@
         "fail",
         "injected",
         114,
-        127,
+        122,
         0,
         "partial",
         false
@@ -3786,7 +3786,7 @@
         "fail",
         "injected",
         114,
-        79,
+        80,
         0,
         "partial",
         false
@@ -3797,7 +3797,7 @@
         "fail",
         "injected",
         114,
-        130,
+        40,
         0,
         "partial",
         false
@@ -3808,7 +3808,7 @@
         "fail",
         "injected",
         114,
-        130,
+        40,
         0,
         "partial",
         false
@@ -3819,7 +3819,7 @@
         "fail",
         "injected",
         114,
-        130,
+        40,
         0,
         "partial",
         false
@@ -3830,7 +3830,7 @@
         "fail",
         "injected",
         114,
-        130,
+        40,
         0,
         "partial",
         false
@@ -3841,7 +3841,7 @@
         "fail",
         "injected",
         114,
-        130,
+        40,
         0,
         "partial",
         false
@@ -3852,7 +3852,7 @@
         "fail",
         "injected",
         114,
-        130,
+        40,
         0,
         "partial",
         false
@@ -3863,7 +3863,7 @@
         "fail",
         "injected",
         114,
-        130,
+        40,
         0,
         "partial",
         false
@@ -3874,7 +3874,7 @@
         "fail",
         "injected",
         114,
-        113,
+        110,
         0,
         "partial",
         false
@@ -3885,7 +3885,7 @@
         "fail",
         "injected",
         114,
-        79,
+        80,
         0,
         "partial",
         false
@@ -3896,7 +3896,7 @@
         "fail",
         "injected",
         114,
-        131,
+        125,
         0,
         "partial",
         false
@@ -3907,7 +3907,7 @@
         "fail",
         "injected",
         114,
-        130,
+        40,
         0,
         "partial",
         false
@@ -3918,7 +3918,7 @@
         "fail",
         "injected",
         114,
-        79,
+        80,
         0,
         "partial",
         false
@@ -3929,7 +3929,7 @@
         "fail",
         "injected",
         114,
-        79,
+        80,
         0,
         "partial",
         false
@@ -3940,7 +3940,7 @@
         "fail",
         "injected",
         114,
-        79,
+        80,
         0,
         "partial",
         false
@@ -3951,7 +3951,7 @@
         "fail",
         "injected",
         114,
-        79,
+        80,
         0,
         "partial",
         false
@@ -3962,7 +3962,7 @@
         "fail",
         "injected",
         114,
-        79,
+        80,
         0,
         "partial",
         false
@@ -3973,7 +3973,7 @@
         "fail",
         "injected",
         114,
-        38,
+        40,
         0,
         "partial",
         false
@@ -3984,7 +3984,7 @@
         "fail",
         "injected",
         114,
-        132,
+        40,
         0,
         "partial",
         false
@@ -3995,7 +3995,7 @@
         "fail",
         "injected",
         114,
-        133,
+        126,
         0,
         "partial",
         false
@@ -4006,7 +4006,7 @@
         "fail",
         "injected",
         114,
-        79,
+        80,
         0,
         "partial",
         false
@@ -4017,7 +4017,7 @@
         "fail",
         "injected",
         114,
-        134,
+        127,
         0,
         "partial",
         false
@@ -4028,7 +4028,7 @@
         "fail",
         "injected",
         114,
-        134,
+        127,
         0,
         "partial",
         false
@@ -4039,7 +4039,7 @@
         "fail",
         "injected",
         114,
-        134,
+        127,
         0,
         "partial",
         false
@@ -4050,7 +4050,7 @@
         "fail",
         "injected",
         114,
-        134,
+        127,
         0,
         "partial",
         false
@@ -4061,7 +4061,7 @@
         "fail",
         "injected",
         114,
-        134,
+        127,
         0,
         "partial",
         false
@@ -4072,7 +4072,7 @@
         "fail",
         "injected",
         114,
-        134,
+        127,
         0,
         "partial",
         false
@@ -4083,7 +4083,7 @@
         "fail",
         "injected",
         114,
-        134,
+        127,
         0,
         "partial",
         false
@@ -4094,7 +4094,7 @@
         "fail",
         "injected",
         114,
-        134,
+        127,
         0,
         "partial",
         false
@@ -4105,7 +4105,7 @@
         "fail",
         "injected",
         114,
-        134,
+        127,
         0,
         "partial",
         false
@@ -4116,7 +4116,7 @@
         "fail",
         "injected",
         114,
-        135,
+        128,
         0,
         "partial",
         false
@@ -4127,7 +4127,7 @@
         "fail",
         "injected",
         114,
-        134,
+        127,
         0,
         "partial",
         false
@@ -4138,7 +4138,7 @@
         "fail",
         "injected",
         114,
-        134,
+        127,
         0,
         "partial",
         false
@@ -4149,7 +4149,7 @@
         "fail",
         "injected",
         114,
-        134,
+        127,
         0,
         "partial",
         false
@@ -4160,7 +4160,7 @@
         "fail",
         "injected",
         114,
-        134,
+        127,
         0,
         "partial",
         false
@@ -4171,7 +4171,7 @@
         "fail",
         "injected",
         114,
-        134,
+        127,
         0,
         "partial",
         false
@@ -4182,7 +4182,7 @@
         "fail",
         "injected",
         114,
-        134,
+        127,
         0,
         "partial",
         false
@@ -4193,7 +4193,7 @@
         "fail",
         "injected",
         114,
-        134,
+        127,
         0,
         "partial",
         false
@@ -4204,7 +4204,7 @@
         "fail",
         "injected",
         114,
-        134,
+        127,
         0,
         "partial",
         false
@@ -4215,7 +4215,7 @@
         "fail",
         "injected",
         114,
-        134,
+        127,
         0,
         "partial",
         false
@@ -4226,7 +4226,7 @@
         "fail",
         "injected",
         114,
-        134,
+        127,
         0,
         "partial",
         false
@@ -4237,7 +4237,7 @@
         "fail",
         "injected",
         114,
-        135,
+        128,
         0,
         "partial",
         false
@@ -4248,7 +4248,7 @@
         "fail",
         "injected",
         114,
-        136,
+        129,
         0,
         "partial",
         false
@@ -4259,7 +4259,7 @@
         "fail",
         "injected",
         114,
-        136,
+        129,
         0,
         "partial",
         false
@@ -4270,7 +4270,7 @@
         "fail",
         "injected",
         114,
-        136,
+        129,
         0,
         "partial",
         false
@@ -4281,7 +4281,7 @@
         "fail",
         "injected",
         114,
-        136,
+        129,
         0,
         "partial",
         false
@@ -4292,7 +4292,7 @@
         "fail",
         "injected",
         114,
-        136,
+        129,
         0,
         "partial",
         false
@@ -4303,7 +4303,7 @@
         "fail",
         "injected",
         114,
-        136,
+        129,
         0,
         "partial",
         false
@@ -4314,7 +4314,7 @@
         "fail",
         "injected",
         114,
-        136,
+        129,
         0,
         "partial",
         false
@@ -4325,7 +4325,7 @@
         "fail",
         "injected",
         114,
-        136,
+        129,
         0,
         "partial",
         false
@@ -4336,7 +4336,7 @@
         "fail",
         "injected",
         114,
-        136,
+        129,
         0,
         "partial",
         false
@@ -4347,7 +4347,7 @@
         "fail",
         "injected",
         114,
-        136,
+        129,
         0,
         "partial",
         false
@@ -4358,7 +4358,7 @@
         "fail",
         "injected",
         114,
-        136,
+        129,
         0,
         "partial",
         false
@@ -4369,7 +4369,7 @@
         "fail",
         "injected",
         114,
-        137,
+        130,
         0,
         "partial",
         false
@@ -4380,7 +4380,7 @@
         "fail",
         "injected",
         114,
-        138,
+        131,
         0,
         "partial",
         false
@@ -4391,7 +4391,7 @@
         "fail",
         "injected",
         114,
-        138,
+        131,
         0,
         "partial",
         false
@@ -4402,7 +4402,7 @@
         "fail",
         "injected",
         114,
-        138,
+        131,
         0,
         "partial",
         false
@@ -4413,7 +4413,7 @@
         "fail",
         "injected",
         114,
-        136,
+        129,
         0,
         "partial",
         false
@@ -4424,7 +4424,7 @@
         "fail",
         "injected",
         114,
-        136,
+        129,
         0,
         "partial",
         false
@@ -4435,7 +4435,7 @@
         "fail",
         "injected",
         114,
-        136,
+        129,
         0,
         "partial",
         false
@@ -4446,7 +4446,7 @@
         "fail",
         "injected",
         114,
-        139,
+        132,
         0,
         "partial",
         false
@@ -4457,7 +4457,7 @@
         "fail",
         "injected",
         114,
-        140,
+        133,
         0,
         "partial",
         false
@@ -4468,7 +4468,7 @@
         "fail",
         "injected",
         114,
-        141,
+        134,
         0,
         "partial",
         false
@@ -4479,7 +4479,7 @@
         "fail",
         "injected",
         114,
-        142,
+        10,
         0,
         "partial",
         false
@@ -4490,7 +4490,7 @@
         "fail",
         "injected",
         114,
-        143,
+        135,
         0,
         "partial",
         false
@@ -4501,7 +4501,7 @@
         "fail",
         "injected",
         114,
-        144,
+        136,
         0,
         "partial",
         false
@@ -4512,7 +4512,7 @@
         "fail",
         "injected",
         114,
-        145,
+        137,
         0,
         "partial",
         false
@@ -4523,7 +4523,7 @@
         "fail",
         "injected",
         114,
-        146,
+        138,
         0,
         "partial",
         false
@@ -4534,7 +4534,7 @@
         "fail",
         "injected",
         114,
-        147,
+        139,
         0,
         "partial",
         false
@@ -4545,7 +4545,7 @@
         "fail",
         "injected",
         114,
-        148,
+        140,
         0,
         "partial",
         false
@@ -4556,7 +4556,7 @@
         "fail",
         "injected",
         114,
-        149,
+        141,
         0,
         "partial",
         false
@@ -4567,7 +4567,7 @@
         "fail",
         "injected",
         114,
-        150,
+        142,
         0,
         "partial",
         false
@@ -4578,7 +4578,7 @@
         "fail",
         "injected",
         114,
-        151,
+        143,
         0,
         "partial",
         false
@@ -4589,7 +4589,7 @@
         "fail",
         "injected",
         114,
-        152,
+        144,
         0,
         "partial",
         false
@@ -4600,7 +4600,7 @@
         "fail",
         "injected",
         114,
-        153,
+        145,
         0,
         "partial",
         false
@@ -4611,7 +4611,7 @@
         "fail",
         "injected",
         114,
-        154,
+        146,
         0,
         "partial",
         false
@@ -4622,7 +4622,7 @@
         "fail",
         "injected",
         114,
-        155,
+        147,
         0,
         "partial",
         false
@@ -4633,7 +4633,7 @@
         "fail",
         "injected",
         114,
-        156,
+        148,
         0,
         "partial",
         false
@@ -4644,7 +4644,7 @@
         "fail",
         "injected",
         114,
-        157,
+        149,
         0,
         "partial",
         false
@@ -4655,7 +4655,7 @@
         "fail",
         "injected",
         114,
-        158,
+        150,
         0,
         "partial",
         false
@@ -4666,7 +4666,7 @@
         "fail",
         "injected",
         114,
-        159,
+        151,
         0,
         "partial",
         false
@@ -4677,7 +4677,7 @@
         "fail",
         "injected",
         114,
-        160,
+        152,
         0,
         "partial",
         false
@@ -4688,7 +4688,7 @@
         "fail",
         "injected",
         118,
-        161,
+        153,
         0,
         "partial",
         false
@@ -4699,7 +4699,7 @@
         "fail",
         "injected",
         114,
-        162,
+        154,
         0,
         "partial",
         false
@@ -4710,7 +4710,7 @@
         "fail",
         "injected",
         118,
-        163,
+        155,
         0,
         "partial",
         false
@@ -4721,7 +4721,7 @@
         "fail",
         "injected",
         118,
-        164,
+        156,
         0,
         "partial",
         false
@@ -4732,7 +4732,7 @@
         "fail",
         "injected",
         118,
-        165,
+        157,
         0,
         "partial",
         false
@@ -4743,7 +4743,7 @@
         "fail",
         "injected",
         114,
-        166,
+        158,
         0,
         "partial",
         false
@@ -4754,7 +4754,7 @@
         "fail",
         "injected",
         114,
-        167,
+        159,
         0,
         "partial",
         false
@@ -4765,7 +4765,7 @@
         "fail",
         "injected",
         114,
-        168,
+        160,
         0,
         "partial",
         false
@@ -4776,7 +4776,7 @@
         "fail",
         "injected",
         114,
-        169,
+        161,
         0,
         "partial",
         false
@@ -4787,7 +4787,7 @@
         "fail",
         "injected",
         114,
-        170,
+        55,
         0,
         "partial",
         false
@@ -4798,7 +4798,7 @@
         "fail",
         "injected",
         114,
-        171,
+        162,
         0,
         "partial",
         false
@@ -4809,7 +4809,7 @@
         "fail",
         "injected",
         114,
-        172,
+        163,
         0,
         "partial",
         false
@@ -4820,7 +4820,7 @@
         "fail",
         "injected",
         114,
-        172,
+        163,
         0,
         "partial",
         false
@@ -4831,7 +4831,7 @@
         "fail",
         "injected",
         114,
-        172,
+        163,
         0,
         "partial",
         false
@@ -4842,7 +4842,7 @@
         "fail",
         "injected",
         114,
-        172,
+        163,
         0,
         "partial",
         false
@@ -4853,7 +4853,7 @@
         "fail",
         "injected",
         114,
-        172,
+        163,
         0,
         "partial",
         false
@@ -4864,7 +4864,7 @@
         "fail",
         "injected",
         114,
-        172,
+        163,
         0,
         "partial",
         false
@@ -4875,7 +4875,7 @@
         "fail",
         "injected",
         114,
-        172,
+        163,
         0,
         "partial",
         false
@@ -4886,7 +4886,7 @@
         "fail",
         "injected",
         114,
-        172,
+        163,
         0,
         "partial",
         false
@@ -4897,7 +4897,7 @@
         "fail",
         "injected",
         114,
-        172,
+        163,
         0,
         "partial",
         false
@@ -4908,7 +4908,7 @@
         "fail",
         "injected",
         114,
-        172,
+        163,
         0,
         "partial",
         false
@@ -4919,7 +4919,7 @@
         "fail",
         "injected",
         114,
-        172,
+        163,
         0,
         "partial",
         false
@@ -4930,7 +4930,7 @@
         "fail",
         "injected",
         114,
-        172,
+        163,
         0,
         "partial",
         false
@@ -4941,7 +4941,7 @@
         "fail",
         "injected",
         114,
-        172,
+        163,
         0,
         "partial",
         false
@@ -4952,7 +4952,7 @@
         "fail",
         "injected",
         114,
-        173,
+        164,
         0,
         "partial",
         false
@@ -4963,7 +4963,7 @@
         "fail",
         "injected",
         114,
-        172,
+        163,
         0,
         "partial",
         false
@@ -4974,7 +4974,7 @@
         "fail",
         "injected",
         118,
-        174,
+        165,
         0,
         "partial",
         false
@@ -4985,7 +4985,7 @@
         "fail",
         "injected",
         118,
-        174,
+        165,
         0,
         "partial",
         false
@@ -4996,7 +4996,7 @@
         "fail",
         "injected",
         118,
-        174,
+        165,
         0,
         "partial",
         false
@@ -5007,7 +5007,7 @@
         "fail",
         "injected",
         118,
-        175,
+        166,
         0,
         "partial",
         false
@@ -5018,7 +5018,7 @@
         "fail",
         "injected",
         114,
-        176,
+        167,
         0,
         "partial",
         false
@@ -5029,7 +5029,7 @@
         "fail",
         "injected",
         114,
-        177,
+        168,
         0,
         "partial",
         false
@@ -5040,7 +5040,7 @@
         "fail",
         "injected",
         114,
-        177,
+        168,
         0,
         "partial",
         false
@@ -5051,7 +5051,7 @@
         "fail",
         "injected",
         114,
-        178,
+        169,
         0,
         "partial",
         false
@@ -5062,7 +5062,7 @@
         "fail",
         "injected",
         118,
-        174,
+        165,
         0,
         "partial",
         false
@@ -5073,7 +5073,7 @@
         "fail",
         "injected",
         114,
-        179,
+        170,
         0,
         "partial",
         false
@@ -5084,7 +5084,7 @@
         "fail",
         "injected",
         114,
-        180,
+        171,
         0,
         "partial",
         false
@@ -5095,7 +5095,7 @@
         "fail",
         "injected",
         114,
-        181,
+        172,
         0,
         "partial",
         false
@@ -5106,7 +5106,7 @@
         "fail",
         "injected",
         114,
-        182,
+        173,
         0,
         "partial",
         false
@@ -5117,7 +5117,7 @@
         "fail",
         "injected",
         118,
-        174,
+        165,
         0,
         "partial",
         false
@@ -5128,7 +5128,7 @@
         "fail",
         "injected",
         114,
-        183,
+        174,
         0,
         "partial",
         false
@@ -5139,7 +5139,7 @@
         "fail",
         "injected",
         118,
-        183,
+        175,
         0,
         "partial",
         false
@@ -5150,7 +5150,7 @@
         "fail",
         "injected",
         118,
-        183,
+        175,
         0,
         "partial",
         false
@@ -5161,7 +5161,7 @@
         "fail",
         "injected",
         118,
-        183,
+        175,
         0,
         "partial",
         false
@@ -5172,7 +5172,7 @@
         "fail",
         "injected",
         114,
-        183,
+        175,
         0,
         "partial",
         false
@@ -5183,7 +5183,7 @@
         "fail",
         "injected",
         114,
-        184,
+        176,
         0,
         "partial",
         false
@@ -5194,7 +5194,7 @@
         "fail",
         "injected",
         118,
-        184,
+        177,
         0,
         "partial",
         false
@@ -5205,7 +5205,7 @@
         "fail",
         "injected",
         114,
-        183,
+        175,
         0,
         "partial",
         false
@@ -5216,7 +5216,7 @@
         "fail",
         "injected",
         114,
-        183,
+        175,
         0,
         "partial",
         false
@@ -5227,7 +5227,7 @@
         "fail",
         "injected",
         114,
-        183,
+        175,
         0,
         "partial",
         false
@@ -5238,7 +5238,7 @@
         "fail",
         "injected",
         114,
-        185,
+        178,
         0,
         "partial",
         false
@@ -5249,7 +5249,7 @@
         "fail",
         "injected",
         114,
-        185,
+        178,
         0,
         "partial",
         false
@@ -5260,7 +5260,7 @@
         "fail",
         "injected",
         114,
-        119,
+        111,
         0,
         "partial",
         false
@@ -5271,7 +5271,7 @@
         "fail",
         "injected",
         114,
-        126,
+        112,
         0,
         "partial",
         false
@@ -5282,7 +5282,7 @@
         "fail",
         "injected",
         114,
-        126,
+        112,
         0,
         "partial",
         false
@@ -5293,7 +5293,7 @@
         "fail",
         "injected",
         114,
-        126,
+        112,
         0,
         "partial",
         false
@@ -5304,7 +5304,7 @@
         "fail",
         "injected",
         114,
-        81,
+        179,
         0,
         "partial",
         false
@@ -5315,7 +5315,7 @@
         "fail",
         "injected",
         114,
-        81,
+        82,
         0,
         "partial",
         false
@@ -5326,7 +5326,7 @@
         "fail",
         "injected",
         114,
-        186,
+        179,
         0,
         "partial",
         false
@@ -5337,7 +5337,7 @@
         "fail",
         "injected",
         114,
-        186,
+        179,
         0,
         "partial",
         false
@@ -5348,7 +5348,7 @@
         "fail",
         "injected",
         114,
-        187,
+        180,
         0,
         "partial",
         false
@@ -5359,7 +5359,7 @@
         "fail",
         "injected",
         114,
-        188,
+        181,
         0,
         "partial",
         false
@@ -5370,7 +5370,7 @@
         "fail",
         "injected",
         114,
-        189,
+        182,
         0,
         "partial",
         false
@@ -5381,7 +5381,7 @@
         "fail",
         "injected",
         114,
-        190,
+        183,
         0,
         "partial",
         false
@@ -5392,7 +5392,7 @@
         "fail",
         "injected",
         114,
-        191,
+        184,
         0,
         "partial",
         false
@@ -5403,7 +5403,7 @@
         "fail",
         "injected",
         114,
-        192,
+        185,
         0,
         "partial",
         false
@@ -5414,7 +5414,7 @@
         "fail",
         "injected",
         114,
-        193,
+        186,
         0,
         "partial",
         false
@@ -5524,7 +5524,7 @@
         "Observed candidate declaration differs from original; original native/lifecycle/judgment requirements remain unmet. Candidate timeoutMs is integer1..positive finite milliseconds with default600000, whereas upstream number/default string20 seconds and0=infinite. Native verification-limit validator tests are observer controls, not production timeout proof.",
         "Observed candidate declaration differs from original; original native/lifecycle/judgment requirements remain unmet. workers integer1..4/default1 schedules functions/files; does not implement upstream numeric default string0 auto virtual-core contract.",
         "Observed candidate contribution/interface absent; original required declaration remains missing. No matching contributed setting. Exact-snapshot production caching exists but is not this configuration interface.",
-        "Observed candidate contribution/interface absent; original required declaration remains missing. No matching contributed setting; ghost highlighting itself missing. Reference ghost observer validator tests cannot supply candidate producer.",
+        "Observed candidate contribution/interface absent; original required declaration remains missing. No matching contributed setting. Ghost code is highlighted, and the feature reads solidityLean.markGhostStatements, but package.json does not contribute it. Reference ghost observer validator tests cannot supply candidate producer.",
         "Observed candidate declaration differs from original; original native/lifecycle/judgment requirements remain unmet. Boolean default true matches semantic value but upstream default is string true; candidate resource scope and description differ.",
         "Observed candidate declaration differs from original; original native/lifecycle/judgment requirements remain unmet. Boolean default true matches semantic value but upstream default is string true; local typed-model tests are separate from verification outcomes.",
         "Observed candidate contribution/interface absent; original required declaration remains missing. No matching contributed setting. Native verifier acceleration plugin is not generic Dafny assembly plugins.",
@@ -5537,7 +5537,7 @@
         "Observed candidate declaration differs from original; original native/lifecycle/judgment requirements remain unmet. Candidate adds schema properties/additionalProperties false/resource scope and describes producer unavailable; same null default colors are not complete trace parity.",
         "Observed candidate contribution/interface absent; original required declaration remains missing. No matching contributed setting; typed job subprocess execution is not terminal prefix behavior.",
         "Observed candidate declaration differs from original; original native/lifecycle/judgment requirements remain unmet. Production command registered; Build=compiler AST, custom Build=finite imports, Run/Test=concrete typed model. Exact Dafny CLI semantics are not implied.",
-        "Observed candidate declaration differs from original; original native/lifecycle/judgment requirements remain unmet. Production trace command exists but real positioned producer is absent. Registration and refusal controls are bounded evidence only.",
+        "Observed candidate declaration differs from original; original native/lifecycle/judgment requirements remain unmet. Production trace command and a positioned producer (Solidity/Tools/PositionedTrace.lean) exist; the bound controls do not run that producer. Registration, refusal and wiring controls are bounded evidence only.",
         "Observed candidate declaration differs from original; original native/lifecycle/judgment requirements remain unmet. Hide implementation exists independent of producer. Raw title/namespace differ and native all-aspects evidence remains incomplete.",
         "The exact activated API/command/event observation and named production-controller assertion were checked; original full native/default/lifecycle/appearance and independent judgments remain unmet.",
         "An activated virtual-content provider exists, but its local obligation-document scheme/content differs from the original Dafny library placeholder provider.",
@@ -5547,7 +5547,7 @@
         "Ghost-related candidate declarations were observed; complete original ghost behavior still lacks required evidence.",
         "The immutable reference source path identifies test-only mock/start-tests/diagnostic-listener scaffolding, not production extension behavior.",
         "Activated local compiler/concrete command and exact operation assertion are observed; compiler AST/typed-model runtime and finite import JSON differ from original Dafny compile/run/test semantics.",
-        "Current related-information diagnostics and exact linked-range controls are observed separately from the absent dedicated inline related-error decoration/lifecycle declaration.",
+        "A dedicated inline related-error decoration is declared; its native rendering and complete lifecycle correspondence are not established.",
         "Actual trace command/event/consumer declarations and the exact named consumer assertion are observed. Existing Hide is retained as implemented; native positioned-producer/display/error correspondence is not established.",
         "Current row observations do not establish its complete original parity contract.",
         "The exact injected substitute assertions passed; the original full scenario gate remains unestablished.",
@@ -5575,14 +5575,11 @@
           "vscode/test/features/contributions/settings.test.cjs",
           "vscode/test/features/project/document-lifecycle.test.cjs"
         ],
-        [
-          "vscode/test/features/contributions/settings.test.cjs"
-        ],
+        [],
         [
           "vscode/test/features/concurrency/frontend-vc-generation-serialization.test.cjs",
           "vscode/test/features/contributions/settings.test.cjs"
         ],
-        [],
         [
           "vscode/test/features/diagnostics/ghost-highlighting.test.cjs"
         ],
@@ -5602,8 +5599,7 @@
           "vscode/test/features/startup/install.test.cjs"
         ],
         [
-          "vscode/test/contributions.test.cjs",
-          "vscode/test/features/contributions/settings.test.cjs"
+          "vscode/test/contributions.test.cjs"
         ],
         [
           "vscode/test/features/startup/install.test.cjs"
@@ -5736,7 +5732,6 @@
           "vscode/test/features/diagnostics/related-errors.test.cjs"
         ],
         [
-          "vscode/test/features/startup/status-bar-recovery.test.cjs",
           "vscode/test/status-summary.test.cjs"
         ],
         [
@@ -5792,7 +5787,6 @@
           "vscode/test/lookup-state.test.cjs"
         ],
         [
-          "vscode/test/features/retention/solver-process-retention.test.cjs",
           "vscode/test/retention.test.cjs"
         ],
         [
@@ -5823,7 +5817,14 @@
           "vscode/test/trace-consumer.test.cjs"
         ],
         [
+          "vscode/test/contributions.test.cjs",
+          "vscode/test/features/contributions/settings.test.cjs"
+        ],
+        [
           "vscode/test/configuration-lifecycle.test.cjs",
+          "vscode/test/features/contributions/settings.test.cjs"
+        ],
+        [
           "vscode/test/features/contributions/settings.test.cjs"
         ],
         [
@@ -5864,7 +5865,6 @@
           "vscode/test/status-summary.test.cjs"
         ],
         [
-          "vscode/test/features/trace/trace-wiring.test.cjs",
           "vscode/test/trace-consumer.test.cjs"
         ],
         [
@@ -5876,7 +5876,6 @@
           "vscode/test/status-summary.test.cjs"
         ],
         [
-          "vscode/test/features/gutter/symbol-status.test.cjs",
           "vscode/test/features/startup/version.test.cjs",
           "vscode/test/version-lifecycle.test.cjs"
         ],
@@ -5906,15 +5905,16 @@
           "vscode/test/features/gutter/gutter-view.test.cjs"
         ],
         [
-          "vscode/test/trace-consumer.test.cjs"
-        ],
-        [
           "vscode/test/features/trace/trace-wiring.test.cjs",
           "vscode/test/features/trace/verification-trace-errors.test.cjs",
           "vscode/test/trace-consumer.test.cjs"
         ],
         [
           "vscode/test/features/contributions/commands.test.cjs",
+          "vscode/test/trace-consumer.test.cjs"
+        ],
+        [
+          "vscode/test/features/trace/trace-wiring.test.cjs",
           "vscode/test/trace-consumer.test.cjs"
         ],
         [
@@ -5951,17 +5951,11 @@
         ],
         [
           "vscode/test/editor-state.test.cjs",
-          "vscode/test/features/gutter/server-protocol.test.cjs",
           "vscode/test/phase-capture.test.cjs"
         ],
         [
           "vscode/test/editor-state.test.cjs",
           "vscode/test/features/diagnostics/squiggles.test.cjs",
-          "vscode/test/phase-capture.test.cjs"
-        ],
-        [
-          "vscode/test/editor-state.test.cjs",
-          "vscode/test/features/compile/compile-status.test.cjs",
           "vscode/test/phase-capture.test.cjs"
         ],
         [
@@ -5971,32 +5965,21 @@
         ],
         [
           "vscode/test/code-lens.test.cjs",
-          "vscode/test/features/gutter/code-lens.test.cjs",
           "vscode/test/phase-capture.test.cjs"
         ],
         [
           "vscode/test/editor-state.test.cjs",
-          "vscode/test/features/gutter/gutter-view.test.cjs",
-          "vscode/test/phase-capture.test.cjs"
-        ],
-        [
-          "vscode/test/editor-state.test.cjs",
-          "vscode/test/features/gutter/gutter-view.test.cjs",
           "vscode/test/features/gutter/server-protocol.test.cjs",
           "vscode/test/phase-capture.test.cjs"
         ],
         [
           "vscode/test/editor-state.test.cjs",
+          "vscode/test/features/compile/compile-status.test.cjs",
           "vscode/test/phase-capture.test.cjs"
         ],
         [
           "vscode/test/code-lens.test.cjs",
-          "vscode/test/features/gutter/code-lens.test.cjs",
           "vscode/test/features/gutter/server-protocol.test.cjs",
-          "vscode/test/phase-capture.test.cjs"
-        ],
-        [
-          "vscode/test/code-lens.test.cjs",
           "vscode/test/phase-capture.test.cjs"
         ],
         [
@@ -6007,19 +5990,12 @@
         [
           "vscode/test/editor-state.test.cjs",
           "vscode/test/features/concurrency/concurrent-interactions.test.cjs",
-          "vscode/test/features/navigation/definition.test.cjs",
-          "vscode/test/features/navigation/references.test.cjs",
-          "vscode/test/features/navigation/rename.test.cjs",
           "vscode/test/testing-state.test.cjs"
         ],
         [
           "vscode/test/diagnostic-state.test.cjs",
           "vscode/test/editor-state.test.cjs",
           "vscode/test/features/diagnostics/diagnostic-migration.test.cjs"
-        ],
-        [
-          "vscode/test/editor-state.test.cjs",
-          "vscode/test/features/startup/status-bar-recovery.test.cjs"
         ],
         [
           "vscode/test/editor-state.test.cjs",
@@ -6052,9 +6028,11 @@
           "vscode/test/status-summary.test.cjs"
         ],
         [
+          "vscode/test/diagnostic-state.test.cjs"
+        ],
+        [
           "vscode/test/diagnostic-state.test.cjs",
-          "vscode/test/editor-state.test.cjs",
-          "vscode/test/features/diagnostics/related-errors.test.cjs"
+          "vscode/test/editor-state.test.cjs"
         ],
         [
           "vscode/test/diagnostic-state.test.cjs",
@@ -6072,9 +6050,6 @@
           "vscode/test/editor-state.test.cjs",
           "vscode/test/features/testing/exclusions-and-state-transitions.test.cjs",
           "vscode/test/testing-state.test.cjs"
-        ],
-        [
-          "vscode/test/diagnostic-state.test.cjs"
         ],
         [
           "vscode/test/diagnostic-state.test.cjs",
@@ -6096,20 +6071,11 @@
         ],
         [
           "vscode/test/diagnostic-state.test.cjs",
-          "vscode/test/features/diagnostics/diagnostic-migration.test.cjs",
-          "vscode/test/features/diagnostics/related-errors.test.cjs"
-        ],
-        [
-          "vscode/test/diagnostic-state.test.cjs",
           "vscode/test/features/navigation/lookup-migration.test.cjs",
           "vscode/test/lookup-state.test.cjs"
         ],
         [
           "vscode/test/startup.test.cjs"
-        ],
-        [
-          "vscode/test/diagnostic-state.test.cjs",
-          "vscode/test/editor-state.test.cjs"
         ],
         [
           "vscode/test/version-lifecycle.test.cjs"
@@ -6123,14 +6089,7 @@
           "vscode/test/version-lifecycle.test.cjs"
         ],
         [
-          "vscode/test/status-summary.test.cjs"
-        ],
-        [
           "vscode/test/features/retention/native-observer-source-synchronization.test.cjs",
-          "vscode/test/status-summary.test.cjs"
-        ],
-        [
-          "vscode/test/features/concurrency/concurrent-interactions.test.cjs",
           "vscode/test/status-summary.test.cjs"
         ],
         [
@@ -6170,9 +6129,6 @@
           "vscode/test/contributions.test.cjs",
           "vscode/test/features/compile/compile-commands.test.cjs",
           "vscode/test/features/contributions/context-menu.test.cjs"
-        ],
-        [
-          "vscode/test/contributions.test.cjs"
         ],
         [
           "vscode/test/features/retention/retention-worker-close-confirmation.test.cjs",
@@ -6284,11 +6240,6 @@
           "vscode/test/retention.test.cjs"
         ],
         [
-          "vscode/test/features/retention/retention-native-compiler-latency.test.cjs",
-          "vscode/test/retention.test.cjs"
-        ],
-        [
-          "vscode/test/features/retention/retention-resource-guard.test.cjs",
           "vscode/test/resource-guard.test.cjs"
         ],
         [
@@ -6305,7 +6256,6 @@
           "vscode/test/large-file.test.cjs"
         ],
         [
-          "vscode/test/features/concurrency/large-projects.test.cjs",
           "vscode/test/large-file.test.cjs",
           "vscode/test/managed-request.test.cjs"
         ],
@@ -6338,12 +6288,19 @@
           "vscode/test/managed-request.test.cjs"
         ],
         [
+          "vscode/test/hover-parity.test.cjs"
+        ],
+        [
           "vscode/test/features/hover/hover-declarations.test.cjs",
           "vscode/test/hover-parity.test.cjs"
         ],
         [
           "vscode/test/diagnostic-state.test.cjs",
           "vscode/test/features/hover/hover-declarations.test.cjs",
+          "vscode/test/hover-parity.test.cjs"
+        ],
+        [
+          "vscode/test/diagnostic-state.test.cjs",
           "vscode/test/hover-parity.test.cjs"
         ],
         [
@@ -6355,7 +6312,6 @@
         ],
         [
           "vscode/test/contributions.test.cjs",
-          "vscode/test/features/contributions/keybindings.test.cjs",
           "vscode/test/parity.test.cjs"
         ],
         [
@@ -6364,8 +6320,6 @@
           "vscode/test/source-commands.test.cjs"
         ],
         [
-          "vscode/test/features/code-actions/proof-code-actions.test.cjs",
-          "vscode/test/features/code-actions/proof-help.test.cjs",
           "vscode/test/proof-help.test.cjs"
         ],
         [
@@ -6377,7 +6331,6 @@
           "vscode/test/proof-help.test.cjs"
         ],
         [
-          "vscode/test/features/compile/compile-commands.test.cjs",
           "vscode/test/source-commands.test.cjs",
           "vscode/test/unit-specification-spans.test.cjs"
         ],
@@ -6392,6 +6345,6 @@
         ]
       ]
     },
-    "probeBinding": "436f1b0c987cb84bbbfbf669c3ea130af87641f724a6cc26d1fa124d857059d5"
+    "probeBinding": "f3150caa81a181c96a704ba6175c49a458b0c9e63d4a86b51859af35c356f1fc"
   }
 }
