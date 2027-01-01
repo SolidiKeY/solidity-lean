@@ -1,6 +1,6 @@
 import SolidityBridge.ExternalEvm.TryPanicRelative
 import Solidity.Backend.TryCall.PanicEmitter
-import Solidity.Evm.TryPanicCallMetadata
+import Solidity.Frontend.SolcJson.TryPanicCallMetadata
 
 /-! Operational adapter for the H8 proof-only normalization. This does not
 identify an original source/compiled site: Normalized is structural syntax

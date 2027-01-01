@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/Reentrancy/StatusGuard.lean:Solidity.Examples.Reentrancy.StatusGuard.status_guard": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

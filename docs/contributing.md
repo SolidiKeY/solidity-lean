@@ -24,6 +24,7 @@ path, navigation and generator checks.
 | `python3 scripts/hygiene/run_changed.py --base REV --head HEAD` | Workflow steps, tests and validators the change adds or edits, run on HEAD (`gate.sh touched` blocks on workflow steps) |
 | `python3 scripts/coord-tools/au.py --diff BASE HEAD` | Near-copies of existing code among the added lines (advisory) |
 | `python3 scripts/decl-index/decl_index.py duplicates FILE` | Statement-hash duplicate groups of an index written by `decl_index.py dump` |
+| `python3 scripts/decl-index/decl_index.py query FILE...` | Finds matching theorem statements across the Solidity library and identifies imported modules. Draft proofs may use `sorry`. Exit 0 means no matches, 1 means matches, and 2 means setup failed. |
 | `node scripts/check-axiom-pins.mjs` | Axiom policy and unrecorded pin changes (the SHA-pinned baseline of historical pin changes only shrinks) |
 | `python3 scripts/check-doc-navigation.py` | Every Markdown document reachable from `AGENTS.md` and `CLAUDE.md`; catalog current |
 | `./scripts/check-doc-paths.sh` | Backticked Lean paths in prose exist |
