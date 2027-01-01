@@ -1,0 +1,12 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryShallowStructural.lean:Solidity.ElabKnotLaws.RankClosed.EntryShallowStructural.arm": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryShallowStructural.lean:Solidity.ElabKnotLaws.RankClosed.EntryShallowStructural.inner": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

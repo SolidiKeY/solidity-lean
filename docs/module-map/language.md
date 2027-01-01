@@ -265,6 +265,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Syntax/Elab/MeasureV3/Preprocessing.lean` | [elab-weighted-rank.md](language.d/elab-weighted-rank.md) |  |
 | `Correctness/Elab/KnotEdges.lean` | [elaborator-knot-edges.md](language.d/elaborator-knot-edges.md) |  |
 | `Examples/ElabTotal/KnotEdges.lean` | [elaborator-knot-edges.md](language.d/elaborator-knot-edges.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/EntryShallowStructural.lean` | [entry-shallow-structural.md](language.d/entry-shallow-structural.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/BuiltinLoopPaymentCharges.lean` | [et3r-builtin-loop-payment-any-charge.md](language.d/et3r-builtin-loop-payment-any-charge.md) |  |
 | `Correctness/Elab/KnotStable/CallDecreasesV2/Bounds.lean` | [et3r-call-decreases-general-order.md](language.d/et3r-call-decreases-general-order.md) |  |
 | `Correctness/Elab/KnotStable/CallDecreasesV2.lean` | [et3r-call-decreases-general-order.md](language.d/et3r-call-decreases-general-order.md) |  |
