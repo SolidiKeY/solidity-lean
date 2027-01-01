@@ -1,3 +1,4 @@
+import Solidity.MachineSpec.ClauseMeaning
 import Solidity.MachineSpec.LifetimeCompose
 import Solidity.MachineSpec.ObligationRun.Place
 import Solidity.Calculus.Closers
@@ -72,10 +73,9 @@ theorem refused_translation : ∀ r ∈ refused, (r.1.errors r.2).length = 1 ∧
     fun h => ctor r hr (congrArg (fun C : Contract => C.ctor.map (·.spec.ensures.length)) h)⟩
 
 /-! ## Compiling the clauses -/
-/-- `C` reads `phase` and its enum as `Bare` does. -/
+/-- `C` declares `phase` and its enum as `Bare` does. -/
 structure Phased (C : Contract) : Prop where
-  var : C.rootType "phase" = some (.prim .uint)
-  free : C.rootType "Phase" = none
+  acc : door.Accepted C
   enum : lookupBy "Phase" C.enums = some ["Open", "Closed"]
 
 variable {C : Contract}
@@ -84,6 +84,8 @@ structure Outer (ctx : SpecCtx C) : Prop where
   locals : ctx.locals = [] := by rfl
   refs : ctx.refs = [] := by rfl
   rets : ctx.rets = [] := by rfl
+theorem Outer.reads {ctx : SpecCtx C} (O : Outer ctx) : door.Reads ctx := by
+  constructor <;> simp only [O.locals, O.refs, O.rets] <;> rfl
 abbrev phaseAt (ctx : SpecCtx C) : NTerm C := .find ctx.storage (.root "phase")
 /-- `t \\in(…)`, for the members numbered `is`. -/
 def isInAt (t : NTerm C) (is : List Nat) : NRead C := fun Γ => do
@@ -95,37 +97,32 @@ section Clauses
 variable (P : Phased C) {ctx : SpecCtx C} (O : Outer ctx) {S : Name} {i : Nat}
   (num : ["Open", "Closed"].findIdx? (· == S) = some i)
 include P O
-theorem term_phase (k : Bool) :
-    (SpecExpr.name "phase").term C ctx k = .ok (.prim .uint, phaseAt ctx) := by
-  cases h : ctx.ensures <;>
-    simp only [SpecExpr.term, SpecExpr.read, SpecExpr.memPath, SpecExpr.path, P.var, lookupBy,
-      O.locals, O.refs, O.rets, h] <;> rfl
 theorem fml_num (n : Nat) :
-    (SpecExpr.binop .eqB (.name "phase") (.num n)).fml C ctx = .ok (.eq (phaseAt ctx) (.num n)) := by
-  simp only [SpecExpr.fml, SpecExpr.termPair, term_phase P O, SpecExpr.term]; rfl
+    (SpecExpr.binop .eqB door.here (.num n)).fml C ctx = .ok (.eq (phaseAt ctx) (.num n)) := by
+  simp only [SpecExpr.fml, SpecExpr.termPair, Machine.term_here P.acc O.reads, SpecExpr.term]; rfl
 include num
 theorem term_state (k : Bool) :
-    (SpecExpr.field (.name "Phase") S).term C ctx k = .ok (.prim .uint, .num i) := by
-  simp only [SpecExpr.term, P.free, P.enum, num, lookupBy, O.locals, O.refs]; rfl
-theorem fml_state : (SpecExpr.binop .eqB (.name "phase") (.field (.name "Phase") S)).fml C ctx =
+    (door.state S).term C ctx k = .ok (.prim .uint, .num i) := by
+  simp only [Machine.state, door, SpecExpr.term, show C.rootType "Phase" = none from P.acc.free.1, P.enum, num, lookupBy, O.locals, O.refs]; rfl
+theorem fml_state : (SpecExpr.binop .eqB door.here (door.state S)).fml C ctx =
     .ok (.eq (phaseAt ctx) (.num i)) := by
-  simp only [SpecExpr.fml, SpecExpr.termPair, term_phase P O, term_state P O num]; rfl
-theorem fml_isIn : (SpecExpr.member .uint (.name "phase") [.field (.name "Phase") S]).fml C ctx =
+  simp only [SpecExpr.fml, SpecExpr.termPair, Machine.term_here P.acc O.reads, term_state P O num]; rfl
+theorem fml_isIn : (door.isIn door.here [S]).fml C ctx =
     .ok (isInAt (phaseAt ctx) [i]) := by
-  simp only [SpecExpr.fml, term_phase P O, term_state P O num, List.mapM_cons, List.mapM_nil]; rfl
+  simp only [Machine.isIn, List.map, SpecExpr.fml, Machine.term_here P.acc O.reads, term_state P O num,
+    List.mapM_cons, List.mapM_nil]; rfl
 theorem fml_wasIn (h : ctx.ensures = true) :
-    (SpecExpr.member .uint (.old (.name "phase")) [.field (.name "Phase") S]).fml C ctx =
+    (door.isIn (.old door.here) [S]).fml C ctx =
       .ok (isInAt (phaseAt ctx.old) [i]) := by
-  have old : (SpecExpr.old (.name "phase")).term C ctx = .ok (.prim .uint, phaseAt ctx.old) := by
+  have old : (SpecExpr.old door.here).term C ctx = .ok (.prim .uint, phaseAt ctx.old) := by
     rw [SpecExpr.term, if_pos h]
-    exact term_phase P (ctx := ctx.old) ⟨O.locals, O.refs, O.rets⟩ _
-  simp only [SpecExpr.fml, old, term_state P O num, List.mapM_cons, List.mapM_nil]; rfl
+    exact Machine.term_here P.acc (Outer.reads (ctx := ctx.old) ⟨O.locals, O.refs, O.rets⟩) _
+  simp only [Machine.isIn, List.map, SpecExpr.fml, old, term_state P O num, List.mapM_cons, List.mapM_nil]; rfl
 omit num in
 /-- The clause every translated contract gets: `phase` is one of the two states. -/
-theorem fml_range : (SpecExpr.member .uint (.name "phase")
-    [.field (.name "Phase") "Open", .field (.name "Phase") "Closed"]).fml C ctx =
-      .ok (isInAt (phaseAt ctx) [0, 1]) := by
-  simp only [SpecExpr.fml, term_phase P O, term_state P O (S := "Open") rfl,
+theorem fml_range : (door.rangeClause Bare).fml C ctx = .ok (isInAt (phaseAt ctx) [0, 1]) := by
+  simp only [Machine.rangeClause, show door.states Bare = ["Open", "Closed"] from rfl, Machine.isIn,
+    List.map, SpecExpr.fml, Machine.term_here P.acc O.reads, term_state P O (S := "Open") rfl,
     term_state P O (S := "Closed") rfl, List.mapM_cons, List.mapM_nil]; rfl
 end Clauses
 theorem fml_time {ctx : SpecCtx C} (O : Outer ctx) (h : C.rootType "block" = none) :
@@ -144,16 +141,12 @@ theorem fml_imp (hb : b.fml C ctx = .ok ψ) : [SpecExpr.imp a b].mapM (·.fml C 
 theorem fml_and (hb : b.fml C ctx = .ok ψ) : [SpecExpr.binop .and a b].mapM (·.fml C ctx) = .ok [.and φ ψ] :=
   fml_one (by simp only [SpecExpr.fml, ha, hb]; rfl)
 end Lists
-abbrev inState (S : Name) : SpecExpr := .member .uint (.name "phase") [.field (.name "Phase") S]
-abbrev line (S T : Name) : SpecExpr :=
-  .binop .and (.member .uint (.old (.name "phase")) [.field (.name "Phase") S])
-    (.binop .eqB (.name "phase") (.field (.name "Phase") T))
 /-- Whether the clauses `es` read `old` and `oldNet`. -/
 abbrev Snaps (es : List SpecExpr) (old : Bool) : Prop :=
   es.any SpecExpr.usesOld = old ∧ es.any SpecExpr.usesOldNet = false
-theorem snaps (S T : Name) : Snaps [line S T] true ∧ Snaps [inState S] false := by
+theorem snaps (S T : Name) : Snaps [door.lineClause ⟨[S], T⟩] true ∧ Snaps [door.isIn door.here [S]] false := by
   refine ⟨⟨?_, ?_⟩, ?_, ?_⟩ <;>
-    simp only [List.any, SpecExpr.usesOld, SpecExpr.usesOldNet, SpecExpr.usesNet, SpecExpr.any,
+    simp only [Machine.lineClause, Machine.isIn, Machine.here, Machine.state, List.map, List.any, SpecExpr.usesOld, SpecExpr.usesOldNet, SpecExpr.usesNet, SpecExpr.any,
       SpecExpr.foldMap, List.foldl] <;> rfl
 
 /-! ## The elaborator's part -/
@@ -195,11 +188,11 @@ def agrees (C : Contract) (q : Lean.Expr) (ctor close : Prog C [] []) : Bool :=
 theorem layout_word (h : C.vars = [("phase", .prim .uint)])
     (l : layoutAt (C := C) (.prim .uint) (.root "phase") [] 1 = [word]) (es : List SpecExpr)
     (S T : Name) :
-    layoutFmls C ((es ++ [] ++ [line S T]).flatMap SpecExpr.names ++ []) = [word] := by
-  have mem : ((es ++ [] ++ [line S T]).flatMap SpecExpr.names ++ []).contains "phase" = true :=
+    layoutFmls C ((es ++ [] ++ [door.lineClause ⟨[S], T⟩]).flatMap SpecExpr.names ++ []) = [word] := by
+  have mem : ((es ++ [] ++ [door.lineClause ⟨[S], T⟩]).flatMap SpecExpr.names ++ []).contains "phase" = true :=
     List.contains_iff_mem.2 (List.mem_append_left _ (List.mem_flatMap.2
       ⟨_, List.mem_append_right _ (List.mem_singleton_self _), by
-        simp only [SpecExpr.names, List.mem_append, List.mem_cons, true_or]⟩))
+        simp only [Machine.lineClause, Machine.isIn, Machine.here, door, SpecExpr.names, List.mem_append, List.mem_cons, true_or]⟩))
   simp only [layoutFmls, h, List.filter, mem]
   exact congrArg (· ++ []) l
 theorem step {α β : Type} {x : Except String α} {f : α → Except String β} {Q : β → Prop} {a : α}
@@ -279,10 +272,6 @@ theorem sat_iff {e : SpecExpr} {r : NRead C} {φ : Fml C []} {s : World C}
     (h' : r [] = .ok φ) : Sat s e ↔ holds s.observe φ := by
   have : stateFml C e = .ok φ := by unfold stateFml; rw [h]; exact h'
   exact ⟨fun ⟨_, e, h⟩ => Except.ok.inj (this.symm.trans e) ▸ h, fun h => ⟨φ, this, h⟩⟩
-theorem at_iff (S : Name) {i : Nat} (P : Phased C) {s : World C} {φ : Fml C []}
-    (n : ["Open", "Closed"].findIdx? (· == S) = some i)
-    (h : NRead.eq (.find .storage (.root "phase")) (.num i) [] = .ok φ) :
-    door.At s S ↔ holds s.observe φ := sat_iff (fml_state P {} n) h
 theorem num {n m : PrimTy.uint.Denote} (h : some n = some m) : n.1 = m.1 :=
   congrArg Subtype.val (Option.some.inj h)
 /-- No world is in both phases. -/
@@ -296,7 +285,7 @@ theorem moved {m : Machine} {S T : Name} (one : m.linesOf "close" = [⟨[S], T�
   · cases one.symm.trans h
 
 /-! ### Every premise holds of `door` -/
-theorem door_phased : Phased Door := ⟨rfl, rfl, rfl⟩
+theorem door_phased : Phased Door := ⟨Machine.errors_eq_nil_iff.1 (by decide +kernel), rfl⟩
 abbrev doorModel : System Door Unit Unit := model Door sol[Door]{ constructor(); } sol[Door]{ close(); }
 /-- The elaborator's three equations for `Door`. -/
 abbrev DoorElab : Prop := Elaborated Door (run% Door, ctorStmt) (run% Door, closeStmt)
@@ -353,8 +342,8 @@ theorem door_deployed (E : DoorElab) : Deployed door Bare Door doorModel fun _ =
   interface := door_interface E
 
 /-! ### A history -/
-theorem door_at0 : door.At (at% Door 0 0) "Open" := (at_iff "Open" door_phased rfl rfl).2 rfl
-theorem door_at1 : door.At (at% Door 1 0) "Closed" := (at_iff "Closed" door_phased rfl rfl).2 rfl
+theorem door_at0 : door.At (at% Door 0 0) "Open" := (Machine.at_iff door_phased.acc).2 ⟨.head _, rfl, rfl⟩
+theorem door_at1 : door.At (at% Door 1 0) "Closed" := (Machine.at_iff door_phased.acc).2 ⟨.tail _ (.head _), rfl, rfl⟩
 theorem door_init : doorModel.Init (at% Door 0 0) := ⟨(), tx, _, trivial, rfl, rfl⟩
 theorem door_step : Step doorModel (at% Door 0 0) (.call () tx) (at% Door 1 0) :=
   .commit (accepts rfl rfl) trivial rfl
@@ -374,7 +363,7 @@ theorem door_left : ∃ s, Lifetime.Reachable doorModel s ∧ door.At s "Closed"
 def wrong : Machine :=
   { door with initial := ["Open", "Closed"], facts := [], lines := [("close", ⟨["Open"], "Open"⟩)] }
 def Wrong : Contract := wrong.annotate Bare
-theorem wrong_phased : Phased Wrong := ⟨rfl, rfl, rfl⟩
+theorem wrong_phased : Phased Wrong := ⟨Machine.errors_eq_nil_iff.1 (by decide +kernel), rfl⟩
 #guard agrees Wrong (Lean.mkConst ``Wrong) (run% Wrong, ctorStmt) (run% Wrong, closeStmt)
 theorem wrong_ctor : wrong.translate Bare = .ok Wrong ∧ (⊨ᶠ spec[Wrong]{constructor}) := ⟨rfl, by sol_prove⟩
 /-- **The obligation is not trivial**: with the wrong target phase it is false. -/
@@ -393,12 +382,12 @@ theorem funs_fails : (Elaborated Wrong (run% Wrong, ctorStmt) (run% Wrong, close
     have eq : specObligation Wrong "close" = .ok spec[Wrong]{close} := by by_pieces this
     exact wrong_target_refuted (Except.ok.inj (eq.symm.trans e) ▸ v)
   · exact not_both wrong_ctor.1 (moved rfl (h.1 (at% Wrong 0 0) () tx (at% Wrong 1 0)
-      (.init ⟨(), tx, _, trivial, rfl, rfl⟩) (accepts rfl rfl) trivial rfl)).2 ((at_iff "Closed" wrong_phased rfl rfl).2 rfl)
+      (.init ⟨(), tx, _, trivial, rfl, rfl⟩) (accepts rfl rfl) trivial rfl)).2 ((Machine.at_iff wrong_phased.acc).2 ⟨.tail _ (.head _), rfl, rfl⟩)
 
 /-- `door` with a fact of `Open` that is false. -/
 def lying : Machine := { door with facts := [⟨["Open"], spec!(phase == 1)⟩] }
 def Lying : Contract := lying.annotate Bare
-theorem lying_phased : Phased Lying := ⟨rfl, rfl, rfl⟩
+theorem lying_phased : Phased Lying := ⟨Machine.errors_eq_nil_iff.1 (by decide +kernel), rfl⟩
 #guard agrees Lying (Lean.mkConst ``Lying) (run% Lying, ctorStmt) (run% Lying, closeStmt)
 theorem lying_specs : ¬ (⊨ᶠ spec[Lying]{constructor}) ∧ (⊨ᶠ spec[Lying]{close}) :=
   ⟨by sol_refute, by sol_prove⟩
@@ -413,7 +402,7 @@ theorem ctor_fails : (Elaborated Lying (run% Lying, ctorStmt) (run% Lying, close
     have eq : specObligation Lying "constructor" = .ok spec[Lying]{constructor} := by by_pieces this
     exact lying_specs.1 (Except.ok.inj (eq.symm.trans e) ▸ v)
   · obtain ⟨S, _, hS, facts⟩ := h.2 (at% Lying 0 0) (.init ⟨(), tx, _, trivial, rfl, rfl⟩)
-    cases hS.unique (C₀ := Bare) rfl ((at_iff "Open" lying_phased rfl rfl).2 rfl)
+    cases hS.unique (C₀ := Bare) rfl ((Machine.at_iff lying_phased.acc).2 ⟨.head _, rfl, rfl⟩)
     exact absurd (num ((sat_iff (fml_num lying_phased {} 1) rfl).1
       (facts _ (List.mem_singleton_self _) (List.mem_singleton_self _)))) (by decide)
 
@@ -425,7 +414,7 @@ def Early : Contract := contract!{
 }
 def timed : Machine := { door with facts := [⟨["Open"], spec!(block.timestamp <= 5)⟩] }
 def Timed : Contract := timed.annotate Early
-theorem timed_phased : Phased Timed := ⟨rfl, rfl, rfl⟩
+theorem timed_phased : Phased Timed := ⟨Machine.errors_eq_nil_iff.1 (by decide +kernel), rfl⟩
 theorem timed_specs : (⊨ᶠ spec[Timed]{constructor}) ∧ (⊨ᶠ spec[Timed]{close}) := ⟨by sol_prove, by sol_prove⟩
 /-- `persistent` fails for `Timed`: waiting until `6` stays in `Open`, whose fact then fails. -/
 theorem persistent_fails : ¬ (∀ e ∈ Timed.inv, Persistent Timed e) ∧
@@ -436,13 +425,13 @@ theorem persistent_fails : ¬ (∀ e ∈ Timed.inv, Persistent Timed e) ∧
       SpecExpr.foldMap, EnvKey.ofParts] at this
   · obtain ⟨S, _, hS, facts⟩ := h.2 (at% Timed 0 6) (.step (s := at% Timed 0 0)
       (.init ⟨(), tx, _, trivial, rfl, rfl⟩) (.wait (by decide)))
-    cases hS.unique (C₀ := Early) rfl ((at_iff "Open" timed_phased rfl rfl).2 rfl)
+    cases hS.unique (C₀ := Early) rfl ((Machine.at_iff timed_phased.acc).2 ⟨.head _, rfl, rfl⟩)
     have := (sat_iff (fml_time {} rfl) rfl).1 (facts _ (List.mem_singleton_self _) (List.mem_singleton_self _))
     exact absurd (of_decide_eq_true (Option.some.inj this)) (by decide)
 /-- `close` is not declared external, so the machine has no clause for it. -/
 def hidden : Machine := { wrong with external := [], lines := [] }
 def Hidden : Contract := hidden.annotate Bare
-theorem hidden_phased : Phased Hidden := ⟨rfl, rfl, rfl⟩
+theorem hidden_phased : Phased Hidden := ⟨Machine.errors_eq_nil_iff.1 (by decide +kernel), rfl⟩
 /-- `Interface.lists` fails for `Hidden`: the unlisted call changes the phase. -/
 theorem lists_fails : ¬ (∀ f, f ∈ hidden.external ↔ ∃ _ : Unit, "close" = f) ∧
     ¬ Follows hidden Hidden (model Hidden sol[Hidden]{ constructor(); } sol[Hidden]{ close(); }) := by
@@ -450,8 +439,8 @@ theorem lists_fails : ¬ (∀ f, f ∈ hidden.external ↔ ∃ _ : Unit, "close"
   rcases h.1 (at% Hidden 0 0) () tx (at% Hidden 1 0) (.init ⟨(), tx, _, trivial, rfl, rfl⟩)
     (accepts rfl rfl) trivial rfl with ⟨_, hl, _⟩ | ⟨_, S, h0, h1⟩
   · cases hl
-  · cases h0.unique (C₀ := Bare) rfl ((at_iff "Open" hidden_phased rfl rfl).2 rfl)
-    exact not_both (C₀ := Bare) rfl h1 ((at_iff "Closed" hidden_phased rfl rfl).2 rfl)
+  · cases h0.unique (C₀ := Bare) rfl ((Machine.at_iff hidden_phased.acc).2 ⟨.head _, rfl, rfl⟩)
+    exact not_both (C₀ := Bare) rfl h1 ((Machine.at_iff hidden_phased.acc).2 ⟨.tail _ (.head _), rfl, rfl⟩)
 
 /-- The call has no guard. -/
 abbrev unguarded : System Door Unit Unit := model Door sol[Door]{ constructor(); } sol[Door]{ phase = Phase.Closed; }
@@ -479,9 +468,9 @@ theorem deploys_fails : (DoorElab → ¬ Interface misdeployed door.external fun
       match w.storage with | .cons (.prim n) .nil => n.1) w) (by decide)
   · obtain ⟨S, hS, here, _⟩ := h.2 (at% Door 2 0) (.init ⟨(), tx, _, trivial, rfl, rfl⟩)
     rcases List.mem_cons.1 (show S ∈ ["Open", "Closed"] from hS) with rfl | hS
-    · exact absurd (num ((at_iff "Open" door_phased rfl rfl).1 here)) (by decide)
+    · exact absurd (show (2 : Int) = 0 from ((Machine.at_iff door_phased.acc).1 here).2.2) (by decide)
     · cases List.mem_singleton.1 hS
-      exact absurd (num ((at_iff "Closed" door_phased rfl rfl).1 here)) (by decide)
+      exact absurd (show (2 : Int) = 1 from ((Machine.at_iff door_phased.acc).1 here).2.2) (by decide)
 
 /-- The main results, for one pin of the axioms. -/
 theorem all : True := by

@@ -523,7 +523,10 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/NonVacuity/InvariantFilter.lean` | [nv-invariant-filter.md](examples.d/nv-invariant-filter.md) |  |
 | `Examples/NonVacuity/MachineSpecs.lean` | [nv-machine-specs.md](examples.d/nv-machine-specs.md) |  |
 | `Examples/NonVacuity/PartialVerification.lean` | [nv-partial-verification.md](examples.d/nv-partial-verification.md) |  |
+| `Examples/NonVacuity/RecursiveDecreases.lean` | [nv-recursive-decreases.md](examples.d/nv-recursive-decreases.md) |  |
 | `Examples/NonVacuity/ReentrancyShowcase.lean` | [nv-reentrancy-showcase.md](examples.d/nv-reentrancy-showcase.md) |  |
+| `Examples/NonVacuity/SolkeyTacletsGoal.lean` | [nv-solkey-taclets-goal.md](examples.d/nv-solkey-taclets-goal.md) |  |
+| `Examples/NonVacuity/SpecStrength.lean` | [nv-spec-strength.md](examples.d/nv-spec-strength.md) |  |
 | `Examples/NonVacuity/StorageMemoryTaclets.lean` | [nv-storage-memory-taclets.md](examples.d/nv-storage-memory-taclets.md) |  |
 | `Examples/NonVacuity/SurfaceLowering.lean` | [nv-surface-lowering.md](examples.d/nv-surface-lowering.md) |  |
 | `Examples/TotalSpecs/OpenCountdown.lean` | [open-countdown-recursion.md](examples.d/open-countdown-recursion.md) |  |
@@ -695,6 +698,11 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Stress/SlashingStaking/Source.lean` | [st-slashing-staking.md](examples.d/st-slashing-staking.md) |  |
 | `Examples/Stress/SlashingStaking/Books.lean` | [st-slashing-staking.md](examples.d/st-slashing-staking.md) |  |
 | `Examples/Stress/SlashingStaking/Blockers.lean` | [st-slashing-staking.md](examples.d/st-slashing-staking.md) |  |
+| `Examples/Stress/SocialRecovery.lean` | [st-social-recovery.md](examples.d/st-social-recovery.md) |  |
+| `Examples/Stress/SocialRecovery/Contract.lean` | [st-social-recovery.md](examples.d/st-social-recovery.md) |  |
+| `Examples/Stress/SocialRecovery/Clauses.lean` | [st-social-recovery.md](examples.d/st-social-recovery.md) |  |
+| `Examples/Stress/SocialRecovery/Owner.lean` | [st-social-recovery.md](examples.d/st-social-recovery.md) |  |
+| `Examples/Stress/SocialRecovery/Guardians.lean` | [st-social-recovery.md](examples.d/st-social-recovery.md) |  |
 | `Examples/Stress/Subscriptions.lean`, `Examples/Stress/Subscriptions/Parts.lean`, `Examples/Stress/Subscriptions/Charge.lean` | [st-subscriptions.md](examples.d/st-subscriptions.md) |  |
 | `Examples/Stress/Subscriptions/Keeps.lean` | [st-subscriptions.md](examples.d/st-subscriptions.md) |  |
 | `Examples/Stress/Subscriptions/Refusals.lean` | [st-subscriptions.md](examples.d/st-subscriptions.md) |  |
