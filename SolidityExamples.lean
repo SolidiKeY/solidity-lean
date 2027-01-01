@@ -1802,6 +1802,7 @@ import Solidity.Examples.TotalSpecs.OpenTryStorage
 import Solidity.Examples.TotalSpecs.OpenWordOperations
 import Solidity.Examples.TotalSpecs.Ownable
 import Solidity.Examples.TotalSpecs.Ownable2Step
+import Solidity.Examples.TotalSpecs.PackedBytes
 import Solidity.Examples.TotalSpecs.PairedCounters
 import Solidity.Examples.TotalSpecs.PaymentSplitter
 import Solidity.Examples.TotalSpecs.PrefixSums

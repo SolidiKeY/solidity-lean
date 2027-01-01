@@ -542,6 +542,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/OpenCountdown.lean` | [open-countdown-recursion.md](examples.d/open-countdown-recursion.md) |  |
 | `Examples/TotalSpecs/OpenWordOperations.lean` | [open-word-operations.md](examples.d/open-word-operations.md) |  |
 | `Examples/Panic/Origins.lean` | [origins-covered.md](examples.d/origins-covered.md) |  |
+| `Examples/TotalSpecs/PackedBytes.lean` | [packed-bytes.md](examples.d/packed-bytes.md) |  |
 | `Examples/TotalSpecs/OZPausable.lean` | [pausable-mock-total.md](examples.d/pausable-mock-total.md) |  |
 | `Examples/TotalSpecs/PaymentSplitter.lean` | [payment-splitter-release-total.md](examples.d/payment-splitter-release-total.md) |  |
 | `Examples/SumInvariants/PaymentSplitter.lean` | [payment-splitter-sums.md](examples.d/payment-splitter-sums.md) |  |
