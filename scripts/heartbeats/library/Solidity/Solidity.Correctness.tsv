@@ -108,6 +108,7 @@ Elab.KnotStable.RankClosed.EncoderReservedInputs	2655	c06a57018b78f631
 Elab.KnotStable.RankClosed.EncodingRoute	39149	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntryCoderFields	52165	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntryDeclaredCallValue	16190	c06a57018b78f631
+Elab.KnotStable.RankClosed.EntryDepthDispatch	126945	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntryDepthHoist	64737	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntryEncodeDecode	36996	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntryEnumNames	135300	c06a57018b78f631
