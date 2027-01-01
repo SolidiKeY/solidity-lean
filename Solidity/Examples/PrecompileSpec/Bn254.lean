@@ -274,7 +274,9 @@ theorem mul_inv (a : F) (ha : a ≠ 0) : a * FieldOps.inv a = 1 := by
   rw [powMod_mod, Nat.mul_mod_mod, ← Nat.pow_succ']
   exact h
 
-instance : Inv F := ⟨FieldOps.inv⟩
+section GroupLaws
+
+local instance : Inv F := ⟨FieldOps.inv⟩
 
 theorem inv_mul_eq {a b : F} (h : a * b = 1) : FieldOps.inv a = b := by
   have h0 : a ≠ 0 := by
@@ -290,7 +292,7 @@ theorem inv_inv' (a : F) : FieldOps.inv (FieldOps.inv a) = a := by
   · exact inv_mul_eq (by have := mul_inv a h; grind)
 
 /-- `F_p` is a field, for `grind`'s ring solver. -/
-instance : Lean.Grind.Field F where
+local instance : Lean.Grind.Field F where
   inv := FieldOps.inv
   div a b := a * FieldOps.inv b
   zpow := ⟨fun a n => match n with
@@ -533,6 +535,8 @@ theorem times_double {Q : Point} (h : Q.OnCurve) : ∀ k, times k (add Q Q) = ti
   | k + 1 => by
     rw [times, times_double h k, show 2 * (k + 1) = 2 * k + 2 from rfl, times_add h (2 * k) 2]
     simp only [times, infinity_add]
+
+end GroupLaws
 
 /-! ## The implementation computes the reference -/
 
