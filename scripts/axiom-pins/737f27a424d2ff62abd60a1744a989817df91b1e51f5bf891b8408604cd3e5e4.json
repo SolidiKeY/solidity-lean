@@ -1,0 +1,7 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryCapturePasses.lean:Solidity.ElabKnotLaws.RankClosed.EntryCapturePasses.bytesPure_raises_own": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
