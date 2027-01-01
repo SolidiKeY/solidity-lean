@@ -2644,8 +2644,7 @@ const featureBindings = bindFeatures(specs, {
     'verification phases and a recompile that keeps a report close every spinner with ResolutionSucceeded': ['live-method:dafny/compilation/status'],
     'status bar shows the active document compilation status and ignores stale, foreign and closed packets': [
       'callsite:src/language/dafnyLanguageClient.ts:186:12:onNotification', 'callsite:src/ui/compilationStatusView.ts:64:27:createStatusBarItem',
-      'callsite:src/ui/compilationStatusView.ts:70:7:onDidCloseTextDocument', 'callsite:src/ui/compilationStatusView.ts:72:7:onDidChangeActiveTextEditor',
-      'visual:first-feedback:status-bar'],
+      'callsite:src/ui/compilationStatusView.ts:70:7:onDidCloseTextDocument', 'callsite:src/ui/compilationStatusView.ts:72:7:onDidChangeActiveTextEditor'],
   },
   'vscode/test/features/contributions/commands.test.cjs': {
     'every contributed command is registered at activation and every registered solidityLean command is contributed': [
@@ -2683,12 +2682,11 @@ const featureBindings = bindFeatures(specs, {
   },
   'vscode/test/features/gutter/server-protocol.test.cjs': {
     'open publishes the server version once, stale symbols and an empty gutter': ['visual:first-feedback:gutter', 'live-method:dafny/textDocument/symbolStatus'],
-    'verifySymbol replies once scheduled; only the named function reports Running, then its outcome': ['visual:verified:gutter', 'live-method:dafny/textDocument/symbolStatus'],
-    'a document job queues every symbol without fabricating Running, and a failure marks its context': ['visual:first-feedback:gutter', 'visual:proof-broken:gutter', 'live-method:dafny/textDocument/symbolStatus'],
-    'an edit keeps earlier outcomes as obsolete lines and stale symbols; re-verification shows verifying': ['visual:proof-fixed:gutter', 'live-method:dafny/verification/status/gutter'],
+    'verifySymbol replies once scheduled; only the named function reports Running, then its outcome': ['live-method:dafny/textDocument/symbolStatus'],
+    'a document job queues every symbol without fabricating Running, and a failure marks its context': ['visual:first-feedback:gutter', 'live-method:dafny/textDocument/symbolStatus'],
+    'an edit keeps earlier outcomes as obsolete lines and stale symbols; re-verification shows verifying': ['live-method:dafny/verification/status/gutter'],
     'a compiler failure reports resolution-error lines, and no symbol can be verified': ['live-method:dafny/verification/status/gutter'],
     'only reported failures are errors; undecided rows stay stale and draw no error': ['live-method:dafny/verification/status/gutter'],
-    'after one symbol is verified the other declarations keep their lens, and a running job shows Cancel': ['visual:verified:code-lenses'],
   },
   'vscode/test/features/gutter/symbol-status.test.cjs': {
     'the client subscribes to the original notification methods and sends the original requests': ['callsite:src/language/dafnyLanguageClient.ts:208:12:sendRequest', 'callsite:src/language/dafnyLanguageClient.ts:212:12:sendRequest'],
