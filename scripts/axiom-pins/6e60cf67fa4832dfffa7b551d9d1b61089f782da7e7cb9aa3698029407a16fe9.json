@@ -1,0 +1,35 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryTupleLast.lean:Solidity.ElabKnotLaws.RankClosed.EntryTupleLast.arm_bounds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryTupleLast.lean:Solidity.ElabKnotLaws.RankClosed.EntryTupleLast.assign_selected": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryTupleLast.lean:Solidity.ElabKnotLaws.RankClosed.EntryTupleLast.bool8_rises": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryTupleLast.lean:Solidity.ElabKnotLaws.RankClosed.EntryTupleLast.decl_selected": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryTupleLast.lean:Solidity.ElabKnotLaws.RankClosed.EntryTupleLast.no_last": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryTupleLast.lean:Solidity.ElabKnotLaws.RankClosed.EntryTupleLast.recorded_misses": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryTupleLast.lean:Solidity.ElabKnotLaws.RankClosed.EntryTupleLast.transfer_iff": [
+  "Quot.sound",
+  "propext"
+ ]
+}

@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/StatementPushValueGeneralOrder.lean` | `pushValue` proves the selected decrease for one-argument push on a non-call source receiver from `WithinV2` and `PushValueBounds` in a decidable well-founded order. |

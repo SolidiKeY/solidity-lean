@@ -1,0 +1,1 @@
+| `Examples/CallPatternClients/TokenWithdraw.lean` | A vault paying out tokens by the SafeERC20 pattern: its result, `booked` covered on the ghost ledger, the call-first order and the ignored answer. |

@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/CallPatternClients/Exchange.lean:Solidity.Examples.CallPatternClients.Exchange.results": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

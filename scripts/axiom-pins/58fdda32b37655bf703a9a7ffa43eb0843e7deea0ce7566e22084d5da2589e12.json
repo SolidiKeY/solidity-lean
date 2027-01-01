@@ -1,0 +1,12 @@
+{
+ "Solidity/Examples/PrecompileSpec/Keccak.lean:Solidity.KeccakSpec.keccak256_length": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/PrecompileSpec/Keccak.lean:Solidity.KeccakSpec.keccak256_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

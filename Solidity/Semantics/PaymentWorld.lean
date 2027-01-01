@@ -1,15 +1,16 @@
 import Solidity.Semantics.ContractWorldCertificates
+import Solidity.Semantics.Nondeterminism.ForkStipend
 
 /-!
 # Payment-specific composition of actual typed world frames
 
-This deterministic, unmetered interface is above the legacy single-contract
-run. The source bridge supplies the declaration-resolved receive entry. It
-admits stipend send/transfer only; full-gas value calls need a separate source
-shape and are not represented by this interface. Numerical stipend adequacy
-is independent EVM evidence, not a theorem of this unmetered world.
+The fork-aware payment entry points apply the existing stipend policy to
+the resolved receive body before executing it. They share the send and
+transfer outcome handling with the historical unmetered entry points.
+The check is body admission, with numerical EVM adequacy a separate question.
 -/
 namespace Solidity.ContractWorld
+open Semantics.Nondeterminism (ForkSpec)
 variable {K : Type} [DecidableEq K] {contracts : K → Contract}
 
 /-- The source payment kind. Full-gas calls cannot be passed as a stipend. -/
@@ -31,25 +32,73 @@ def sendResult (w : World contracts) :
   | .ok (next, ()) => .ok (next, true)
   | .error e => if catchable e then .ok (w, false) else .error e
 
-/-- A checked stipend payment, with exact nested recipient bytes for transfer.
-Only actual installed code of the resolved kind is admitted by this fragment. -/
-def World.stipend (w : World contracts) {k : K} (kind : StipendPayment)
+private def World.stipendUsing (w : World contracts) {k : K} (kind : StipendPayment)
     (recipient : Handle k) (entry : Entry (contracts k) Unit)
-    (sender : Address) (amount : Word) : TRes (World contracts × Bool) := do
+    (sender : Address) (amount : Word) (fits : Entry (contracts k) Unit → Bool) :
+    TRes (World contracts × Bool) := do
   if w.isLibrary k || (w.storage? recipient).isNone then .error .exhausted else
+    let run := if fits entry then w.receiveRun recipient entry sender amount else .error .revert
     match kind with
-    | .send => sendResult w (w.receiveRun recipient entry sender amount)
+    | .send => sendResult w run
     | .transfer => do
-      let (next, ()) ← w.receiveRun recipient entry sender amount
+      let (next, ()) ← run
       pure (next, true)
 
-/-- A source local receives the handle returned by actual creation; the next
-statement sends to that very handle, including when the amount is zero. -/
+/-- The historical unmetered payment path, restricted to installed code. -/
+def World.stipend (w : World contracts) {k : K} (kind : StipendPayment)
+    (recipient : Handle k) (entry : Entry (contracts k) Unit)
+    (sender : Address) (amount : Word) : TRes (World contracts × Bool) :=
+  w.stipendUsing kind recipient entry sender amount (fun _ => true)
+
+/-- For installed recipient code, check the fork's stipend policy before the receive body.
+Policy refusal returns false from send and an empty revert from transfer. -/
+def World.stipendAt (w : World contracts) (fork : ForkSpec) {k : K} (kind : StipendPayment)
+    (recipient : Handle k) (entry : Entry (contracts k) Unit)
+    (sender : Address) (amount : Word) : TRes (World contracts × Bool) :=
+  w.stipendUsing kind recipient entry sender amount (fun e => decide ((fork.stipendRule (contracts k)).fits ⟨e.body⟩))
+
+private def World.createSendUsing (w : World contracts) (k : K) (fresh : Address)
+    (ctor : Prog (contracts k) [] []) (sender : Address)
+    (send : World contracts → Handle k → TRes (World contracts × Bool)) :
+    TRes (World contracts × Bool) := do
+  let (created, reference) ← w.create k fresh ctor {sender := sender}
+  send created reference
+
+/-- Historical unmetered creation and zero-value send. -/
 def World.createSend (w : World contracts) (k : K) (fresh : Address)
     (ctor : Prog (contracts k) [] []) (receive : Entry (contracts k) Unit)
-    (sender : Address) : TRes (World contracts × Bool) := do
-  let (created, reference) ← w.create k fresh ctor {sender := sender}
-  created.stipend .send reference receive sender (PrimTy.dflt .uint)
+    (sender : Address) : TRes (World contracts × Bool) :=
+  w.createSendUsing k fresh ctor sender fun created reference =>
+    created.stipend .send reference receive sender (PrimTy.dflt .uint)
+
+/-- Send zero to the handle just created, checking the same stipend policy
+as a standalone payment. A caught receive failure keeps the creation. -/
+def World.createSendAt (w : World contracts) (fork : ForkSpec) (k : K) (fresh : Address)
+    (ctor : Prog (contracts k) [] []) (receive : Entry (contracts k) Unit)
+    (sender : Address) : TRes (World contracts × Bool) :=
+  w.createSendUsing k fresh ctor sender fun created reference =>
+    created.stipendAt fork .send reference receive sender (PrimTy.dflt .uint)
+
+/-- Admission preserves the full unmetered result, including revert bytes
+and uncaught resource halts. -/
+theorem World.stipendAt_of_fits (w : World contracts) (fork : ForkSpec) {k : K}
+    (kind : StipendPayment) (recipient : Handle k) (entry : Entry (contracts k) Unit)
+    (sender : Address) (amount : Word)
+    (fits : (fork.stipendRule (contracts k)).fits ⟨entry.body⟩) :
+    w.stipendAt fork kind recipient entry sender amount =
+      w.stipend kind recipient entry sender amount := by
+  simp only [World.stipendAt, World.stipend, World.stipendUsing, decide_eq_true fits, ↓reduceIte]
+
+/-- At installed code, refusal rolls back send to the exact input world.
+Transfer propagates an empty revert, which the transaction boundary rolls back. -/
+theorem World.stipendAt_of_rejected (w : World contracts) (fork : ForkSpec) {k : K}
+    (recipient : Handle k) (entry : Entry (contracts k) Unit) (sender : Address) (amount : Word)
+    (installed : (w.isLibrary k || (w.storage? recipient).isNone) = false)
+    (rejected : ¬ (fork.stipendRule (contracts k)).fits ⟨entry.body⟩) :
+    w.stipendAt fork .send recipient entry sender amount = .ok (w, false) ∧
+    w.stipendAt fork .transfer recipient entry sender amount = .error .revert := by
+  simp only [World.stipendAt, World.stipendUsing, installed, decide_eq_false rejected,
+    Bool.false_eq_true, ↓reduceIte, sendResult, catchable, bind, Except.bind, and_self]
 
 /-- A source wrapper's caller entry is paid once, then composed with its
 world effects. Static/library contexts remain explicit refusals. -/
@@ -85,7 +134,7 @@ theorem World.stipend_transfer_failure (w : World contracts) {k : K}
     (admitted : (w.isLibrary k || (w.storage? recipient).isNone) = false)
     (failed : w.receiveRun recipient entry sender amount = .error e) :
     w.stipend .transfer recipient entry sender amount = .error e := by
-  simp only [World.stipend, admitted, Bool.false_eq_true, ↓reduceIte, failed,
+  simp only [World.stipend, World.stipendUsing, admitted, Bool.false_eq_true, ↓reduceIte, failed,
     bind, Except.bind]
 
 omit [DecidableEq K] in
@@ -147,7 +196,7 @@ theorem World.createSend_ok {w next : World contracts} {k : K} {fresh : Address}
     ∃ created reference,
       w.create k fresh ctor {sender := sender} = .ok (created, reference) ∧
       created.stipend .send reference receive sender (PrimTy.dflt .uint) = .ok (next, result) := by
-  unfold World.createSend at run
+  unfold World.createSend World.createSendUsing at run
   cases hc : w.create k fresh ctor {sender := sender} with
   | error e => simp only [hc, bind, Except.bind] at run; cases run
   | ok pair =>
@@ -160,7 +209,7 @@ theorem World.stipend_send_true {w next : World contracts} {k : K}
     {recipient : Handle k} {entry : Entry (contracts k) Unit} {sender : Address} {amount : Word}
     (run : w.stipend .send recipient entry sender amount = .ok (next, true)) :
     w.receiveRun recipient entry sender amount = .ok (next, ()) := by
-  unfold World.stipend at run
+  simp only [World.stipend, World.stipendUsing, ↓reduceIte] at run
   split at run
   · cases run
   · exact (sendResult_true_iff w next _).mp run
@@ -197,6 +246,8 @@ theorem World.receiveRun_unfunded (w : World contracts) {k : K}
     Bool.false_and, Bool.or_self, Bool.false_eq_true, ↓reduceIte, stored,
     TRes.ofOpt, bind, Except.bind, World.enter, Context.value, unfunded]
 
+#print axioms World.stipendAt_of_fits
+#print axioms World.stipendAt_of_rejected
 #print axioms World.createSend_ok
 #print axioms World.stipend_send_true
 #print axioms sendResult_true_iff

@@ -4,7 +4,7 @@ import Solidity.Examples.SumInvariants.ERC721Ownership
 import Solidity.Examples.SumInvariants.RefundEscrow
 import Solidity.Examples.SumInvariants.Withdrawal
 import Solidity.Examples.SumInvariants.WrappedEther
-import Solidity.Tools.Counterexample
+import Solidity.Examples.TotalSpecs.Fund
 
 /-!
 # Fund: a withdrawal keeps the shares covered, and its net clause is decided
@@ -14,15 +14,19 @@ import Solidity.Tools.Counterexample
 none raises a share, so the invariant is a statement about the states `withdraw` starts from: no
 theorem here says how a positive share comes about.
 
+`Examples/TotalSpecs/Fund.lean` has the effect of a call on the shares and the ledger
+(`withdraw_shares`, `withdraw_debit`) and when it returns (`withdraw_returns_iff`). New here are the
+sum, the balance, the invariant and callbacks.
+
 * `withdraw_paid`: what every successful `withdraw` did (`Paid`); `withdraw_keeps`: it keeps
   `Solvent`.
 * `balance_covers`, `withdraw_succeeds_iff`: under `Solvent` the balance covers every share, and
   `withdraw` commits exactly when the caller accepts the payment.
 * **The net clause**, `net(msg.sender) == \old(net(msg.sender)) - \old(shares[msg.sender])`:
-  `net_clause` proves it of every successful run whose caller is not the contract. A payment to
-  oneself books nothing (`State.pay`), so for the contract calling itself it holds only of a zero
-  share (`net_clause_iff`); `selfCall_net` is a solvent state where it fails.
-  `obligation_not_valid`: the port's `withdraw_obligation` is not valid (its proof runs that call).
+  `net_clause_iff` says that a successful run meets it exactly if the caller is not the contract or
+  its share is zero, since a payment to oneself books nothing (`State.pay`). The two cases are
+  `withdraw_debit` and `withdraw_self` of `Examples/TotalSpecs/Fund.lean`, where `withdraw_not_valid`
+  refutes the port's `withdraw_obligation`. `selfCall_net`: the clause fails in a solvent state too.
 * `withdraw_unpaid`: without `Solvent`, a share that cannot be paid.
 
 **Callbacks.** In `Prog.run` the receiver of a transfer runs no code. In `ExecP J`, with `J.pay`
@@ -37,14 +41,14 @@ open MappingSum Operations
 open MappingSum.Runs (netAt net_pay)
 open PaymentConditions (RecipientAccepts canPay_iff)
 open Solidity.Examples.Benchmark.SolkeyBench.Fund
+open TotalSpecs.Fund (shares withdraw_returns_iff withdraw_reverts withdraw_debit withdraw_self)
 attribute [local irreducible] bsum
 attribute [local semireducible] Path.append Path.index
-/-- `shares`. -/ abbrev shares : MapSlot Fund := ⟨"shares", rfl⟩
 variable {Γ Δ : Ctx} {σ : State Fund Γ}
 /-- **The invariant**: the contract's balance covers all shares together. -/
 def Solvent {Γ : Ctx} (σ : State Fund Γ) : Prop := shares.sum σ.storage ≤ σ.selfBalance.val
 /-- `shares[msg.sender]`. -/
-abbrev share (σ : State Fund Γ) : Word := shares.entry σ.storage σ.tx.msgSender
+abbrev share (σ : State Fund Γ) : Word := TotalSpecs.Fund.share σ.storage σ.tx.msgSender
 /-- `withdraw();`, after the specification's two snapshots. -/
 abbrev withdrawal := sumCall[Fund]{ withdraw }
 
@@ -96,29 +100,13 @@ theorem withdraw_keeps : KeepsState Solvent withdrawal :=
 theorem balance_covers (h : Solvent σ) (k : Word) :
     readWord σ.storage (shares.cell k) ≤ σ.selfBalance.val :=
   Int.le_trans (shares.le_sum _ k) h
-/-- `withdraw` commits exactly when the balance covers the caller's share and the caller accepts it
-(`State.canPay`); otherwise it reverts without data. -/
-theorem withdraw_ends (σ : State Fund _) :
-    Ends σ (Prog.runC withdrawal) (σ.canPay σ.tx.msgSender (share σ)) := by
-  let τ := (σ.withEnv (Δ := []) ()).push (t := .val .uint) (share σ)
-  obtain ⟨t, ht⟩ := Storage.save_of_find (shares.find_entry σ.storage σ.tx.msgSender)
-    (.prim ⟨0, rfl⟩)
-  refine Ends.last (Ends.callVoid rfl (Ends.seq (o := ⟨τ, List.prefix_refl _⟩) ?_ (Ends.seq
-    (o := ⟨τ.withStorage t, List.prefix_refl _⟩) ?_
-    (Ends.last (Ends.transfer (σ := τ.withStorage t) (addr := σ.tx.msgSender) (amt := share σ)
-      rfl rfl)))))
-  · show (Val.evalT _ _ >>= _) = _
-    rw [MapSlot.evalEntry]; rfl
-  · show (TRes.ofOpt (σ.storage.save (shares.cell σ.tx.msgSender) (.prim ⟨0, rfl⟩)) >>= _) = _
-    rw [ht]; rfl
 /-- **`withdraw` does not fail for lack of funds**: under the invariant it commits exactly when the
 caller accepts the payment, and otherwise reverts without data. -/
 theorem withdraw_succeeds_iff {σ : State Fund _} (h : Solvent σ) :
     ((∃ o, Prog.run σ withdrawal = .ok o) ↔ RecipientAccepts σ σ.tx.msgSender (share σ)) ∧
     ((¬ ∃ o, Prog.run σ withdrawal = .ok o) → Prog.run σ withdrawal = .error .revert) := by
-  unfold Prog.run; rw [Prog.runR_eq]
-  exact ⟨(withdraw_ends σ).iff.1.trans ((canPay_iff σ _ _).trans
-    (and_iff_right (balance_covers h _))), (withdraw_ends σ).iff.2⟩
+  have e := (withdraw_returns_iff σ).trans (and_iff_right (balance_covers h σ.tx.msgSender))
+  exact ⟨e, fun hn => withdraw_reverts (mt (withdraw_returns_iff σ).2 hn)⟩
 
 /-! ## The net clause -/
 /-- The port's net clause of a run from `σ` to `t`. -/
@@ -128,15 +116,11 @@ def NetClause (σ : State Fund Γ) (t : State Fund Δ) : Prop :=
 theorem net_clause_iff {σ : State Fund _} {o} (run : Prog.run σ withdrawal = .ok o) :
     NetClause σ o.st ↔ (σ.tx.msgSender = σ.tx.selfAddress →
       readWord σ.storage (shares.cell σ.tx.msgSender) = 0) := by
-  have h := (withdraw_paid run).net
-  change _ = if _ then _ else _ - readWord σ.storage (shares.cell σ.tx.msgSender) at h
-  unfold NetClause; rw [h]; split
-  · rename_i e; exact ⟨fun h _ => by omega, fun h => by rw [h e]; omega⟩
-  · rename_i e; exact ⟨fun _ h => (e h).elim, fun _ => rfl⟩
-/-- **The net clause holds for a caller other than the contract.** -/
-theorem net_clause {σ : State Fund _} {o} (other : σ.tx.msgSender ≠ σ.tx.selfAddress)
-    (run : Prog.run σ withdrawal = .ok o) : NetClause σ o.st :=
-  (net_clause_iff run).2 fun e => (other e).elim
+  by_cases e : σ.tx.msgSender = σ.tx.selfAddress
+  · have h : netAt o.st σ.tx.msgSender = netAt σ σ.tx.msgSender := by
+      unfold netAt; rw [withdraw_self run e]
+    unfold NetClause; rw [h]; exact ⟨fun h _ => by omega, fun h => by rw [h e]; omega⟩
+  · exact ⟨fun _ h => (e h).elim, fun _ => (withdraw_debit run e).1⟩
 
 /-! ## With callbacks -/
 /-- **The premise on the callee**: `J` says exactly `K` of the state. `→` is what the callee
@@ -186,9 +170,7 @@ theorem withdraw_unpaid : let σ := calling ⟨9, rfl⟩ ⟨3, rfl⟩
     Prog.run σ withdrawal = .error .revert := by
   have low : ¬ (5 : Int) ≤ 3 := by decide
   refine ⟨fun h => low (book_share ▸ balance_covers h ⟨7, rfl⟩), book_share, rfl, ?_⟩
-  unfold Prog.run; rw [Prog.runR_eq]; refine (withdraw_ends _).iff.2 fun h => ?_
-  have := of_decide_eq_true (Bool.and_eq_true_iff.1 ((withdraw_ends _).iff.1.1 h)).1
-  exact low (book_share ▸ this)
+  exact withdraw_reverts fun h => low (book_share ▸ h.1)
 /-- **The net clause fails for the contract calling itself**: the contract, at `7`, is solvent and
 withdraws its own share `5`. The share is cleared, but the ledger entry stays. -/
 theorem selfCall_net : let σ := calling ⟨7, rfl⟩ ⟨5, rfl⟩
@@ -197,23 +179,6 @@ theorem selfCall_net : let σ := calling ⟨7, rfl⟩ ⟨5, rfl⟩
   obtain ⟨o, run⟩ := (withdraw_succeeds_iff h).1.2 rfl
   refine ⟨h, o, run, withdraw_keeps _ _ h run, fun hn => ?_⟩
   exact absurd (book_share.symm.trans ((net_clause_iff run).1 hn rfl)) (by decide)
-/-- **The port's `withdraw_obligation` is not valid**; the proof evaluates it for the same call. -/
-theorem obligation_not_valid : ¬ Fml.Valid withdraw_obligation := by
-  unfold withdraw_obligation
-  let σ : State Fund [] := (calling ⟨7, rfl⟩ ⟨5, rfl⟩).withEnv ()
-  refine fun valid => (Fml.not_holds_imp_of_eval3 (σ := σ) (Tools.poolDom []) ?_
-    (by decide +kernel)) (valid σ)
-  repeat
-    first
-    | sol_decl_facts
-    | exact Fml.eval3_tt (dom := Tools.poolDom []) (by decide +kernel)
-    | apply Fml.holds_and_intro
-  intro a
-  have h := shares.find_entry book a
-  refine (holds_eq_of_eval (p := .bool) (y := true) ?_ rfl).mpr rfl
-  show Option.bind ((book.find (shares.cell a)).bind fun v => some v.view) _ = _
-  rw [h]
-  exact congrArg some (decide_eq_true (PrimTy.uint_nonneg _))
 /-- **The premise on the callee is needed**: where `J` says nothing, the callee of a withdrawal
 from a solvent state may leave the share `5` and no balance. The state it leaves is any typed one;
 that some contract's code can bring it about is not claimed. -/
@@ -238,9 +203,9 @@ theorem callee_needed : ∃ (J : StateInv Fund) (σ : State Fund _), Solvent σ 
 /-- Uses every theorem it names, so that one pin covers their axioms. -/
 theorem pinned : True := by
   have := @withdraw_paid; have := @withdraw_keeps; have := @balance_covers
-  have := @withdraw_succeeds_iff; have := @net_clause_iff; have := @net_clause
+  have := @withdraw_succeeds_iff; have := @net_clause_iff
   have := @withdraw_callback; have := @withdraw_keeps_callback; have := @withdraw_paid_callback
-  have := withdraw_unpaid; have := selfCall_net; have := obligation_not_valid
+  have := withdraw_unpaid; have := selfCall_net
   have := callee_needed; trivial
 /-- info: 'Solidity.Examples.SumInvariants.Fund.pinned' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms pinned

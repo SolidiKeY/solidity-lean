@@ -1,3 +1,4 @@
+import Solidity.Yul.Views.HeapPreparationMemOK
 import Solidity.Yul.Views.ReferenceDeleteRetained
 
 /-! Whole-heap refresh after a checked retained dynamic-array header patch.
@@ -122,7 +123,7 @@ theorem whole {E Γ} {origin : Source.Heap E.layout} (H : Source.HeapTy) (s : So
   let q := retainedMemberArrayPlacement allocated p prior root τ n old found length.val values capacity
   let history := retainedMemberArray_history allocated p prior root τ n old found length.val values capacity
   let patch := mstore memory (p.address root) length
-  have ready := ownerMemOK_prepares_inventory H s p ok supported
+  have ready := heapInventory.owner_prepares H s p ok supported
   have coverage := (prepareHeapInventory_ok p _ ready).2.1
   have decoded := decodeCanonicalArray_reads p _ coverage τ elementType length.val values words encoded patch
     (p.address root+32) (payload memory (p.address root) length words tail)
@@ -134,7 +135,7 @@ theorem whole {E Γ} {origin : Source.Heap E.layout} (H : Source.HeapTy) (s : So
     exact congrArg some sourceRun
   have safe : Source.MemOK E H out := canonicalRetainedState_MemOK E H s allocated p prior _ root τ patch (.ok (),out) prepared ok
   have nextSupport := heapWrite_inventory_supported s.2.heap root data ht supported
-  have newReady := ownerMemOK_prepares_inventory H out q safe nextSupport
+  have newReady := heapInventory.owner_prepares H out q safe nextSupport
   have full : encodeMixedHeap q (generatedHeapEntries q) patch=patch :=
     encodeMixedHeap_unchanged q _ patch (fun e _ => reads s.2.heap allocated p prior _ coverage root τ n old found
       length values words encoded capacity memory oldReads tail e)
