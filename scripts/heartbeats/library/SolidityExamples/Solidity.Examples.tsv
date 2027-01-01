@@ -740,6 +740,7 @@ MutationKills.YulComposition	16685	c06a57018b78f631
 MutationKills.YulJsonChecks	36206	c06a57018b78f631
 MutationKills.YulLayout	7993	c06a57018b78f631
 MutationKills.YulWorld	7470	c06a57018b78f631
+NonVacuity.AgentServer	5147	c06a57018b78f631
 NonVacuity.CallPatterns	16178	c06a57018b78f631
 NonVacuity.CertificateCheck	74828	c06a57018b78f631
 NonVacuity.CleanTailFlow	12873	c06a57018b78f631
