@@ -1048,6 +1048,10 @@ Stress.EnumerableMap	394236	c06a57018b78f631
 Stress.EnumerableMap.Blockers	283183	c06a57018b78f631
 Stress.GovernorTimelock	271339	c06a57018b78f631
 Stress.GovernorTimelock.Blockers	765436	c06a57018b78f631
+Stress.HashedTimelock	177969	c06a57018b78f631
+Stress.HashedTimelock.AnyId	370355	c06a57018b78f631
+Stress.HashedTimelock.Blockers	617647	c06a57018b78f631
+Stress.HashedTimelock.Runs	195755	c06a57018b78f631
 Stress.HookedToken	544484	c06a57018b78f631
 Stress.HookedToken.Callbacks	14209	c06a57018b78f631
 Stress.HookedToken.Model	42845	c06a57018b78f631
