@@ -328,7 +328,6 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.EntrySpreadHoist
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementInit
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementOwn
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryTryPaid
-import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryTurnRoutes
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ErrorRequestTransfer
 import Solidity.Correctness.Elab.KnotStable.RankClosed.FinalRankOutputs
 import Solidity.Correctness.Elab.KnotStable.RankClosed.FreshCallValuePaymentCharges
@@ -369,8 +368,8 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementUpdateReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StructuralWeight
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDeclaredReachedPayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDeclaredReserve
+import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDispatchLevelTransfer
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDispatchReserve
-import Solidity.Correctness.Elab.KnotStable.RankClosed.TailEntryAnyRank
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailLanded
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TryPushPayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TupleDispatchComparisons

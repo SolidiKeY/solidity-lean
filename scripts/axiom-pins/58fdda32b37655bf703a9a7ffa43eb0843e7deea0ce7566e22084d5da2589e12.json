@@ -8,5 +8,19 @@
   "Classical.choice",
   "Quot.sound",
   "propext"
+ ],
+ "Solidity/Examples/PrecompileSpec/Keccak.lean:Solidity.KeccakSpec.keccakWord_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/PrecompileSpec/Keccak.lean:Solidity.KeccakSpec.opcodeGas_cap": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/PrecompileSpec/Keccak.lean:Solidity.KeccakSpec.round_bijective": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
  ]
 }
