@@ -32,6 +32,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Tools/GoalPins/Sha256.lean` | [gp-probe.md](tools.d/gp-probe.md) |  |
 | `Examples/GoalPins/Probe.lean` | [gp-probe.md](tools.d/gp-probe.md) |  |
 | `Automation/Certificate/TrackedWalk.lean` | [kb3-rowsnine-small-certificates-rest.md](tools.d/kb3-rowsnine-small-certificates-rest.md) |  |
+| `Examples/NonVacuity/Playground.lean` | [nv-playground.md](tools.d/nv-playground.md) |  |
 | `Site/Playground/LoopReturnUnroll.lean` | [pg-hasloopreturn-total-rest.md](tools.d/pg-hasloopreturn-total-rest.md) |  |
 | `Examples/Site/Playground/LoopReturn.lean` | [pg-hasloopreturn-total-rest.md](tools.d/pg-hasloopreturn-total-rest.md) |  |
 | `Site/Playground/LoopReturn.lean` | [pg-hasloopreturn-total.md](tools.d/pg-hasloopreturn-total.md) |  |

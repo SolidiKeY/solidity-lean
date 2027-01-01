@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/EntryLastTail.lean` | Computes expression depth for reached call-tail dispatch chains and emitted struct writes, with a strict earlier-component drop required where depth rises. |
