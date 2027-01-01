@@ -4,10 +4,6 @@
   "Quot.sound",
   "propext"
  ],
- "Solidity/Correctness/Elab/KnotStable/RankClosed/DecoderPublicRequest.lean:Solidity.ElabKnotLaws.RankClosed.DecoderPublicRequest.codings_by_declaration": [
-  "Quot.sound",
-  "propext"
- ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/DecoderPublicRequest.lean:Solidity.ElabKnotLaws.RankClosed.DecoderPublicRequest.landed_counterexample": [
   "Classical.choice",
   "Quot.sound",

@@ -93,13 +93,6 @@ theorem level_eq (r : DecodeRequest C e a) :
       rfl
     simp only [EntryLastComponent.level, depth, depths, inner, outer, sup_zero]
 
-/-- Plain coding charges tie in the undeclared reader and drop in the reader declaring `#abiDecode`. -/
-theorem codings_by_declaration (free : Undeclared sc "abi.decode") (r : DecodeRequest C e a) :
-    (Undeclared sc abiDecodeName → OutputCodings.codings sc a = OutputCodings.codings sc e) ∧
-    (¬ Undeclared sc abiDecodeName → OutputCodings.codings sc a < OutputCodings.codings sc e) := by
-  obtain ⟨same, low⟩ := DecodeCodings.request_codings r free
-  exact ⟨same, fun declared => low ((Bool.not_eq_true _).mp declared)⟩
-
 /-- The two extra arguments increase the arity charge at either declaration status. -/
 theorem trailing_level (r : DecodeRequest C e a) (M : Nat) :
     CallTrailing.level C M (.hoist a) = CallTrailing.level C M (.hoist e) + 4 := by
@@ -275,8 +268,6 @@ theorem landed_counterexample (hD hA hB : ElabScope → String → Nat) :
 #guard_msgs (whitespace := lax) in #print axioms spread_le_iff
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.DecoderPublicRequest.level_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms level_eq
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.DecoderPublicRequest.codings_by_declaration' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms codings_by_declaration
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.DecoderPublicRequest.trailing_level' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms trailing_level
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.DecoderPublicRequest.last_rises' depends on axioms: [propext, Classical.choice, Quot.sound] -/
