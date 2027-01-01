@@ -1486,6 +1486,7 @@ Verify	170116
 WordLevel.Extension.FixedArrayEvm	4558	c06a57018b78f631
 WordLevel.Extension.IntrinsicRun	4466	c06a57018b78f631
 WordLevel.Extension.LocalArithmetic	8315	c06a57018b78f631
+WordLevel.Extension.LocalBoolean	14087	c06a57018b78f631
 WordLevel.Extension.LocalNot	9402	c06a57018b78f631
 WordLevel.Extension.LocalSequence	13633	c06a57018b78f631
 WordLevel.Extension.LocalStorage	12040	c06a57018b78f631
