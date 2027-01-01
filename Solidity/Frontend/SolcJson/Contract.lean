@@ -1,4 +1,5 @@
 import Solidity.Frontend.SolcJson.Admission
+import Solidity.Frontend.SolcJson.CallMetadata
 import Solidity.Frontend.SolcJson.Getters
 
 /-!
@@ -670,19 +671,29 @@ def callees (ids : List Int) (f : Json) (freeFunctions : List Int := [])
       else (J.operatorFunction? n).toList
     rs.foldl (init := acc) fun acc r => if ids.contains r && !acc.contains r then acc ++ [r] else acc
 
-/-- Whether `f` holds a call whose callee may write the caller's state, as
-`docs/options.md`'s O7 reads it: a `try` of a callee not declared `view` or
-`pure` (those solc calls by `STATICCALL`, which cannot write any state), or
-a low-level `call`/`delegatecall` (a value call among them). -/
+/-- Recognize a read-only qualifier on the callee's own function type.
+An unreadable envelope provides no evidence that the callee is read-only. -/
+def callTypeReadOnly (type : String) : Bool :=
+  let qualifiers := (CallMetadata.outerQualifiers? type).orElse fun _ => do
+    -- solc omits visibility from library delegate-call types. Normalize the
+    -- omitted marker after the parameter list and check the same envelope.
+    let chars := type.toList
+    let afterFunction ← StructEnc.dropPrefix? "function ".toList chars
+    let '(' :: parameters := afterFunction.dropWhile Char.isWhitespace | none
+    let suffix ← StructEnc.closeParen 0 parameters
+    CallMetadata.outerQualifiers?
+      (String.mk (chars.take (chars.length - suffix.length) ++ " external ".toList ++ suffix))
+  qualifiers.any fun tokens => tokens.contains "view" || tokens.contains "pure"
+
+/-- The importer flags a `try` or external member call unless the callee's own
+type is `view` or `pure`. It also flags low-level `call` and `delegatecall`
+members, including value calls. -/
 def writingCall (f : Json) : Bool :=
   (J.nodes f).any fun n =>
     (J.kind n == "TryStatement" &&
-      !(((J.opt n "externalCall").bind (J.opt · "expression")).any fun e =>
-        let ws := (J.tyStr e).splitOn " "
-        ws.contains "pure" || ws.contains "view")) ||
+      !(((J.opt n "externalCall").bind (J.opt · "expression")).any (callTypeReadOnly ∘ J.tyStr))) ||
     (J.kind n == "FunctionCall" && (J.opt n "expression").any fun e =>
-      isExternalMember e &&
-        !((J.tyStr e).splitOn " ").any (fun w => w == "pure" || w == "view")) ||
+      isExternalMember e && !callTypeReadOnly (J.tyStr e)) ||
     (J.kind n == "MemberAccess" &&
       ["call", "delegatecall"].contains ((J.str? n "memberName").getD ""))
 

@@ -1035,6 +1035,7 @@ import Solidity.Examples.NonVacuity.ElabKernelTotal
 import Solidity.Examples.NonVacuity.GhostErasure
 import Solidity.Examples.NonVacuity.InvariantFilter
 import Solidity.Examples.NonVacuity.PartialVerification
+import Solidity.Examples.NonVacuity.Playground
 import Solidity.Examples.NonVacuity.RecursiveDecreases
 import Solidity.Examples.NonVacuity.ReentrancyShowcase
 import Solidity.Examples.NonVacuity.SessionOrigin
