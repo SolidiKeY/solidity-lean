@@ -4,10 +4,18 @@
   cleanup-tree.py --pins FILE [--out FILE]   print the snapshot, or write it to FILE
   cleanup-tree.py --pins FILE --check FILE   exit 1 when FILE is not what a run prints now
   cleanup-tree.py --pins FILE --cone         figures of the headline cone as JSON, without Lean
+  cleanup-tree.py --pins FILE --certificate  print a Lean ConeCheck certificate, without Lean
 
 FILE of --pins is JSON, and the only source of pins (this script chooses none):
   {"statements": [{"decl": NAME, "module": HOME}, ...], "keptExamples": [MODULE, ...]}
-`keptExamples` is no part of a `Tree`: it is checked against the tree and used by --cone.
+`keptExamples` is checked against the tree and used by --cone and --certificate.
+For --certificate, use the snapshot's declaration order for `Pins.statements` and the input
+order for `Pins.keptExamples`. Each `entriesN` batch ends at `maskN` for `ConeCheck.run_append`.
+Compare the snapshot's `modulesN` batches with `Certificate.slice` in module number order.
+For a slice with many imports, `decide +kernel` can check the same equality if `rfl`
+reaches the recursion limit.
+Imports outside the inventory get lookup-only indices after the inventory rows.
+Redirect the certificate output outside the inventoried Solidity/ directory.
 
 The data of the `Tree`:
 * modules: every .lean file under Solidity/ in the working tree that git does not ignore, its
@@ -80,6 +88,14 @@ def module_row(text):
     return {"imports": imports, "lines": text.count("\n")}
 
 
+def goal_registry(texts):
+    return reach.goals(texts, {p: module_of(p) for p in texts})
+
+
+def goal_proofs(registry):
+    return sorted({g["proof"] for g in registry})
+
+
 def read_tree(root):
     """The texts of the .lean files under Solidity/ and one row per module, both sorted."""
     listed = subprocess.run(["git", "-C", str(root), "ls-files", "-zco", "--exclude-standard", "--", "Solidity"],
@@ -104,6 +120,10 @@ def read_pins(path, modules):
         if not name.startswith("Solidity.Examples."):
             raise Failure(f"{path}: the kept example {name} is not under Solidity/Examples/")
     return pins
+
+
+def ordered_statements(statements):
+    return sorted(statements, key=lambda s: s["decl"])
 
 
 def proof_sources(texts, registry):
@@ -219,13 +239,13 @@ def read_goals(root, registry, sources, declared, uses_copy):
             raise Failure(f"{min(sources[row['proof']])} does not declare {row['proof']}, though its source seems to")
     missing = sorted(goal for goal, r in rows.items() if not r["declared"])
     print(f"cleanup-tree: {len(missing)} goals have no declared proof: {' '.join(missing)}", file=sys.stderr)
-    return sorted(goal for goal, r in rows.items() if r["status"] != "proved"), sorted({p for _, p in seen}), unread
+    return sorted(goal for goal, r in rows.items() if r["status"] != "proved"), goal_proofs(registry), unread
 
 
 def read_statements(root, pinned, uses_copy):
     """The observed statements, and the build errors of homes that use the copy."""
     by_home = collections.defaultdict(list)
-    for s in sorted(pinned, key=lambda s: s["decl"]):
+    for s in ordered_statements(pinned):
         by_home[s["module"]].append(s["decl"])
     out, unread = [], []
     for home, decls in sorted(by_home.items()):
@@ -279,7 +299,7 @@ def snapshot(root, pins_path, types, target):
         texts.pop(path, None)
         modules[own] = {"imports": [types], "lines": 0}
     pins = read_pins(pins_path, modules)
-    registry = reach.goals(texts, {p: module_of(p) for p in texts})
+    registry = goal_registry(texts)
     graph = {m: v["imports"] for m, v in modules.items()}
 
     def uses_copy(module):
@@ -320,6 +340,108 @@ def write(root, pins_path, types, target):
         raise
 
 
+# ---- Headline cone --------------------------------------------------------------------------
+
+def cone_roots(modules, pins, proofs):
+    """The allowed roots and their Lean reasons, preferring goal, proof, then kept."""
+    roots = {m: ".goal" for m in modules if reach.is_goal_module(m)}
+    proof_index = {name: i for i, name in enumerate(proofs)}
+    for i, statement in enumerate(ordered_statements(pins["statements"])):
+        j = proof_index.get(statement["decl"])
+        if j is not None:
+            roots.setdefault(statement["module"], f".proof {i} {j}")
+    for i, module in enumerate(pins["keptExamples"]):
+        roots.setdefault(module, f".kept {i}")
+    return roots
+
+
+def table_shape(start, stop):
+    """A leaf index or a branch with an absolute pivot and two subtrees."""
+    if stop - start <= 1:
+        return start
+    pivot = (start + stop) // 2
+    return pivot, table_shape(start, pivot), table_shape(pivot, stop)
+
+
+def table_get(table, rows, index):
+    while isinstance(table, tuple):
+        pivot, below, above = table
+        table = below if index < pivot else above
+    return rows[table]
+
+
+def render_table(table, rows, start, stop, out):
+    def expression(node):
+        if isinstance(node, int):
+            name, imports, lines = rows[node]
+            return f'.leaf ⟨{quote(name)}, [{", ".join(map(str, imports))}], {lines}⟩'
+        pivot, below, above = node
+        return f".branch {pivot} ({expression(below)}) ({expression(above)})"
+
+    if stop - start <= BATCH:
+        name = f"table{start}"
+        out.append(f"private def {name} : Table := {expression(table)}")
+        return name
+    pivot, below, above = table
+    left = render_table(below, rows, start, pivot, out)
+    right = render_table(above, rows, pivot, stop, out)
+    return f"(.branch {pivot} {left} {right})"
+
+
+def certificate(root, pins_path):
+    texts, modules = read_tree(root)
+    pins = read_pins(pins_path, modules)
+    names = sorted(modules)
+    import_only = sorted({m for row in modules.values() for m in row["imports"]} - modules.keys())
+    index = {name: i for i, name in enumerate(names + import_only)}
+    reasons = cone_roots(names, pins, goal_proofs(goal_registry(texts)))
+    queue = collections.deque(sorted(reasons))
+    entries = []
+    while queue:
+        name = queue.popleft()
+        entries.append((index[name], reasons[name]))
+        for child in modules[name]["imports"]:
+            if child in modules and child not in reasons:
+                reasons[child] = f".parent {index[name]}"
+                queue.append(child)
+    if outside := sorted(modules.keys() - reasons.keys()):
+        raise Failure("unreachable modules:\n" + "\n".join(outside))
+
+    rows = []
+    for name in names:
+        row = modules[name]
+        rows.append((name, [index[m] for m in row["imports"]], row["lines"]))
+    # Lean decodes imports through the whole table, but visits only the first size rows.
+    size = len(rows)
+    rows.extend((name, [], 0) for name in import_only)
+    table_size = len(rows)
+    table = table_shape(0, table_size)
+    for i, expected in enumerate(names):
+        name, imports, lines = table_get(table, rows, i)
+        decoded = {"imports": [table_get(table, rows, j)[0] for j in imports], "lines": lines}
+        if name != expected or decoded != modules[expected]:
+            raise Failure(f"certificate table does not reconstruct the row for {expected}")
+
+    space = "Solidity.EndCleanup.GeneratedCone"
+    out = ["import Solidity.EndCleanup.ConeCheck\n",
+           f"namespace {space}\n", "open ConeCheck\n"]
+    # Table has no empty constructor, and a certificate of size zero never looks up a leaf.
+    table_source = render_table(table, rows, 0, table_size, out) if table_size else '.leaf ⟨"", [], 0⟩'
+    out.append(f"def table : Table := {table_source}\n")
+    seen, batches = 0, []
+    for n, start in enumerate(range(0, len(entries), BATCH)):
+        batch, name = [], f"entries{n}"
+        for i, reason in entries[start:start + BATCH]:
+            batch.append(f"⟨{i}, {reason}⟩")
+            seen |= 1 << i
+        batches.append(name)
+        out.append(f"def {name} : List Entry := {listing(batch)}"
+                   f"def mask{n} : Nat := {seen:#x}\n")
+    out.append(f"def certificate : Certificate := ⟨{size}, table, List.flatten {listing(batches).rstrip()}⟩\n")
+    out.append(f"end {space}\n")
+    return "\n".join(out)
+
+
 # ---- Figures --------------------------------------------------------------------------------
 
 def totals(modules, names):
@@ -336,10 +458,9 @@ def cone(root, pins_path):
     """`Tree.HeadlineCone` on this tree, from source alone: the modules no kept root imports."""
     texts, modules = read_tree(root)
     pins = read_pins(pins_path, modules)
-    proofs = {g["proof"] for g in reach.goals(texts, {p: module_of(p) for p in texts})}
+    proofs = goal_proofs(goal_registry(texts))
     graph = {m: v["imports"] for m, v in modules.items()}
-    roots = {m for m in modules if reach.is_goal_module(m)} | set(pins["keptExamples"])
-    roots |= {s["module"] for s in pins["statements"] if s["decl"] in proofs}
+    roots = cone_roots(modules, pins, proofs)
     outside = set(modules) - reach.closure(graph, roots)
     examples = {m for m in outside if m.startswith("Solidity.Examples.")}
     library = outside - examples
@@ -380,11 +501,15 @@ def main(argv=None):
     mode.add_argument("--out", type=Path, metavar="FILE")
     mode.add_argument("--check", type=Path, metavar="FILE")
     mode.add_argument("--cone", action="store_true")
+    mode.add_argument("--certificate", action="store_true")
     args = parser.parse_args(argv)
     root = args.root.resolve()
     try:
         if args.cone:
             print(json.dumps(cone(root, args.pins), indent=1))
+            return 0
+        if args.certificate:
+            sys.stdout.buffer.write(certificate(root, args.pins).encode())
             return 0
         if args.check and not args.check.is_file():
             raise Failure(f"no committed copy at {args.check}")
