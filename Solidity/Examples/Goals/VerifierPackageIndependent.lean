@@ -113,7 +113,7 @@ def staleMembers (fresh : Snapshot) : List String × List String :=
 
 open Lean Elab Command in
 /--
-info: verifier 3105
+info: verifier 3110
 (top): LeanTeX SolidityCorpus SolidityVerifierControls SolkeyTestSuite
 LeanTeX: Basic Builtins Defs LatexChar LatexCmd MkAppN RuleSyntax
 Solidity: AST ERC7201 Eqns FreshNames Hashes Keccak KeySort RevertBytes Scope Secp256k1 Semantics Signature SpecSyntax Syntax TypeGraph Update
@@ -257,7 +257,7 @@ Solidity.Examples.Source: AggregateTraversal AssumptionV2EventApproximation Assu
 Solidity.Examples.Source.DispatchTraversal: CalldataSpecial EmptySpecial Getter NamedAdmission NamedSelectedChild
 Solidity.Examples.SpecCollections: Definedness Eval Laws Notation Print Sets Symbols Term Values
 Solidity.Examples.SpecPredicates: Calls Closed GlobalUpdates Layered Limited Meaning Permits Printed Rewriting Solvent TotalUpdates UseLemma
-Solidity.Examples.Stress: AmmRouter Base64Lib CdpVault DoubleEndedQueue ERC1967Proxy EcdsaLib Eip712Hashing EnumerableMap GovernorTimelock HashedTimelock HookedToken LendingPool MerkleDistributor NftMarketplace PaymentChannel PredictionMarket RebasingToken RewardAccumulator SlashingStaking SocialRecovery Subscriptions TokenStream UpgradeableBeacon VaultVirtualShares VoteEscrow
+Solidity.Examples.Stress: AmmRouter Base64Lib CdpVault DoubleEndedQueue ERC1967Proxy EcdsaLib Eip712Hashing EnumerableMap GovernorTimelock HashedTimelock HookedToken LendingPool MerkleDistributor NftMarketplace PaymentChannel PredictionMarket RebasingToken RewardAccumulator SignatureMultisig SlashingStaking SocialRecovery Subscriptions TokenStream UpgradeableBeacon VaultVirtualShares VoteEscrow
 Solidity.Examples.Stress.AmmRouter: Rules Swap Variant
 Solidity.Examples.Stress.Base64Lib: Codec Import Publish Specs
 Solidity.Examples.Stress.CdpVault: Blockers Contract Liquidate Run Specs
@@ -277,6 +277,7 @@ Solidity.Examples.Stress.PaymentChannel: Close Contract Paths
 Solidity.Examples.Stress.PredictionMarket: Books Runs Solvency Source Specs
 Solidity.Examples.Stress.RebasingToken: Allowance Contract Shares Sum Transfer TransferFrom
 Solidity.Examples.Stress.RewardAccumulator: Contract Property
+Solidity.Examples.Stress.SignatureMultisig: Port Refusals RemoveOwner RemoveOwnerCount
 Solidity.Examples.Stress.SlashingStaking: Blockers Books Source
 Solidity.Examples.Stress.SocialRecovery: Clauses Contract Guardians Owner
 Solidity.Examples.Stress.Subscriptions: Charge Keeps Parts Refusals

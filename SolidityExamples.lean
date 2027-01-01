@@ -1409,6 +1409,11 @@ import Solidity.Examples.Stress.RebasingToken.TransferFrom
 import Solidity.Examples.Stress.RewardAccumulator
 import Solidity.Examples.Stress.RewardAccumulator.Contract
 import Solidity.Examples.Stress.RewardAccumulator.Property
+import Solidity.Examples.Stress.SignatureMultisig
+import Solidity.Examples.Stress.SignatureMultisig.Port
+import Solidity.Examples.Stress.SignatureMultisig.Refusals
+import Solidity.Examples.Stress.SignatureMultisig.RemoveOwner
+import Solidity.Examples.Stress.SignatureMultisig.RemoveOwnerCount
 import Solidity.Examples.Stress.SlashingStaking
 import Solidity.Examples.Stress.SlashingStaking.Blockers
 import Solidity.Examples.Stress.SlashingStaking.Books
