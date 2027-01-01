@@ -262,10 +262,11 @@ theorem slice_statement (h : SliceGenerated R (.call f args) s) :
   | held off len past x h =>
     have := Nat.le_trans (keep _ _ h) (le_most (g := g) (es := [off, len, _, past]) (.tail _ (.tail _ (.head _))))
     exact .inl (by wrote)
-  | prelude rest hf h hs =>
-    rcases ElabCallHeight.inlineSliceOpen_cases _ _ _ _ h with ⟨_, rfl⟩ | ⟨b, i, j, rfl⟩
-    · cases hs
-    · exact .inr ⟨_, _, _, _, _, _, _, _, rfl, h, hs⟩
+  | prelude rest hf run mem =>
+    have raw := (ElabCallHeight.inlineSliceOpen_cases _ _ _ _ run).resolve_left
+      (fun ⟨_, empty⟩ => List.not_mem_nil (empty ▸ mem))
+    obtain ⟨b, i, j, rfl⟩ := raw
+    exact .inr ⟨_, _, b, i, j, _, _, rest, rfl, run, mem⟩
   | @copy _ view v _ _ _ T len' j r h hc hs =>
     obtain ⟨m, _, as, rfl, off, len⟩ := opened L h
     have up := Nat.le_trans (L.part (.call m as)) (le_most (g := g) (es := [.call m as]) (.head _))
