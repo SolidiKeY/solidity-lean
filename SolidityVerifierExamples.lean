@@ -850,6 +850,7 @@ import Solidity.Examples.TotalSpecs.StakingPool
 import Solidity.Examples.TotalSpecs.StateMachine
 import Solidity.Examples.TotalSpecs.StaticDispatch
 import Solidity.Examples.TotalSpecs.StructAssertCases
+import Solidity.Examples.TotalSpecs.Sum
 import Solidity.Examples.TotalSpecs.TokenERC20
 import Solidity.Examples.TotalSpecs.TwoStepOwnership
 import Solidity.Examples.TotalSpecs.VestingWallet
