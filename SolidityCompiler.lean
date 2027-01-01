@@ -301,7 +301,6 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.ComputableCharge
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValueAssembly
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValuePayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValueRemainingPayment
-import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValueReserved
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DecoderGeneratedValue
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EncoderGeneratedValue
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EncoderReservedInputs
@@ -319,7 +318,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryPowerTuple
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryPushLast
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryRankLaws
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntrySlicesField
-import Solidity.Correctness.Elab.KnotStable.RankClosed.EntrySpreadStatement
+import Solidity.Correctness.Elab.KnotStable.RankClosed.EntrySpreadHoist
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementInit
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementOwn
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementPush
