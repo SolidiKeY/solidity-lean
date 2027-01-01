@@ -832,7 +832,6 @@ import Solidity.Examples.TotalSpecs.KingOfEther
 import Solidity.Examples.TotalSpecs.LinearInterest
 import Solidity.Examples.TotalSpecs.LinearSearch
 import Solidity.Examples.TotalSpecs.LinkedList
-import Solidity.Examples.TotalSpecs.Log2
 import Solidity.Examples.TotalSpecs.Maximum
 import Solidity.Examples.TotalSpecs.MinMax
 import Solidity.Examples.TotalSpecs.ModifierOverride
@@ -858,6 +857,7 @@ import Solidity.Examples.TotalSpecs.RingBuffer
 import Solidity.Examples.TotalSpecs.Rotate
 import Solidity.Examples.TotalSpecs.Saturating
 import Solidity.Examples.TotalSpecs.SendContract
+import Solidity.Examples.TotalSpecs.SignedAbs
 import Solidity.Examples.TotalSpecs.SimpleAuction
 import Solidity.Examples.TotalSpecs.SolmateERC20
 import Solidity.Examples.TotalSpecs.Sqrt
