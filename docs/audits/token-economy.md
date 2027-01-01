@@ -32,7 +32,7 @@ the context they re-read.
 
 - **Compaction at 100k tokens** (Codex only): `model_auto_compact_token_limit` in
   `.codex/config.toml`. Claude had `CLAUDE_CODE_AUTO_COMPACT_WINDOW` in
-  `.claude/settings.json` for one day; it was removed on 2026-11-23 to use the 1M
+  `.claude/settings.json` for one day; its removal on 2026-11-23 enabled the 1M
   context. The replay estimates 44–59% fewer tokens (20k–60k of
   context kept after each compaction); lost detail after compaction is not modelled.
 - **Context pack**: [`context-pack.py`](../../scripts/coord-tools/context-pack.py)
