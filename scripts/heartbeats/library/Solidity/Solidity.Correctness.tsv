@@ -149,6 +149,7 @@ Elab.KnotStable.RankClosed.EntryEnumNames	135300	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntryErrorLoops	239457	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntryFloorCall	124629	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntryFloorHoist	231691	c06a57018b78f631
+Elab.KnotStable.RankClosed.EntryFloorStatement	186279	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntryGetterLast	105632	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntryLastComponent	293702	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntryLastSourceLoop	183599	c06a57018b78f631
