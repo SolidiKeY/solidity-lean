@@ -1,0 +1,50 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryPowerTuple.lean:Solidity.ElabKnotLaws.RankClosed.EntryPowerTuple.callee_roots": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryPowerTuple.lean:Solidity.ElabKnotLaws.RankClosed.EntryPowerTuple.capture_roots": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryPowerTuple.lean:Solidity.ElabKnotLaws.RankClosed.EntryPowerTuple.component_roots": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryPowerTuple.lean:Solidity.ElabKnotLaws.RankClosed.EntryPowerTuple.decode_assign_roots": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryPowerTuple.lean:Solidity.ElabKnotLaws.RankClosed.EntryPowerTuple.decode_decl_roots": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryPowerTuple.lean:Solidity.ElabKnotLaws.RankClosed.EntryPowerTuple.dispatch_transfer": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryPowerTuple.lean:Solidity.ElabKnotLaws.RankClosed.EntryPowerTuple.failure_roots": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryPowerTuple.lean:Solidity.ElabKnotLaws.RankClosed.EntryPowerTuple.local_roots": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryPowerTuple.lean:Solidity.ElabKnotLaws.RankClosed.EntryPowerTuple.ternary_roots": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryPowerTuple.lean:Solidity.ElabKnotLaws.RankClosed.EntryPowerTuple.transfer": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryPowerTuple.lean:Solidity.ElabKnotLaws.RankClosed.EntryPowerTuple.tree_roots": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryPowerTuple.lean:Solidity.ElabKnotLaws.RankClosed.EntryPowerTuple.write_roots": [
+  "Quot.sound",
+  "propext"
+ ]
+}

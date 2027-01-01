@@ -1,3 +1,4 @@
+import Solidity.Yul.Views.HeapPreparationMemOK
 import Solidity.Yul.Views.ByteWriteSequence
 
 /-! Finite writes may select any actual heap root. Each operation delegates to
@@ -111,7 +112,7 @@ theorem sound {E Γ} {origin : Source.Heap E.layout} (H : Source.HeapTy) (alloca
   refine ⟨source F horizon p.address requests s memory,?_⟩
   induction requests generalizing s p memory with
   | nil =>
-    have ready := ownerMemOK_prepares_inventory H s p ok supported
+    have ready := heapInventory.owner_prepares H s p ok supported
     have full := encodeMixedHeap_unchanged p _ memory oldReads
     have wb := enumeratedMemory_unchanged s allocated p prior memory supported _ ready
     rw [full] at wb
@@ -128,7 +129,7 @@ theorem sound {E Γ} {origin : Source.Heap E.layout} (H : Source.HeapTy) (alloca
           string bytes found ⟨r.2.1,inside⟩ r.2.2 memory oldReads reserved
         have sourceRun : (action F horizon r).run s=(.ok (),after) := run
         have supportAfter := heapWrite_inventory_supported s.2.heap r.1 data ht supported
-        have ready := ownerMemOK_prepares_inventory H after q safe supportAfter
+        have ready := heapInventory.owner_prepares H after q safe supportAfter
         have nextReads := encodeMixedHeap_reads q _ (prepareHeapInventory_ok q _ ready).2.2 raw
         rw [full] at nextReads
         have next := ih after q lineage safe supportAfter raw nextReads reservedAfter
@@ -137,13 +138,13 @@ theorem sound {E Γ} {origin : Source.Heap E.layout} (H : Source.HeapTy) (alloca
       · have failure : (action F horizon r).run s=(.error (.revert (Source.panicData .index)),s) :=
           ByteWriteSequence.bounds s F horizon r.1 string bytes found r.2 inside
         rw [coupled,failure]
-        have ready := ownerMemOK_prepares_inventory H s p ok supported
+        have ready := heapInventory.owner_prepares H s p ok supported
         have full := encodeMixedHeap_unchanged p _ memory oldReads
         have wb := enumeratedMemory_unchanged s allocated p prior memory supported _ ready
         rw [full] at wb
         exact ⟨p,ok,rfl,rfl,full,prior,wb,reserved⟩
     · rw [coupled,failure]
-      have ready := ownerMemOK_prepares_inventory H s p ok supported
+      have ready := heapInventory.owner_prepares H s p ok supported
       have full := encodeMixedHeap_unchanged p _ memory oldReads
       have wb := enumeratedMemory_unchanged s allocated p prior memory supported _ ready
       rw [full] at wb

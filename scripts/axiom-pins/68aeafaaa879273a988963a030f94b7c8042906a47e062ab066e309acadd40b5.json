@@ -1,0 +1,37 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/BuiltinSlicesClosed.lean:Solidity.ElabKnotLaws.RankClosed.BuiltinSlicesClosed.bounds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/BuiltinSlicesClosed.lean:Solidity.ElabKnotLaws.RankClosed.BuiltinSlicesClosed.copy_trailing": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/BuiltinSlicesClosed.lean:Solidity.ElabKnotLaws.RankClosed.BuiltinSlicesClosed.local_le": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/BuiltinSlicesClosed.lean:Solidity.ElabKnotLaws.RankClosed.BuiltinSlicesClosed.rewritten_rises": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/BuiltinSlicesClosed.lean:Solidity.ElabKnotLaws.RankClosed.BuiltinSlicesClosed.rewrittenPrelude_of_agrees": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/BuiltinSlicesClosed.lean:Solidity.ElabKnotLaws.RankClosed.BuiltinSlicesClosed.rewrittenPrelude_of_bounds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/BuiltinSlicesClosed.lean:Solidity.ElabKnotLaws.RankClosed.BuiltinSlicesClosed.slices": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
