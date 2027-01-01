@@ -49,8 +49,8 @@ that is discarded or hoisted whole is free (`Free`), `value` does not rise at `l
   `StatementComputedCallGeneralOrder.Comparisons`, only at requests that production reaches and dispatches that it
   returns (`computed_comparisons`, with `ComputedLast`; it also assumes `WithinV2`, as `callMember` does).
 Both drop from a call of `#callValue` to its arguments (`named_drops`, `computed_stays`), and the payment drops from
-a call of a name to a request under a power in a prepared argument, where hoisting enters (`named_power`). Other
-drops, as where a capture replaces a charged argument of the `.callRet`, have no theorem; there `q` has nothing to do.
+a call of a name to a request under a power in a prepared argument, where hoisting enters (`named_power`). No other
+drop is proved: a capture that replaces a charged argument of the `.callRet` may leave both components tied.
 
 A discarded built-in has to be free: `call_fields_fail` is the case `abi.encode();`, where it is not. `Free` fails
 at every name in `CallCodings.coders`, so at every built-in member, unless the scope declares it or a name that
