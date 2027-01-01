@@ -1,6 +1,7 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryLastComponent
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryRank
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryTurnRoutes
+import Solidity.Correctness.Elab.KnotStable.RankClosed.RankInsert
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementAnyRank
 
 /-!
@@ -37,13 +38,9 @@ theorem closing (shallow : Shallow R) (edge : HoistEdge C R Chosen .own i reader
     have low : WellFoundedRelation.rel (EntryLastComponent.level i) (EntryLastComponent.level (.stmt s)) :=
       below dark ((requests_level shallow request).trans
         ((prepared_depth prep he).trans (le_raise (joined s) (deep s))))
-    apply EntryLastComponent.falls _ low
-    rcases prefixStays with drop | tie
-    · exact .inl (.left _ _ drop)
-    rcases (EntryTurnRoutes.requests_quiet request).stays (j := .stmt s) (sc := sc)
-        (sc' := sc) with drop | turnTie
-    · exact .inl (Prod.lex_def.mpr (.inr ⟨tie, drop⟩))
-    · exact .inr (Prod.ext tie turnTie)
+    exact EntryLastComponent.falls
+      (RankInsert.pair_stays_iff.mpr ⟨prefixStays, fun _ =>
+        (EntryTurnRoutes.requests_quiet request).stays⟩) low
 
 /-- The `own` field of `HoistBoundsV2` at `Chosen`, with its original witnesses. -/
 theorem own (shallow : Shallow R)
