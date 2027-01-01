@@ -544,6 +544,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/SumInvariants/Withdrawal.lean` | [pull-payment-solvency.md](examples.d/pull-payment-solvency.md) |  |
 | `Examples/MachineSpec/Purchase.lean` | [purchase-machine.md](examples.d/purchase-machine.md) |  |
 | `Examples/Reentrancy/PushPull.lean` | [push-or-pull-refund.md](examples.d/push-or-pull-refund.md) |  |
+| `Examples/PartialVerification/MemoryHole.lean` | [pv4-memory-hole.md](examples.d/pv4-memory-hole.md) |  |
 | `Examples/PartialVerification/Sequence.lean` | [pv5-two-holes-in-sequence.md](examples.d/pv5-two-holes-in-sequence.md) |  |
 | `Examples/TotalRecursion/Functions.lean` | [recursive-decreases.md](examples.d/recursive-decreases.md) |  |
 | `Examples/TotalRecursion/Sum.lean` | [recursive-decreases.md](examples.d/recursive-decreases.md) |  |
