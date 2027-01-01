@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/TryAttemptTransfer.lean` | Guarded try-attempt decrease at the roomed rank, exact inserted comparisons on ties, the refined-base trailing counterexample and assembly of the six-edge try field. |

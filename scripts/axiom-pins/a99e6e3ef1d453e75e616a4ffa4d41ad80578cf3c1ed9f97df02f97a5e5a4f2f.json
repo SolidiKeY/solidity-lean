@@ -1,0 +1,26 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TryAttemptTransfer.lean:Solidity.ElabKnotLaws.RankClosed.TryAttemptTransfer.bounds": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TryAttemptTransfer.lean:Solidity.ElabKnotLaws.RankClosed.TryAttemptTransfer.inserted_holds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TryAttemptTransfer.lean:Solidity.ElabKnotLaws.RankClosed.TryAttemptTransfer.level_rise_on_ties": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TryAttemptTransfer.lean:Solidity.ElabKnotLaws.RankClosed.TryAttemptTransfer.repaired_holds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TryAttemptTransfer.lean:Solidity.ElabKnotLaws.RankClosed.TryAttemptTransfer.trailing_fails_at_refined": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
