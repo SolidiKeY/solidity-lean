@@ -1,0 +1,12 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailDeclaredResultTransfer.lean:Solidity.ElabKnotLaws.RankClosed.TailDeclaredResultTransfer.declaredResult": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailDeclaredResultTransfer.lean:Solidity.ElabKnotLaws.RankClosed.TailDeclaredResultTransfer.level_le": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
