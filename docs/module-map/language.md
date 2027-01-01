@@ -625,6 +625,9 @@ Canonical descriptions and source links are in the linked fragments.
 | `Solidity/Semantics/IntrinsicStorage/Layout.lean` | [layout.md](language.d/layout.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/LoopPaymentV2.lean` | [loop-payment-charged-slice.md](language.d/loop-payment-charged-slice.md) |  |
 | `Examples/ElabTotal/Lower.lean` | [lower.md](language.d/lower.md) |  |
+| `Correctness/Panic/Session.lean` | [ls6p-panic-session-machine-rest.md](language.d/ls6p-panic-session-machine-rest.md) |  |
+| `Correctness/Panic/Session/Frames.lean` | [ls6p-panic-session-machine-rest.md](language.d/ls6p-panic-session-machine-rest.md) |  |
+| `Correctness/Panic/Session/Unchanged.lean` | [ls6p-panic-session-machine-rest.md](language.d/ls6p-panic-session-machine-rest.md) |  |
 | `Solidity/Correctness/Elab/KnotV2Assembled.lean` | [measured-assembled-induction.md](language.d/measured-assembled-induction.md) |  |
 | `Solidity/Examples/ElabTotal/KnotV2Assembled.lean` | [measured-assembled-induction.md](language.d/measured-assembled-induction.md) |  |
 | `Solidity/Correctness/Elab/KnotV2SliceDecode.lean` | [measured-assembled-slice-decode.md](language.d/measured-assembled-slice-decode.md) |  |
