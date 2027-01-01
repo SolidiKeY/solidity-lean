@@ -9,7 +9,9 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedEntryClosed
 
 `Outputs` collects the weight, scoped count and payment, depth count, zero reserved count
 used to bound wide calls, and calmness and power bounds. `outputsWithin` gives these
-bounds at every measured knot. `entry_outputsWithin` specializes them to the entry schemes.
+bounds at every measured knot under `ScopedEntryClosed.OutputCharges`. The leading charge
+vanishes on silent names, and the payment agrees with the base there and dominates it everywhere.
+`entry_outputsWithin` specializes the bounds to the entry schemes.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.FinalRankOutputs
 
@@ -58,7 +60,7 @@ The depth and wide fields use their own fixed charges. -/
 theorem outputsWithin (μ : Call → ElabScope → α) (C : Contract)
     (charges : ScopedEntryClosed.OutputCharges u v) :
     OutputsWithin (Outputs C u v) (knotWith μ C) :=
-  collect μ (OutputRelation.outputsWithin_scoped μ C u v charges.silent charges.agree charges.dominates)
+  collect μ (ScopedEntryClosed.outputsWithin μ C charges)
 
 /-- The same bounds at the leading and payment schemes of `EntryRankLaws`. -/
 theorem entry_outputsWithin (μ : Call → ElabScope → α) (C : Contract) :
