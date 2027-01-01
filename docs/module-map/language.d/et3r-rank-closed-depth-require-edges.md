@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/EntryDepthRequireEdges.lean` | At the scope-independent component with floor one, `branch` bounds the actual lowered branch requests, `literal` and `read` bound the generated reverts, and `holder` bounds the capture when its successful input costs at most the floor. |

@@ -1,0 +1,18 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryDepthRequireEdges.lean:Solidity.ElabKnotLaws.RankClosed.EntryDepthRequireEdges.branch": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryDepthRequireEdges.lean:Solidity.ElabKnotLaws.RankClosed.EntryDepthRequireEdges.holder": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryDepthRequireEdges.lean:Solidity.ElabKnotLaws.RankClosed.EntryDepthRequireEdges.literal": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryDepthRequireEdges.lean:Solidity.ElabKnotLaws.RankClosed.EntryDepthRequireEdges.read": [
+  "Quot.sound",
+  "propext"
+ ]
+}
