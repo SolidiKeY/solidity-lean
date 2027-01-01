@@ -1031,6 +1031,7 @@ import Solidity.Examples.MutationKills.YulLayout
 import Solidity.Examples.MutationKills.YulWorld
 import Solidity.Examples.NonVacuity.CallPatterns
 import Solidity.Examples.NonVacuity.CertificateCheck
+import Solidity.Examples.NonVacuity.CleanTailFlow
 import Solidity.Examples.NonVacuity.ElabKernelTotal
 import Solidity.Examples.NonVacuity.GhostErasure
 import Solidity.Examples.NonVacuity.InvariantFilter
@@ -1705,6 +1706,7 @@ import Solidity.Examples.TotalSpecs.CeilDiv
 import Solidity.Examples.TotalSpecs.CircuitBreaker
 import Solidity.Examples.TotalSpecs.CommitReveal
 import Solidity.Examples.TotalSpecs.ConstantProduct
+import Solidity.Examples.TotalSpecs.ConstructorArgs
 import Solidity.Examples.TotalSpecs.ConstructorOrder
 import Solidity.Examples.TotalSpecs.Division
 import Solidity.Examples.TotalSpecs.DocsBallot

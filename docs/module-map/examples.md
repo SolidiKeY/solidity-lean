@@ -519,6 +519,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/Mutex.lean` | [mutex-store-total.md](examples.d/mutex-store-total.md) |  |
 | `Examples/Tactics/OpenLoops/RowsNine.lean` | [native-browser-h109.md](examples.d/native-browser-h109.md) |  |
 | `Examples/NonVacuity/CallPatterns.lean` | [nv-call-patterns.md](examples.d/nv-call-patterns.md) |  |
+| `Examples/NonVacuity/CleanTailFlow.lean` | [nv-clean-tail-flow.md](examples.d/nv-clean-tail-flow.md) |  |
 | `Examples/NonVacuity/GhostErasure.lean` | [nv-ghost-erasure.md](examples.d/nv-ghost-erasure.md) |  |
 | `Examples/NonVacuity/InvariantFilter.lean` | [nv-invariant-filter.md](examples.d/nv-invariant-filter.md) |  |
 | `Examples/NonVacuity/PartialVerification.lean` | [nv-partial-verification.md](examples.d/nv-partial-verification.md) |  |
@@ -745,6 +746,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/Ownable.lean` | [ts6q-single-step-ownership-total.md](examples.d/ts6q-single-step-ownership-total.md) |  |
 | `Examples/TotalSpecs/ModifierStacking.lean` | [ts6r-modifier-stacking-total.md](examples.d/ts6r-modifier-stacking-total.md) |  |
 | `Examples/TotalSpecs/ModifierOverride.lean` | [ts6s-modifier-override-total.md](examples.d/ts6s-modifier-override-total.md) |  |
+| `Examples/TotalSpecs/ConstructorArgs.lean` | [ts6t-constructor-args-total.md](examples.d/ts6t-constructor-args-total.md) |  |
 | `Examples/TotalSpecs/ConstructorOrder.lean` | [ts6u-push-order-total.md](examples.d/ts6u-push-order-total.md) |  |
 | `Examples/TotalSpecs/HashForEther.lean` | [ts6w-hash-for-ether-total.md](examples.d/ts6w-hash-for-ether-total.md) |  |
 | `Examples/TotalSpecs/IntegerOverflow.lean` | [ts6x-integer-overflow-total.md](examples.d/ts6x-integer-overflow-total.md) |  |

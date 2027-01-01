@@ -740,6 +740,7 @@ MutationKills.YulLayout	7993	c06a57018b78f631
 MutationKills.YulWorld	7470	c06a57018b78f631
 NonVacuity.CallPatterns	16178	c06a57018b78f631
 NonVacuity.CertificateCheck	74828	c06a57018b78f631
+NonVacuity.CleanTailFlow	12873	c06a57018b78f631
 NonVacuity.ElabKernelTotal	143706	c06a57018b78f631
 NonVacuity.GhostErasure	66936	c06a57018b78f631
 NonVacuity.InvariantFilter	729767	c06a57018b78f631
@@ -883,7 +884,7 @@ RedTeam.Hunt.TokenSpec	412138	c06a57018b78f631
 RedTeam.Hunt.TotalSpecs	94576	c06a57018b78f631
 RedTeam.Hunt.TransactionEnvironment	131140	c06a57018b78f631
 RedTeam.Hunt.TryCatch	87874	c06a57018b78f631
-RedTeam.Hunt.Tuples	121340	c06a57018b78f631
+RedTeam.Hunt.Tuples	161963	c06a57018b78f631
 RedTeam.Hunt.UncheckedScope	82198	c06a57018b78f631
 RedTeam.Hunt.UserValueTypes	54477	c06a57018b78f631
 RedTeam.Hunt.WordLevel	158388	c06a57018b78f631
@@ -1386,6 +1387,7 @@ TotalSpecs.CeilDiv	321601	c06a57018b78f631
 TotalSpecs.CircuitBreaker	143861	c06a57018b78f631
 TotalSpecs.CommitReveal	371308	c06a57018b78f631
 TotalSpecs.ConstantProduct	229189	c06a57018b78f631
+TotalSpecs.ConstructorArgs	195945	c06a57018b78f631
 TotalSpecs.ConstructorOrder	65476	c06a57018b78f631
 TotalSpecs.Division	38191	c06a57018b78f631
 TotalSpecs.DocsBallot	450271	c06a57018b78f631
