@@ -735,6 +735,7 @@ import Solidity.Semantics.Surface.LowerCorrect.Top
 import Solidity.Semantics.Surface.Unroll
 import Solidity.Semantics.Surface.Weaken
 import Solidity.Site.Playground.GoalProof.Checks
+import Solidity.Site.Playground.GoalProof.TotalWalks
 import Solidity.Site.Playground.GoalProof.Transport.Checks
 import Solidity.SolcValidation.IrCensus
 import Solidity.SolcValidation.IrEvalFuel
