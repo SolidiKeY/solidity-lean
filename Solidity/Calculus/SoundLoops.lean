@@ -245,7 +245,7 @@ theorem refl (μ : Mutability) (hv : Option (List Name)) (body : Prog C Γ Γ₁
     FrameHead μ hv body σ σ :=
   ⟨TGFrame.refl σ, FrameKeeps.refl _ σ, TLocAgree.refl _⟩
 
-/-- A turn from a head ends in one. -/
+/-- A successful body turn from a root-frame head preserves the head relation. -/
 theorem step (h : FrameHead μ hv body σ τ) (hf : body.frame = some (xs, hv))
     (hw : body.within μ = true) {o : Out C τ.H Γ₁} (hb : Prog.run τ body = .ok o) :
     FrameHead μ hv body σ (o.st.drop body.ext) :=
@@ -260,9 +260,9 @@ theorem anon (h : FrameHead μ hv body σ τ) (hf : body.frame = some (xs, hv)) 
 end FrameHead
 
 /-- **A box loop from what holds at its heads**: `R` holds where the loop
-starts and past each turn, and at an `R` state one turn from the invariant
-keeps it.  `R` is the frame of the body: its roots for `whileInvariantBox`, or
-finer locations (`LoopFrames.loopFrameBox`). -/
+starts and is preserved by each successful body turn. At an `R` state the box
+turn premise applies. The root rule uses its root-frame relation for `R`, and
+`LoopFrames.loopFrameBox` uses agreement outside its finer frame. -/
 theorem holds_loop_box_of_heads (k : Nat) (a : LoopAnn C Γ) (J : Fml C Γ) (c : Val C Γ .bool)
     (body : Prog C Γ Γ₁) (σ : State C Γ) {B : Option (Fml C Γ)} (hB : BreakTest c B)
     {R : State C Γ → Prop} (h₀ : R σ)

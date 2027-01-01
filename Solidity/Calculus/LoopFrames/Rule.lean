@@ -132,9 +132,9 @@ theorem loopFrameBox {Γ₂ Γ₀ : Ctx} (k : Nat) (a : LoopAnn C Γ) (J : Fml C
     (hstep := fun h hb => head_step hF h.1 h.2 hb) ω κ φ hp.1
     fun τ h => hp.2 τ h.1 (.of_agree h.2)
 
-/-- **The diamond rule is sound**: with a frame the body stays in and a
-variant that decreases, its premise gives the loop, its end, and what follows
-it. -/
+/-- **The diamond rule is sound** for an admitted frame. The premise makes
+the variant decrease where the loop continues and gives the ordinary diamond
+conclusion, which accepts exhaustion. -/
 theorem loopFrameDiamond {Γ₂ Γ₀ : Ctx} (k : Nat) (a : LoopAnn C Γ) (I c : Val C Γ .bool)
     (d : Val C Γ .uint) (qs : List (LoopQ C Γ)) (body : Prog C Γ Γ₁) {F : LoopFrame C Γ}
     (hF : body.admits F = true) (ω : Prog C Γ Γ₂) (κ : Frames C Γ₂ Γ₀) (φ : Fml C Γ₀)
