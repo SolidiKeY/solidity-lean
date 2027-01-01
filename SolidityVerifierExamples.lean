@@ -549,6 +549,7 @@ import Solidity.Examples.Stress.Eip712Hashing
 import Solidity.Examples.Stress.Eip712Hashing.Refusals
 import Solidity.Examples.Stress.EnumerableMap.Blockers
 import Solidity.Examples.Stress.EnumerableMap.Calls
+import Solidity.Examples.Stress.EnumerableMap.Counterexample
 import Solidity.Examples.Stress.EnumerableMap.Model
 import Solidity.Examples.Stress.EnumerableMap.Steps
 import Solidity.Examples.Stress.GovernorTimelock
