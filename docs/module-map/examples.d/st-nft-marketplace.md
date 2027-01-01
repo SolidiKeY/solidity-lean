@@ -1,0 +1,6 @@
+| `Examples/Stress/NftMarketplace.lean` | Stress test: an NFT marketplace with listings, escrowed offers, a fee and pull payments; what is proved and what is not. |
+| `Examples/Stress/NftMarketplace/Contract.lean` | The contract through the solc importer: one function of 14 refused, none once its token call is in `try` form. |
+| `Examples/Stress/NftMarketplace/Clauses.lean` | `clauses_theorem`: a specification proved a few clauses at a time; `unbooked`, a payable entry without its booking. |
+| `Examples/Stress/NftMarketplace/Specs.lean` | Eleven functions proved against their whole specification. |
+| `Examples/Stress/NftMarketplace/Sales.lean` | `buy` in part and one clause of `acceptOffer`. |
+| `Examples/Stress/NftMarketplace/Blockers.lean` | What stops the automation, each on a small program beside what holds. |

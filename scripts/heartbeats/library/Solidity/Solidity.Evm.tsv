@@ -15,7 +15,7 @@ MemoryAlloc	11246
 MemoryAllocExamples	5651
 MemoryAllocSource	5638
 MemoryAllocSourceExamples	107746	c06a57018b78f631
-MemoryCallExamples	303811	c06a57018b78f631
+MemoryCallExamples	204659	c06a57018b78f631
 MemoryCalls	20813
 MemoryCapture	7894
 MemoryCompile	106597
@@ -156,7 +156,7 @@ MemoryObjectReserve	2287
 MemoryObjectStatements	7070
 MemoryObjectValues	2815
 MemoryObjects	5797
-MemoryPathExamples	229243	c06a57018b78f631
+MemoryPathExamples	161629	c06a57018b78f631
 MemoryPaths	8491
 MemoryPrimitiveStructArrayDefaultExamples	14612	c06a57018b78f631
 MemoryRecursiveAllocation	39536
