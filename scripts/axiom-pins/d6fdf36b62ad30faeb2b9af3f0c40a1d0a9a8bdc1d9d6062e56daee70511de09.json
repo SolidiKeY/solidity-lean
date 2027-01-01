@@ -1,0 +1,27 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailPreparationReserve.lean:Solidity.ElabKnotLaws.RankClosed.TailPreparationReserve.argument": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailPreparationReserve.lean:Solidity.ElabKnotLaws.RankClosed.TailPreparationReserve.base": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailPreparationReserve.lean:Solidity.ElabKnotLaws.RankClosed.TailPreparationReserve.conversion": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailPreparationReserve.lean:Solidity.ElabKnotLaws.RankClosed.TailPreparationReserve.lateCopy": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailPreparationReserve.lean:Solidity.ElabKnotLaws.RankClosed.TailPreparationReserve.valueResult": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

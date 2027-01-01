@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/OrdinaryOutsideReserve.lean` | `shapes` supplies all eight comparisons for `OrdinaryOutsideRefined.nested_cut_agree` at the raised leading count and payment with one reserve set. |

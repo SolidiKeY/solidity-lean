@@ -1,0 +1,1 @@
+| `Examples/RedTeam/Hunt/LibraryCallsSourceAdmission.lean` | Source memory-boundary and overload controls, Source lvalue inference for the invalid push target, and typed-calculus runs of valid push forms. |

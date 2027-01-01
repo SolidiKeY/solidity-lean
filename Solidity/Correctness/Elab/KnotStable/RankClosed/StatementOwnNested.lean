@@ -1,5 +1,7 @@
+import Solidity.Correctness.Elab.KnotStable.RankClosed.DispatchReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.LoopPaymentV2
 import Solidity.Correctness.Elab.KnotStable.RankClosed.PassCodings
+import Solidity.Correctness.Elab.KnotStable.RankClosed.RefinedPotential
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementOwnCharges
 
 /-!
@@ -10,7 +12,9 @@ bounds at `LoopPaymentV2.paymentV2`. `decreases` transfers these bounds to the r
 leading and payment components at each site. A strict last-component comparison
 is required when both reserved components tie (`emptyReason_iff` for the empty
 literal reason). `emptyReason_fails` exhibits the failure at the unreserved
-components and the landed potential.
+components and the landed potential. `reservedEmptyReason_fails` and
+`reservedTieDrops_fail` give the failure at `DispatchReserve.leading`,
+`DispatchReserve.payment`, and `FreshCallValue.refined C`.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.StatementOwnNested
 
@@ -228,5 +232,63 @@ example (C : Contract) [FreshNames] (sc : ElabScope) :
       (.stmt (.revertReason (.bytesLit []))) {sc with top := false}
       (.requireReason (.bool true) (.bytesLit [])) sc :=
   StatementOwnCharges.reason_fails_codings C LoopPaymentV2.charges sc
+
+private theorem reserved_empty_reason_eq (u : ElabScope → String → Nat) (r : Nat)
+    (part : DispatchReserve.Part) (sc : ElabScope) (same : u {sc with top := false} = u sc) :
+    DispatchReserve.value (DispatchReserve.held r u part) (.stmt (.revertReason (.bytesLit [])))
+      {sc with top := false} =
+      DispatchReserve.value (DispatchReserve.held r u part)
+        (.stmt (.requireReason (.bool true) (.bytesLit []))) sc := by
+  have held_same : DispatchReserve.held r u part {sc with top := false} =
+      DispatchReserve.held r u part sc := by simp only [DispatchReserve.held, same]
+  have no_atom : (DispatchReserve.held r u part sc).w.atom = 0 :=
+    (DispatchReserve.scheme_light ..).atom
+  simp only [DispatchReserve.value, held_same, DispatchReserve.Scheme.weight,
+    RawStmt.flatMapDeep_eq, DispatchReserve.roots, RawStmt.blocks, List.flatMap_nil,
+    List.nil_append, ElabLoopMeasure.stmtCount, LoopCodings.peak, RawStmt.exprs,
+    LoopCodings.most, ElabV3.exprPotential, no_atom]
+  omega
+
+private theorem reserved_empty_reason_iff (C : Contract) (sc : ElabScope) :
+    Descends (DispatchReserve.value DispatchReserve.leading)
+      (DispatchReserve.value DispatchReserve.payment) (FreshCallValue.refined C)
+      (.stmt (.revertReason (.bytesLit []))) {sc with top := false}
+      (.requireReason (.bool true) (.bytesLit [])) sc ↔
+    FreshCallValue.refined C (.stmt (.revertReason (.bytesLit []))) {sc with top := false} <
+      FreshCallValue.refined C (.stmt (.requireReason (.bool true) (.bytesLit []))) sc :=
+  emptyReason_iff sc
+    (reserved_empty_reason_eq _ _ _ _ rfl) (reserved_empty_reason_eq _ _ _ _ rfl)
+
+/-- At the dispatch reserves, the prepared empty reason ties twice and `refined C` does not drop. -/
+theorem reservedEmptyReason_fails [FreshNames] (C : Contract) (Γ : ECtx) (sc : ElabScope) :
+    let s := RawStmt.requireReason (.bool true) (.bytesLit [])
+    let t := RawStmt.revertReason (.bytesLit [])
+    Prepared C sc Γ s s ∧ (RawExpr.bytesLit []).bytesLit?.isSome = true ∧
+      ¬ Descends (DispatchReserve.value DispatchReserve.leading)
+        (DispatchReserve.value DispatchReserve.payment) (FreshCallValue.refined C)
+        (.stmt t) {sc with top := false} s sc := by
+  obtain ⟨prep, lit, bad⟩ := emptyReason_fails C Γ sc
+  refine ⟨prep, lit, fun h => ?_⟩
+  have low := (reserved_empty_reason_iff C sc).mp h
+  have plain := (RefinedPotential.stmt_iff rfl).mp low
+  have bare : potential C (.stmt (.revertReason (.bytesLit []))) {sc with top := false} <
+      potential C (.stmt (.requireReason (.bool true) (.bytesLit []))) sc := by
+    change potential C (.stmt (.revertReason (.bytesLit []))) {sc with top := false} <
+      potential C (.stmt (.requireReason (.bool true) (.bytesLit []))) sc + 0 at plain
+    simpa only [Nat.add_zero] using plain
+  exact bad ((emptyReason_iff (leading := pathCharge) (payment := paymentV2)
+    (q := potential C) sc rfl rfl).mpr bare)
+
+/-- The empty literal satisfies the premises of the `reason` field and refutes this concrete
+instantiation of `TieDrops`. -/
+theorem reservedTieDrops_fail [FreshNames] (C : Contract) (R : RawExpr → RawExpr → Prop)
+    (S : RawStmt → Prop) (Γ : ECtx) (sc : ElabScope) :
+    ¬ TieDrops C R S (DispatchReserve.value DispatchReserve.leading)
+      (DispatchReserve.value DispatchReserve.payment) (FreshCallValue.refined C) := by
+  intro drops
+  obtain ⟨prep, lit, bad⟩ := reservedEmptyReason_fails C Γ sc
+  have low := drops.reason (.bool true) (.bool true) (.bytesLit []) (.bytesLit []) Γ sc prep lit
+    (reserved_empty_reason_eq _ _ _ _ rfl) (reserved_empty_reason_eq _ _ _ _ rfl)
+  exact bad ((reserved_empty_reason_iff C sc).mpr low)
 
 end Solidity.ElabKnotLaws.RankClosed.StatementOwnNested
