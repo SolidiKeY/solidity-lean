@@ -484,6 +484,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/StatementTupleSites.lean` | [et3r-rank-closed-tuple-request-sites.md](language.d/et3r-rank-closed-tuple-request-sites.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntryTupleSpecial.lean` | [et3r-rank-closed-tuple-special-names.md](language.d/et3r-rank-closed-tuple-special-names.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/StatementTupleTail.lean` | [et3r-rank-closed-tuple-tail.md](language.d/et3r-rank-closed-tuple-tail.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/EntryTurnRoutes.lean` | [et3r-rank-closed-turn-routes.md](language.d/et3r-rank-closed-turn-routes.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/StatementUncheckedPushGeneralOrder.lean` | [et3r-rank-closed-unchecked-push-general.md](language.d/et3r-rank-closed-unchecked-push-general.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/StatementUpdateReserve.lean` | [et3r-rank-closed-update-reserve.md](language.d/et3r-rank-closed-update-reserve.md) |  |
 | `Correctness/Elab/KnotStable/RankPotential/Potential.lean` | [et3r-rank-potential-bounds.md](language.d/et3r-rank-potential-bounds.md) |  |
