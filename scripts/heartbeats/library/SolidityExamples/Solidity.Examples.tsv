@@ -1469,7 +1469,7 @@ TotalSpecs.Average	117561	c06a57018b78f631
 TotalSpecs.Benchmarks	243070	c06a57018b78f631
 TotalSpecs.BinarySearch	90258	c06a57018b78f631
 TotalSpecs.BitMap	334699	c06a57018b78f631
-TotalSpecs.BondingCurve	142367	c06a57018b78f631
+TotalSpecs.BondingCurve	159506	c06a57018b78f631
 TotalSpecs.BubbleSort	249154	c06a57018b78f631
 TotalSpecs.Burnable	1548546	c06a57018b78f631
 TotalSpecs.ByteAt	208329	c06a57018b78f631
