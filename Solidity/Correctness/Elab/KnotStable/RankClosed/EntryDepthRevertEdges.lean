@@ -26,19 +26,6 @@ variable {C : Contract} {R : RawExpr → RawExpr → Prop} {g : RawExpr → Nat}
   {e : String} {args prepared : List RawExpr} {sc sc' : ElabScope}
   {Γ : ECtx} {i : Call} {k : DecodeKnot C}
 
-private theorem mapM_bound {α : Type} {F : α → Except String RawExpr}
-    {xs : List α} {ys : List RawExpr} {n : Nat}
-    (run : xs.mapM F = .ok ys) (one : ∀ x ∈ xs, ∀ y, F x = .ok y → g y ≤ n) :
-    ∀ y ∈ ys, g y ≤ n := by
-  induction xs generalizing ys with
-  | nil => cases run; exact nofun
-  | cons x xs ih =>
-    rw [List.mapM_cons] at run
-    obtain ⟨y, hy, run⟩ := bind_ok run
-    obtain ⟨ys, hys, run⟩ := bind_ok run
-    cases run
-    exact List.forall_mem_cons.mpr ⟨one x (.head _) y hy, ih hys fun x hx => one x (.tail _ hx)⟩
-
 private theorem revertMap {F : RawExpr → Except String RawExpr} {s : RawStmt}
     (run : (RawStmt.revertErr e args).mapExprsM F = .ok s) :
     ∃ ys, args.mapM F = .ok ys ∧ s = .revertErr e ys := by
@@ -71,29 +58,45 @@ private theorem widened (h : Conditions g) {as bs : List RawExpr} {n : Nat}
   unfold Widened at run
   split at run
   · exact run ▸ low
-  · exact mapM_bound run fun p hp b hb =>
-      Nat.le_trans (LoopPreparationPeak.toBytesAt_keep
-        ⟨fun v a => num_le h v (g a), fun m n a _ => widen_le h m n a⟩ _ _ _ _ hb)
-        (low p.2 (List.of_mem_zip hp).2)
+  · rename_i d _
+    have cast (p : (String × Ty) × RawExpr) (b : RawExpr)
+        (ok : toBytesAt? C Γ (lookupBy (p.1.1 ++ "#bytes") d.widths) p.2 p.2 = .ok b) :
+        g b ≤ g p.2 :=
+      LoopPreparationPeak.toBytesAt_keep
+        ⟨fun v a => num_le h v (g a), fun m n a _ => widen_le h m n a⟩ _ _ _ _ ok
+    have inputs : ∀ p ∈ d.params.zip as, g p.2 ≤ n :=
+      fun p hp => low p.2 (List.of_mem_zip hp).2
+    revert inputs
+    generalize d.params.zip as = pairs at run
+    intro inputs
+    induction pairs generalizing bs with
+    | nil => cases run; exact nofun
+    | cons p pairs ih =>
+      rw [List.mapM_cons] at run
+      obtain ⟨b, hb, run⟩ := bind_ok run
+      obtain ⟨bs, hbs, run⟩ := bind_ok run
+      cases run
+      exact List.forall_mem_cons.mpr
+        ⟨Nat.le_trans (cast p b hb) (inputs p (.head _)), ih hbs fun x hx => inputs x (.tail _ hx)⟩
 
 private theorem prepared_le (h : Conditions g) (run : ErrorArgs C sc Γ e args prepared) :
     ∀ a ∈ prepared, g a ≤ most g args := by
   obtain ⟨as, bs, s₂, s₃, order, wide, fn, bytes, narrow⟩ := run
-  obtain ⟨_, order, ⟨⟩⟩ := revertMap order
-  obtain ⟨cs, fnArgs, rfl⟩ := revertMap fn
+  have mapped {F : RawExpr → Except String RawExpr} {s t : RawStmt}
+      (pass : s.mapExprsM F = .ok t) (keep : ∀ a b, F a = .ok b → g b ≤ g a)
+      (input : ∀ a ∈ s.exprs, g a ≤ most g args) (b : RawExpr) (hb : b ∈ t.exprs) :
+      g b ≤ most g args := by
+    simpa only [Nat.one_mul, Nat.add_zero] using RawStmt.mapExprsM_own_bound
+      F s t pass b hb g 1 0 (most g args) (Nat.le_refl 1) input
+      (fun a z hz => by simpa only [Nat.one_mul, Nat.add_zero] using keep a z hz)
+  obtain ⟨cs, _, rfl⟩ := revertMap fn
   have bytes' : (RawStmt.revertErr e cs).mapExprsM (bytesPure C Γ) = .ok s₃ := by
     simpa [bytesStmt] using bytes
-  obtain ⟨ds, bytesArgsRun, rfl⟩ := revertMap bytes'
-  obtain ⟨_, narrow, ⟨⟩⟩ := revertMap narrow
-  have ordered := mapM_bound order fun a ha b hb =>
-    Nat.le_trans (TryPushCodings.orderNamed_le h sc.funs a b hb) (le_most ha)
+  have ordered := mapped order (TryPushCodings.orderNamed_le h sc.funs) (fun _ ha => le_most ha)
   have converted := widened h wide ordered
-  have functions := mapM_bound fnArgs fun a ha b hb =>
-    Nat.le_trans (TryPushCodings.fnPure_le h a b hb) (converted a ha)
-  have byteArgs := mapM_bound bytesArgsRun fun a ha b hb =>
-    Nat.le_trans (TryPushCodings.bytesPure_le h a b hb) (functions a ha)
-  exact mapM_bound narrow fun a ha b hb =>
-    Nat.le_trans (TryPushCodings.narrowPure_le h a b hb) (byteArgs a ha)
+  have functions := mapped fn (TryPushCodings.fnPure_le h) converted
+  have byteArgs := mapped bytes' (TryPushCodings.bytesPure_le h) functions
+  exact mapped narrow (TryPushCodings.narrowPure_le h) byteArgs
 
 omit [FreshNames] in
 private theorem parent_le (g : RawExpr → Nat) (e : String) (args : List RawExpr) :
