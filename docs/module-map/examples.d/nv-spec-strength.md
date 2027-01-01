@@ -1,0 +1,1 @@
+| `Examples/NonVacuity/SpecStrength.lean` | Non-vacuity of `specStrengthChecked`: all three verdicts occur in both committed tables; a changed verdict or a missing row in either table alone, or an absent verdict kind, is rejected. |
