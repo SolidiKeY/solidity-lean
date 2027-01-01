@@ -1,4 +1,5 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryTailDispatch
+import Solidity.Correctness.Elab.KnotStable.RankClosed.PassCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementError
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementErrors
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementOwn
@@ -17,7 +18,8 @@ open HoistBuiltinDecreases.EncoderStatements (bytes_shape standard_covered)
 open HoistCallTailDecreases (Requests)
 open HoistEncodeConditional (EncodingM)
 open EntryTailDispatch (comp weigh weigh_le)
-open LoopCodings (most)
+open LoopCodings (most most_le)
+open PassCodings (mapExprsM_kept bytesStmt_kept)
 open TryPushCodings (Conditions le_most)
 open StatementRevertErrorGeneralOrder (EncodingReady)
 open RaisedStatementErrors (RevertSite)
@@ -25,14 +27,6 @@ open RaisedStatementErrors (RevertSite)
 variable {C : Contract} {R : RawExpr → RawExpr → Prop} {g : RawExpr → Nat}
   {e : String} {args prepared : List RawExpr} {sc sc' : ElabScope}
   {Γ : ECtx} {i : Call} {k : DecodeKnot C}
-
-private theorem revertMap {F : RawExpr → Except String RawExpr} {s : RawStmt}
-    (run : (RawStmt.revertErr e args).mapExprsM F = .ok s) :
-    ∃ ys, args.mapM F = .ok ys ∧ s = .revertErr e ys := by
-  simp only [RawStmt.mapExprsM] at run
-  obtain ⟨ys, ok, finish⟩ := bind_ok run
-  cases finish
-  exact ⟨ys, ok, rfl⟩
 
 private theorem atom (h : Conditions g) {x : RawExpr} (plain : TryPushCodings.plain x = true)
     (parts : x.parts = []) : g x ≤ 0 :=
@@ -82,21 +76,13 @@ private theorem widened (h : Conditions g) {as bs : List RawExpr} {n : Nat}
 private theorem prepared_le (h : Conditions g) (run : ErrorArgs C sc Γ e args prepared) :
     ∀ a ∈ prepared, g a ≤ most g args := by
   obtain ⟨as, bs, s₂, s₃, order, wide, fn, bytes, narrow⟩ := run
-  have mapped {F : RawExpr → Except String RawExpr} {s t : RawStmt}
-      (pass : s.mapExprsM F = .ok t) (keep : ∀ a b, F a = .ok b → g b ≤ g a)
-      (input : ∀ a ∈ s.exprs, g a ≤ most g args) (b : RawExpr) (hb : b ∈ t.exprs) :
-      g b ≤ most g args := by
-    simpa only [Nat.one_mul, Nat.add_zero] using RawStmt.mapExprsM_own_bound
-      F s t pass b hb g 1 0 (most g args) (Nat.le_refl 1) input
-      (fun a z hz => by simpa only [Nat.one_mul, Nat.add_zero] using keep a z hz)
-  obtain ⟨cs, _, rfl⟩ := revertMap fn
-  have bytes' : (RawStmt.revertErr e cs).mapExprsM (bytesPure C Γ) = .ok s₃ := by
-    simpa [bytesStmt] using bytes
-  have ordered := mapped order (TryPushCodings.orderNamed_le h sc.funs) (fun _ ha => le_most ha)
-  have converted := widened h wide ordered
-  have functions := mapped fn (TryPushCodings.fnPure_le h) converted
-  have byteArgs := mapped bytes' (TryPushCodings.bytesPure_le h) functions
-  exact mapped narrow (TryPushCodings.narrowPure_le h) byteArgs
+  have ordered : most g as ≤ most g args :=
+    (mapExprsM_kept (TryPushCodings.orderNamed_le h sc.funs) order).2
+  have converted : most g bs ≤ most g args :=
+    most_le.mpr (widened h wide (most_le.mp ordered))
+  have rest := ((mapExprsM_kept (TryPushCodings.fnPure_le h) fn).trans
+    (bytesStmt_kept h bytes)).trans (mapExprsM_kept (TryPushCodings.narrowPure_le h) narrow)
+  exact most_le.mp (Nat.le_trans rest.2 converted)
 
 omit [FreshNames] in
 private theorem parent_le (g : RawExpr → Nat) (e : String) (args : List RawExpr) :
