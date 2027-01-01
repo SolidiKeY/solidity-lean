@@ -1417,6 +1417,7 @@ TotalSpecs.Fibonacci	38545	c06a57018b78f631
 TotalSpecs.FixedRateVault	443049	c06a57018b78f631
 TotalSpecs.FunctionModifier	361322	c06a57018b78f631
 TotalSpecs.Fund	91614	c06a57018b78f631
+TotalSpecs.Gcd	63941	c06a57018b78f631
 TotalSpecs.HardhatToken	455918	c06a57018b78f631
 TotalSpecs.HashForEther	33454	c06a57018b78f631
 TotalSpecs.HexDigit	220842	c06a57018b78f631
