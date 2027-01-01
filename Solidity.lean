@@ -2396,6 +2396,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryTupleSpecial
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryTurnRoutes
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryWritesCharge
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ErrorRequestTransfer
+import Solidity.Correctness.Elab.KnotStable.RankClosed.FinalRankOutputs
 import Solidity.Correctness.Elab.KnotStable.RankClosed.FreshCallValue
 import Solidity.Correctness.Elab.KnotStable.RankClosed.FreshCallValuePayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.FreshCallValuePaymentCharges
