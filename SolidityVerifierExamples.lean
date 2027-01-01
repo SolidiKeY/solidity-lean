@@ -277,6 +277,7 @@ import Solidity.Examples.LoopFrames.Places
 import Solidity.Examples.LoopFrames.Runs
 import Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerQuotRem
 import Solidity.Examples.Lowering.Total.CaptureRationalExecution
+import Solidity.Examples.MachineSpec.Breaker
 import Solidity.Examples.MachineSpec.EnglishAuction
 import Solidity.Examples.MachineSpec.FundingRound
 import Solidity.Examples.MachineSpec.Order
