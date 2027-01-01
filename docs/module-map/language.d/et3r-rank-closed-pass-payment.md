@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/PassPayment.lean` | The preprocessing passes do not raise `LoopPayment.hoistLoops`: the premises of `LoopPreparationPeak.passesKeep` hold there (`passes_keep`), `loop_field` needs no premise on the passes, and `prepared_peak` adds the narrowing pass (`narrowPure_keep`), which discharges the premise `passes` of `own_stays`. |

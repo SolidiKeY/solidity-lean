@@ -402,11 +402,11 @@ async function openSession({root,backendRoot,workloads,workloadByFile,began=perf
     const symbols=await request('textDocument/documentSymbol',{textDocument:ref()});assert.ok(symbols.length,'real compiler symbols');
     const coldAnalysisMs=performance.now()-cold;
     const doc=server.service.docs.get(uri),index=doc.index;
-    let adapted;
-    try{adapted=adaptFunctional(index,text,workload?bindSelection(workload,index):null);}catch(error){error.message=file+': '+error.message;throw error;}
+    let adapted,binding=null;
+    try{binding=workload?bindSelection(workload,index):null;adapted=adaptFunctional(index,text,binding);}catch(error){error.message=file+': '+error.message;throw error;}
     const {fn,parent,signature,point,signaturePoint}=adapted;
     const options={contract:parent.name,function:signature,counterexamples:true};
-    activeView=view(rpc,uri,text,index.nodeRange(fn).start,{beside:workload?.contractVersion===2});
+    activeView=view(rpc,uri,text,index.nodeRange(fn).start,{beside:workload?.contractVersion===2,treeOnly:binding?.treeOnly===true});
     const verify=()=>request('solidityLean/verify',{textDocument:ref(),options});
     const firstVerifyStart=performance.now();
     const first=await verify();assert.equal(first.results[0].status,'refuted');assert.ok(latestReport);

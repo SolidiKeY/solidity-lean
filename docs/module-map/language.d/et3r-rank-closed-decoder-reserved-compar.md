@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/DecoderReservedComparisons.lean` | Guarded public decoder request, deep dispatch-root emptiness for generated statements, reserved copy and strict leading comparisons, and the exact generated-statement residual with a bytes-loop counterexample. |

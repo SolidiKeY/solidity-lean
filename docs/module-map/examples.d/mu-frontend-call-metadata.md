@@ -1,0 +1,1 @@
+| `Examples/MutationKills/FrontendCallMetadata.lean` | Values of the call-metadata, literal and callee validators and of `FiniteDispatch` that surviving mutants of those definitions break, and two defects of the originals. |

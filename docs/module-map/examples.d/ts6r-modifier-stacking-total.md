@@ -1,0 +1,1 @@
+| `Examples/TotalSpecs/ModifierStacking.lean` | Total specification of `f(x)` under `mod(2) mod(5) mod(x)`: `a + 7 + x` returned and left in `a` where it fits, a revert elsewhere; one bound stands for the three partial sums; two calls at the diamond, the growth by at least `7` at the box; the control where only `mod(x)` overflows. |

@@ -1,0 +1,1 @@
+| `Examples/TotalSpecs/HashForEther.lean` | SWC-100: the exact condition under which `withdrawWinnings` (both versions) and a direct `_sendWinnings` pay the whole balance, a refusing caller as counterexample, and the total specification of the fixed `withdrawWinnings`. |

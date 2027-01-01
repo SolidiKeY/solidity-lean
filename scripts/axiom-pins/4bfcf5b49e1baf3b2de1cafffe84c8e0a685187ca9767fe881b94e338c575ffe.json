@@ -1,0 +1,32 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/LeadingCount.lean:Solidity.ElabKnotLaws.RankClosed.LeadingCount.call_noRise": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/LeadingCount.lean:Solidity.ElabKnotLaws.RankClosed.LeadingCount.callValue_noRise": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/LeadingCount.lean:Solidity.ElabKnotLaws.RankClosed.LeadingCount.component": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/LeadingCount.lean:Solidity.ElabKnotLaws.RankClosed.LeadingCount.encoder_statements": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/LeadingCount.lean:Solidity.ElabKnotLaws.RankClosed.LeadingCount.outputs": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/LeadingCount.lean:Solidity.ElabKnotLaws.RankClosed.LeadingCount.try_bounds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

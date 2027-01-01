@@ -1,0 +1,17 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/BuiltinEncodingClosed.lean:Solidity.ElabKnotLaws.RankClosed.BuiltinEncodingClosed.encoding_field": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/BuiltinEncodingClosed.lean:Solidity.ElabKnotLaws.RankClosed.BuiltinEncodingClosed.encoding_route": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/BuiltinEncodingClosed.lean:Solidity.ElabKnotLaws.RankClosed.BuiltinEncodingClosed.outputs_count": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

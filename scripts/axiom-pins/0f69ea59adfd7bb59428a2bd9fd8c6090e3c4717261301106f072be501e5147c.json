@@ -1,0 +1,40 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/ComputableCharge.lean:Solidity.ElabKnotLaws.RankClosed.ComputableCharge.callable_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/ComputableCharge.lean:Solidity.ElabKnotLaws.RankClosed.ComputableCharge.charge_eq": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/ComputableCharge.lean:Solidity.ElabKnotLaws.RankClosed.ComputableCharge.form_eq": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/ComputableCharge.lean:Solidity.ElabKnotLaws.RankClosed.ComputableCharge.leading_value": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/ComputableCharge.lean:Solidity.ElabKnotLaws.RankClosed.ComputableCharge.payment_value": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/ComputableCharge.lean:Solidity.ElabKnotLaws.RankClosed.ComputableCharge.raised_eq": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/ComputableCharge.lean:Solidity.ElabKnotLaws.RankClosed.ComputableCharge.read_toString": [
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/ComputableCharge.lean:Solidity.ElabKnotLaws.RankClosed.ComputableCharge.written_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

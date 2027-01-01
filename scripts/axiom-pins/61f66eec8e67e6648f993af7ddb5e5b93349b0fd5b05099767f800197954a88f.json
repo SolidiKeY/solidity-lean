@@ -1,0 +1,10 @@
+{
+ "Solidity/Examples/MutationKills/BackendAggregates.lean:Solidity.MutationKillsBackendAggregates.scopedCopy_low_budget": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendAggregates.lean:Solidity.MutationKillsBackendAggregates.values_past_end": [
+  "propext"
+ ]
+}

@@ -1,0 +1,12 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/ReceiverPush.lean:Solidity.ElabKnotLaws.RankPotential.ReceiverPush.not_receiverPushBounds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/ReceiverPush.lean:Solidity.ElabKnotLaws.RankPotential.ReceiverPush.receiverPush_paid": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

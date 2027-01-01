@@ -1,0 +1,37 @@
+{
+ "Solidity/Examples/MutationKills/BackendWorldCalls.lean:Solidity.MutationKillsBackendWorldCalls.bridge_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendWorldCalls.lean:Solidity.MutationKillsBackendWorldCalls.closed_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendWorldCalls.lean:Solidity.MutationKillsBackendWorldCalls.identity_call": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendWorldCalls.lean:Solidity.MutationKillsBackendWorldCalls.initial_cannot_pay": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendWorldCalls.lean:Solidity.MutationKillsBackendWorldCalls.premises_push": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendWorldCalls.lean:Solidity.MutationKillsBackendWorldCalls.refused_not_observed": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MutationKills/BackendWorldCalls.lean:Solidity.MutationKillsBackendWorldCalls.self_call_runs_calleeFrame": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

@@ -1,0 +1,3 @@
+| Module | What it defines |
+|---|---|
+| `Semantics/Surface/Unroll.lean` | A source loop as its first turn, then the same loop from the state reached, the heap growth composed: `for`/`while` (`loop_unroll`), `do … while` (`doWhile_unroll`) and the statements (`run_loop_unroll`, `run_doWhile_unroll`). `do … while` as its body in a scope, then the `for` loop with the empty update, for a body that cannot jump (`NoJump`, `run_doWhile_eq_blockLoop_of_noJump`) and for one that only returns (`run_doWhile_eq_blockLoop`); `continue` and `break` break that law (`cont_breaks_law`, `brk_breaks_law`). Names are in `XRun.Unroll`; nothing about the lowering. |

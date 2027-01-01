@@ -1,0 +1,11 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TryPushPayment.lean:Solidity.ElabKnotLaws.RankClosed.TryPushPayment.pushConditions_iff": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TryPushPayment.lean:Solidity.ElabKnotLaws.RankClosed.TryPushPayment.tryConditions_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

@@ -1,4 +1,14 @@
 {
+ "Solidity/Correctness/Panic/Preimages.lean:Solidity.Correctness.Panic.Preimages.Checks.observer_misses": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Panic/Preimages.lean:Solidity.Correctness.Panic.Preimages.good_storeOp": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Panic/Preimages.lean:Solidity.Correctness.Panic.Preimages.listed_delete": [
   "Classical.choice",
   "Quot.sound",

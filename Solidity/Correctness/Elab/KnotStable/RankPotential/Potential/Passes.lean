@@ -1,11 +1,16 @@
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Statement
+import Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws.Strings
 
 /-! Whether the output relation can admit what the preprocessing makes of an expression, so that
 `own` of `StmtBounds` could hold in full. No potential in `Nat` allows it if the relation is
 transitive (`narrow_conflict`): `narrowPure` turns
-`u +% v` at `uint8` into `(u +% v) % 256`, and running it again adds another `% 256`. -/
+`u +% v` at `uint8` into `(u +% v) % 256`, and running it again adds another `% 256`.
+
+`bytesPure` grows in the same way: `m[s]` with a `string` key becomes `m[keccak256(s)]`, then
+`m[keccak256(keccak256(s))]` (`key_hashed`). An operand of `c ? a : b` meets both passes twice: with
+the conditional expression, then with the assignment its branch is lowered to. -/
 namespace Solidity.ElabKnotLaws.RankPotential
-open Semantics ElabV2 ElabAgree StmtDecreases
+open Semantics ElabV2 ElabAgree StmtDecreases Correctness.Lowering.Total
 
 variable {C : Contract} {p : Call → ElabScope → Nat}
 
@@ -154,5 +159,35 @@ theorem narrow_conflict [FreshNames] {R : RawExpr → RawExpr → Prop}
   have := own (p (.hoist e) sc)
   have := deep (p (.hoist e) sc + 2)
   omega
+
+/-- A storage reference `m` to a `mapping(string => uint)`. -/
+def keyCtx : ECtx := [("m", .alias (.mapping .uint (.prim .uint)) hashKeyRows)]
+
+/-- The key `s` under `n` hashes. -/
+def hashed : Nat → RawExpr
+  | 0 => .name "s"
+  | n + 1 => .call "keccak256" [hashed n]
+
+private theorem hashed_pure [FreshNames] (free : lookupBy "keccak256" C.funs = none) (n : Nat) :
+    bytesPure C keyCtx (hashed n) = pure (hashed n) := by
+  induction n with
+  | zero => exact (bytesPure_other C keyCtx).2.1 _
+  | succ n ih =>
+    have pre : "keccak256".startsWith "#bytesPrefix" = false :=
+      (FunctionTypeParserLaws.Str.startsWith_mk "keccak256".data "#bytesPrefix".data).trans (by decide)
+    have ty : bytesTy? "keccak256" = none :=
+      if_neg (Bool.eq_false_iff.mp
+        ((FunctionTypeParserLaws.Str.startsWith_mk "keccak256".data "bytes".data).trans (by decide)))
+    have dyn : dynBytesTy "keccak256" = false := by decide
+    have enc : encodeBuiltin "keccak256" = false := by decide
+    rw [hashed, bytesPure_call _ _ _ _ (by decide)]
+    simp [pre, ty, dyn, enc, free, ih]
+
+/-- **One more pass, one more hash** of a `string` key. -/
+theorem key_hashed [FreshNames] (free : lookupBy "keccak256" C.funs = none) (n : Nat) :
+    bytesPure C keyCtx (.index (.name "m") (hashed n)) =
+      pure (.index (.name "m") (hashed (n + 1))) := by
+  rw [bytesPure_index, hashed_pure free, (bytesPure_other C keyCtx).2.1]
+  rfl
 
 end Solidity.ElabKnotLaws.RankPotential

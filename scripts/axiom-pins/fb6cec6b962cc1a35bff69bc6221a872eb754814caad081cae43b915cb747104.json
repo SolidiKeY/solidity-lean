@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/Stress/Subscriptions/Refusals.lean:Solidity.Examples.Stress.Subscriptions.chargeMany_paused": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

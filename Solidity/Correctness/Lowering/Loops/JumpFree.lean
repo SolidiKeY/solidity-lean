@@ -18,8 +18,8 @@ One limit: for a `try` inside a loop, `jumpFree` includes the producer's own
 test `RawStmt.hasJump`, a `partial def` the kernel cannot evaluate, so there the
 hypothesis cannot be discharged by computation alone.
 
-This is a fact about the raw output only: nothing here gives it a meaning, and
-`Solidity.Goals.lowerLoopsCorrect` stays unstated.
+This is a fact about the raw output only: nothing here gives it a meaning.
+`Solidity.Goals.lowerLoopsCorrect` is about the typed `XProg.lowerLoops`, not this lowering.
 -/
 namespace Solidity.Correctness.Lowering.Loops.JumpFree
 

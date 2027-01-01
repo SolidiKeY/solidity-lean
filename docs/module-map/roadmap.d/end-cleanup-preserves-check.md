@@ -1,0 +1,1 @@
+| `EndCleanup/PreservesCheck.lean` | A Boolean checker for `Tree.Preserves`, proved equivalent to it (`preservesCheck_iff`): one-pass line counts per area (`lookup_areaTable`), and the check in batches of the module list (`Counts.flatten`, `preserves_of_batches`). It checks no committed data. |
