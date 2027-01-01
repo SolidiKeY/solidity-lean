@@ -14,6 +14,7 @@ order for `Pins.keptExamples`. Each `entriesN` batch ends at `maskN` for `ConeCh
 Compare the snapshot's `modulesN` batches with `Certificate.slice` in module number order.
 For a slice with many imports, `decide +kernel` can check the same equality if `rfl`
 reaches the recursion limit.
+Imports outside the inventory get lookup-only indices after the inventory rows.
 Redirect the certificate output outside the inventoried Solidity/ directory.
 
 The data of the `Tree`:
@@ -391,7 +392,8 @@ def certificate(root, pins_path):
     texts, modules = read_tree(root)
     pins = read_pins(pins_path, modules)
     names = sorted(modules)
-    index = {name: i for i, name in enumerate(names)}
+    import_only = sorted({m for row in modules.values() for m in row["imports"]} - modules.keys())
+    index = {name: i for i, name in enumerate(names + import_only)}
     reasons = cone_roots(names, pins, goal_proofs(goal_registry(texts)))
     queue = collections.deque(sorted(reasons))
     entries = []
@@ -408,12 +410,12 @@ def certificate(root, pins_path):
     rows = []
     for name in names:
         row = modules[name]
-        for imported in row["imports"]:
-            if imported not in index:
-                raise Failure(f"{name} imports {imported}, which has no module row")
         rows.append((name, [index[m] for m in row["imports"]], row["lines"]))
+    # Lean decodes imports through the whole table, but visits only the first size rows.
     size = len(rows)
-    table = table_shape(0, size)
+    rows.extend((name, [], 0) for name in import_only)
+    table_size = len(rows)
+    table = table_shape(0, table_size)
     for i, expected in enumerate(names):
         name, imports, lines = table_get(table, rows, i)
         decoded = {"imports": [table_get(table, rows, j)[0] for j in imports], "lines": lines}
@@ -424,7 +426,7 @@ def certificate(root, pins_path):
     out = ["import Solidity.EndCleanup.ConeCheck\n",
            f"namespace {space}\n", "open ConeCheck\n"]
     # Table has no empty constructor, and a certificate of size zero never looks up a leaf.
-    table_source = render_table(table, rows, 0, size, out) if size else '.leaf ⟨"", [], 0⟩'
+    table_source = render_table(table, rows, 0, table_size, out) if table_size else '.leaf ⟨"", [], 0⟩'
     out.append(f"def table : Table := {table_source}\n")
     seen, batches = 0, []
     for n, start in enumerate(range(0, len(entries), BATCH)):

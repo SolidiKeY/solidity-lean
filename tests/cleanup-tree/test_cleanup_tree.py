@@ -68,6 +68,10 @@ def write_package(root, cone_check=False):
             "Solidity/Goals/EndCleanup.lean": ("import Solidity.Tools.Goal\nimport Solidity.Controls.ImportClosure\n\n"
                                               + files["Solidity/Goals/EndCleanup.lean"]),
             "Solidity/EndCleanup/ConeCheck.lean": (REPO / "Solidity/EndCleanup/ConeCheck.lean").read_text(),
+            "Solidity/Goals.lean": (FILES["Solidity/Goals.lean"]
+                + "import Solidity.Scratch.Ignored\nimport Solidity.Scratch.Hidden\n"),
+            # This import cannot keep Top in the cone because Hidden has no module row.
+            "Solidity/Scratch/Hidden.lean": "import Solidity.Examples.Shop.Top\n",
             "Solidity/Dead.lean": FILES["Solidity/Dead.lean"] + "\ntheorem Solidity.Dead.marker : True := trivial\n",
             # Bundle keeps Ledger, but Ledger.Sum is reachable only by the proof pin.
             "Solidity/Ledger.lean": "-- The area's own file.\n",
@@ -306,6 +310,9 @@ open Solidity.EndCleanup {tool.SPACE}
             keptExamples=["Solidity.Examples.Shop.Top", "Solidity.Examples.Shop.Bundle"])
         snapshot = self.run_tool(root=root, pins=pins)
         self.assertEqual(snapshot.returncode, 0, snapshot.stderr)
+        self.assertIn('"Solidity.Scratch.Ignored", "Solidity.Scratch.Hidden"', snapshot.stdout)
+        self.assertNotIn('⟨"Solidity.Scratch.Ignored",', snapshot.stdout)
+        self.assertNotIn('⟨"Solidity.Scratch.Hidden",', snapshot.stdout)
         first = self.run_tool("--certificate", root=root, pins=pins)
         self.assertEqual(first.returncode, 0, first.stderr)
         again = self.run_tool("--certificate", root=root, pins=pins)
@@ -315,6 +322,8 @@ open Solidity.EndCleanup {tool.SPACE}
 open Solidity.EndCleanup {tool.SPACE} Solidity.EndCleanup.GeneratedCone Solidity.EndCleanup.ConeCheck
 def pins : Pins := ⟨tree.statements, ["Solidity.Examples.Shop.Top", "Solidity.Examples.Shop.Bundle"], []⟩
 
+example : (certificate.table.get certificate.size).name = "Solidity.Scratch.Hidden" := rfl
+example : (certificate.table.get (certificate.size + 1)).name = "Solidity.Scratch.Ignored" := rfl
 example : accepts tree pins certificate = true := by decide +kernel
 example : tree.HeadlineCone pins :=
   have first : run tree pins certificate 0 entries0 = some mask0 := by decide +kernel
