@@ -81,6 +81,7 @@ Elab.KnotStable.RankClosed.BuiltinTailClosed	19893	c06a57018b78f631
 Elab.KnotStable.RankClosed.CallCodings	22358	c06a57018b78f631
 Elab.KnotStable.RankClosed.CallLexLift	11376	c06a57018b78f631
 Elab.KnotStable.RankClosed.CallTrailing	395030	c06a57018b78f631
+Elab.KnotStable.RankClosed.CallTrailingOutputs	27670	c06a57018b78f631
 Elab.KnotStable.RankClosed.CallValueGeneratedValue	9900	c06a57018b78f631
 Elab.KnotStable.RankClosed.ComputableCharge	6401	c06a57018b78f631
 Elab.KnotStable.RankClosed.DeclaredCallValue	14848	c06a57018b78f631
