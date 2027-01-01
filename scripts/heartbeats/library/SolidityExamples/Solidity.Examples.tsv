@@ -1142,6 +1142,7 @@ SumInvariants.SimpleAuction	68036	c06a57018b78f631
 SumInvariants.StakingPool	217882	c06a57018b78f631
 SumInvariants.StakingRewards	65088	c06a57018b78f631
 SumInvariants.SwcWallet	32259	c06a57018b78f631
+SumInvariants.TimeLock	23220	c06a57018b78f631
 SumInvariants.Tokens	50485
 SumInvariants.TwoPools	42394	c06a57018b78f631
 SumInvariants.Vault	67683	c06a57018b78f631
