@@ -736,6 +736,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/Burnable.lean` | [total-specs-burnable.md](examples.d/total-specs-burnable.md) |  |
 | `Examples/TotalSpecs/Queue.lean` | [total-specs-queue.md](examples.d/total-specs-queue.md) |  |
 | `Examples/TotalSpecs/ArrayRemoveByShifting.lean` | [ts-array-remove-shift.md](examples.d/ts-array-remove-shift.md) |  |
+| `Examples/TotalSpecs/Stack.lean` | [ts2v-stack-total.md](examples.d/ts2v-stack-total.md) |  |
 | `Examples/TotalSpecs/NestedMapping.lean` | [ts2y-nested-mapping-total.md](examples.d/ts2y-nested-mapping-total.md) |  |
 | `Examples/TotalSpecs/EnumerableSet.lean` | [ts3a-enumerable-set-total.md](examples.d/ts3a-enumerable-set-total.md) |  |
 | `Examples/TotalSpecs/RateLimiter.lean` | [ts3c-rate-limiter-total.md](examples.d/ts3c-rate-limiter-total.md) |  |
