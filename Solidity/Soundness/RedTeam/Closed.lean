@@ -64,6 +64,7 @@ theorem red_team : Solidity.Goals.soundnessRedTeam :=
    ⟨@Typing.EnumConversions.mix_runs, @Typing.EnumConversions.big_panics⟩,
    @Typing.Mutability.run_ok,
    @Typing.NarrowRootWrite.wide_runs,
+   @Solidity.HuntYulWorld.callee_starts_with_empty_buffer,
    trivial⟩
 
 end Solidity.Soundness

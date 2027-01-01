@@ -29,6 +29,7 @@ import Solidity.Examples.RedTeam.Frontend.ForcedBalanceInvariant
 import Solidity.Examples.RedTeam.Frontend.IndexedEmitLegacy
 import Solidity.Examples.RedTeam.Frontend.NamedArgsViaIR
 import Solidity.Examples.RedTeam.Frontend.QuotedInvariant
+import Solidity.Examples.RedTeam.Hunt.YulWorld
 import Solidity.Examples.RedTeam.Source.AnonymousEvent
 import Solidity.Examples.RedTeam.Source.BaseArgOrder
 import Solidity.Examples.RedTeam.Source.ConstructorBalance
@@ -205,7 +206,9 @@ def catalogue : List Finding := [
   ⟨`Solidity.Examples.RedTeam.Typing.Mutability, .typing, .acceptsRejected,
     type_of% @Typing.Mutability.run_ok⟩,
   ⟨`Solidity.Examples.RedTeam.Typing.NarrowRootWrite, .typing, .acceptsRejected,
-    type_of% @Typing.NarrowRootWrite.wide_runs⟩]
+    type_of% @Typing.NarrowRootWrite.wide_runs⟩,
+  ⟨`Solidity.Examples.RedTeam.Hunt.YulWorld, .backend, .runDiverges,
+    type_of% @Solidity.HuntYulWorld.callee_starts_with_empty_buffer⟩]
 
 def RedTeamCorpusClosed : Prop := Closed catalogue
 
@@ -265,7 +268,7 @@ elab "#red_team_census" : command => do
   | .ok (covered, uncov, total) =>
     logInfo m!"{covered} covered, {uncov} uncovered, {total} modules"
 
-/-- info: 42 covered, 13 uncovered, 55 modules -/
+/-- info: 43 covered, 13 uncovered, 56 modules -/
 #guard_msgs in #red_team_census
 
 end Solidity.Soundness.RedTeam
