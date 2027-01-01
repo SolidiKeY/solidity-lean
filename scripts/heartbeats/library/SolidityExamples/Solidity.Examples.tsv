@@ -1050,8 +1050,12 @@ Stress.EcdsaLib.Specs	271446	c06a57018b78f631
 Stress.Eip712Hashing	270140	c06a57018b78f631
 Stress.Eip712Hashing.Encoding	7796	c06a57018b78f631
 Stress.Eip712Hashing.Refusals	84954	c06a57018b78f631
-Stress.EnumerableMap	394236	c06a57018b78f631
+Stress.EnumerableMap	394592	c06a57018b78f631
 Stress.EnumerableMap.Blockers	283183	c06a57018b78f631
+Stress.EnumerableMap.Calls	39107	c06a57018b78f631
+Stress.EnumerableMap.Counterexample	3888	c06a57018b78f631
+Stress.EnumerableMap.Model	13426	c06a57018b78f631
+Stress.EnumerableMap.Steps	6469	c06a57018b78f631
 Stress.GovernorTimelock	271339	c06a57018b78f631
 Stress.GovernorTimelock.Blockers	765436	c06a57018b78f631
 Stress.HashedTimelock	177969	c06a57018b78f631
