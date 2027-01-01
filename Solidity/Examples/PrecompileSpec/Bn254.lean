@@ -40,6 +40,11 @@ def neg : Point → Point
   | .infinity => .infinity
   | .affine x y => .affine x (-y)
 
+/-- The sum along a line of slope `l`. -/
+def third (x₁ y₁ x₂ l : F) : Point :=
+  let x₃ := l * l - x₁ - x₂
+  .affine x₃ (l * (x₁ - x₃) - y₁)
+
 /-- Chord-and-tangent addition: a vertical line gives infinity; otherwise the line of slope
 `l` through both points (the tangent, if they are equal) meets the curve in a third point,
 whose reflection is the sum. -/
@@ -49,8 +54,7 @@ noncomputable def add : Point → Point → Point
   | .affine x₁ y₁, .affine x₂ y₂ =>
     if x₁ = x₂ ∧ y₁ = -y₂ then .infinity else
       let l := if x₁ = x₂ then quotient (3 * x₁ * x₁) (2 * y₁) else quotient (y₂ - y₁) (x₂ - x₁)
-      let x₃ := l * l - x₁ - x₂
-      .affine x₃ (l * (x₁ - x₃) - y₁)
+      third x₁ y₁ x₂ l
 
 /-- Scalar multiplication is repeated addition. -/
 noncomputable def times : Nat → Point → Point
@@ -345,10 +349,6 @@ theorem Line.right {x₁ y₁ x₂ y₂ x₃ y₃ l m k : K} (h : Line x₁ y₁
 
 end Line
 
-/-- The sum along a line of slope `l`. -/
-def third (x₁ y₁ x₂ l : F) : Point :=
-  .affine (l * l - x₁ - x₂) (l * (x₁ - (l * l - x₁ - x₂)) - y₁)
-
 theorem add_vertical {x₁ y₁ x₂ y₂ : F} (h : x₁ = x₂ ∧ y₁ = -y₂) :
     add (.affine x₁ y₁) (.affine x₂ y₂) = .infinity := if_pos h
 
@@ -594,6 +594,7 @@ theorem impl_add {Q R : Pt F} (hQ : (ofImpl Q).OnCurve) (hR : (ofImpl R).OnCurve
     · next e =>
       have hn : ¬(x₁ = x₂ ∧ y₁ = -y₂) := fun h => e h.1
       simp only [ofImpl, add, if_neg hn, if_neg e, quotient_eq (y₂ - y₁) (b := x₂ - x₁) (by grind)]
+      rfl
 
 theorem impl_mul_go : ∀ (n k : Nat) (Q R : Pt F), k < 2 ^ n → (ofImpl Q).OnCurve →
     (ofImpl R).OnCurve →
