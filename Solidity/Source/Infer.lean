@@ -797,25 +797,112 @@ private def Ctx.calleeOKV2 (C : Ctx) (callee : Syn .expr) (args : Syn .callArgs)
   | .callOptions (.member receiver f) _ _, .positional argv => C.memberCallOKV2 receiver f argv
   | _, _ => true
 
-private def Syn.admissionAtV2 (C : Ctx) : {c : Cat} → Syn c → Bool
-  | _, .call callee args => C.calleeOKV2 callee args
-  | _, .assign _ lhs rhs => !rhs.isEmptyPush || lhs.pushAssignmentTargetOK
+-- Constant comparisons use mobile types. For a fraction the decimal scaling
+-- stops when it is exact, reaches 80 places, or would exceed the word bound.
+private def Q.comparisonMobileV2 (q : Q) : Option STy := do
+  if q.isInt then return .int (← q.mobileInt?)
+  let negative := decide (q.num < 0)
+  let limit := if negative then 2 ^ 255 else 2 ^ 256 - 1
+  let scaled (digits : Nat) := q.num.natAbs * 10 ^ digits
+  let digits := ((List.range 80).find? fun n =>
+    scaled n % q.den == 0 || decide (limit * q.den < scaled (n + 1))).getD 80
+  if limit * q.den < scaled digits then Option.none
+  else
+    let truncated : Int := (scaled digits / q.den : Nat)
+    let t ← (Q.ofInt (if negative then -truncated else truncated)).mobileInt?
+    if h : digits ≤ 80 then
+      pure (.fixed ⟨negative, t.bits, digits, t.valid.1, t.valid.2.1, t.valid.2.2, h⟩)
+    else Option.none
+
+private def STy.comparisonImplicitV2 : STy → STy → Bool
+  | .int a, .int b => a.signed == b.signed && decide (a.bits ≤ b.bits)
+  | .int a, .fixed b => b.intImplicit a.lo a.hi
+  | .fixed a, .fixed b => a.solcImplicit b
+  | _, _ => false
+
+private def Syn.constantComparisonOKV2 (a b : Syn .expr) : Bool :=
+  match a.const, b.const with
+  | Option.some x, Option.some y =>
+    match x.comparisonMobileV2, y.comparisonMobileV2 with
+    | Option.some σ, Option.some τ => σ.comparisonImplicitV2 τ || τ.comparisonImplicitV2 σ
+    | _, _ => false
   | _, _ => true
 
-private def Syn.expressionAdmissionWithFuelV2 (C : Ctx) :
+private def Syn.shiftAmountOKV2 (amount : Syn .expr) : Bool :=
+  match amount.const with
+  | Option.some y => (STy.rational y).isIndex
+  | Option.none => true
+
+private def Syn.constantLeftShiftOKV2 (base amount : Syn .expr) : Bool :=
+  match base.const, amount.const with
+  | Option.some x, Option.some y => x.num == 0 || decide (Q.bitLen x.toInt.natAbs + y.toInt.toNat ≤ Q.maxBits)
+  | _, _ => true
+
+private def Q.powerMagnitudeOKV2 (q : Q) : Bool :=
+  decide ((q.toInt.natAbs : Int) ≤ IntTy.u256.hi)
+
+private def Syn.powerAmountOKV2 (base amount : Syn .expr) : Bool :=
+  match amount.const with
+  | Option.none => true
+  | Option.some y =>
+    match base.const with
+    | Option.none => (STy.rational y).isIndex
+    | Option.some x =>
+      -- A nonzero rational base can fold a negative exponent by taking a reciprocal.
+      y.isInt && y.powerMagnitudeOKV2 &&
+        (decide (0 ≤ y.toInt) || x.num != 0)
+
+private def Ctx.enumConversionOKV2 (C : Ctx) (name : String) (arg : Syn .expr) : Bool :=
+  match C.convTarget name with
+  | Option.some (.enum d) =>
+    match arg.const with
+    | Option.some q =>
+      match C.env.declOf .enum d with
+      | Option.some ⟨.enum, _, _, _, .enum _ _ rest⟩ =>
+        q.isInt && decide (0 ≤ q.toInt ∧ q.toInt.toNat < rest.length + 1)
+      | _ => false
+    | Option.none => true
+  | _ => true
+
+private def Syn.admissionAtV2 (C : Ctx) : {c : Cat} → Syn c → Bool
+  | _, .call callee args =>
+    C.calleeOKV2 callee args &&
+      match callee, args with
+      | .ident name, .positional (.cons arg .nil) => C.enumConversionOKV2 name arg
+      | _, _ => true
+  | _, .assign op lhs rhs =>
+    (!rhs.isEmptyPush || lhs.pushAssignmentTargetOK) &&
+      (op.kind? != Option.some .shift || rhs.shiftAmountOKV2)
+  | _, .order _ a b | _, .equality _ a b => a.constantComparisonOKV2 b
+  | _, .shift op a b => b.shiftAmountOKV2 &&
+      match op with
+      | .shl => a.constantLeftShiftOKV2 b
+      | .sar | .shr => true
+  | _, .exp a b => a.powerAmountOKV2 b
+  | _, _ => true
+
+private def Syn.admissionWithFuelV2 (checkAt : {c : Cat} → Syn c → Bool) :
     Nat → {c : Cat} → Syn c → Bool
   | 0, _, _ => false
   | n + 1, _, s =>
-      s.admissionAtV2 C && s.children.all (fun child => child.2.expressionAdmissionWithFuelV2 C n)
+      -- Reject an invalid operand before a parent check can fold it.
+      s.children.all (fun child => child.2.admissionWithFuelV2 checkAt n) && checkAt s
 
-/-- Call and push-assignment checks on an expression or its operand syntax. The
-    node count bounds the depth of the syntax tree. -/
+private def Syn.powerMagnitudeAtV2 : {c : Cat} → Syn c → Bool
+  | _, .exp _ amount => amount.const.all Q.powerMagnitudeOKV2
+  | _, _ => true
+
+private def Syn.powerMagnitudesOKV2 {c : Cat} (s : Syn c) : Bool :=
+  s.admissionWithFuelV2 Syn.powerMagnitudeAtV2 (s.nodes.length + 1)
+
+/-- Library call, push assignment, numeric literal and enum conversion admission
+    on expression syntax. The node count bounds the depth of the syntax tree. -/
 def Syn.expressionAdmissionOKV2 (C : Ctx) {c : Cat} (s : Syn c) : Bool :=
-  s.expressionAdmissionWithFuelV2 C (s.nodes.length + 1)
+  s.admissionWithFuelV2 (Syn.admissionAtV2 C) (s.nodes.length + 1)
 
-/-- Expression admission: a v1 typing witness, with checks for attached members that compete
-    with a native member, external library self-calls and push assignment targets.
-    It is separate from `TypedV2.infer` in `Solidity/Source/InferV2`. -/
+/-- Expression admission retains the v1 typing witness and checks the expression
+    syntax with `Syn.expressionAdmissionOKV2`. It is separate from `TypedV2.infer`
+    in `Solidity/Source/InferV2`. -/
 def Typed.inferV2 (C : Ctx) (e : Syn .expr) : Option (Inferred C e) :=
   if e.expressionAdmissionOKV2 C then Typed.infer C e else none
 
@@ -829,7 +916,7 @@ theorem Typed.inferV2_some_iff {C : Ctx} {e : Syn .expr} {r : Inferred C e} :
   cases h : e.expressionAdmissionOKV2 C <;> simp [inferV2, h]
 
 mutual
-def StmtD.admissionOKV2 {C : Ctx} {k : SCtx} {L L' : List (String × STy)} {s : Syn (.stmt k)}
+private def StmtD.checkWitnessV2 {C : Ctx} {k : SCtx} {L L' : List (String × STy)} {s : Syn (.stmt k)}
     (d : StmtD C L s L') : Bool :=
   match d with
   | .expr (e := e) .. | .declInit (e := e) .. | .declTuple (e := e) .. | .retVal (e := e) .. =>
@@ -838,46 +925,137 @@ def StmtD.admissionOKV2 {C : Ctx} {k : SCtx} {L L' : List (String × STy)} {s : 
       a.expressionAdmissionOKV2 (C.at L) && rest.expressionAdmissionOKV2 (C.at L)
   | .emit (args := args) .. | .revertError (args := args) .. =>
       args.expressionAdmissionOKV2 (C.at L)
-  | .block body => body.admissionOKV2
+  | .block body => body.checkWitnessV2
   | .ifThen (c := c) _ _ body | .whileLoop (c := c) _ _ body | .doWhile (c := c) _ body _ =>
-      c.expressionAdmissionOKV2 (C.at L) && body.admissionOKV2
+      c.expressionAdmissionOKV2 (C.at L) && body.checkWitnessV2
   | .ifElse (c := c) _ _ _ yes no =>
-      c.expressionAdmissionOKV2 (C.at L) && yes.admissionOKV2 && no.admissionOKV2
+      c.expressionAdmissionOKV2 (C.at L) && yes.checkWitnessV2 && no.checkWitnessV2
   | .forLoop (c := c) (post := post) _ _ _ body =>
-      c.expressionAdmissionOKV2 (C.at L) && post.expressionAdmissionOKV2 (C.at L) && body.admissionOKV2
+      c.expressionAdmissionOKV2 (C.at L) && post.expressionAdmissionOKV2 (C.at L) && body.checkWitnessV2
   | .forInit (L₁ := initLocals) (c := c) (post := post) init _ _ _ body =>
-      init.admissionOKV2 && c.expressionAdmissionOKV2 (C.at initLocals) &&
-        post.expressionAdmissionOKV2 (C.at initLocals) && body.admissionOKV2
+      init.checkWitnessV2 && c.expressionAdmissionOKV2 (C.at initLocals) &&
+        post.expressionAdmissionOKV2 (C.at initLocals) && body.checkWitnessV2
   | .tryCall (c := receiver) (f := f) (args := args) _ _ _ _ _ _ _ success _ failure =>
       (Syn.call (.member receiver f) (.positional args)).expressionAdmissionOKV2 (C.at L) &&
-        success.admissionOKV2 && failure.admissionOKV2
+        success.checkWitnessV2 && failure.checkWitnessV2
   | .tryLibrary (c := receiver) (f := f) (args := args) (sigmas := sigmas)
       _ _ _ _ _ _ _ success failure =>
       (C.at L).libraryTargetOKV2 receiver f sigmas &&
         (Syn.call (.member receiver f) (.positional args)).expressionAdmissionOKV2 (C.at L) &&
-        success.admissionOKV2 && failure.admissionOKV2
+        success.checkWitnessV2 && failure.checkWitnessV2
   | .placeholder _ | .declVar _ _ | .brk | .cont | .ret _ | .rethrow _ _ _ _ => true
 termination_by structural d
 
-def ItemsD.admissionOKV2 {C : Ctx} {k : SCtx} {L L' : List (String × STy)}
+private def ItemsD.checkWitnessV2 {C : Ctx} {k : SCtx} {L L' : List (String × STy)}
     {s : Syn (.list (.item k))} (d : ItemsD C L s L') : Bool :=
   match d with
   | .nil => true
-  | .stmt first rest => first.admissionOKV2 && rest.admissionOKV2
-  | .unchecked body rest => body.admissionOKV2 && rest.admissionOKV2
+  | .stmt first rest => first.checkWitnessV2 && rest.checkWitnessV2
+  | .unchecked body rest => body.checkWitnessV2 && rest.checkWitnessV2
 termination_by structural d
 end
 
-/-- Statement admission: a v1 typing witness, with checks for attached members that compete
-    with a native member, external library self-calls and push assignment targets.
-    The witness also fixes the local types for checks inside nested blocks. -/
+def StmtD.admissionOKV2 {C : Ctx} {k : SCtx} {L L' : List (String × STy)} {s : Syn (.stmt k)}
+    (d : StmtD C L s L') : Bool :=
+  s.powerMagnitudesOKV2 && d.checkWitnessV2
+
+def ItemsD.admissionOKV2 {C : Ctx} {k : SCtx} {L L' : List (String × STy)}
+    {s : Syn (.list (.item k))} (d : ItemsD C L s L') : Bool :=
+  s.powerMagnitudesOKV2 && d.checkWitnessV2
+
+/-- Statement admission retains the v1 typing witness and uses its local types
+    for expression checks inside nested blocks. -/
 def StmtD.inferV2 (C : Ctx) {k : SCtx} (L : List (String × STy)) (s : Syn (.stmt k)) :
     Option (StmtInferred C L s) :=
-  (StmtD.infer C L s).filter fun r => r.2.admissionOKV2
+  -- v1 may fold a power before producing the witness needed for the local checks.
+  if s.powerMagnitudesOKV2 then (StmtD.infer C L s).filter fun r => r.2.checkWitnessV2
+  else none
 
 theorem StmtD.inferV2_some_iff {C : Ctx} {k : SCtx} {L : List (String × STy)} {s : Syn (.stmt k)}
     {r : StmtInferred C L s} :
     StmtD.inferV2 C L s = some r ↔ StmtD.infer C L s = some r ∧ r.2.admissionOKV2 = true := by
-  simp only [inferV2, Option.filter_eq_some_iff]
+  cases h : s.powerMagnitudesOKV2 <;> simp [inferV2, admissionOKV2, h, Option.filter_eq_some_iff]
+
+section AdmissionControls
+
+private def admissionCtx : Ctx :=
+  { env := ⟨[⟨.enum, "E", none, true, .enum "E" "A" ["B"]⟩]⟩
+    scope := none
+    locals := [("x", .int IntTy.u256)] }
+
+private def numeral (n : Nat) : Syn .expr := .lit (.num (.dec n 0 0))
+private def negative (n : Nat) : Syn .expr := .unaryPrefix .neg (numeral n)
+private def quotient (n d : Nat) : Syn .expr := .mulDivMod .div (numeral n) (numeral d)
+
+private def acceptsV2 (e : Syn .expr) : Bool := (Typed.inferV2 admissionCtx e).isSome
+
+private theorem comparisonAdmissionControls :
+    acceptsV2 (.equality .eq (quotient 5 2) (numeral 2)) = false ∧
+    acceptsV2 (.order .lt (negative 1) (numeral 1)) = false ∧
+    acceptsV2 (.order .lt (negative 129) (numeral 2)) = false ∧
+    acceptsV2 (.order .gt (.exp (numeral 2) (numeral 256)) (numeral 1)) = false ∧
+    acceptsV2 (.order .lt (numeral 1) (numeral 256)) = true ∧
+    acceptsV2 (.order .lt (quotient 5 2) (quotient 7 2)) = true ∧
+    acceptsV2 (.equality .eq (quotient 1001 2) (numeral 2)) = true := by
+  decide +kernel
+
+private theorem amountAdmissionControls :
+    let tooLarge := Syn.exp (numeral 2) (numeral 256)
+    let largest := numeral (2 ^ 256 - 1)
+    let x := Syn.ident "x"
+    acceptsV2 (.shift .shl x tooLarge) = false ∧
+    acceptsV2 (.shift .sar x tooLarge) = false ∧
+    acceptsV2 (.assign .shl x tooLarge) = false ∧
+    acceptsV2 (.exp x tooLarge) = false ∧
+    acceptsV2 (.shift .shl (numeral 0) tooLarge) = false ∧
+    acceptsV2 (.shift .sar (numeral 1) tooLarge) = false ∧
+    acceptsV2 (.exp (numeral 1) tooLarge) = false ∧
+    acceptsV2 (.equality .eq (.exp (numeral 1) tooLarge) (numeral 1)) = false ∧
+    acceptsV2 (.shift .shl x largest) = true ∧
+    acceptsV2 (.shift .sar x largest) = true ∧
+    acceptsV2 (.assign .shl x largest) = true ∧
+    acceptsV2 (.exp x largest) = true := by
+  decide +kernel
+
+private theorem constantFoldAdmissionControls :
+    acceptsV2 (.shift .shl (numeral 1) (numeral 4095)) = true ∧
+    acceptsV2 (.shift .shl (numeral 1) (numeral 4096)) = false ∧
+    acceptsV2 (.shift .shl (numeral 2) (numeral 4095)) = false ∧
+    acceptsV2 (.shift .sar (.shift .shl (numeral 1) (numeral 4096)) (numeral 4096)) = false ∧
+    acceptsV2 (.exp (numeral 0) (negative 1)) = false ∧
+    acceptsV2 (.exp (numeral 0) (numeral 0)) = true ∧
+    acceptsV2 (.exp (numeral 2) (negative 1)) = true := by
+  decide +kernel
+
+private theorem divisionAdmissionControls :
+    let x := Syn.ident "x"
+    acceptsV2 (.mulDivMod .div x (numeral 0)) = false ∧
+    acceptsV2 (.mulDivMod .mod x (numeral 0)) = false ∧
+    acceptsV2 (quotient 1 0) = false ∧
+    acceptsV2 (.mulDivMod .mod (numeral 1) (numeral 0)) = false ∧
+    acceptsV2 (.mulDivMod .div x (numeral 1)) = true ∧
+    acceptsV2 (.mulDivMod .mod x (numeral 1)) = true := by
+  decide +kernel
+
+private def enumCast (arg : Syn .expr) : Syn .expr :=
+  .call (.ident "E") (.positional (.cons arg .nil))
+
+private theorem enumAdmissionControls :
+    (Typed.infer admissionCtx (enumCast (numeral 2))).isSome = true ∧
+    acceptsV2 (enumCast (numeral 2)) = false ∧
+    acceptsV2 (enumCast (negative 1)) = false ∧
+    acceptsV2 (enumCast (numeral 0)) = true ∧
+    acceptsV2 (enumCast (numeral 1)) = true ∧
+    acceptsV2 (enumCast (.ident "x")) = true := by
+  decide +kernel
+
+private theorem statementAdmissionControls :
+    let ctx := { admissionCtx with rets := [.int IntTy.u256] }
+    let ret (value : Syn .expr) : Syn (.stmt .body) := .returnStmt (.some value)
+    (StmtD.inferV2 ctx [] (ret (.exp (numeral 1) (.exp (numeral 2) (numeral 256))))).isSome = false ∧
+    (StmtD.inferV2 ctx [] (ret (.exp (numeral 1) (numeral 2)))).isSome = true := by
+  decide +kernel
+
+end AdmissionControls
 
 end Solidity.Source
