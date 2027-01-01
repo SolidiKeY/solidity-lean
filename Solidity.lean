@@ -2454,6 +2454,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceOpenBoundsV2
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SlicePayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceRawBoundsReserved
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceRawOpenTransfer
+import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceRequestDepth
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceReservedRequests
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementAbiDecodeTuples
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementAllGasSendGeneralOrder

@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/SliceRequestDepth.lean` | `shifted_level`, `offset_level`, `length_level` and `decode_level` bound syntactic depth at their slice request readers. `request_keeps` transfers a base drop when the earlier components stay. |
