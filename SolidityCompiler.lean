@@ -314,6 +314,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryDepthDispatch
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryDepthErrorEdges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryFloorCall
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryFloorHoist
+import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryFloorStatement
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryGetterLast
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryLastSourceLoop
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryLastTail
@@ -341,7 +342,6 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.PassPayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedEncodeDecode
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementCalls
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementError
-import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementInit
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementLoops
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementPush
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementSend
