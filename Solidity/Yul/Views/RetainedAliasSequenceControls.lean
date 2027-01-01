@@ -16,7 +16,7 @@ def rasState (pipeline : Roadmap.Pipeline) : Source.EMState agEnv [agAliasTy,agA
     (execute (raoPlan pipeline)).1.2.2)
 
 def rasPreparation (pipeline : Roadmap.Pipeline) :=
-  prepareCapturedOwnership? {packedStepFrame with static:=true} rhLayout agFixed [] (rasScopes pipeline) 101 0
+  Generic.prepareOwnership? {packedStepFrame with static:=true} (rhLayout.traversal agFixed (capturedVisitIndices rhLayout [] (rasScopes pipeline))) 101 0
     (rasState pipeline) (execute (raoPlan pipeline)).2
 
 theorem ras_ready (pipeline : Roadmap.Pipeline) : (rasPreparation pipeline).isSome := by
@@ -83,7 +83,7 @@ def rasSkipState (pipeline : Roadmap.Pipeline) : Source.EMState agEnv [agAliasTy
     (execute (raoStaticPlan pipeline)).1.2.2)
 
 def rasSkipPreparation (pipeline : Roadmap.Pipeline) :=
-  prepareCapturedOwnership? packedStepFrame rhLayout agFixed [] (rasSkipScopes pipeline) 101 0
+  Generic.prepareOwnership? packedStepFrame (rhLayout.traversal agFixed (capturedVisitIndices rhLayout [] (rasSkipScopes pipeline))) 101 0
     (rasSkipState pipeline) (execute (raoStaticPlan pipeline)).2
 
 theorem rasSkip_state_eq (pipeline : Roadmap.Pipeline) : rasSkipState pipeline=raAfter := by
@@ -100,7 +100,7 @@ theorem rasSkip_visits (pipeline : Roadmap.Pipeline) :
   rw [RetainedLocalAlias.captured,rao_static]
   rfl
 
-def rasSkipImage (pipeline : Roadmap.Pipeline) : CapturedArrayImage rhLayout agFixed [] (rasSkipScopes pipeline) 0 :=
+def rasSkipImage (pipeline : Roadmap.Pipeline) : RetainedArrayImage rhLayout agFixed (capturedVisitIndices rhLayout [] (rasSkipScopes pipeline)) 0 :=
   ⟨raiElements,by rw [rasSkip_visits];exact Option.get_mem rai_elements_ready⟩
 def rasSkipRaw := saveSlot rhRaw0 101 0
 
@@ -119,28 +119,21 @@ def rasSkipOp (pipeline : Roadmap.Pipeline) :=
 
 def rasSkipPlan (pipeline : Roadmap.Pipeline) : NextPlan (raoStaticPlan pipeline) (raGlobals pipeline)
     packedStepFrame 0 .here (.there .here) rhLayout agFixed [] 101 0 :=
-  ⟨0,(by
-    change aggregateSourceLengths packedStepFrame (rasSkipState pipeline) rhLayout.header=some 0
-    rw [rasSkip_state_eq]
-    rfl),
-    rasSkipImage pipeline,CapturedArrayImage.prepared _,raiPaths pipeline,
-    (by
-      change (rasSkipImage pipeline).sourceInventory? (F:=packedStepFrame) (rasSkipState pipeline)=some (raiPaths pipeline)
-      change (raiImage pipeline).sourceInventory? (F:=packedStepFrame) (rasSkipState pipeline)=some (raiPaths pipeline)
-      rw [rasSkip_state_eq]
-      exact rai_source pipeline),
-    rhRaw0,(by
+  ⟨⟨raiPaths pipeline,rhRaw0,(by
       change finiteEncode (raiPaths pipeline) ((rasSkipState pipeline).2.ex.world.accounts account).storage
         (fun q => (execute (raoStaticPlan pipeline)).2.cells (complementKey false account q))=some rhRaw0
       rw [rasSkip_state_eq,rasSkip_journal_eq]
       exact rai_reencode pipeline),
-    rai_separated pipeline,rasSkipImage pipeline,CapturedArrayImage.prepared _,rasSkip_checked pipeline,
-    rasSkipOp pipeline,Option.get_mem (rasSkip_op_ready pipeline)⟩
+    rai_separated pipeline,_,rasSkip_checked pipeline,rasSkipOp pipeline,Option.get_mem (rasSkip_op_ready pipeline)⟩,
+    (rhLayout.traversal agFixed _).source_of_snapshot packedStepFrame (rasSkipState pipeline) rhRaw0 (raiPaths pipeline) rfl
+      (rhLayout.snapshot_image agFixed _ rhRaw0 (rasSkipImage pipeline))
+      (by rw [rasSkip_state_eq]; exact rai_view pipeline),
+    rhLayout.snapshot_image agFixed _ rasSkipRaw (rasSkipImage pipeline)⟩
 
 /-- Factored checked fields reproduce the REAL public preparation, without a
 larger recursion/heartbeat budget for one closed-model reduction. -/
 theorem ras_skip_prepared (pipeline : Roadmap.Pipeline) :
-    rasSkipPreparation pipeline=some (rasSkipPlan pipeline) := checked_prepared (rasSkipPlan pipeline)
+    rasSkipPreparation pipeline=some (rasSkipPlan pipeline) := (rasSkipPlan pipeline).prepare_eq
 
 theorem ras_skip_ready (pipeline : Roadmap.Pipeline) : (rasSkipPreparation pipeline).isSome := by
   rw [ras_skip_prepared]

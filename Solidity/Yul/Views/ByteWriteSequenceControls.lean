@@ -1,3 +1,4 @@
+import Solidity.Yul.Views.HeapPreparationMemOK
 import Solidity.Yul.Views.ByteWriteSequence
 import Solidity.Yul.Views.RetainedByteHeaderControls
 
@@ -34,7 +35,7 @@ theorem whole_failure_prefix :
   have supportA := heapWrite_inventory_supported retainedBothZeroHeap 0 (.bytes (readBytes memory 160 4)) (by rfl)
     RetainedByteHeader.Controls.support
   have supportPost := heapWrite_inventory_supported stateA.2.heap 1 (.string payload0) (by rfl) supportA
-  have ready := ownerMemOK_prepares_inventory byteHeap.ty post qB second_whole.2.1 supportPost
+  have ready := heapInventory.owner_prepares byteHeap.ty post qB second_whole.2.1 supportPost
   have reads := encodeMixedHeap_reads qB _ (prepareHeapInventory_ok qB _ ready).2.2 rawB
   rw [second_whole.2.2.1] at reads
   have result := sound byteHeap.ty (bytePlacement 0) byteReadFrame 0 1 requests post qB hB true payload0 rfl

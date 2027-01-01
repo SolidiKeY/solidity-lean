@@ -1,4 +1,5 @@
 import Solidity.DecreasesSpec.Translate
+import Solidity.Calculus.RewritePast.Apply
 import Solidity.Calculus.TotalRecursion.Frames
 
 /-!
@@ -8,7 +9,8 @@ import Solidity.Calculus.TotalRecursion.Frames
 the contract of the program `P` (a definition by `sol{ … }` that calls into the
 group), one recursive group of the declaration `D`: the `requires` and
 `ensures` of its functions (`recSpecContract`), the measures `translate` gives
-them, and their frames (`rec_frame%`), read off `P`'s calls.  It is a command
+them, and their frames (`rec_frame%`), read off `P`'s calls. It refuses a frame
+that writes a parameter binding read by its postcondition. It is a command
 because the frames are.  Nothing trusts it: the kernel checks `F.reads`, that
 every other field is what the functions of this directory compute (`Reads`),
 and for each function `f` that `P` calls from outside the group `F.source_f`,
@@ -148,6 +150,27 @@ def quoteMember [FreshNames] (C : Contract) (c : Expr) (D : List Clause) (fs : L
     Fml.quote c ens, M.metrics.quote c (toExpr M.ctx.toNCtx.ctx)] ++
     bounds (groupBound (tuplesOf D fs) M.clause.tuple.length)
 
+-- Drop one frame slot without changing the order of the other slots.
+private def dropSlot (slot : Nat) (Γ : Ctx) : Option ((Δ : Ctx) × Thin Δ Γ) :=
+  match slot, Γ with
+  | _, [] => none
+  | 0, _ :: Γ => some ⟨Γ, .drop .refl⟩
+  | n + 1, t :: Γ => (dropSlot n Γ).map fun ⟨Δ, h⟩ => ⟨t :: Δ, .keep h⟩
+
+/-- A parameter binding written by the frame and read by its source postcondition.
+The source formula is first-order, so thinning tests dependence under its binders.
+The body analysis counts writes to caller slots, including destinations of calls. -/
+def writtenPostParam (F : RecGroup C ι n) (i : ι) (f : String) : Option String := do
+  let d ← Semantics.lookupBy f C.funs
+  let params := d.params.reverse
+  let frame := F.body i (fun _ => 0) (fun _ _ => Prog.recBase)
+  (frame.writesAt 0).findSome? fun (_, slot) => do
+    if slot < (F.rs i).length then none else
+    let j := slot - (F.rs i).length
+    let ⟨_, h⟩ ← dropSlot j (F.ps i)
+    let thinning := Thin.keepAll (F.rs i) (Thin.keepAll Olds h)
+    if ((F.ensures i).thinFO? thinning).isNone then params[j]?.map Prod.fst else none
+
 /-- `decreases_group F := P D ["f" ↦ i, …]`: see the module's docstring.  The
 functions are in declaration order, and their indices are patterns that cover
 the index type (`()`, or the constructors of an enumeration, by their full names). -/
@@ -195,10 +218,22 @@ open Command in
       let bodies ← family (← gs.mapM fun g => `(rec_frame% $P $g:str [$[$gs:str ↦ $is],*]))
         (fs.length == 1)
       let bound ← bound.foldrM (fun b (t : Term) => `(($(quote b), $t))) (← `(()))
-      Term.elabTermEnsuringType (← `({
+      let candidate ← Term.elabTermEnsuringType (← `({
         ps := $(← quoted 0), rs := $(← quoted 1), body := $bodies, requires := $(← quoted 2)
         ensures := $(← quoted 3), measure := $(← quoted 4), bound := $bound, funs := [$is,*]
         complete := fun i => by cases i <;> simp })) type
+      Term.synthesizeSyntheticMVarsNoPostponing
+      let candidate ← instantiateMVars candidate
+      for (f, pattern) in fs.toArray.zip is do
+        let i ← Term.elabTermEnsuringType pattern ι
+        let finding ← mkAppM ``writtenPostParam #[candidate, ← instantiateMVars i, toExpr f]
+        let result ← withTransparency .all <| whnf finding
+        unless result.isAppOfArity ``Option.none 1 do
+          unless result.isAppOfArity ``Option.some 2 do
+            throwErrorAt F "decreases_group: could not check the parameter writes of {f}"
+          let parameter ← withTransparency .all <| whnf (result.getArg! 1)
+          throwErrorAt F "decreases_group: {f} writes parameter {parameter}, which its postcondition reads"
+      pure candidate
     if let some doc := doc? then addDocStringCore F' (← getDocStringText doc)
     for (f, i) in fs.toArray.zip is do
       -- a call from inside the group has a frame below, a bound variable

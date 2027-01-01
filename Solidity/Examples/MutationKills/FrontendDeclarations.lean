@@ -13,7 +13,7 @@ function, which the kernel does not reduce. The inputs are hand-written JSON, no
 output, and each check concerns the inputs it names only.
 
 The `writingCall` controls also check the callee's outer mutability using
-`writingCall_of_readOnly_type` and JSON regressions for nested function types.
+`writingCall_of_view_word` and JSON regressions for nested function types.
 -/
 
 namespace Solidity.Examples.MutationKills.FrontendDeclarations
@@ -111,8 +111,9 @@ private def ext (type : String) : Json := node "MemberAccess"
 #guard writingCall (node "MemberAccess" [("memberName", .str "call")])
 
 /-- A read-only callee type keeps the importer from flagging the root call
-as writing. The remaining nodes contain no candidate writing site. -/
-theorem writingCall_of_readOnly_type {f e : Json} {rest : List Json}
+as writing. The remaining nodes contain no candidate writing site.
+The historical theorem name keeps the existing axiom pin. -/
+theorem writingCall_of_view_word {f e : Json} {rest : List Json}
     (hn : J.nodes f = f :: rest) (hf : J.kind f = "FunctionCall")
     (he : J.opt f "expression" = some e)
     (readOnly : callTypeReadOnly (J.tyStr e) = true)
@@ -339,11 +340,11 @@ end Solidity.Examples.MutationKills.FrontendDeclarations
 /-- info: 'Solidity.Examples.MutationKills.FrontendDeclarations.isSpecified_assignable' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms Solidity.Examples.MutationKills.FrontendDeclarations.isSpecified_assignable
 /--
-info: 'Solidity.Examples.MutationKills.FrontendDeclarations.writingCall_of_readOnly_type' depends on axioms: [propext,
+info: 'Solidity.Examples.MutationKills.FrontendDeclarations.writingCall_of_view_word' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
 -/
-#guard_msgs in #print axioms Solidity.Examples.MutationKills.FrontendDeclarations.writingCall_of_readOnly_type
+#guard_msgs in #print axioms Solidity.Examples.MutationKills.FrontendDeclarations.writingCall_of_view_word
 /-- info: 'Solidity.Examples.MutationKills.FrontendDeclarations.reach_out_of_fuel' does not depend on any axioms -/
 #guard_msgs in #print axioms Solidity.Examples.MutationKills.FrontendDeclarations.reach_out_of_fuel
 /-- info: 'Solidity.Examples.MutationKills.FrontendDeclarations.checkedReach_cycle' does not depend on any axioms -/

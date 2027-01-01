@@ -3,3 +3,4 @@
 | `Typing/CleanTailFlow/Live.lean` | The invariant `FInv`: clean storage, and every alias outside the stale set live (`LiveBut`); a path whose base is not stale resolves to a live reference (`Loc.resolveT_liveBut`). |
 | `Typing/CleanTailFlow/Steps.lean` | `Goes`: what an accepted flow says of a run step, for sequences, branches, loops and calls. |
 | `Typing/CleanTailFlow/Leaves.lean` | The statements without a body, each against its flow. |
+| `Typing/CleanTailFlow/Sound.lean` | Soundness, statement by statement (`Stmt.keeps_flow`), `Prog.run_cleanTail_flow`, and `clean_tail_flow_check`, which proves `Solidity.Goals.cleanTailFlowCheck`. |

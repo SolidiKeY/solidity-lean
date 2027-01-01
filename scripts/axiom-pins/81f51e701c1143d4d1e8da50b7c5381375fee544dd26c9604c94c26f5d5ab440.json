@@ -1,0 +1,7 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementStorageInitGeneralOrder.lean:Solidity.ElabKnotLaws.RankClosed.StatementStorageInitGeneralOrder.declStorageInit": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

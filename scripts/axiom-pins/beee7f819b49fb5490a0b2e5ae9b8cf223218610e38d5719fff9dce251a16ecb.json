@@ -1,0 +1,37 @@
+{
+ "Solidity/Examples/TotalSpecs/DutchAuction.lean:Solidity.Examples.TotalSpecs.DutchAuction.constructor_priced": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/DutchAuction.lean:Solidity.Examples.TotalSpecs.DutchAuction.getPrice_call": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/DutchAuction.lean:Solidity.Examples.TotalSpecs.DutchAuction.getPrice_returns_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/DutchAuction.lean:Solidity.Examples.TotalSpecs.DutchAuction.getPrice_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/DutchAuction.lean:Solidity.Examples.TotalSpecs.DutchAuction.later_not_higher": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/DutchAuction.lean:Solidity.Examples.TotalSpecs.DutchAuction.priced_schedule": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/DutchAuction.lean:Solidity.Examples.TotalSpecs.DutchAuction.started_not_total": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

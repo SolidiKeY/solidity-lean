@@ -11,7 +11,13 @@ The theorems below cover the statement entries they name, with `quiet`
 premises where stated. The companion module `StmtDecreases.AnyHoist` supplies
 bounds for expression hoists, including generated statement callbacks, for
 the forms selected by `hoistOnly` and for its separate transfer and lowered-loop
-theorems. The kernel totality goal remains open. -/
+theorems. `StmtDecreases.Assign` proves the selected declaration and assignment
+decreases from its potential inequalities and `Within` premise, using
+`anyDecl` and `anyAssign`. The companion modules also cover compound assignment with
+`anyOpAssign`, unchecked push arithmetic with `anyWrappedPush`, and
+gas-forwarding value sends with `anyValueSend`, under their stated premises.
+`revertErr_route` reduces the custom-revert callback bound to a final-arm certificate.
+The kernel totality goal remains open. -/
 namespace Solidity.ElabAgree.StmtDecreases
 open Semantics ElabV2 StmtTraceExistence StmtArmConditional
 

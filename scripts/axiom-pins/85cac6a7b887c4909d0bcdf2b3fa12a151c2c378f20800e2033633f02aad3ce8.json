@@ -1,0 +1,17 @@
+{
+ "Solidity/Examples/InvariantCandidates/Reserve.lean:Solidity.Examples.InvariantCandidates.Reserve.deploy_breaks": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/InvariantCandidates/Reserve.lean:Solidity.Examples.InvariantCandidates.Reserve.promise_breaks": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/InvariantCandidates/Reserve.lean:Solidity.Examples.InvariantCandidates.Reserve.solvent_capped_inductive": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

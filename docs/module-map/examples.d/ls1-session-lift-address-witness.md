@@ -1,0 +1,1 @@
+| `Examples/RedTeam/Statements/SessionLiftAddress.lean` | Refutation: `Shrink.Lowering.SessionLift D` is false for every `D` under the production fresh-name policy (with target parameters creating at the deployer, every compilation is ready in the request-free witness environment at the transported bound), so `loweringBySimulation` and `loweringBySimulationV2` are false. |
