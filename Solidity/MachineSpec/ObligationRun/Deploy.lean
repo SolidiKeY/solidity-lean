@@ -3,7 +3,7 @@ import Solidity.MachineSpec.ObligationRun.Pieces
 import Solidity.Calculus.Deploy
 
 /-!
-# A valid constructor obligation holds of every deployment
+# A valid constructor obligation holds of every successful deployment
 
 `deployHolds : DeployHolds Ensured`: from `Proved C "constructor"` and a run
 from `State.deploy C tx` that succeeds (`Runs`: some arguments meet the
@@ -552,8 +552,9 @@ private theorem resolve_snap {Γ Δ : NCtx} {x : Var} {t : LTy} {e : NUpdElem C}
 
 /-- **The entry update of a constructor's obligation sets what `State.deploy`
 sets**: the storage, the ledger and the balance; the heap, the transaction and the
-parameters are those of `σ`. It lands past the snapshots it takes, and an `old`
-among them is the initial storage. -/
+parameters are those of `σ`. `Γ` holds no snapshot (`hs`). It lands past the
+snapshots it takes, and an `old` among them is the initial storage; nothing is said
+of the value of a net snapshot. -/
 theorem deployUpd_lands {Γ Δ : NCtx} (hs : ∀ {t}, IsSnap t → Idx Γ.ctx t → False)
     {payable old oldNet : Bool} {U : Upd C Γ.ctx Δ.ctx}
     (e : Upd.resolveN (fun _ => none) Γ Γ .nil (entryUpd C true payable old oldNet) = .ok ⟨Δ, U⟩)
@@ -658,7 +659,8 @@ private theorem modal_run {Δ : NCtx} {call : SProg C} {posts : List (NRead C)}
   rw [run] at this
   exact this
 
-/-- **A valid constructor obligation holds of every deployment.** -/
+/-- **A valid constructor obligation holds of every successful deployment** whose
+arguments meet the preconditions `entry` keeps (`Runs`). -/
 theorem deployHolds : DeployHolds Ensured := by
   intro C d tx t hd ⟨O, hO, valid⟩ ⟨Γ, pre, Γ', P, hent, H, heap, args, hpre, o, ho, ht⟩
   obtain ⟨w, reqs, hw, hΓ, hP, hst, hpr⟩ := entry_pieces hent
