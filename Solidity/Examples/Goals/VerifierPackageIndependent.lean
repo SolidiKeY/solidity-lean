@@ -113,7 +113,7 @@ def staleMembers (fresh : Snapshot) : List String × List String :=
 
 open Lean Elab Command in
 /--
-info: verifier 3112
+info: verifier 3116
 (top): LeanTeX SolidityCorpus SolidityVerifierControls SolkeyTestSuite
 LeanTeX: Basic Builtins Defs LatexChar LatexCmd MkAppN RuleSyntax
 Solidity: AST ERC7201 Eqns FreshNames Hashes Keccak KeySort RevertBytes Scope Secp256k1 Semantics Signature SpecSyntax Syntax TypeGraph Update
@@ -231,7 +231,7 @@ Solidity.Examples.Lowering.Sim.UncheckedV2: ProducerQuotRem
 Solidity.Examples.Lowering.Total: CaptureRationalExecution
 Solidity.Examples.MachineSpec: EnglishAuction Enum FundingRound Order PiggyBank PiggyBankProofs Purchase RefundEscrow Stages
 Solidity.Examples.MutationKills: AgentServer C3Linearization CalcMemRead CalcRuleSyntax CallFrames CallPatterns CallSummaries CallerModel CertificateCheck CheckedFrontend CleanTailFlow ConstantDepth ContractLifetime CoreSyntax DifferentialObservation DirectRuntime ElabAbiGenerators ElabHoisting ElabModifiersReturns ElabNumericTyping ElabSurface ExecutableAst FailureReports FastMode FixedPoint FrontendAdmission FrontendConstants FrontendDeclarations FrontendExprStmt FrontendStatic GhostState GoalPinChecker GoalTables HashKeccak LabelledOld LiteralGrammar LoopFrames MachineSpec MappingSums MutabilityReachable OverrideValidation QualifiedUnits SemRecursiveStorage SmtRefute SourceTyping SpecCollections SpecPredicates SpecStrength StatementGrammar StipendRule StorageLayout StorageRepresentation TacletShapes TokenSpec TypeGrammar TypingRuns
-Solidity.Examples.NonVacuity: CallPatterns CertificateCheck CleanTailFlow CounterexamplesReplayed FailureReports GhostErasure InvariantFilter PartialVerification Playground RecursiveDecreases ReentrancyShowcase SolkeyTacletsGoal SpecStrength StorageMemoryTaclets SurfaceLowering
+Solidity.Examples.NonVacuity: CallPatterns CertificateCheck CleanTailFlow CounterexamplesReplayed FailureReports GhostErasure InvariantFilter MachineSpecs PartialVerification Playground RecursiveDecreases ReentrancyShowcase SolkeyTacletsGoal SpecStrength StorageMemoryTaclets SurfaceLowering
 Solidity.Examples.Panic: Capture Eval GuardsArith GuardsState Origins ProvenanceControl ProvenanceEval ProvenanceUpdates Result SessionFrame SessionLaw Source
 Solidity.Examples.PartialVerification: AssemblyLocal Branches ExternalCall MemoryHole Sequence
 Solidity.Examples.PrecompileSpec: Blake2f Bls12381 Bn254 Keccak Pairing Sha2Ripemd
@@ -323,7 +323,8 @@ Solidity.Hash: Adaptive Bridge CollisionBound CollisionBridge CollisionBridgeCom
 Solidity.Language: Features FixedPoint
 Solidity.Language.FixedPoint: Abi Conformance Laws Literals Storage
 Solidity.LeanInventory: Sound
-Solidity.MachineSpec: Basic Exact Lifetime
+Solidity.MachineSpec: Basic ClauseMeaning Exact Lifetime LifetimeCompose
+Solidity.MachineSpec.ObligationRun: Place
 Solidity.Precompiles: Basic Blake2f Bls12381 Bls12381Iso Bn254 Field Modexp Osaka P256 Pairing PointEval
 Solidity.PredicateSpec: Data Meaning Translate
 Solidity.Roadmap: Contracts Controls Evm Frontend TypedRun

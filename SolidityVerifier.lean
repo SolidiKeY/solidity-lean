@@ -204,7 +204,6 @@ import Solidity.Goals.GenericYulViewsPreserve
 import Solidity.Goals.InvariantCandidatesFiltered
 import Solidity.Goals.LabelledOld
 import Solidity.Goals.Loops
-import Solidity.Goals.MachineSpecs
 import Solidity.Goals.OracleRatchetGated
 import Solidity.Goals.ReentrancyShowcase
 import Solidity.Goals.SolkeyTaclets
@@ -214,7 +213,9 @@ import Solidity.Hash.CollisionBridgeCompiler
 import Solidity.Language.FixedPoint.Conformance
 import Solidity.Language.FixedPoint.Storage
 import Solidity.LeanInventory.Sound
-import Solidity.MachineSpec.Exact
+import Solidity.MachineSpec.ClauseMeaning
+import Solidity.MachineSpec.LifetimeCompose
+import Solidity.MachineSpec.ObligationRun.Place
 import Solidity.Precompiles.Osaka
 import Solidity.PredicateSpec.Meaning
 import Solidity.Roadmap.Controls
