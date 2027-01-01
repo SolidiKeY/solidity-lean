@@ -1,0 +1,25 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/ScopedBytePrefixTransfer.lean:Solidity.ElabKnotLaws.RankClosed.ScopedBytePrefixTransfer.generatedPayment_of_scheme": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/ScopedBytePrefixTransfer.lean:Solidity.ElabKnotLaws.RankClosed.ScopedBytePrefixTransfer.prefixBytes": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/ScopedBytePrefixTransfer.lean:Solidity.ElabKnotLaws.RankClosed.ScopedBytePrefixTransfer.prefixStep": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/ScopedBytePrefixTransfer.lean:Solidity.ElabKnotLaws.RankClosed.ScopedBytePrefixTransfer.prefixWord": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/ScopedBytePrefixTransfer.lean:Solidity.ElabKnotLaws.RankClosed.ScopedBytePrefixTransfer.wordPayment_of_meets": [
+  "Quot.sound",
+  "propext"
+ ]
+}
