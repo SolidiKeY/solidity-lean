@@ -31,9 +31,9 @@ execution alone keeps the deletion flags (`LifecycleFrameControls.execution_only
 `Lifecycle.rollbackDestruction` restores both). No SSTORE leaf exists in `Yul/World/`.
 
 **What the gaps are.** `callAdapter` commits what the port answers and checks none of the EVM's
-rules about it. No theorem there is false: `CallBuiltin.lean` says that "the producer owes reachable
-code/account/context/static/world adequacy", and `CreationAddressing.lean` leaves value transfer to
-the producer. A theorem about a call says nothing about the EVM until its port is proved adequate;
+rules about it. `CallBuiltin.lean` assigns reachability, context, static and world adequacy to the
+producer, and `CreationAddressing.lean` leaves value transfer to the producer. Results about calls
+apply to the EVM once the port is proved adequate.
 `static_call_of_law` and `codeless_call_of_law` give laws that suffice for two of the gaps.
 -/
 
