@@ -201,6 +201,7 @@ import Solidity.Examples.CallFrames.Bodies
 import Solidity.Examples.CallFrames.Callees
 import Solidity.Examples.CallFrames.Carried
 import Solidity.Examples.CallFrames.Frames
+import Solidity.Examples.CallFrames.Kept
 import Solidity.Examples.CallFrames.Known
 import Solidity.Examples.CallFrames.Locations
 import Solidity.Examples.CallFrames.SameRuns
@@ -1028,13 +1029,17 @@ import Solidity.Examples.MutationKills.YulComposition
 import Solidity.Examples.MutationKills.YulJsonChecks
 import Solidity.Examples.MutationKills.YulLayout
 import Solidity.Examples.MutationKills.YulWorld
+import Solidity.Examples.NonVacuity.CallPatterns
 import Solidity.Examples.NonVacuity.CertificateCheck
 import Solidity.Examples.NonVacuity.ElabKernelTotal
 import Solidity.Examples.NonVacuity.GhostErasure
 import Solidity.Examples.NonVacuity.InvariantFilter
 import Solidity.Examples.NonVacuity.PartialVerification
+import Solidity.Examples.NonVacuity.RecursiveDecreases
 import Solidity.Examples.NonVacuity.ReentrancyShowcase
 import Solidity.Examples.NonVacuity.SessionOrigin
+import Solidity.Examples.NonVacuity.SolkeyTacletsGoal
+import Solidity.Examples.NonVacuity.SpecStrength
 import Solidity.Examples.NonVacuity.StorageMemoryTaclets
 import Solidity.Examples.NonVacuity.SurfaceLowering
 import Solidity.Examples.NonVacuity.WordLevelPipeline
@@ -1396,6 +1401,11 @@ import Solidity.Examples.Stress.SlashingStaking
 import Solidity.Examples.Stress.SlashingStaking.Blockers
 import Solidity.Examples.Stress.SlashingStaking.Books
 import Solidity.Examples.Stress.SlashingStaking.Source
+import Solidity.Examples.Stress.SocialRecovery
+import Solidity.Examples.Stress.SocialRecovery.Clauses
+import Solidity.Examples.Stress.SocialRecovery.Contract
+import Solidity.Examples.Stress.SocialRecovery.Guardians
+import Solidity.Examples.Stress.SocialRecovery.Owner
 import Solidity.Examples.Stress.Subscriptions
 import Solidity.Examples.Stress.Subscriptions.Charge
 import Solidity.Examples.Stress.Subscriptions.Keeps
