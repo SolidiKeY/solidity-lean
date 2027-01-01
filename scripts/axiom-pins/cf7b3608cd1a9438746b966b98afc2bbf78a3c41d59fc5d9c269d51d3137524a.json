@@ -1,0 +1,17 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/BuiltinDecodeClosed.lean:Solidity.ElabKnotLaws.RankClosed.BuiltinDecodeClosed.decode_field": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/BuiltinDecodeClosed.lean:Solidity.ElabKnotLaws.RankClosed.BuiltinDecodeClosed.decode_field_landed": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/BuiltinDecodeClosed.lean:Solidity.ElabKnotLaws.RankClosed.BuiltinDecodeClosed.landed_blocks": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

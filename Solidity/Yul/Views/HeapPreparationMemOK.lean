@@ -1,4 +1,4 @@
-import Solidity.Yul.Views.HeapEnumerationLaws
+import Solidity.Yul.Views.Generic.InventoryCodec
 
 namespace Solidity.Yul.Views
 
@@ -86,16 +86,9 @@ theorem prepareHeapImage_supported {E : Source.Env} {h : Source.Heap E.layout} (
     | struct fieldsOK => exact prepareFields_supported p fs supported inner fieldsOK
   | mapping m => cases supported
 
-theorem ownerMemOK_prepares_inventory {E : Source.Env} {Γ : Source.RCtx} (H : Source.HeapTy)
-    (s : Source.EMState E Γ) (p : Placement s.2.heap) (ok : Source.MemOK E H s)
-    (supported : ∀ a τ d, s.2.heap.get a = some ⟨τ,d⟩ → InventoryTypeSupported E τ) :
-    prepareHeapInventory p = .ok (generatedHeapEntries p) := by
-  have represented : HeapImageRepresentable p := by
-    intro a τ d found
-    obtain ⟨image,_⟩ := Option.isSome_iff_exists.mp (prepareHeapImage_supported p a τ d found (supported a τ d found)
-      (ok.2.2 a ⟨τ,d⟩ found) (ok.1.1.heap a ⟨τ,d⟩ found))
-    exact ⟨image⟩
-  unfold prepareHeapInventory
-  rw [representable_no_unsupported p represented]
+/-- The base profile: byte objects, and arrays and structs of extended members. -/
+abbrev heapInventory {E : Source.Env} : InventoryCodec E :=
+  ⟨decodeInventoryObject,InventoryTypeSupported E,decodeInventoryObject_raw,decodeInventoryObject_unchanged,
+    decodeInventoryObject_transport,prepareHeapImage_supported⟩
 
 end Solidity.Yul.Views

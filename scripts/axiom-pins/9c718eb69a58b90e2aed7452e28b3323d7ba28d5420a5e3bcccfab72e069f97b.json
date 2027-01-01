@@ -1,0 +1,43 @@
+{
+ "Solidity/Examples/NonVacuity/CallPatterns.lean:Solidity.Examples.NonVacuity.CallPatterns.approve_met": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/CallPatterns.lean:Solidity.Examples.NonVacuity.CallPatterns.callback_breaks_payment": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/CallPatterns.lean:Solidity.Examples.NonVacuity.CallPatterns.callback_breaks_safeCall": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/CallPatterns.lean:Solidity.Examples.NonVacuity.CallPatterns.move_met": [
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/CallPatterns.lean:Solidity.Examples.NonVacuity.CallPatterns.noCallback_iff": [
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/CallPatterns.lean:Solidity.Examples.NonVacuity.CallPatterns.payment_met": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/CallPatterns.lean:Solidity.Examples.NonVacuity.CallPatterns.quiet_met": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/CallPatterns.lean:Solidity.Examples.NonVacuity.CallPatterns.transfer_met": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/CallPatterns.lean:Solidity.Examples.NonVacuity.CallPatterns.transferFrom_met": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

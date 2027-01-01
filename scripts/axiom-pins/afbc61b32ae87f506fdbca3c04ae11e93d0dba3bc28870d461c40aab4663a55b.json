@@ -1,0 +1,23 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/DecoderGeneratedValue.lean:Solidity.ElabKnotLaws.RankClosed.DecoderGeneratedValue.components": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/DecoderGeneratedValue.lean:Solidity.ElabKnotLaws.RankClosed.DecoderGeneratedValue.generated_roots": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/DecoderGeneratedValue.lean:Solidity.ElabKnotLaws.RankClosed.DecoderGeneratedValue.statement": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/DecoderGeneratedValue.lean:Solidity.ElabKnotLaws.RankClosed.DecoderGeneratedValue.supported_entry": [
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/DecoderGeneratedValue.lean:Solidity.ElabKnotLaws.RankClosed.DecoderGeneratedValue.value_eq": [
+  "Quot.sound",
+  "propext"
+ ]
+}

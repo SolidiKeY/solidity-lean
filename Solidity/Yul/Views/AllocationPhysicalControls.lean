@@ -1,3 +1,4 @@
+import Solidity.Yul.Views.HeapPreparationMemOK
 import Solidity.Yul.Views.AllocatedPhysicalMemory
 import Solidity.Yul.Views.RetainedWindowControls
 import Solidity.Yul.Views.AllocationInventoryControls
@@ -74,7 +75,7 @@ theorem av_before_twice_support : ∀ a τ d, alNewZeroState.2.heap.get a=some �
 theorem av_twice_whole_map_and_state : encodeMixedHeap alTwicePlacement (generatedHeapEntries alTwicePlacement) avTwicePhysical=avTwicePhysical ∧
     enumeratedMemoryWriteback alTwiceState alTwiceOriginalPlacement alTwicePlacement alTwiceHistory avTwicePhysical=
       .ok (some (.ok (),alTwiceState)) ∧ ReservedOK avTwicePhysical 641 := by
-  have prepared := ownerMemOK_prepares_inventory byteHeap.ty alNewZeroState alNewZeroPlacement al_new_zero_MemOK av_before_twice_support
+  have prepared := heapInventory.owner_prepares byteHeap.ty alNewZeroState alNewZeroPlacement al_new_zero_MemOK av_before_twice_support
   have facts := prepareHeapInventory_ok alNewZeroPlacement _ prepared
   have allocatedReserved : ReservedOK alPhysical 576 :=
     byteAllocation_reserved alBytes 512 576 512 (by decide) emptyPhysical (by decide) raw_resize_reserved.2.2

@@ -20,8 +20,8 @@ theorem run {E Γ} (F : Source.Fr) (first second : Source.Op E.layout E.lay E.la
   rfl
 
 theorem final_reencode {E Γ τ b child active} (F : Source.Fr)
-    {layout : @RetainedArrayLayout E τ b child active F.this} {fixed history scopes length}
-    (image : CapturedArrayImage layout fixed history scopes length) (raw : SlotView)
+    {layout : @RetainedArrayLayout E τ b child active F.this} {fixed visits length}
+    (image : RetainedArrayImage layout fixed visits length) (raw : SlotView)
     (state : Source.EMState E Γ) (first second : Source.Op E.layout E.lay E.lay) (error : Source.Halt)
     (static : F.static=false) (checked : packedSeparationCheck (image.snapshot raw)=true)
     (prepared : finiteAccountWrite? F.this (image.snapshot raw) raw=some second) :
@@ -32,8 +32,8 @@ theorem final_reencode {E Γ τ b child active} (F : Source.Fr)
   exact RetainedLoopWriteback.account_reencode image raw (state.2.ex.apply first) second checked prepared
 
 theorem final_inventory {E Γ τ b child active} (F : Source.Fr)
-    {layout : @RetainedArrayLayout E τ b child active F.this} {fixed history scopes length}
-    (image : CapturedArrayImage layout fixed history scopes length) (raw : SlotView)
+    {layout : @RetainedArrayLayout E τ b child active F.this} {fixed visits length}
+    (image : RetainedArrayImage layout fixed visits length) (raw : SlotView)
     (state : Source.EMState E Γ) (first second : Source.Op E.layout E.lay E.lay) (error : Source.Halt)
     (static : F.static=false) (checked : packedSeparationCheck (image.snapshot raw)=true)
     (prepared : finiteAccountWrite? F.this (image.snapshot raw) raw=some second) :

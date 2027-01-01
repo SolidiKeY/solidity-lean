@@ -1,0 +1,14 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/FreshOutsideReserve.lean:Solidity.ElabKnotLaws.RankClosed.FreshOutsideReserve.captured": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/FreshOutsideReserve.lean:Solidity.ElabKnotLaws.RankClosed.FreshOutsideReserve.clash": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/FreshOutsideReserve.lean:Solidity.ElabKnotLaws.RankClosed.FreshOutsideReserve.memoryChain": [
+  "Quot.sound",
+  "propext"
+ ]
+}
