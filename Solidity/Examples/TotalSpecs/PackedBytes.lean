@@ -10,15 +10,15 @@ import Solidity.Yul.Views.MemoryScalarCodec
 # Total specifications of `EncodePackedLength` and `Bytes32Cast`
 
 Total specifications with `requires true` and frame `true` for the two stateless benchmark ports,
-with laws for the Source packed encoder and casts.
+with Source encoder and cast laws. The calculus diamonds accept exhaustion (decision 15).
 
 * `encodePacked_length`: the packed length of static value types is the sum of their widths.
   It excludes functions (`externalFn_stuck`) and newtypes (`udvt_padded`).
 * `documented_total` (18) and `packedValues_total` (5). For `packedValues_encoded`, symbolic
   execution checks the folded width sum and the encoder law identifies it with the byte count.
 * `packedValues_injective`, and `dynamic_collision`: not so with `bytes` arguments.
-* The casts are inverse, so injective, on the Source semantics' bytes (`uint_bytes_uint`,
-  `bytes_uint_bytes`, `toBytes32_injective`, `toUint256_injective`), and at the calls
+* The casts are inverse and injective on the Source semantics' bytes (`uint_bytes_uint`,
+  `bytes_uint_bytes`, `toBytes32_injective`, `toUint256_injective`), and in calculus diamonds
   (`toUint256_toBytes32`, `toBytes32_toUint256`, `toBytes32_apart`, `toUint256_apart`), where
   the calculus has a `bytes32` as its number: the contract specifications are about numbers.
 -/
@@ -215,7 +215,7 @@ def documentedCall : Fml EncodePackedLength [] := dl!{ [ uint n = documented(); 
 def packedValuesCall : Fml EncodePackedLength [] :=
   dl!{ [ uint n = packedValues(int16(a), bytes1(b), uint16(c)); ] true }
 
-/-- `requires true; ensures n == 18;`: the documented example always returns 18. -/
+/-- Total specification of `documented` with result 18 on normal completion. -/
 theorem documented_total :
     TotalSpec (call_part% 1 documentedCall) (call_part% 2 documentedCall)
       cdlIn![]{ true }
@@ -302,7 +302,7 @@ private theorem packedValues_spec_length {E : Source.Env} {Γ : Source.RCtx} (F 
     dsimp [retIdx]
     sol_symex; sol_decide
 
-/-- `packedValues` returns 5 for every choice of argument words. -/
+/-- Total specification of `packedValues` with result 5 on normal completion. -/
 theorem packedValues_total :
     TotalSpec (call_part% 1 packedValuesCall) (call_part% 2 packedValuesCall)
       cdlIn![int se1, uint se2, uint se3]{ true }
@@ -314,7 +314,7 @@ theorem packedValues_total :
   rw [hl] at hs
   exact hs.choose_spec
 
-/-- For every typed Source argument triple, the calculus contract returns the encoder's length. -/
+/-- For every typed Source triple, the total specification equates the normal result to the encoder's byte count. -/
 theorem packedValues_encoded {E : Source.Env} {Γ : Source.RCtx} (F : Source.Fr) (n : Nat)
     (a : Source.Val E.layout (.int int16)) (b : Source.Val E.layout bytes1)
     (c : Source.Val E.layout (.int uint16)) :
@@ -386,7 +386,7 @@ def toUint256Call : Fml Bytes32Cast [] := dl!{ [ uint x = toUint256(b); ] true }
 def uintRoundTripCall : Fml Bytes32Cast [] := dl!{ [ uint y = uintRoundTrip(x); ] true }
 def bytesRoundTripCall : Fml Bytes32Cast [] := dl!{ [ bytes32 c = bytesRoundTrip(b); ] true }
 
-/-- All four bodies return the input word. -/
+/-- Postcondition equating the result word with the input word. -/
 abbrev sameWord : Fml Bytes32Cast ([.val .uint] ++ (Olds ++ [.val .uint])) :=
   cdlIn![uint se1, old, oldNet, uint n]{ n = se1 }
 
@@ -395,28 +395,28 @@ local macro "total_of_call " c:ident : tactic => `(tactic| (
   refine ⟨FunContract.ofValid' (args := call_part% 0 $c) ?_, fun _ h => absurd trivial h⟩
   sol_symex; sol_close))
 
-/-- `requires true; ensures n == x;`: `toBytes32` always returns `x` as a number. -/
+/-- Total specification of `toBytes32` with numeric result `x` on normal completion. -/
 theorem toBytes32_total :
     TotalSpec (call_part% 1 toBytes32Call) (call_part% 2 toBytes32Call)
       cdlIn![uint se1]{ true }
       sameWord
       cdlIn![uint se1, old, oldNet, uint n]{ true } := by total_of_call toBytes32Call
 
-/-- `requires true; ensures n == b;`: `toUint256` always returns `b` as a number. -/
+/-- Total specification of `toUint256` with numeric result `b` on normal completion. -/
 theorem toUint256_total :
     TotalSpec (call_part% 1 toUint256Call) (call_part% 2 toUint256Call)
       cdlIn![uint se1]{ true }
       sameWord
       cdlIn![uint se1, old, oldNet, uint n]{ true } := by total_of_call toUint256Call
 
-/-- `requires true; ensures n == x;`: `uintRoundTrip` always returns `x`. -/
+/-- Total specification of `uintRoundTrip` with result `x` on normal completion. -/
 theorem uintRoundTrip_total :
     TotalSpec (call_part% 1 uintRoundTripCall) (call_part% 2 uintRoundTripCall)
       cdlIn![uint se1]{ true }
       sameWord
       cdlIn![uint se1, old, oldNet, uint n]{ true } := by total_of_call uintRoundTripCall
 
-/-- `requires true; ensures n == b;`: `bytesRoundTrip` always returns `b`, as a number. -/
+/-- Total specification of `bytesRoundTrip` with numeric result `b` on normal completion. -/
 theorem bytesRoundTrip_total :
     TotalSpec (call_part% 1 bytesRoundTripCall) (call_part% 2 bytesRoundTripCall)
       cdlIn![uint se1]{ true }
@@ -426,7 +426,7 @@ theorem bytesRoundTrip_total :
 def toUint256_toBytes32Call : Fml Bytes32Cast [] :=
   dl!{ ⟨ b = toBytes32(x); y = toUint256(b); ⟩ y == x }
 
-/-- `toUint256(toBytes32(x)) == x`, and both calls return. -/
+/-- Diamond for the composition, with `toUint256(toBytes32(x)) == x` on normal completion. -/
 theorem toUint256_toBytes32 : ⊨ᶠ toUint256_toBytes32Call := by
   have h : TotalSpec (call_part% 1 toUint256_toBytes32Call) (call_part% 2 toUint256_toBytes32Call) _ _ _ :=
     ⟨toBytes32_total.normal, toBytes32_total.revert⟩
@@ -436,7 +436,7 @@ theorem toUint256_toBytes32 : ⊨ᶠ toUint256_toBytes32Call := by
 def toBytes32_toUint256Call : Fml Bytes32Cast [] :=
   dl!{ ⟨ x = toUint256(b); c = toBytes32(x); ⟩ c == b }
 
-/-- `toBytes32(toUint256(b)) == b`, and both calls return. -/
+/-- Diamond for the composition, with `toBytes32(toUint256(b)) == b` on normal completion. -/
 theorem toBytes32_toUint256 : ⊨ᶠ toBytes32_toUint256Call := by
   have h : TotalSpec (call_part% 1 toBytes32_toUint256Call) (call_part% 2 toBytes32_toUint256Call) _ _ _ :=
     ⟨toUint256_total.normal, toUint256_total.revert⟩
@@ -446,7 +446,7 @@ theorem toBytes32_toUint256 : ⊨ᶠ toBytes32_toUint256Call := by
 def toBytes32_apartCall : Fml Bytes32Cast [] :=
   dl!{ ⟨ b = toBytes32(x); c = toBytes32(y); ⟩ (b == c → x == y) }
 
-/-- `toBytes32` is injective. -/
+/-- Diamond for two `toBytes32` calls, with injectivity on normal completion. -/
 theorem toBytes32_apart : ⊨ᶠ toBytes32_apartCall := by
   have h : TotalSpec (call_part% 1 toBytes32_apartCall) (call_part% 2 toBytes32_apartCall) _ _ _ :=
     ⟨toBytes32_total.normal, toBytes32_total.revert⟩
@@ -456,7 +456,7 @@ theorem toBytes32_apart : ⊨ᶠ toBytes32_apartCall := by
 def toUint256_apartCall : Fml Bytes32Cast [] :=
   dl!{ ⟨ x = toUint256(b); y = toUint256(c); ⟩ (x == y → b == c) }
 
-/-- `toUint256` is injective. -/
+/-- Diamond for two `toUint256` calls, with injectivity on normal completion. -/
 theorem toUint256_apart : ⊨ᶠ toUint256_apartCall := by
   have h : TotalSpec (call_part% 1 toUint256_apartCall) (call_part% 2 toUint256_apartCall) _ _ _ :=
     ⟨toUint256_total.normal, toUint256_total.revert⟩

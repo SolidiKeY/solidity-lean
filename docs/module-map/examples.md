@@ -532,6 +532,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/OpenCountdown.lean` | [open-countdown-recursion.md](examples.d/open-countdown-recursion.md) |  |
 | `Examples/TotalSpecs/OpenWordOperations.lean` | [open-word-operations.md](examples.d/open-word-operations.md) |  |
 | `Examples/Panic/Origins.lean` | [origins-covered.md](examples.d/origins-covered.md) |  |
+| `Examples/TotalSpecs/PackedBytes.lean` | [packed-bytes.md](examples.d/packed-bytes.md) |  |
 | `Examples/TotalSpecs/OZPausable.lean` | [pausable-mock-total.md](examples.d/pausable-mock-total.md) |  |
 | `Examples/TotalSpecs/PaymentSplitter.lean` | [payment-splitter-release-total.md](examples.d/payment-splitter-release-total.md) |  |
 | `Examples/SumInvariants/PaymentSplitter.lean` | [payment-splitter-sums.md](examples.d/payment-splitter-sums.md) |  |
@@ -747,7 +748,6 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/ModifierStacking.lean` | [ts6r-modifier-stacking-total.md](examples.d/ts6r-modifier-stacking-total.md) |  |
 | `Examples/TotalSpecs/ModifierOverride.lean` | [ts6s-modifier-override-total.md](examples.d/ts6s-modifier-override-total.md) |  |
 | `Examples/TotalSpecs/ConstructorOrder.lean` | [ts6u-push-order-total.md](examples.d/ts6u-push-order-total.md) |  |
-| `Examples/TotalSpecs/PackedBytes.lean` | [ts6v-packed-bytes-total.md](examples.d/ts6v-packed-bytes-total.md) |  |
 | `Examples/TotalSpecs/HashForEther.lean` | [ts6w-hash-for-ether-total.md](examples.d/ts6w-hash-for-ether-total.md) |  |
 | `Examples/TotalSpecs/IntegerOverflow.lean` | [ts6x-integer-overflow-total.md](examples.d/ts6x-integer-overflow-total.md) |  |
 | `Examples/TotalSpecs/PairedCounters.lean` | [ts6y-paired-counters-total.md](examples.d/ts6y-paired-counters-total.md) |  |
