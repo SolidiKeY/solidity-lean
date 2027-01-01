@@ -57,4 +57,70 @@ def libraryBoundary (ps rs : List STy) : Bool :=
     | .bytes .storage | .string .storage | .array .storage _ _ | .struct .storage _ | .mapping _ _ => true
     | _ => false) && rs.all STy.isValue
 
+/-- Contract functions, payable-address payments, storage push/pop and struct
+    fields that compete with using-for calls. The argument list excludes the receiver. -/
+def Ctx.nativeLibraryMemberFits (C : Ctx) (receiver : STy) (f : String) (args : List STy) : Bool :=
+  match receiver with
+  | .contract dn => !(extOverloads C.env C.isBase C.mapFree dn f args).isEmpty
+  | .address true => (f == "transfer" || f == "send") &&
+      argsFit C.isBase C.mapFree args [.int IntTy.u256]
+  | .array .storage elem none =>
+      (f == "pop" && args.isEmpty) ||
+        (f == "push" && (args.isEmpty || argsFit C.isBase C.mapFree args [elem]))
+  | .bytes .storage =>
+      (f == "pop" && args.isEmpty) ||
+        (f == "push" && (args.isEmpty || argsFit C.isBase C.mapFree args [(.fixedBytes 1 (by decide))]))
+  | .struct loc dn => (C.env.fieldAt dn loc f).isSome
+  | _ => false
+
+def Ctx.inLibrary (C : Ctx) : Bool :=
+  match C.scope with
+  | none => false
+  | some name => (C.env.declared none name).any (·.kind == .library)
+
+private def Ctx.libraryCandidatesOKV2 (C : Ctx) (receiver : Syn .expr) (f : String)
+    (sigmas : List STy) (candidates : List Decl) : Bool :=
+  let noNative := match C.libraryQualifier receiver, sigmas with
+    | none, ty :: args => !C.nativeLibraryMemberFits ty f args
+    | _, _ => true
+  noNative && !(C.inLibrary && candidates.any (fun d => d.scope == C.scope))
+
+/-- The extra checks on the v1 candidate list. A qualified call has no
+    implicit receiver argument, while an attached call has it at the head. -/
+def Ctx.libraryTargetOKV2 (C : Ctx) (receiver : Syn .expr) (f : String) (sigmas : List STy) : Bool :=
+  C.libraryCandidatesOKV2 receiver f sigmas (C.libraryOverloads receiver f sigmas)
+
+def Ctx.libraryOverloadsV2 (C : Ctx) (receiver : Syn .expr) (f : String) (sigmas : List STy) : List Decl :=
+  let candidates := C.libraryOverloads receiver f sigmas
+  if C.libraryCandidatesOKV2 receiver f sigmas candidates then candidates else []
+
+theorem Ctx.libraryOverloadsV2_eq_v1 {C : Ctx} {receiver : Syn .expr} {f : String} {sigmas : List STy}
+    (ok : C.libraryTargetOKV2 receiver f sigmas = true) :
+    C.libraryOverloadsV2 receiver f sigmas = C.libraryOverloads receiver f sigmas := by
+  unfold libraryTargetOKV2 at ok
+  simp only [libraryOverloadsV2, ok, if_true]
+
+theorem Ctx.libraryOverloadsV2_refused {C : Ctx} {receiver : Syn .expr} {f : String} {sigmas : List STy}
+    (refused : C.libraryTargetOKV2 receiver f sigmas = false) :
+    C.libraryOverloadsV2 receiver f sigmas = [] := by
+  unfold libraryTargetOKV2 at refused
+  simp only [libraryOverloadsV2, refused, Bool.false_eq_true, if_false]
+
+/-- Admission after argument typing. The v1 boundary already refuses memory
+    copies and is checked after overload resolution. -/
+def Ctx.admitLibraryCallV2 (C : Ctx) (receiver : Syn .expr) (f : String) (sigmas : List STy) : Option Decl :=
+  match C.libraryOverloadsV2 receiver f sigmas with
+  | [d] => do
+      let (ps, rs) ← d.fnSig C.env
+      if libraryBoundary ps rs then some d else none
+  | _ => none
+
+theorem Ctx.admitLibraryCallV2_eq {C : Ctx} {receiver : Syn .expr} {f : String} {sigmas ps rs : List STy}
+    {d : Decl} (ok : C.libraryTargetOKV2 receiver f sigmas = true)
+    (overload : C.libraryOverloads receiver f sigmas = [d]) (signature : d.fnSig C.env = some (ps, rs)) :
+    C.admitLibraryCallV2 receiver f sigmas = if libraryBoundary ps rs then some d else none := by
+  simp only [admitLibraryCallV2, libraryOverloadsV2_eq_v1 ok, overload, signature]
+  rfl
+
+
 end Solidity.Source
