@@ -1758,6 +1758,7 @@ import Solidity.Examples.TotalSpecs.OZPausable
 import Solidity.Examples.TotalSpecs.OZReentrancyGuard
 import Solidity.Examples.TotalSpecs.OpenArrayCopy
 import Solidity.Examples.TotalSpecs.OpenCountdown
+import Solidity.Examples.TotalSpecs.OpenPushLoops
 import Solidity.Examples.TotalSpecs.OpenTryResults
 import Solidity.Examples.TotalSpecs.OpenTryStorage
 import Solidity.Examples.TotalSpecs.OpenWordOperations

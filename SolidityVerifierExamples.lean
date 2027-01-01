@@ -497,7 +497,6 @@ import Solidity.Examples.SolkeyOpen.ArrayRemoveByShifting
 import Solidity.Examples.SolkeyOpen.SolcArrayMembers
 import Solidity.Examples.SolkeyOpen.SolcConstructors
 import Solidity.Examples.SolkeyOpen.SolcControlFlow
-import Solidity.Examples.SolkeyOpen.SolcLoops
 import Solidity.Examples.SolkeyOpen.SolcSmtControlFlow
 import Solidity.Examples.SolkeyOpen.SolcStructsMappings
 import Solidity.Examples.SolkeyOpen.SolcTypes
@@ -824,6 +823,7 @@ import Solidity.Examples.TotalSpecs.NarrowCounters
 import Solidity.Examples.TotalSpecs.NestedMapping
 import Solidity.Examples.TotalSpecs.OZMath
 import Solidity.Examples.TotalSpecs.OpenCountdown
+import Solidity.Examples.TotalSpecs.OpenPushLoops
 import Solidity.Examples.TotalSpecs.OpenTryResults
 import Solidity.Examples.TotalSpecs.OpenTryStorage
 import Solidity.Examples.TotalSpecs.OpenWordOperations
