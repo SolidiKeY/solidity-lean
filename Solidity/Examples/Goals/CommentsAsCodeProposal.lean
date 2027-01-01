@@ -16,7 +16,7 @@ private def outline : Row := ⟨`Solidity.Yul.RawCoherent, "An outline.", .aside
 
 -- A made-up claim about a declaration that does not exist.
 private def missing : Row := ⟨`Solidity.Yul.RawCoherent, "Gone.", .absent `Solidity.Yul.gone⟩
--- A committed row: `capture_ofClean` states only the first clause.
+-- `capture_ofClean` equates two capture expressions for supplied clean locals and world.
 private def partly : Row := ⟨`Solidity.Yul.RawCoherent,
   "Source steps may retain actual already-clean results; assembly writes/capture remain unchanged.",
   .unbound⟩
