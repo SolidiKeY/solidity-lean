@@ -20,9 +20,13 @@ namespace ForkSpec
 /-- The stipend rule's constants at a fork. -/
 def costModel (F : ForkSpec) : CostModel := ⟨F.stipendUnit, F.stipendReserve⟩
 
+/-- Executable admission for a receive body under this fork's stipend. -/
+def stipendFits (F : ForkSpec) {C : Contract} (body : Body C) : Bool :=
+  fitsWith F.costModel F.gas.callStipend body
+
 /-- **The stipend rule at a fork.** -/
 def stipendRule (F : ForkSpec) (C : Contract) : Roadmap.Evm.StipendRule (Body C) where
-  fits b := fitsWith F.costModel F.gas.callStipend b = true
+  fits b := F.stipendFits b = true
 
 theorem osaka_costModel : osaka.costModel = osakaCold := rfl
 
