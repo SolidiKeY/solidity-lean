@@ -23,7 +23,7 @@ rises. This file compares the level at the requests of a hoist and of a call-ret
   `route_last` is the transfer, from a drop of `t`, if `refined C` does not rise. `route_cost` proves that
   condition, with a drop, for all but the encoders and `#abiDecode`. At these it stays a hypothesis: their
   comparisons at the entry rank rest on the leading count (`EntryEncodeDecode.input_drops`, `decode_bounds`),
-  under conditions on the charges that a raised enum can break (`EntryEncodeDecode.enum_fails`).
+  for undeclared names and under conditions on the charges; a raised enum can break the decoder's (`enum_fails`).
 * `HoistRoute` leaves out **three requests**: the internal call of `abi.decode`, the read that `#sliceAt` asks for,
   and the statements that open a `#sliceRaw` (`EntrySlices.OpensRaw`).
 * **Call-return requests**: no call of `#callValue(h, rest…)` is above it, undeclared (`reached_level`) or declared
@@ -42,7 +42,7 @@ rises. This file compares the level at the requests of a hoist and of a call-ret
 | `#abiDecode` of `abi.decode(x, T)` | by four (`decode_rises`) | no drop if both names are raised and no charge is above its reserve (`decode_fails`); an earlier drop if only `abi.decode` is, and `#abiDecode` costs less than the reserve (`decode_leads`); otherwise open |
 | the read of `#sliceAt(view, ix)` | iff the tally of `view` is below that of `ix` plus two (`element_level`) | where it does not rise, `last C t` drops (`element_last`); where it does, no drop if `#sliceAt` and `#sliceIndex` are raised, no charge is above its reserve and `ix` costs at least as much as `view`, by weight and by each potential (`element_fails`); otherwise open |
 | a candidate `g` for no result | by one, if `f` and `g` are not `Written` and the arguments of `f` count nothing (`candidate_rises`) | an earlier drop if `f` is raised, `g` is not and costs less than the reserve (`candidate_leads`); otherwise open |
-| the chain of tests of `bool8()` | from zero (`tree_fails`), also against `.callRet` | no drop for charges that are zero at `bool8` |
+| a chain of tests of `bool8()`, with a candidate `go` | from zero (`tree_fails`), also against `.callRet` | no drop for charges that are zero at `bool8` |
 | an opening of `#sliceRaw` | at `nested`, for the total opener (`raw_rises`) | not compared here; the count of opened slices, put ahead, drops at an opening if its charges meet `EntryRawPrelude.Opens`, which charges `#sliceRaw`, and the two openers agree (`EntryRawPrelude.prelude_below`) |
 
 By `rises` a rise of the level is one of `last C t`, unless the parent costs far more than the request. So
@@ -206,7 +206,8 @@ theorem tail_level (r : TailRequest C R sc f args i) : level C M i ≤ level C M
       rcases v.callee with ⟨rfl, rfl⟩ | ⟨_, _, rfl⟩ <;> simp only [paid hf, List.length_cons] <;> omega
     simp only [List.length_map] at *; omega
 end Tail
-/-- **The transfer at the call tail.** `refined C` drops at every request, so no condition is left on `t`. -/
+/-- **The transfer at the call tail**, but for the chain of tests at a name that the passes may write (`closed`).
+`refined C` drops at every request, so `t` needs only `Follows C t`. -/
 theorem tail_last (base : Follows C t) (out : Outputs C R sc) (r : TailRequest C R sc f args i)
     (closed : ¬ (Written f ∧ EntryTail.OpenTree C sc f args i)) :
     last C t i sc < last C t (.hoist (.call f args)) sc :=
@@ -469,7 +470,8 @@ theorem declared_level : CallValueClauses C sc h rest res w rn fun i =>
   capture _ _ hs := by rw [own]; have := capture_le (C := C) (M := M) hs; omega
   destination _ _ _ := by rw [own]; flat
   memoryChain _ _ _ _ _ _ ht hn len _ _ hf := by rw [own]; exact names_chain ht hn (by omega) hf
-/-- **The transfer at `#callValue`**, without a condition: `refined C` drops at each of these calls. -/
+/-- **The transfer at `#callValue`**, from a parent that is no constructor and has no targets. There is no condition
+on the cost: `refined C` drops at each of these calls. -/
 theorem callValue_last (base : Follows C t) :
     (FreshCallValue.Undeclared sc → ReachedClauses C sc h rest res w rn fun i =>
       last C t i sc < last C t (parent h rest res w rn sf) sc) ∧
@@ -481,8 +483,8 @@ theorem callValue_last (base : Follows C t) :
       (fun _ => FreshCallValue.refined_pays C) free) fun _ => keep,
     fun known => .map₂ (fun _ => keep) declared_level (NestedCallLift.callValueBounds_iff_clauses.mp
       (RaisedDeclaredCallValue.refined_bounds known h rest res w rn sf))⟩
-/-- The statements of a dispatch through `f` that are above it: a candidate called for no result where the arguments
-count nothing, and, at a name that the passes may write, a candidate or chain of tests above the arguments. -/
+/-- The statements of a dispatch through `f` that are above it: a candidate whose name the passes do not write,
+called for no result where the arguments count nothing, and, at a name that the passes may write, a candidate or chain of tests above the arguments. -/
 def Open (C : Contract) (M : Nat) (sc : ElabScope) (f : String) (args : List RawExpr) (res : Option (Var × PrimTy))
     (i : Call) : Prop :=
   (tallies C M args = 0 ∧ res = none ∧ ∃ g as, ¬ Written g ∧ i = .stmt (candidateCall none as g)) ∨
@@ -533,7 +535,7 @@ theorem ordinary_last (base : Follows C t) (free : RankCompose.Outside sc f fals
     fun i lev low => lev.imp_left fun lev => ?_
   have low := RefinedPotential.transfer (fun ⟨_, _, e⟩ => by simp_all) low
   exact transfer base (base _ _ _ _ low) (Nat.le_of_lt low) lev
-/-- **At the first of these the level does rise**, by one, if the passes do not write `f`; -/
+/-- **At the first of these the level does rise**, by one, if the passes write neither `f` nor `g`; -/
 theorem candidate_rises (hf : ¬ Written f) (hg : ¬ Written g) (hs : tallies C M args = 0) (hn : DispatchNames as)
     (len : as.length = args.length) : level C M (.stmt (candidateCall none as g)) =
       level C M (.callRet f args none w u c rn sf) + 1 := by
@@ -621,8 +623,8 @@ theorem decode_fails (base : Follows C t) (h : Decode.DecodeRequest C e a) (hr :
   refine no_drop (decode_rises (M := 0) base h).2 ?_ ?_ <;> cases h <;> rw [call_value, call_value] <;>
     simp only [DispatchReserve.charge, if_pos hr, if_pos hd, exprPotentials] <;>
     have := low abiDecodeName <;> have := low "abi.decode" <;> omega
-/-- **Both earlier components drop there instead**, if `abi.decode` is raised, `#abiDecode` is not, as where it is
-declared, and the charge of `#abiDecode` is below the reserve. -/
+/-- **An earlier component drops there instead**, if `abi.decode` is raised, `#abiDecode` is not, as where it is
+declared, and the charge of `#abiDecode` in that component is below its reserve. -/
 theorem decode_leads (h : Decode.DecodeRequest C e a) (hr : ¬ RaisedEntry.Raised sc abiDecodeName)
     (hd : RaisedEntry.Raised sc "abi.decode") (low : b sc abiDecodeName < r) :
     DispatchReserve.value (RaisedEntry.entry r b p) (.hoist a) sc <
@@ -630,7 +632,7 @@ theorem decode_leads (h : Decode.DecodeRequest C e a) (hr : ¬ RaisedEntry.Raise
   have light : DispatchReserve.Light (RaisedEntry.entry r b p sc) := DispatchReserve.scheme_light ..
   cases h; rw [call_value, call_value]
   simp only [DispatchReserve.charge, if_neg hr, if_pos hd, exprPotentials, exprPotential, light.atom]; omega
-/-- **`#sliceAt(view, ix)` is below its request** exactly where the index is nearly as high as the view. -/
+/-- **`#sliceAt(view, ix)` is below its request** exactly where the tally of `view` is below that of `ix` plus two. -/
 theorem element_level {T : String} {view : RawExpr} {v : SliceView} {pre : List RawStmt} (ix : RawExpr)
     (h : inlineSliceOpen T view = .ok (v, pre)) :
     level C M (.hoist (.call "#sliceAt" [view, ix])) < level C M (.hoist (.index (.name v.base)
@@ -670,12 +672,12 @@ theorem element_fails (base : Follows C t) {T : String} {view : RawExpr} {v : Sl
   simp only [hoistCost, weights, weight]; omega
 end Entry
 
-/-- **The chain of tests of `bool8()`** with a candidate `go`, below the hoist and below the call-return request:
-it is a request of the call tail, the level rises from zero, and both earlier components are zero at the
-parent, for charges that are zero at `bool8`. So no component of the rank drops. -/
+/-- **A chain of tests of `bool8()`**, in one contract and scope with a candidate `go`. It is a request of the call
+tail. Against the hoist and against each call-return request of `bool8()` the level rises from zero, `last C t`
+rises, and the rank does not drop for charges that are zero at `bool8`. -/
 theorem tree_fails : ∃ (C : Contract) (sc : ElabScope) (i : Call), TailRequest C R sc "bool8" [] i ∧
     ∀ t, Follows C t → ∀ j, (j = .hoist (.call "bool8" []) ∨ ∃ res w u c rn sf, j = .callRet "bool8" [] res w u c rn sf) →
-      last C t j sc < last C t i sc ∧ ∀ r r' b b', b sc "bool8" = 0 → b' sc "bool8" = 0 →
+      (level C (params sc) j = 0 ∧ 0 < level C (params sc) i) ∧ last C t j sc < last C t i sc ∧ ∀ r r' b b', b sc "bool8" = 0 → b' sc "bool8" = 0 →
         ¬ WellFoundedRelation.rel (entryRank C t r r' b b' i sc) (entryRank C t r r' b b' j sc) := by
   have first {s : String} (hs : 0 < s.endPos.byteIdx) (ne : "bool8".get 0 ≠ s.get 0) :=
     HoistConditional.prefix_first_ne_export "bool8" s hs ne
@@ -703,14 +705,16 @@ theorem tree_fails : ∃ (C : Contract) (sc : ElabScope) (i : Call), TailRequest
       · rfl
       · simp only [DispatchReserve.value, exprPotential, RaisedEntry.enter]
     rw [same, call_value, DispatchReserve.charge, if_neg (RaisedEntry.raised_written w), h]; exact Nat.zero_le _
-  have up := near_rises (sc := sc) base (j := j) (i := .stmt (CallArm.memoryChain (.name "bool8") "x" []
-    (if sc.selfFrame || sc.retainFailureData then panicRevert else .revert) [("go", 1)])) ?_ ?_
-  · exact ⟨up, fun r r' b b' h h' => no_drop up (calm _ _ _ h _) (calm _ _ _ h' _)⟩
-  · have := (leaf_le rfl).1 ((stmt_le.1 (Nat.le_refl (level C (params sc) (.stmt (.ite (.binop .eqB (.name "bool8") (.num 1))
+  let chain := CallArm.memoryChain (.name "bool8") "x" []
+    (if sc.selfFrame || sc.retainFailureData then panicRevert else .revert) [("go", 1)]
+  have high : 0 < level C (params sc) (.stmt chain) := by
+    have := (leaf_le rfl).1 ((stmt_le.1 (Nat.le_refl (level C (params sc) (.stmt (.ite (.binop .eqB (.name "bool8") (.num 1))
       [.assign (.name "x") (.call "go" [])] [if sc.selfFrame || sc.retainFailureData then panicRevert else .revert]))))).2
         _ (.head _) _ (.head _))
     simp only [top, RawStmt.exprs, tally, tallies, List.length_nil, one] at this
-    rw [zero]; exact Nat.lt_of_lt_of_le (by decide) this
+    exact Nat.lt_of_lt_of_le (by decide) this
+  have up := near_rises (sc := sc) base (j := j) (i := .stmt chain) (by rw [zero]; exact high) ?_
+  · exact ⟨⟨zero, high⟩, up, fun r r' b b' h h' => no_drop up (calm _ _ _ h _) (calm _ _ _ h' _)⟩
   · have cost : ElabCallHeight.cost "bool8" = 1 := by
       change (if "bool8".startsWith "#bytesPrefix" then 2 else 1) = 1; rw [first (by decide) (by decide)]; rfl
     have hoist := SliceDecodeCosts.call_cost (C := C) cost (by decide) (by decide) (by decide) []
@@ -734,7 +738,9 @@ theorem raw_rises (C : Contract) (M : Nat) (f : String) : ∃ v pre s,
   simp only [List.forall_mem_cons] at paid
   simp [level, RawStmt.flatMapDeep_eq, RawStmt.blocks, RawStmt.exprs, top, nested, SlicePayment.startAt, tally,
     tallies, paid]
-  omega/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryLevelHoist.tail_last' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+  omega
+
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryLevelHoist.tail_last' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms tail_last
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryLevelHoist.route_level' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms route_level
