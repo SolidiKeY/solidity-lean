@@ -112,6 +112,7 @@ Elab.KnotStable.RankClosed.EntryEncodeDecode	36996	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntryEnumNames	135300	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntryErrorLoops	239457	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntryLastComponent	293702	c06a57018b78f631
+Elab.KnotStable.RankClosed.EntryLevelHoist	112561	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntryOutside	53570	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntryPushLast	51837	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntryRank	10515	c06a57018b78f631
@@ -137,6 +138,8 @@ Elab.KnotStable.RankClosed.EntryStatementValue	101030	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntryStatementWrites	262656	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntryTail	23404	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntryTailDispatch	284083	c06a57018b78f631
+Elab.KnotStable.RankClosed.EntryTryPaid	177837	c06a57018b78f631
+Elab.KnotStable.RankClosed.EntryTryRoom	127175	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntryTupleLast	214052	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntryTupleSpecial	236510	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntryWritesCharge	239205	c06a57018b78f631
@@ -191,6 +194,7 @@ Elab.KnotStable.RankClosed.RaisedStatementTry	42016	c06a57018b78f631
 Elab.KnotStable.RankClosed.RaisedStatementTupleDecode	45938	c06a57018b78f631
 Elab.KnotStable.RankClosed.RaisedStatementTuples	49540	c06a57018b78f631
 Elab.KnotStable.RankClosed.RaisedStatementWrites	221044	c06a57018b78f631
+Elab.KnotStable.RankClosed.RaisedTail	34533	c06a57018b78f631
 Elab.KnotStable.RankClosed.RankInsert	18446	c06a57018b78f631
 Elab.KnotStable.RankClosed.RankTransfer	6383	c06a57018b78f631
 Elab.KnotStable.RankClosed.ReasonTrailing	94252	c06a57018b78f631
@@ -241,6 +245,7 @@ Elab.KnotStable.RankClosed.StatementOwnReserve	18287	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementPushManyGeneralOrder	126466	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementPushPopReserve	56931	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementPushValueGeneralOrder	224124	c06a57018b78f631
+Elab.KnotStable.RankClosed.StatementRequestSites	62047	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementRequireErrorGeneralOrder	121689	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementRevertErrorGeneralOrder	173216	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementSendReserve	51617	c06a57018b78f631
@@ -796,7 +801,10 @@ Panic.Provenance	13107	c06a57018b78f631
 Panic.Provenance.Control	6578	c06a57018b78f631
 Panic.Provenance.Eval	11114	c06a57018b78f631
 Panic.Provenance.Updates	16044	c06a57018b78f631
-Panic.Session.Checks	14802	c06a57018b78f631
+Panic.Session.Checks	20196	c06a57018b78f631
+Panic.Session.Current	3719	c06a57018b78f631
+Panic.Session.Iterate	7876	c06a57018b78f631
+Panic.Session.Machine	819	c06a57018b78f631
 Panic.Session.Step	22878	c06a57018b78f631
 Panic.SessionFrame	19696	c06a57018b78f631
 Panic.SessionLaw	6239	c06a57018b78f631
