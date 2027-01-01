@@ -4756,6 +4756,7 @@ import Solidity.Site.Playground.GoalProof.Transport.Eval
 import Solidity.Site.Playground.GoalProof.Transport.Map
 import Solidity.Site.Playground.GoalProof.Transport.Program
 import Solidity.Site.Playground.GoalProof.Transport.Run
+import Solidity.Site.Playground.GoalProof.Transport.Term
 import Solidity.Site.Playground.LoopReturn
 import Solidity.Site.Playground.LoopReturnClosed
 import Solidity.Site.Playground.LoopReturnUnroll
