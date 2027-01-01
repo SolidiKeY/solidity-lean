@@ -804,6 +804,7 @@ import Solidity.Examples.TotalSpecs.FastExponentiation
 import Solidity.Examples.TotalSpecs.FeeOnTransfer
 import Solidity.Examples.TotalSpecs.FeeSplit
 import Solidity.Examples.TotalSpecs.Fibonacci
+import Solidity.Examples.TotalSpecs.FindIndex
 import Solidity.Examples.TotalSpecs.FixedRateVault
 import Solidity.Examples.TotalSpecs.Gcd
 import Solidity.Examples.TotalSpecs.HardhatToken
