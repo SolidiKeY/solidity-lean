@@ -9,7 +9,7 @@ DiffTest	13005
 DifferentialObservationV2	40992	c06a57018b78f631
 DifferentialObservationV2.ReadCorrespondence	73442	c06a57018b78f631
 DifferentialObservationV2.StateWire	22838	c06a57018b78f631
-DirectArithmetic	7649
+DirectArithmetic	7648	c06a57018b78f631
 DirectRuntime	14931	c06a57018b78f631
 Elementary	47919	c06a57018b78f631
 EntryReturn	5821
@@ -29,9 +29,9 @@ GoalPins.ObservedCorrect	83
 GoalPins.Split	5465	c06a57018b78f631
 Houdini	11264	c06a57018b78f631
 Inspect	6351
-Latex	45647
+Latex	45647	c06a57018b78f631
 LatexSolkey	4656	c06a57018b78f631
-LatexTerm	77865
+LatexTerm	77865	c06a57018b78f631
 LazyStorage	559
 LeafArithmetic	1494
 LibraryTryReplay	8030	c06a57018b78f631
