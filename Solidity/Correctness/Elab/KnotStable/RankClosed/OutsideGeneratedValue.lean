@@ -134,9 +134,12 @@ private theorem ordinary_self_le (light : Light (S sc))
     selector := fun top T y a => keep (decl ..) (base.selector top T y a)
     receiver := fun top T y a => keep (decl ..) (base.receiver top T y a)
     selectorChain := fun top r sl as k s ha len few chain => ?_ }
-  have args_le : exprPotentials (S sc).w as ≤ exprPotentials (S sc).w args :=
-    potentials_le _ _ _ fun e he => (ha e he).elim (argument_le _) fun ⟨_, eq⟩ =>
-      eq ▸ Nat.le_trans (Nat.le_of_eq light.atom) (Nat.zero_le _)
+  have args_le : exprPotentials (S sc).w as ≤ exprPotentials (S sc).w args := by
+    apply potentials_le
+    intro operand member
+    rcases ha operand member with original | ⟨name, rfl⟩
+    · exact argument_le _ original
+    · simpa only [exprPotential, light.atom] using Nat.zero_le (exprPotentials (S sc).w args)
   have count := (selectorChain_le (S := S) (sc := sc) light chain (Nat.le_refl _)).1
   have old := base.selectorChain top r sl as k s ha len few chain
   have self : added (S sc) s ≤ n := selector_added_le chain
