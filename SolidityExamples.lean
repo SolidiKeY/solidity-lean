@@ -1111,6 +1111,7 @@ import Solidity.Examples.RedTeam.Frontend.IndexedEmitLegacy
 import Solidity.Examples.RedTeam.Frontend.NamedArgsViaIR
 import Solidity.Examples.RedTeam.Frontend.QuotedInvariant
 import Solidity.Examples.RedTeam.Hunt.AbiEntry
+import Solidity.Examples.RedTeam.Hunt.AddressChecksumAdmission
 import Solidity.Examples.RedTeam.Hunt.BackendCompiler
 import Solidity.Examples.RedTeam.Hunt.BytesStrings
 import Solidity.Examples.RedTeam.Hunt.C3Linearization
