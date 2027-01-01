@@ -28,7 +28,7 @@ GoalPins.Laws	417
 GoalPins.ObservedCorrect	83
 GoalPins.Split	5465	c06a57018b78f631
 Houdini	11264	c06a57018b78f631
-Inspect	6351
+Inspect	6351	c06a57018b78f631
 Latex	45647	c06a57018b78f631
 LatexSolkey	4656	c06a57018b78f631
 LatexTerm	77865	c06a57018b78f631
@@ -63,7 +63,7 @@ SmtRefute.Replay	10414	c06a57018b78f631
 SmtRefute.Run	9243	c06a57018b78f631
 SolCases	8996
 SourceCounterexample	19316
-Taclet	7509
+Taclet	7509	c06a57018b78f631
 Upstream	52428	c06a57018b78f631
 UpstreamEntry	9157
 VerifierMetadata	8239

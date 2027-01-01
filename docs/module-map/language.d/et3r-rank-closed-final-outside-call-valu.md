@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/CallValueGeneratedValue.lean` | `statement_sites` and `payment_sites` supply the declared call-value comparisons. `statement_reached`, `payment_reached`, and `kept` supply the guarded undeclared comparisons, including a fresh-name clash. |
