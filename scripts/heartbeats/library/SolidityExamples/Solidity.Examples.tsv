@@ -1139,7 +1139,7 @@ SumInvariants.ERC1155Supply	101712	c06a57018b78f631
 SumInvariants.ERC721Ownership	142661	c06a57018b78f631
 SumInvariants.EnglishAuction	107984	c06a57018b78f631
 SumInvariants.Escrow	21944	c06a57018b78f631
-SumInvariants.EtherStore	19269	c06a57018b78f631
+SumInvariants.EtherStore	19258	c06a57018b78f631
 SumInvariants.FeeOnTransfer	127223	c06a57018b78f631
 SumInvariants.FixedRateVault	43281	c06a57018b78f631
 SumInvariants.Fund	23603	c06a57018b78f631
