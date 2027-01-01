@@ -4,15 +4,17 @@ import Solidity.Calculus.SoundLoops
 /-!
 # Facts a frame keeps
 
-A condition that reads nothing in a frame of locations (`Val.kept`) still holds
-in any state that differs only at places of the frame and in the listed locals
-(`keptFact`).  Under the frame `bank.balances[*]` and the local `i` of
+A condition that is true initially and passes `Val.kept` reads neither the
+locations in the frame nor the listed locals. It remains true in any state
+that differs only at those locations and locals (`keptFact`). Under the frame
+`bank.balances[*]` and the local `i` of
 
 `while (i < n) { bank.balances[i] = 0; i = i + 1; }`
 
 `bank.total == t` is kept, as `bank.total` is apart from `bank.balances[*]`;
-`bank.balances[0] == 0` is not.  A run of a body the frame admits, from such a
-state, ends in one (`head_step`).
+`bank.balances[0] == 0` is not. A successful run of an admitted body from a
+loop head preserves the frame and agreement on the unwritten locals
+(`head_step`).
 -/
 
 namespace Solidity.LoopFrames
@@ -299,8 +301,9 @@ theorem Outside.of_agree {body : Prog C Γ Γ₁} {H H' : HTy} {e : TEnv C H Γ}
   rw [Nat.sub_zero] at hw
   exact List.mem_filterMap.2 ⟨(t, i.toNat), hw, by simp only [Ctx.idx?_toNat, Option.map_some]⟩
 
-/-- **A turn from a head of the loop ends in one**: only places of `F`, read
-where the loop starts, and the locals the body writes change. -/
+/-- **A successful turn of an admitted body preserves the loop-head agreement**:
+only places of `F`, read where the loop starts, and the locals the body writes
+can change. -/
 theorem head_step {F : LoopFrame C Γ} {body : Prog C Γ Γ₁} (hF : body.admits F = true)
     {σ a : State C Γ} (hk : Keeps σ F σ a)
     (ha : TLocAgree 0 (Prog.writesAt 0 body) σ.env a.env) {o : Out C a.H Γ₁}
