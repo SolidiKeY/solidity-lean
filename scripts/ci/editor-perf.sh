@@ -6,7 +6,7 @@ cd "$(dirname "$0")/../.."
 # preparatory or subset work, so refuse them instead of silently dropping them.
 # The one accepted option is --concurrent [N] (H10013): the same batches
 # and budgets with inputs measured in N workers at once (default one per
-# core); its rows are labelled as measured under that load. Without it the run
+# core, at most the 30 inputs of the smallest batch); its rows are labelled as measured under that load. Without it the run
 # stays serial, and a concurrent pass says nothing about the serial run.
 refuse() {
   echo "editor-perf.sh takes no arguments except --concurrent [N]; run node vscode/test/perf/editor-perf.cjs for preparatory or subset modes" >&2

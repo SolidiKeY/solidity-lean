@@ -424,6 +424,13 @@ test('batch reports become one result only when each is complete, fast, and of t
     [r=>{r.batch.harness='old';},/harness or a measured source changed during the run/],[(r,n)=>{if(n===4)r.files.pop();},/exactly match discovered corpus/]]){
     const bad=await go(edit);assert.match(bad.error?.message??'',reason);assert.equal(bad.out.length,1);assert.equal(bad.out[0].kind,'corpus-batches-failed');
   }
+  // Code edited while the parent is still starting: its own copy is already loaded, and
+  // every batch and the final check see the new text. Only the first read is the old one.
+  const fs=require('node:fs'),readFile=fs.readFileSync;
+  const edited=join(repository,'vscode/test/perf/view.cjs');let reads=0;
+  fs.readFileSync=function(name,...rest){const value=readFile.call(this,name,...rest);return name===edited&&++reads>1?Buffer.concat([Buffer.from(value),Buffer.from('\n')]):value;};
+  try{const late=await go();assert.ok(reads>1);assert.match(late.error?.message??'',/harness or a measured source changed/);}
+  finally{fs.readFileSync=readFile;}
   for(const options of [{batches:true},{batch:1},{corpusMode:true,batches:true,only:'a'},{corpusMode:true,batches:true,batch:1}])await assert.rejects(()=>run(options),/need --corpus alone/);
 });
 
@@ -446,6 +453,9 @@ test('a batch process counts only when it ends by itself, successfully and with 
     const before=harnessDigest(directory);writeFileSync(join(directory,'catalog.json'),'{}');const added=harnessDigest(directory);
     writeFileSync(script,'edited');const edited=harnessDigest(directory);writeFileSync(join(directory,'A.sol'),'contract A {}');
     assert.equal(new Set([before,added,edited,harnessDigest(directory)]).size,4);
+    // The workloads beside the harness directory count as well.
+    const perf=join(directory,'perf');mkdirSync(perf);mkdirSync(join(directory,'editor-workloads'));const alone=harnessDigest(perf);
+    writeFileSync(join(directory,'editor-workloads/Caller.sol'),'contract C {}');assert.notEqual(harnessDigest(perf),alone);
     const inputs=Array(152).fill(0);assert.equal(batchWorkers(false,inputs,64),false);assert.equal(batchWorkers(true,inputs,4),4);assert.equal(batchWorkers(true,inputs,64),30);assert.equal(batchWorkers(31,inputs,4),30);
   }finally{rmSync(directory,{recursive:true,force:true});}
 });

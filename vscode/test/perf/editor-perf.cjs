@@ -12,7 +12,8 @@
 // Load mode: the default measures one input at a time in this process (serial).
 // --concurrent[=N] (opt-in) measures inputs in N pool workers at once; those
 // latencies are measured under that load and every row says so. Budgets, sample
-// counts and acceptance rules are the same in both modes.
+// counts and acceptance rules are the same in both modes. N is at most the number
+// of inputs; with --batches at most the 30 inputs of the smallest batch.
 // Whole corpus (H15079): --corpus --batches measures every original input once in
 // five fixed batches, one after the other, and the limit of two minutes holds for
 // each batch on its own. The number of batches and their inputs are no option.
@@ -648,16 +649,19 @@ function spawnBatch(number,concurrent,{script=__filename,limitMs=batchLimitMs-30
 // Its wall time runs from the start of this process, through discovery, the start
 // and end of every batch process, to the end of the final checks.
 async function runBatches({concurrent=false}={},measureBatch=spawnBatch){
+  // Taken before anything else, so that an edit during discovery is noticed too.
+  const harness=harnessDigest(),sourceFingerprint=fingerprint(root,{sourcesOnly:true});
   const discovery=discoverCorpus(),selected=selectCorpus(discovery).map(e=>({...e,sha256:selectedDigest(e,{manifest:discovery.manifest})})),workers=batchWorkers(concurrent,selected),owed=owedOriginals(root,__dirname),reports=[];
   let merged;
   try{
     for(let number=1;number<=batchCount;number++)reports.push(await measureBatch(number,workers));
     merged=mergeBatches(selected,reports);
-    assert.deepEqual(headLabel(root,fingerprint(root,{sourcesOnly:true})),reports[0].head,'Sources changed during the run');
-    assert.equal(harnessDigest(),reports[0].batch.harness,'The harness or a measured source changed during the run');
+    assert.deepEqual(reports[0].head,headLabel(root,sourceFingerprint),'Sources changed during the run');
+    assert.equal(fingerprint(root,{sourcesOnly:true}),sourceFingerprint,'Sources changed during the run');
+    for(const digest of [reports[0].batch.harness,harnessDigest()])assert.equal(digest,harness,'The harness or a measured source changed during the run');
   }catch(error){
     // What was measured stays available, marked as a failure.
-    console.log(JSON.stringify({schemaVersion:4,kind:'corpus-batches-failed',error:error.message,batches:reports,failedBatch:error.report}));delete error.report;throw error;
+    console.log(JSON.stringify({schemaVersion:4,kind:'corpus-batches-failed',error:error.message,wallMs:performance.now(),requestedWorkers:concurrent,batches:reports,failedBatch:error.report}));delete error.report;throw error;
   }
   const {files,samples,elapsedMs}=merged,{head,load}=reports[0];
   const coverage=originalCoverage(owed,selected.map(r=>r.input),{equivalenceComplete:discovery.provenance.originalCoverageComplete===true});
@@ -681,12 +685,14 @@ async function run({prepared=false,workloads=false,corpusMode=false,batches=fals
   // Whole-run time starts here in both modes and ends after every worker and
   // server has shut down.
   const began=performance.now(),beganWall=performance.timeOrigin+began,loadavgStart=os.loadavg();
+  // Taken before discovery, so that an edit during it is noticed too.
+  const harness=batch===undefined?undefined:harnessDigest(perfRoot),sourceFingerprint=fingerprint(backendRoot,{sourcesOnly:true});
   const corpusDiscovery=corpusMode?discoverCorpus(root,perfRoot):null,workloadDiscovery=workloads?discoverWorkloads(root,perfRoot):null,discovery=corpusDiscovery??(workloadDiscovery?{manifest:workloadDiscovery.baseline,provenance:workloadDiscovery.provenance}:prepared?discoverPrepared(root,perfRoot):null);
   if(discovery)console.error(JSON.stringify({kind:'prepared-discovery',mapping:discovery.manifest.inputs,provenance:discovery.provenance,acceptance:'Preparatory only; injected backend transport evidence is not native verification or original-corpus equivalence'}));
   assert.ok(!inputs||prepared||workloads||corpusMode,'--input requires --prepared, --workloads or --corpus');
   const each=select=>inputs?inputs.flatMap(input=>select(input)):select(undefined);
   const selected=batch!==undefined?batchRows(selectCorpus(corpusDiscovery),batch):corpusDiscovery?each(input=>selectCorpus(corpusDiscovery,input)):workloadDiscovery?each(input=>selectWorkloads(workloadDiscovery,input)).map(w=>({file:w.sourceFile,workload:w})):discovery?each(input=>selectPrepared(discovery,input)):null;
-  const harness=batch===undefined?undefined:harnessDigest(perfRoot),owed=owedOriginals(root,perfRoot);
+  const owed=owedOriginals(root,perfRoot);
   // Reported in every mode: modules on no list owe nothing, but are never dropped silently.
   console.error(JSON.stringify({kind:'modules-without-contract',modules:unlistedModules(loadManifest(perfRoot),root)}));
   const workloadByFile=new Map((selected||[]).filter(e=>e.workload).map(e=>[e.file,e.workload]));
@@ -697,7 +703,7 @@ async function run({prepared=false,workloads=false,corpusMode=false,batches=fals
   const requestedWorkers=concurrent===false?undefined:concurrent===true?os.availableParallelism():concurrent;
   // One input cannot be measured under concurrent load: it runs, and is labelled, serial.
   const workers=Math.min(requestedWorkers??1,files.length);
-  const sourceFingerprint=fingerprint(backendRoot,{sourcesOnly:true}),head=headLabel(root,sourceFingerprint);
+  const head=headLabel(root,sourceFingerprint);
   assert.ok(workers===1||head.commit,'Concurrent rows need a tested git head: '+head.reason);
   let outcomes,startupMs,dispatchReadyMs,spawned=1,workerSessions;
   if(workers===1){
