@@ -375,6 +375,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/LoopFrames/Kept.lean` | [dv2-fine-loop-frames.md](examples.d/dv2-fine-loop-frames.md) |  |
 | `Examples/TotalRecursion/TwoCalls.lean` | [dv3g-two-call-recursion-total.md](examples.d/dv3g-two-call-recursion-total.md) |  |
 | `Examples/TotalRecursion/Accumulator.lean` | [dv3h-accumulator-recursion-total.md](examples.d/dv3h-accumulator-recursion-total.md) |  |
+| `Examples/TotalRecursion/CountUp.lean` | [dv3i-two-argument-measure.md](examples.d/dv3i-two-argument-measure.md) |  |
 | `Examples/SpecPredicates/Permits.lean` | [dv4g-two-argument-predicate.md](examples.d/dv4g-two-argument-predicate.md) |  |
 | `Examples/GhostState/Wrapping.lean` | [dv5e-ghost-wrapping-counter.md](examples.d/dv5e-ghost-wrapping-counter.md) |  |
 | `Examples/SpecCollections/Definedness.lean` | [dv7-spec-collections.md](examples.d/dv7-spec-collections.md) |  |
