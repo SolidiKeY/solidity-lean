@@ -37,5 +37,10 @@
   "Classical.choice",
   "Quot.sound",
   "propext"
+ ],
+ "Solidity/Examples/ElabTotal/StmtDecreases.lean:Solidity.Examples.ElabTotal.StmtDecreases.weight_send": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
  ]
 }

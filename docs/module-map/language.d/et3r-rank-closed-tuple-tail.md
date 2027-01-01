@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/StatementTupleTail.lean` | `call` certifies the ordinary tuple continuation from scoped preparation, result and write comparisons with separate dispatch certificates. `ternary` certifies the emitted conditional containing two tuple assignments. |

@@ -1,0 +1,61 @@
+{
+ "Solidity/Examples/NonVacuity/PartialVerification.lean:Solidity.Examples.NonVacuity.PartialVerification.clause1_needs_conforms": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/PartialVerification.lean:Solidity.Examples.NonVacuity.PartialVerification.clause1_needs_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/PartialVerification.lean:Solidity.Examples.NonVacuity.PartialVerification.clause2_needs_conforms": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/PartialVerification.lean:Solidity.Examples.NonVacuity.PartialVerification.clause2_needs_row": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/PartialVerification.lean:Solidity.Examples.NonVacuity.PartialVerification.clause3_needs_no_hole": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/PartialVerification.lean:Solidity.Examples.NonVacuity.PartialVerification.clause4_needs_balances": [
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/PartialVerification.lean:Solidity.Examples.NonVacuity.PartialVerification.clause4_needs_storage": [
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/PartialVerification.lean:Solidity.Examples.NonVacuity.PartialVerification.clause5_needs_mem": [
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/PartialVerification.lean:Solidity.Examples.NonVacuity.PartialVerification.goal_at_body": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/PartialVerification.lean:Solidity.Examples.NonVacuity.PartialVerification.row_c": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/PartialVerification.lean:Solidity.Examples.NonVacuity.PartialVerification.row_d_false": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/PartialVerification.lean:Solidity.Examples.NonVacuity.PartialVerification.row_total_false": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/PartialVerification.lean:Solidity.Examples.NonVacuity.PartialVerification.two_behaviours": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

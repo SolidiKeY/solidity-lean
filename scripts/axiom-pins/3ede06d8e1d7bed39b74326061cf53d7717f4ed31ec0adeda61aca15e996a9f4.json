@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/SumInvariants/EtherStore.lean:Solidity.Examples.SumInvariants.EtherStore.pinned": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

@@ -1,0 +1,383 @@
+import Solidity.Correctness.Lowering.Sim.SessionLiftV4.SilentV2
+import Solidity.Examples.NonVacuity.SessionOrigin
+import Solidity.Examples.RedTeam.Hunt.EntryPoints
+
+/-! # A panicking entry refutes `LiftV3`, and `Compilation.Names` hides it
+
+**Claim.** `SessionLiftV3 D` and `SessionLiftV4 D` (in `loweringBySimulationV5` and
+`loweringBySimulationV6`): a program elaborated from a unit is refined by its compilation.
+
+**Two findings.**
+* *The mismatch is real*, given `Elaborates`. For `contract C { function f() public
+  { assert(false); } }` the Source request reverts with the 36 bytes of `Panic(0x01)`
+  (`source_events`), the lowered one with no data (`lowered_events`), so `LiftV3 D` fails for every
+  `D` (`liftV3_refused`).
+* *The session lifts do not see it.* No compilation meets their premise `Compilation.Names` for an
+  elaborated program (`SessionLiftV4.not_names`, `Correctness/Lowering/Sim`), so both lifts hold for
+  every `D` with no content (`SessionOrigin.sessionLiftV3_vacuous`, `sessionLiftV4_vacuous`), in
+  particular at `diagramV4`, and cannot be refuted. `loweringBySimulationV5` is its other conjuncts
+  (`loweringBySimulationV5_iff`).
+
+**Culprit.** `SrcFun` (`Solidity/Goals/LoweringSession.lean`) does not ask that the program declares
+`d`. With `Names` over the declarations (`SessionOrigin.DeclaredNames`) the contract above meets
+every premise and the lift fails for every `D` and binding of bodies
+(`sessionLift_declared_refused`), given `Elaborates`: the opaque raw elaborator turns `f();` into
+the call of `assert(false);`. A `#guard` runs it; no theorem proves it.
+
+**Suggested fix.** A new lift statement over the program's declarations, in the names premise and in
+the body binding, on a session that carries panic data; so far only its deployment and step exist
+(`Correctness/Panic/Session/Step.lean`). On the current session the restricted lifts are false,
+given `Elaborates`; on such a session they are open. -/
+
+namespace Solidity.Examples.RedTeam.Statements.SessionLiftPanic
+
+open Solidity.Goals.Shrink.Lowering
+open Solidity.Roadmap (Event Outcome SessionEnv Fixed Address Request)
+open Solidity.Roadmap.G49Final (Behaviour)
+open Solidity.Semantics.IntrinsicSession (spec Bound Frame Wire catalog)
+open Solidity.ContractWorld (World Entry Role Handle)
+open Solidity.Examples.NonVacuity.SessionOrigin (unitOf funF declF compOf Meets meets_of
+  elaborates_of DeclaredNames)
+open Solidity.HuntEntryPoints (prog prog_eq)
+
+/-! ## The refusal, for every diagram and compilation -/
+
+/-- **The refusal**: at a ready horizon, a Source event the lowered history does not have at its
+place refutes `LiftV3`, for every diagram and compilation. At `i = 1`: a request after
+the deployment that Source reverts with panic data and the lowered session shows otherwise. -/
+theorem liftV3_refused_at (D : Diagram) {E : Source.Env} (P : Source.SrcProg E) (c : Compilation)
+    (e : SessionEnv) (n : Nat) (allowed : e.Allowed) (deployed : SessionEnv.ToDeployed P.fixed e)
+    (ready : (Behaviour.ofLang (spec P.fixed).lang ((spec P.fixed).ofWorld (loweredWorld c))).Ready
+      e (transport D n)) {i : Nat} {ev : Event}
+    (source : ((Source.sourceLangEvents E).sem P e n).events[i]? = some ev)
+    (other : ((spec P.fixed).lang.sem (loweredWorld c) e (transport D n)).events[i]? ≠ some ev) :
+    ¬ LiftV3 D P c := by
+  rintro ⟨⟨pc, abs, need⟩, -⟩
+  have sourceReady : (sourceBehaviourV2 D P.fixed P (loweredWorld c)).Ready (pc.envAbs e) n := by
+    rw [abs]; exact ⟨trivial, ready, trivial⟩
+  have le := (pc.need_ok e n ⟨allowed, deployed⟩ sourceReady).2
+  rw [abs, need] at le
+  obtain ⟨tail, eq⟩ : ((Source.sourceLangEvents E).sem P e n).events <+:
+    ((spec P.fixed).lang.sem (loweredWorld c) e (transport D n)).events := le.1
+  obtain ⟨lt, -⟩ := List.getElem?_eq_some_iff.1 source
+  exact other (by rw [← eq, List.getElem?_append_left lt, source])
+
+/-- **The law on a panic**: `Laws.transacts` relates the result of a request's frame to the shown
+outcome by `Matches`, which for a panic admits every revert, whatever its data, and nothing else.
+The missing data is a choice of the concrete session, not of the law. -/
+theorem matches_panic {out : Outcome} :
+    Goals.IntrinsicSession.Matches (.error .panic) out ↔ ∃ d, out = .revert d :=
+  ⟨fun ⟨_, d, h, _⟩ => ⟨d, h⟩, fun ⟨d, h⟩ => ⟨rfl, d, h, fun no => absurd rfl no⟩⟩
+
+open Solidity.Semantics.IntrinsicSession (request go run step deploy) in
+/-- A property of every creation and call the code resolves holds of every executed frame. -/
+theorem run_frames {contracts : List Contract} {main : Nat} {roles : Fin contracts.length → Role}
+    {ctor : (k : Fin contracts.length) → Roadmap.Bytes → Option (Prog contracts[k] [] [])}
+    {entry : (k : Fin contracts.length) → Roadmap.Bytes → Option (Entry contracts[k] Roadmap.Bytes)}
+    {F : Fixed} {wire : Wire} {r : Bound} {e : SessionEnv} {p : Frame (catalog contracts) → Prop}
+    (creates : ∀ k b body, ctor k b = some body → ∀ w self ctx, p ⟨w, .create k self body, ctx⟩)
+    (calls : ∀ k b en, entry k b = some en → ∀ w (t : Handle k) ctx, p ⟨w, .call t en, ctx⟩) :
+    ∀ f ∈ (run main roles ctor entry F wire .fresh e r).frames, p f := by
+  have one : ∀ h n w a, ∀ f ∈ (step entry F wire r e h n w a).frames, p f := by
+    rintro h n w (q | _) f hf
+    · simp only [step, request] at hf
+      repeat' split at hf
+      all_goals first
+        | (cases hf; done)
+        | (cases List.mem_singleton.1 hf; exact calls _ _ _ (by assumption) ..)
+    · cases hf
+  have many : ∀ k h n w, ∀ f ∈ (go entry F wire r e h n w k).frames, p f := by
+    intro k
+    induction k with
+    | zero => intro _ _ _ f hf; cases hf
+    | succ k ih =>
+      intro h n w f hf
+      simp only [go] at hf
+      repeat' split at hf
+      · cases hf
+      · exact one _ _ _ _ _ hf
+      · exact (List.mem_append.1 hf).elim (one _ _ _ _ f) (ih _ _ _ f)
+  have first_ : ∀ f ∈ (deploy main roles ctor F wire r e).frames, p f := by
+    unfold deploy
+    dsimp only
+    repeat' split
+    all_goals first
+      | (intro f hf; cases hf; done)
+      | (intro f hf; cases List.mem_singleton.1 hf; exact creates _ _ _ (by assumption) ..)
+  intro f hf
+  simp only [run] at hf
+  split at hf
+  · exact first_ f hf
+  · exact (List.mem_append.1 hf).elim (first_ f) (many _ _ _ _ f)
+
+/-- `loweringBySimulationV5` is its other conjuncts. -/
+theorem loweringBySimulationV5_iff : Goals.loweringBySimulationV5 ↔
+    letI : FreshNames := productionNames
+    CallerBound ∧ ∃ D : Diagram, D.SimulatesV2 ∧ D.FrameTotal ∧ D.TotalV2 :=
+  letI : FreshNames := productionNames
+  ⟨fun ⟨a, D, s, f, t, _⟩ => ⟨a, D, s, f, t⟩,
+    fun ⟨a, D, s, f, t⟩ => ⟨a, D, s, f, t, NonVacuity.SessionOrigin.sessionLiftV3_vacuous D⟩⟩
+
+/-! ## The contract and its Source session -/
+
+/-- `contract C { function f() public { assert(false); } }`. -/
+def C : Contract :=
+  { vars := [], funs := [("f", { params := [], body := [.assert (.bool false)] })] }
+
+/-- `assert(false);` -/
+def body : Source.Syn (.list (.item .body)) :=
+  .cons (.stmtItem (.simpleStmt (.exprStmt (.call (.ident "assert")
+    (.positional (.cons (.lit (.bool false)) .nil)))))) .nil
+/-- The unit that spells `C`. -/
+def unit : Source.Syn .unit := unitOf [funF .pub body]
+
+/-- Parameters whose hash is a small table, to keep the kernel checks cheap: the word of `f()`
+starts with its actual selector, every other word is 7. A `#guard` below runs the real Keccak. -/
+def fixed : Fixed :=
+  { ledger := fun balance _ a => balance a, regionLen := 1, rootSlots := 1
+    evm := { keccak := fun b => if b = [0x66, 0x28, 0x29] then 0x26121ff0 * 2 ^ 224 else 7,
+             keccak_lt := fun b => by split <;> decide
+             precompile := fun _ _ => none, precompileGas := fun _ _ => 0 } }
+#guard Source.selector "f()" = [0x26, 0x12, 0x1f, 0xf0]
+
+/-- The resolved environment of the unit. -/
+abbrev E : Source.Env := (Source.resolveUnit { pipeline := .legacy } unit).env
+/-- The Source program of the unit, at `fixed`, in the form of `progOf` the kernel evaluates. -/
+def P : Source.SrcProg E := ⟨prog E, .legacy, fixed, "C"⟩
+/-- The unit elaborates. -/
+theorem elaborates : Source.elaborates E = true := elaborates_of _ rfl rfl rfl rfl rfl
+
+/-- What holds of every elaboration of the unit holds of `P`; the unit elaborates. -/
+theorem elaborated {Q : (E : Source.Env) → Source.SrcProg E → Prop}
+    (h : ∀ el, Source.elaborate (Source.resolveUnit { pipeline := .legacy } unit) = some el →
+      Q _ (srcProgOf el fixed "C")) : Q E P := by
+  rw [P, ← prog_eq]
+  exact h _ (if_pos elaborates)
+/-- The selector of `f()`. -/
+def sel : Roadmap.Bytes := [0x26, 0x12, 0x1f, 0xf0]
+/-- The address `fixed` gives the deployment. -/
+def target : Address := ⟨7, by decide⟩
+def user : Address := ⟨5, by decide⟩
+def zero : Roadmap.Word := ⟨0, by decide⟩
+theorem created : fixed.createAddress user ⟨0, by decide⟩ = target := by
+  apply Fin.ext
+  show fixed.evm.createAddress 5 0 = 7
+  unfold Roadmap.Evm.Fixed.createAddress
+  rw [show Roadmap.Evm.beBytes 0 = [] by unfold Roadmap.Evm.beBytes; rfl]
+  decide +kernel
+/-- The successful deployment, the one request `f()`, and the request with its outcome. -/
+def deployment : Event := .deploy user zero [] (.success []) (some target)
+def request : Request := ⟨user, target, zero, zero, sel⟩
+def shown (o : Outcome) : Event := .tx user target zero zero sel o
+/-- Deploy, then call `f()` once. -/
+def env : SessionEnv :=
+  { deployer := user, deployNonce := ⟨0, by decide⟩, deployValue := zero, deployArgs := []
+    balance := fun _ => zero, hasCode := fun _ _ => false, callee := fun _ => .answer (.success [])
+    requests := fun h i => if i = 0 ∧ deployment ∈ h then some (.request request) else none }
+theorem allowed : env.Allowed := ⟨fun _ => rfl, fun _ _ _ => rfl, fun _ _ _ _ _ _ => rfl⟩
+theorem toDeployed : SessionEnv.ToDeployed fixed env := by
+  intro h i q next
+  simp only [env, Option.ite_none_right_eq_some] at next
+  obtain ⟨cond, ⟨⟩⟩ := next
+  exact ⟨created.symm, [],
+    (congrArg (fun a => Event.deploy user zero [] (.success []) (some a) ∈ h) created).mpr cond.2⟩
+
+/-- `Panic(0x01)`: the selector, 31 zero bytes and the code. -/
+def panicBytes : Roadmap.Bytes := [0x4e, 0x48, 0x7b, 0x71] ++ List.replicate 31 0 ++ [1]
+theorem panicBytes_eq : Source.panicData .assert = panicBytes := by decide +kernel
+/-- **The Source session**: the request reverts with the exact bytes of `Panic(0x01)`. -/
+theorem source_events : ((Source.sourceLangEvents E).sem P env (9 : Nat)).events =
+    [deployment, shown (.revert panicBytes)] := by
+  show (Source.sessionFromEvents P env (fixed.createAddress user ⟨0, by decide⟩) 9).events = _
+  rw [created]
+  decide +kernel
+
+/-! ## Its lowered session -/
+
+open Solidity.Tools.RefuteFirst.Session (sessionF sessionF_sound goF deployF)
+
+/-- Its raw compilation. -/
+def comp : Compilation where
+  C := C
+  ctorArgs _ := some []
+  entries input := if input.take 4 = sel then some ⟨"f", [], fun _ _ => .ok [], false⟩ else none
+/-- The program of `f();`. -/
+def entryBody : Prog C [] [] :=
+  .cons (.call "f" .nil .none (.cons (.assert (.simple (.bool false))) .nil)) .nil
+
+/-- **The named hypothesis**, at the production fresh names: the raw elaborator, opaque to the
+kernel, gives `f();` the program `entryBody`. -/
+def Elaborates : Prop := topBlock C [.call (.name "f") []] = .ok ⟨[], entryBody⟩
+/-- The entry each input selects. -/
+def resolved (input : Roadmap.Bytes) : Option (ContractWorld.Entry C Roadmap.Bytes) :=
+  if input.take 4 = sel then some ⟨[], entryBody, fun _ => .ok [], false⟩ else none
+theorem entry_eq (h : Elaborates) : comp.entry = resolved := by
+  funext bytes
+  unfold Elaborates at h
+  simp only [Compilation.entry, resolved, comp]
+  split <;> simp only [Option.bind_some, Option.bind_none, h]
+/-- The code of `comp`, without the elaborator. -/
+def code : Goals.IntrinsicSession.Code :=
+  { contracts := [C], main := 0, roles := fun _ => .contractCode
+    ctor := fun ⟨0, _⟩ _ => some .nil, entry := fun ⟨0, _⟩ => resolved }
+theorem world_eq (h : Elaborates) : loweredWorld comp = ⟨code, .fresh⟩ := by
+  rw [loweredWorld, loweredCode, code, entry_eq h]
+  congr 2 <;> (funext k bytes; match k with | ⟨0, _⟩ => rfl)
+
+theorem sessionF_eq (k : Nat) : sessionF code.main code.roles code.ctor code.entry fixed env 3 k =
+    some (if k = 0 then [deployment] else [deployment, shown (.revert [])]) := by
+  have idle : ∀ h i w k, goF code.entry fixed env 3 h (i + 1) w k = some h := by
+    intro h i w k
+    cases k <;> simp only [goF, env, Nat.succ_ne_zero, false_and, if_false]
+  have at_ : fixed.createAddress env.deployer env.deployNonce = target := created
+  cases k with
+  | zero => unfold sessionF deployF; rw [at_]; decide +kernel
+  | succ k =>
+    simp only [sessionF, goF, idle, Nat.succ_ne_zero, if_false]
+    unfold deployF; rw [at_]; decide +kernel
+
+/-- **The lowered session**: the request, if the horizon reaches it, reverts without data. -/
+theorem lowered_events (h : Elaborates) (r : Bound) (ok : r.NoFail) :
+    ((spec fixed).lang.sem (loweredWorld comp) env r).events =
+      if r.horizon = 0 then [deployment] else [deployment, shown (.revert [])] := by
+  rw [world_eq h]
+  exact sessionF_sound (n := 3) 0 ok (sessionF_eq _)
+
+open Semantics.IntrinsicStorage in
+theorem bind_inputs {α β : Type} {x : Audit α} {f : α → Audit β} (hx : x.inputs = {})
+    (hf : ∀ a, (f a).inputs = {}) : (x >>= f).inputs = {} := by
+  obtain ⟨_ | a, i⟩ := x <;> cases hx
+  · rfl
+  · show Inputs.append {} (f a).inputs = {}
+    rw [hf]; rfl
+
+open Semantics.IntrinsicStorage in
+theorem entryBody_inputs (n : Nat) (σ : State C []) :
+    (Observe.program n entryBody σ).inputs = {} := by
+  simp only [entryBody, Observe.program, Observe.statement]; rfl
+
+/-- The lowered session hashes nothing. -/
+theorem hashed_nil (h : Elaborates) (r : Bound) :
+    Semantics.IntrinsicSession.hashed fixed (loweredWorld comp) env r = [] := by
+  rw [world_eq h]
+  have closed : ∀ f : Frame (catalog code.contracts), (∀ n, f.inputsAt n = {}) →
+      f.inputs.hashed = [] := by
+    intro f all
+    unfold Frame.inputs
+    split <;> first | rfl | (rw [all]; rfl)
+  refine List.flatMap_eq_nil_iff.2 (run_frames (p := fun f => f.inputs.hashed = []) ?_ ?_)
+  · intro ⟨0, _⟩ b body resolves w self ctx
+    cases resolves
+    refine closed _ fun n => ?_
+    simp only [Frame.inputsAt, Semantics.IntrinsicStorage.Frame.create]
+    split
+    · rfl
+    · show Semantics.IntrinsicStorage.Audit.inputs (ite _ _ _) = {}
+      split <;> first
+        | rfl
+        | exact bind_inputs rfl fun _ => bind_inputs rfl fun _ => bind_inputs rfl fun _ => rfl
+  · intro ⟨0, _⟩ b en resolves w t ctx
+    change (if _ then some _ else none) = some en at resolves
+    split at resolves <;> cases resolves
+    refine closed _ fun n => bind_inputs ?_ fun _ => rfl
+    unfold Semantics.IntrinsicStorage.Frame.callFrame
+    split
+    · rfl
+    · exact bind_inputs rfl fun _ => bind_inputs rfl fun σ =>
+        bind_inputs (entryBody_inputs n σ) fun _ => bind_inputs rfl fun _ => rfl
+
+/-- **`LiftV3` fails at the panicking entry**, for every diagram. -/
+theorem liftV3_refused (h : Elaborates) (D : Diagram) : ¬ LiftV3 D P comp := by
+  have ok := Correctness.Lowering.Sim.SessionLiftV4.transport_noFail D 9
+  have lowered : ((spec fixed).lang.sem (loweredWorld comp) env (transport D 9)).events[1]? ≠
+      some (shown (.revert panicBytes)) := by
+    rw [lowered_events h _ ok]
+    split <;> decide +kernel
+  have ready := Correctness.Lowering.Sim.SessionLiftV4.ready_of_hashed_nil fixed _ env _ ok
+    (hashed_nil h _)
+  exact liftV3_refused_at D P comp env 9 allowed toDeployed ready (i := 1)
+    (by rw [source_events]; rfl) lowered
+
+/-! ## The premises of the session lift -/
+
+theorem entries (e : SessionEnv) (F : Source.Fr) (input : Roadmap.Bytes) (main : F.contract = "C") :
+    comp.entries input = entryOf P C e F input := by
+  have typed : ((P.glob e).prog.body ((P.glob e).dispatchFn "C" (declF body))).isSome = true :=
+    (by decide +kernel :
+      ((P.glob env).prog.body ((P.glob env).dispatchFn "C" (declF body))).isSome = true)
+  have selects : (P.glob e).selector (Source.sigOf E.layout (declF body).name []) = sel :=
+    (by decide +kernel : (P.glob env).selector (Source.sigOf E.layout (declF body).name []) = sel)
+  have exposed : E.exposed "C" = [declF body] := rfl
+  have sig : (declF body).fnSig E = some ([], []) := rfl
+  have picks : (P.glob e).pickFn F input =
+      if input.take 4 = sel then some (declF body) else none := by
+    simp only [Source.Glob.pickFn, main, exposed, List.find?_cons, List.find?_nil, typed, sig,
+      selects, Bool.true_and]
+    split <;> split <;> simp_all
+  rw [entryOf, picks]
+  by_cases hs : input.take 4 = sel
+  · have : input.isEmpty = false := by cases input <;> first | cases hs; done | rfl
+    simp only [comp, hs, if_true, this]; rfl
+  · simp only [comp, hs, if_false]
+
+/-- The raw compilation is the one whose entries are the Source dispatch. -/
+theorem comp_eq : comp = compOf P C :=
+  congrArg (Compilation.mk C fun _ => some []) (funext fun input => entries _ _ input rfl)
+/-- **Every premise holds**, with `DeclaredNames` for `Names`, given `Elaborates`. -/
+theorem meets (h : Elaborates) : Meets unit C :=
+  meets_of (vs := []) (fns := [funF .pub body]) rfl elaborates
+    ⟨rfl, rfl, rfl, rfl, List.pairwise_singleton _ _⟩ rfl rfl
+    (List.forall_mem_singleton.2 (.mk (List.mem_singleton.2 rfl)
+      ⟨rfl, rfl, rfl, rfl, Correctness.Lowering.Total.Spells.items_spellsT _ _ _ rfl⟩))
+    (fun _ mem => by
+      cases List.mem_singleton.1 mem
+      exact ⟨_, _, h, .cons (.callNone "f" .nil (.cons (.assert (.bool false)) .nil)) .nil⟩)
+    rfl rfl
+
+/-- The session lifts with their premise on names (`N`) and their binding of bodies (`B`) as
+parameters. -/
+def SessionLiftOver [FreshNames] (N B : ∀ {E : Source.Env}, Source.SrcProg E → Compilation → Prop)
+    (D : Diagram) : Prop :=
+  ∀ (u : Source.Syn .unit) (pipeline : Roadmap.Pipeline) (el : Source.Elaborated)
+    (fixed : Fixed) (main : String) (c : Compilation),
+    Source.elaborate (Source.resolveUnit { pipeline } u) = some el →
+    Origin (srcProgOf el fixed main) u c → N (srcProgOf el fixed main) c → c.Accepted →
+      B (srcProgOf el fixed main) c ∧ LiftV3 D (srcProgOf el fixed main) c
+example [FreshNames] (D : Diagram) : SessionLiftV3 D =
+    SessionLiftOver (fun P c => c.Names P) (fun P c => BodiesBound D P c) D := rfl
+example [FreshNames] (D : Diagram) : SessionLiftV4 D =
+    SessionLiftOver (fun P c => c.Names P) (fun P c => BodiesBoundV3 D P c) D := rfl
+
+/-- **With `Names` over the declarations, both session lifts fail for every diagram**, whatever
+the binding of bodies. -/
+theorem sessionLift_declared_refused (h : Elaborates)
+    (B : ∀ {E : Source.Env}, Source.SrcProg E → Compilation → Prop) (D : Diagram) :
+    letI : FreshNames := productionNames
+    ¬ SessionLiftOver (fun P c => DeclaredNames c P) B D := fun lift =>
+  liftV3_refused h D (comp_eq ▸ elaborated (Q := fun _ P => LiftV3 D P (compOf P C)) fun el he =>
+    have ⟨o, n, a⟩ := (meets h .legacy).2 el he fixed
+    (lift unit .legacy el fixed "C" _ he o n a).2)
+
+/-! ## Compiled checks and axiom pins -/
+
+-- `Elaborates`, run
+#guard match topBlock C [.call (.name "f") []] with
+  | .ok ⟨[], .cons (.call "f" .nil .none (.cons (.assert (.simple (.bool false))) .nil)) .nil⟩ =>
+    true
+  | _ => false
+
+-- the same mismatch at the real Keccak
+#guard (Tools.RefuteFirst.Session.sessions C ["f"]).map (fun (source, lowered) =>
+  let outcomes := Semantics.IntrinsicSession.outcomeIn
+  (source.events.filterMap outcomes, lowered.filterMap outcomes)) =
+    some ([.success [], .revert panicBytes], [.success [], .revert []])
+
+open Lean Elab Command in
+run_elab do
+  for target in [``liftV3_refused_at, ``matches_panic, ``source_events, ``lowered_events,
+      ``liftV3_refused, ``comp_eq, ``meets, ``sessionLift_declared_refused,
+      ``loweringBySimulationV5_iff] do
+    unless (← collectAxioms target).all [``propext, ``Classical.choice, ``Quot.sound].contains do
+      throwError "unexpected axioms of {target}"
+
+end Solidity.Examples.RedTeam.Statements.SessionLiftPanic
