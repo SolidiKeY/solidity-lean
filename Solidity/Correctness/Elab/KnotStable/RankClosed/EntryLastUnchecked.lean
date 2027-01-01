@@ -15,15 +15,15 @@ open StatementLexLift (Stays)
 
 attribute [local irreducible] RawExpr.uncheck depth depths
 
--- Reuse the constructor traversal and the depth algebra as in EntryTryRoom.
-local elab "private_names " file:ident ids:ident* : command =>
-  Lean.Elab.Command.modifyScope fun scope => { scope with openDecls := ids.toList.map (fun id =>
-    Lean.OpenDecl.explicit id.getId (Lean.mkPrivateNameCore
-      (`Solidity.Correctness.Elab.KnotStable.RankClosed ++ file.getId)
-      (`Solidity.ElabKnotLaws.RankClosed ++ file.getId ++ id.getId))) ++ scope.openDecls }
-
-private_names LoopPreparationPeak mapMFuel_keep mapM_args
-private_names EntryLastComponent constructors args_le
+-- Read the two existing private interfaces without changing their owning modules.
+run_cmd do
+  let source := `Solidity.Correctness.Elab.KnotStable.RankClosed
+  let owner := `Solidity.ElabKnotLaws.RankClosed
+  let imports := [(`LoopPreparationPeak, [`mapMFuel_keep, `mapM_args]),
+    (`EntryLastComponent, [`constructors, `args_le])]
+  let declarations := imports.flatMap fun (mod, names) => names.map fun name =>
+    Lean.OpenDecl.explicit name (Lean.mkPrivateNameCore (source ++ mod) (owner ++ mod ++ name))
+  Lean.Elab.Command.modifyScope fun scope => { scope with openDecls := declarations ++ scope.openDecls }
 
 private theorem mapped_depths {F : RawExpr → Except String RawExpr} {as bs : List RawExpr}
     {B : Nat} (keep : ∀ a b, F a = .ok b → enc B (depth b) ≤ enc B (depth a))
@@ -99,11 +99,6 @@ private theorem mapped_option_bound {B n : Nat} {a b : Option RawExpr}
     rfl
   exact mapped_asks_bound mapped low
 
-local macro "stages " run:ident : tactic => `(tactic| (
-  try simp only [pure_bind] at $run:ident
-  repeat' (obtain ⟨_, _, next⟩ := bind_ok $run; clear $run; have $run := next; clear next)
-  cases $run:ident))
-
 /-- The expressions requested by a rewritten statement have bounded depth. -/
 private theorem asks_keep (B : Nat) : KeepsRoots (fun e => enc B (depth e)) asks := by
   intro s t run
@@ -115,9 +110,12 @@ private theorem asks_keep (B : Nat) : KeepsRoots (fun e => enc B (depth e)) asks
   all_goals first
     | (cases run; done)
     | (obtain ⟨_, own, run⟩ := bind_ok run
-       stages run
+       obtain ⟨_, _, result⟩ := bind_ok run
+       cases result
        exact mapped_asks_bound own low)
-    | (stages run
+    | (try simp only [pure_bind] at run
+       repeat' obtain ⟨_, _, run⟩ := bind_ok run
+       cases run
        simp only [asks, RawStmt.exprs, List.forall_mem_append, List.forall_mem_cons,
          List.not_mem_nil, false_implies, implies_true, and_true] at low ⊢
        all_goals first
@@ -143,11 +141,16 @@ private theorem loop_invariants_keep : KeepsRoots invariantCount loopInvariants 
   all_goals first
     | (cases run; done)
     | (obtain ⟨_, own, run⟩ := bind_ok run
-       stages run
+       obtain ⟨_, _, result⟩ := bind_ok run
+       cases result
        simp only [RawStmt.mapExprsM] at own
-       stages own
+       repeat' obtain ⟨_, _, own⟩ := bind_ok own
+       cases own
        exact Nat.le_refl _)
-    | (stages run; exact Nat.le_refl _)
+    | (try simp only [pure_bind] at run
+       repeat' obtain ⟨_, _, run⟩ := bind_ok run
+       cases run
+       exact Nat.le_refl _)
 
 private theorem deep_bound {g : RawExpr → Nat} {roots : RawStmt → List RawExpr}
     (keeps : KeepsRoots g roots) {ss out : List RawStmt} (run : uncheckStmts ss = .ok out)
