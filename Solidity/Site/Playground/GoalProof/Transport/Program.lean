@@ -185,9 +185,8 @@ theorem tryCall_run {ρ κ Γ₁ Γ₂ Γ₃ Γ₄ ps Γf : Ctx} (c : ExtCall C 
       (TRun.tryCall (extCall fs c) rets h₁ ok' h₂ err' code h₃ pnc' h₄ other' (args fs sargs) hs
         sb' self) := fun σ => by
   unfold TRun.tryCall
-  rw [addr_state, extCall_keyT, selfPanicCode_state,
-    show TRun.call (args fs sargs) (.rets rets.toRet) hs sb' (state fs σ) = _ from
-      call_run sargs (.rets rets.toRet) hs hsb σ, show (state fs σ).tx = σ.tx from rfl]
+  rw [addr_state, extCall_keyT, selfPanicCode_state, call_run sargs (.rets rets.toRet) hs hsb σ]
+  rw [show (state fs σ).tx = σ.tx from rfl]
   have hp : ∀ w, ((pnc' ((state fs σ).withEnv (TEnv.append κ
         (code.decodeT (H := (state fs σ).H) w) (state fs σ).env))).map fun o =>
           (⟨o.st.drop ((Ext.append Γ κ).trans h₃), o.ext⟩ : Out (withFuns C fs) σ.H Γ)) =
@@ -229,9 +228,8 @@ theorem catchBytes_state {ρ ps Γf : Ctx} (c : ExtCall C Γ) (rets : Binders ρ
     TRun.catchBytes (extCall fs c) rets (args fs sargs) hs sb' self (state fs σ) =
       TRun.catchBytes c rets sargs hs sb self σ := by
   unfold TRun.catchBytes
-  rw [addr_state, extCall_keyT, selfPanicCode_state,
-    show TRun.call (args fs sargs) (.rets rets.toRet) hs sb' (state fs σ) = _ from
-      call_run sargs (.rets rets.toRet) hs hsb σ, show (state fs σ).tx = σ.tx from rfl]
+  rw [addr_state, extCall_keyT, selfPanicCode_state, call_run sargs (.rets rets.toRet) hs hsb σ]
+  rw [show (state fs σ).tx = σ.tx from rfl]
   cases TRun.call sargs (.rets rets.toRet) hs sb σ with
   | ok => rfl
   | error e => cases e <;> rfl
