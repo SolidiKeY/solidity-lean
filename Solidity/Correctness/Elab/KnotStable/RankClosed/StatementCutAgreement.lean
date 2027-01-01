@@ -42,9 +42,9 @@ theorem stmtArm_at (s : RawStmt) (sc : ElabScope) (st : ECtx × Nat) (memo : Cal
 /-- The statement premise of `ElabKnotLaws.stableOfArms` at `weightedRank C p`. -/
 theorem stmtArm (coverage : ∀ s sc st memo, CoveredAt C p s sc st memo)
     (s : RawStmt) (sc : ElabScope) :
-    (knotF C (cut (weightedRank C p) (weightedRank C p (.stmt s) sc)
-        (knotWith (weightedRank C p) C)) (.stmt s)).run sc =
-      (knotF C (knotWith (weightedRank C p) C) (.stmt s)).run sc := by
+    let rank := weightedRank C p
+    (knotF C (cut rank (rank (.stmt s) sc) (measured C p)) (.stmt s)).run sc =
+      (knotF C (measured C p) (.stmt s)).run sc := by
   funext st memo
   exact stmtArm_at C p s sc st memo (coverage s sc st memo)
 
