@@ -24,6 +24,11 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryLevelHoist.lean:Solidity.ElabKnotLaws.RankClosed.EntryLevelHoist.element_last": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryLevelHoist.lean:Solidity.ElabKnotLaws.RankClosed.EntryLevelHoist.ordinary_last": [
   "Classical.choice",
   "Quot.sound",

@@ -39,20 +39,20 @@ rises. This file compares the level at the requests of a hoist and of a call-ret
 
 | request | the rise | the entry rank with `last C t` |
 |---|---|---|
-| `#abiDecode` of `abi.decode(x, T)` | by four (`decode_rises`) | no drop if both names are raised (`decode_fails`); an earlier drop if only `abi.decode` is, and `#abiDecode` costs less than the reserve (`decode_leads`); otherwise open |
-| the read of `#sliceAt(view, ix)` | iff the tally of `view` is below that of `ix` plus two (`element_level`) | no drop if `#sliceAt` and `#sliceIndex` are raised and `ix` costs at least as much as `view`, by weight and by each potential (`element_fails`); otherwise open |
-| a candidate `g` for no result | by one, if `f` is not `Written` (`candidate_rises`) | an earlier drop if `f` is raised, `g` is not and costs less than the reserve (`candidate_leads`); otherwise open |
+| `#abiDecode` of `abi.decode(x, T)` | by four (`decode_rises`) | no drop if both names are raised and no charge is above its reserve (`decode_fails`); an earlier drop if only `abi.decode` is, and `#abiDecode` costs less than the reserve (`decode_leads`); otherwise open |
+| the read of `#sliceAt(view, ix)` | iff the tally of `view` is below that of `ix` plus two (`element_level`) | where it does not rise, `last C t` drops (`element_last`); where it does, no drop if `#sliceAt` and `#sliceIndex` are raised, no charge is above its reserve and `ix` costs at least as much as `view`, by weight and by each potential (`element_fails`); otherwise open |
+| a candidate `g` for no result | by one, if `f` and `g` are not `Written` and the arguments of `f` count nothing (`candidate_rises`) | an earlier drop if `f` is raised, `g` is not and costs less than the reserve (`candidate_leads`); otherwise open |
 | the chain of tests of `bool8()` | from zero (`tree_fails`), also against `.callRet` | no drop for charges that are zero at `bool8` |
-| an opening of `#sliceRaw` | at `nested`, for the total opener (`raw_rises`) | not compared here; the count of opened slices put ahead drops at every opening if the two openers agree there (`EntryRawPrelude.prelude_below`) |
+| an opening of `#sliceRaw` | at `nested`, for the total opener (`raw_rises`) | not compared here; the count of opened slices, put ahead, drops at an opening if its charges meet `EntryRawPrelude.Opens`, which charges `#sliceRaw`, and the two openers agree (`EntryRawPrelude.prelude_below`) |
 
-The first two rows ask that no charge is above its reserve. By `rises` a rise of the level is one of `last C t`,
-unless the parent costs far more than the request. So `last C t` itself rises in the first row, at `element_fails` and
-at `tree_fails`, and the residual obligation is that a component before it drops there. The same is left where the
-table says open, and at the other candidates and chains of `Open` below a name of `Written`.
+By `rises` a rise of the level is one of `last C t`, unless the parent costs far more than the request. So
+`last C t` itself rises in the first row, at `element_fails` and at `tree_fails`, and the residual obligation is that
+a component before it drops there. The same is left where the table says open, and at the other candidates and chains of `Open` below a name of `Written`.
 
 **Changes that might avoid it**, not examined here: a `count` with two more at `abi.decode`, `#sliceDecode` and
 `#sliceAt` for the first two rows; for the next two, a level read above a floor that such a candidate costs, as
-`EntryResidual.comp` reads the leading charge. The last row needs only the count of opened slices.
+`EntryResidual.comp` reads the leading charge. For the last row, the count of opened slices, under the two
+conditions in the table.
 
 That production reaches the instances of the table is not proved. `raw_rises` is about `inlineSliceOpenV2`, as the
 kernel cannot run `inlineSliceOpen`.
@@ -540,7 +540,7 @@ theorem candidate_rises (hf : ¬ Written f) (hg : ¬ Written g) (hs : tallies C 
   have := names_tally (C := C) (M := M) hn
   show level C M (.stmt (.call _ as)) = 2 * _ + 1
   simp [level_call, called, tally, paid hf, paid hg, *]
-/-- **there an earlier component drops**, if `f` is raised and `g` is not: a raised `f` is charged the reserve, and an unraised `g` its own charge. -/
+/-- **there an earlier component drops**, if `f` is raised, `g` is not and the charge of `g` is below the reserve. -/
 theorem candidate_leads {r : Nat} {b : ElabScope → String → Nat} {p : DispatchReserve.Part}
     (hf : RaisedEntry.Raised sc f) (hg : ¬ RaisedEntry.Raised sc g) (calm : b sc g < r) (hn : DispatchNames as) :
     DispatchReserve.value (RaisedEntry.entry r b p) (.stmt (candidateCall none as g)) sc <
@@ -613,15 +613,16 @@ theorem decode_rises (base : Follows C t) (h : Decode.DecodeRequest C e a) :
     rw [SliceDecodeCosts.call_cost (k := 2) rfl (by decide) (by decide) (by decide),
       SliceDecodeCosts.call_cost (k := 1) rfl (by decide) (by decide) (by decide)]
     simp only [weights]; omega
-/-- **The rank with `last C t` does not drop there** if `sc` declares neither `#abiDecode` nor one of
-`abi.decode` and `#sliceDecode`: both earlier components tie. -/
+/-- **The rank with `last C t` does not drop there** if both names are raised and no charge is above its reserve
+(`low`): then neither earlier component drops. A charge of `abi.decode` above the reserve can make one drop. -/
 theorem decode_fails (base : Follows C t) (h : Decode.DecodeRequest C e a) (hr : RaisedEntry.Raised sc abiDecodeName)
     (hd : RaisedEntry.Raised sc "abi.decode") (low : ∀ f, b sc f ≤ r ∧ b' sc f ≤ r') :
     ¬ WellFoundedRelation.rel (entryRank C t r r' b b' (.hoist a) sc) (entryRank C t r r' b b' (.hoist e) sc) := by
   refine no_drop (decode_rises (M := 0) base h).2 ?_ ?_ <;> cases h <;> rw [call_value, call_value] <;>
     simp only [DispatchReserve.charge, if_pos hr, if_pos hd, exprPotentials] <;>
     have := low abiDecodeName <;> have := low "abi.decode" <;> omega
-/-- **A declared `#abiDecode` pays instead**: its charge is below the reserve of a raised `abi.decode`. -/
+/-- **Both earlier components drop there instead**, if `abi.decode` is raised, `#abiDecode` is not, as where it is
+declared, and the charge of `#abiDecode` is below the reserve. -/
 theorem decode_leads (h : Decode.DecodeRequest C e a) (hr : ¬ RaisedEntry.Raised sc abiDecodeName)
     (hd : RaisedEntry.Raised sc "abi.decode") (low : b sc abiDecodeName < r) :
     DispatchReserve.value (RaisedEntry.entry r b p) (.hoist a) sc <
@@ -637,8 +638,18 @@ theorem element_level {T : String} {view : RawExpr} {v : SliceView} {pre : List 
   have := open_tally (C := C) (M := M) h
   simp only [level, tally, tallies, List.length_cons, List.length_nil, Nat.reduceAdd,
     paid (unwritten (f := "#sliceAt") rfl (by decide)), paid (unwritten (f := "#sliceIndex") rfl (by decide))]; omega
-/-- **There the rank does not drop either**, if the index is as costly as the view in each component, as at
-`#sliceAt(view, view)`, and `sc` declares neither `#sliceIndex` nor `#sliceAt`. -/
+/-- **The transfer at the other side**: where the level does not rise, `last C t` drops at the read. -/
+theorem element_last [FreshNames] (base : Follows C t) {T : String} {view : RawExpr} {v : SliceView} {pre : List RawStmt}
+    (ix : RawExpr) (h : inlineSliceOpen T view = .ok (v, pre)) (tal : tally C (params sc) ix + 2 ≤ tally C (params sc) view) :
+    last C t (.hoist (.index (.name v.base) (.call "#sliceIndex" [v.off, v.len, ix, .field (.name v.base) "length"]))) sc <
+      last C t (.hoist (.call "#sliceAt" [view, ix])) sc := by
+  have r : SliceRequest (fun _ _ => False) _ _ := .element ix h
+  have low := (EntrySlices.transfers_of_refined (C := C) fun _ _ _ low => low).request sc _ _ r
+    (SliceCodings.request_strict (fun _ _ => False.elim) r)
+  exact transfer base (base _ _ _ _ low) (Nat.le_of_lt low)
+    (Nat.not_lt.mp fun up => Nat.not_lt.mpr tal ((element_level ix h).1 up))
+/-- **Where the level rises the rank does not drop either**, if both names are raised, no charge is above its reserve
+(`low`), and the index is at least as costly as the view by weight and by each potential, as at `#sliceAt(view, view)`. -/
 theorem element_fails (base : Follows C t) {T : String} {view : RawExpr} {v : SliceView} {pre : List RawStmt} (ix : RawExpr)
     (h : inlineSliceOpen T view = .ok (v, pre)) (tal : tally C (params sc) view < tally C (params sc) ix + 2)
     (heavy : weight C view ≤ weight C ix) (pot : ∀ r b p, exprPotential (RaisedEntry.entry r b p sc).w view ≤
@@ -745,6 +756,8 @@ theorem raw_rises (C : Contract) (M : Nat) (f : String) : ∃ v pre s,
 #guard_msgs (whitespace := lax) in #print axioms decode_leads
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryLevelHoist.element_fails' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms element_fails
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryLevelHoist.element_last' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms element_last
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryLevelHoist.tree_fails' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms tree_fails
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryLevelHoist.raw_rises' depends on axioms: [propext, Classical.choice, Quot.sound] -/
