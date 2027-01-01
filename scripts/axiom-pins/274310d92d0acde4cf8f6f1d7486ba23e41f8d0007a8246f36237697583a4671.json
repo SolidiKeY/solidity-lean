@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/Stress/Eip712Hashing/Refusals.lean:Solidity.Examples.Stress.Eip712Hashing.Refusals.flag_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

@@ -3,12 +3,12 @@ import Solidity.SolcValidation.IrParse
 /-!
 # Mutation kills: the solc IR reader
 
-Each theorem of the first part is a law of a definition of `SolcValidation/IrParse.lean` that one
+Each theorem is a law of a definition of `SolcValidation/IrParse.lean` that one
 small change of the definition breaks, where the library modules that use it still checked.  The
 docstrings name the change; most laws put a refused text beside its accepted neighbour.  For the
 parser definitions a later check (the token certificate or `objectWf`) often still refuses the text
 under the mutant; the law then fixes the message, that is, where the text is refused.
-The second part shows that the reader accepts some texts solc refuses.
+`RedTeam/Hunt/IrReader.lean` shows texts that solc refuses and the reader accepts.
 -/
 
 namespace Solidity.MutationKillsIrReader
@@ -310,49 +310,6 @@ theorem members_distinct :
       some "tree violates scoping or static rules" := by
   decide +kernel
 
-/-! ## Texts solc refuses and the reader accepts
-
-Each text below was given to solc 0.8.38 (`--strict-assembly`), which refuses it with the quoted
-error.  The refusals are observations of that compiler, not theorems; the theorems say that the
-reader succeeds. -/
-
-/-- solc: `"x." is not a valid identifier (ends with a dot)` and
-`"a..b" is not a valid identifier (contains consecutive dots)`. -/
-theorem accepts_dotted_names :
-    refusal (parse (code "let x. := 1")) = none ∧
-    refusal (parse (code "let a..b := 1")) = none := by
-  decide +kernel
-
-/-- solc: `Expected identifier but got 'ILLEGAL'`; `The identifier "jump" is reserved and can not be
-used`; `Cannot use builtin function name "verbatim_1i_1o" as identifier name`. -/
-theorem accepts_reserved_names :
-    refusal (parse (code "let hex := 1")) = none ∧ refusal (parse (code "let jump := 1")) = none ∧
-      refusal (parse (code "function verbatim_1i_1o() { }")) = none := by
-  decide +kernel
-
-/-- solc: `Variable name x already taken in this scope`. -/
-theorem accepts_shadowing_across_function :
-    refusal (parse (code "let x := 1 function g() { let x := 2 }")) = none := by
-  decide +kernel
-
-/-- solc: `Object name cannot be empty`; `Expected 'StringLiteral' but got 'ILLEGAL'` (an invalid
-escape, and an unescaped non-ASCII character).  The reader keeps object names as raw text, as the
-header of `IrParse.lean` says, so it accepts all three here. -/
-theorem accepts_bad_object_names :
-    refusal (parse "object \"\" { code { } }") = none ∧
-      refusal (parse "object \"\\q\" { code { } }") = none ∧
-      refusal (parse "object \"é\" { code { } }") = none := by
-  decide +kernel
-
-/-- solc: `Object name cannot be the same as the name of the containing object`;
-`Object name "a" already exists inside the containing object` (`\x61` is `a`; the
-reader compares raw text, as the header of `IrParse.lean` says). -/
-theorem accepts_repeated_object_names :
-    refusal (parse "object \"A\" { code { } object \"A\" { code { } } }") = none ∧
-      refusal (parse "object \"A\" { code { } data \"a\" hex\"00\" data \"\\x61\" hex\"01\" }")
-        = none := by
-  decide +kernel
-
 end Solidity.MutationKillsIrReader
 
 /-- info: 'Solidity.MutationKillsIrReader.lex_id_start' does not depend on any axioms -/
@@ -445,13 +402,3 @@ end Solidity.MutationKillsIrReader
 #guard_msgs in #print axioms Solidity.MutationKillsIrReader.block_init
 /-- info: 'Solidity.MutationKillsIrReader.members_distinct' depends on axioms: [propext] -/
 #guard_msgs in #print axioms Solidity.MutationKillsIrReader.members_distinct
-/-- info: 'Solidity.MutationKillsIrReader.accepts_dotted_names' depends on axioms: [propext] -/
-#guard_msgs in #print axioms Solidity.MutationKillsIrReader.accepts_dotted_names
-/-- info: 'Solidity.MutationKillsIrReader.accepts_reserved_names' depends on axioms: [propext] -/
-#guard_msgs in #print axioms Solidity.MutationKillsIrReader.accepts_reserved_names
-/-- info: 'Solidity.MutationKillsIrReader.accepts_shadowing_across_function' depends on axioms: [propext] -/
-#guard_msgs in #print axioms Solidity.MutationKillsIrReader.accepts_shadowing_across_function
-/-- info: 'Solidity.MutationKillsIrReader.accepts_bad_object_names' depends on axioms: [propext] -/
-#guard_msgs in #print axioms Solidity.MutationKillsIrReader.accepts_bad_object_names
-/-- info: 'Solidity.MutationKillsIrReader.accepts_repeated_object_names' depends on axioms: [propext] -/
-#guard_msgs in #print axioms Solidity.MutationKillsIrReader.accepts_repeated_object_names

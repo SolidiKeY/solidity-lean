@@ -7,7 +7,8 @@ import Solidity.Examples.RedTeam.Hunt.BackendCompiler
 **Result.** The code accepted by `Compiler.compile` leaves other raw storage than solc's in two ways
 that `docs/solc-alignment.md` does not list. `compiler_endpoint_correct` is not refuted by either.
 
-* *A constant takes a slot (new).* `contract!` makes a `constant` or `immutable` a root of
+* *A constant takes a slot* (also in `Hunt/ConstantsImmutables.lean` and `Hunt/StorageLayout.lean`).
+  `contract!` makes a `constant` or `immutable` a root of
   `Contract.vars`, and `rootSlot` counts every root, so each later variable is stored too far:
   after `uint constant K = 1; uint x;`, `x = 5` writes slot 1, solc's slot 0. `Shifted.constant`,
   `Shifted.immutable`.

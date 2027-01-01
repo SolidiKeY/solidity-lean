@@ -1,0 +1,7 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementOpAssignGeneralOrder.lean:Solidity.ElabKnotLaws.RankClosed.StatementOpAssignGeneralOrder.opAssignOther": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

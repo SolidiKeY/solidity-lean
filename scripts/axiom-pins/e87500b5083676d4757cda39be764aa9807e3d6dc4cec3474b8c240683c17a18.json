@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/Stress/SlashingStaking/Books.lean:Solidity.Examples.Stress.SlashingStaking.History.backed": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

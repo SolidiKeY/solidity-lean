@@ -1,5 +1,5 @@
 import Solidity.Yul.Views.RetainedSourceTrace
-import Solidity.Yul.Views.RetainedOwnershipRefresh
+import Solidity.Yul.Views.RetainedOwnershipPlan
 import Solidity.Yul.Views.RetainedStorageControls
 
 namespace Solidity.Yul.Views.Controls
@@ -28,8 +28,8 @@ def rhCalleePlan := rhPlan.relocalize (Source.Locals.nil (D := agEnv.layout))
 
 theorem rh_raw_chronological : RetainedSourceTrace rhLayout (Source.applyOp packedStepFrame rhPlan.sourceOp)
     (Source.Locals.nil,agShrink.2.2) rhHistory (.ok (),(Source.Locals.nil,rhPlan.step.1.2.2)) rhHistory := by
-  have trace := RetainedSourceTrace.rawWrite (layout := rhLayout) agFixed rhHistory 101 3
-    (Source.Locals.nil,agShrink.2.2) rhResidual rfl rhCalleePlan
+  have trace := RetainedSourceTrace.rawWrite (layout := rhLayout) rhHistory 101 3
+    (Source.Locals.nil,agShrink.2.2) rhResidual rfl rhCalleePlan.toCheckedWrite
   rw [rhCalleePlan.nonstatic rfl] at trace
   rw [rhPlan.nonstatic rfl]
   exact trace

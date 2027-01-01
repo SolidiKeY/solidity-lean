@@ -1,19 +1,4 @@
 {
- "Solidity/Examples/MutationKills/IrReader.lean:Solidity.MutationKillsIrReader.accepts_bad_object_names": [
-  "propext"
- ],
- "Solidity/Examples/MutationKills/IrReader.lean:Solidity.MutationKillsIrReader.accepts_dotted_names": [
-  "propext"
- ],
- "Solidity/Examples/MutationKills/IrReader.lean:Solidity.MutationKillsIrReader.accepts_repeated_object_names": [
-  "propext"
- ],
- "Solidity/Examples/MutationKills/IrReader.lean:Solidity.MutationKillsIrReader.accepts_reserved_names": [
-  "propext"
- ],
- "Solidity/Examples/MutationKills/IrReader.lean:Solidity.MutationKillsIrReader.accepts_shadowing_across_function": [
-  "propext"
- ],
  "Solidity/Examples/MutationKills/IrReader.lean:Solidity.MutationKillsIrReader.args_head": [
   "propext"
  ],

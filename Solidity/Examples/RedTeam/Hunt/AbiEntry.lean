@@ -20,7 +20,8 @@ rows followed by actual Source getter rows".
 
 **Culprit.** `Glob.pickFn` (`Solidity/Source/Eval.lean:603`) keeps a base function whose signature a
 public state variable of a derived contract overrides, and `dispatch` asks it before `pickGetter`. The
-compiled table is built from the same two lists in the same order.
+compiled table is built from the same two lists in the same order. `Hunt/EntryPoints.lean`
+(`wrong_function`) and `Hunt/Getters.lean` show the defect in source runs.
 
 **Outside source.** For `contract Base { function v() external view virtual returns (uint256)
 { return 1; } } contract Over is Base { uint256 public override v = 2; }`, solc's `Over` answers `v()`

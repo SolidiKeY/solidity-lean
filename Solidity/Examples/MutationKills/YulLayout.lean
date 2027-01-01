@@ -135,8 +135,8 @@ theorem cellsT_mapping (V : Geometry) (P : Params) (v : Layout) (l : Loc) (t : T
     (c : Cell) : ¬ V.cellsT P (.mapping v) l t m c := by
   simp only [Geometry.cellsT, not_false_eq_true]
 
-/-- A scalar has no parts to overlap: it is separated at every location, so `write_read` applies
-to every scalar write. Mutant: `Separated` is false of scalars. -/
+/-- A scalar has no parts to overlap: it is separated at every location, which is one
+premise of `write_read`. Mutant: `Separated` is false of scalars. -/
 theorem scalar_separated (V : Geometry) (P : Params) (w : Nat) (l : Loc) (t : Tree) (m : Phys) :
     V.Separated P (.scalar w) l t m := by
   simp only [Geometry.Separated]

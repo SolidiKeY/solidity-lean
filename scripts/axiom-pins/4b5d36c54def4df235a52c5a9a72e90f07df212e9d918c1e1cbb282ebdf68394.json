@@ -1,0 +1,60 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/NestedCallValueOutside.lean:Solidity.ElabKnotLaws.RankClosed.NestedCallValueOutside.callValue_agree": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/NestedCallValueOutside.lean:Solidity.ElabKnotLaws.RankClosed.NestedCallValueOutside.callValue_outside": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/NestedCallValueOutside.lean:Solidity.ElabKnotLaws.RankClosed.NestedCallValueOutside.clauses_of_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/NestedCallValueOutside.lean:Solidity.ElabKnotLaws.RankClosed.NestedCallValueOutside.keeps_fails": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/NestedCallValueOutside.lean:Solidity.ElabKnotLaws.RankClosed.NestedCallValueOutside.landed_agree": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/NestedCallValueOutside.lean:Solidity.ElabKnotLaws.RankClosed.NestedCallValueOutside.landed_outside": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/NestedCallValueOutside.lean:Solidity.ElabKnotLaws.RankClosed.NestedCallValueOutside.member_absent": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/NestedCallValueOutside.lean:Solidity.ElabKnotLaws.RankClosed.NestedCallValueOutside.nested_agree": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/NestedCallValueOutside.lean:Solidity.ElabKnotLaws.RankClosed.NestedCallValueOutside.nested_outside": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/NestedCallValueOutside.lean:Solidity.ElabKnotLaws.RankClosed.NestedCallValueOutside.outsideAgree_of_ordinary": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/NestedCallValueOutside.lean:Solidity.ElabKnotLaws.RankClosed.NestedCallValueOutside.refined_agree": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/NestedCallValueOutside.lean:Solidity.ElabKnotLaws.RankClosed.NestedCallValueOutside.refined_outside": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

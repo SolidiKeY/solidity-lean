@@ -14,7 +14,8 @@ programs, not a general theorem.
 
 `Follows P` says of one program: the checked entry accepts it, the fresh world is an `Input` of the
 result, and the typed and the compiled run both succeed. `Rejects P` says the same with both runs
-reverting. The programs state solc's rule in their `require`s. `Refused P` says that no checked
+reverting. The programs state solc's rule in their `require`s, `row` by an index
+that is in bounds only if the rule holds. `Refused P` says that no checked
 branch accepts `P`, so nothing is claimed of its code.
 
 **Outside source.** Every body below was also compiled with solc 0.8.38 (`1835d247`), legacy and

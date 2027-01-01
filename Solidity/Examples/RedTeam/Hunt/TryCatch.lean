@@ -30,8 +30,10 @@ each case an external function, run on `@ethereumjs/evm` (Osaka): `r` is 2 for `
 
 **Witness.** `outerPanic_run`, `outerError_run` and `outerPlain_run` are the model's answer, 3.
 `lengthPanic` and `lengthPlain` are derived in the calculus and say 0, and so do the runs
-`lengthPanic_run`, which shows that the first is not vacuous, and `lengthError_run`. The controls `outerRethrows_run` and
-`direct_run` give 2, as solc does: the data is lost only where the front end writes `revert();`.
+`lengthPanic_run`, which shows that the first is not vacuous, and `lengthError_run`. The last
+calls `onlyError`; `lengthPlain` calls `plain` and has no run here. The controls
+`outerRethrows_run` and `direct_run` give 2, as solc does: the data is lost only
+where the front end writes `revert();`.
 `Stmt.sound` is not refuted: the rule and the run agree on the program they are given, which is not
 the source's.
 

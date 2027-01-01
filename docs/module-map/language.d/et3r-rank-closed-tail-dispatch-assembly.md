@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/TailDispatchAssembly.lean` | `structCapture`, `structWrite`, `push`, `redirect`, `dispatchCapture`, and `dispatchTree` lower the nested rank at their guarded tail requests. Transfers to the scoped leading and payment components are explicit inputs, and a double tie requires a strict trailing drop. |
