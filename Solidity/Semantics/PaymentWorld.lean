@@ -55,7 +55,7 @@ Policy refusal returns false from send and an empty revert from transfer. -/
 def World.stipendAt (w : World contracts) (fork : ForkSpec) {k : K} (kind : StipendPayment)
     (recipient : Handle k) (entry : Entry (contracts k) Unit)
     (sender : Address) (amount : Word) : TRes (World contracts × Bool) :=
-  w.stipendUsing kind recipient entry sender amount (fun e => fork.stipendFits ⟨e.body⟩)
+  w.stipendUsing kind recipient entry sender amount (fun e => decide ((fork.stipendRule (contracts k)).fits ⟨e.body⟩))
 
 private def World.createSendUsing (w : World contracts) (k : K) (fresh : Address)
     (ctor : Prog (contracts k) [] []) (sender : Address)
@@ -87,8 +87,7 @@ theorem World.stipendAt_of_fits (w : World contracts) (fork : ForkSpec) {k : K}
     (fits : (fork.stipendRule (contracts k)).fits ⟨entry.body⟩) :
     w.stipendAt fork kind recipient entry sender amount =
       w.stipend kind recipient entry sender amount := by
-  change fork.stipendFits ⟨entry.body⟩ = true at fits
-  simp only [World.stipendAt, World.stipend, World.stipendUsing, fits, ↓reduceIte]
+  simp only [World.stipendAt, World.stipend, World.stipendUsing, decide_eq_true fits, ↓reduceIte]
 
 /-- At installed code, refusal rolls back send to the exact input world.
 Transfer propagates an empty revert, which the transaction boundary rolls back. -/
@@ -98,9 +97,8 @@ theorem World.stipendAt_of_rejected (w : World contracts) (fork : ForkSpec) {k :
     (rejected : ¬ (fork.stipendRule (contracts k)).fits ⟨entry.body⟩) :
     w.stipendAt fork .send recipient entry sender amount = .ok (w, false) ∧
     w.stipendAt fork .transfer recipient entry sender amount = .error .revert := by
-  change ¬ fork.stipendFits ⟨entry.body⟩ = true at rejected
-  simp only [World.stipendAt, World.stipendUsing, installed, rejected, Bool.false_eq_true,
-    ↓reduceIte, sendResult, catchable, bind, Except.bind, and_self]
+  simp only [World.stipendAt, World.stipendUsing, installed, decide_eq_false rejected,
+    Bool.false_eq_true, ↓reduceIte, sendResult, catchable, bind, Except.bind, and_self]
 
 /-- A source wrapper's caller entry is paid once, then composed with its
 world effects. Static/library contexts remain explicit refusals. -/
