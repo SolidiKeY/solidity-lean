@@ -118,6 +118,7 @@ Elab.KnotStable.RankClosed.EntryLevelHoist	112561	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntryOutside	53570	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntryPowerStructural	23672	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntryPowerTail	5227	c06a57018b78f631
+Elab.KnotStable.RankClosed.EntryPowerTuple	7280	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntryPushLast	51837	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntryRank	10515	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntryRankLaws	17684	c06a57018b78f631
