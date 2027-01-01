@@ -398,7 +398,7 @@ import Solidity.Examples.RedTeam.Hunt.InternalDispatch
 import Solidity.Examples.RedTeam.Hunt.IrReader
 import Solidity.Examples.RedTeam.Hunt.Nondeterminism
 import Solidity.Examples.RedTeam.Hunt.ProgressTheorems
-import Solidity.Examples.RedTeam.Hunt.Stipend
+import Solidity.Examples.RedTeam.Hunt.StipendPaymentWorld
 import Solidity.Examples.RedTeam.Hunt.StorageLayout
 import Solidity.Examples.RedTeam.Hunt.WordLevel
 import Solidity.Examples.RedTeam.Hunt.YulWorld

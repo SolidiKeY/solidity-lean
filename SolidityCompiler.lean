@@ -717,7 +717,6 @@ import Solidity.Semantics.IntrinsicStorage.Preimages.Calls.Checks
 import Solidity.Semantics.IntrinsicStorage.Preimages.Run.Checks
 import Solidity.Semantics.IntrinsicStorage.Preimages.Run.Control.Checks
 import Solidity.Semantics.Nondeterminism.ForkAgreement
-import Solidity.Semantics.Nondeterminism.ForkStipend
 import Solidity.Semantics.Nondeterminism.SourceWitness
 import Solidity.Semantics.Panic.Run.RunTests
 import Solidity.Semantics.Panic.Run.Tests
