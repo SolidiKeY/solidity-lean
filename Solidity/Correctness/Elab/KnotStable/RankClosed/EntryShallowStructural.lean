@@ -130,10 +130,14 @@ variable {rc : ElabRec C}
 private abbrev Operands (B : Nat) (rc : ElabRec C) (e : RawExpr) : Prop :=
   ∀ a, a.nodes < e.nodes ∨ (∃ f args, a = .call f args) → Within (B := B) a (rc.hoist a)
 
+omit [FreshNames] in
+private theorem fold_success {e out : RawExpr} (h : e.foldConst = .ok out) :
+    (liftM e.foldConst : ElabM RawExpr) = pure out := by
+  rw [h]
+  rfl
+
 local macro "enter_arm " hf:ident : tactic => `(tactic| (
-  unfold hoistWith
-  rw [show (liftM (RawExpr.foldConst _) : ElabM RawExpr) = pure _ by rw [$hf:ident]; rfl]
-  simp -zeta only [pure_bind]
+  simp -zeta only [hoistWith, fold_success $hf:ident, pure_bind]
   try dsimp +zetaDelta only))
 
 local macro "child_bound" : tactic => `(tactic| (apply Or.inl; simp only [RawExpr.nodes]; omega))
