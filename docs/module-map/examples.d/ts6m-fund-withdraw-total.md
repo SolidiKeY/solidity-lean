@@ -1,0 +1,1 @@
+| `Examples/TotalSpecs/Fund.lean` | Total specification of SolKey `Fund.withdraw` with its exact return condition, the self-call that refutes the port's `net` clause, and the clauses for a caller other than the contract. |

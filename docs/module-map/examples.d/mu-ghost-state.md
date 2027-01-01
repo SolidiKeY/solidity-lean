@@ -1,0 +1,1 @@
+| `Examples/MutationKills/GhostState.lean` | Properties of `Calculus/GhostState/` definitions (scopes, integer reads, calls, rules under connectives, notation) that fail under the mutants the existing modules accepted. |

@@ -1,16 +1,25 @@
 import Solidity.Semantics.RunFrame
-import Solidity.Semantics.Surface.Run
+import Solidity.Semantics.Surface.LoopInvariant
 
 /-!
 # What a surface run leaves unchanged
 
-`Semantics/RunFrame.lean` proves two frame theorems of an intrinsic run:
-`Prog.run_frame` (a program within a mutability keeps the global part of
-`TGFrame` and writes at most the locals `Prog.writesAt` lists) and
-`Prog.run_keeps` (every program ends in a storage framed by `Prog.storeAt`,
-where that is not `none`: `FrameKeeps`).  Here both are proved for the surface run directly, by induction
-on the surface syntax, at a normal end and at every jump: nothing here uses the
-loop lowering or its correctness.
+`Semantics/RunFrame.lean` proves two frame theorems of an intrinsic run that
+succeeds.  Both compare the state it starts in with the state it ends in:
+
+* `Prog.run_frame`, for a program within a mutability: the global parts are
+  related by `TGFrame`, and of the locals of the starting context those at least
+  `d` deep have their starting values at the end, but where `Prog.writesAt d`
+  lists them (`TLocAgree d`).  It says nothing of the locals less than `d` deep
+  or of those the program itself declares, which `Prog.writesAt` does not list.
+* `Prog.run_keeps`, for every program: where `Prog.storeAt` is `some L`, the
+  final storage is framed by the roots `L`, the ledger and the balance are kept;
+  where it is `none`, nothing is said (`FrameKeeps`).
+
+Here both are proved for the surface run directly, by induction on the surface
+syntax, at a normal end and at every jump, the two ways a surface run succeeds.
+Of a run that fails (a revert, a panic, exhaustion) or diverges nothing is
+claimed.  Nothing here uses the loop lowering or its correctness.
 
 * `XProg.within`, `XProg.writesAt`, `XProg.storeAt` (and those of `XStmt`):
   the intrinsic premise and write sets, joined over a surface statement's
@@ -18,7 +27,8 @@ loop lowering or its correctness.
   (`surface_within`, `surface_writesAt`, `surface_storeAt`).
 * `XProg.run_frame`, `XProg.run_frame_jump`, `XProg.runTop_frame`; and
   `XProg.run_keeps`, `XProg.run_keeps_jump`, `XProg.runTop_keeps`; both by one
-  set of lemmas on the steps of `XRun` (`XFrames`).
+  set of lemmas on the steps of `XRun` (`XFrames`), loops by the partial rules
+  of `Semantics/Surface/LoopInvariant.lean`.
 -/
 
 namespace Solidity.SurfaceFrame
@@ -29,7 +39,8 @@ variable {C : Contract}
 
 mutual
 
-/-- `Stmt.within` on the surface: every part within `μ`; a jump always is. -/
+/-- `Stmt.within` on the surface: every part that runs within `μ`, each condition
+readable in `μ`; a jump always is.  A loop's annotation is not a part that runs. -/
 def XStmt.within (μ : Mutability) {Γ Γ' : Ctx} : XStmt C Γ Γ' → Bool
   | .stmt s => s.within μ
   | .ite c thn els => c.readsIn μ && XProg.within μ thn && XProg.within μ els
@@ -48,7 +59,8 @@ end
 mutual
 
 /-- `Stmt.writesAt` on the surface: the locals of the context `d` locals below
-the statement's that one of its parts may write. -/
+the statement's that one of its parts may write.  Locals its parts declare are
+not listed. -/
 def XStmt.writesAt (d : Nat) {Γ Γ' : Ctx} : XStmt C Γ Γ' → List (LTy × Nat)
   | .stmt s => s.writesAt d
   | .ite _ thn els => XProg.writesAt d thn ++ XProg.writesAt d els
@@ -57,7 +69,7 @@ def XStmt.writesAt (d : Nat) {Γ Γ' : Ctx} : XStmt C Γ Γ' → List (LTy × Na
   | .doWhile _ body pre _ => XProg.writesAt d body ++ pre.writesAt d
   | .brk | .cont | .ret => []
 
-/-- `Prog.writesAt` on the surface. -/
+/-- `Prog.writesAt` on the surface.  Locals the sequence declares are not listed. -/
 def XProg.writesAt (d : Nat) {Γ Γ' : Ctx} : XProg C Γ Γ' → List (LTy × Nat)
   | .nil => []
   | .cons s X => XStmt.writesAt d s ++ XProg.writesAt (d + s.ext.depth) X
@@ -112,11 +124,13 @@ def EndsIn {H : HTy} {Γ Γ' : Ctx} (x : Ext Γ Γ') (P : State C Γ → Prop) :
   | .normal o => P (o.st.drop x)
   | .jump _ o => P o.st
 
-/-- An intrinsic step ends `R`-related to its start, its locals popped. -/
+/-- An intrinsic step that succeeds ends `R`-related to its start, its locals
+popped. -/
 def TFrames {Γ Γ' : Ctx} (R : StRel C Γ) (x : Ext Γ Γ') (s : TStep C Γ Γ') : Prop :=
   ∀ (σ : State C Γ) (o : Out C σ.H Γ'), s σ = .ok o → R σ (o.st.drop x)
 
-/-- A surface step ends `R`-related to its start, normally or by a jump. -/
+/-- A surface step that succeeds, normally or by a jump, ends `R`-related to its
+start. -/
 def XFrames {Γ Γ' : Ctx} (R : StRel C Γ) (x : Ext Γ Γ') (s : XStep C Γ Γ') : Prop :=
   ∀ (σ : State C Γ) (r : XOut C σ.H Γ Γ'), s σ = .ok r → EndsIn x (R σ) r
 
@@ -189,83 +203,54 @@ theorem XFrames.ite {Γ₁ Γ₂ : Ctx} (c : Val C Γ .bool) {x₁ : Ext Γ Γ�
   · exact endsIn_scope (ht σ) h
   · exact endsIn_scope (he σ) h
 
-theorem TFrames.cond {H : HTy} {Γc : Ctx} {x : Ext Γ Γc} {pre : TStep C Γ Γc}
-    (hp : TFrames R x pre) {c : Val C Γc .bool} {o : Out C H Γ} {r : Out C H Γ × Bool}
-    (h : XRun.cond x pre c o = .ok r) : R o.st r.1.st := by
-  obtain ⟨oc, hoc, h⟩ := tbind_ok_inv h
-  obtain ⟨v, _, h⟩ := tbind_ok_inv h
-  cases h
-  exact hp o.st oc hoc
+/-! ### Loops: `R σ` is the invariant and both postconditions of the partial rules -/
 
-theorem XFrames.turn {H : HTy} {Γ₁ : Ctx} {x : Ext Γ Γ₁} {body : XStep C Γ Γ₁}
-    (hb : XFrames R x body) {o : Out C H Γ} {r : Out C H Γ × Stop}
-    (h : XRun.turn x body o = .ok r) : R o.st r.1.st := by
-  obtain ⟨r₁, h₁, rfl⟩ := tmap_ok_inv h
-  rcases r₁ with o' | ⟨_ | _ | _, o'⟩ <;> exact hb o.st _ h₁
+theorem TFrames.post (ht : ∀ {σ τ υ}, R σ τ → R τ υ → R σ υ) {Γ' : Ctx} {x : Ext Γ Γ'}
+    {s : TStep C Γ Γ'} (h : TFrames R x s) {σ τ : State C Γ} (hτ : R σ τ) :
+    SurfaceLoop.Post (fun _ => True) (s τ) fun o => R σ (o.st.drop x) := by
+  cases hs : s τ with
+  | error => trivial
+  | ok o => exact ht hτ (h τ o hs)
 
-theorem TFrames.upd {H : HTy} {Γu : Ctx} {x : Ext Γ Γu} {u : TStep C Γ Γu} (hu : TFrames R x u)
-    {o r : Out C H Γ} (h : XRun.upd x u o = .ok r) : R o.st r.st := by
-  obtain ⟨o', ho', rfl⟩ := tmap_ok_inv h
-  exact hu o.st o' ho'
+theorem TFrames.condPost (ht : ∀ {σ τ υ}, R σ τ → R τ υ → R σ υ) {Γc : Ctx} {xc : Ext Γ Γc}
+    {pre : TStep C Γ Γc} (hp : TFrames R xc pre) (c : Val C Γc .bool) {σ τ : State C Γ}
+    (hτ : R σ τ) : SurfaceLoop.CondPost (fun _ => True) xc pre c (R σ) (R σ) τ := by
+  unfold SurfaceLoop.CondPost
+  cases h : pre τ with
+  | error => trivial
+  | ok oc =>
+    have hoc := ht hτ (hp τ oc h)
+    show SurfaceLoop.Post _ (c.evalT oc.st) _
+    cases c.evalT oc.st with
+    | error => trivial
+    | ok v => exact (ite_self (c := boolT v) (R σ (oc.st.drop xc))).mpr hoc
 
-/-- A loop whose turn ends in the relation ends in it, by the induction
-principle of `TLoop.run`. -/
-theorem endsIn_leave (hr : ∀ σ, R σ σ) (ht : ∀ {σ τ υ}, R σ τ → R τ υ → R σ υ) {H : HTy}
-    {step : Out C H Γ × Stop → TRes (Out C H Γ × Stop)} {c : Out C H Γ × Stop → Bool}
-    (hstep : ∀ x y, step x = .ok y → R x.1.st y.1.st) (x : Out C H Γ × Stop) {r : XOut C H Γ Γ}
-    (h : XRun.leave (TLoop.run step (fun x => .ok (c x)) x) = .ok r) :
-    EndsIn .refl (R x.1.st) r := by
-  obtain ⟨y, hy, rfl⟩ := tmap_ok_inv h
-  have key : R x.1.st y.1.st := by
-    refine TLoop.run_induct (P := fun z : Out C H Γ × Stop => R x.1.st z.1.st)
-      (Q := fun t => ∀ y, t = .ok y → R x.1.st y.1.st) (hr _) (fun z hz => ?_)
-      (fun _ h => nomatch h) y hy
-    simp only [TLoop.step]
-    cases c z with
-    | false => exact fun _ h => by cases h; exact hz
-    | true =>
-      dsimp only
-      cases hs : step z with
-      | error => exact fun _ h => nomatch h
-      | ok z' => exact ht hz (hstep z z' hs)
-  obtain ⟨o, k⟩ := y
-  cases k <;> exact key
+theorem XFrames.bodyPost (ht : ∀ {σ τ υ}, R σ τ → R τ υ → R σ υ) {Γ₁ : Ctx} {x₁ : Ext Γ Γ₁}
+    {body : XStep C Γ Γ₁} (hb : XFrames R x₁ body) {σ τ : State C Γ} (hτ : R σ τ) :
+    SurfaceLoop.Post (fun _ => True) (body τ) (SurfaceLoop.BodyPost x₁ (R σ) (R σ) (R σ)) := by
+  cases h : body τ with
+  | error => trivial
+  | ok r => rcases r with o | ⟨_ | _ | _, o⟩ <;> exact ht hτ (hb τ _ h)
+
+theorem endsIn_loopPost {H : HTy} {P : State C Γ → Prop} {r : XOut C H Γ Γ}
+    (h : SurfaceLoop.LoopPost P P r) : EndsIn .refl P r := by
+  rcases r with o | ⟨_ | _ | _, o⟩ <;> first | exact h | exact h.elim
 
 theorem XFrames.loop (hr : ∀ σ, R σ σ) (ht : ∀ {σ τ υ}, R σ τ → R τ υ → R σ υ)
     {Γc Γ₁ Γu : Ctx} {xc : Ext Γ Γc} {pre : TStep C Γ Γc} (c : Val C Γc .bool)
     {x₁ : Ext Γ Γ₁} {body : XStep C Γ Γ₁} {xu : Ext Γ Γu} {u : TStep C Γ Γu}
     (hp : TFrames R xc pre) (hb : XFrames R x₁ body) (hu : TFrames R xu u) :
-    XFrames R .refl (XRun.loop xc pre c x₁ body xu u) := by
-  intro σ r h
-  refine endsIn_leave hr ht (fun x y hy => ?_) (⟨σ, List.prefix_refl _⟩, .go) h
-  obtain ⟨⟨o, b⟩, ho, hy⟩ := tbind_ok_inv hy
-  have h₁ := hp.cond ho
-  cases b with
-  | false => cases hy; exact h₁
-  | true =>
-    obtain ⟨⟨o', k⟩, ho', hy⟩ := tbind_ok_inv hy
-    have h₂ := ht h₁ (hb.turn ho')
-    cases k with
-    | go =>
-      obtain ⟨o'', ho'', hy⟩ := tbind_ok_inv hy
-      cases hy
-      exact ht h₂ (hu.upd ho'')
-    | done | ret => cases hy; exact h₂
+    XFrames R .refl (XRun.loop xc pre c x₁ body xu u) := fun σ _ h =>
+  endsIn_loopPost (SurfaceLoop.loop_partial (I := R σ) (B := R σ) (K := R σ) (Q := R σ) (R := R σ)
+    (fun _ hτ => hp.condPost (R := R) ht c hτ) (fun _ hτ => hb.bodyPost (R := R) ht hτ)
+    (fun _ hτ => hu.post (R := R) ht hτ) (hr σ) h)
 
 theorem XFrames.doWhile (hr : ∀ σ, R σ σ) (ht : ∀ {σ τ υ}, R σ τ → R τ υ → R σ υ)
     {Γ₁ Γc : Ctx} {x₁ : Ext Γ Γ₁} {body : XStep C Γ Γ₁} {xc : Ext Γ Γc} {pre : TStep C Γ Γc}
     (c : Val C Γc .bool) (hb : XFrames R x₁ body) (hp : TFrames R xc pre) :
-    XFrames R .refl (XRun.doWhile x₁ body xc pre c) := by
-  intro σ r h
-  refine endsIn_leave hr ht (fun x y hy => ?_) (⟨σ, List.prefix_refl _⟩, .go) h
-  obtain ⟨⟨o', k⟩, ho', hy⟩ := tbind_ok_inv hy
-  have h₁ := hb.turn ho'
-  cases k with
-  | go =>
-    obtain ⟨⟨o'', b⟩, ho'', hy⟩ := tbind_ok_inv hy
-    cases hy
-    exact ht h₁ (hp.cond ho'')
-  | done | ret => cases hy; exact h₁
+    XFrames R .refl (XRun.doWhile x₁ body xc pre c) := fun σ _ h =>
+  endsIn_loopPost (SurfaceLoop.doWhile_partial (I := R σ) (K := R σ) (Q := R σ) (R := R σ)
+    (fun _ hτ => hb.bodyPost (R := R) ht hτ) (fun _ hτ => hp.condPost (R := R) ht c hτ) (hr σ) h)
 
 /-- A whole body: its locals popped, a jump out of it ends it. -/
 theorem XFrames.runTop {Δ : Ctx} {X : XProg C Γ Δ} (hX : XFrames R X.ext X.run) {σ : State C Γ}
@@ -282,7 +267,8 @@ section Within
 variable {μ : Mutability} {Γ : Ctx} {d : Nat} {W W' : List (LTy × Nat)}
 
 /-- The relation `Prog.run_frame` gives, between states of one context: the
-global part of `TGFrame`, and the locals `W` does not list. -/
+global parts related by `TGFrame`, and the locals at least `d` deep alike but
+where `W` lists them. -/
 def InFrame (μ : Mutability) (d : Nat) (W : List (LTy × Nat)) : StRel C Γ := fun σ τ =>
   TGFrame μ σ τ ∧ TLocAgree d W σ.env τ.env
 
@@ -307,8 +293,10 @@ theorem tframes_prog {Γ' : Ctx} (P : Prog C Γ Γ') (hw : P.within μ = true) (
 
 mutual
 
-/-- **A surface statement within `μ` runs within `μ`'s frame**, at a normal
-end and at every jump. -/
+/-- **A surface statement within `μ` that succeeds ends in `InFrame` of its
+start**, at a normal end (its own locals popped) and at every jump: the global
+parts related by `TGFrame`, and the locals of the starting context at least `d`
+deep alike but where `XStmt.writesAt d` lists them. -/
 theorem XStmt.frames : {Γ Γ' : Ctx} → (s : XStmt C Γ Γ') → XStmt.within μ s = true → (d : Nat) →
     XFrames (InFrame μ d (XStmt.writesAt d s)) s.ext s.run
   | _, _, .stmt s, hw, d => TFrames.stmt fun _ _ h =>
@@ -329,7 +317,7 @@ theorem XStmt.frames : {Γ Γ' : Ctx} → (s : XStmt C Γ Γ') → XStmt.within 
   | _, _, .cont, _, _ => xframes_jump .refl .cont
   | _, _, .ret, _, _ => xframes_jump .refl .ret
 
-/-- A surface sequence within `μ` runs within `μ`'s frame. -/
+/-- A surface sequence within `μ` that succeeds ends in `InFrame` of its start. -/
 theorem XProg.frames : {Γ Γ' : Ctx} → (X : XProg C Γ Γ') → XProg.within μ X = true → (d : Nat) →
     XFrames (InFrame μ d (XProg.writesAt d X)) X.ext X.run
   | _, _, .nil, _, _ => fun σ _ h => by cases h; exact InFrame.refl σ
@@ -342,7 +330,8 @@ end
 
 variable {Γ' : Ctx} {σ : State C Γ}
 
-/-- `Stmt.run_frame` for a surface statement that ends normally. -/
+/-- `Stmt.run_frame` for a surface statement that ends normally, its own locals
+popped. -/
 theorem XStmt.run_frame (s : XStmt C Γ Γ') (hw : XStmt.within μ s = true) (d : Nat)
     {o : Out C σ.H Γ'} (h : s.run σ = .ok (.normal o)) :
     TGFrame μ σ o.st ∧ TLocAgree d (XStmt.writesAt d s) σ.env (TEnv.drop s.ext o.st.env) :=
@@ -354,7 +343,8 @@ theorem XStmt.run_frame_jump (s : XStmt C Γ Γ') (hw : XStmt.within μ s = true
     TGFrame μ σ o.st ∧ TLocAgree d (XStmt.writesAt d s) σ.env o.st.env :=
   XStmt.frames s hw d σ _ h
 
-/-- **`Prog.run_frame` for a surface sequence that ends normally.** -/
+/-- **`Prog.run_frame` for a surface sequence that ends normally**, its own locals
+popped. -/
 theorem XProg.run_frame (X : XProg C Γ Γ') (hw : XProg.within μ X = true) (d : Nat)
     {o : Out C σ.H Γ'} (h : X.run σ = .ok (.normal o)) :
     TGFrame μ σ o.st ∧ TLocAgree d (XProg.writesAt d X) σ.env (TEnv.drop X.ext o.st.env) :=
@@ -366,8 +356,9 @@ theorem XProg.run_frame_jump (X : XProg C Γ Γ') (hw : XProg.within μ X = true
     TGFrame μ σ o.st ∧ TLocAgree d (XProg.writesAt d X) σ.env o.st.env :=
   XProg.frames X hw d σ _ h
 
-/-- **A whole surface body within `μ` runs within `μ`'s frame**, a `return`
-out of it included. -/
+/-- **`Prog.run_frame` for a whole surface body that succeeds**, a `return` out of
+it included: the locals are those of its starting context at least `d` deep, but
+where `XProg.writesAt d` lists them. -/
 theorem XProg.runTop_frame (X : XProg C Γ Γ') (hw : XProg.within μ X = true) (d : Nat)
     {o : Out C σ.H Γ} (h : X.runTop σ = .ok o) :
     TGFrame μ σ o.st ∧ TLocAgree d (XProg.writesAt d X) σ.env o.st.env :=
@@ -391,8 +382,9 @@ theorem tframes_keeps {Γ' : Ctx} (P : Prog C Γ Γ') :
 
 mutual
 
-/-- **A surface statement ends in a storage framed by its modifies set**, at a
-normal end and at every jump; as in `FrameKeeps`, a set `none` says nothing. -/
+/-- **A surface statement that succeeds ends in a storage framed by its modifies
+set**, at a normal end and at every jump; as in `FrameKeeps`, a set `none` says
+nothing. -/
 theorem XStmt.keeps : {Γ Γ' : Ctx} → (s : XStmt C Γ Γ') →
     XFrames (FrameKeeps (XStmt.storeAt s)) s.ext s.run
   | _, _, .stmt s => TFrames.stmt fun _ _ h => (Stmt.run_keeps s h).withEnv _
@@ -408,7 +400,8 @@ theorem XStmt.keeps : {Γ Γ' : Ctx} → (s : XStmt C Γ Γ') →
   | _, _, .cont => xframes_jump (.refl _) .cont
   | _, _, .ret => xframes_jump (.refl _) .ret
 
-/-- A surface sequence ends in a storage framed by its modifies set. -/
+/-- A surface sequence that succeeds ends in a storage framed by its modifies
+set; a set `none` says nothing. -/
 theorem XProg.keeps : {Γ Γ' : Ctx} → (X : XProg C Γ Γ') →
     XFrames (FrameKeeps (XProg.storeAt X)) X.ext X.run
   | _, _, .nil => fun σ _ h => by cases h; exact FrameKeeps.refl (some []) σ
@@ -440,8 +433,8 @@ theorem XProg.run_keeps_jump (X : XProg C Γ Γ') {j : Jump} {o : Out C σ.H Γ}
     (h : X.run σ = .ok (.jump j o)) : FrameKeeps (XProg.storeAt X) σ o.st :=
   XProg.keeps X σ _ h
 
-/-- **A whole surface body ends in a storage framed by its modifies set**, a
-`return` out of it included. -/
+/-- **A whole surface body that succeeds ends in a storage framed by its modifies
+set**, a `return` out of it included; a set `none` says nothing. -/
 theorem XProg.runTop_keeps (X : XProg C Γ Γ') {o : Out C σ.H Γ} (h : X.runTop σ = .ok o) :
     FrameKeeps (XProg.storeAt X) σ o.st :=
   (XProg.keeps X).runTop h

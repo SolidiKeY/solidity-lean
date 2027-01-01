@@ -1,0 +1,1 @@
+| `Examples/RedTeam/Hunt/Certificates.lean` | Red-team hunt of the certificate checkers `Cert.check` and `segment`: in the attacks tried `Cert.check` accepts no false claim, nor does `segment` from a state that tracks its context; from one that does not it accepts a false leaf, which the premise `Tracks` of its soundness theorem excludes. |

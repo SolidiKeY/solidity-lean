@@ -4,6 +4,16 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/Dispatch.lean:Solidity.ElabKnotLaws.RankClosed.elabKernelTotal_of_outsideAgree": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/Dispatch.lean:Solidity.ElabKnotLaws.RankClosed.outsideAgree": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/Dispatch.lean:Solidity.ElabKnotLaws.RankClosed.reached_callValue": [
   "Classical.choice",
   "Quot.sound",

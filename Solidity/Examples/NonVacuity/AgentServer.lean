@@ -1,4 +1,5 @@
-import Solidity.Goals.AgentServerAgrees
+import Solidity.Examples.Goals.AgentServerAgrees
+import Solidity.Examples.MutationKills.AgentServer
 
 /-! Non-vacuity of the goal `agentServerAgrees`.
 
@@ -57,11 +58,8 @@ theorem agrees_changeAnswer {rows : List Row} {i : Nat} {answer : String} (h : i
     (changed : answer ≠ rows[i].oneShot) : agrees (changeAnswer rows i answer) = false := by
   have mem : { rows[i] with server := answer } ∈ changeAnswer rows i answer :=
     List.mem_iff_getElem.2 ⟨i, by simpa [changeAnswer] using h, by simp [changeAnswer]⟩
-  cases ok : agrees (changeAnswer rows i answer) with
-  | false => rfl
-  | true =>
-    simp only [agrees, Bool.and_eq_true, List.all_eq_true] at ok
-    exact absurd (by simpa using (ok.1.1.2 _ mem).1.1) changed
+  exact Bool.eq_false_iff.2 fun ok =>
+    changed ((MutationKills.AgentServer.agrees_iff _).1 ok |>.1 _ mem).1
 
 /-- The committed transcript with the refuted `set(uint)` of call 3 answered `"proved"`. -/
 def falseAccept : List Row := changeAnswer transcript 11 "proved"
@@ -83,7 +81,7 @@ theorem agentServerAgrees_nonvacuous :
     (∃ request ∈ requests transcript, accepted transcript request = false) ∧
     agrees transcript = true ∧ agrees falseAccept = false :=
   ⟨transcript_nonempty, ⟨(1, "main"), by decide +kernel⟩, ⟨(3, "main"), by decide +kernel⟩,
-    by decide +kernel, falseAccept_disagrees⟩
+    transcript_agrees, falseAccept_disagrees⟩
 
 /-- info: 'Solidity.Examples.NonVacuity.AgentServer.accepted_requests' does not depend on any axioms -/
 #guard_msgs (whitespace := lax) in

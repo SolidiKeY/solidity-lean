@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/StatementOpAssignGeneralOrder.lean` | `opAssignOther` in any decidable well-founded order, from `WithinV2` and comparisons for the two prepared operands and the rewritten assignment when narrowing yields an outer call |

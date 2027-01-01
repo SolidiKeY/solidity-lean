@@ -1,0 +1,7 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/HoistBuiltinDecreases/CallEntry.lean:Solidity.ElabAgree.HoistBuiltinDecreases.CallEntry.callEntry_below": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

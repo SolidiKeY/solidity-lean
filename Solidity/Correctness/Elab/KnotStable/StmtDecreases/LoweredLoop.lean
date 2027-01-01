@@ -1,7 +1,8 @@
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Place
 
-/-! Lowered loops: the hoists of the condition and of the clauses, then the body.
-Production discards each of these hoists' output, so only their requests count. -/
+/-! Lowered loops hoist the condition and clauses before elaborating the body.
+Production refuses a nonempty hoisted program fragment. The `Hoists` premises
+cover the callbacks reached during these checks, including generated statements. -/
 
 namespace Solidity.ElabAgree.StmtDecreases
 
@@ -39,19 +40,15 @@ theorem mapM_below {β γ : Type} {f : DecodeKnot C → β → ElabM γ} {sc : E
     exact .bind (h x (by simp) _ _) fun _ _ _ _ =>
       .bind (ih (fun y hy => h y (by simp [hy])) _ _) fun _ _ _ _ => .const _ _ _ _
 
-/-- The expression's hoist issues admitted requests only, from every state. -/
-private abbrev Calm (_k : DecodeKnot C) (B : DecodeSite → Prop) (sc : ElabScope) (e : RawExpr) : Prop :=
-  quiet e = true ∧ ∀ r ∈ requests C e, ∀ st memo, B ⟨.hoist r, sc, st, memo⟩
-
-private theorem loopExpr_below {sc : ElabScope} {e : RawExpr} (h : Calm k B sc e) (Γ : NCtx)
+private theorem loopExpr_below {sc : ElabScope} {e : RawExpr} (h : Hoists k B sc e) (Γ : NCtx)
     (p : PrimTy) (what : String) (st memo) :
     Below C k B (fun K => (callBodyRec C K).loopExpr Γ p e what) sc st memo := by
   change Below C k B (fun K => loopExprWith C (callBodyRec C K).hoist Γ p e what) sc st memo
   unfold loopExprWith
   refine .bind (.const _ _ _ _) fun _ _ _ _ => ?_
-  exact .bind (hoist_below e h.1 sc _ _ h.2) fun _ _ _ _ => .const _ _ _ _
+  exact .bind (h _ _) fun _ _ _ _ => .const _ _ _ _
 
-private theorem loopQ_below {sc : ElabScope} (q : RawInv) (h : ∀ e ∈ q.exprs, Calm k B sc e)
+private theorem loopQ_below {sc : ElabScope} (q : RawInv) (h : ∀ e ∈ q.exprs, Hoists k B sc e)
     (Γ : NCtx) (st memo) :
     Below C k B (fun K => (callBodyRec C K).loopQ Γ q) sc st memo := by
   change Below C k B (fun K => loopQWith C (callBodyRec C K).loopExpr Γ q) sc st memo
@@ -67,7 +64,7 @@ private theorem loopQ_below {sc : ElabScope} (q : RawInv) (h : ∀ e ∈ q.exprs
 
 /-- The final arm: condition, invariant, quantified clauses, variant, body. -/
 private theorem loop_arm (a : RawLoopSpec) (c : RawExpr) (b : List RawStmt) (sc st memo)
-    (own : ∀ e ∈ loopHoists a c, Calm k B sc e)
+    (own : ∀ e ∈ loopHoists a c, Hoists k B sc e)
     (body : ∀ s ∈ b, ∀ st memo, B ⟨.stmt s, {sc with top := false}, st, memo⟩) :
     Below C k B (fun K => elabStmt1With C (callBodyRec C K) (.loop a c b)) sc st memo := by
   unfold elabStmt1With
@@ -112,10 +109,10 @@ private theorem loop_arm (a : RawLoopSpec) (c : RawExpr) (b : List RawStmt) (sc 
     · exact .bind (.const _ _ _ _) fun _ _ _ _ => .bind (.const _ _ _ _) fun _ _ _ _ =>
         .bind (scope_below Γ b sc _ _ body) fun _ _ _ _ => .const _ _ _ _
 
-/-- `while (c) b` after lowering, with its invariants and variant. -/
-theorem loweredLoop_below (a : RawLoopSpec) (c : RawExpr) (b : List RawStmt) (sc st memo)
+/-- `loweredLoop_below` for any hoist of the condition and clauses. -/
+theorem loweredLoop_hoists (a : RawLoopSpec) (c : RawExpr) (b : List RawStmt) (sc st memo)
     (own : ∀ a' c', Prepared C sc st.1 (.loop a c b) (.loop a' c' b) →
-      ∀ e ∈ loopHoists a' c', quiet e = true ∧ ∀ r ∈ requests C e, ∀ st memo, B ⟨.hoist r, sc, st, memo⟩)
+      ∀ e ∈ loopHoists a' c', Hoists k B sc e)
     (body : ∀ s ∈ b, ∀ st memo, B ⟨.stmt s, {sc with top := false}, st, memo⟩) :
     Below C k B (fun K => knotF C K (.stmt (.loop a c b))) sc st memo := by
   pair_preprocess
@@ -123,5 +120,13 @@ theorem loweredLoop_below (a : RawLoopSpec) (c : RawExpr) (b : List RawStmt) (sc
     refine .bind (.transfer (fun K => by rw [StmtConditional.statementFinal_eq])
       (loop_arm _ _ b sc _ _ (own _ _ own_recorded) body))
       fun _ _ _ _ => .bind (.const _ _ _ _) fun _ _ _ _ => .const _ _ _ _
+
+/-- `while (c) b` after lowering, with its invariants and variant. -/
+theorem loweredLoop_below (a : RawLoopSpec) (c : RawExpr) (b : List RawStmt) (sc st memo)
+    (own : ∀ a' c', Prepared C sc st.1 (.loop a c b) (.loop a' c' b) →
+      ∀ e ∈ loopHoists a' c', quiet e = true ∧ ∀ r ∈ requests C e, ∀ st memo, B ⟨.hoist r, sc, st, memo⟩)
+    (body : ∀ s ∈ b, ∀ st memo, B ⟨.stmt s, {sc with top := false}, st, memo⟩) :
+    Below C k B (fun K => knotF C K (.stmt (.loop a c b))) sc st memo :=
+  loweredLoop_hoists a c b sc st memo (fun a' c' h e he => quiet_hoists (own a' c' h e he)) body
 
 end Solidity.ElabAgree.StmtDecreases

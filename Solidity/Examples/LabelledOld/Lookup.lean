@@ -29,7 +29,7 @@ theorem lookup {C : Contract} {Γ Γ' : Ctx} (L : Label) (P : Prog C Γ Γ') {A 
   rw [hrs] at hm
   exact (hs.resolve hA).1 hm.1
 
-local instance : InContract := ⟨StandardExample⟩
+local instance lookupContract : InContract := ⟨StandardExample⟩
 
 /-- `total == \old@here(total) + 1` -/
 def oneMore : Claim StandardExample [] :=

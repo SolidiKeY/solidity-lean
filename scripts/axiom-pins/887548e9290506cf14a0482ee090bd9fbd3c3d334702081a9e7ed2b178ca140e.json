@@ -1,0 +1,10 @@
+{
+ "Solidity/Semantics/Surface/Weaken.lean:Solidity.Prog.surface_wk": [
+  "propext"
+ ],
+ "Solidity/Semantics/Surface/Weaken.lean:Solidity.XProg.runTop_wk": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

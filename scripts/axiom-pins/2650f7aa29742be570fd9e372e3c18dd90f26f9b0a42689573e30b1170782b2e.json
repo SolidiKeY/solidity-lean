@@ -1,0 +1,7 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailDeclaredReserve.lean:Solidity.ElabKnotLaws.RankClosed.TailDeclaredReserve.declaredResult": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
