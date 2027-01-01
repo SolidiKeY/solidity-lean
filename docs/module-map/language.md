@@ -427,6 +427,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/RaisedStatementError.lean` | [et3r-rank-closed-raised-stmt-error.md](language.d/et3r-rank-closed-raised-stmt-error.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/RaisedStatementErrors.lean` | [et3r-rank-closed-raised-stmt-errors.md](language.d/et3r-rank-closed-raised-stmt-errors.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/RaisedStatementInit.lean` | [et3r-rank-closed-raised-stmt-init.md](language.d/et3r-rank-closed-raised-stmt-init.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/RaisedStatementLoops.lean` | [et3r-rank-closed-raised-stmt-loops.md](language.d/et3r-rank-closed-raised-stmt-loops.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/RaisedStatementOwn.lean` | [et3r-rank-closed-raised-stmt-own.md](language.d/et3r-rank-closed-raised-stmt-own.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/RaisedStatementPush.lean` | [et3r-rank-closed-raised-stmt-push.md](language.d/et3r-rank-closed-raised-stmt-push.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/RaisedStatementSend.lean` | [et3r-rank-closed-raised-stmt-send.md](language.d/et3r-rank-closed-raised-stmt-send.md) |  |
