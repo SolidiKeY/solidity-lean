@@ -1,5 +1,20 @@
 {
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/CallTrailing.lean:Solidity.ElabKnotLaws.RankClosed.CallTrailing.byte_conditional_rises": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/CallTrailing.lean:Solidity.ElabKnotLaws.RankClosed.CallTrailing.charges_rewriting": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/CallTrailing.lean:Solidity.ElabKnotLaws.RankClosed.CallTrailing.computed_comparisons": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/CallTrailing.lean:Solidity.ElabKnotLaws.RankClosed.CallTrailing.computed_dispatch": [
   "Classical.choice",
   "Quot.sound",
   "propext"
@@ -14,7 +29,27 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/CallTrailing.lean:Solidity.ElabKnotLaws.RankClosed.CallTrailing.named_comparisons": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/CallTrailing.lean:Solidity.ElabKnotLaws.RankClosed.CallTrailing.named_last": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/CallTrailing.lean:Solidity.ElabKnotLaws.RankClosed.CallTrailing.narrowed_holders_rise": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/CallTrailing.lean:Solidity.ElabKnotLaws.RankClosed.CallTrailing.not_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/CallTrailing.lean:Solidity.ElabKnotLaws.RankClosed.CallTrailing.rewriting_charge": [
   "Classical.choice",
   "Quot.sound",
   "propext"
