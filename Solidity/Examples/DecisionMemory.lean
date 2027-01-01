@@ -82,30 +82,12 @@ def memBools : Fml Gaps [] := allU (.allocAll (.user "s") (.array (.prim .bool))
 
 end MemPins
 
-/-- info: "refuted" -/
-#guard_msgs in #eval verdict gapMemory
-/-- info: "proved" -/
-#guard_msgs in #eval verdict memSame
-/-- info: "proved" -/
-#guard_msgs in #eval verdict memAck
-/-- info: "refuted" -/
-#guard_msgs in #eval verdict memAckBad
-/-- info: "refuted" -/
-#guard_msgs in #eval verdict memApart
-/-- info: "proved" -/
-#guard_msgs in #eval verdict memInRange
-/-- info: "refuted" -/
-#guard_msgs in #eval verdict memPast
-/-- info: "proved" -/
-#guard_msgs in #eval verdict memHalts
-/-- info: "proved" -/
-#guard_msgs in #eval verdict memFixed
-/-- info: "refuted" -/
-#guard_msgs in #eval verdict memFixedPast
-/-- info: "refuted" -/
-#guard_msgs in #eval verdict memLenEq
-/-- info: "proved" -/
-#guard_msgs in #eval verdict memBools
+/-- info: ["refuted", "proved", "proved", "refuted", "refuted", "proved", "refuted", "proved", "proved", "refuted", "refuted",
+  "proved"] -/
+#guard_msgs in
+#eval [verdict gapMemory, verdict memSame, verdict memAck, verdict memAckBad, verdict memApart,
+  verdict memInRange, verdict memPast, verdict memHalts, verdict memFixed, verdict memFixedPast,
+  verdict memLenEq, verdict memBools]
 
 -- Each in the named fragment.
 /-- info: true -/
@@ -211,14 +193,14 @@ theorem gapMemInner_inTarget : gapMemInner.inTarget {} = true := by decide +kern
 theorem gapMemParam_inTarget : gapMemParam.inTarget {} = true := by decide +kernel
 theorem gapMemStruct_inTarget : gapMemStruct.inTarget {} = true := by decide +kernel
 
-/-- info: ["refuted", "refuted", "refuted"] -/
+-- One command for these and the two sections below: each `#eval` has a fixed cost.
+/-- info: ["refuted", "refuted", "refuted", "refuted", "proved", "proved", "refuted", "proved", "refuted"] -/
 #guard_msgs in
-#eval [verdict gapMemInnerNeg, verdict gapMemParam, verdict gapMemStruct]
+#eval [verdict gapMemInnerNeg, verdict gapMemParam, verdict gapMemStruct,
+  verdict gapMemInner, verdict memInnerAck,
+  verdict gapMemWrite, verdict memWriteBad, verdict memWriteOther, verdict memWriteDia]
 
 /-! The index bound after its array, decided (feature 23). -/
-
-/-- info: ["refuted", "proved"] -/
-#guard_msgs in #eval [verdict gapMemInner, verdict memInnerAck]
 
 theorem gapMemInner_covered : gapMemInner.Covered = true := by decide +kernel
 theorem memInnerAck_covered : memInnerAck.Covered = true := by decide +kernel
@@ -226,10 +208,6 @@ theorem memInnerAck_inTarget : memInnerAck.inTarget {} = true := by decide +kern
 theorem gapMemInner_answers : decideLeaf gapMemInner ≠ .unknown := decideLeaf_complete gapMemInner_covered
 
 /-! The writes in a leaf's update, decided (feature 24). -/
-
-/-- info: ["proved", "refuted", "proved", "refuted"] -/
-#guard_msgs in
-#eval [verdict gapMemWrite, verdict memWriteBad, verdict memWriteOther, verdict memWriteDia]
 
 theorem gapMemWrite_covered : gapMemWrite.Covered = true := by decide +kernel
 theorem memWriteBad_covered : memWriteBad.Covered = true := by decide +kernel
@@ -287,10 +265,6 @@ example : memStructMapping =
   (.eq (MemoryWitness.fieldRead (p := .uint) (f := "owner") (by decide))
     (MemoryWitness.fieldRead (p := .uint) (f := "owner") (by decide))) := rfl
 
-/-- info: ["proved", "refuted", "refuted", "refuted", "proved"] -/
-#guard_msgs in #eval [verdict memStructSame, verdict memStructFive, verdict memStructBool,
-  verdict memStructFixed, verdict memStructMapping]
-
 /-- A reversed equation misses the original producer schema and reaches the certified fallback. -/
 def memStructReversed : Fml StandardExample [] := cdl[StandardExample]{ ∀ fresh Person p; 0 = p.age }
 
@@ -327,8 +301,11 @@ theorem memStructBuried_refuted : ∃ σ : State StandardExample [],
     decideGoal memStructBuried = .refuted σ ∧ ¬ Fml.holdsH σ memStructBuried :=
   memStructBuried_source.refuted
 
-/-- info: ["refuted", "refuted", "refuted"] -/
-#guard_msgs in #eval [verdict memStructReversed, verdict memStructBuried, verdict memStructSigned]
+/-- info: ["proved", "refuted", "refuted", "refuted", "proved", "refuted", "refuted", "refuted"] -/
+#guard_msgs in
+#eval [verdict memStructSame, verdict memStructFive, verdict memStructBool,
+  verdict memStructFixed, verdict memStructMapping,
+  verdict memStructReversed, verdict memStructBuried, verdict memStructSigned]
 
 /-- Every recognized control has a kernel-checked coverage certificate. -/
 theorem memStruct_controls_covered :

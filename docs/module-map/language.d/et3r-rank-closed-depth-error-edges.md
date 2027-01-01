@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/EntryDepthErrorEdges.lean` | `reason_comparison` gives the exact floor-one inequality for a direct reason hoist. `requireErrHoist_rises` gives an edge under the original preparation premises where the kept toll raises the component from zero to one. The executable callback check observes the same prepared reason in production. |

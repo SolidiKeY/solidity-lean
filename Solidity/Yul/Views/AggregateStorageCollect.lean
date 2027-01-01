@@ -1,5 +1,5 @@
 import Solidity.Yul.Views.AggregateStorageExtent
-import Solidity.Yul.Views.RecursiveSourceInventory
+import Solidity.Yul.Views.RecursiveSnapshot
 
 namespace Solidity.Yul.Views
 

@@ -517,6 +517,28 @@ KeY names are those of its own theories at solkey `5d04e53`, here
 | `wd_Logical_Quant_All` | `wdAll` | Lean only | bounded by a collection, which must be defined |
 | — | `wdSeqUpd`, `wdMsetUpd`, `wdMapUpdate`, `wdMapGet` | Lean only | KeY has no `wd` rule for these symbols; an index off the sequence, a negative multiplicity and a key off the domain are undefined |
 | — | `wdFilter`, `wdMapForeach` | Lean only | the condition or the body at each element of the domain |
+| `lenNonNegative` | same | Lean only | `seqCoreRules.key`: a rewrite to `wd(S)`, for any collection; KeY adds `0 <= seqLen(seq)` |
+| `lenOfSeqEmpty`, `lenOfSeqSingleton`, `lenOfSeqConcat`, `lenOfSeqUpd` | same | Lean only | `seqRules.key`: the same right-hand sides |
+| `lenOfSeqSub` | same | Lean only | `seqRules.key`: `j - i`; KeY answers 0 for bounds out of order, undefined here |
+| `getOfSeqSingleton`, `getOfSeqSub` | same | Lean only | `seqRules.key`: without KeY's range test, whose other branch is `seqGetOutside`; undefined here |
+| `getOfSeqConcat` | same | Lean only | `seqRules.key`: the same right-hand side |
+| `getOfSeqUpd` | same | Lean only | `seqRules.key`: the test is `i == j`, without KeY's range test |
+| `seqConcatWithSeqEmpty1`, `seqConcatWithSeqEmpty2`, `subSeqComplete`, `subSeqEmpty` | same | Lean only | `seqRules.key`: the same right-hand sides |
+| `equalityToSeqGetAndSeqLen` | same | Lean only | `seqCoreRules.key`: the same conjuncts |
+| — | `subSeqSplit`, `subSeqSnoc`, `memToSeqGet`, `memOfSeqConcat` | Lean only | a sequence as two slices, a slice grown by one, membership of a sequence |
+| `inDomainOfMapEmpty`, `inDomainOfMapRemove`, `inDomainOfMapOverride` | same | Lean only | `map.key`: the same right-hand sides |
+| `inDomainOfMapUpdate` | same | Lean only | `map.key`: the two disjuncts in the other order |
+| `getOfMapUpdate`, `getOfMapOverride` | same | Lean only | `map.key`: the same right-hand sides |
+| `getOfMapRemove` | same | Lean only | `map.key`: `mapGet(m, a)`, without the test for the removed key, where KeY answers `mapUndef`; undefined here |
+| `defMapEquality` | same | Lean only | `map.key`: equal domains are one equation of sets, not an equivalence at each key |
+| — | `getOfMapFilter` | Lean only | a restriction reads as the map |
+| `elementOfEmpty`, `elementOfUnion`, `elementOfIntersect`, `elementOfSetMinus` | same | Lean only | `locSetsRules.key`: the same right-hand sides, over values where KeY has locations |
+| `elementOfSingleton` | same | Lean only | `locSetsRules.key`: one equation, where KeY's location has an object and a field |
+| `subsetToElementOf` | same | Lean only | `locSetsRules.key`: also `wd` of the two sets, which the quantifier does not ask for |
+| `equalityToElementOf` | same | Lean only | `locSetsRules.key`: two inclusions, not an equivalence at each member |
+| `seqSwapPreservesSeqPerm` | `seqSwapPreservesMultiset` | Lean only | `seqPerm.key`: a rewrite of the multiset; KeY's `seqPerm(s, seqSwap(s, x, y))` with the indices in range |
+| — | `elementOfSetOf`, `elementOfMset`, `cardOfUnion`, `cardOfInsert`, `cardOfSetOf`, `cardOfMsetOf`, `cardOfMsetUnion`, `msetOfSeqConcat` | Lean only | members and cardinalities; KeY has no multiset and no cardinality of a location set |
+| — | `countOfSingleton`, `countOfMsetUnion`, `countOfMsetInter`, `countOfMsetMinus`, `countOfMsetUpd`, `equalityToCount`, `countOfSeqUpd` | Lean only | multiplicities |
 
 ## Update algebra (`updateRules.key`)
 
@@ -1243,10 +1265,11 @@ Premises/scope and evidence: [VY2 checkpoint](feature-work/inline-assembly-vy2.m
 
 VY2 finite ordinary inventory PREPARATION laws (YQ5 Lean-only, no SolKey taclet,
 no actual Y09.02 calculus/notation/printer completeness claim):
-`inventoryStateWriteback_MemOK`, `inventoryStateWriteback_realization`,
-`inventoryStateWriteback_sequential`, `inventoryStateWriteback_unchanged`,
-`inventoryStateWriteback_view`, `inventoryStateWriteback_reads`,
+`InventoryCodec.writeback_MemOK`, `InventoryCodec.writeback_realization`,
+`InventoryCodec.writeback_sequential`, `InventoryCodec.writeback_unchanged`,
+`InventoryCodec.writeback_view`, `InventoryCodec.writeback_reads`,
 `runInventoryUpdates_perm`, `runInventoryUpdates_repeat`. Modules:
+`Solidity/Yul/Views/Generic/InventoryCodec.lean`,
 `Solidity/Yul/Views/OwnedInventory.lean`,
 `Solidity/Yul/Views/InventoryRealization.lean`,
 `Solidity/Yul/Views/InventorySequential.lean`,
@@ -1257,11 +1280,12 @@ Premises/boundaries: [VY2 checkpoint](feature-work/inline-assembly-vy2.md#finite
 
 
 VY2 computed-inventory preparation (Lean-only, no SolKey taclet, no new Yul admission):
-`ownerMemOK_prepares_inventory`, `prepareHeapInventory_ok`, `prepareHeapInventory_error`,
+`InventoryCodec.owner_prepares`, `prepareHeapInventory_ok`, `prepareHeapInventory_error`,
 `generatedHeapEntries_nodup`, `ownerMemory_unchanged`,
 `enumeratedMemoryWriteback_MemOK`, `enumeratedMemoryWriteback_view`,
 `enumeratedMemoryWriteback_reads`, `enumeratedMemoryWriteback_reserved`,
 `enumeratedMemoryWriteback_sequential`. Modules:
+`Solidity/Yul/Views/Generic/InventoryCodec.lean`,
 `Solidity/Yul/Views/HeapPreparationMemOK.lean`,
 `Solidity/Yul/Views/HeapEnumerationLaws.lean`,
 `Solidity/Yul/Views/EnumeratedMemory.lean`.

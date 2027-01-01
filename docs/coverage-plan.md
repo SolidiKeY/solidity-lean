@@ -59,10 +59,11 @@ elaborated Lean environment rather than source-text matching.
 
 Optional `citationNotes` records the narrow meaning of a citation and its gap.
 The reader accepts versions 1 and 2; the compatibility test covers both.
-The [citation map](feature-work/e3-feature-citations.md) distinguishes model
-proofs, explicit premises, finite observations and definition-only traces.
-Six definition-only original present rows become partial. Per-row
-`modelToSolcGap` text preserves the remaining agreement obligations.
+The citation map, the feature-work note that
+`scripts/check-feature-citations-docs.py` writes, distinguishes model proofs,
+explicit premises, finite observations and definition-only traces. Six
+definition-only original present rows become partial. Per-row `modelToSolcGap`
+text preserves the remaining agreement obligations.
 
 <!-- BEGIN_E3_MANIFEST_CITATIONS -->
 ### Manifest citations

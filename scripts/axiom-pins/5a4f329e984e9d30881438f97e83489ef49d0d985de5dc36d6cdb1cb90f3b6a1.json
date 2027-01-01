@@ -1,0 +1,35 @@
+{
+ "Solidity/Examples/NonVacuity/SpecStrength.lean:Solidity.Examples.NonVacuity.SpecStrength.checked_changedRecord": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/SpecStrength.lean:Solidity.Examples.NonVacuity.SpecStrength.checked_changedReport": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/SpecStrength.lean:Solidity.Examples.NonVacuity.SpecStrength.checked_missingRecord": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/SpecStrength.lean:Solidity.Examples.NonVacuity.SpecStrength.checked_missingReport": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/SpecStrength.lean:Solidity.Examples.NonVacuity.SpecStrength.checked_noStrong": [],
+ "Solidity/Examples/NonVacuity/SpecStrength.lean:Solidity.Examples.NonVacuity.SpecStrength.checked_noVacuous": [],
+ "Solidity/Examples/NonVacuity/SpecStrength.lean:Solidity.Examples.NonVacuity.SpecStrength.checked_noWeak": [],
+ "Solidity/Examples/NonVacuity/SpecStrength.lean:Solidity.Examples.NonVacuity.SpecStrength.checked_withdrawStrong": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/NonVacuity/SpecStrength.lean:Solidity.Examples.NonVacuity.SpecStrength.specStrengthChecked_nonvacuous": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/Stress/UpgradeableBeacon.lean:Solidity.Examples.Stress.UpgradeableBeacon.spec_acceptOwnership": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

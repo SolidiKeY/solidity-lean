@@ -1,0 +1,12 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementTupleCallTernary.lean:Solidity.ElabKnotLaws.RankClosed.StatementTupleCallTernary.tupleAssign": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementTupleCallTernary.lean:Solidity.ElabKnotLaws.RankClosed.StatementTupleCallTernary.tupleDecl": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

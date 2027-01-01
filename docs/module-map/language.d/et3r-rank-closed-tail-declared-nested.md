@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/TailDeclaredNested.lean` | `declaredResult` proves that the aligned declared result lowers the nested rank from the caller to the result request, given transfers to the scoped leading and payment components and strict descent of the trailing component when both tie. |
