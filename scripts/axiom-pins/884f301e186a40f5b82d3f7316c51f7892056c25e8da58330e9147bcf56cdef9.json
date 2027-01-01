@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/Stress/Subscriptions.lean:Solidity.Examples.Stress.Subscriptions.cancelFor_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
