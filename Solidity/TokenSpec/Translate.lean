@@ -64,7 +64,8 @@ def Op.rules (C : Contract) (d : FunDecl) (loc : String) (t : Token) (op : Op) :
     (needs (isThis C d y)).map fun p => ⟨p ∈ t.assumes,
       s!"{loc}: this move needs the assumption {p.key} on the token's line"⟩
   | .ext _, _ => [⟨False, s!"{loc}: another contract's token can only be moved"⟩]
-/-- The source declares a function a transaction can enter: public, external, `receive` or `fallback`. -/
+/-- The source declares an entry: a selected public or external function, a getter, or a selected
+`receive` or `fallback`. -/
 def _root_.Solidity.SourceFunction.entered (v : SourceFunction) : Bool :=
   v.externalEntry || v.callable matches .receive .selected | .fallback .selected
 def FnClauses.rules (C : Contract) (s : TokenData) (f : FnClauses) : List Rule :=

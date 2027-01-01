@@ -77,8 +77,8 @@ where
     same (.name t.supply) (.binop op (.old (.name t.supply)) (v a))
 /-- The call a move of an external token owes: `safeTransferFrom(party, this, amount)`
 when `inbound`, else `safeTransfer(party, amount)`. It is data: that the body makes this
-call is not part of the function's obligation, which speaks only of the held variable and
-of the party not being `this`. -/
+call is not part of the function's obligation, whose clauses for this token speak only of the
+held variable and of the party not being `this`. -/
 structure CallOb where (token : ExtToken) (inbound : Bool) (party amount : SpecExpr)
 /-- The move that owes the call, with `this` on its other side. -/
 def CallOb.op (o : CallOb) : Op :=

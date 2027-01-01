@@ -40,8 +40,9 @@ def CallOb.premises (o : CallOb) (c : SafeCall C Γ) (σ : State C Γ) (m : Toke
     List ProtocolPremise :=
   c.safePremises σ ++ m.accountingPremise :: if o.inbound then [m.feePremise] else []
 /-- What the owed call does, in any contract. Its premises are exactly the assumptions the
-token line is asked for. Under them it runs as SafeERC20's and this contract's balance at
-the token changes by the amount: the change the clause states of the held variable. -/
+token line is asked for. Under them it runs as SafeERC20's, which may revert, and from `pre` to
+`post`, ledgers assumed to account for its movement and not read from the run, this contract's
+balance at the token grows by the amount, or falls by it, to no less than zero. -/
 def CallOb.Sound (o : CallOb) (C : Contract) : Prop :=
   ∀ (Γ : Ctx) (address party amount : Simple C Γ .uint) (σ : State C Γ)
     (pre post : TokenLedger) (credit : Nat) (m : TokenMove),
