@@ -1,0 +1,11 @@
+{
+ "Solidity/Examples/Stress/SignatureMultisig/Input.lean:Solidity.SignatureMultisig.head_ok": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/SignatureMultisig/Input.lean:Solidity.SignatureMultisig.sigInput_eq": [
+  "Quot.sound",
+  "propext"
+ ]
+}

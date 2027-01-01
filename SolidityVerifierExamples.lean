@@ -571,6 +571,7 @@ import Solidity.Examples.Stress.PredictionMarket
 import Solidity.Examples.Stress.RebasingToken
 import Solidity.Examples.Stress.RewardAccumulator
 import Solidity.Examples.Stress.SignatureMultisig
+import Solidity.Examples.Stress.SignatureMultisig.Input
 import Solidity.Examples.Stress.SlashingStaking
 import Solidity.Examples.Stress.SocialRecovery
 import Solidity.Examples.Stress.Subscriptions.Charge

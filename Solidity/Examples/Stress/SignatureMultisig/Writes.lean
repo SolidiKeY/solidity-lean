@@ -4,6 +4,10 @@ import Solidity.Calculus.RunFrameMem
 
 /-!
 # The byte writes of one `ecrecover` call
+
+Lemmas on returning runs of the loop body of `_checkSignatures` in `SignatureMultisigPort`:
+inversions of its statements, its shape, and the 97 byte writes the importer inlines for
+`ecrecover(digest, vi, ri, si)`.
 -/
 
 namespace Solidity.SignatureMultisig
@@ -329,3 +333,6 @@ theorem turn_tail : ∃ (Γ₁ Γ₂ : Ctx) (A : Prog Port (U :: U :: ctxN 97 Γ
 end
 
 end Solidity.SignatureMultisig
+
+/-- info: 'Solidity.SignatureMultisig.wr_run' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Solidity.SignatureMultisig.wr_run

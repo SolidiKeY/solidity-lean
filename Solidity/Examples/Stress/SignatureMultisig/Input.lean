@@ -107,3 +107,9 @@ theorem head_ok {σ : State Port Γturn} {o : Out Port σ.H (inner (after 4 chec
 end
 
 end Solidity.SignatureMultisig
+
+/-- info: 'Solidity.SignatureMultisig.sigInput_eq' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms Solidity.SignatureMultisig.sigInput_eq
+
+/-- info: 'Solidity.SignatureMultisig.head_ok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Solidity.SignatureMultisig.head_ok
