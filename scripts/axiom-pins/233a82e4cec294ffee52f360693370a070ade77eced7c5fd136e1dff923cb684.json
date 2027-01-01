@@ -6,5 +6,9 @@
  "Solidity/Correctness/Elab/KnotStable/RankClosed/TupleResumeScope.lean:Solidity.ElabKnotLaws.RankClosed.TupleResumeScope.resumed_at_constructor": [
   "Quot.sound",
   "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TupleResumeScope.lean:Solidity.ElabKnotLaws.RankClosed.TupleResumeScope.resumeDecrease_iff_v2": [
+  "Quot.sound",
+  "propext"
  ]
 }
