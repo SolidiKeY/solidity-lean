@@ -374,6 +374,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDispatchReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailLanded
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TryPushPayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TupleDispatchComparisons
+import Solidity.Correctness.Elab.KnotStable.RankClosed.TupleResumeScope
 import Solidity.Correctness.Elab.KnotStable.RankClosed.WriteGeneratedCharges
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Codec
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Rank
