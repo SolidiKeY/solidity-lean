@@ -2287,5 +2287,5 @@ upstream test callsites are N/A. Full parity is not established.
 compares statuses, modes and reasons with the catalog and lists open rows;
 `--record` refreshes it. CI runs it through `discover.cjs --check`. It needs Linux
 (some bound files skip elsewhere) and runs files serially within one 180-second
-deadline (134 s on 4 cores). Digest-only CI uses frozen probe fixtures.
+deadline (about 115 s on 4 cores). Digest-only CI uses frozen probe fixtures.
 No paired VS Code/Dafny appearance or macOS claim follows.
