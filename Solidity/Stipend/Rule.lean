@@ -21,18 +21,18 @@ example (a : Option Nat) : addC a none = none := by cases a <;> rfl
 
 def maxC (a b : Option Nat) : Option Nat := do let x ← a; let y ← b; some (max x y)
 
-private def binopCost : BinOp → Option Nat
-  | .pow | .powW => none
-  -- Use the checked multiplication calibration for the finite checked binary operators.
-  | .add | .sub | .mul | .div | .mod => some 5
-  | _ => some 1
+private def binopUnits : BinOp → Nat
+  -- solc 0.8.38, legacy and unoptimized, measured up to 285 gas for one checked binary operator
+  -- (signed `*`); its five units and its second operand's unit allow 300.
+  | .add | .sub | .mul | .div | .mod => 5
+  | _ => 1
 
 def valCost {Γ : Ctx} : {p : PrimTy} → Val C Γ p → Option Nat
   | _, .simple _ => some 1
   | _, .binop op _ _ a b =>
-    match binopCost op with
-    | none => none
-    | some cost => addC (some cost) (addC (valCost a) (valCost b))
+    if op = .pow ∨ op = .powW then none
+    else addC (some (binopUnits op)) (addC (valCost a) (valCost b))
+  -- The same code measured 123 gas for one checked negation; three units allow 150.
   | _, .unop op _ _ a => addC (some (if op = .neg then 3 else 1)) (valCost a)
   | _, .ternary c a b => addC (some 1) (addC (valCost c) (maxC (valCost a) (valCost b)))
   | _, .modular _ a b k => addC (some 1) (addC (valCost a) (addC (valCost b) (valCost k)))
@@ -190,8 +190,11 @@ theorem requires_eleven_not_fits : ¬(rule C).fits ⟨(requires 11 : Prog C [] [
 theorem pow_not_fits {p : PrimTy} (x : Var) (a b : Val C [] p) (h : BinOp.pow.accepts p = true)
     (hq : BinOp.pow.ret p = .uint) :
     ¬(rule C).fits ⟨(.cons (.declLocal .uint x (some (.binop .pow h hq a b))) .nil :
-      Prog C [] [.val .uint])⟩ :=
-  not_fits_cons _ _ rfl
+      Prog C [] [.val .uint])⟩ := by
+  rw [fits_iff]
+  rintro ⟨c, hc, -⟩
+  simp only [progCost, stmtCost, valCost, true_or, if_true, addC, Option.bind_eq_bind,
+    Option.bind_none, Option.bind_some, reduceCtorEq] at hc
 
 end Solidity.Stipend
 
