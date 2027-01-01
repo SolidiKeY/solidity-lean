@@ -550,6 +550,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/ElabTotal/HoistFunctionValueConditional.lean` | [hoist-function-value-cut-helper.md](language.d/hoist-function-value-cut-helper.md) |  |
 | `Correctness/Elab/KnotStable/HoistHashConditional.lean` | [hoist-hash-cut-helper.md](language.d/hoist-hash-cut-helper.md) |  |
 | `Examples/ElabTotal/HoistHashConditional.lean` | [hoist-hash-cut-helper.md](language.d/hoist-hash-cut-helper.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/EntryFloorHoist.lean` | [hoist-outside-call-tail-floor.md](language.d/hoist-outside-call-tail-floor.md) |  |
 | `Correctness/Elab/HoistPowerCongruence.lean` | [hoist-power-agreement.md](language.d/hoist-power-agreement.md) |  |
 | `Examples/ElabTotal/HoistPowerCongruence.lean` | [hoist-power-agreement.md](language.d/hoist-power-agreement.md) |  |
 | `Correctness/Elab/HoistSliceCopyCongruence.lean` | [hoist-slice-copy-agreement.md](language.d/hoist-slice-copy-agreement.md) |  |
