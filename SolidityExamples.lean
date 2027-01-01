@@ -1807,6 +1807,7 @@ import Solidity.Examples.Verify
 import Solidity.Examples.WordLevel.Extension.FixedArrayEvm
 import Solidity.Examples.WordLevel.Extension.IntrinsicRun
 import Solidity.Examples.WordLevel.Extension.LocalArithmetic
+import Solidity.Examples.WordLevel.Extension.LocalBoolean
 import Solidity.Examples.WordLevel.Extension.LocalNot
 import Solidity.Examples.WordLevel.Extension.LocalSequence
 import Solidity.Examples.WordLevel.Extension.LocalStorage

@@ -764,6 +764,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/SumInvariants/Voting.lean` | [voting-tally-conservation.md](examples.d/voting-tally-conservation.md) |  |
 | `Examples/TotalSpecs/WadMath.lean` | [wad-math-total.md](examples.d/wad-math-total.md) |  |
 | `Examples/TotalSpecs/WithdrawalContract.lean` | [withdrawal-contract-total.md](examples.d/withdrawal-contract-total.md) |  |
+| `Examples/WordLevel/Extension/LocalBoolean.lean` | [wl2-local-short-circuit.md](examples.d/wl2-local-short-circuit.md) |  |
 | `Examples/WordLevel/Extension/FixedArrayEvm.lean` | [wl3-fixed-array-evm.md](examples.d/wl3-fixed-array-evm.md) |  |
 | `Examples/WordLevel/Extension/LocalSequence.lean` | [wl5-local-sequences.md](examples.d/wl5-local-sequences.md) |  |
 | `Examples/WordLevel/Extension/LocalNot.lean` | [wl6-local-not.md](examples.d/wl6-local-not.md) |  |

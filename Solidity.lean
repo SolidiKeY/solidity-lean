@@ -5343,6 +5343,7 @@ import Solidity.WordLevel.Cert
 import Solidity.WordLevel.Extension.FixedArrayEvm
 import Solidity.WordLevel.Extension.IntrinsicRun
 import Solidity.WordLevel.Extension.LocalArithmetic
+import Solidity.WordLevel.Extension.LocalBoolean
 import Solidity.WordLevel.Extension.LocalNot
 import Solidity.WordLevel.Extension.LocalSequence
 import Solidity.WordLevel.Extension.LocalStorage
