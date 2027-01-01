@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/FinalRankStructuralPayment.lean` | `entryValue_eq_max` combines the power and self-call/custom-error values at a shared scheme. `structural` gives the original bounds for blocks, branches, lowered loop bodies, checked blocks and successful unchecked rewrites. |

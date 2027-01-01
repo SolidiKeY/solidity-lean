@@ -1,0 +1,12 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/FinalRankStructuralPayment.lean:Solidity.ElabKnotLaws.RankClosed.FinalRankStructuralPayment.entryValue_eq_max": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/FinalRankStructuralPayment.lean:Solidity.ElabKnotLaws.RankClosed.FinalRankStructuralPayment.structural": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
