@@ -704,6 +704,7 @@ import Solidity.Lowering.V08.WorldContextComposition
 import Solidity.MachineSpec.ClauseMeaning.Agree
 import Solidity.MachineSpec.ClauseMeaning.Call
 import Solidity.MachineSpec.ClauseMeaning.Range
+import Solidity.MachineSpec.ObligationRun.Call
 import Solidity.MachineSpec.ObligationRun.Deploy
 import Solidity.Optimizer.RoadmapComposition
 import Solidity.Optimizer.UnusedFunctions
