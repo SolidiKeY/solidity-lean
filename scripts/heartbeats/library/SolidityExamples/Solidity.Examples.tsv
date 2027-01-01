@@ -436,7 +436,7 @@ Goals.LoopsProducer	13768
 Goals.LowerLoopsValidated	9	c06a57018b78f631
 Goals.LoweringSessionV2	1428	c06a57018b78f631
 Goals.MachineSpecs	161	c06a57018b78f631
-Goals.OffCriticalPath	49392	c06a57018b78f631
+Goals.OffCriticalPath	49564	c06a57018b78f631
 Goals.OpcodeEval	486	c06a57018b78f631
 Goals.OracleRatchetGated	1308
 Goals.Panic	9379	c06a57018b78f631
@@ -495,6 +495,7 @@ LifetimeMachine.Job	67986	c06a57018b78f631
 LinearDecision	19890
 LoopFrames.Footprints	11212	c06a57018b78f631
 LoopFrames.Keeps	10997	c06a57018b78f631
+LoopFrames.Kept	7178	c06a57018b78f631
 LoopFrames.Locations	11876	c06a57018b78f631
 LoopFrames.Places	11476	c06a57018b78f631
 LoopFrames.Runs	2269	c06a57018b78f631
