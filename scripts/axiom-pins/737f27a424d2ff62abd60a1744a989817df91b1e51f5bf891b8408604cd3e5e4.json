@@ -3,5 +3,10 @@
   "Classical.choice",
   "Quot.sound",
   "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryCapturePasses.lean:Solidity.ElabKnotLaws.RankClosed.EntryCapturePasses.prepared_dispatch_switch": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
  ]
 }

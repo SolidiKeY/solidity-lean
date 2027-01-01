@@ -125,6 +125,21 @@ private theorem innerDispatch : Dispatched contract reader "#bytesIndex" [.num 0
 private theorem outerDispatch (w : RawExpr) : Dispatched contract reader "g" [getByte w] :=
   ⟨⟨rfl, rfl, rfl⟩, rfl, rfl⟩
 
+/-- The preparation witness keeps the reader and changes the dispatch guard at arity three.
+The resulting enclosing call is the exact request compared by `EntryCaptureFront.own`. -/
+theorem prepared_dispatch_switch [FreshNames] :
+    ∃ (C : Contract) (sc : ElabScope),
+      Prepared C sc [] (declaration width) (declaration (.num 1)) ∧
+      sc.funs.any (·.1 == "#bytesIndex") = true ∧
+      Dispatched C sc "#bytesIndex" [.num 0, .num 0, width] ∧
+      Conversion.dedicated "#bytesIndex" [.num 0, .num 0, .num 1] = true ∧
+      StmtDecreases.requests C (initExpr (.num 1)) = [operand (.num 1)] :=
+  ⟨contract, reader, prepared, rfl, innerDispatch, rfl, rfl⟩
+
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryCapturePasses.prepared_dispatch_switch' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms prepared_dispatch_switch
+
 /-- The kept dispatched and dedicated value equations force a strict increase at this own site.
 All comparisons use the same reader. In a plain declaration, the statement component is the
 maximum of the original initializer in the two modes. -/
