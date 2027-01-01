@@ -34,10 +34,14 @@ run_cmd do
     if (← Lean.getEnv).contains name then
       throwError "zero-segment walk emitted {name}"
 
+set_option hygiene false in
+set_option quotPrecheck false in
+local notation "sumToThreeGoal" => (⊢ cdl!{ ⟨ uint x = 0; uint i = 0; uint n = 3; while (i < n) { x = x + i; i = i + 1; };
+    assert(x == 3); ⟩ true })
+
 -- A loop unrolled: each guard is decided at the state reached.
 #certify_walk sumTo3 (steps := 200) (segments := 1) :
-  ⊢ cdl!{ ⟨ uint x = 0; uint i = 0; uint n = 3; while (i < n) { x = x + i; i = i + 1; };
-    assert(x == 3); ⟩ true }
+  sumToThreeGoal
 
 -- An array in memory: its writes land and its reads are walked at the state.
 #certify_walk memoryArray (steps := 200) (segments := 1) :
@@ -46,14 +50,12 @@ run_cmd do
 
 -- The same loop cut after ten rule applications …
 #certify_walk cut (steps := 10) (segments := 1) :
-  ⊢ cdl!{ ⟨ uint x = 0; uint i = 0; uint n = 3; while (i < n) { x = x + i; i = i + 1; };
-    assert(x == 3); ⟩ true }
+  sumToThreeGoal
 
 -- … and gone on with from the goal left.
 #certify_walk rest (steps := 200) (segments := 1) : cutGoal
 
-example : ⊢ cdl!{ ⟨ uint x = 0; uint i = 0; uint n = 3; while (i < n) { x = x + i; i = i + 1; };
-    assert(x == 3); ⟩ true } := cut rest
+example : sumToThreeGoal := cut rest
 
 /-- info: 'Solidity.Examples.Automation.Certificate.TrackedWalks.memoryArray' depends on axioms: [propext,
  Classical.choice,
