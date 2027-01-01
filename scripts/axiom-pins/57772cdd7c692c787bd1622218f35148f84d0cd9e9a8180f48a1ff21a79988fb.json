@@ -1,0 +1,28 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/ScopedGeneratedValue.lean:Solidity.ElabKnotLaws.RankClosed.ScopedGeneratedValue.early_entry_le": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/ScopedGeneratedValue.lean:Solidity.ElabKnotLaws.RankClosed.ScopedGeneratedValue.early_payment_le": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/ScopedGeneratedValue.lean:Solidity.ElabKnotLaws.RankClosed.ScopedGeneratedValue.entry_none": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/ScopedGeneratedValue.lean:Solidity.ElabKnotLaws.RankClosed.ScopedGeneratedValue.member_entry_le": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/ScopedGeneratedValue.lean:Solidity.ElabKnotLaws.RankClosed.ScopedGeneratedValue.member_payment_le": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/ScopedGeneratedValue.lean:Solidity.ElabKnotLaws.RankClosed.ScopedGeneratedValue.power_none": [
+  "Quot.sound",
+  "propext"
+ ]
+}

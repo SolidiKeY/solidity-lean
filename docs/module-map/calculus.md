@@ -253,12 +253,14 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/DecisionGapArrayNegatives.lean` | [decision-gap-foundations.md](calculus.d/decision-gap-foundations.md) |  |
 | `Examples/DecisionGapVoidBinder.lean` | [decision-gap-foundations.md](calculus.d/decision-gap-foundations.md) |  |
 | `Calculus/DecisionResidue.lean` | [decision-residue.md](calculus.d/decision-residue.md) |  |
+| `Calculus/LoopFrames/Kept.lean` | [dv2-fine-loop-frames.md](calculus.d/dv2-fine-loop-frames.md) |  |
 | `Calculus/SpecCollections/Definedness.lean` | [dv7-spec-collections.md](calculus.d/dv7-spec-collections.md) |  |
 | `Calculus/SpecCollections/Eval.lean` | [dv7-spec-collections.md](calculus.d/dv7-spec-collections.md) |  |
 | `Calculus/SpecCollections/Maps.lean` | [dv7-spec-collections.md](calculus.d/dv7-spec-collections.md) |  |
 | `Calculus/SpecCollections/Notation.lean` | [dv7-spec-collections.md](calculus.d/dv7-spec-collections.md) |  |
 | `Calculus/SpecCollections/Print.lean` | [dv7-spec-collections.md](calculus.d/dv7-spec-collections.md) |  |
 | `Calculus/SpecCollections/Sequence.lean` | [dv7-spec-collections.md](calculus.d/dv7-spec-collections.md) |  |
+| `Calculus/SpecCollections/Sets.lean` | [dv7-spec-collections.md](calculus.d/dv7-spec-collections.md) |  |
 | `Calculus/SpecCollections/Symbols.lean` | [dv7-spec-collections.md](calculus.d/dv7-spec-collections.md) |  |
 | `Calculus/SpecCollections/Term.lean` | [dv7-spec-collections.md](calculus.d/dv7-spec-collections.md) |  |
 | `Calculus/SpecCollections/Values.lean` | [dv7-spec-collections.md](calculus.d/dv7-spec-collections.md) |  |
@@ -269,6 +271,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `DecreasesSpec/Data.lean` | [function-decreases-core.md](calculus.d/function-decreases-core.md) |  |
 | `DecreasesSpec/Translate.lean` | [function-decreases-core.md](calculus.d/function-decreases-core.md) |  |
 | `DecreasesSpec/Group.lean` | [function-decreases-core.md](calculus.d/function-decreases-core.md) |  |
+| `Calculus/HypsEntries.lean` | [kb3-rowsnine-small-certificates-rest.md](calculus.d/kb3-rowsnine-small-certificates-rest.md) |  |
 | `Calculus/LeafExport/Reads.lean` | [leaf-export.md](calculus.d/leaf-export.md) |  |
 | `Calculus/LeafExport/State.lean` | [leaf-export.md](calculus.d/leaf-export.md) |  |
 | `Calculus/LeafExport/Tactic.lean` | [leaf-export.md](calculus.d/leaf-export.md) |  |
@@ -278,6 +281,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `MachineSpec/ObligationRun/Pieces.lean` | [machine-obligation-run.md](calculus.d/machine-obligation-run.md) |  |
 | `MachineSpec/ClauseMeaning.lean` | [ms3c-machine-clause-meaning.md](calculus.d/ms3c-machine-clause-meaning.md) |  |
 | `MachineSpec/ClauseMeaning/Range.lean` | [ms3c-machine-clause-meaning.md](calculus.d/ms3c-machine-clause-meaning.md) |  |
+| `MachineSpec/ClauseMeaning/Call.lean` | [ms3c-machine-clause-meaning.md](calculus.d/ms3c-machine-clause-meaning.md) |  |
+| `MachineSpec/ClauseMeaning/Agree.lean` | [ms3c-machine-clause-meaning.md](calculus.d/ms3c-machine-clause-meaning.md) |  |
 | `MachineSpec/ObligationRun/Deploy.lean` | [ms3e-machine-deploy-holds.md](calculus.d/ms3e-machine-deploy-holds.md) |  |
 | `Calculus/PortedMemory.lean` | [ported-memory-taclets.md](calculus.d/ported-memory-taclets.md) |  |
 | `Calculus/PortedMemory/Delab.lean` | [ported-memory-taclets.md](calculus.d/ported-memory-taclets.md) |  |

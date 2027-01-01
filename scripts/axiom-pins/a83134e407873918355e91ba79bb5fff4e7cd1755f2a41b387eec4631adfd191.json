@@ -1,0 +1,23 @@
+{
+ "Solidity/Site/Playground/GoalProof/TotalWalks.lean:Solidity.Site.Playground.GoalProof.TotalWalks.anyDeep_eq": [
+  "propext"
+ ],
+ "Solidity/Site/Playground/GoalProof/TotalWalks.lean:Solidity.Site.Playground.GoalProof.TotalWalks.hasReturn_eq": [
+  "propext"
+ ],
+ "Solidity/Site/Playground/GoalProof/TotalWalks.lean:Solidity.Site.Playground.GoalProof.TotalWalks.layoutAt_eq": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Site/Playground/GoalProof/TotalWalks.lean:Solidity.Site.Playground.GoalProof.TotalWalks.layoutAt_struct": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Site/Playground/GoalProof/TotalWalks.lean:Solidity.Site.Playground.GoalProof.TotalWalks.not_mem_structDef_self": [
+  "propext"
+ ],
+ "Solidity/Site/Playground/GoalProof/TotalWalks.lean:Solidity.Site.Playground.GoalProof.TotalWalks.readsMsgValue_eq": [
+  "Quot.sound",
+  "propext"
+ ]
+}

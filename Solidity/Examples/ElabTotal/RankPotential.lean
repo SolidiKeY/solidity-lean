@@ -9,6 +9,9 @@ import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Narr
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Named
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Names
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Fn
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.FnCall
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.Bytes
+import Solidity.Correctness.Elab.KnotStable.RankPotential.Potential.Layered.BytesCall
 
 /-! `RankPotential.weight` and `RankPotential.potential` evaluated at one contract, by
 `decide` in the kernel, and the axioms of the landed bounds and conflicts. No program is
@@ -188,6 +191,13 @@ local elab "#rank_potential_axioms" canonical:("compare_canonical")? "{" pins:ra
   Solidity.ElabKnotLaws.RankPotential.narrowPure_pass : [propext, Classical.choice, Quot.sound]
   Solidity.ElabKnotLaws.RankPotential.orderNamed_pass : [propext, Classical.choice, Quot.sound]
   Solidity.ElabKnotLaws.RankPotential.field_pass : [propext, Classical.choice, Quot.sound]
+  Solidity.ElabKnotLaws.RankPotential.fnPure_pass : [propext, Classical.choice, Quot.sound]
+  Solidity.ElabKnotLaws.RankPotential.index_pass : [propext, Classical.choice, Quot.sound]
+  Solidity.ElabKnotLaws.RankPotential.near_binop : [propext, Classical.choice, Quot.sound]
+  Solidity.ElabKnotLaws.RankPotential.near_assign : [propext, Classical.choice, Quot.sound]
+  Solidity.ElabKnotLaws.RankPotential.near_opAssign : [propext, Classical.choice, Quot.sound]
+  Solidity.ElabKnotLaws.RankPotential.near_ternary : [propext, Classical.choice, Quot.sound]
+  Solidity.ElabKnotLaws.RankPotential.bytesPure_pass : [propext, Classical.choice, Quot.sound]
 }
 
 

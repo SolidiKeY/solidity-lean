@@ -5,6 +5,7 @@ permissions:
 jobs:
   prose-budget:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
@@ -21,3 +22,8 @@ jobs:
           python3 -B scripts/check-prose-budget --base-ref "$PROSE_BASE"
         env:
           PROSE_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+concurrency:
+  # Runs of one cloud/ branch share a group: a new run cancels the group's pending or active run.
+  # Any other ref gets a group per run.
+  group: ${{ github.workflow }}-${{ startsWith(github.ref, 'refs/heads/cloud/') && github.ref || github.run_id }}
+  cancel-in-progress: true

@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/SliceGeneratedErrorValue.lean` | `unopened_values` covers the held declaration and both element copies, including the nested loops. `prelude_values` covers the exact opener output under `RawOpenAgrees`. `statement_le` transfers an existing bound at the same hoist and reader to the self-call and custom-error values. |

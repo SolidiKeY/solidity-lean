@@ -1,0 +1,15 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementCutAgreement.lean:Solidity.ElabKnotLaws.RankClosed.StatementCutAgreement.agreesAt_of_sameError": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementCutAgreement.lean:Solidity.ElabKnotLaws.RankClosed.StatementCutAgreement.bytes4_covered": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementCutAgreement.lean:Solidity.ElabKnotLaws.RankClosed.StatementCutAgreement.stmtArm": [
+  "Quot.sound",
+  "propext"
+ ]
+}
