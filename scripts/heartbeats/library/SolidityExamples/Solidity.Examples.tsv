@@ -743,6 +743,7 @@ NonVacuity.ElabKernelTotal	143706	c06a57018b78f631
 NonVacuity.GhostErasure	66936	c06a57018b78f631
 NonVacuity.InvariantFilter	729767	c06a57018b78f631
 NonVacuity.PartialVerification	21087	c06a57018b78f631
+NonVacuity.Playground	369942	c06a57018b78f631
 NonVacuity.RecursiveDecreases	325272	c06a57018b78f631
 NonVacuity.ReentrancyShowcase	61160	c06a57018b78f631
 NonVacuity.SessionOrigin	280949	c06a57018b78f631
@@ -875,6 +876,7 @@ RedTeam.Hunt.Stipend	129753	c06a57018b78f631
 RedTeam.Hunt.StipendCheckedCharge	2497	c06a57018b78f631
 RedTeam.Hunt.StorageLayout	84716	c06a57018b78f631
 RedTeam.Hunt.SumInvariants	132827	c06a57018b78f631
+RedTeam.Hunt.SurfaceLoops	114548	c06a57018b78f631
 RedTeam.Hunt.SurfaceSyntax	82642	c06a57018b78f631
 RedTeam.Hunt.TokenSpec	412138	c06a57018b78f631
 RedTeam.Hunt.TotalSpecs	94576	c06a57018b78f631
