@@ -1,6 +1,5 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ReasonTrailing
 import Solidity.Correctness.Elab.KnotStable.RankClosed.PassCostTrailing
-import Solidity.Correctness.Elab.KnotStable.RankClosed.EntrySchemeLaws
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementCalls
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementNamedCallGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementComputedCallGeneralOrder
@@ -334,8 +333,12 @@ private theorem tally_zero_iff (C : Contract) (M : Nat) :
 
 /-- Every calm expression has zero tally. -/
 theorem tally_calm (calm : e.hasIncDec = false) : tally C M e = 0 :=
-  (tally_zero_iff C M).1 e |>.mpr
-    (OutputCodings.count_silent (fun _ silent => written (EntrySchemeLaws.silent_written silent) 0) e calm)
+  (tally_zero_iff C M).1 e |>.mpr <| OutputCodings.count_silent (fun f silent => by
+    refine written (f := f) ?_ 0
+    rcases silent with cast | rfl | bytes
+    · exact .primitive (.inr (.inl cast))
+    · exact .fixed (by decide)
+    · exact .primitive (.inl bytes)) e calm
 
 /-- The weight and effect properties supplied by every measured hoist. -/
 def CalmWithin (C : Contract) (a b : RawExpr) : Prop :=
