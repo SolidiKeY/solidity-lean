@@ -779,6 +779,7 @@ import Solidity.Examples.TotalSpecs.CeilDiv
 import Solidity.Examples.TotalSpecs.CircuitBreaker
 import Solidity.Examples.TotalSpecs.CommitReveal
 import Solidity.Examples.TotalSpecs.ConstantProduct
+import Solidity.Examples.TotalSpecs.ConstructorArgs
 import Solidity.Examples.TotalSpecs.ConstructorOrder
 import Solidity.Examples.TotalSpecs.Division
 import Solidity.Examples.TotalSpecs.DocsBallot
@@ -843,7 +844,6 @@ import Solidity.Examples.TotalSpecs.Sqrt
 import Solidity.Examples.TotalSpecs.StakingPool
 import Solidity.Examples.TotalSpecs.StateMachine
 import Solidity.Examples.TotalSpecs.StaticDispatch
-import Solidity.Examples.TotalSpecs.StorageMapping
 import Solidity.Examples.TotalSpecs.StructAssertCases
 import Solidity.Examples.TotalSpecs.TokenERC20
 import Solidity.Examples.TotalSpecs.TwoStepOwnership

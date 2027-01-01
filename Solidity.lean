@@ -2544,6 +2544,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.TryPushNested
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TryPushPayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TryPushPaymentCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TryPushReserve
+import Solidity.Correctness.Elab.KnotStable.RankClosed.TupleDispatchComparisons
 import Solidity.Correctness.Elab.KnotStable.RankClosed.WriteGeneratedCharges
 import Solidity.Correctness.Elab.KnotStable.RankCompose
 import Solidity.Correctness.Elab.KnotStable.RankPotential.Conflicts
@@ -4722,6 +4723,7 @@ import Solidity.Site.Playground.GoalProof.ReturnPath
 import Solidity.Site.Playground.GoalProof.Transport.Checks
 import Solidity.Site.Playground.GoalProof.Transport.Eval
 import Solidity.Site.Playground.GoalProof.Transport.Map
+import Solidity.Site.Playground.GoalProof.Transport.Program
 import Solidity.Site.Playground.GoalProof.Transport.Run
 import Solidity.Site.Playground.LoopReturn
 import Solidity.Site.Playground.LoopReturnClosed

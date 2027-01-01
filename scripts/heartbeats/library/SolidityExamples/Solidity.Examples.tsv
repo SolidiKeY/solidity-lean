@@ -1387,6 +1387,7 @@ TotalSpecs.CeilDiv	321601	c06a57018b78f631
 TotalSpecs.CircuitBreaker	143861	c06a57018b78f631
 TotalSpecs.CommitReveal	371308	c06a57018b78f631
 TotalSpecs.ConstantProduct	229189	c06a57018b78f631
+TotalSpecs.ConstructorArgs	195945	c06a57018b78f631
 TotalSpecs.ConstructorOrder	65476	c06a57018b78f631
 TotalSpecs.Division	38191	c06a57018b78f631
 TotalSpecs.DocsBallot	450271	c06a57018b78f631
