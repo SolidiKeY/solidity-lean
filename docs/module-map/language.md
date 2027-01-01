@@ -488,6 +488,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/TailDeclaredReached.lean` | [et3r-rank-closed-tail-declared-reached.md](language.d/et3r-rank-closed-tail-declared-reached.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/TailDeclaredReserve.lean` | [et3r-rank-closed-tail-declared-reserve.md](language.d/et3r-rank-closed-tail-declared-reserve.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/TailDispatchAssembly.lean` | [et3r-rank-closed-tail-dispatch-assembly.md](language.d/et3r-rank-closed-tail-dispatch-assembly.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/TailDispatchLevelTransfer.lean` | [et3r-rank-closed-tail-dispatch-level.md](language.d/et3r-rank-closed-tail-dispatch-level.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/TailDispatchPayment.lean` | [et3r-rank-closed-tail-dispatch-payment.md](language.d/et3r-rank-closed-tail-dispatch-payment.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/TailDispatchReserve.lean` | [et3r-rank-closed-tail-dispatch-reserve.md](language.d/et3r-rank-closed-tail-dispatch-reserve.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/TailEntryAnyRank.lean` | [et3r-rank-closed-tail-entry-any-rank.md](language.d/et3r-rank-closed-tail-entry-any-rank.md) |  |
