@@ -1,0 +1,1 @@
+| `Examples/NonVacuity/LoweringSimulationV6.lean` | Witness: the compilation and run premises of `loweringBySimulationV6` other than `Names` (which no compilation meets) are met together at `diagramV4` by a storage write and a revert (`Production` under `elabKernelTotal`); a wrong write is separated from the right one. |

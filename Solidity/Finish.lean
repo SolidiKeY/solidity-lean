@@ -1,7 +1,7 @@
 import Solidity.Finish.SurfaceLoops
 import Solidity.Semantics.Surface.LowerCorrect
 
-/-! The seven-component finish line with the typed surface loop translation (H13895).
+/-! The seven-component finish line with the typed surface loop translation.
 `projectFinished` does not yet cover the loop translation used by the verifier.
 Switching the verifier to the typed translation remains a separate open task. -/
 

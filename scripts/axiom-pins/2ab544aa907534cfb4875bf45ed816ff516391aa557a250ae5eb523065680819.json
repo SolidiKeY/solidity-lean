@@ -1,0 +1,41 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryLastTail.lean:Solidity.ElabKnotLaws.RankClosed.EntryLastTail.close_dispatch": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryLastTail.lean:Solidity.ElabKnotLaws.RankClosed.EntryLastTail.close_struct_write": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryLastTail.lean:Solidity.ElabKnotLaws.RankClosed.EntryLastTail.closing_iff_of_rise": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryLastTail.lean:Solidity.ElabKnotLaws.RankClosed.EntryLastTail.dispatch_reached_depth": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryLastTail.lean:Solidity.ElabKnotLaws.RankClosed.EntryLastTail.dispatchTree_level": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryLastTail.lean:Solidity.ElabKnotLaws.RankClosed.EntryLastTail.named_dispatch_level": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryLastTail.lean:Solidity.ElabKnotLaws.RankClosed.EntryLastTail.reserved_dispatch_depth_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryLastTail.lean:Solidity.ElabKnotLaws.RankClosed.EntryLastTail.struct_write_depth": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

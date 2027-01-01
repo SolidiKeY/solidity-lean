@@ -1,0 +1,52 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceElementTransfer.lean:Solidity.ElabKnotLaws.RankClosed.SliceElementTransfer.descriptor_obstruction": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceElementTransfer.lean:Solidity.ElabKnotLaws.RankClosed.SliceElementTransfer.descriptor_self_tie": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceElementTransfer.lean:Solidity.ElabKnotLaws.RankClosed.SliceElementTransfer.descriptor_values": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceElementTransfer.lean:Solidity.ElabKnotLaws.RankClosed.SliceElementTransfer.inserted_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceElementTransfer.lean:Solidity.ElabKnotLaws.RankClosed.SliceElementTransfer.inserted_of_transfer": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceElementTransfer.lean:Solidity.ElabKnotLaws.RankClosed.SliceElementTransfer.landed_stays": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceElementTransfer.lean:Solidity.ElabKnotLaws.RankClosed.SliceElementTransfer.marker_charges": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceElementTransfer.lean:Solidity.ElabKnotLaws.RankClosed.SliceElementTransfer.marker_raised": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceElementTransfer.lean:Solidity.ElabKnotLaws.RankClosed.SliceElementTransfer.pays_at_scheme": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceElementTransfer.lean:Solidity.ElabKnotLaws.RankClosed.SliceElementTransfer.raw_request_value": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SliceElementTransfer.lean:Solidity.ElabKnotLaws.RankClosed.SliceElementTransfer.values": [
+  "Quot.sound",
+  "propext"
+ ]
+}
