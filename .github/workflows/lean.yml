@@ -10,10 +10,12 @@ permissions:
   contents: read
 
 concurrency:
-  # Master: one group per commit, so runs never queue behind each other.
-  group: ${{ github.workflow }}-${{ (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main') && github.sha || github.ref }}
-  # Branch and PR runs are superseded by newer pushes; master runs always
-  # finish, so every merge gets a verdict.
+  # Master runs one at a time and only the newest push waits: a run outlasts
+  # the gap between landings, so one run per commit never catches up. A verdict
+  # covers every landing since the previous run.
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # Branch and PR runs are superseded by newer pushes; a started master run
+  # always finishes.
   cancel-in-progress: ${{ github.ref != 'refs/heads/master' && github.ref != 'refs/heads/main' }}
 
 # The Lean jobs run in parallel. Each seeds Lake's artifact cache from the
