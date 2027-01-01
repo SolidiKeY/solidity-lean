@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/CallTrailingOutputs.lean` | `calm_tally_zero` proves that calm expressions have zero tally at every parameter bound. `outputsWithin_knotWith` gives the weight and tally bounds for successful hoists in every observation scope. `outputs` and `withinV2` provide the two consumer interfaces. |

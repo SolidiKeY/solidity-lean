@@ -1,0 +1,22 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/CallTrailingOutputs.lean:Solidity.ElabKnotLaws.RankClosed.CallTrailingOutputs.calm_tally_zero": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/CallTrailingOutputs.lean:Solidity.ElabKnotLaws.RankClosed.CallTrailingOutputs.outputs": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/CallTrailingOutputs.lean:Solidity.ElabKnotLaws.RankClosed.CallTrailingOutputs.outputsWithin_knotWith": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/CallTrailingOutputs.lean:Solidity.ElabKnotLaws.RankClosed.CallTrailingOutputs.withinV2": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
