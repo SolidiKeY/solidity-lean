@@ -2355,6 +2355,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryLastComponent
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryLastTail
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryLevelHoist
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryOutside
+import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryPowerSourceLoops
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryPowerStructural
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryPowerTail
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryPowerTuple

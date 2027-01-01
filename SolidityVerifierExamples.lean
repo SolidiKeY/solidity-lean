@@ -588,6 +588,7 @@ import Solidity.Examples.SumInvariants.SimpleAuction
 import Solidity.Examples.SumInvariants.StakingPool
 import Solidity.Examples.SumInvariants.StakingRewards
 import Solidity.Examples.SumInvariants.SwcWallet
+import Solidity.Examples.SumInvariants.TimeLock
 import Solidity.Examples.SumInvariants.TwoPools
 import Solidity.Examples.Summaries.ArgumentHalts
 import Solidity.Examples.Summaries.BodyHalts
@@ -847,6 +848,7 @@ import Solidity.Examples.TotalSpecs.StaticDispatch
 import Solidity.Examples.TotalSpecs.StructAssertCases
 import Solidity.Examples.TotalSpecs.TokenERC20
 import Solidity.Examples.TotalSpecs.TwoStepOwnership
+import Solidity.Examples.TotalSpecs.VestingWallet
 import Solidity.Examples.TotalSpecs.VestingWalletRelease
 import Solidity.Examples.TotalSpecs.Voting
 import Solidity.Examples.TotalSpecs.WETH9

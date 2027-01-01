@@ -631,6 +631,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/SumInvariants/Pausable.lean` | [si30-pausable-token-sum.md](examples.d/si30-pausable-token-sum.md) |  |
 | `Examples/SumInvariants/DocsBallot.lean` | [si31-docs-ballot-vote-sum.md](examples.d/si31-docs-ballot-vote-sum.md) |  |
 | `Examples/SumInvariants/EtherStore.lean` | [si32-ether-store-solvency.md](examples.d/si32-ether-store-solvency.md) |  |
+| `Examples/SumInvariants/TimeLock.lean` | [si33-time-lock-solvency.md](examples.d/si33-time-lock-solvency.md) |  |
 | `Examples/SumInvariants/TwoPools.lean` | [si34-two-pool-conservation.md](examples.d/si34-two-pool-conservation.md) |  |
 | `Examples/SumInvariants/FeeOnTransfer.lean` | [si5-fee-token-sum-invariant.md](examples.d/si5-fee-token-sum-invariant.md) |  |
 | `Examples/NonVacuity/SessionOrigin.lean` | [sl5-session-origin-witness.md](examples.d/sl5-session-origin-witness.md) |  |
@@ -756,6 +757,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/OpenArrayCopy.lean` | [ts7e-open-array-copy.md](examples.d/ts7e-open-array-copy.md) |  |
 | `Examples/SumInvariants/Vault.lean` | [vault-share-solvency.md](examples.d/vault-share-solvency.md) |  |
 | `Examples/TotalSpecs/VestingSchedule.lean` | [vesting-schedule-total.md](examples.d/vesting-schedule-total.md) |  |
+| `Examples/TotalSpecs/VestingWallet.lean` | [vesting-wallet-total.md](examples.d/vesting-wallet-total.md) |  |
 | `Examples/SumInvariants/Voting.lean` | [voting-tally-conservation.md](examples.d/voting-tally-conservation.md) |  |
 | `Examples/TotalSpecs/WadMath.lean` | [wad-math-total.md](examples.d/wad-math-total.md) |  |
 | `Examples/TotalSpecs/WithdrawalContract.lean` | [withdrawal-contract-total.md](examples.d/withdrawal-contract-total.md) |  |
