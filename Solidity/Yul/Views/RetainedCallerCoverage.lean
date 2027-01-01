@@ -1,4 +1,5 @@
-import Solidity.Yul.Views.RetainedEntryImage
+import Solidity.Yul.Views.RetainedArrayAgreement
+import Solidity.Yul.Views.RetainedEntryRun
 
 /-! Saved-caller path observations select actual checked child packs, even on
 callee halt and with no current callee aliases. These are finite traversal and
@@ -35,7 +36,7 @@ theorem caller_element {E τ b child active Γ Δ σ} (F : Source.Fr)
     (history : RetainedIndexHistory layout) (prior : List (EntryReferenceScope E))
     (caller : Source.Locals E.layout Γ) (callee : Source.Locals E.layout Δ)
     (m : Source.EM E Δ (Source.Val E.layout σ)) (state : Source.St E) (length : Roadmap.Word)
-    (image : CapturedArrayImage layout fixed history (captureSubValueRun F prior caller callee m state).2 length)
+    (image : RetainedArrayImage layout fixed (capturedVisitIndices layout history (captureSubValueRun F prior caller callee m state).2) length)
     (path : Source.SPath) (inside : path ∈ localStoragePaths caller)
     (i : Nat) (index : entryPathIndex layout.root path=some i) :
     ∃ element ∈ image.elements, element.1=i := by
@@ -50,7 +51,7 @@ theorem typed_caller_element {E τ b child active Γ Δ σ ρ} (F : Source.Fr)
     (history : RetainedIndexHistory layout) (prior : List (EntryReferenceScope E))
     (caller : Source.Locals E.layout Γ) (callee : Source.Locals E.layout Δ)
     (m : Source.EM E Δ (Source.Val E.layout σ)) (state : Source.St E) (length : Roadmap.Word)
-    (image : CapturedArrayImage layout fixed history (captureSubValueRun F prior caller callee m state).2 length)
+    (image : RetainedArrayImage layout fixed (capturedVisitIndices layout history (captureSubValueRun F prior caller callee m state).2) length)
     (H : Source.HeapTy) (ok : Source.LocalsOK E H caller) (idx : Source.Idx Γ ρ)
     (storage : ρ.loc?=some .storage) (path : Source.SPath)
     (found : caller.get idx=Source.Val.storRef storage path)
