@@ -685,8 +685,9 @@ async function run({prepared=false,workloads=false,corpusMode=false,batches=fals
   // Whole-run time starts here in both modes and ends after every worker and
   // server has shut down.
   const began=performance.now(),beganWall=performance.timeOrigin+began,loadavgStart=os.loadavg();
-  // Taken before discovery, so that an edit during it is noticed too.
-  const harness=batch===undefined?undefined:harnessDigest(perfRoot),sourceFingerprint=fingerprint(backendRoot,{sourcesOnly:true});
+  // A batch takes both before discovery, so that an edit during it is noticed too.
+  // Other modes first report missing inputs, also in a tree without the sources.
+  const [harness,early]=batch===undefined?[]:[harnessDigest(perfRoot),fingerprint(backendRoot,{sourcesOnly:true})];
   const corpusDiscovery=corpusMode?discoverCorpus(root,perfRoot):null,workloadDiscovery=workloads?discoverWorkloads(root,perfRoot):null,discovery=corpusDiscovery??(workloadDiscovery?{manifest:workloadDiscovery.baseline,provenance:workloadDiscovery.provenance}:prepared?discoverPrepared(root,perfRoot):null);
   if(discovery)console.error(JSON.stringify({kind:'prepared-discovery',mapping:discovery.manifest.inputs,provenance:discovery.provenance,acceptance:'Preparatory only; injected backend transport evidence is not native verification or original-corpus equivalence'}));
   assert.ok(!inputs||prepared||workloads||corpusMode,'--input requires --prepared, --workloads or --corpus');
@@ -703,7 +704,7 @@ async function run({prepared=false,workloads=false,corpusMode=false,batches=fals
   const requestedWorkers=concurrent===false?undefined:concurrent===true?os.availableParallelism():concurrent;
   // One input cannot be measured under concurrent load: it runs, and is labelled, serial.
   const workers=Math.min(requestedWorkers??1,files.length);
-  const head=headLabel(root,sourceFingerprint);
+  const sourceFingerprint=early??fingerprint(backendRoot,{sourcesOnly:true}),head=headLabel(root,sourceFingerprint);
   assert.ok(workers===1||head.commit,'Concurrent rows need a tested git head: '+head.reason);
   let outcomes,startupMs,dispatchReadyMs,spawned=1,workerSessions;
   if(workers===1){
