@@ -254,11 +254,11 @@ private theorem stuck {s t : World Specified} {a : Action} {tx : TTx}
 private theorem frozen {s t : World Specified} {as : List (Event Action)}
     (path : Trace model s as t) (h : phase s.storage = 2 ∨ phase s.storage = 3) :
     t.storage = s.storage :=
-  match path with
-  | .nil _ => rfl
-  | .cons (.commit _ _ run) _ => (stuck h run).elim
-  | .cons (.rollback _ _ _ _) rest => (frozen rest h).trans rfl
-  | .cons (.wait _) rest => (frozen rest h).trans rfl
+  path.absorbing (abs := World.storage) (fact := fun _ _ => True)
+    (allowed := fun _ x y => phase x = 2 ∨ phase x = 3 → y = x)
+    ⟨fun _ _ => trivial, fun _ _ => trivial⟩
+    (fun _ _ _ _ _ _ _ run h => (stuck h run).elim) (fun _ _ => rfl)
+    (fun _ _ move => move h) trivial rfl
 
 /-- **A final state of the machine is never left**: from any world in it, whoever calls and
 however long one waits, the storage stays as it is. -/
