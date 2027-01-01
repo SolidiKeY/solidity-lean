@@ -309,27 +309,28 @@ theorem thetaBy_thrice (A : State) : thetaBy 4 0 (thetaBy 4 0 (thetaBy 4 0 A)) =
       parity A 3 z = t, parity A 4 z = u
     revert p q r s t u; decide
 
-theorem theta_bijective : Function.Injective Ref.theta ∧ Function.Surjective Ref.theta := by
-  have h1 (A) : Ref.theta (Ref.theta A) = thetaBy 2 2 A := thetaBy_twice 1 1 A
-  have h2 := thetaBy_twice 2 2
-  have h4 := thetaBy_twice 4 4
-  have h8 := thetaBy_twice 3 8
-  have h16 := thetaBy_twice 1 16
-  have h32 := thetaBy_twice 2 32
-  constructor
-  · intro A B h
-    have e : ∀ A, thetaBy 4 0 (thetaBy 4 0 (thetaBy 2 32 (thetaBy 1 16 (thetaBy 3 8 (thetaBy 4 4
-        (thetaBy 2 2 (Ref.theta (Ref.theta A)))))))) = A := fun A => by
-      rw [h1, h2]; erw [h4, h8, h16, h32, thetaBy_thrice]
-    rw [← e A, ← e B, h]
-  · intro B
-    exact ⟨Ref.theta (thetaBy 2 2 (thetaBy 4 4 (thetaBy 3 8 (thetaBy 1 16 (thetaBy 2 32
-      (thetaBy 4 0 (thetaBy 4 0 B))))))), by
-      rw [h1, h2]; erw [h4, h8, h16, h32, thetaBy_thrice]⟩
-
 theorem bijective_of_inverse {f : State → State} (g : State → State) (l : ∀ A, g (f A) = A)
     (r : ∀ A, f (g A) = A) : Function.Injective f ∧ Function.Surjective f :=
   ⟨Function.LeftInverse.injective l, Function.RightInverse.surjective r⟩
+
+theorem theta_bijective : Function.Injective Ref.theta ∧ Function.Surjective Ref.theta := by
+  have square (n : Nat) (a : Fin 5) (b : Fin 64)
+      (power : ∀ A, Nat.repeat Ref.theta n A = thetaBy a b A) (A : State) :
+      Nat.repeat Ref.theta n (Nat.repeat Ref.theta n A) = thetaBy (a + a) (b + b) A := by
+    rw [power, power, thetaBy_twice]
+  have power2 (A : State) : Nat.repeat Ref.theta 2 A = thetaBy 2 2 A := thetaBy_twice 1 1 A
+  have power4 (A : State) : Nat.repeat Ref.theta 4 A = thetaBy 4 4 A := square 2 2 2 power2 A
+  have power8 (A : State) : Nat.repeat Ref.theta 8 A = thetaBy 3 8 A := square 4 4 4 power4 A
+  have power16 (A : State) : Nat.repeat Ref.theta 16 A = thetaBy 1 16 A := square 8 3 8 power8 A
+  have power32 (A : State) : Nat.repeat Ref.theta 32 A = thetaBy 2 32 A := square 16 1 16 power16 A
+  have power64 (A : State) : Nat.repeat Ref.theta 64 A = thetaBy 4 0 A := square 32 2 32 power32 A
+  have cycle (A : State) : Nat.repeat Ref.theta 192 A = A := by
+    change Nat.repeat Ref.theta 64 (Nat.repeat Ref.theta 64 (Nat.repeat Ref.theta 64 A)) = A
+    rw [power64, power64, power64, thetaBy_thrice]
+  let inverse := Nat.repeat Ref.theta 191
+  have cancelLeft : Function.LeftInverse inverse Ref.theta := fun A => cycle A
+  have cancelRight : Function.RightInverse inverse Ref.theta := fun A => cycle A
+  exact bijective_of_inverse inverse cancelLeft cancelRight
 
 theorem rho_bijective : Function.Injective Ref.rho ∧ Function.Surjective Ref.rho := by
   refine bijective_of_inverse
@@ -652,7 +653,8 @@ theorem ref_vector {M : List UInt8} {n : Nat}
     (h : Keccak.keccak256 (M.map UInt8.toNat) = (hex n).map UInt8.toNat) : Ref.keccak256 M = hex n :=
   List.map_inj_right (fun _ _ => UInt8.toNat_inj.1) |>.1 ((keccak256_spec M).symm.trans h)
 
-/-- Empty input. -/
+/-- `Solidity.Lowering.V08.CryptoControls.empty_hash` checks the intrinsic empty hash as a word.
+This control checks the independent reference’s full byte list. -/
 example : Ref.keccak256 [] =
     hex 0xc5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470 :=
   ref_vector (by decide +kernel)
