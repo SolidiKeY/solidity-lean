@@ -12,7 +12,7 @@ leaves; where it does not return it reverts. `buy` and `sell` use only `pool_doe
 `getPoolBalance`.
 
 `pool_total`, `buy_total` and `sell_total` follow as total specifications, which speak only of the
-result and the four state variables. The clause of `Fits` is `fitsF`: clause arithmetic is checked,
+parameter, the result and the four state variables. The clause of `Fits` is `fitsF`: clause arithmetic is checked,
 so it bounds the supply by a constant, and price and slope by quotients (`fits_iff`).
 `sol_symex; sol_close` runs out of heartbeats on `getPoolBalance` with this clause, so the
 specifications are proved from the runs.
@@ -21,8 +21,8 @@ specifications are proved from the runs.
 status still says unknown). It composes `buy_total` and `sell_total` (`TotalSpec.call`). Of the
 bodies it uses three checks: `Prog.within .nonpayable`, which refuses every write to memory and
 every allocation, among other statements, and by which a run keeps the heap and the transaction;
-`writesRets`, by which the parameter is not assigned; and that the inlined `sell` runs as
-`sellBody`. The `getPoolBalance` chains of `buy` and `sell` are never compared: both are `pool`.
+`writesRets`, by which the parameter is not assigned; and that the inlined `sell` has the run
+and the locals of `sellBody`. The `getPoolBalance` chains of `buy` and `sell` are never compared: both are `pool`.
 Being a box, it says nothing where `buy` reverts. `sell_after_buy`, composed likewise, adds that the
 sale cannot fail after a `buy` that returned.
 -/
@@ -50,14 +50,14 @@ def Fits (m p s : Int) : Prop :=
 section Math
 variable {m p s t : Int}
 
-/-- **The pool balance is monotone in the supply.** -/
+/-- **The pool balance is monotone in the supply**, for a slope, price and supply not negative. -/
 theorem pool_mono (hm : 0 ≤ m) (hp : 0 ≤ p) (hs : 0 ≤ s) (h : s ≤ t) : pool m p s ≤ pool m p t := by
   have h₁ := Int.mul_le_mul_of_nonneg_left (Int.ediv_le_ediv (c := wad) (by decide)
     (Int.mul_le_mul h h hs (Int.le_trans hs h))) hm
   have h₂ := Int.mul_le_mul_of_nonneg_right h hp
   unfold pool; omega
 
-/-- A smaller supply fits where a larger one does. -/
+/-- A smaller supply fits where a larger one does, if slope, price and supply are not negative. -/
 theorem Fits.mono (hm : 0 ≤ m) (hp : 0 ≤ p) (hs : 0 ≤ s) (h : s ≤ t) (hf : Fits m p t) :
     Fits m p s := by
   have h₀ := Int.mul_le_mul h h hs (Int.le_trans hs h)
@@ -68,7 +68,8 @@ theorem Fits.mono (hm : 0 ≤ m) (hp : 0 ≤ p) (hs : 0 ≤ s) (h : s ≤ t) (hf
   have h₅ := Int.mul_nonneg hs hp
   unfold Fits IsWord pool at *; omega
 
-/-- What the supply between `s` and `t` costs is a word. -/
+/-- What the supply between `s` and `t` costs is a word if `t` fits, and slope, price and `s` are not
+negative. -/
 theorem Fits.cost (hm : 0 ≤ m) (hp : 0 ≤ p) (hs : 0 ≤ s) (h : s ≤ t) (hf : Fits m p t) :
     IsWord (pool m p t - pool m p s) := by
   have h₁ := pool_mono hm hp hs h
@@ -118,7 +119,7 @@ theorem Evals.sub (hx : Evals r P v) (hy : Evals r' Q w) :
     Evals (opR .sub r r') (P ∧ Q ∧ IsWord (v - w)) (v - w) := hx.app hy fun _ => .ofInt
 theorem Evals.mul (hx : Evals r P v) (hy : Evals r' Q w) :
     Evals (opR .mul r r') (P ∧ Q ∧ IsWord (v * w)) (v * w) := hx.app hy fun _ => .ofInt
-/-- Division by a word that is not zero returns, truncating. -/
+/-- Division by a word that is not zero returns, truncating, exactly if both operands do. -/
 theorem Evals.div (hx : Evals r P v) (hy : Evals r' Q w) (hw : 0 < w) :
     Evals (opR .div r r') (P ∧ Q ∧ True) (v / w) := hx.app hy fun hv => by
   show Evals (TRes.ofOpt ((if w = 0 then none else some (Int.tdiv v w)).bind _)) _ _
@@ -435,7 +436,8 @@ theorem mul_fits {a b : Int} (ha : 0 ≤ a) : a * b < Semantics.uintBound ↔
   · subst h; simp [Semantics.uintBound]
   · rw [Int.le_ediv_iff_mul_le (by omega), Int.mul_comm b a]; omega
 
-/-- **`Fits` as a clause can say it**: three bounds, none of which overflows. -/
+/-- **`Fits` as a clause can say it**: three bounds, none of which overflows, for
+arguments that are not negative. -/
 theorem fits_iff (hm : 0 ≤ m) (hp : 0 ≤ p) (hs : 0 ≤ s) : Fits m p s ↔
     s ≤ 340282366920938463463374607431768211455 ∧
     (s = 0 ∨ p ≤ (Semantics.uintBound - 1) / s) ∧
@@ -583,7 +585,7 @@ theorem holds_fits (hm : Den σ m x) (hp : Den σ p y) (ha : Den σ a v) :
 
 /-! ## The total specifications -/
 
-/-- What `ensures` reads: the result, the net and storage before the call, and the parameter. -/
+/-- The locals `ensures` reads: the result, the net and storage before the call, and the parameter. -/
 abbrev Frame : Ctx := [.val .uint, .oldNet, .old, .val .uint]
 abbrev res : Tm BondingCurve Frame (.val .uint) := .pvV .here
 abbrev arg : Tm BondingCurve Frame (.val .uint) := .pvV (.there (.there (.there .here)))
@@ -752,13 +754,14 @@ theorem holds_read {x : Var} {n : Name} {hn : C.rootType n = some (.prim .uint)}
 theorem holds_end {φ : Fml C Γ} (h : holds σ φ) : holds σ (.modal m .nil .nil φ) :=
   (holds_modal_iff ..).2 (by cases m <;> exact ⟨h, nofun⟩)
 
-/-- `i = f(e);` by a total specification of `f`: where `requires` holds, the rest from every storage
-and result that `ensures` and the frame allow, and any ledger and own balance. Where it fails `f`
-reverts, which only the box accepts. The frame premise `hμ` is that `body` passes
-`Prog.within .nonpayable`: it may write storage, the ledger and locals, but neither writes nor
-allocates memory (the check refuses other statements too, such as a push). By it the run keeps the
-heap and the transaction, which the rest starts with. By `hw` the parameter is not assigned. By `hr`
-and `he` the inlined `body'` has the run and the locals of `body`; it may name them otherwise. -/
+/-- `i = f(e);` by a total specification of `f`, for an `e` that returns (`ha`): where `requires`
+holds, the rest from every storage, ledger, own balance and result that `ensures` and the frame
+allow. Where it fails `f` reverts, which only the box accepts. The frame premise `hμ` is that `body`
+passes `Prog.within .nonpayable`: it may change storage, the ledger, the own balance and locals, but
+neither writes nor allocates memory (the check refuses other statements too, such as a push). By it
+the run keeps the heap and the transaction, which the rest starts with. By `hw` the parameter is not
+assigned. By `hr` and `he` the inlined `body'` has the run and the locals of `body`; it may name
+them otherwise. -/
 theorem _root_.Solidity.TotalSpec.call {f : Name} {x y : Var} {e : Val C Γ .uint}
     {i : Idx Γ (.val .uint)} {body body' : Prog C [.val .uint, .val .uint] Γf}
     {req : Fml C [.val .uint]} {ens frame : Fml C [.val .uint, .oldNet, .old, .val .uint]}
@@ -842,7 +845,8 @@ theorem buy_call {σ : State BondingCurve Γ} {κ : Frames BondingCurve Γ₂ Γ
     have h := (buyEns_iff _ (by exact ok)).1 h
     k ok t nt sb r h.1 h.2
 
-/-- `i = sell(e);` by `sell_total`. `body` is `sellBody` up to the names of its locals. -/
+/-- `i = sell(e);` by `sell_total`. `body` has the run and the locals of `sellBody` (`hr`, `he`);
+it may name them otherwise. -/
 theorem sell_call {σ : State BondingCurve Γ} {κ : Frames BondingCurve Γ₂ Γ₀}
     {φ : Fml BondingCurve Γ₀} {x y : Var} {e : Val BondingCurve Γ .uint} {i : Idx Γ (.val .uint)}
     {ω : Prog BondingCurve Γ Γ₂} {n : Word} {s : Storage BondingCurve} {body}
@@ -876,7 +880,7 @@ theorem roundTrip : Fml.Valid roundTrip_obligation := by
     congrArg some (Subtype.ext (ha.trans ((refund_eq hm).trans hb.symm)))⟩
 
 /-- **After a successful `buy(n)`, `sell(n)` returns**, and refunds the cost: from `buy_total`,
-whose `ensures` gives the `requires` of `sell_total`. -/
+whose `requires`, `ensures` and frame together give the `requires` of `sell_total`. -/
 theorem sell_after_buy : Fml.Valid (C := BondingCurve)
     dl!{ [ uint a = buy(n); ] ⟨ uint b = sell(n); ⟩ a == b } := by
   intro σ n
