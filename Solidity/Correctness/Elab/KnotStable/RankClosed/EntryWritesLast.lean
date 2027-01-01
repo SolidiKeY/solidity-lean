@@ -9,8 +9,9 @@ costs twice the depth of nested assignments; a statement also adds a `bonus` for
 * **The exact condition** (`keeps_iff`, a case of `RankInsert`): where the charges tie, a drop of the base stays one
   iff `level` does not rise.
   From a hoist (`requests_bound`) and from a call (`called_bound`) it rises, by one, only to a declaration or an
-  `if` that writes a source name. Those that production writes for structural nodes and calls use names of
-  `freshCapture` and add nothing (`capture_fresh`, `written_quiet`); the literal writes of built-ins are not treated.
+  `if` that writes a source name, and from a call also to a memory capture of type `#sliceBase`, at any name. At names
+  of `freshCapture`, which production uses, the other statements for structural nodes and calls add nothing
+  (`capture_fresh`, `written_quiet`); the literal writes of built-ins are not treated.
 * **Nothing is asked of the base** at `opAssignOther`, `pushOpAssign` (but `**`) and `pushIncDec` (`pushes`), nor at
   the statements `b.push(…);` and `b.pop(…);` (`push_last`). Built-ins as statements are left to `CallTrailing`.
 * **Initializers and assignments** (`Pays`): where a source name is written, but not declared as the copy of a name,
@@ -84,8 +85,8 @@ def freshTarget : RawExpr → Bool
 /-- What a declaration of `x` adds: nothing at a fresh name or for the copy of a name. -/
 def declared (x : String) : Option RawExpr → Nat
   | none | some (.name _) => 0 | some _ => if fresh x then 0 else 1
-/-- **What a statement adds to its depth**: one at a write to a source name, two at a compound assignment and
-at a call statement, three at a compound or step update of a push. -/
+/-- **What a statement adds to its depth**: one at a write to a source name and at an initialized `#sliceBase`
+at any name, two at a compound assignment and at a call statement, three at a compound or step update of a push. -/
 def bonus : RawStmt → Nat
   | .assign l _ => if freshTarget l then 0 else 1
   | .declMemory (.named "#sliceBase") _ (some _) => 1
@@ -284,16 +285,19 @@ theorem capture_fresh {b : String} (h : b ∈ ["se", "sp", "ie", "mv", "cnt", "b
     fresh (toString (Var.fresh b k)) = true := by
   simp only [fresh, show toString (Var.fresh b k) = FreshNames.name b k from rfl, FreshNames.roundTrip b h k,
     Option.isSome_some]
-/-- **At fresh names what hoisting writes for a structural node, the captures and the dispatch chain add nothing.** -/
+/-- **At fresh names what hoisting writes for a structural node, the captures and the dispatch chain add nothing.**
+A memory capture of type `#sliceBase` is left out: with an initializer it adds one (`bonus`). -/
 theorem written_quiet {x y : String} (hx : fresh x = true) (hy : fresh y = true) (T : RawTy) (a b g : RawExpr)
     (v : Option RawExpr) (cands : List (String × Nat)) {fail : RawStmt} (none : mark fail = 0) :
-    (∀ u ∈ powerBlock T x y a b, mark u = 0) ∧ mark (.decl T x v) = 0 ∧ mark (.ite g [.assign (.name x) a] []) = 0 ∧
+    (∀ u ∈ powerBlock T x y a b, mark u = 0) ∧ mark (.decl T x v) = 0 ∧ mark (.declStorage T x v) = 0 ∧
+      (T ≠ .named "#sliceBase" → mark (.declMemory T x v) = 0) ∧ mark (.ite g [.assign (.name x) a] []) = 0 ∧
       mark (.ite g [.assign (.name x) a] [.assign (.name x) b]) = 0 ∧
       mark (CallArm.memoryChain g x as fail cands) = 0 := by
   have decl v : declared x v = 0 ∧ declared y v = 0 := by
     constructor <;> (unfold declared; split <;> simp [hx, hy])
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  case refine_5 => induction cands with
+  refine ⟨?_, ?_, ?_, fun type => ?_, ?_, ?_, ?_⟩
+  case refine_4 => rw [mark_nil rfl]; unfold bonus; split <;> simp_all
+  case refine_7 => induction cands with
     | nil => exact none
     | cons a cands ih => exact (mark_ite ..).trans (by
         rw [show mark (List.foldr _ _ cands) = 0 from ih, mark_nil rfl]; simp [bonus, freshTarget, hx])

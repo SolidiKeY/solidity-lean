@@ -2580,8 +2580,10 @@ class ImportTablesTests(unittest.TestCase):
         self.assertFalse((self.root / ".lake/heartbeats-lake-cache").exists())
 
 
+# A core limit of 1 byte makes the kernel skip a piped core dump (core(5)), which can outlast the stub's wait.
 READER_PROCESS = """
-import mmap, pathlib, sys, time
+import mmap, pathlib, resource, sys, time
+resource.setrlimit(resource.RLIMIT_CORE, (1, 1))
 with open(sys.argv[1], "rb") as f:
     data = mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ)
 stub = pathlib.Path(sys.argv[2])

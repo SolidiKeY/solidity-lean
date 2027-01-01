@@ -628,24 +628,40 @@ def previous_policy(root, ref):
 
 
 def validate_history(root):
-    """Check every baseline-changing commit, including intermediate pushes/merges."""
-    activation = activation_policy()["activation"]["commit"]
-    revisions = subprocess.check_output(
-        ["git", "-C", str(root), "rev-list", "--full-history", "--sparse", activation + "..HEAD",
-         "--", "scripts/prose-baseline.json"], text=True).splitlines()
-    def descended(revision):
-        return subprocess.run(["git", "-C", str(root), "merge-base", "--is-ancestor",
-                               activation, revision]).returncode == 0
+    """Check every baseline-changing commit, including intermediate pushes/merges.
 
-    for revision in revisions:
-        if not descended(revision):
-            continue
-        policy = previous_policy(root, revision)
-        parents = subprocess.check_output(
-            ["git", "-C", str(root), "show", "-s", "--format=%P", revision], text=True).split()
+    A verdict depends only on the two baseline blobs, so each distinct
+    (commit blob, parent blob) pair is validated once.
+    """
+    def git(*args, **kwargs):
+        return subprocess.check_output(["git", "-C", str(root), *args], text=True, **kwargs)
+
+    activation = activation_policy()["activation"]["commit"]
+    descended = {activation, *git("rev-list", "--ancestry-path", activation + "..HEAD").split()}
+    history = [line.split() for line in
+               git("rev-list", "--full-history", "--parents", activation + "..HEAD").splitlines()]
+    history = [(row[0], [p for p in row[1:] if p in descended]) for row in history if row[0] in descended]
+    revisions = list(dict.fromkeys(r for commit, parents in history for r in (commit, *parents)))
+    if not revisions:
+        return
+    found = git("cat-file", "--batch-check=%(objectname)",
+                input="".join(r + ":scripts/prose-baseline.json\n" for r in revisions)).splitlines()
+    blobs = dict(zip(revisions, found, strict=True))
+    policies, checked = {}, set()
+
+    def policy(revision):
+        blob = blobs[revision]
+        if blob not in policies:
+            policies[blob] = previous_policy(root, revision)
+        return policies[blob]
+
+    for commit, parents in history:
+        policy(commit)
         for parent in parents:
-            if descended(parent):
-                validate_active(policy, previous_policy(root, parent))
+            pair = blobs[commit], blobs[parent]
+            if pair not in checked:
+                checked.add(pair)
+                validate_active(policy(commit), policy(parent))
 
 
 def measure_lines(source, scanner=None):
