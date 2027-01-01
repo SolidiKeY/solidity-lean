@@ -1982,6 +1982,7 @@ import Solidity.Calculus.LinearSyntax
 import Solidity.Calculus.Logic
 import Solidity.Calculus.LoopFrames.Footprint
 import Solidity.Calculus.LoopFrames.Keeps
+import Solidity.Calculus.LoopFrames.Kept
 import Solidity.Calculus.LoopFrames.Locations
 import Solidity.Calculus.LoopFrames.Meaning
 import Solidity.Calculus.LoopFrames.Programs
@@ -2458,6 +2459,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedReservedRequests
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SelfCallHeads
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceDecodeCosts
+import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceElementTransfer
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceGeneratedErrorValue
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceGeneratedReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceNested

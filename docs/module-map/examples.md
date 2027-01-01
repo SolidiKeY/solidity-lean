@@ -371,6 +371,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/CleanTailFlow/Check.lean` | [ct1a-clean-tail-flow.md](examples.d/ct1a-clean-tail-flow.md) |  |
 | `Examples/DecisionResidue.lean` | [decision-residue-controls.md](examples.d/decision-residue-controls.md) |  |
 | `Examples/TotalSpecs/DocsBallot.lean` | [docs-ballot-total.md](examples.d/docs-ballot-total.md) |  |
+| `Examples/LoopFrames/Kept.lean` | [dv2-fine-loop-frames.md](examples.d/dv2-fine-loop-frames.md) |  |
 | `Examples/TotalRecursion/TwoCalls.lean` | [dv3g-two-call-recursion-total.md](examples.d/dv3g-two-call-recursion-total.md) |  |
 | `Examples/TotalRecursion/Accumulator.lean` | [dv3h-accumulator-recursion-total.md](examples.d/dv3h-accumulator-recursion-total.md) |  |
 | `Examples/SpecPredicates/Permits.lean` | [dv4g-two-argument-predicate.md](examples.d/dv4g-two-argument-predicate.md) |  |
@@ -543,6 +544,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/SumInvariants/Withdrawal.lean` | [pull-payment-solvency.md](examples.d/pull-payment-solvency.md) |  |
 | `Examples/MachineSpec/Purchase.lean` | [purchase-machine.md](examples.d/purchase-machine.md) |  |
 | `Examples/Reentrancy/PushPull.lean` | [push-or-pull-refund.md](examples.d/push-or-pull-refund.md) |  |
+| `Examples/PartialVerification/MemoryHole.lean` | [pv4-memory-hole.md](examples.d/pv4-memory-hole.md) |  |
 | `Examples/PartialVerification/Sequence.lean` | [pv5-two-holes-in-sequence.md](examples.d/pv5-two-holes-in-sequence.md) |  |
 | `Examples/TotalRecursion/Functions.lean` | [recursive-decreases.md](examples.d/recursive-decreases.md) |  |
 | `Examples/TotalRecursion/Sum.lean` | [recursive-decreases.md](examples.d/recursive-decreases.md) |  |
@@ -755,6 +757,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/NarrowCounters.lean` | [ts6z-narrow-counters-total.md](examples.d/ts6z-narrow-counters-total.md) |  |
 | `Examples/TotalSpecs/StructAssertCases.lean` | [ts7a-struct-assert-cases-total.md](examples.d/ts7a-struct-assert-cases-total.md) |  |
 | `Examples/TotalSpecs/OpenArrayCopy.lean` | [ts7e-open-array-copy.md](examples.d/ts7e-open-array-copy.md) |  |
+| `Examples/TotalSpecs/OpenPushLoops.lean` | [ts7f-open-push-loops.md](examples.d/ts7f-open-push-loops.md) |  |
 | `Examples/SumInvariants/Vault.lean` | [vault-share-solvency.md](examples.d/vault-share-solvency.md) |  |
 | `Examples/TotalSpecs/VestingSchedule.lean` | [vesting-schedule-total.md](examples.d/vesting-schedule-total.md) |  |
 | `Examples/TotalSpecs/VestingWallet.lean` | [vesting-wallet-total.md](examples.d/vesting-wallet-total.md) |  |

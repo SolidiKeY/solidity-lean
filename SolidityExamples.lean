@@ -620,6 +620,7 @@ import Solidity.Examples.LifetimeMachine.Job
 import Solidity.Examples.LinearDecision
 import Solidity.Examples.LoopFrames.Footprints
 import Solidity.Examples.LoopFrames.Keeps
+import Solidity.Examples.LoopFrames.Kept
 import Solidity.Examples.LoopFrames.Locations
 import Solidity.Examples.LoopFrames.Places
 import Solidity.Examples.LoopFrames.Runs
@@ -1062,6 +1063,7 @@ import Solidity.Examples.ParameterReduction
 import Solidity.Examples.PartialVerification.AssemblyLocal
 import Solidity.Examples.PartialVerification.Branches
 import Solidity.Examples.PartialVerification.ExternalCall
+import Solidity.Examples.PartialVerification.MemoryHole
 import Solidity.Examples.PartialVerification.Sequence
 import Solidity.Examples.PrecompileSpec.Blake2f
 import Solidity.Examples.PrecompileSpec.Bls12381
@@ -1758,6 +1760,7 @@ import Solidity.Examples.TotalSpecs.OZPausable
 import Solidity.Examples.TotalSpecs.OZReentrancyGuard
 import Solidity.Examples.TotalSpecs.OpenArrayCopy
 import Solidity.Examples.TotalSpecs.OpenCountdown
+import Solidity.Examples.TotalSpecs.OpenPushLoops
 import Solidity.Examples.TotalSpecs.OpenTryResults
 import Solidity.Examples.TotalSpecs.OpenTryStorage
 import Solidity.Examples.TotalSpecs.OpenWordOperations
