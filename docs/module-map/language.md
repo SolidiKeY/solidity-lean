@@ -351,7 +351,6 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/EntryTail.lean` | [et3r-rank-closed-entry-tail.md](language.d/et3r-rank-closed-entry-tail.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntryTupleLast.lean` | [et3r-rank-closed-entry-tuple-last.md](language.d/et3r-rank-closed-entry-tuple-last.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/StatementErrorReserve.lean` | [et3r-rank-closed-error-reserve.md](language.d/et3r-rank-closed-error-reserve.md) |  |
-| `Correctness/Elab/KnotStable/RankClosed/ScopedGeneratedValue.lean` | [et3r-rank-closed-final-entry-generated-v.md](language.d/et3r-rank-closed-final-entry-generated-v.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/FreshCallValuePayment.lean` | [et3r-rank-closed-fresh-call-value-payment.md](language.d/et3r-rank-closed-fresh-call-value-payment.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/FreshCallValue.lean` | [et3r-rank-closed-fresh-call-value.md](language.d/et3r-rank-closed-fresh-call-value.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/FreshOutsideOperands.lean` | [et3r-rank-closed-fresh-outside-operands.md](language.d/et3r-rank-closed-fresh-outside-operands.md) |  |
@@ -677,6 +676,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/StatementPushValueGeneralOrder.lean` | [push-value-general-order.md](language.d/push-value-general-order.md) |  |
 | `Syntax/QuoteMemoV2.lean` | [quote-memo.md](language.d/quote-memo.md) |  |
 | `Examples/Syntax/QuoteMemoV2.lean` | [quote-memo.md](language.d/quote-memo.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/ScopedGeneratedValue.lean` | [scoped-generated-statement-value.md](language.d/scoped-generated-statement-value.md) |  |
 | `Correctness/Elab/KnotStable/StmtTraceExistence/IntermediateV2.lean` | [selected-statement-cut.md](language.d/selected-statement-cut.md) |  |
 | `Examples/ElabTotal/StmtTraceExistence/IntermediateV2.lean` | [selected-statement-cut.md](language.d/selected-statement-cut.md) |  |
 | `Solidity/Correctness/IntrinsicSession/Run.lean` | [session-run.md](language.d/session-run.md) |  |
