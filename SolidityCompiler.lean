@@ -347,6 +347,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementPush
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementSend
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedTail
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RequireRequestTransfer
+import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedGeneratedValue
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedOperandTransfer
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedReservedRequests
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceElementTransfer

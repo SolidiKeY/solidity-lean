@@ -722,6 +722,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/StatementPushValueGeneralOrder.lean` | [push-value-general-order.md](language.d/push-value-general-order.md) |  |
 | `Syntax/QuoteMemoV2.lean` | [quote-memo.md](language.d/quote-memo.md) |  |
 | `Examples/Syntax/QuoteMemoV2.lean` | [quote-memo.md](language.d/quote-memo.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/ScopedGeneratedValue.lean` | [scoped-generated-statement-value.md](language.d/scoped-generated-statement-value.md) |  |
 | `Correctness/Elab/KnotStable/StmtTraceExistence/IntermediateV2.lean` | [selected-statement-cut.md](language.d/selected-statement-cut.md) |  |
 | `Examples/ElabTotal/StmtTraceExistence/IntermediateV2.lean` | [selected-statement-cut.md](language.d/selected-statement-cut.md) |  |
 | `Solidity/Correctness/IntrinsicSession/Run.lean` | [session-run.md](language.d/session-run.md) |  |
