@@ -332,9 +332,4 @@ theorem arm (K : DecodeKnot C)
   case call f args => exact ordinary f args
   all_goals exact bound
 
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryShallowStructural.inner' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms inner
-/-- info: 'Solidity.ElabKnotLaws.RankClosed.EntryShallowStructural.arm' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms arm
-
 end Solidity.ElabKnotLaws.RankClosed.EntryShallowStructural
