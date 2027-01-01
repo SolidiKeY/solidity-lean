@@ -736,6 +736,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/EnumerableSet.lean` | [ts3a-enumerable-set-total.md](examples.d/ts3a-enumerable-set-total.md) |  |
 | `Examples/TotalSpecs/RateLimiter.lean` | [ts3c-rate-limiter-total.md](examples.d/ts3c-rate-limiter-total.md) |  |
 | `Examples/TotalSpecs/StateMachine.lean` | [ts3d-state-machine-total.md](examples.d/ts3d-state-machine-total.md) |  |
+| `Examples/TotalSpecs/RayMath.lean` | [ts3f-ray-math-total.md](examples.d/ts3f-ray-math-total.md) |  |
 | `Examples/TotalSpecs/Average.lean` | [ts3i-average-total.md](examples.d/ts3i-average-total.md) |  |
 | `Examples/TotalSpecs/MultiOwned.lean` | [ts3n-multi-owned-total.md](examples.d/ts3n-multi-owned-total.md) |  |
 | `Examples/TotalSpecs/AccessRestriction.lean` | [ts3o-access-restriction-total.md](examples.d/ts3o-access-restriction-total.md) |  |
