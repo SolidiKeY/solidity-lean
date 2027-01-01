@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/TailDeclaredResultTransfer.lean` | `declaredResult` transfers the closing rank at the aligned declared result request, with prefix non-rise on the prepared arguments. |

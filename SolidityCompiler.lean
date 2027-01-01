@@ -307,8 +307,6 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryCoderFields
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryDeclaredCallValue
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryDepthDispatch
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryErrorLoops
-import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryLastComponent
-import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryLevelHoist
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryOutside
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryPowerStructural
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryPowerTail
@@ -365,6 +363,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementUpdateReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StructuralWeight
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDeclaredReachedPayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDeclaredReserve
+import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDeclaredResultTransfer
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailDispatchReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailEntryAnyRank
 import Solidity.Correctness.Elab.KnotStable.RankClosed.TailLanded
