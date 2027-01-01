@@ -13,10 +13,5 @@
   "Classical.choice",
   "Quot.sound",
   "propext"
- ],
- "Solidity/Lowering/P8/ConditionalAssemblyV2.lean:Solidity.Lowering.P8.ConditionalAssemblyV2.withGraphs": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
  ]
 }
