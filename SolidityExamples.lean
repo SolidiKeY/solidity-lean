@@ -1034,6 +1034,7 @@ import Solidity.Examples.MutationKills.YulWorld
 import Solidity.Examples.NonVacuity.CallPatterns
 import Solidity.Examples.NonVacuity.CertificateCheck
 import Solidity.Examples.NonVacuity.CleanTailFlow
+import Solidity.Examples.NonVacuity.CounterexamplesReplayed
 import Solidity.Examples.NonVacuity.ElabKernelTotal
 import Solidity.Examples.NonVacuity.FailureReports
 import Solidity.Examples.NonVacuity.GhostErasure
