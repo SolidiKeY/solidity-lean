@@ -61,6 +61,61 @@ theorem CallOb.sound (o : CallOb) : o.Sound C := by
     Bool.false_eq_true, Option.some.injEq] at moved owed ⊢ <;> subst moved
   · exact TokenMove.mirror_out _ self rfl owed
   · exact TokenMove.mirror_in _ self rfl owed
+/-- Accepted data lists each function a transaction can enter by its source declaration, so
+translation gives it a specification. -/
+theorem entered_specified {s : TokenData} (ok : s.Ok C) {n : Name} {d : FunDecl} {v : SourceFunction}
+    (hd : lookupBy n C.funs = some d) (hv : d.sourceDecl = some v) (he : v.entered) :
+    ∃ r ∈ s.specs C, r.fn = n := by
+  have listed := ok ⟨n ∈ s.fns.map (·.fn), s!"function {n} is not listed"⟩
+    (by
+      unfold TokenData.rules
+      exact List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _
+        (List.mem_map.mpr ⟨(n, d), lookupBy_eq_some_mem hd, rfl⟩))))
+  obtain ⟨f, hf, rfl⟩ := List.mem_map.mp listed
+  have vis := ok ⟨d.sourceDecl.all fun v => f.abi.isSome == v.entered, s!"{f.fn}: not the declared visibility"⟩
+    (List.mem_append_right _ (List.mem_flatMap.mpr ⟨f, hf, by
+      simp only [FnClauses.rules, hd]
+      exact List.mem_append_left _ (List.mem_append_left _ (.tail _ List.mem_cons_self))⟩))
+  have some : f.abi.isSome := by simpa [hv, he] using vis
+  exact ⟨_, List.mem_filterMap.mpr ⟨f, hf, by
+    rw [if_neg (by simpa [Option.isNone_iff_eq_none, Option.isSome_iff_ne_none] using some), hd]; rfl⟩, rfl⟩
+/-- Accepted data records each move of an external token, with the clause's own operands. -/
+theorem move_recorded {s : TokenData} (ok : s.Ok C) {f : FnClauses} (hf : f ∈ s.fns)
+    {c : Clause} (hc : c ∈ f.clauses) {t : ExtToken} (ht : s.find c.token = some (.ext t)) :
+    ∃ r ∈ s.specs C, r.fn = f.fn ∧ ∃ o ∈ r.calls, o.token = t ∧ o.op = c.op := by
+  have rules : ∀ r ∈ f.rules C s, r.holds := fun r hr =>
+    ok r (List.mem_append_right _ (List.mem_flatMap.mpr ⟨f, hf, hr⟩))
+  unfold FnClauses.rules at rules
+  split at rules
+  · exact (rules _ List.mem_cons_self).elim
+  rename_i d hd
+  have vis : f.clauses.isEmpty ∨ f.abi.isSome :=
+    rules _ (List.mem_append_left _ (List.mem_append_left _ List.mem_cons_self))
+  have vis : f.abi.isNone = false := by
+    rcases vis with h | h
+    · rw [List.isEmpty_iff.mp h] at hc; cases hc
+    · cases e : f.abi <;> simp_all
+  have move : ∀ r ∈ c.op.rules C d s!"{f.fn}, token {c.token}" (.ext t), r.holds := fun r hr =>
+    rules r (List.mem_append_right _ (List.mem_flatMap.mpr ⟨c, hc, by rw [ht]; exact hr⟩))
+  have this_name : ∀ {e}, isThis C d e = true → e = .name "this" := by
+    intro e h; unfold isThis at h; split at h
+    · rw [beq_iff_eq.mp (Bool.and_eq_true_iff.mp h).1]
+    · cases h
+  obtain ⟨o, ho, token, op⟩ : ∃ o, (Token.ext t).call? C d c.op = some o ∧ o.token = t ∧ o.op = c.op := by
+    revert move
+    cases c.op with
+    | moves a x y =>
+      intro move
+      have sides : isThis C d x ≠ isThis C d y :=
+        move _ (List.mem_append_left _ (.tail _ (.tail _ (.tail _ List.mem_cons_self))))
+      refine ⟨_, if_neg (by simpa using sides), rfl, ?_⟩
+      unfold CallOb.op
+      cases hy : isThis C d y
+      · simp [this_name (show isThis C d x = true by simpa [hy] using sides)]
+      · simp [this_name hy]
+    | _ => exact fun move => (move _ List.mem_cons_self).elim
+  refine ⟨_, List.mem_filterMap.mpr ⟨f, hf, by rw [if_neg (by simp [vis]), hd]; rfl⟩, rfl, o, ?_, token, op⟩
+  exact List.mem_filterMap.mpr ⟨c, hc, by rw [ht]; exact ho⟩
 /-- Accepted data owes calls of declared tokens only, each with every assumption the call
 needs on the token's line. -/
 theorem calls_assumed {s : TokenData} (ok : s.Ok C) {r : FnSpec} (hr : r ∈ s.specs C)

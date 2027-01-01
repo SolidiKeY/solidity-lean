@@ -65,6 +65,14 @@ def deposit : Clause := ⟨"USD", .moves spec!(v) spec!(msg.sender) spec!(this)�
 #guard verdict { Coin with funs := Coin.funs.map fun (n, d) =>
   (n, { d with sourceDecl := some { callable := .abi .publicFn .selected none } }) } coin ==
   "_mint: not the declared visibility"
+/-- `transfer` listed as internal. -/
+def unlisted : TokenData := ⟨[token], ⟨"transfer", none, []⟩ :: coin.fns.tail⟩
+-- `Coin` is native, so nothing declares `transfer` public, and it is left out.
+#guard verdict Coin unlisted == "ok" && (unlisted.specs Coin).map (·.fn) == ["approve", "mint", "burn"]
+-- With its source declaration that list is refused (`entered_specified`).
+#guard verdict { Coin with funs := Coin.funs.map fun (n, d) => (n, if n == "transfer" then
+  { d with sourceDecl := some { callable := .abi .publicFn .selected none } } else d) } unlisted ==
+  "transfer: not the declared visibility"
 #guard verdict { Coin with funs := Coin.funs ++ Coin.funs } coin == "two functions of one name"
 #guard verdict Coin ⟨[token], ⟨"_mint", none, [⟨"COIN", .mints spec!(v) spec!(to)⟩]⟩ ::
   coin.fns.eraseIdx 1⟩ == "_mint: a token clause on a function that is not public or external"

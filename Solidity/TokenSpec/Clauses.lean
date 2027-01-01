@@ -80,6 +80,9 @@ when `inbound`, else `safeTransfer(party, amount)`. It is data: that the body ma
 call is not part of the function's obligation, which speaks only of the held variable and
 of the party not being `this`. -/
 structure CallOb where (token : ExtToken) (inbound : Bool) (party amount : SpecExpr)
+/-- The move that owes the call, with `this` on its other side. -/
+def CallOb.op (o : CallOb) : Op :=
+  if o.inbound then .moves o.amount o.party (.name "this") else .moves o.amount (.name "this") o.party
 /-- What `standard` on a token line assumes. -/
 def standard : List ProtocolAssumption := [.standardERC20, .balanceAccounting]
 /-- What a move needs assumed: only a receiver depends on there being no fee. -/

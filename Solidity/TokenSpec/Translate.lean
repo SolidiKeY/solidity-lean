@@ -64,14 +64,16 @@ def Op.rules (C : Contract) (d : FunDecl) (loc : String) (t : Token) (op : Op) :
     (needs (isThis C d y)).map fun p => ⟨p ∈ t.assumes,
       s!"{loc}: this move needs the assumption {p.key} on the token's line"⟩
   | .ext _, _ => [⟨False, s!"{loc}: another contract's token can only be moved"⟩]
+/-- The source declares a function a transaction can enter: public, external, `receive` or `fallback`. -/
+def _root_.Solidity.SourceFunction.entered (v : SourceFunction) : Bool :=
+  v.externalEntry || v.callable matches .receive .selected | .fallback .selected
 def FnClauses.rules (C : Contract) (s : TokenData) (f : FnClauses) : List Rule :=
   match lookupBy f.fn C.funs with
   | none => [⟨False, s!"{f.fn} is not a function of the contract"⟩]
   | some d => [
       ⟨f.clauses.isEmpty ∨ f.abi.isSome,
         s!"{f.fn}: a token clause on a function that is not public or external"⟩,
-      ⟨d.sourceDecl.all fun v => f.abi.isSome == (v.externalEntry ||
-        v.callable matches .receive .selected | .fallback .selected), s!"{f.fn}: not the declared visibility"⟩,
+      ⟨d.sourceDecl.all fun v => f.abi.isSome == v.entered, s!"{f.fn}: not the declared visibility"⟩,
       ⟨f.fn ≠ "constructor", "constructor: the specification compiler reads it as the deployment"⟩,
       ⟨(f.clauses.map (·.token)).Nodup, s!"{f.fn}: two clauses on one token"⟩] ++
     (s.tokens.flatMap (·.vars)).map (fun x => ⟨x ∉ (d.params ++ d.rets).map (·.1),
