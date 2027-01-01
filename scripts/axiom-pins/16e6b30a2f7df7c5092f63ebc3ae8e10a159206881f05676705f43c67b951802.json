@@ -1,0 +1,12 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedStatementErrors.lean:Solidity.ElabKnotLaws.RankClosed.RaisedStatementErrors.requireErr_field": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedStatementErrors.lean:Solidity.ElabKnotLaws.RankClosed.RaisedStatementErrors.revertErr_field": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

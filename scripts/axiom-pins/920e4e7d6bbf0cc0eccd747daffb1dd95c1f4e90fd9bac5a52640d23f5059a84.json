@@ -1,0 +1,11 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryPowerTail.lean:Solidity.ElabKnotLaws.RankClosed.EntryPowerTail.loops_stays": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryPowerTail.lean:Solidity.ElabKnotLaws.RankClosed.EntryPowerTail.request_no_power": [
+  "Quot.sound",
+  "propext"
+ ]
+}

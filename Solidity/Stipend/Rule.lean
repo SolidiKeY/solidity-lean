@@ -21,11 +21,19 @@ example (a : Option Nat) : addC a none = none := by cases a <;> rfl
 
 def maxC (a b : Option Nat) : Option Nat := do let x ← a; let y ← b; some (max x y)
 
+private def binopUnits : BinOp → Nat
+  -- solc 0.8.38, legacy and unoptimized, measured up to 285 gas for one checked binary operator
+  -- (signed `*`); its five units and its second operand's unit allow 300.
+  | .add | .sub | .mul | .div | .mod => 5
+  | _ => 1
+
 def valCost {Γ : Ctx} : {p : PrimTy} → Val C Γ p → Option Nat
   | _, .simple _ => some 1
   | _, .binop op _ _ a b =>
-    if op = .pow ∨ op = .powW then none else addC (some 1) (addC (valCost a) (valCost b))
-  | _, .unop _ _ _ a => addC (some 1) (valCost a)
+    if op = .pow ∨ op = .powW then none
+    else addC (some (binopUnits op)) (addC (valCost a) (valCost b))
+  -- The same code measured 123 gas for one checked negation; three units allow 150.
+  | _, .unop op _ _ a => addC (some (if op = .neg then 3 else 1)) (valCost a)
   | _, .ternary c a b => addC (some 1) (addC (valCost c) (maxC (valCost a) (valCost b)))
   | _, .modular _ a b k => addC (some 1) (addC (valCost a) (addC (valCost b) (valCost k)))
   | _, .read _ | _, .readMem _ | _, .len _ _ | _, .mlen _ _ | _, .hash _ _ _ => none

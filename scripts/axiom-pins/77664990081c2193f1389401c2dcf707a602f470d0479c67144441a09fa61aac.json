@@ -1,0 +1,7 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementPushManyGeneralOrder.lean:Solidity.ElabKnotLaws.RankClosed.StatementPushManyGeneralOrder.pushMany": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

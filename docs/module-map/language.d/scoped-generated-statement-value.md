@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/ScopedGeneratedValue.lean` | `entry_none` and `power_none` exclude dispatch, error and push-power roots at every depth of member and early generated statements. `member_entry_le`, `early_entry_le`, `member_payment_le` and `early_payment_le` give the statement comparisons at the scope of the parent hoist. |

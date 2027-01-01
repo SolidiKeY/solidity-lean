@@ -1,0 +1,22 @@
+{
+ "Solidity/Examples/Stress/GovernorTimelock/Blockers.lean:Solidity.Examples.Stress.GovernorTimelock.Blockers.narrow_outcome_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/GovernorTimelock/Blockers.lean:Solidity.Examples.Stress.GovernorTimelock.Blockers.vote_keeps_other_id": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/GovernorTimelock/Blockers.lean:Solidity.Examples.Stress.GovernorTimelock.Blockers.vote_keeps_other_voter": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/GovernorTimelock/Blockers.lean:Solidity.Examples.Stress.GovernorTimelock.Blockers.vote_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

@@ -1,0 +1,12 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/FinalRankOutputs.lean:Solidity.ElabKnotLaws.RankClosed.FinalRankOutputs.entry_outputsWithin": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/FinalRankOutputs.lean:Solidity.ElabKnotLaws.RankClosed.FinalRankOutputs.outputsWithin": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
