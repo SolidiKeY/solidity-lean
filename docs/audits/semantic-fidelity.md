@@ -1,6 +1,6 @@
 # Progress and semantic fidelity
 
-The fidelity section below was measured on 2026-12-06 at master `473755aca`; re-measure
+The fidelity section below records measurements from 2026-12-06 at master `473755aca`; re-measure
 with the commands here rather than trusting its numbers.
 
 ## Is the project progressing?
