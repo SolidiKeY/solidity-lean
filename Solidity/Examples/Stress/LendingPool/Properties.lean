@@ -13,7 +13,7 @@ import Solidity.Tools.Counterexample
   position that `accrue()` then makes unhealthy: `healthy_until_accrued`.
 -/
 namespace Solidity.Examples.Stress.LendingPool.Adapted
-local instance : InContract := ⟨LendingPool⟩
+local instance propertiesContract : InContract := ⟨LendingPool⟩
 open scoped Scoped
 
 /-- The floor law of the share price: `s` of `s` shares are worth at most the `a` assets. -/
