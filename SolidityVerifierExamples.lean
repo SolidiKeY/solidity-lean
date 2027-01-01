@@ -345,6 +345,7 @@ import Solidity.Examples.MutationKills.TypeGrammar
 import Solidity.Examples.MutationKills.TypingRuns
 import Solidity.Examples.NonVacuity.CallPatterns
 import Solidity.Examples.NonVacuity.CertificateCheck
+import Solidity.Examples.NonVacuity.CleanTailFlow
 import Solidity.Examples.NonVacuity.GhostErasure
 import Solidity.Examples.NonVacuity.InvariantFilter
 import Solidity.Examples.NonVacuity.PartialVerification
@@ -637,7 +638,6 @@ import Solidity.Examples.Tactics.Calls
 import Solidity.Examples.Tactics.Chains
 import Solidity.Examples.Tactics.Checked
 import Solidity.Examples.Tactics.CheckedBlock
-import Solidity.Examples.Tactics.CleanTail
 import Solidity.Examples.Tactics.ComputedRevert
 import Solidity.Examples.Tactics.Constructors
 import Solidity.Examples.Tactics.ContractWorld
