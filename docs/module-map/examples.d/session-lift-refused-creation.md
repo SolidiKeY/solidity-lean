@@ -1,0 +1,1 @@
+| `Examples/RedTeam/Statements/SessionLiftV2Names.lean` | Witness: `SessionLiftV2 D` fails for every `D` (so `loweringBySimulationV4` is false): an unfunded payable deployment succeeds in Source and reverts in every compilation. `SessionLiftV3`/`V4` hold vacuously: `Names` fails for every elaborated program. |

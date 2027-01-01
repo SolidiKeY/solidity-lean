@@ -1,0 +1,21 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedEntry.lean:Solidity.ElabKnotLaws.RankClosed.RaisedEntry.bool8_conflict": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedEntry.lean:Solidity.ElabKnotLaws.RankClosed.RaisedEntry.final_conditions": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedEntry.lean:Solidity.ElabKnotLaws.RankClosed.RaisedEntry.hoist_callRet": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/RaisedEntry.lean:Solidity.ElabKnotLaws.RankClosed.RaisedEntry.source_dispatch": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

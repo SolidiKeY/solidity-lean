@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/DeclaredCallValueRemainingPayment.lean` | `captured_payment` and `memoryChain_payment` compute the loop charges, including `#sliceCopy`. `captured_middle` and `memoryChain_middle` combine the leading coding and loop cutoffs. |

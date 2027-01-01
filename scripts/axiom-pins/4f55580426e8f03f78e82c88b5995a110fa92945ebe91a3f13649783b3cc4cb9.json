@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/SumInvariants/SimpleAuction.lean:Solidity.Examples.SumInvariants.SimpleAuction.pinned": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

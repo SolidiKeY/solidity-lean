@@ -1,0 +1,1 @@
+| `Examples/PrecompileSpec/Blake2f.lean` | `BLAKE2F` against an independent RFC 7693/EIP-152 reference: equal on every input (`blake2f_eq_run`) and under every gas limit (`call_eq`); validity, zero rounds, final-block flag; boundary controls and `hashlib` vectors. |

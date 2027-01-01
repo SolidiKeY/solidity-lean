@@ -25,12 +25,14 @@ inductive FractionPart : Bytes → Bytes → Bytes → Prop where
   | present {raw ds rest : Bytes} (h : Digits raw ds rest) :
       FractionPart (46 :: raw) ds rest
 
+/-- Spelled exponents retain the decoded sign and magnitude. Scanner admission
+checks precision and excludes malformed octal exponents of nonzero literals. -/
 inductive Exponent : Bytes → Int → Prop where
   | absent : Exponent [] 0
   | unsigned {e : UInt8} {raw ds : Bytes} (he : e.toNat = 101 ∨ e.toNat = 69)
-      (h : Digits raw ds []) : Exponent (e :: raw) (digitsVal ds : Int)
+      (h : Digits raw ds []) : Exponent (e :: raw) (exponentMagnitude ds : Int)
   | negative {e : UInt8} {raw ds : Bytes} (he : e.toNat = 101 ∨ e.toNat = 69)
-      (h : Digits raw ds []) : Exponent (e :: 45 :: raw) (-(digitsVal ds : Int))
+      (h : Digits raw ds []) : Exponent (e :: 45 :: raw) (-(exponentMagnitude ds : Int))
 
 inductive Decimal : Bytes → NumLit → Prop where
   | mk {raw ip r1 fp r2 : Bytes} {e : Int}
@@ -203,10 +205,10 @@ def readExponent : Bytes → Option Int
     if e.toNat == 101 || e.toNat == 69 then
       match r with
       | 45 :: r' => match digits1 r' with
-        | some (ds, []) => some (-(digitsVal ds : Int))
+        | some (ds, []) => some (-(exponentMagnitude ds : Int))
         | _ => none
       | r' => match digits1 r' with
-        | some (ds, []) => some (digitsVal ds : Int)
+        | some (ds, []) => some (exponentMagnitude ds : Int)
         | _ => none
     else none
 

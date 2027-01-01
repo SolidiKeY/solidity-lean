@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/StatementTupleAbi.lean` | `StatementTupleAbi.selected` certifies the early builtin ABI tuple declaration and assignment arm in a decidable well-founded order, from comparisons at the reached payload statements |
