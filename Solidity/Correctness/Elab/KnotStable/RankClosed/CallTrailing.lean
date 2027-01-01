@@ -162,6 +162,10 @@ private theorem weighs (C : Contract) (M g : Nat) :
 def called : RawExpr → List RawExpr → RawExpr
   | .name f, as => .call f as
   | e, as => .call callValueName (e :: as)
+private theorem called_eq (name : ∀ x, e ≠ .name x) :
+    called e as = .call callValueName (e :: as) := by
+  cases e <;> first | rfl | exact absurd rfl (name _)
+
 /-- Twice the tally, and one more at a call statement, which has to drop to the hoist of its call. -/
 noncomputable def top (C : Contract) (M : Nat) : RawStmt → Nat
   | .call e as => 2 * tally C M (called e as) + 1
@@ -265,8 +269,7 @@ whether or not the reader declares the reserved name. -/
 theorem rewriting_charge (base : Follows C t) (name : ∀ x, e ≠ .name x) :
     refined C (.stmt (.call (.name callValueName) (e :: as))) sc ≤ last C t (.stmt (.call e as)) sc := by
   let x := RawExpr.call callValueName (e :: as)
-  have shape : called e as = x := by
-    cases e <;> first | rfl | exact absurd rfl (name _)
+  have shape : called e as = x := called_eq name
   have cost : stmtCost C sc (.call (.name callValueName) (e :: as)) ≤ 1 + weight C x := by
     have own_le : own C sc (.call (.name callValueName) (e :: as)) ≤ weight C x := by
       apply charges_le.mpr
@@ -542,7 +545,7 @@ private theorem computed_image {routed ready : RawStmt} (name : ∀ x, e ≠ .na
   obtain ⟨_, m, w, _, _, _, h₁, path, h₂, h₃, h₄⟩ := prep
   obtain ⟨e', he, h₁⟩ := RankPotential.bind_ok h₁; obtain ⟨as', ha, h₁⟩ := RankPotential.bind_ok h₁; cases h₁
   have first : Image C (params sc) 1 (called e as) (.call callValueName (e' :: as')) := by
-    rw [show called e as = .call callValueName (e :: as) by cases e <;> first | rfl | exact absurd rfl (name _)]
+    rw [called_eq name]
     exact images orders (by rw [List.mapM_cons, he, ha]; rfl) _
   have drop (g : String) : Image C (params sc) 1 (called e as) (.call g as') := by
     have := cost_le g; have := count_le g as'.length
@@ -618,7 +621,8 @@ private theorem argument_image (ha : x ∈ bs) :
 omit [FreshNames] in
 private theorem modular_image (op : ModOp) (a b k : RawExpr) :
     Image C M 1 (.call f [a, b, k]) (.modular op a b k) := by
-  have pos : 1 ≤ cost f := by unfold cost; split <;> first | decide | (split <;> decide)
+  have pos : 1 ≤ cost f := by
+    simpa only [height, heights, Nat.add_zero] using ElabCallHeight.height_pos (.call f [])
   simp only [Image, height, heights, tally, tallies, Nat.max_zero, Nat.one_mul]
   omega
 
@@ -704,8 +708,7 @@ theorem not_keeps (base : Follows C t) (free : Undeclared sc) (e : RawExpr) (as 
     (name : ∀ x, e ≠ .name x) :
     ¬ Keeps C (last C t) := by
   intro keep
-  have shape : called e as = .call callValueName (e :: as) := by
-    cases e <;> first | rfl | exact absurd rfl (name _)
+  have shape : called e as = .call callValueName (e :: as) := called_eq name
   have drops : Below C t e as sc (.callRet callValueName (e :: as) none 256 false false false false) := by
     refine falls base (x := called e as) ⟨by omega, Nat.le_refl _⟩ ?_ ?_
     · rw [shape]; exact Nat.le_refl _
