@@ -371,6 +371,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/CleanTailFlow/Check.lean` | [ct1a-clean-tail-flow.md](examples.d/ct1a-clean-tail-flow.md) |  |
 | `Examples/DecisionResidue.lean` | [decision-residue-controls.md](examples.d/decision-residue-controls.md) |  |
 | `Examples/TotalSpecs/DocsBallot.lean` | [docs-ballot-total.md](examples.d/docs-ballot-total.md) |  |
+| `Examples/LoopFrames/Kept.lean` | [dv2-fine-loop-frames.md](examples.d/dv2-fine-loop-frames.md) |  |
 | `Examples/TotalRecursion/TwoCalls.lean` | [dv3g-two-call-recursion-total.md](examples.d/dv3g-two-call-recursion-total.md) |  |
 | `Examples/TotalRecursion/Accumulator.lean` | [dv3h-accumulator-recursion-total.md](examples.d/dv3h-accumulator-recursion-total.md) |  |
 | `Examples/SpecPredicates/Permits.lean` | [dv4g-two-argument-predicate.md](examples.d/dv4g-two-argument-predicate.md) |  |
@@ -519,6 +520,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/Mutex.lean` | [mutex-store-total.md](examples.d/mutex-store-total.md) |  |
 | `Examples/Tactics/OpenLoops/RowsNine.lean` | [native-browser-h109.md](examples.d/native-browser-h109.md) |  |
 | `Examples/NonVacuity/CallPatterns.lean` | [nv-call-patterns.md](examples.d/nv-call-patterns.md) |  |
+| `Examples/NonVacuity/CleanTailFlow.lean` | [nv-clean-tail-flow.md](examples.d/nv-clean-tail-flow.md) |  |
 | `Examples/NonVacuity/GhostErasure.lean` | [nv-ghost-erasure.md](examples.d/nv-ghost-erasure.md) |  |
 | `Examples/NonVacuity/InvariantFilter.lean` | [nv-invariant-filter.md](examples.d/nv-invariant-filter.md) |  |
 | `Examples/NonVacuity/PartialVerification.lean` | [nv-partial-verification.md](examples.d/nv-partial-verification.md) |  |
@@ -542,6 +544,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/SumInvariants/Withdrawal.lean` | [pull-payment-solvency.md](examples.d/pull-payment-solvency.md) |  |
 | `Examples/MachineSpec/Purchase.lean` | [purchase-machine.md](examples.d/purchase-machine.md) |  |
 | `Examples/Reentrancy/PushPull.lean` | [push-or-pull-refund.md](examples.d/push-or-pull-refund.md) |  |
+| `Examples/PartialVerification/MemoryHole.lean` | [pv4-memory-hole.md](examples.d/pv4-memory-hole.md) |  |
 | `Examples/PartialVerification/Sequence.lean` | [pv5-two-holes-in-sequence.md](examples.d/pv5-two-holes-in-sequence.md) |  |
 | `Examples/TotalRecursion/Functions.lean` | [recursive-decreases.md](examples.d/recursive-decreases.md) |  |
 | `Examples/TotalRecursion/Sum.lean` | [recursive-decreases.md](examples.d/recursive-decreases.md) |  |
@@ -630,6 +633,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/SumInvariants/Pausable.lean` | [si30-pausable-token-sum.md](examples.d/si30-pausable-token-sum.md) |  |
 | `Examples/SumInvariants/DocsBallot.lean` | [si31-docs-ballot-vote-sum.md](examples.d/si31-docs-ballot-vote-sum.md) |  |
 | `Examples/SumInvariants/EtherStore.lean` | [si32-ether-store-solvency.md](examples.d/si32-ether-store-solvency.md) |  |
+| `Examples/SumInvariants/TimeLock.lean` | [si33-time-lock-solvency.md](examples.d/si33-time-lock-solvency.md) |  |
 | `Examples/SumInvariants/TwoPools.lean` | [si34-two-pool-conservation.md](examples.d/si34-two-pool-conservation.md) |  |
 | `Examples/SumInvariants/FeeOnTransfer.lean` | [si5-fee-token-sum-invariant.md](examples.d/si5-fee-token-sum-invariant.md) |  |
 | `Examples/NonVacuity/SessionOrigin.lean` | [sl5-session-origin-witness.md](examples.d/sl5-session-origin-witness.md) |  |
@@ -732,6 +736,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/EnumerableSet.lean` | [ts3a-enumerable-set-total.md](examples.d/ts3a-enumerable-set-total.md) |  |
 | `Examples/TotalSpecs/RateLimiter.lean` | [ts3c-rate-limiter-total.md](examples.d/ts3c-rate-limiter-total.md) |  |
 | `Examples/TotalSpecs/StateMachine.lean` | [ts3d-state-machine-total.md](examples.d/ts3d-state-machine-total.md) |  |
+| `Examples/TotalSpecs/RayMath.lean` | [ts3f-ray-math-total.md](examples.d/ts3f-ray-math-total.md) |  |
 | `Examples/TotalSpecs/Average.lean` | [ts3i-average-total.md](examples.d/ts3i-average-total.md) |  |
 | `Examples/TotalSpecs/MultiOwned.lean` | [ts3n-multi-owned-total.md](examples.d/ts3n-multi-owned-total.md) |  |
 | `Examples/TotalSpecs/AccessRestriction.lean` | [ts3o-access-restriction-total.md](examples.d/ts3o-access-restriction-total.md) |  |
@@ -745,6 +750,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/Ownable.lean` | [ts6q-single-step-ownership-total.md](examples.d/ts6q-single-step-ownership-total.md) |  |
 | `Examples/TotalSpecs/ModifierStacking.lean` | [ts6r-modifier-stacking-total.md](examples.d/ts6r-modifier-stacking-total.md) |  |
 | `Examples/TotalSpecs/ModifierOverride.lean` | [ts6s-modifier-override-total.md](examples.d/ts6s-modifier-override-total.md) |  |
+| `Examples/TotalSpecs/ConstructorArgs.lean` | [ts6t-constructor-args-total.md](examples.d/ts6t-constructor-args-total.md) |  |
 | `Examples/TotalSpecs/ConstructorOrder.lean` | [ts6u-push-order-total.md](examples.d/ts6u-push-order-total.md) |  |
 | `Examples/TotalSpecs/HashForEther.lean` | [ts6w-hash-for-ether-total.md](examples.d/ts6w-hash-for-ether-total.md) |  |
 | `Examples/TotalSpecs/IntegerOverflow.lean` | [ts6x-integer-overflow-total.md](examples.d/ts6x-integer-overflow-total.md) |  |
@@ -752,11 +758,14 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/NarrowCounters.lean` | [ts6z-narrow-counters-total.md](examples.d/ts6z-narrow-counters-total.md) |  |
 | `Examples/TotalSpecs/StructAssertCases.lean` | [ts7a-struct-assert-cases-total.md](examples.d/ts7a-struct-assert-cases-total.md) |  |
 | `Examples/TotalSpecs/OpenArrayCopy.lean` | [ts7e-open-array-copy.md](examples.d/ts7e-open-array-copy.md) |  |
+| `Examples/TotalSpecs/OpenPushLoops.lean` | [ts7f-open-push-loops.md](examples.d/ts7f-open-push-loops.md) |  |
 | `Examples/SumInvariants/Vault.lean` | [vault-share-solvency.md](examples.d/vault-share-solvency.md) |  |
 | `Examples/TotalSpecs/VestingSchedule.lean` | [vesting-schedule-total.md](examples.d/vesting-schedule-total.md) |  |
+| `Examples/TotalSpecs/VestingWallet.lean` | [vesting-wallet-total.md](examples.d/vesting-wallet-total.md) |  |
 | `Examples/SumInvariants/Voting.lean` | [voting-tally-conservation.md](examples.d/voting-tally-conservation.md) |  |
 | `Examples/TotalSpecs/WadMath.lean` | [wad-math-total.md](examples.d/wad-math-total.md) |  |
 | `Examples/TotalSpecs/WithdrawalContract.lean` | [withdrawal-contract-total.md](examples.d/withdrawal-contract-total.md) |  |
+| `Examples/WordLevel/Extension/LocalBoolean.lean` | [wl2-local-short-circuit.md](examples.d/wl2-local-short-circuit.md) |  |
 | `Examples/WordLevel/Extension/FixedArrayEvm.lean` | [wl3-fixed-array-evm.md](examples.d/wl3-fixed-array-evm.md) |  |
 | `Examples/WordLevel/Extension/LocalSequence.lean` | [wl5-local-sequences.md](examples.d/wl5-local-sequences.md) |  |
 | `Examples/WordLevel/Extension/LocalNot.lean` | [wl6-local-not.md](examples.d/wl6-local-not.md) |  |
