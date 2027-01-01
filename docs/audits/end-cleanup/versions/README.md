@@ -1,9 +1,8 @@
 # Machine versions: which earlier theorems follow from later ones
 
-Measured at master `74fa8043` for step `ab7-machine-versions`. No Lean file changes in
-this step (see the decision at the end).
+Measured at master `74fa8043` (see the decision at the end).
 
-The versions are `Evm/Machine.lean` (V1, frozen by H57), `MachineV2.lean` (revert data,
+The versions are `Evm/Machine.lean` (V1, frozen), `MachineV2.lean` (revert data,
 returndata, call journal) and `MachineV3.lean` (byte memory, calldata). A V1 theorem can
 follow from a later one through `execV2_lift` / `run_lift` / `forget_run_lift` for V2, or
 `InstrV3.base_step_preserved` / `execV3_base_preserved` for V3.
@@ -68,7 +67,5 @@ a machine version, and the preservation lemmas do not apply to it.
 
 ## Decision
 
-`Q-AB7-DERIVE`: the V1 copies stay. The coordinator answered with standing rule R11 (H314,
-narrowed by H1392): additive versions beside the frozen V1 are allowed and keep every V1
-body and statement; changing V1 needs its own decision. V2 and V3 already have that form,
-so no Lean file changes.
+The V1 copies stay. Additive versions beside the frozen V1 are allowed and keep every V1
+body and statement; changing V1 needs its own decision. V2 and V3 already have that form.

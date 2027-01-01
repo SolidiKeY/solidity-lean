@@ -1,0 +1,37 @@
+{
+ "Solidity/Examples/TotalSpecs/VestingWallet.lean:Solidity.Examples.TotalSpecs.VestingWallet.atStart_reverts": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/VestingWallet.lean:Solidity.Examples.TotalSpecs.VestingWallet.releasable_returns": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/VestingWallet.lean:Solidity.Examples.TotalSpecs.VestingWallet.releasable_reverts": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/VestingWallet.lean:Solidity.Examples.TotalSpecs.VestingWallet.schedule_returns": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/VestingWallet.lean:Solidity.Examples.TotalSpecs.VestingWallet.schedule_reverts": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/VestingWallet.lean:Solidity.Examples.TotalSpecs.VestingWallet.vestedAmount_returns": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/TotalSpecs/VestingWallet.lean:Solidity.Examples.TotalSpecs.VestingWallet.vestedAmount_reverts": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

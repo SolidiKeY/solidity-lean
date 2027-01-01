@@ -1,4 +1,49 @@
 {
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryLevelHoist.lean:Solidity.ElabKnotLaws.RankClosed.EntryLevelHoist.callValue_last": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryLevelHoist.lean:Solidity.ElabKnotLaws.RankClosed.EntryLevelHoist.candidate_leads": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryLevelHoist.lean:Solidity.ElabKnotLaws.RankClosed.EntryLevelHoist.decode_fails": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryLevelHoist.lean:Solidity.ElabKnotLaws.RankClosed.EntryLevelHoist.decode_leads": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryLevelHoist.lean:Solidity.ElabKnotLaws.RankClosed.EntryLevelHoist.element_fails": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryLevelHoist.lean:Solidity.ElabKnotLaws.RankClosed.EntryLevelHoist.element_last": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryLevelHoist.lean:Solidity.ElabKnotLaws.RankClosed.EntryLevelHoist.ordinary_last": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryLevelHoist.lean:Solidity.ElabKnotLaws.RankClosed.EntryLevelHoist.ordinary_level": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryLevelHoist.lean:Solidity.ElabKnotLaws.RankClosed.EntryLevelHoist.raw_rises": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryLevelHoist.lean:Solidity.ElabKnotLaws.RankClosed.EntryLevelHoist.route_cost": [
   "Classical.choice",
   "Quot.sound",
@@ -15,6 +60,11 @@
   "propext"
  ],
  "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryLevelHoist.lean:Solidity.ElabKnotLaws.RankClosed.EntryLevelHoist.tail_last": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryLevelHoist.lean:Solidity.ElabKnotLaws.RankClosed.EntryLevelHoist.tree_fails": [
   "Classical.choice",
   "Quot.sound",
   "propext"

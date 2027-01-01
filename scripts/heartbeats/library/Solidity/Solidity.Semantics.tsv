@@ -45,7 +45,7 @@ NativeDeferredCallback	12975	c06a57018b78f631
 NoPanic	23277
 Nondeterminism.Fork	9618	c06a57018b78f631
 Nondeterminism.ForkAgreement	1186
-Nondeterminism.ForkStipend	1190	c06a57018b78f631
+Nondeterminism.ForkStipend	1247	c06a57018b78f631
 Nondeterminism.Pipelines	4330
 Nondeterminism.Source	3933
 Nondeterminism.SourceWitness	21093
@@ -69,7 +69,7 @@ Panic.Run.UpdateProofs	2480	c06a57018b78f631
 Panic.Run.UpdateTests	431
 Panic.Run.Updates	9094	c06a57018b78f631
 Panic.Source	2091	c06a57018b78f631
-PaymentWorld	11240
+PaymentWorld	14274	c06a57018b78f631
 PrimitiveReturnProjection	3068
 RecursiveStorage	1
 RecursiveStorage.Admission	1230
