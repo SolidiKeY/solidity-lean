@@ -421,6 +421,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/ScopedEntryClosed.lean` | [et3r-rank-closed-scoped-entry-field.md](language.d/et3r-rank-closed-scoped-entry-field.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/ScopedEntryRoute.lean` | [et3r-rank-closed-scoped-entry-route.md](language.d/et3r-rank-closed-scoped-entry-route.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/ScopedGeneratedReserve.lean` | [et3r-rank-closed-scoped-generated-reserv.md](language.d/et3r-rank-closed-scoped-generated-reserv.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/ScopedOperandTransfer.lean` | [et3r-rank-closed-scoped-ordinary-operand.md](language.d/et3r-rank-closed-scoped-ordinary-operand.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/ScopedReservedRequests.lean` | [et3r-rank-closed-scoped-reserved-request.md](language.d/et3r-rank-closed-scoped-reserved-request.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/SelfCallHeads.lean` | [et3r-rank-closed-self-call-heads.md](language.d/et3r-rank-closed-self-call-heads.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/StatementSendReserve.lean` | [et3r-rank-closed-send-reserve.md](language.d/et3r-rank-closed-send-reserve.md) |  |
