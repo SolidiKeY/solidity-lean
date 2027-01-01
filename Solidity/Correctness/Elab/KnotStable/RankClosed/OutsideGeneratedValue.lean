@@ -134,13 +134,9 @@ private theorem ordinary_self_le (light : Light (S sc))
     selector := fun top T y a => keep (decl ..) (base.selector top T y a)
     receiver := fun top T y a => keep (decl ..) (base.receiver top T y a)
     selectorChain := fun top r sl as k s ha len few chain => ?_ }
-  have args_le : exprPotentials (S sc).w as ≤ exprPotentials (S sc).w args := by
-    refine potentials_le _ _ _ fun e he => ?_
-    let decl := RawStmt.decl (.named "uint") "" (some e)
-    have capture : Capture (Operand args) decl := ⟨e, _, _, ha e he, .inl rfl⟩
-    have low := Nat.le_trans (Nat.le_add_right _ _)
-      (capture_le (S := S) (sc := sc) light capture)
-    exact (weight_le.mp low).1 e (List.mem_singleton.mpr rfl)
+  have args_le : exprPotentials (S sc).w as ≤ exprPotentials (S sc).w args :=
+    potentials_le _ _ _ fun e he => (ha e he).elim (argument_le _) fun ⟨_, eq⟩ =>
+      eq ▸ Nat.le_trans (Nat.le_of_eq light.atom) (Nat.zero_le _)
   have count := (selectorChain_le (S := S) (sc := sc) light chain (Nat.le_refl _)).1
   have old := base.selectorChain top r sl as k s ha len few chain
   have self : added (S sc) s ≤ n := selector_added_le chain
