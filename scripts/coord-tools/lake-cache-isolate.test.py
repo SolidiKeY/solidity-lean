@@ -68,7 +68,9 @@ sys.exit(status)
 # With a core limit of 1 the kernel skips a piped core dump, which can outlast the stub's wait.
 READER = """
 import mmap, pathlib, resource, sys, time
-resource.setrlimit(resource.RLIMIT_CORE, (1, 1))
+hard = resource.getrlimit(resource.RLIMIT_CORE)[1]
+if hard != 0:
+    resource.setrlimit(resource.RLIMIT_CORE, (1, hard))
 with open(sys.argv[1], "rb") as f:
     data = mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ)
 print("mapped", flush=True)

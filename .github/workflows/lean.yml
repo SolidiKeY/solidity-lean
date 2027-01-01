@@ -10,11 +10,10 @@ permissions:
   contents: read
 
 concurrency:
-  # Master runs one at a time and only the newest push waits: a run outlasts
-  # the gap between landings, so one run per commit never catches up. A verdict
-  # covers every landing since the previous run.
-  group: ${{ github.workflow }}-${{ github.ref }}
-  # Branch and PR runs are superseded by newer pushes; a started master run
+  # Master: one group per commit. `checks` and `editor-parity` run for every push;
+  # the build jobs have a group per job, where only the newest waiting push is kept.
+  group: ${{ github.workflow }}-${{ (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main') && github.sha || github.ref }}
+  # Branch and PR runs are superseded by newer pushes; a started master job
   # always finishes.
   cancel-in-progress: ${{ github.ref != 'refs/heads/master' && github.ref != 'refs/heads/main' }}
 
@@ -73,6 +72,9 @@ jobs:
   # path: `lakefile.toml` declares no `[[require]]` at all. Keeping it that
   # way is a deliberate invariant (see AGENTS.md).
   library:
+    concurrency:
+      group: lean-library-${{ github.ref }}
+      cancel-in-progress: ${{ github.ref != 'refs/heads/master' && github.ref != 'refs/heads/main' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -164,6 +166,9 @@ jobs:
   # (`scripts/check-automatic.mjs`).  It reads `Report.lean`'s pin, which
   # the TestSuite build checks.
   testsuite:
+    concurrency:
+      group: lean-testsuite-${{ github.ref }}
+      cancel-in-progress: ${{ github.ref != 'refs/heads/master' && github.ref != 'refs/heads/main' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -200,6 +205,9 @@ jobs:
         run: node scripts/check-automatic.mjs --strict --build-log testsuite-build.log --replay-group-results memory-loop-ci-replay.json
 
   tools:
+    concurrency:
+      group: lean-tools-${{ github.ref }}
+      cancel-in-progress: ${{ github.ref != 'refs/heads/master' && github.ref != 'refs/heads/main' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -283,6 +291,9 @@ jobs:
           node --test scripts/solidity-lean.test.mjs scripts/tool-job.test.mjs
 
   editor:
+    concurrency:
+      group: lean-editor-${{ github.ref }}
+      cancel-in-progress: ${{ github.ref != 'refs/heads/master' && github.ref != 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -305,6 +316,9 @@ jobs:
   # of older commits. Branch and pull-request runs restore master's entry
   # read-only.
   bridge:
+    concurrency:
+      group: lean-bridge-${{ github.ref }}
+      cancel-in-progress: ${{ github.ref != 'refs/heads/master' && github.ref != 'refs/heads/main' }}
     runs-on: ubuntu-latest
     outputs:
       cache-key: ${{ steps.bridge-key.outputs.prefix }}${{ github.sha }}
