@@ -1,4 +1,7 @@
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ReasonTrailing
+import Solidity.Correctness.Elab.KnotStable.RankClosed.PassCostTrailing
+import Solidity.Correctness.Elab.KnotStable.RankClosed.EntrySchemeLaws
+import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedStatementCalls
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementNamedCallGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementComputedCallGeneralOrder
 
@@ -9,21 +12,30 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementComputedCallGene
 a sum over the levels below a request, of what `t` gives above the bound `grown` on `refined C`. A call
 statement is one level above the hoist of its call, and so pays for unpaid names and for heavier arguments.
 
-* `transfer`: a drop of `t` is one of `last C t` where neither `refined C` nor the level rises. The level does
-  not rise to a request of an expression, if outputs do not raise the tally (`requests_level`), nor to an own
-  expression, a nested statement or a candidate call (`statement_level`, `candidate_level`).
-* `named_last` and `computed_last` are strict drops for the fields `discard`, `builtin`, `ordinary`,
-  `constructor` and `dispatch` of the two `Comparisons`, without their guards. They assume `Outputs`.
-* `trailing_meets`: `ReasonTrailing.trailing C` qualifies as `t`, with the drop at a prepared literal reason.
+* `transfer_iff` gives the exact charge condition at a strict base drop. `transfer` applies
+  when the refined cost and level stay within the parent's. `nested_transfer`, `last_reason`
+  and `last_pays` cover literal block children, the reason-to-revert edge, and the undeclared
+  function-value capture.
+* `rewriting_charge` bounds the refined cost of the rewritten statement.
+  `named_comparisons` and `computed_comparisons` cover the production comparisons.
+  `named_last_premise` gives the guarded raised-rank premise and `computed_dispatch`
+  works at the full measured rank. `calm_outputs` and `calm_runs` supply weight and tally
+  bounds for measured hoist outputs, including when preprocessing changes the arguments.
+  A reader declaration of `erc7201` is compatible with the early discard comparison
+  (`NamedLast.discard`) and selects ordinary preparation when the early pass kept the call
+  (`Comparisons.ordinary`).
+* `trailing_meets` and `trailing_read` instantiate the base at `ReasonTrailing.trailing C`.
+* `byte_conditional_rises` and `narrowed_holders_rise` identify statement requests that
+  need a comparison before this component. `not_keeps` refutes the unrestricted syntactic
+  preservation premise below a call result.
 
-Not treated: the fields `argument`, `lateCopy` and `modular`, and the level at the other requests of the call
-tail, such as its dispatch chain, at loops and at `try`. `Solidity.Goals.elabKernelTotal` stays open.
+`Solidity.Goals.elabKernelTotal` remains open.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.CallTrailing
 open Semantics ElabV2 ElabV3 ElabAgree ElabAgree.StmtDecreases RankPotential FreshCallValue
 open HoistCallTailDecreases (Requests Output powerBlock Prepared operands)
 open LoopPreparationPeak (Keeps ArgsLE Constructors ByteCasts ByteTerms FunctionTerms fnPure_keep bytesPure_keep)
-open ElabNarrowBounds (Obs obs_pure obs_any)
+open ElabNarrowBounds (obs_pure obs_any)
 open ElabCallHeight (height heights cost)
 open StatementNamedCallGeneralOrder (NamedPrepared DiscardPrepared fnArgs)
 open StatementComputedCallGeneralOrder (PreparedCall)
@@ -191,6 +203,14 @@ theorem transfer (base : Follows C t) (low : t i sc < t j sc') (cost : refined C
     (lev : level C (params sc) i ≤ level C (params sc') j) : last C t i sc < last C t j sc' :=
   Nat.add_lt_add_of_lt_of_le low (charge_mono base lev cost)
 
+/-- At a strict base drop the additional charge may rise by less than the base drop. -/
+theorem transfer_iff (low : t i sc < t j sc') :
+    last C t i sc < last C t j sc' ↔
+      charge C t (level C (params sc) i) (refined C i sc) <
+        (t j sc' - t i sc) + charge C t (level C (params sc') j) (refined C j sc') := by
+  unfold last
+  omega
+
 /-! ## Below a call statement -/
 /-- The request `i` drops strictly from the call statement `e(as);`. -/
 abbrev Below (C : Contract) (t : Call → ElabScope → Nat) (e : RawExpr) (as : List RawExpr) (sc : ElabScope)
@@ -232,6 +252,61 @@ theorem falls (base : Follows C t) (img : Image C (params sc) 2112 (called e as)
     rw [tower_high]; exact Nat.lt_of_lt_of_le (Nat.lt_succ_self _) (Nat.le_mul_of_pos_left _ (by decide))))
   have := charge_mono base (Nat.le_trans lev (Nat.mul_le_mul_left 2 img.2)) small
   unfold Below last; rw [level_call]; show _ < _ + (_ + _); omega
+private theorem tower_base (base : Follows C t) (sc : ElabScope) (n : Nat) :
+    n ≤ t (.hoist (tower n)) sc := by
+  induction n with
+  | zero => exact Nat.zero_le _
+  | succ n ih =>
+    have step := base (.hoist (tower n)) (.hoist (tower (n + 1))) sc sc (by simp only [tower_high]; omega)
+    omega
+
+/-- The additive charge covers the refined cost of the rewritten statement,
+whether or not the reader declares the reserved name. -/
+theorem rewriting_charge (base : Follows C t) (name : ∀ x, e ≠ .name x) :
+    refined C (.stmt (.call (.name callValueName) (e :: as))) sc ≤ last C t (.stmt (.call e as)) sc := by
+  let x := RawExpr.call callValueName (e :: as)
+  have shape : called e as = x := by
+    cases e <;> first | rfl | exact absurd rfl (name _)
+  have cost : stmtCost C sc (.call (.name callValueName) (e :: as)) ≤ 1 + weight C x := by
+    have own_le : own C sc (.call (.name callValueName) (e :: as)) ≤ weight C x := by
+      apply charges_le.mpr
+      intro a ha
+      apply Nat.le_trans (RankPotential.charge_le a)
+      simp only [ElabV3.statementCallExprs, RawStmt.exprs, List.mem_cons] at ha
+      rcases ha with rfl | rfl | rfl | ha
+      · exact Nat.le_refl _
+      · have := weight_pos (C := C) x
+        simpa [weight] using (show 1 ≤ weight C x by omega)
+      · change weight C a ≤ weight C (.call callValueName (a :: as))
+        rw [call_weight]
+        exact Nat.le_trans (weight_le_weights (List.mem_cons_self ..)) (Nat.le_add_left _ _)
+      · change weight C a ≤ weight C (.call callValueName (e :: as))
+        rw [call_weight]
+        exact Nat.le_trans (weight_le_weights (List.mem_cons_of_mem _ ha)) (Nat.le_add_left _ _)
+    simpa only [stmtCost, nested, Nat.max_zero] using Nat.add_le_add_left own_le 1
+  let j := 2 * tally C (params sc) x
+  let n := refined C (.stmt (.call e as)) sc
+  let g := 3 * unit C + 28 + j
+  have large : 1 + weight C x ≤ g * (2112 * (n + 18)) := by
+    have hh : height x ≤ n + 18 := by
+      rw [← shape]
+      exact high (C := C) (sc := sc) e as
+    have w := ((weighs C (params sc) g).1 x (by dsimp [g, j]; omega)).1
+    have grow : height x + 1 ≤ 2112 * (n + 18) := by omega
+    have one : 1 ≤ g := by dsimp [g]; omega
+    calc
+      1 + weight C x ≤ g * height x + g := by omega
+      _ = g * (height x + 1) := by rw [Nat.mul_add, Nat.mul_one]
+      _ ≤ _ := Nat.mul_le_mul_left _ grow
+  have low := refined_le (C := C) (.stmt (.call (.name callValueName) (e :: as))) sc
+  have pay := tower_base base { funs := [] } (grown C j n)
+  have bound : refined C (.stmt (.call (.name callValueName) (e :: as))) sc ≤ grown C j n :=
+    Nat.le_trans low (Nat.mul_le_mul_left 4 (Nat.le_trans cost large))
+  unfold last
+  rw [level_call, shape]
+  change _ ≤ t (.stmt (.call e as)) sc + (t (.hoist (tower (grown C j n))) { funs := [] } + _)
+  omega
+
 /-- `last C t` at a computed call statement is above the base at the hoist of `#callValue(e, as)`. -/
 theorem charges_rewriting (base : Follows C t) (name : ∀ x, e ≠ .name x) :
     t (.hoist (.call callValueName (e :: as))) sc < last C t (.stmt (.call e as)) sc := by
@@ -243,6 +318,34 @@ theorem charges_rewriting (base : Follows C t) (name : ∀ x, e ≠ .name x) :
 structure Outputs (C : Contract) (R : RawExpr → RawExpr → Prop) (sc : ElabScope) : Prop where
   within : ∀ a b, R a b → Within C a b
   tally : ∀ a b, R a b → tally C (params sc) b ≤ tally C (params sc) a
+private theorem count_zero (f : String) (n : Nat) : count f n = 0 ↔ count f 0 = 0 := by
+  classical
+  by_cases h : TryPushCodings.Written f <;> simp [count, h]
+
+private theorem tally_zero_iff (C : Contract) (M : Nat) :
+    (∀ e, tally C M e = 0 ↔ OutputCodings.count (fun f => count f 0) e = 0) ∧
+    ∀ es, tallies C M es = 0 ↔ exprPotentials (OutputCodings.callWeights fun f => count f 0) es = 0 := by
+  apply tally.mutual_induct <;> intros <;>
+    simp_all only [tally, tallies, exprPotential, exprPotentials, OutputCodings.count, OutputCodings.callWeights,
+      Nat.zero_add, Nat.add_eq_zero_iff, Nat.max_eq_zero_iff, count_zero]
+
+/-- Every calm expression has zero tally. -/
+theorem tally_calm (calm : e.hasIncDec = false) : tally C M e = 0 :=
+  (tally_zero_iff C M).1 e |>.mpr
+    (OutputCodings.count_silent (fun _ silent => written (EntrySchemeLaws.silent_written silent) 0) e calm)
+
+/-- The weight and effect properties supplied by every measured hoist. -/
+def CalmWithin (C : Contract) (a b : RawExpr) : Prop :=
+  Within C a b ∧ b.hasIncDec = false
+
+theorem calm_outputs : Outputs C (CalmWithin C) sc :=
+  ⟨fun _ _ h => h.1, fun _ _ h => by rw [tally_calm h.2]; exact Nat.zero_le _⟩
+
+theorem calm_runs [FreshNames] {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))] (p : Call → ElabScope → α) :
+    AnyHoistV2.WithinV2 C (CalmWithin C) p := fun e sc b run =>
+  ⟨outputsWithin_knotWith _ C e sc b run, OutputCodings.hoisted_calm _ C e sc b run⟩
+
 /-- The level of a statement that is written out. -/
 local macro "written" : tactic => `(tactic| (simp [level, RawStmt.flatMapDeep_eq, top, called, RawStmt.blocks,
   RawStmt.exprs, RawLoopSpec.exprs, tally, tallies, count_self, *] <;> omega))
@@ -300,6 +403,16 @@ theorem statement_level (s : RawStmt) : (∀ x ∈ s.exprs, 2 * tally C M x ≤ 
   have := tally_mem (C := C) (M := M) h
   cases s; case call e as => cases e <;> simp only [RawStmt.exprs, top, called, tally, tallies] at * <;> omega
   all_goals exact Nat.mul_le_mul_left 2 this
+/-- A base drop to a literal block child keeps its strictness, including a child call statement. -/
+theorem nested_transfer (base : Follows C t) {u : RawStmt} {b : List RawStmt}
+    (hb : b ∈ s.blocks) (hu : u ∈ b) (same : sc.funs = sc'.funs)
+    (low : t (.stmt u) sc < t (.stmt s) sc')
+    (cost : refined C (.stmt u) sc ≤ refined C (.stmt s) sc') :
+    last C t (.stmt u) sc < last C t (.stmt s) sc' := by
+  refine transfer base low cost ?_
+  simp only [params, same]
+  exact (statement_level s).2 b hb u hu
+
 /-- **From `requireReason` to its revert**, where the base drops and `refined C` does not rise. -/
 theorem last_reason (base : Follows C t) {c m m' : RawExpr} (same : sc'.funs = sc.funs)
     (tal : tally C (params sc) m' ≤ tally C (params sc) m)
@@ -318,6 +431,17 @@ theorem trailing_meets [FreshNames] {Γ : ECtx} : Follows C (ReasonTrailing.trai
     rw [bytesLit_shape m' bs h, literal_tally]; exact Nat.zero_le _
   · rw [(ReasonTrailing.refined_costs _ c m').1 _ (.inl rfl), (ReasonTrailing.refined_costs sc c m).2.2]
     have := ReasonTrailing.literal_cost (ReasonTrailing.passes_reason prep) lit; omega
+
+/-- At the concrete base, the revert that reads the generated reason holder also drops. -/
+theorem trailing_read (c m : RawExpr) (x : String) (sc : ElabScope) :
+    last C (ReasonTrailing.trailing C) (.stmt (.revertReason (.name x))) {sc with top := false} <
+      last C (ReasonTrailing.trailing C) (.stmt (.requireReason c m)) sc := by
+  refine last_reason (fun _ _ _ _ => ReasonTrailing.of_refined) rfl (Nat.zero_le _) ?_
+    (ReasonTrailing.read_drops c m x sc)
+  rw [(ReasonTrailing.refined_costs _ c _).1 _ (.inl rfl), (ReasonTrailing.refined_costs sc c m).2.2]
+  have := hoistCost_pos (C := C) m
+  show 4 * (1 + 1) ≤ _
+  omega
 
 /-! ## The image of a call under the passes -/
 theorem Image.trans {k l : Nat} {a b c : RawExpr} (h : Image C M k a b) (h' : Image C M l b c) : Image C M (l * k) a c :=
@@ -355,12 +479,12 @@ private theorem bytesTerms : ByteTerms C Γ (tally C M) := by
     split at run <;> cases run <;> (repeat' split) <;> first | (unfold widenBytes; tallied; done) | tallied
   case byteIndex => intro n b i y run; unfold bytesAt at run; (repeat' split at run) <;> cases run <;> tallied
   all_goals intros; tallied
-private theorem node_keep (unc : Bool) (e : RawExpr) : Obs (narrowWrapNode C unc Γ e) (tally C M · ≤ tally C M e) := by
+private theorem node_keep (unc : Bool) (e : RawExpr) : ElabNarrowBounds.Obs (narrowWrapNode C unc Γ e) (tally C M · ≤ tally C M e) := by
   unfold narrowWrapNode; dsimp only
   repeat' first
     | cases ‹RawExpr.binop _ _ _ = .binop .shl _ _› | with_reducible exact obs_pure (Nat.le_refl _)
     | (with_reducible refine obs_pure ?_; (repeat' split) <;> tallied; done) | (intro _ run; cases run; done)
-    | rw [pure_bind] | with_reducible refine iteInduction (motive := (Obs · _)) (fun _ => ?_) fun _ => ?_
+    | rw [pure_bind] | with_reducible refine iteInduction (motive := (ElabNarrowBounds.Obs · _)) (fun _ => ?_) fun _ => ?_
     | with_reducible refine obs_any fun _ => ?_ | split
 private theorem narrow_keep (unc : Bool) (e out : RawExpr) (run : narrowPure C unc Γ e = .ok out) :
     tally C M out ≤ tally C M e := by
@@ -461,6 +585,18 @@ theorem named_last (base : Follows C t) (out : Outputs C R sc) :
         ∀ res w u c rn sf, Below C t (.name f) as sc (.callRet f prepared res w u c rn sf) :=
   ⟨fun _ prep _ h => requested base out (discard_image prep) h, fun _ prep =>
     ⟨fun _ h => requested base out (named_image prep) h, fun _ => result base out (named_image prep)⟩⟩
+/-- The guarded last-component premise used by the raised named-call route. -/
+theorem named_last_premise (base : Follows C t) (out : Outputs C R sc)
+    (V W : Call → ElabScope → Nat) :
+    RaisedStatementCalls.NamedLast C R V W (last C t) f as sc Γ := by
+  have drops := named_last (C := C) (t := t) (f := f) (as := as) (Γ := Γ) base out
+  exact ⟨fun x prep i req _ => drops.1 x prep i req,
+    fun xs prep _ _ i req _ => (drops.2 xs prep).1 i req,
+    fun xs prep _ _ ys hp len _ => (drops.2 xs prep).2 ys hp len _ _ _ _ _ _,
+    fun xs prep _ eq _ ys hp len _ => by
+      subst f
+      exact (drops.2 xs prep).2 ys hp len _ _ _ _ _ _⟩
+
 /-- **The fields `builtin` and `dispatch`**: below the call statement of a computed callee drop the requests
 of the built-in that it is routed to, and every `.callRet` of `#callValue` on the prepared arguments. -/
 theorem computed_last (base : Follows C t) (out : Outputs C R sc) (name : ∀ x, e ≠ .name x) :
@@ -471,6 +607,81 @@ theorem computed_last (base : Follows C t) (out : Outputs C R sc) (name : ∀ x,
         ∀ res w u c rn sf, Below C t e as sc (.callRet callValueName prepared res w u c rn sf) :=
   ⟨fun _ _ prep x hx _ h => requested base out ((computed_image name prep).1 _ _ rfl rfl x hx) h,
     fun _ _ prep _ => result base out ((computed_image name prep).2 _ _ rfl rfl)⟩
+omit [FreshNames] in
+private theorem argument_image (ha : x ∈ bs) :
+    Image C M 1 (.call f bs) x := by
+  have hh := ElabCallHeight.mem_height_le ha
+  have ht := tally_mem (C := C) (M := M) ha
+  simp only [Image, height, tally, Nat.one_mul]
+  exact ⟨Nat.le_trans hh (Nat.le_add_left _ _), Nat.le_trans ht (Nat.le_add_left _ _)⟩
+
+omit [FreshNames] in
+private theorem modular_image (op : ModOp) (a b k : RawExpr) :
+    Image C M 1 (.call f [a, b, k]) (.modular op a b k) := by
+  have pos : 1 ≤ cost f := by unfold cost; split <;> first | decide | (split <;> decide)
+  simp only [Image, height, heights, tally, tallies, Nat.max_zero, Nat.one_mul]
+  omega
+
+omit [FreshNames] in
+private theorem copy_below (base : Follows C t)
+    (img : Image C (params sc) 2112 (called e as) (.call f bs)) (T : RawTy) (y x : String) :
+    Below C t e as sc (.stmt (.declMemory T y (some (.name x)))) := by
+  refine falls base img (by written) ?_
+  have h := unit_le_reserve (C := C) f bs.length
+  have u := sixteen_le_unit (C := C)
+  rw [call_weight]
+  simp [potential, stmtCost, own, ElabV3.statementCallExprs, RawStmt.exprs, charges, direct,
+    RankPotential.charge, hoistCost, weight, nested] <;> omega
+
+/-- All named-call production comparisons at the last component, at the original reader.
+The argument, modular and late-copy comparisons also drop when the leading components tie. -/
+theorem named_comparisons (base : Follows C t) (out : Outputs C R sc) :
+    StatementNamedCallGeneralOrder.Comparisons C R (last C t) f as sc Γ := by
+  have h := named_last (C := C) (t := t) (f := f) (as := as) (Γ := Γ) base out
+  refine ⟨h.1, fun _ prep _ _ => (h.2 _ prep).1, ?_, ?_, ?_,
+    fun _ prep _ _ bs hp len => (h.2 _ prep).2 bs hp len _ _ _ _ _ _,
+    fun _ prep _ eq _ bs hp len => ?_⟩
+  · intro op a b k prep _ _ _ i req
+    exact requested base out ((named_image prep).trans (modular_image op a b k)) req
+  · intro xs prep _ a ha i req
+    exact requested base out ((named_image prep).trans (argument_image ha)) req
+  · intro xs prep _ _ _ T y x
+    exact copy_below base (named_image prep) T y x
+  · subst f
+    exact (h.2 _ prep).2 bs hp len _ _ _ _ _ _
+
+/-- The computed dispatch drops on a successful run of the production preparer.
+The measured rank may include earlier components before `last C t`. -/
+theorem computed_dispatch {α : Type} [WellFoundedRelation α]
+    {p : Call → ElabScope → α} [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (base : Follows C t) (out : Outputs C R sc) (name : ∀ x, e ≠ .name x)
+    (runs : AnyHoistV2.WithinV2 C R p)
+    {xs ys actual : List RawExpr} {st next : ECtx × Nat} {memo nextMemo : CallMemo} {P : SProg C}
+    (prep : PreparedCall C sc Γ (.call e as) (.call (.name callValueName) xs)
+      (.call (.name callValueName) ys))
+    (run : (callBodyRec C (knotWith (weightedRank C p) C)).hoistCallArgs callValueName ys sc st memo =
+      .ok (((P, actual), next), nextMemo)) :
+    Below C t e as sc (.callRet callValueName actual none 256 false false false false) := by
+  have prepared := HoistCallTailDecreases.prepared_of_outputs
+    (fun e sc st memo o st' memo' run => runs e sc o ⟨st, memo, st', memo', run⟩)
+    _ _ ys sc st memo (P, actual) next nextMemo run
+  have few := HoistCallTailDecreases.prepared_length _ _ _ ys _ _ _ _ _ _ run
+  exact (computed_last base out name).2 xs ys prep actual prepared few _ _ _ _ _ _
+
+/-- The measured computed-call comparisons, including a late copy reached by the real
+argument preparer and the dispatch on the arguments it returns. -/
+theorem computed_comparisons (base : Follows C t) (out : Outputs C R sc) (name : ∀ x, e ≠ .name x)
+    (runs : AnyHoistV2.WithinV2 C R (last C t)) :
+    StatementComputedCallGeneralOrder.Comparisons C R (last C t) (.call e as) sc Γ := by
+  have h := computed_last (C := C) (t := t) (e := e) (as := as) (Γ := Γ) base out name
+  refine ⟨fun _ _ prep x hx i req _ _ _ _ _ => h.1 _ _ prep x hx i req, ?_, ?_, ?_⟩
+  · intro xs ys prep x hx i req _ _ _ _ _
+    exact requested base out (((computed_image name prep).2 _ _ rfl rfl).trans (argument_image hx)) req
+  · intro xs ys prep T y x _ _ _ _ _
+    exact copy_below base ((computed_image name prep).2 _ _ rfl rfl) T y x
+  · intro xs ys prep st memo P actual next nextMemo run
+    exact computed_dispatch base out name runs prep run
+
 /-- A candidate or captured call of `#callValue(h, …)`, on no more arguments of no larger tally, is at no
 higher level than the `.callRet`. -/
 theorem candidate_level (g : String) (h : RawExpr) (rest args : List RawExpr) (few : args.length ≤ rest.length)
@@ -485,6 +696,80 @@ theorem last_pays (base : Follows C t) : CapturePays C (last C t) := fun sc e as
   transfer base (base _ _ _ _ low) (Nat.le_of_lt low)
     (candidate_level _ e as as (Nat.le_refl _) (Nat.le_refl _) _ _ _ _ _ _ _)
 
+omit [FreshNames] in
+/-- The synthetic all-requests condition `Keeps` cannot hold at the repaired component.
+For an undeclared `#callValue` it asks for the reverse of the dispatch comparison of
+a computed call statement. -/
+theorem not_keeps (base : Follows C t) (free : Undeclared sc) (e : RawExpr) (as : List RawExpr)
+    (name : ∀ x, e ≠ .name x) :
+    ¬ Keeps C (last C t) := by
+  intro keep
+  have shape : called e as = .call callValueName (e :: as) := by
+    cases e <;> first | rfl | exact absurd rfl (name _)
+  have drops : Below C t e as sc (.callRet callValueName (e :: as) none 256 false false false false) := by
+    refine falls base (x := called e as) ⟨by omega, Nat.le_refl _⟩ ?_ ?_
+    · rw [shape]; exact Nat.le_refl _
+    · rw [shape]; exact Nat.le_of_lt (ReceiverPush.callCost_lt_weight _ _)
+  have roots : ElabV3.statementCallExprs (.call e as) = e :: as := by
+    cases e <;> first | rfl | exact absurd rfl (name _)
+  have h := unit_le_reserve (C := C) callValueName (e :: as).length
+  have u := sixteen_le_unit (C := C)
+  have c : callCost C sc callValueName (e :: as) =
+      callReserve C callValueName (e :: as).length + weights C (e :: as) - 1 := by
+    simp [callCost, call_weight]
+  have low : potential C (.stmt (.call e as)) sc < callCost C sc callValueName (e :: as) := by
+    refine stmtCost_lt (by rw [c]; omega) ?_ ?_
+    · rw [roots, c]
+      intro a ha
+      have := weight_le_weights (C := C) ha
+      omega
+    · simp [RawStmt.blocks]
+  exact Nat.lt_asymm drops (keep callValueName (e :: as) none 256 false false false sc free
+    (.stmt (.call e as)) sc rfl low)
+
+omit [FreshNames] in
+/-- The byte-prepared conditional still needs an earlier component. Its request and
+source statement both have level zero, and the base comparison runs in reverse. -/
+theorem byte_conditional_rises (base : Follows C t) :
+    last C t (.stmt PassCostTrailing.test) sc <
+      last C t (.hoist (byteAt (.name "y"))) sc := by
+  have parent : level C (params sc) (.stmt PassCostTrailing.test) = 0 := by
+    have bytes (n) : count bytesIndexName n = 0 := written (.fixed (by decide)) _
+    have cast (n) : count "uint8" n = 0 := written (.fixed (by decide)) _
+    unfold PassCostTrailing.test byteTest
+    written
+  have child : level C (params sc) (.hoist (byteAt (.name "y"))) = 0 := by
+    simp only [level, byteAt]
+    tallied
+  simpa only [last, parent, child, charge, Nat.add_zero] using
+    base _ _ _ _ (PassCostTrailing.refined_rises (C := C) (sc := sc) "x").1
+
+omit [FreshNames] in
+/-- In an unchecked block the narrowed index raises the cost of the generated
+holder in each of the two revert arms and in the computed-reason require arm. -/
+theorem narrowed_holders_rise (base : Follows C t) (x : String) :
+    (∀ w, w = RawStmt.revertReason ∨ w = RawStmt.revertRaw →
+      last C t (.stmt (w PassCostTrailing.element)) sc <
+        last C t (.stmt (holder "bytes" x PassCostTrailing.wrapped)) sc) ∧
+    last C t (.stmt (.requireReason PassCostTrailing.zero PassCostTrailing.element)) sc <
+      last C t (.stmt (holder "string" x PassCostTrailing.wrapped)) sc := by
+  have cmp := PassCostTrailing.refined_rises (C := C) (sc := sc) x
+  have holds {a b : RawStmt} (h : refined C (.stmt a) sc < refined C (.stmt b) sc)
+      (ha : level C (params sc) (.stmt a) = 0) (hb : level C (params sc) (.stmt b) = 0) :
+      last C t (.stmt a) sc < last C t (.stmt b) sc := by
+    simpa only [last, ha, hb, charge, Nat.add_zero] using base _ _ _ _ h
+  refine ⟨?_, holds cmp.2.2 ?_ ?_⟩
+  · intro w arm
+    have low := cmp.2.1 w arm
+    rcases arm with rfl | rfl <;> refine holds low ?_ ?_
+    all_goals
+      simp only [PassCostTrailing.element, PassCostTrailing.wrapped]
+      written
+  · unfold PassCostTrailing.zero PassCostTrailing.element
+    written
+  · unfold PassCostTrailing.wrapped
+    written
+
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.CallTrailing.charges_rewriting' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms charges_rewriting
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.CallTrailing.statement_level' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -497,4 +782,18 @@ theorem last_pays (base : Follows C t) : CapturePays C (last C t) := fun sc e as
 #guard_msgs (whitespace := lax) in #print axioms computed_last
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.CallTrailing.last_pays' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms last_pays
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.CallTrailing.rewriting_charge' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms rewriting_charge
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.CallTrailing.named_comparisons' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms named_comparisons
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.CallTrailing.computed_dispatch' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms computed_dispatch
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.CallTrailing.computed_comparisons' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms computed_comparisons
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.CallTrailing.not_keeps' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms not_keeps
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.CallTrailing.byte_conditional_rises' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms byte_conditional_rises
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.CallTrailing.narrowed_holders_rise' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms narrowed_holders_rise
 end Solidity.ElabKnotLaws.RankClosed.CallTrailing
