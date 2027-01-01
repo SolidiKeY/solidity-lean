@@ -1,0 +1,17 @@
+{
+ "Solidity/Examples/Stress/Eip712Hashing.lean:Solidity.Examples.Stress.Eip712Hashing.cancel_keeps_ids": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/Eip712Hashing.lean:Solidity.Examples.Stress.Eip712Hashing.order_inj": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/Eip712Hashing.lean:Solidity.Examples.Stress.Eip712Hashing.transferOwnership_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
