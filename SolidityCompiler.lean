@@ -704,8 +704,7 @@ import Solidity.Lowering.V08.WorldContextComposition
 import Solidity.MachineSpec.ClauseMeaning.Agree
 import Solidity.MachineSpec.ClauseMeaning.Call
 import Solidity.MachineSpec.ClauseMeaning.Range
-import Solidity.MachineSpec.LifetimeCompose
-import Solidity.MachineSpec.ObligationRun.Pieces
+import Solidity.MachineSpec.ObligationRun.Deploy
 import Solidity.Optimizer.RoadmapComposition
 import Solidity.Optimizer.UnusedFunctions
 import Solidity.Roadmap.G49Final.PassChain
