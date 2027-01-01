@@ -326,6 +326,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementTupleDecode
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryTryPaid
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryTryRoom
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryTupleSpecial
+import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryTurnRoutes
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryWritesCharge
 import Solidity.Correctness.Elab.KnotStable.RankClosed.FreshCallValuePaymentCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.FreshOutsideOperands
