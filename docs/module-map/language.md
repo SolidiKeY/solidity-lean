@@ -332,6 +332,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/EntryErrorLoops.lean` | [et3r-rank-closed-entry-error-loops.md](language.d/et3r-rank-closed-entry-error-loops.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntryLastComponent.lean` | [et3r-rank-closed-entry-last-component.md](language.d/et3r-rank-closed-entry-last-component.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntryOutside.lean` | [et3r-rank-closed-entry-outside.md](language.d/et3r-rank-closed-entry-outside.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/EntryPowerSourceLoops.lean` | [et3r-rank-closed-entry-power-source-loop.md](language.d/et3r-rank-closed-entry-power-source-loop.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntryPowerStructural.lean` | [et3r-rank-closed-entry-power-structural.md](language.d/et3r-rank-closed-entry-power-structural.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntryPowerTail.lean` | [et3r-rank-closed-entry-power-tail.md](language.d/et3r-rank-closed-entry-power-tail.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntryPowerTuple.lean` | [et3r-rank-closed-entry-power-tuple.md](language.d/et3r-rank-closed-entry-power-tuple.md) |  |
