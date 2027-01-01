@@ -1483,6 +1483,7 @@ TotalSpecs.OpenTryStorage	158511	c06a57018b78f631
 TotalSpecs.OpenWordOperations	179741	c06a57018b78f631
 TotalSpecs.Ownable	331116	c06a57018b78f631
 TotalSpecs.Ownable2Step	328195	c06a57018b78f631
+TotalSpecs.PackedBytes	336735	c06a57018b78f631
 TotalSpecs.PairedCounters	1301044	c06a57018b78f631
 TotalSpecs.PaymentSplitter	106415	c06a57018b78f631
 TotalSpecs.PrefixSums	86079	c06a57018b78f631
