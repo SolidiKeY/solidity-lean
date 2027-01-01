@@ -1415,6 +1415,7 @@ TotalSpecs.FastExponentiation	38798	c06a57018b78f631
 TotalSpecs.FeeOnTransfer	194680	c06a57018b78f631
 TotalSpecs.FeeSplit	635539	c06a57018b78f631
 TotalSpecs.Fibonacci	38545	c06a57018b78f631
+TotalSpecs.FindIndex	67186	c06a57018b78f631
 TotalSpecs.FixedRateVault	443049	c06a57018b78f631
 TotalSpecs.FunctionModifier	361322	c06a57018b78f631
 TotalSpecs.Fund	91614	c06a57018b78f631
