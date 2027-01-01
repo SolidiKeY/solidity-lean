@@ -134,6 +134,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/InvariantCandidates/CountingLoop.lean` | [ag4c-invariant-filter-counting-loop.md](examples.d/ag4c-invariant-filter-counting-loop.md) |  |
 | `Examples/InvariantCandidates/InitFlag.lean` | [ag4d-invariant-filter-implications.md](examples.d/ag4d-invariant-filter-implications.md) |  |
 | `Examples/InvariantCandidates/Collapse.lean` | [ag4e-invariant-filter-collapse.md](examples.d/ag4e-invariant-filter-collapse.md) |  |
+| `Examples/InvariantCandidates/Callback.lean` | [ag4f-invariant-filter-callbacks.md](examples.d/ag4f-invariant-filter-callbacks.md) |  |
 | `Examples/PartialVerification/AssemblyLocal.lean` | [assembly-hole-client.md](examples.d/assembly-hole-client.md) |  |
 | `Examples/Benchmark/Algorithms/BinarySearch.lean` | [bc-algorithms.md](examples.d/bc-algorithms.md) |  |
 | `Examples/Benchmark/Algorithms/FastExponentiation.lean` | [bc-algorithms.md](examples.d/bc-algorithms.md) |  |
