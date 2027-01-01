@@ -786,7 +786,6 @@ import Solidity.Examples.TotalSpecs.ConstructorOrder
 import Solidity.Examples.TotalSpecs.Division
 import Solidity.Examples.TotalSpecs.DocsBallot
 import Solidity.Examples.TotalSpecs.DutchAuction
-import Solidity.Examples.TotalSpecs.ERC1155Approvals
 import Solidity.Examples.TotalSpecs.ERC20
 import Solidity.Examples.TotalSpecs.ERC20Burnable
 import Solidity.Examples.TotalSpecs.ERC20Capped
@@ -799,6 +798,7 @@ import Solidity.Examples.TotalSpecs.EnumStatus
 import Solidity.Examples.TotalSpecs.EnumerableSet
 import Solidity.Examples.TotalSpecs.Escrow
 import Solidity.Examples.TotalSpecs.EtherGame
+import Solidity.Examples.TotalSpecs.EtherTimeLock
 import Solidity.Examples.TotalSpecs.EtherWallet
 import Solidity.Examples.TotalSpecs.FastExponentiation
 import Solidity.Examples.TotalSpecs.FeeOnTransfer
@@ -836,7 +836,6 @@ import Solidity.Examples.TotalSpecs.PaymentSplitter
 import Solidity.Examples.TotalSpecs.PrefixSums
 import Solidity.Examples.TotalSpecs.RateLimiter
 import Solidity.Examples.TotalSpecs.RayMath
-import Solidity.Examples.TotalSpecs.RefundEscrow
 import Solidity.Examples.TotalSpecs.Reverse
 import Solidity.Examples.TotalSpecs.RingBuffer
 import Solidity.Examples.TotalSpecs.Rotate

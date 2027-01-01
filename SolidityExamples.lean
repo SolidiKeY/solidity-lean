@@ -1727,6 +1727,7 @@ import Solidity.Examples.TotalSpecs.EnumStatus
 import Solidity.Examples.TotalSpecs.EnumerableSet
 import Solidity.Examples.TotalSpecs.Escrow
 import Solidity.Examples.TotalSpecs.EtherGame
+import Solidity.Examples.TotalSpecs.EtherTimeLock
 import Solidity.Examples.TotalSpecs.EtherWallet
 import Solidity.Examples.TotalSpecs.FastExponentiation
 import Solidity.Examples.TotalSpecs.FeeOnTransfer
