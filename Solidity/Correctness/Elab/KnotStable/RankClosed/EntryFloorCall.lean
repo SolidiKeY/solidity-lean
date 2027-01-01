@@ -246,12 +246,12 @@ theorem Passes.routed {e : RawExpr} {t r : RawStmt} (prep : PreparedCall C sc Γ
       dsimp only at h₂
       split at h₂ <;> rename_i eq
       · rw [if_pos eq]; obtain rfl := eq_of_beq eq
-        change ((ElabM.lift (fnPure C Γ (.call callValueName as)) >>= fun v => match v with
-          | .call _ xs => pure (.call (.name callValueName) xs)
-          | _ => pure (.call (.name callValueName) as)) : ElabM RawStmt) sc _ _ = _ at h₂
-        cases hv : fnPure C Γ (.call callValueName as) with
-        | error _ => rw [hv] at h₂; cases h₂
-        | ok v => obtain ⟨xs, rfl⟩ := EntryStatementCalls.fnPure_value hv; rw [hv] at h₂; cases h₂; exact ⟨xs, rfl, rfl⟩
+        obtain ⟨⟨⟨v, _⟩, _⟩, typed, h₂⟩ :=
+          bind_ok (x := ElabM.lift (fnPure C Γ (.call callValueName as)) sc _ _) h₂
+        obtain ⟨hv, _⟩ := lift_ok typed
+        obtain ⟨xs, rfl⟩ := EntryStatementCalls.fnPure_value hv
+        cases h₂
+        exact ⟨xs, by rw [hv]; rfl, rfl⟩
       · rw [if_neg eq]
         obtain ⟨h₂, _⟩ := lift_ok (sc := sc) h₂
         simp only [RawStmt.mapExprsM, (fnPure_other C Γ).2.1, pure_bind] at h₂
@@ -366,10 +366,22 @@ theorem added_call (added : .call callValueName as ∈ roots s) (undeclared : ¬
     simp only [paid, EntryTailDispatch.due, EntryTailDispatch.owed, if_neg reserve, and_false, if_false,
       DispatchReserve.charge, undeclared, if_true, Spared, ne_eq, not_true_eq_false, false_and, or_false]; omega
   exact ⟨Nat.le_sub_of_add_le (Nat.le_trans first low), Nat.le_sub_of_add_le (Nat.le_trans second low)⟩
-/-- What a call statement asks for, at the three measures. -/
-private theorem asked {x : RawExpr} (low : ∀ {g : RawExpr → Nat}, Passes C g → g x ≤ weigh g (.call e args)) :
+/-- **The passes at a call statement**: the call by name on its prepared arguments, the operand that a discarded
+built-in call becomes, and, for any callee, what the entry evaluates or calls by name, raise no component. -/
+theorem call_stays {x : RawExpr}
+    (h : (∃ f as, e = .name f ∧ NamedPrepared C sc Γ f args as ∧ x = .call f as) ∨
+      (∃ f, e = .name f ∧ DiscardPrepared C sc Γ f args x) ∨
+      (∃ es es', PreparedCall C sc Γ (.call e args) (.eval es) (.eval es') ∧ x ∈ es') ∨
+      ∃ f as as', PreparedCall C sc Γ (.call e args) (.call (.name f) as) (.call (.name f) as') ∧ x = .call f as') :
     leading (.hoist x) sc ≤ leading (.stmt (.call e args)) sc ∧ calls (.hoist x) sc ≤ calls (.stmt (.call e args)) sc ∧
       loops (.hoist x) sc ≤ loops (.stmt (.call e args)) sc := by
+  have low {g : RawExpr → Nat} (P : Passes C g) : g x ≤ weigh g (.call e args) := by
+    have root {f} : g (.call f args) ≤ weigh g (.call (.name f) args) := (weigh_le.mp (Nat.le_refl _)).2.1 _ (.head _)
+    rcases h with ⟨f, as, rfl, h, rfl⟩ | ⟨f, rfl, h⟩ | ⟨es, es', h, hx⟩ | ⟨f, as, as', h, rfl⟩
+    · exact Nat.le_trans (P.named h) root
+    · exact Nat.le_trans (P.discard h) root
+    · obtain ⟨_, eq, low⟩ := (P.routed h).1 es rfl; cases eq; exact Nat.le_trans (le_most hx) low
+    · obtain ⟨_, eq, low⟩ := (P.routed h).2 f as rfl; cases eq; exact low
   refine ⟨Nat.sub_le_sub_right (low (.of_conditions EntryTailDispatch.conditions)) 1,
     Nat.sub_le_sub_right (low (.of_conditions EntryTailDispatch.conditions)) 1,
     Nat.le_trans (Nat.le_trans (low .of_cost) ?_) (Nat.le_add_right _ _)⟩
@@ -384,22 +396,6 @@ private theorem asked {x : RawExpr} (low : ∀ {g : RawExpr → Nat}, Passes C g
       | (cases eq; cases List.mem_singleton.mp hr; refine ⟨_, _, rfl, fun a ha => ?_⟩
          first | exact ha | exact .tail _ ha)
   exact Nat.le_trans (Nat.le_of_eq (cost_call f as)) (most_le.mpr fun a ha => own a (sub a ha))
-/-- **The passes at a call statement**: the call by name on its prepared arguments, the operand that a discarded
-built-in call becomes, and, for any callee, what the entry evaluates or calls by name, raise no component. -/
-theorem call_stays {x : RawExpr}
-    (h : (∃ f as, e = .name f ∧ NamedPrepared C sc Γ f args as ∧ x = .call f as) ∨
-      (∃ f, e = .name f ∧ DiscardPrepared C sc Γ f args x) ∨
-      (∃ es es', PreparedCall C sc Γ (.call e args) (.eval es) (.eval es') ∧ x ∈ es') ∨
-      ∃ f as as', PreparedCall C sc Γ (.call e args) (.call (.name f) as) (.call (.name f) as') ∧ x = .call f as') :
-    leading (.hoist x) sc ≤ leading (.stmt (.call e args)) sc ∧ calls (.hoist x) sc ≤ calls (.stmt (.call e args)) sc ∧
-      loops (.hoist x) sc ≤ loops (.stmt (.call e args)) sc := by
-  refine asked (C := C) fun {g} P => ?_
-  have root {f} : g (.call f args) ≤ weigh g (.call (.name f) args) := (weigh_le.mp (Nat.le_refl _)).2.1 _ (.head _)
-  rcases h with ⟨f, as, rfl, h, rfl⟩ | ⟨f, rfl, h⟩ | ⟨es, es', h, hx⟩ | ⟨f, as, as', h, rfl⟩
-  · exact Nat.le_trans (P.named h) root
-  · exact Nat.le_trans (P.discard h) root
-  · obtain ⟨_, eq, low⟩ := (P.routed h).1 es rfl; cases eq; exact Nat.le_trans (le_most hx) low
-  · obtain ⟨_, eq, low⟩ := (P.routed h).2 f as rfl; cases eq; exact low
 omit [FreshNames] in
 /-- **From a call to its `.callRet`**, at any name, on arguments that hoisting prepares. -/
 theorem result_stays {res : Option (Var × PrimTy)} {w : Nat} {t c rn sf : Bool}
