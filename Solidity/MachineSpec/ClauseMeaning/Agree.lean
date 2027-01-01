@@ -37,9 +37,9 @@ structure Agree (F : Prop) (N : List String) {Γ Δ : NCtx} (σ : State C Γ.ctx
     Δ.findAny (.ofName x) = .ok ⟨.val q, j⟩ →
     (TEnv.get i σ.env : q.Denote) = (TEnv.get j τ.env : q.Denote)
 
-/-- How two readings are related: values and constant integers are equal, paths
-are equal and start at a persistent root. At every other sort (such as
-storage and memory) this is `True`: it claims nothing. -/
+/-- Value and kernel integer readings must be equal. Path readings must be equal
+and have a storage reference whose root is outside `C.transientRoots`. At all
+other sorts this is `True`. -/
 def SameDen (C : Contract) : (s : Srt) → s.TDen C → s.TDen C → Prop
   | .val _, a, b => a = b
   | .kint, a, b => a = b
