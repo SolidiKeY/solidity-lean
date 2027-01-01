@@ -2316,6 +2316,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.BuiltinTailClosed
 import Solidity.Correctness.Elab.KnotStable.RankClosed.CallCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.CallLexLift
 import Solidity.Correctness.Elab.KnotStable.RankClosed.CallTrailing
+import Solidity.Correctness.Elab.KnotStable.RankClosed.CallTrailingOutputs
 import Solidity.Correctness.Elab.KnotStable.RankClosed.CallValueGeneratedValue
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ComputableCharge
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DeclaredCallValue
@@ -5345,6 +5346,7 @@ import Solidity.WordLevel.Cert
 import Solidity.WordLevel.Extension.FixedArrayEvm
 import Solidity.WordLevel.Extension.IntrinsicRun
 import Solidity.WordLevel.Extension.LocalArithmetic
+import Solidity.WordLevel.Extension.LocalBoolean
 import Solidity.WordLevel.Extension.LocalNot
 import Solidity.WordLevel.Extension.LocalSequence
 import Solidity.WordLevel.Extension.LocalStorage

@@ -1452,6 +1452,7 @@ TotalSpecs.PaymentSplitter	106415	c06a57018b78f631
 TotalSpecs.PrefixSums	86079	c06a57018b78f631
 TotalSpecs.Queue	180420	c06a57018b78f631
 TotalSpecs.RateLimiter	134283	c06a57018b78f631
+TotalSpecs.RayMath	285807	c06a57018b78f631
 TotalSpecs.RefundEscrow	437509	c06a57018b78f631
 TotalSpecs.Reverse	100153	c06a57018b78f631
 TotalSpecs.RingBuffer	604435	c06a57018b78f631
@@ -1486,6 +1487,7 @@ Verify	170116
 WordLevel.Extension.FixedArrayEvm	4558	c06a57018b78f631
 WordLevel.Extension.IntrinsicRun	4466	c06a57018b78f631
 WordLevel.Extension.LocalArithmetic	8315	c06a57018b78f631
+WordLevel.Extension.LocalBoolean	14087	c06a57018b78f631
 WordLevel.Extension.LocalNot	9402	c06a57018b78f631
 WordLevel.Extension.LocalSequence	13633	c06a57018b78f631
 WordLevel.Extension.LocalStorage	12040	c06a57018b78f631

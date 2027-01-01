@@ -736,6 +736,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/EnumerableSet.lean` | [ts3a-enumerable-set-total.md](examples.d/ts3a-enumerable-set-total.md) |  |
 | `Examples/TotalSpecs/RateLimiter.lean` | [ts3c-rate-limiter-total.md](examples.d/ts3c-rate-limiter-total.md) |  |
 | `Examples/TotalSpecs/StateMachine.lean` | [ts3d-state-machine-total.md](examples.d/ts3d-state-machine-total.md) |  |
+| `Examples/TotalSpecs/RayMath.lean` | [ts3f-ray-math-total.md](examples.d/ts3f-ray-math-total.md) |  |
 | `Examples/TotalSpecs/Average.lean` | [ts3i-average-total.md](examples.d/ts3i-average-total.md) |  |
 | `Examples/TotalSpecs/MultiOwned.lean` | [ts3n-multi-owned-total.md](examples.d/ts3n-multi-owned-total.md) |  |
 | `Examples/TotalSpecs/AccessRestriction.lean` | [ts3o-access-restriction-total.md](examples.d/ts3o-access-restriction-total.md) |  |
@@ -764,6 +765,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/SumInvariants/Voting.lean` | [voting-tally-conservation.md](examples.d/voting-tally-conservation.md) |  |
 | `Examples/TotalSpecs/WadMath.lean` | [wad-math-total.md](examples.d/wad-math-total.md) |  |
 | `Examples/TotalSpecs/WithdrawalContract.lean` | [withdrawal-contract-total.md](examples.d/withdrawal-contract-total.md) |  |
+| `Examples/WordLevel/Extension/LocalBoolean.lean` | [wl2-local-short-circuit.md](examples.d/wl2-local-short-circuit.md) |  |
 | `Examples/WordLevel/Extension/FixedArrayEvm.lean` | [wl3-fixed-array-evm.md](examples.d/wl3-fixed-array-evm.md) |  |
 | `Examples/WordLevel/Extension/LocalSequence.lean` | [wl5-local-sequences.md](examples.d/wl5-local-sequences.md) |  |
 | `Examples/WordLevel/Extension/LocalNot.lean` | [wl6-local-not.md](examples.d/wl6-local-not.md) |  |

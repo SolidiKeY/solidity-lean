@@ -4,6 +4,7 @@ Cert	13665	c06a57018b78f631
 Extension.FixedArrayEvm	9737	c06a57018b78f631
 Extension.IntrinsicRun	7585	c06a57018b78f631
 Extension.LocalArithmetic	12179	c06a57018b78f631
+Extension.LocalBoolean	6821	c06a57018b78f631
 Extension.LocalNot	10300	c06a57018b78f631
 Extension.LocalSequence	5062	c06a57018b78f631
 Extension.LocalStorage	7331	c06a57018b78f631
