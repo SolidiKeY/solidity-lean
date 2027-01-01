@@ -229,7 +229,7 @@ Elab.KnotStable.RankClosed.StatementClosed	60696	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementCodings	116308	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementComputedCallGeneralOrder	257468	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementEmptyPushPopGeneralOrder	416826	c06a57018b78f631
-Elab.KnotStable.RankClosed.StatementErrorReserve	110869	c06a57018b78f631
+Elab.KnotStable.RankClosed.StatementErrorReserve	145902	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementInitReserve	142082	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementLexLift	17247	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementLiteralTuples	153197	c06a57018b78f631
