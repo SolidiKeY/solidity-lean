@@ -406,8 +406,8 @@ private theorem refined_iff (ht : selfCall? t = none) (hs : selfCall? s = none)
     refined C (.stmt t) sc < refined C (.stmt s) sc ↔ own C sc t < own C sc s := by
   have none (s : RawStmt) (h : flat s = true) : nested C sc s = 0 := by
     cases s <;> first | (cases h; done) | simp only [nested]
-  simp only [refined, ht, hs, stmtCost, none _ flatT, none _ flatS]
-  omega
+  simp only [refined, ht, hs, stmtCost, none _ flatT, none _ flatS, Nat.max_zero,
+    Nat.mul_lt_mul_left (by decide : 0 < 4), Nat.add_lt_add_iff_left]
 
 /-- An assignment's target costs less than `n`. Nothing is asked of a declaration. -/
 def TargetBelow (C : Contract) (sc : ElabScope) (n : Nat) (t : RawStmt) : Prop :=
@@ -425,18 +425,22 @@ theorem emitted_refined_iff (hs : selfCall? s = none) (flatS : flat s = true)
     cases h with
     | write l i mem =>
       obtain ⟨as, eq⟩ := call i
-      rw [eq]; cases l <;> simp [selfCall?, show abiDecodeName ≠ callValueName by decide]
+      have different : abiDecodeName ≠ callValueName := by decide
+      rw [eq]
+      cases l <;> first | rfl | exact if_neg different
     | _ => rfl
   rw [refined_iff none hs h.isFlat flatS]
   cases h with
   | capture view =>
     refine iff_of_true ?_ fun _ _ eq => nomatch eq
-    have := data view rfl
-    simpa [own, direct, charges, RankPotential.charge, statementCallExprs, RawStmt.exprs] using this
+    change max (hoistCost C d) 0 < own C sc s
+    rw [Nat.max_zero]
+    exact data view rfl
   | decl T y i | memory T y i =>
     refine iff_of_true ?_ fun _ _ eq => nomatch eq
-    have := request i
-    simpa [own, direct, charges, RankPotential.charge, statementCallExprs, RawStmt.exprs] using this
+    change max (hoistCost C (component C x d ts i)) 0 < own C sc s
+    rw [Nat.max_zero]
+    exact request i
   | write l i mem =>
     have low : RankPotential.charge C sc true (component C x d ts i) < own C sc s := by
       refine Nat.lt_of_le_of_lt ?_ (request i)
