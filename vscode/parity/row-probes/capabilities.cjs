@@ -2026,17 +2026,14 @@ const featureBindings = bindFeatures(specs, {
   },
   'vscode/test/features/contributions/settings.test.cjs': {
     'every contributed setting is read by production code under its own name': [
-      'setting:dafny.automaticVerification', 'setting:dafny.verificationTimeLimit', 'setting:dafny.verificationVirtualCores',
-      'setting:dafny.displayGutterStatus', 'setting:dafny.displayVerificationAsTests', 'setting:dafny.cliPath', 'setting:dafny.compilerOutputDir',
-      'setting:dafny.dotnetExecutablePath', 'setting:dafny.colorVerificationTrace'],
+      'setting:dafny.automaticVerification', 'setting:dafny.verificationVirtualCores', 'setting:dafny.displayGutterStatus',
+      'setting:dafny.displayVerificationAsTests', 'setting:dafny.cliPath'],
     'setting schemas are well formed: defaults validate and executable paths need trust': [
-      'setting:dafny.automaticVerification', 'setting:dafny.verificationTimeLimit', 'setting:dafny.verificationVirtualCores',
-      'setting:dafny.displayGutterStatus', 'setting:dafny.displayVerificationAsTests', 'setting:dafny.cliPath', 'setting:dafny.compilerOutputDir',
-      'setting:dafny.dotnetExecutablePath', 'setting:dafny.colorVerificationTrace'],
+      'setting:dafny.automaticVerification', 'setting:dafny.verificationVirtualCores', 'setting:dafny.displayGutterStatus',
+      'setting:dafny.displayVerificationAsTests', 'setting:dafny.cliPath'],
     'Dafny settings map to the documented analogues and absent ones stay absent until read': [
-      'setting:dafny.automaticVerification', 'setting:dafny.verificationTimeLimit', 'setting:dafny.verificationVirtualCores',
-      'setting:dafny.displayGutterStatus', 'setting:dafny.displayVerificationAsTests', 'setting:dafny.cliPath', 'setting:dafny.compilerOutputDir',
-      'setting:dafny.dotnetExecutablePath', 'setting:dafny.colorVerificationTrace'],
+      'setting:dafny.automaticVerification', 'setting:dafny.verificationVirtualCores', 'setting:dafny.displayGutterStatus',
+      'setting:dafny.displayVerificationAsTests', 'setting:dafny.cliPath'],
   },
   'vscode/test/features/diagnostics/ghost-highlighting.test.cjs': {
     'ghost ranges cover exactly the SolKey specification tags, with continuations, in NatSpec only': ['behavior:ghost-highlighting'],
@@ -2116,7 +2113,6 @@ const featureBindings = bindFeatures(specs, {
     'an untimed or single obligation shows no rank or ranking list': ['behavior:assertion-batch-hover-cost'],
     'null, stale, cancelled, disposed and invalid answers never produce a hover': ['behavior:assertion-batch-hover-cost'],
     'non-Solidity documents are never sent to the server': ['behavior:assertion-batch-hover-cost'],
-    'both hooks are in the discovered feature directories': ['behavior:assertion-batch-hover-cost'],
   },
   'vscode/test/features/hover/hover-declarations.test.cjs': {
     'every workload position hovers its exact Markdown declaration, range and definition': ['handler:DafnyHoverHandler'],
@@ -2207,11 +2203,7 @@ const featureBindings = bindFeatures(specs, {
   },
   'vscode/test/features/project/includes-options.test.cjs': {
     'project includes, remappings and auto-detected libraries resolve imports': ['behavior:project-includes-and-solver-options'],
-    'solver and compiler options come from the selected profile and are validated': ['behavior:project-includes-and-solver-options'],
     'settings includes and the configured root stay import roots inside a nested project': ['behavior:project-includes-and-solver-options'],
-  },
-  'vscode/test/features/retention/solver-process-retention.test.cjs': {
-    'behavior:solver-process-retention: owned process counts are stable across open, edit, cancel, close and reopen, and zero after disposal': ['behavior:solver-process-retention'],
   },
   'vscode/test/features/retention/thread-retention.test.cjs': {
     'behavior:thread-retention: total owned threads stay within tolerance over ten edits per folder and return to zero on disposal': ['behavior:thread-retention'],
@@ -2226,9 +2218,6 @@ const featureBindings = bindFeatures(specs, {
     'a custom backend path is reported once, and the install command can switch to the installed backend': ['setting:dafny.cliPath', 'behavior:server-installation'],
     'a pinned major version change asks for confirmation before installing; a failure is an error message': ['setting:dafny.version', 'behavior:server-installation'],
     'a pinned minor difference offers an install; an unpinned or matching backend asks nothing': ['setting:dafny.version', 'behavior:server-installation'],
-  },
-  'vscode/test/features/startup/status-bar-recovery.test.cjs': {
-    'the fifth crash within 3 minutes halts restarts and offers a status-bar and message restart action': ['behavior:status-bar-actions'],
   },
   'vscode/test/features/startup/version.test.cjs': {
     'the alias is the exact Dafny wire method and accepts a bounded version string': ['protocol:dafnyLanguageServerVersionReceived'],

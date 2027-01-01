@@ -1,6 +1,8 @@
 "use strict";
 // Additional assertion bindings of rows to the tests under vscode/test/features. They are observed beside a row's
 // original bindings: they never replace one, and a binding that did not pass is one more unmet reason of the row.
+// Bind a test only to a row whose named state, transition, call or failure its assertions observe; a visual phase is
+// the one phase-capture.cjs defines. A unit test over hand-built final state or a neighbouring guard is no such test.
 const assert = require('node:assert/strict');
 /**
  * @param specs the group's row specs

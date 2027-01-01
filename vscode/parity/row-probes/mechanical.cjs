@@ -2645,7 +2645,7 @@ const featureBindings = bindFeatures(specs, {
     'status bar shows the active document compilation status and ignores stale, foreign and closed packets': [
       'callsite:src/language/dafnyLanguageClient.ts:186:12:onNotification', 'callsite:src/ui/compilationStatusView.ts:64:27:createStatusBarItem',
       'callsite:src/ui/compilationStatusView.ts:70:7:onDidCloseTextDocument', 'callsite:src/ui/compilationStatusView.ts:72:7:onDidChangeActiveTextEditor',
-      'visual:open:status-bar', 'visual:first-feedback:status-bar'],
+      'visual:first-feedback:status-bar'],
   },
   'vscode/test/features/contributions/commands.test.cjs': {
     'every contributed command is registered at activation and every registered solidityLean command is contributed': [
@@ -2655,8 +2655,8 @@ const featureBindings = bindFeatures(specs, {
   'vscode/test/features/diagnostics/ghost-highlighting.test.cjs': {
     'client: ghost ranges decorate only their document version, follow edits and clear on close': [
       'callsite:src/language/dafnyLanguageClient.ts:174:12:onNotification', 'callsite:src/ui/ghostDiagnosticsView.ts:20:33:createTextEditorDecorationType',
-      'callsite:src/ui/ghostDiagnosticsView.ts:27:7:onDidCloseTextDocument', 'callsite:src/ui/ghostDiagnosticsView.ts:28:7:onDidChangeActiveTextEditor',
-      'callsite:src/ui/ghostDiagnosticsView.ts:29:7:onDidChangeTextDocument', 'callsite:src/ui/ghostDiagnosticsView.ts:54:5:setDecorations'],
+      'callsite:src/ui/ghostDiagnosticsView.ts:28:7:onDidChangeActiveTextEditor', 'callsite:src/ui/ghostDiagnosticsView.ts:29:7:onDidChangeTextDocument',
+      'callsite:src/ui/ghostDiagnosticsView.ts:54:5:setDecorations'],
     'client: the decoration type and listeners are owned by the feature registry': ['callsite:src/language/dafnyLanguageClient.ts:174:12:onNotification', 'callsite:src/ui/ghostDiagnosticsView.ts:20:33:createTextEditorDecorationType'],
   },
   'vscode/test/features/diagnostics/related-errors.test.cjs': {
@@ -2670,27 +2670,19 @@ const featureBindings = bindFeatures(specs, {
       'visual:proof-fixed:squiggles'],
   },
   'vscode/test/features/gutter/code-lens.test.cjs': {
-    'an analysed document without a report offers Verify per compiler symbol, addressed by position': ['visual:open:code-lenses', 'visual:first-feedback:code-lenses'],
-    'a running job replaces Verify by Cancel only on the declarations it covers': ['visual:verified:code-lenses', 'visual:proof-broken:code-lenses'],
     'symbol lenses are served by the one client command pair, with the lens target as sent': ['callsite:src/language/dafnyLanguageClient.ts:208:12:sendRequest', 'callsite:src/language/dafnyLanguageClient.ts:212:12:sendRequest'],
   },
   'vscode/test/features/gutter/gutter-view.test.cjs': {
-    'icon mapping covers every line status and unknown codes draw nothing': ['visual:open:icons', 'visual:first-feedback:icons', 'visual:verified:icons', 'visual:proof-broken:icons'],
-    'decoration types follow the original contract: whole line, closed range, gutter icon and ruler colour': [
-      'callsite:src/ui/verificationGutterStatusView.ts:128:12:createTextEditorDecorationType', 'visual:open:colours', 'visual:open:icons',
-      'visual:first-feedback:colours', 'visual:first-feedback:icons', 'visual:verified:colours', 'visual:verified:icons', 'visual:proof-broken:colours',
-      'visual:proof-broken:icons'],
-    'line statuses draw per icon; closed, foreign, stale and malformed notifications change nothing': [
-      'callsite:src/language/dafnyLanguageClient.ts:178:12:onNotification', 'callsite:src/ui/verificationGutterStatusView.ts:210:7:setDecorations',
-      'visual:verified:gutter', 'visual:proof-broken:gutter'],
-    'verifying lines animate between two frames and the timer stops when nothing is verifying': ['callsite:src/ui/verificationGutterStatusView.ts:164:7:setDecorations', 'visual:first-feedback:gutter'],
+    'decoration types follow the original contract: whole line, closed range, gutter icon and ruler colour': ['callsite:src/ui/verificationGutterStatusView.ts:128:12:createTextEditorDecorationType'],
+    'line statuses draw per icon; closed, foreign, stale and malformed notifications change nothing': ['callsite:src/language/dafnyLanguageClient.ts:178:12:onNotification', 'callsite:src/ui/verificationGutterStatusView.ts:210:7:setDecorations'],
+    'verifying lines animate between two frames and the timer stops when nothing is verifying': ['callsite:src/ui/verificationGutterStatusView.ts:164:7:setDecorations'],
     'edit, close, editor switches and the display setting redraw without losing other files': [
       'callsite:src/ui/verificationGutterStatusView.ts:118:7:onDidCloseTextDocument',
       'callsite:src/ui/verificationGutterStatusView.ts:119:7:onDidChangeActiveTextEditor', 'lifecycle:configuration-change'],
     'the feature registry owns the listener and every decoration type': ['callsite:src/language/dafnyLanguageClient.ts:178:12:onNotification'],
   },
   'vscode/test/features/gutter/server-protocol.test.cjs': {
-    'open publishes the server version once, stale symbols and an empty gutter': ['visual:open:gutter', 'live-method:dafny/textDocument/symbolStatus'],
+    'open publishes the server version once, stale symbols and an empty gutter': ['visual:first-feedback:gutter', 'live-method:dafny/textDocument/symbolStatus'],
     'verifySymbol replies once scheduled; only the named function reports Running, then its outcome': ['visual:verified:gutter', 'live-method:dafny/textDocument/symbolStatus'],
     'a document job queues every symbol without fabricating Running, and a failure marks its context': ['visual:first-feedback:gutter', 'visual:proof-broken:gutter', 'live-method:dafny/textDocument/symbolStatus'],
     'an edit keeps earlier outcomes as obsolete lines and stale symbols; re-verification shows verifying': ['visual:proof-fixed:gutter', 'live-method:dafny/verification/status/gutter'],
@@ -2699,10 +2691,7 @@ const featureBindings = bindFeatures(specs, {
     'after one symbol is verified the other declarations keep their lens, and a running job shows Cancel': ['visual:verified:code-lenses'],
   },
   'vscode/test/features/gutter/symbol-status.test.cjs': {
-    'the client subscribes to the original notification methods and sends the original requests': [
-      'callsite:src/language/dafnyLanguageClient.ts:130:5:onNotification', 'callsite:src/language/dafnyLanguageClient.ts:190:12:onNotification',
-      'callsite:src/language/dafnyLanguageClient.ts:199:12:onNotification', 'callsite:src/language/dafnyLanguageClient.ts:204:12:onNotification',
-      'callsite:src/language/dafnyLanguageClient.ts:208:12:sendRequest', 'callsite:src/language/dafnyLanguageClient.ts:212:12:sendRequest'],
+    'the client subscribes to the original notification methods and sends the original requests': ['callsite:src/language/dafnyLanguageClient.ts:208:12:sendRequest', 'callsite:src/language/dafnyLanguageClient.ts:212:12:sendRequest'],
     'reported state is recorded per open document version and never from closed, stale or malformed packets': [
       'callsite:src/language/dafnyLanguageClient.ts:130:5:onNotification', 'callsite:src/language/dafnyLanguageClient.ts:199:12:onNotification',
       'callsite:src/language/dafnyLanguageClient.ts:204:12:onNotification'],
@@ -2760,10 +2749,8 @@ const featureBindings = bindFeatures(specs, {
   },
   'vscode/test/features/trace/trace-wiring.test.cjs': {
     'a refuted function gives positioned items that validate() accepts and the view shows': [
-      'callsite:src/language/dafnyLanguageClient.ts:134:12:sendRequest', 'callsite:src/ui/verificationTraceView.ts:43:7:registerCommand',
-      'callsite:src/ui/verificationTraceView.ts:45:7:registerCommand', 'callsite:src/ui/verificationTraceView.ts:144:5:setDecorations',
-      'callsite:src/ui/verificationTraceView.ts:186:12:createTextEditorDecorationType'],
-    'a proved function gives null and shows the absent-producer notice': ['callsite:src/language/dafnyLanguageClient.ts:134:12:sendRequest'],
+      'callsite:src/ui/verificationTraceView.ts:43:7:registerCommand', 'callsite:src/ui/verificationTraceView.ts:45:7:registerCommand',
+      'callsite:src/ui/verificationTraceView.ts:144:5:setDecorations', 'callsite:src/ui/verificationTraceView.ts:186:12:createTextEditorDecorationType'],
   },
   'vscode/test/features/trace/verification-trace-errors.test.cjs': {
     'show request failure is reported through showErrorMessage and publishes nothing': ['callsite:src/ui/verificationTraceView.ts:88:9:showErrorMessage'],
@@ -2906,7 +2893,7 @@ async function probe(input,ctx){
  if(row.id.includes('relatedError')){
   const query=sourceQuery(ctx,'RelatedErrorDecoration|relatedErrorDecoration|clearRelatedErrors|refreshRelatedErrors');
   detail.push(query);
-  return finish(row,ctx,detail,{missing:query.matches.length===0,reason:'Current related-information diagnostics and exact linked-range controls are observed separately from the absent dedicated inline related-error decoration/lifecycle declaration.'});
+  return finish(row,ctx,detail,{missing:query.matches.length===0,reason:query.matches.length?'A dedicated inline related-error decoration is declared; its native rendering and complete lifecycle correspondence are not established.':'Current related-information diagnostics and exact linked-range controls are observed separately from the absent dedicated inline related-error decoration/lifecycle declaration.'});
  }
  if(row.id.includes('compileCommands'))return finish(row,ctx,detail,{reason:'Activated local compiler/concrete command and exact operation assertion are observed; compiler AST/typed-model runtime and finite import JSON differ from original Dafny compile/run/test semantics.',unmet:[row.id+': original CLI arguments, runtime semantics and native error/action correspondence differ or remain unproved']});
  if(row.id.includes('verificationTraceView')){

@@ -459,20 +459,10 @@ const specs=cases.map(([id,kind,detail,feature,indices,gap])=>({id,kind,detail,f
 ]}));
 
 const featureBindings = bindFeatures(specs, {
-  'vscode/test/features/code-actions/proof-code-actions.test.cjs': {
-    'proof help resolution refuses untrusted workspaces and missing documentation': ['scenario:native-certified-proof-help-documents'],
-  },
-  'vscode/test/features/code-actions/proof-help.test.cjs': {
-    'both destinations resolve inside the configured or workspace repository': ['scenario:native-certified-proof-help-documents'],
-    'missing configuration, missing files and escaping symlinks are refused': ['scenario:native-certified-proof-help-documents'],
-  },
   'vscode/test/features/compile/compile-commands.test.cjs': {
-    'Build, Build with custom arguments, Run and Test are registered and each runs on the active saved document': ['scenario:concrete-build-compiler-artifact', 'scenario:concrete-run-typed-model'],
+    'Build, Build with custom arguments, Run and Test are registered and each runs on the active saved document': ['scenario:concrete-run-typed-model'],
     'compile commands do nothing for an untrusted workspace or a non-Solidity editor': ['scenario:contributions-trusted-resource-scope'],
-    'a dirty CRLF buffer with UTF-16 surrogate pairs and NatSpec is saved before Build and custom Build bind the saved bytes': ['scenario:native-build-dirty-crlf-utf16', 'scenario:crlf-natspec-custom-build-admission'],
-  },
-  'vscode/test/features/compile/compile-status.test.cjs': {
-    'a real document service emits dafny/compilation/status after each core status, per version': ['scenario:status-native-compiler-failure-recovery'],
+    'a dirty CRLF buffer with UTF-16 surrogate pairs and NatSpec is saved before Build and custom Build bind the saved bytes': ['scenario:native-build-dirty-crlf-utf16'],
   },
   'vscode/test/features/concurrency/concurrent-interactions.test.cjs': {
     'rapid-edits (injected): fifty edits during one compile publish nothing for superseded text and verify only the final text': ['scenario:rapid-edits'],
@@ -491,7 +481,7 @@ const featureBindings = bindFeatures(specs, {
     'concurrency-workspace-outer-reopen: a document reopened while the workspace query finishes invalidates that answer': ['scenario:concurrency-workspace-outer-reopen'],
     'concurrency-workspace-outer-dependency: an imported file changed while the workspace query finishes invalidates that answer': ['scenario:concurrency-workspace-outer-dependency'],
     'concurrency-diagnostic-session-provenance: every diagnostic, status and report names the synchronization and exact text it belongs to': ['scenario:concurrency-diagnostic-session-provenance'],
-    'concurrency-late-compiler-save-storm: a late failure of a superseded compile cannot replace the current error or the later recovery': ['scenario:status-stale-aborted-analysis', 'scenario:concurrency-late-compiler-save-storm'],
+    'concurrency-late-compiler-save-storm: a late failure of a superseded compile cannot replace the current error or the later recovery': ['scenario:concurrency-late-compiler-save-storm'],
     'concurrency-upstream-skipped-resolution: an edit during resolution cancels it; only the new text is resolved and published': ['scenario:concurrency-upstream-skipped-resolution'],
     'concurrency-native-three-document-open: three documents opened at once each get their own compiler answer': ['scenario:concurrency-native-three-document-open'],
     'concurrency-native-final-current-error: after a save storm the last diagnostics are the current compiler error, then the fix': ['scenario:concurrency-native-final-current-error'],
@@ -503,7 +493,6 @@ const featureBindings = bindFeatures(specs, {
     'large-file-native-1000-declarations: every declaration is a compiler symbol with its exact range': ['scenario:large-file-native-1000-declarations'],
     'large-file-native-100-accepted-prepends: the server accepts one hundred edits and answers for the last one': ['scenario:large-file-native-100-accepted-prepends'],
     'large-file-native-symbol-range-shift: every declaration moved down exactly one hundred lines': ['scenario:large-file-native-symbol-range-shift'],
-    'large-file-native-stale-query-ownership: a query overtaken by the edits never becomes an answer for the new text': ['scenario:large-file-native-stale-query-ownership'],
     'large-file-invalid-attempt-retention: text that does not compile keeps the last compiled symbols, marked outdated': ['scenario:large-file-invalid-attempt-retention'],
     'large-file-native-current-error-fix: the newest compiler error is current, then the fix and a rename are': ['scenario:large-file-native-current-error-fix'],
     'large-file-evidence-mutant-rejection: altered answers of the real compiler are rejected by the same check': ['scenario:large-file-evidence-mutant-rejection'],
@@ -522,9 +511,6 @@ const featureBindings = bindFeatures(specs, {
     'the editor context opens one Solidity submenu only in trusted file-backed Solidity editors': ['scenario:contributions-trusted-resource-scope'],
     'every submenu item names a contributed command and keeps the trusted file scope': ['scenario:contributions-truthful-context-menu', 'scenario:contributions-trusted-resource-scope'],
   },
-  'vscode/test/features/contributions/keybindings.test.cjs': {
-    'keybindings use the Dafny keys, valid key tokens and the trusted Solidity scope': ['scenario:native-build-keybinding'],
-  },
   'vscode/test/features/diagnostics/diagnostic-migration.test.cjs': {
     'scenario:stale-diagnostics: a batch is never reported for text it was not computed on': ['scenario:stale-diagnostics'],
     'scenario:diagnostics-migrate-incremental and diagnostics-invalid-old-location': ['scenario:diagnostics-migrate-incremental', 'scenario:diagnostics-invalid-old-location'],
@@ -534,10 +520,7 @@ const featureBindings = bindFeatures(specs, {
     'scenario:diagnostic-close-reopen never restores migrated, related or ghost display': ['scenario:diagnostic-close-reopen'],
   },
   'vscode/test/features/diagnostics/related-errors.test.cjs': {
-    'related errors decorate same-file locations, expand foreign ones into their own editor, and ignore other sources': ['scenario:diagnostics-foreign-range-isolation'],
-    'server related information reaches decorations, migrates with edits and is cleared on close': [
-      'scenario:compiler-secondary-locations', 'scenario:compiler-foreign-related-locations', 'scenario:diagnostics-foreign-range-isolation',
-      'scenario:diagnostics-invalid-old-location'],
+    'server related information reaches decorations, migrates with edits and is cleared on close': ['scenario:diagnostics-foreign-range-isolation'],
   },
   'vscode/test/features/gutter/server-protocol.test.cjs': {
     'a document job queues every symbol without fabricating Running, and a failure marks its context': ['scenario:status-document-job-progress-scope'],
@@ -559,25 +542,18 @@ const featureBindings = bindFeatures(specs, {
     'hover-type-error-fix': ['scenario:hover-type-recovery-difference'],
     'hover-close-reopen': ['scenario:hover-close-reopen'],
     'hover-config-reset': ['scenario:hover-config-retirement'],
-    'hover-import-update': ['scenario:hover-foreign-dependency-update'],
     'hover-nested-header-braces': ['scenario:hover-nested-header-braces'],
-    'exact service hover assertion': ['scenario:hover-exact-service-assertion'],
-    'unknown invocation is null in an otherwise valid document': ['scenario:hover-unknown-invocation-null'],
   },
   'vscode/test/features/hover/hover-lifecycle.test.cjs': {
     'hover answers with the declaration while verification is still running': ['scenario:hover-before-verification-completes'],
     'a cancelled hover leaves the shared analysis running for its sibling': ['scenario:hover-shared-analysis-cancellation'],
     'closing and reopening the same version cannot deliver the old pending hover': ['scenario:hover-close-reopen'],
     'a configuration reset retires pending hover, the report and the index, then answers afresh': ['scenario:configuration-changes', 'scenario:hover-config-retirement'],
-    'a backend generation change retires the hover that started before it': ['scenario:hover-config-retirement'],
   },
   'vscode/test/features/hover/hover-provider.test.cjs': {
     'a Markdown declaration answer is appended as Markdown, untrusted and without HTML': ['scenario:hover-provider-markup'],
     'plaintext answers (proof status, Outdated declarations) are appended as escaped text only': ['scenario:hover-provider-plaintext-escaping'],
     'null, cancelled, edited and restarted requests produce no hover widget': ['scenario:hover-config-retirement'],
-  },
-  'vscode/test/features/navigation/definition.test.cjs': {
-    'handler:DafnyDefinitionHandler: shadowing follows compiler scopes, and edits, stale versions and cancellation are honoured': ['scenario:cancellation'],
   },
   'vscode/test/features/navigation/lookup-migration.test.cjs': {
     'scenario:lookup-migration-incomplete-edit: lookups away from an incomplete insertion keep exact relocated ranges': ['scenario:lookup-migration-incomplete-edit'],
@@ -599,16 +575,9 @@ const featureBindings = bindFeatures(specs, {
     'scenario:lookup-metadata-overhead: one change costs a fixed number of text scans and keeps metadata size, whatever the record count': ['scenario:lookup-metadata-overhead'],
     'scenario:lookup-nested-metadata-overhead: deep brace nesting adds no text scans and keeps every nested binding exact': ['scenario:lookup-nested-metadata-overhead'],
   },
-  'vscode/test/features/navigation/references.test.cjs': {
-    'handler:DafnyReferencesHandler: unsaved buffers, edits during the search, stale versions and cancellation': ['scenario:cancellation'],
-  },
-  'vscode/test/features/navigation/rename.test.cjs': {
-    'handler:DafnyRenameHandler: a rename the compiler rejects, a broken dependent, stale versions and cancellation never return edits': ['scenario:cancellation'],
-  },
   'vscode/test/features/project/multi-file.test.cjs': {
     'dependency edits, opens and closes invalidate only dependent documents': ['scenario:multi-file'],
     'a project-file change re-resolves every document the project owns': ['scenario:multi-file'],
-    'conflicting open buffers for one aliased file are refused instead of guessed': ['scenario:multi-file'],
   },
   'vscode/test/features/retention/managed-request-cancel-delivery.test.cjs': {
     'scenario:managed-request-cancel-delivery: cancellation after the server reply and before delivery cannot return success': ['scenario:managed-request-cancel-delivery'],
@@ -676,9 +645,6 @@ const featureBindings = bindFeatures(specs, {
   'vscode/test/features/retention/retention-native-close-reopen.test.cjs': {
     'scenario:retention-native-close-reopen: closing and reopening a document reuses the same processes and retains no document state': ['scenario:retention-native-close-reopen'],
   },
-  'vscode/test/features/retention/retention-native-compiler-latency.test.cjs': {
-    'scenario:retention-native-compiler-latency: warm edits are served by the retained worker without paying process start-up again': ['scenario:retention-native-compiler-latency'],
-  },
   'vscode/test/features/retention/retention-native-process-quiescence.test.cjs': {
     'scenario:retention-native-process-quiescence: after disposal no owned process, descendant, request, handler or directory remains': ['scenario:retention-native-process-quiescence'],
   },
@@ -715,9 +681,6 @@ const featureBindings = bindFeatures(specs, {
   'vscode/test/features/retention/retention-reset-unique-paths.test.cjs': {
     'scenario:retention-reset-unique-paths: rapid reset generations never share worker directories': ['scenario:retention-reset-unique-paths'],
   },
-  'vscode/test/features/retention/retention-resource-guard.test.cjs': {
-    'scenario:retention-resource-guard: a guard cannot attribute or stop a process whose birth is not the owned one': ['scenario:retention-resource-guard'],
-  },
   'vscode/test/features/retention/retention-server-crash-frozen-worker.test.cjs': {
     'scenario:retention-server-crash-frozen-worker: a server crash cannot orphan a frozen compiler worker, and the folder recovers': ['scenario:retention-server-crash-frozen-worker'],
   },
@@ -740,10 +703,6 @@ const featureBindings = bindFeatures(specs, {
   'vscode/test/features/retention/rpc-timeout-write-settlement.test.cjs': {
     'scenario:rpc-timeout-write-settlement: a timeout whose cancel notification cannot be written settles, closes the peer and retains no request state': ['scenario:rpc-timeout-write-settlement'],
     'scenario:rpc-timeout-write-settlement: a timeout with a signal releases the abort listener, and aborting afterwards does nothing': ['scenario:rpc-timeout-write-settlement'],
-  },
-  'vscode/test/features/startup/status-bar-recovery.test.cjs': {
-    'a crashed server is restarted for the open documents it owned': ['scenario:restarts'],
-    'a killed native server is replaced by a fresh server for its open document': ['scenario:restarts'],
   },
   'vscode/test/features/testing/automatic.test.cjs': {
     'scenario:testing-automatic-terminal': ['scenario:testing-automatic-terminal'],

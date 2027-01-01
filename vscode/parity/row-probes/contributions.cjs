@@ -1227,7 +1227,7 @@ const contracts = freeze({
       "Bind runtime evidence to current candidateSourceState and pinned upstream source checksums.",
       "Obtain both independent all-aspects judgments; this manifest probe does not replace either judgment."
     ],
-    "note": "No matching contributed setting; ghost highlighting itself missing. Reference ghost observer validator tests cannot supply candidate producer."
+    "note": "No matching contributed setting. Ghost code is highlighted, and the feature reads solidityLean.markGhostStatements, but package.json does not contribute it. Reference ghost observer validator tests cannot supply candidate producer."
   },
   "contribution:configuration/0/properties/dafny.displayGutterStatus": {
     "selector": {
@@ -1564,7 +1564,7 @@ const contracts = freeze({
       "Bind runtime evidence to current candidateSourceState and pinned upstream source checksums.",
       "Obtain both independent all-aspects judgments; this manifest probe does not replace either judgment."
     ],
-    "note": "Production trace command exists but real positioned producer is absent. Registration and refusal controls are bounded evidence only."
+    "note": "Production trace command and a positioned producer (Solidity/Tools/PositionedTrace.lean) exist; the bound controls do not run that producer. Registration, refusal and wiring controls are bounded evidence only."
   },
   "contribution:commands/5": {
     "selector": {
@@ -1620,7 +1620,7 @@ const contracts = freeze({
       "Bind runtime evidence to current candidateSourceState and pinned upstream source checksums.",
       "Obtain both independent all-aspects judgments; this manifest probe does not replace either judgment."
     ],
-    "note": "Production trace command exists but real positioned producer is absent. Registration and refusal controls are bounded evidence only."
+    "note": "Production trace command and a positioned producer (Solidity/Tools/PositionedTrace.lean) exist; the bound controls do not run that producer. Registration, refusal and wiring controls are bounded evidence only."
   },
   "contribution:commands/7": {
     "selector": {
