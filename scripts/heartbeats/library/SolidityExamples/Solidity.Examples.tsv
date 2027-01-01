@@ -744,6 +744,7 @@ NonVacuity.CallPatterns	16178	c06a57018b78f631
 NonVacuity.CertificateCheck	74828	c06a57018b78f631
 NonVacuity.CleanTailFlow	12873	c06a57018b78f631
 NonVacuity.ElabKernelTotal	143706	c06a57018b78f631
+NonVacuity.FailureReports	5104	c06a57018b78f631
 NonVacuity.GhostErasure	66936	c06a57018b78f631
 NonVacuity.InvariantFilter	729767	c06a57018b78f631
 NonVacuity.PartialVerification	21087	c06a57018b78f631
