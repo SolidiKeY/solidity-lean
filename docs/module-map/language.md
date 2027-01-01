@@ -465,6 +465,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/SliceNested.lean` | [et3r-rank-closed-slice-nested.md](language.d/et3r-rank-closed-slice-nested.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/SliceReservedRequests.lean` | [et3r-rank-closed-slice-reserved-requests.md](language.d/et3r-rank-closed-slice-reserved-requests.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/StatementSliceTuplesGeneralOrder.lean` | [et3r-rank-closed-slice-tuples-general-or.md](language.d/et3r-rank-closed-slice-tuples-general-or.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/SlicesAnyRank.lean` | [et3r-rank-closed-slices-any-rank.md](language.d/et3r-rank-closed-slices-any-rank.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/BuiltinSlicesClosed.lean` | [et3r-rank-closed-slices-field.md](language.d/et3r-rank-closed-slices-field.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntrySpreadHoist.lean` | [et3r-rank-closed-spread-hoist-routes.md](language.d/et3r-rank-closed-spread-hoist-routes.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntrySpreadStatement.lean` | [et3r-rank-closed-spread-stmt-routes.md](language.d/et3r-rank-closed-spread-stmt-routes.md) |  |
