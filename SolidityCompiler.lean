@@ -322,7 +322,6 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.EntrySlicesField
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntrySpreadHoist
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementInit
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementOwn
-import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementSend
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryTryPaid
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryTryRoom
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryTurnRoutes
