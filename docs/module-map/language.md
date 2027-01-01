@@ -242,6 +242,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/ElabTotal/Context.lean` | [context.md](language.d/context.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/ErrorRequestTransfer.lean` | [custom-error-revert-request-transfer.md](language.d/custom-error-revert-request-transfer.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/DeclaredCallValueRemainingPayment.lean` | [declared-call-value-remaining-payment.md](language.d/declared-call-value-remaining-payment.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/DecoderGeneratedValue.lean` | [decoder-generated-value.md](language.d/decoder-generated-value.md) |  |
 | `Syntax/Elab/Guard.lean` | [elab-guard.md](language.d/elab-guard.md) |  |
 | `Examples/ElabTotal/Guard.lean` | [elab-guard.md](language.d/elab-guard.md) |  |
 | `Syntax/Elab/MeasureV2.lean` | [elab-knot-measure.md](language.d/elab-knot-measure.md) |  |
