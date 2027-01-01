@@ -926,6 +926,7 @@ Reentrancy.NoLock	5072	c06a57018b78f631
 Reentrancy.Position	8233	c06a57018b78f631
 Reentrancy.PushPull	551338	c06a57018b78f631
 Reentrancy.ReadOnly	241876	c06a57018b78f631
+Reentrancy.StatusGuard	243854	c06a57018b78f631
 Reentrancy.Vault	351079	c06a57018b78f631
 Roadmap.V16.AbiEntryConsumer	945
 Roadmap.V16.CalculusConsumer	2220
