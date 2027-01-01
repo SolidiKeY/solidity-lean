@@ -1112,6 +1112,12 @@ Stress.SocialRecovery.Clauses	59297	c06a57018b78f631
 Stress.SocialRecovery.Contract	31561	c06a57018b78f631
 Stress.SocialRecovery.Guardians	1986712	c06a57018b78f631
 Stress.SocialRecovery.Owner	747382	c06a57018b78f631
+Stress.StringsLib	250581	c06a57018b78f631
+Stress.StringsLib.Contract	24532	c06a57018b78f631
+Stress.StringsLib.Digits	6019	c06a57018b78f631
+Stress.StringsLib.Numbers	925464	c06a57018b78f631
+Stress.StringsLib.Refusals	175738	c06a57018b78f631
+Stress.StringsLib.Words	7843	c06a57018b78f631
 Stress.Subscriptions	286971	c06a57018b78f631
 Stress.Subscriptions.Charge	566425	c06a57018b78f631
 Stress.Subscriptions.Keeps	330859	c06a57018b78f631
