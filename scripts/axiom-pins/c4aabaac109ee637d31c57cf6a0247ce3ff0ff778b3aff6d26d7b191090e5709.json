@@ -1,0 +1,17 @@
+{
+ "Solidity/Examples/Stress/DoubleEndedQueue.lean:Solidity.Examples.Stress.DoubleEndedQueue.at_exact": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/DoubleEndedQueue.lean:Solidity.Examples.Stress.DoubleEndedQueue.meets_clauses": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/DoubleEndedQueue.lean:Solidity.Examples.Stress.DoubleEndedQueue.pushBack_full": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

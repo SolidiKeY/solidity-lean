@@ -24,7 +24,7 @@ theorem rflsw_success (G : Source.Glob agEnv) (flag : Bool) :
   rfl
 
 theorem rflsw_connection (G : Source.Glob agEnv) (flag : Bool) :
-    capturedSnapshotWriteback (rfliImage G flag) rhNextRaw ((rflswState G flag).2.ex.world.accounts account).storage=
+    retainedSnapshotWriteback (rfliImage G flag) rhNextRaw ((rflswState G flag).2.ex.world.accounts account).storage=
       some (((rflswRun G flag).2.2.ex.world.accounts account).storage,
         packedMask ((rfliImage G flag).snapshot rhNextRaw) rhNextRaw) :=
   RetainedLoopSourceWrite.source_connection packedStepFrame (rfliImage G flag) rhNextRaw (rflswState G flag)

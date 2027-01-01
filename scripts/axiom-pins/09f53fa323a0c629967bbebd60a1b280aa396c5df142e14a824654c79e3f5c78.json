@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/Stress/ERC1967Proxy.lean:Solidity.Examples.Stress.ERC1967Proxy.upgradeTo_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

@@ -1901,7 +1901,12 @@ partial def expr (j : Json) : PM String := do
       let T ← pushedTy e
       let call ← expr e
       let st ← get
-      let x := s!"pushRef{st.fresh + 1}"
+      -- a name that the source does not declare
+      let taken := J.varDeclNames st.declarations ++ st.names.map (·.2)
+      let mut x := s!"pushRef{st.fresh + 1}"
+      for _ in [:taken.length + 1] do
+        if !taken.contains x then break
+        x := x ++ "_"
       set { st with fresh := st.fresh + 1, pre := st.pre.push s!"{T} storage {x} = {call}" }
       pure s!"{x}.{identText m}"
     else if (J.ref? j).any (· ≥ 0) then
@@ -2627,20 +2632,28 @@ partial def stmt1 (j : Json) : PM (List String) := do
     let c ← expr (← PM.lift (J.get j "condition"))
     pure [s!"{← loopSpec j}do {← block (← PM.lift (J.get j "body"))} while ({c})"]
   | "ForStatement" => withSpecScope do
-    -- `for (init; c; upd)`, each part optional
-    let part (k : String) : PM String := do
+    -- `for (init; c; upd)`, each part optional, with the pushes it hoists: the
+    -- initializer's run once, before the loop; the update's run with it, on each
+    -- turn that takes it, so the two are one block
+    let part (k : String) : PM (List String × String) := do
       match J.opt j k with
-      | none | some .null => pure ""
+      | none | some .null => pure ([], "")
       | some p =>
         match ← stmt1 p with
-        | [t] => pure t
+        | [t] =>
+          let pre := (← get).pre.toList
+          modify fun st => { st with pre := #[] }
+          pure (pre, t)
         | _ => unsupported s!"a `for` whose {k} is not one statement"
-    let init ← part "initializationExpression"
+    let (before, init) ← part "initializationExpression"
     let c ← match J.opt j "condition" with
       | none | some .null => pure ""
       | some c => expr c
-    let upd ← part "loopExpression"
-    pure [s!"{← loopSpec j}for ({init}; {c}; {upd}) {← block (← PM.lift (J.get j "body"))}"]
+    let (hoisted, upd) ← part "loopExpression"
+    let upd := if hoisted.isEmpty then upd else
+      "{ " ++ String.join ((hoisted ++ [upd]).map (· ++ "; ")) ++ "}"
+    pure (before ++
+      [s!"{← loopSpec j}for ({init}; {c}; {upd}) {← block (← PM.lift (J.get j "body"))}"])
   | "Break" => pure ["break"]
   | "Continue" => pure ["continue"]
   | "InlineAssembly" =>
