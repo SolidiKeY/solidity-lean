@@ -7,7 +7,7 @@ its proof `Solidity.Soundness.red_team` in `Soundness/RedTeam/Closed.lean`. -/
 
 namespace Solidity.Examples.RedTeam.Statement
 
-/-- info: 42 covered, 13 uncovered, 55 modules -/
+/-- info: 43 covered, 13 uncovered, 56 modules -/
 #guard_msgs in #red_team_census
 
 open Lean Elab Command in
