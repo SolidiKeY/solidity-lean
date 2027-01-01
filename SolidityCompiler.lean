@@ -305,9 +305,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.EncoderGeneratedValue
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EncoderReservedInputs
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryCoderFields
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryDeclaredCallValue
-import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryDepthDispatch
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryErrorLoops
-import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryLastComponent
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryLevelHoist
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryOutside
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryPowerStructural
@@ -355,6 +353,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCases
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementErrorReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementInitReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementRequestSites
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementRevertHolderTransfer
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementSendReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStructuralNested
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementTupleAbi
