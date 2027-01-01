@@ -167,8 +167,9 @@ class LanguageServers extends EventEmitter {
       try{Promise.resolve(listener(params)).catch(failed);}catch(error){failed(error);}
     }
   }
-  touch(uri){this.epochs.set(uri,(this.epochs.get(uri)||0)+1);this.revision++;}
-  ownership(doc,client){const uri=doc.uri.toString(),epoch=this.epochs.get(uri);return()=>!this.disposed&&this.owners.get(uri)===client&&this.epochs.get(uri)===epoch;}
+  epoch(uri){return this.epochs.get(uri)||0;}
+  touch(uri){this.epochs.set(uri,this.epoch(uri)+1);this.revision++;}
+  ownership(doc,client){const uri=doc.uri.toString(),epoch=this.epoch(uri);return()=>!this.disposed&&this.owners.get(uri)===client&&this.epoch(uri)===epoch;}
   client(doc){
     if(this.disposed)throw new Error('Language servers disposed');
     if(doc.isClosed)throw failure('Document closed',-32801);
@@ -201,7 +202,9 @@ class LanguageServers extends EventEmitter {
     }
     const uri=doc.uri.toString(),previous=this.owners.get(uri);
     if(previous&&previous!==client)previous.closeDocument(uri);
-    if(previous!==client)this.touch(uri);this.owners.set(uri,client);return client;
+    // A first claim replaces no owner, so it must not invalidate work already waiting for this document.
+    if(previous&&previous!==client)this.touch(uri);else if(!previous){this.epochs.set(uri,this.epoch(uri));this.revision++;}
+    this.owners.set(uri,client);return client;
   }
   retire(key,client){
     const retirement=(async()=>{await client.dispose();if(client.child)await waitForClose(client.child,{closed:client.closed});})();
@@ -217,19 +220,19 @@ class LanguageServers extends EventEmitter {
   async settled(signal,doc){while(this.restarting)await cancellable(this.restarting,signal);if(doc){const key=JSON.stringify(this.configuration(doc));while(this.retirementKeys.has(key))await cancellable(this.retirementKeys.get(key),signal);}if(signal?.aborted)throw failure('Request cancelled',-32800);}
   async open(doc){await this.settled(undefined,doc);const client=this.client(doc),current=this.ownership(doc,client);await client.sync(doc,current);if(!current()||client.disposed)throw failure('Language client changed',-32801);this.emit('identity',{serverInfo:client.serverInfo,runtimeInfo:client.runtimeInfo,uris:[doc.uri.toString()]});return client;}
   async verify(args){
-    const doc=args.document,uri=doc.uri.toString(),version=doc.version,text=doc.getText(),epoch=this.epochs.get(uri);
+    const doc=args.document,uri=doc.uri.toString(),version=doc.version,text=doc.getText(),epoch=this.epoch(uri);
     const sourceCurrent=()=>!this.disposed&&!doc.isClosed&&doc.uri.toString()===uri&&doc.version===version&&doc.getText()===text;
-    await this.settled(args.signal,doc);if(!sourceCurrent()||this.epochs.get(uri)!==epoch)throw cancelled();
+    await this.settled(args.signal,doc);if(!sourceCurrent()||this.epoch(uri)!==epoch)throw cancelled();
     const client=this.client(doc),owned=this.ownership(doc,client),current=()=>owned()&&sourceCurrent();
     const result=await client.verify(doc,args,current);if(!current())throw cancelled();return result;
   }
   async request(method,doc,params,options){
     if(options?.signal?.aborted)throw failure('Request cancelled',-32800);
     if(doc.isClosed)throw failure('Document closed',-32801);
-    const uri=doc.uri.toString(),version=doc.version,text=doc.getText(),epoch=this.epochs.get(uri),sourceCurrent=()=>!doc.isClosed&&doc.uri.toString()===uri&&doc.version===version&&doc.getText()===text;
+    const uri=doc.uri.toString(),version=doc.version,text=doc.getText(),epoch=this.epoch(uri),sourceCurrent=()=>!doc.isClosed&&doc.uri.toString()===uri&&doc.version===version&&doc.getText()===text;
     const requestParams=documentRequestParams(params,uri,version);
     const validate=()=>{if(options?.signal?.aborted)throw failure('Request cancelled',-32800);if(!sourceCurrent())throw failure('Document content changed',-32801);};
-    await this.settled(options?.signal,doc);validate();if(this.epochs.get(uri)!==epoch)throw failure('Language client changed',-32801);
+    await this.settled(options?.signal,doc);validate();if(this.epoch(uri)!==epoch)throw failure('Language client changed',-32801);
     const client=this.client(doc),owned=this.ownership(doc,client),current=()=>owned()&&sourceCurrent();
     const result=await client.request(method,doc,requestParams,options,current);validate();if(!current())throw failure('Language client changed',-32801);return result;
   }
@@ -238,8 +241,8 @@ class LanguageServers extends EventEmitter {
   save(doc){
     const uri=doc.uri.toString();
     const save=async()=>{
-      const version=doc.version,text=doc.getText(),epoch=this.epochs.get(uri),sourceCurrent=()=>!this.disposed&&!doc.isClosed&&doc.uri.toString()===uri&&doc.version===version&&doc.getText()===text;
-      await this.settled(undefined,doc);if(!sourceCurrent()||this.epochs.get(uri)!==epoch)throw failure('Saved document changed',-32801);
+      const version=doc.version,text=doc.getText(),epoch=this.epoch(uri),sourceCurrent=()=>!this.disposed&&!doc.isClosed&&doc.uri.toString()===uri&&doc.version===version&&doc.getText()===text;
+      await this.settled(undefined,doc);if(!sourceCurrent()||this.epoch(uri)!==epoch)throw failure('Saved document changed',-32801);
       const client=this.client(doc),owned=this.ownership(doc,client),current=()=>owned()&&sourceCurrent();await client.sync(doc,current);
       if(!current()||client.disposed)throw failure('Language client changed',-32801);
       notifyDocument(client,uri,'textDocument/didSave',{textDocument:{uri},text});
