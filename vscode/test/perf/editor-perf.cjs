@@ -30,7 +30,7 @@ const {WorkerPool,fingerprint}=require('../../src/worker-pool.cjs');
 const language=require('../../src/language-services.cjs');
 const {tokens}=require('../../src/solidity-text.cjs');
 const {lists,loadManifest,validate,validateExclusions,unlistedModules}=require('./corpus.cjs');
-const {discoverWorkloads,selectWorkloads,bindWorkload}=require('./workloads.cjs');
+const {discoverWorkloads,selectWorkloads,bindWorkload,sourceFile}=require('./workloads.cjs');
 const {discoverWorkloadsV2,selectWorkloadsV2,bindWorkloadV2}=require('./declared-state-workloads.cjs');
 const {validateCounterexample}=require('../../src/counterexample.cjs');
 const {view,assertViewEvidence,assertWorkloadViewEvidence,assertDeclaredStateViewEvidence}=require('./view.cjs');
@@ -221,6 +221,14 @@ function selectCorpus(discovery,only){
     return {input:r.input,file:workload.sourceFile,workload,route:r.route};
   });
 }
+// The SHA256 that the catalogs give the file a selected entry measures.
+function selectedDigest(entry,{repository=root,fixtureRoot=__dirname,manifest}={}){
+  // Contract v1 names a source by its root and path, v2 by its path alone.
+  const at=s=>s.source?[sourceFile(repository,s.source)]:[path.resolve(repository,s.path),path.resolve(fixtureRoot,s.path)];
+  const listed=entry.workload?entry.workload.sourcesAndHashes.filter(s=>at(s).includes(entry.file)).map(s=>s.sha256):
+    manifest.inputs.filter(e=>e.input===entry.input).map(e=>e.fixtureSha256);
+  assert.ok(listed.length===1&&/^[0-9a-f]{64}$/.test(listed[0]??''),'Measured source needs one catalog digest: '+entry.file);return listed[0];
+}
 // Batch `number` of the corpus: consecutive inputs in corpus order, so that the
 // batches together are the corpus and no input can be moved to a faster batch.
 function batchRows(rows,number){
@@ -242,6 +250,7 @@ function mergeBatches(selected,reports,relative=file=>path.relative(root,file)){
     assert.ok(first.batch.harness&&report.batch.harness===first.batch.harness,'Every batch must run the same harness');
     assert.deepEqual([report.load.mode,report.load.workers],[first.load.mode,first.load.workers],'Every batch must run under the same load mode');
     assertAccounting(report.files,expected,report.samples);assertLabels(report.files,report.load,report.head);
+    assert.deepEqual(report.files.map(f=>f.sourceSha256),rows.map(r=>r.sha256),'A batch must measure the catalogued source bytes');
     assertBudgets(report.files,report.elapsedMs,report.load);
     files.push(...report.files);for(const name of Object.keys(samples))samples[name].push(...report.samples[name]);
   });
@@ -424,10 +433,14 @@ async function openSession({root,backendRoot,workloads,workloadByFile,began=perf
       return {results:[sourceLinkedResult(doc.index,task.text,task.source,task.options,workloadByFile.get(task.source))],errors:[]};
     };
   }catch(error){try{await close();}catch{}throw error;}
-  const measureFile=async file=>{
+  const measureFile=async(file,expectedSha256)=>{
     const measuringStartedAt=wallNow(),phasesBefore=diagnosticPhases.length,callsBefore=backendCalls;
     const before=Object.fromEntries(Object.entries(samples).map(([k,v])=>[k,v.length]));
-    let text=fs.readFileSync(file,'utf8'),version=1;const originalText=text,workload=workloadByFile.get(file),uri=pathToFileURL(file).href;
+    // The bytes read here are the ones measured, so they are checked here and not
+    // only when the selection was made.
+    const bytes=fs.readFileSync(file),sourceSha256=createHash('sha256').update(bytes).digest('hex');
+    assert.equal(sourceSha256,expectedSha256,'Measured bytes differ from the selected source: '+file);
+    let text=bytes.toString('utf8'),version=1;const originalText=text,workload=workloadByFile.get(file),uri=pathToFileURL(file).href;
     const cold=performance.now();
     rpc.notify('textDocument/didOpen',{textDocument:{uri,languageId:'solidity',version,text}});
     const ref=()=>({uri,version});
@@ -544,7 +557,7 @@ async function openSession({root,backendRoot,workloads,workloadByFile,began=perf
     assert.ok(refusal.params.diagnostics.some(d=>d.severity===1&&d.source==='solc'&&/^[0-9]+$/.test(d.code??'')&&d.range?.start.line===0),file+': broken edit must report a compiler error on the inserted line');
     const brokenControlMs=refusal.elapsedMs;
     const recorded=Object.fromEntries(Object.entries(samples).map(([k,v])=>[k,v.slice(before[k])]));
-    const row={file:path.relative(root,file),coldAnalysisMs,brokenControlMs,firstVerifyMs,firstViewMs,features:summarize(recorded)};
+    const row={file:path.relative(root,file),sourceSha256,coldAnalysisMs,brokenControlMs,firstVerifyMs,firstViewMs,features:summarize(recorded)};
     activeView.dispose();activeView=null;rpc.notify('textDocument/didClose',{textDocument:{uri}});
     return {row,samples:recorded,diagnosticPhases:diagnosticPhases.slice(phasesBefore),backendCalls:backendCalls-callsBefore,
       measuring:{startedAt:measuringStartedAt,finishedAt:wallNow()},worker:0,pid:process.pid};
@@ -558,7 +571,7 @@ const selectionDigest=selection=>hash(JSON.stringify(selection));
 // Inputs run in `workers` pool processes, first come first served in corpus
 // order. Any failure stops the run: no retry, and the remaining inputs are
 // cancelled. Results come back in dispatch order.
-async function measureConcurrently({root,perfRoot,backendRoot,workloads,files,workloadByFile,workers,deadline}){
+async function measureConcurrently({root,perfRoot,backendRoot,workloads,files,digestByFile,workloadByFile,workers,deadline}){
   fs.mkdirSync(path.join(root,'.lake'),{recursive:true});
   const directory=fs.mkdtempSync(path.join(root,'.lake/editor-perf-pool-')),serviceDirectories=new Set();
   // The grace covers each worker's own LSP shutdown, which retires its compiler child.
@@ -571,7 +584,7 @@ async function measureConcurrently({root,perfRoot,backendRoot,workloads,files,wo
   try{
     const outcomes=await Promise.all(files.map(file=>{
       const workload=workloadByFile.get(file),dispatch={};
-      const task={action:'measure',file,sha256:sha256File(file),workloads,perfRoot,backendRoot,
+      const task={action:'measure',file,sha256:digestByFile.get(file),workloads,perfRoot,backendRoot,
         ...(workload?{input:workload.input,contractVersion:workload.contractVersion??1,selectionDigest:selectionDigest(workload)}:{})};
       // The pool's deadline runs from enqueue, so give every input what is left of the time limit of this run or batch.
       return pool.run(task,{signal:abort.signal,timeoutMs:Math.max(1,deadline-performance.now()),onStart:info=>Object.assign(dispatch,info),
@@ -599,11 +612,19 @@ async function measureConcurrently({root,perfRoot,backendRoot,workloads,files,wo
     }
   }
 }
-// The harness code and catalogs, which the source fingerprint does not cover: each
-// batch loads them anew, so an edit between two batches must not go unnoticed.
+// The harness code, its catalogs and the Solidity it measures, which the source
+// fingerprint does not cover: each batch loads them anew, so an edit during or
+// between two batches must not go unnoticed.
 function harnessDigest(directory=__dirname){
-  const files=['.cjs','.json'].flatMap(suffix=>sources(directory,suffix)).sort();
+  const workloads=path.join(directory,'../editor-workloads');
+  const files=[directory,...(fs.existsSync(workloads)?[workloads]:[])].flatMap(at=>['.cjs','.json','.sol'].flatMap(suffix=>sources(at,suffix))).sort();
   return hash(JSON.stringify(files.map(file=>[path.relative(directory,file),sha256File(file)])));
+}
+// One worker count for all batches: no batch has more workers than inputs, so the
+// smallest batch bounds the count of every batch.
+function batchWorkers(concurrent,inputs,cores=os.availableParallelism()){
+  if(concurrent===false)return false;
+  return Math.min(concurrent===true?cores:concurrent,...Array.from({length:batchCount},(_,i)=>batchRows(inputs,i+1).length));
 }
 // One batch in a process of its own, stopped at the same point as a single run was.
 // A batch that had to be stopped has failed, whatever it still answers.
@@ -624,28 +645,30 @@ function spawnBatch(number,concurrent,{script=__filename,limitMs=batchLimitMs-30
   });
 }
 // Any failing batch fails the run: no retry, and no later batch is started.
+// Its wall time runs from the start of this process, through discovery, the start
+// and end of every batch process, to the end of the final checks.
 async function runBatches({concurrent=false}={},measureBatch=spawnBatch){
-  const discovery=discoverCorpus(),selected=selectCorpus(discovery),owed=owedOriginals(root,__dirname),reports=[];
+  const discovery=discoverCorpus(),selected=selectCorpus(discovery).map(e=>({...e,sha256:selectedDigest(e,{manifest:discovery.manifest})})),workers=batchWorkers(concurrent,selected),owed=owedOriginals(root,__dirname),reports=[];
   let merged;
   try{
-    for(let number=1;number<=batchCount;number++)reports.push(await measureBatch(number,concurrent));
+    for(let number=1;number<=batchCount;number++)reports.push(await measureBatch(number,workers));
     merged=mergeBatches(selected,reports);
     assert.deepEqual(headLabel(root,fingerprint(root,{sourcesOnly:true})),reports[0].head,'Sources changed during the run');
-    assert.equal(harnessDigest(),reports[0].batch.harness,'The harness changed during the run');
+    assert.equal(harnessDigest(),reports[0].batch.harness,'The harness or a measured source changed during the run');
   }catch(error){
     // What was measured stays available, marked as a failure.
     console.log(JSON.stringify({schemaVersion:4,kind:'corpus-batches-failed',error:error.message,batches:reports,failedBatch:error.report}));delete error.report;throw error;
   }
   const {files,samples,elapsedMs}=merged,{head,load}=reports[0];
   const coverage=originalCoverage(owed,selected.map(r=>r.input),{equivalenceComplete:discovery.provenance.originalCoverageComplete===true});
-  const label='['+(load.mode==='concurrent'?'concurrent, '+load.workers+' workers':'serial')+', '+headText(head)+']',total=elapsedMs.reduce((a,b)=>a+b,0);
-  console.log(JSON.stringify({schemaVersion:4,kind:'corpus-batches',head,coverage,batchLimitMs,elapsedMs,files,results:summarize(samples),batches:reports}));
+  const label='['+(load.mode==='concurrent'?'concurrent, '+load.workers+' workers':'serial')+', '+headText(head)+']',total=elapsedMs.reduce((a,b)=>a+b,0),wallMs=performance.now();
+  console.log(JSON.stringify({schemaVersion:4,kind:'corpus-batches',head,coverage,batchLimitMs,elapsedMs,wallMs,requestedWorkers:concurrent,files,results:summarize(samples),batches:reports}));
   console.error('coverage '+label+': measured '+coverage.measuredInputs+' of '+coverage.originalInputs+' original inputs in '+batchCount+' batches; '+coverage.statement);
   for(const name of Object.keys(featureBudgets)){
     const worst=files.reduce((a,b)=>b.features[name].p95Ms>a.features[name].p95Ms?b:a);
     console.error(name+' '+label+': worst p95='+worst.features[name].p95Ms.toFixed(2)+'ms budget<'+featureBudgets[name]+'ms '+worst.file);
   }
-  console.error('batches '+label+': '+elapsedMs.map(ms=>(ms/1000).toFixed(1)+'s').join(' ')+', each budget<'+batchLimitMs/1000+'s; together '+(total/1000).toFixed(1)+'s');
+  console.error('batches '+label+': '+elapsedMs.map(ms=>(ms/1000).toFixed(1)+'s').join(' ')+', each budget<'+batchLimitMs/1000+'s; together '+(total/1000).toFixed(1)+'s; wall time of the whole check '+(wallMs/1000).toFixed(1)+'s');
 }
 async function run({prepared=false,workloads=false,corpusMode=false,batches=false,batch,only,concurrent=false,repositoryRoot=root,perfRoot=path.join(repositoryRoot,'vscode/test/perf'),backendRoot=repositoryRoot}={}){
   const root=repositoryRoot,corpus=path.join(root,'Solidity/Examples/Benchmark');
@@ -669,6 +692,8 @@ async function run({prepared=false,workloads=false,corpusMode=false,batches=fals
   const workloadByFile=new Map((selected||[]).filter(e=>e.workload).map(e=>[e.file,e.workload]));
   const files=selected?selected.map(e=>e.file):sources(corpus);assert.ok(files.length,'No benchmark Solidity sources');
   const expectedFiles=files.map(file=>path.relative(root,file));
+  // Catalogued digests where a catalog exists; otherwise the bytes at the start.
+  const digestByFile=new Map(selected?selected.map(e=>[e.file,selectedDigest(e,{repository:root,fixtureRoot:perfRoot,manifest:discovery.manifest})]):files.map(file=>[file,sha256File(file)]));
   const requestedWorkers=concurrent===false?undefined:concurrent===true?os.availableParallelism():concurrent;
   // One input cannot be measured under concurrent load: it runs, and is labelled, serial.
   const workers=Math.min(requestedWorkers??1,files.length);
@@ -678,16 +703,17 @@ async function run({prepared=false,workloads=false,corpusMode=false,batches=fals
   if(workers===1){
     const session=await openSession({root,backendRoot,workloads:workloads||corpusMode,workloadByFile,began});
     startupMs=session.startupMs;outcomes=[];
-    try{for(const file of files)outcomes.push(await session.measureFile(file));}
+    try{for(const file of files)outcomes.push(await session.measureFile(file,digestByFile.get(file)));}
     finally{await session.close();}
   }else{
     // No single server start exists here: record when dispatch began; workerSessions has each worker's own startup.
     dispatchReadyMs=performance.now()-began;
-    ({outcomes,spawned}=await measureConcurrently({root,perfRoot,backendRoot,workloads:workloads||corpusMode,files,workloadByFile,workers,deadline:began+batchLimitMs}));
+    ({outcomes,spawned}=await measureConcurrently({root,perfRoot,backendRoot,workloads:workloads||corpusMode,files,digestByFile,workloadByFile,workers,deadline:began+batchLimitMs}));
     for(const outcome of outcomes)assert.equal(outcome.sourceFingerprint,sourceFingerprint,'Sources changed between the parent and a worker');
     workerSessions=[...new Map(outcomes.map(o=>[o.pid,{worker:o.worker,pid:o.pid,...o.session,inputs:outcomes.filter(x=>x.pid===o.pid).length}])).values()].sort((a,b)=>a.worker-b.worker);
   }
   assert.equal(fingerprint(backendRoot,{sourcesOnly:true}),sourceFingerprint,'Sources changed during the run');
+  assert.equal(batch===undefined?undefined:harnessDigest(perfRoot),harness,'The harness or a measured source changed during the run');
   const elapsedMs=performance.now()-began;
   const {samples,perFile,diagnosticPhases,backendCalls}=mergeMeasurements(expectedFiles,outcomes);
   const load=loadLabel({workers:spawned,requestedWorkers,peak:overlap(outcomes.map(o=>o.measuring)).peak,loadavgStart});
@@ -736,7 +762,7 @@ function poolWorker(){
       sessionInfo={discoveryMs,sessionStartupMs:session.startupMs};
     }
     process.send({id:task.id,progress:{serviceDirectory:session.serviceDirectory}});
-    const outcome=await session.measureFile(file);
+    const outcome=await session.measureFile(file,task.sha256);
     return {...outcome,session:sessionInfo,sourceFingerprint:fingerprint(backendRoot,{sourcesOnly:true})};
   };
   process.on('message',task=>{
@@ -780,4 +806,4 @@ else if(require.main===module)Promise.resolve().then(()=>run(cliOptions(process.
   if(error.missing)console.error(JSON.stringify({kind:'unmet-prerequisites',code:error.code,message:error.message,missing:error.missing}));
   console.error(error);process.exitCode=1;
 });
-module.exports={sources,owedOriginals,originalCoverage,moved,percentile,summarize,assertBudgets,assertAccounting,loadLabel,loadText,headLabel,overlap,mergeMeasurements,labelRows,assertLabels,cliOptions,discoverPrepared,selectPrepared,discoverCorpus,selectCorpus,batchCount,batchRows,mergeBatches,runBatches,spawnBatch,harnessDigest,adaptFunctional,sourceLinkedResult,assertSourceLinkedResult,viewEvidence,run};
+module.exports={sources,owedOriginals,originalCoverage,moved,percentile,summarize,assertBudgets,assertAccounting,loadLabel,loadText,headLabel,overlap,mergeMeasurements,labelRows,assertLabels,cliOptions,discoverPrepared,selectPrepared,discoverCorpus,selectCorpus,batchCount,batchRows,mergeBatches,runBatches,spawnBatch,harnessDigest,batchWorkers,selectedDigest,adaptFunctional,sourceLinkedResult,assertSourceLinkedResult,viewEvidence,run};
