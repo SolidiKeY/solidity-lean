@@ -497,7 +497,6 @@ import Solidity.Examples.SolkeyOpen.ArrayRemoveByShifting
 import Solidity.Examples.SolkeyOpen.SolcArrayMembers
 import Solidity.Examples.SolkeyOpen.SolcConstructors
 import Solidity.Examples.SolkeyOpen.SolcControlFlow
-import Solidity.Examples.SolkeyOpen.SolcLoops
 import Solidity.Examples.SolkeyOpen.SolcSmtControlFlow
 import Solidity.Examples.SolkeyOpen.SolcStructsMappings
 import Solidity.Examples.SolkeyOpen.SolcTypes
@@ -588,6 +587,7 @@ import Solidity.Examples.SumInvariants.SimpleAuction
 import Solidity.Examples.SumInvariants.StakingPool
 import Solidity.Examples.SumInvariants.StakingRewards
 import Solidity.Examples.SumInvariants.SwcWallet
+import Solidity.Examples.SumInvariants.TimeLock
 import Solidity.Examples.SumInvariants.TwoPools
 import Solidity.Examples.Summaries.ArgumentHalts
 import Solidity.Examples.Summaries.BodyHalts
@@ -779,6 +779,7 @@ import Solidity.Examples.TotalSpecs.CeilDiv
 import Solidity.Examples.TotalSpecs.CircuitBreaker
 import Solidity.Examples.TotalSpecs.CommitReveal
 import Solidity.Examples.TotalSpecs.ConstantProduct
+import Solidity.Examples.TotalSpecs.ConstructorArgs
 import Solidity.Examples.TotalSpecs.ConstructorOrder
 import Solidity.Examples.TotalSpecs.Division
 import Solidity.Examples.TotalSpecs.DocsBallot
@@ -822,6 +823,7 @@ import Solidity.Examples.TotalSpecs.NarrowCounters
 import Solidity.Examples.TotalSpecs.NestedMapping
 import Solidity.Examples.TotalSpecs.OZMath
 import Solidity.Examples.TotalSpecs.OpenCountdown
+import Solidity.Examples.TotalSpecs.OpenPushLoops
 import Solidity.Examples.TotalSpecs.OpenTryResults
 import Solidity.Examples.TotalSpecs.OpenTryStorage
 import Solidity.Examples.TotalSpecs.OpenWordOperations
@@ -843,10 +845,10 @@ import Solidity.Examples.TotalSpecs.Sqrt
 import Solidity.Examples.TotalSpecs.StakingPool
 import Solidity.Examples.TotalSpecs.StateMachine
 import Solidity.Examples.TotalSpecs.StaticDispatch
-import Solidity.Examples.TotalSpecs.StorageMapping
 import Solidity.Examples.TotalSpecs.StructAssertCases
 import Solidity.Examples.TotalSpecs.TokenERC20
 import Solidity.Examples.TotalSpecs.TwoStepOwnership
+import Solidity.Examples.TotalSpecs.VestingWallet
 import Solidity.Examples.TotalSpecs.VestingWalletRelease
 import Solidity.Examples.TotalSpecs.Voting
 import Solidity.Examples.TotalSpecs.WETH9

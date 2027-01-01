@@ -332,6 +332,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/EntryErrorLoops.lean` | [et3r-rank-closed-entry-error-loops.md](language.d/et3r-rank-closed-entry-error-loops.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntryLastComponent.lean` | [et3r-rank-closed-entry-last-component.md](language.d/et3r-rank-closed-entry-last-component.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntryOutside.lean` | [et3r-rank-closed-entry-outside.md](language.d/et3r-rank-closed-entry-outside.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/EntryPowerSourceLoops.lean` | [et3r-rank-closed-entry-power-source-loop.md](language.d/et3r-rank-closed-entry-power-source-loop.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntryPowerStructural.lean` | [et3r-rank-closed-entry-power-structural.md](language.d/et3r-rank-closed-entry-power-structural.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntryPowerTail.lean` | [et3r-rank-closed-entry-power-tail.md](language.d/et3r-rank-closed-entry-power-tail.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntryPowerTuple.lean` | [et3r-rank-closed-entry-power-tuple.md](language.d/et3r-rank-closed-entry-power-tuple.md) |  |
@@ -367,6 +368,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/EncoderGeneratedValue.lean` | [et3r-rank-closed-final-encoder-generated.md](language.d/et3r-rank-closed-final-encoder-generated.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/CallValueGeneratedValue.lean` | [et3r-rank-closed-final-outside-call-valu.md](language.d/et3r-rank-closed-final-outside-call-valu.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/SliceGeneratedErrorValue.lean` | [et3r-rank-closed-final-slices-generated.md](language.d/et3r-rank-closed-final-slices-generated.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/TupleDispatchComparisons.lean` | [et3r-rank-closed-final-tuple-dispatch-co.md](language.d/et3r-rank-closed-final-tuple-dispatch-co.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/WriteGeneratedCharges.lean` | [et3r-rank-closed-final-writes-generated.md](language.d/et3r-rank-closed-final-writes-generated.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/FreshCallValuePayment.lean` | [et3r-rank-closed-fresh-call-value-payment.md](language.d/et3r-rank-closed-fresh-call-value-payment.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/FreshCallValue.lean` | [et3r-rank-closed-fresh-call-value.md](language.d/et3r-rank-closed-fresh-call-value.md) |  |
@@ -446,7 +448,9 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/SliceReservedRequests.lean` | [et3r-rank-closed-slice-reserved-requests.md](language.d/et3r-rank-closed-slice-reserved-requests.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/StatementSliceTuplesGeneralOrder.lean` | [et3r-rank-closed-slice-tuples-general-or.md](language.d/et3r-rank-closed-slice-tuples-general-or.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/BuiltinSlicesClosed.lean` | [et3r-rank-closed-slices-field.md](language.d/et3r-rank-closed-slices-field.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/EntrySpreadHoist.lean` | [et3r-rank-closed-spread-hoist-routes.md](language.d/et3r-rank-closed-spread-hoist-routes.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntrySpreadStatement.lean` | [et3r-rank-closed-spread-stmt-routes.md](language.d/et3r-rank-closed-spread-stmt-routes.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/StatementCutAgreement.lean` | [et3r-rank-closed-statement-cut-agreement.md](language.d/et3r-rank-closed-statement-cut-agreement.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/StatementAnyRank.lean` | [et3r-rank-closed-stmt-any-rank.md](language.d/et3r-rank-closed-stmt-any-rank.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/StatementCasesV2.lean` | [et3r-rank-closed-stmt-cases-general-order.md](language.d/et3r-rank-closed-stmt-cases-general-order.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/StatementCases.lean` | [et3r-rank-closed-stmt-cases.md](language.d/et3r-rank-closed-stmt-cases.md) |  |
