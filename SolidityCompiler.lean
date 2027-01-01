@@ -307,7 +307,6 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryCoderFields
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryDeclaredCallValue
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryDepthDispatch
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryErrorLoops
-import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryLastComponent
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryLevelHoist
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryOutside
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryPowerStructural
@@ -326,7 +325,6 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementTupleDecode
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryTryPaid
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryTryRoom
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryTupleSpecial
-import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryTurnRoutes
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryWritesCharge
 import Solidity.Correctness.Elab.KnotStable.RankClosed.FreshCallValuePaymentCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.FreshOutsideOperands
@@ -354,6 +352,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCallReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCases
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementErrorReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementInitReserve
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementOwnHoistTransfer
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementRequestSites
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementSendReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStructuralNested

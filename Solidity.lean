@@ -2480,6 +2480,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementMemoryInitGenera
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementNamedCallGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementOpAssignGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementOwnCharges
+import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementOwnHoistTransfer
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementOwnNested
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementOwnReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementPushManyGeneralOrder

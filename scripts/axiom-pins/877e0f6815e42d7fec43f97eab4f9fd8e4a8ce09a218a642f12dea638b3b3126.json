@@ -1,0 +1,22 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementOwnHoistTransfer.lean:Solidity.ElabKnotLaws.RankClosed.StatementOwnHoistTransfer.byteIndex": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementOwnHoistTransfer.lean:Solidity.ElabKnotLaws.RankClosed.StatementOwnHoistTransfer.closing": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementOwnHoistTransfer.lean:Solidity.ElabKnotLaws.RankClosed.StatementOwnHoistTransfer.landed": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementOwnHoistTransfer.lean:Solidity.ElabKnotLaws.RankClosed.StatementOwnHoistTransfer.own": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

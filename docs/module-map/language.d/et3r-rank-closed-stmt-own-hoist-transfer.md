@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/StatementOwnHoistTransfer.lean` | `closing` and `own` transfer the original chosen hoist requests when outputs are shallow and the rank prefix drops or ties. `landed` supplies the path and payment prefix under its output conditions. `byteIndex` checks the request in `if (x[y] == b) {}` with the entry schemes. |

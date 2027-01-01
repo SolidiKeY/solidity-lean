@@ -445,6 +445,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/StatementClosed.lean` | [et3r-rank-closed-stmt-field.md](language.d/et3r-rank-closed-stmt-field.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/StatementLexLift.lean` | [et3r-rank-closed-stmt-lex-lift.md](language.d/et3r-rank-closed-stmt-lex-lift.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/StatementLoopNested.lean` | [et3r-rank-closed-stmt-loop-nested.md](language.d/et3r-rank-closed-stmt-loop-nested.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/StatementOwnHoistTransfer.lean` | [et3r-rank-closed-stmt-own-hoist-transfer.md](language.d/et3r-rank-closed-stmt-own-hoist-transfer.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/StatementOwnReserve.lean` | [et3r-rank-closed-stmt-own-reserve.md](language.d/et3r-rank-closed-stmt-own-reserve.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/StatementRequestSites.lean` | [et3r-rank-closed-stmt-request-sites.md](language.d/et3r-rank-closed-stmt-request-sites.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/StatementStructuralNested.lean` | [et3r-rank-closed-stmt-structural-nested.md](language.d/et3r-rank-closed-stmt-structural-nested.md) |  |
