@@ -1736,6 +1736,7 @@ import Solidity.Examples.TotalSpecs.Fibonacci
 import Solidity.Examples.TotalSpecs.FixedRateVault
 import Solidity.Examples.TotalSpecs.FunctionModifier
 import Solidity.Examples.TotalSpecs.Fund
+import Solidity.Examples.TotalSpecs.Gcd
 import Solidity.Examples.TotalSpecs.HardhatToken
 import Solidity.Examples.TotalSpecs.HashForEther
 import Solidity.Examples.TotalSpecs.HexDigit
