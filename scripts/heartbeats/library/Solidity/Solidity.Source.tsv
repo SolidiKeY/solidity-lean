@@ -32,13 +32,13 @@ AssumptionV2.DispatchTraversal	38330	c06a57018b78f631
 AssumptionV2.EventApproximation	4569	c06a57018b78f631
 AssumptionV2.EventApproximation.Callbacks	6705	c06a57018b78f631
 AssumptionV2.EventApproximation.Control	154418	c06a57018b78f631
-AssumptionV2.EventApproximation.Expressions	238349	c06a57018b78f631
+AssumptionV2.EventApproximation.Expressions	238325	c06a57018b78f631
 AssumptionV2.EventApproximation.Family	3771	c06a57018b78f631
 AssumptionV2.EventApproximation.Horizon	1263	c06a57018b78f631
-AssumptionV2.EventApproximation.Runtime	211776	c06a57018b78f631
+AssumptionV2.EventApproximation.Runtime	211751	c06a57018b78f631
 AssumptionV2.EventApproximation.Successor	2307	c06a57018b78f631
 AssumptionV2.EventApproximation.SuccessorCorollary	270	c06a57018b78f631
-AssumptionV2.Execution	1024187	c06a57018b78f631
+AssumptionV2.Execution	1024188	c06a57018b78f631
 AssumptionV2.ExpressionTraversal	158179	c06a57018b78f631
 AssumptionV2.LoopTraversal	24353	c06a57018b78f631
 AssumptionV2.ModifierTraversal	6738	c06a57018b78f631
@@ -91,7 +91,7 @@ FailureRequestHorizon	16502	c06a57018b78f631
 FailureResources	842
 FailureScopeStability	1194	c06a57018b78f631
 FailureTransactionApprox	7308	c06a57018b78f631
-FailureTransactionGrowth	20237	c06a57018b78f631
+FailureTransactionGrowth	20232	c06a57018b78f631
 FailureTransactionStability	474	c06a57018b78f631
 Funds	1491	c06a57018b78f631
 Hoare	2918	c06a57018b78f631
@@ -99,10 +99,10 @@ Horizon	66050	c06a57018b78f631
 HorizonApproxExpressions	3301421	c06a57018b78f631
 HorizonApproxStatements	1159330	c06a57018b78f631
 HorizonConst	288693	c06a57018b78f631
-HorizonDeploy	260946	c06a57018b78f631
+HorizonDeploy	260947	c06a57018b78f631
 HorizonFuel	713657	c06a57018b78f631
-HorizonGrow	2394222	c06a57018b78f631
-Infer	185081	c06a57018b78f631
+HorizonGrow	310718	c06a57018b78f631
+Infer	212056	c06a57018b78f631
 InferHelpers	605
 InferV2.Udvt	17793	c06a57018b78f631
 InferV2.UdvtTyping	6927	c06a57018b78f631
@@ -110,7 +110,7 @@ Inheritance	34460	c06a57018b78f631
 InlineExamples	4312
 Ledger	6461	c06a57018b78f631
 LibrarySemantics	556	c06a57018b78f631
-LibraryTyping	4745	c06a57018b78f631
+LibraryTyping	6090	c06a57018b78f631
 Machine	34350	c06a57018b78f631
 MemoryLocalDelete	7738
 ModelWidthV2	51171	c06a57018b78f631
@@ -193,7 +193,7 @@ Resolve	19691	c06a57018b78f631
 Resolved	64014	c06a57018b78f631
 Semantics	17221	c06a57018b78f631
 SemanticsExamples	57368	c06a57018b78f631
-Session	56969	c06a57018b78f631
+Session	56971	c06a57018b78f631
 SessionExamples	6050	c06a57018b78f631
 SoundnessExamples	290572
 State	9300
@@ -205,7 +205,7 @@ Types	17455
 Typing	50887	c06a57018b78f631
 TypingExamples	100444	c06a57018b78f631
 TypingV2	12977
-Unique	400741
+Unique	234577	c06a57018b78f631
 Units	10306	c06a57018b78f631
 Upstream	18943	c06a57018b78f631
 UserOps	19292	c06a57018b78f631

@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/EntryPowerStructural.lean` | `root_bounds` bounds the added power charge at blocks, branches, lowered loop bodies and checked or unchecked blocks. `structural` includes the peak and source-loop charges. |
