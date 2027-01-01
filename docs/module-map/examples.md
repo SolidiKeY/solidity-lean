@@ -726,6 +726,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Stress/StringsLib/Refusals.lean` | [st-strings-lib.md](examples.d/st-strings-lib.md) |  |
 | `Examples/Stress/StringsLib/Digits.lean` | [st-strings-lib.md](examples.d/st-strings-lib.md) |  |
 | `Examples/Stress/StringsLib/Words.lean` | [st-strings-lib.md](examples.d/st-strings-lib.md) |  |
+| `Examples/Stress/StringsLib/Run.lean` | [st-strings-lib.md](examples.d/st-strings-lib.md) |  |
+| `Examples/Stress/StringsLib/ToString.lean` | [st-strings-lib.md](examples.d/st-strings-lib.md) |  |
 | `Examples/Stress/Subscriptions.lean`, `Examples/Stress/Subscriptions/Parts.lean`, `Examples/Stress/Subscriptions/Charge.lean` | [st-subscriptions.md](examples.d/st-subscriptions.md) |  |
 | `Examples/Stress/Subscriptions/Keeps.lean` | [st-subscriptions.md](examples.d/st-subscriptions.md) |  |
 | `Examples/Stress/Subscriptions/Refusals.lean` | [st-subscriptions.md](examples.d/st-subscriptions.md) |  |

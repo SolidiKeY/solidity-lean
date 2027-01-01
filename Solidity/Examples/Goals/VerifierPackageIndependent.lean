@@ -113,7 +113,7 @@ def staleMembers (fresh : Snapshot) : List String × List String :=
 
 open Lean Elab Command in
 /--
-info: verifier 3125
+info: verifier 3127
 (top): LeanTeX SolidityCorpus SolidityVerifierControls SolkeyTestSuite
 LeanTeX: Basic Builtins Defs LatexChar LatexCmd MkAppN RuleSyntax
 Solidity: AST ERC7201 Eqns FreshNames Hashes Keccak KeySort RevertBytes Scope Secp256k1 Semantics Signature SpecSyntax Syntax TypeGraph Update
@@ -280,7 +280,7 @@ Solidity.Examples.Stress.RewardAccumulator: Contract Property
 Solidity.Examples.Stress.SignatureMultisig: Port Refusals RemoveOwner RemoveOwnerCount
 Solidity.Examples.Stress.SlashingStaking: Blockers Books Source
 Solidity.Examples.Stress.SocialRecovery: Clauses Contract Guardians Owner
-Solidity.Examples.Stress.StringsLib: Contract Digits Numbers Refusals Words
+Solidity.Examples.Stress.StringsLib: Contract Digits Numbers Refusals Run ToString Words
 Solidity.Examples.Stress.Subscriptions: Charge Keeps Parts Refusals
 Solidity.Examples.Stress.TokenStream: Admin Contract Leaf Views Withdraw
 Solidity.Examples.Stress.UpgradeableBeacon: Model

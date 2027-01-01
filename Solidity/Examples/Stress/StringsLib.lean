@@ -1,7 +1,6 @@
 import Solidity.Examples.Stress.StringsLib.Numbers
 import Solidity.Examples.Stress.StringsLib.Refusals
-import Solidity.Examples.Stress.StringsLib.Digits
-import Solidity.Examples.Stress.StringsLib.Words
+import Solidity.Examples.Stress.StringsLib.ToString
 
 /-!
 # Stress test: StringsLib
@@ -11,8 +10,8 @@ through the standard automation.  Here are the specifications a user would write
 that change the state and for the comparison; `Numbers.lean` has the functions that return a number
 and `Refusals.lean` what the verifier refused or left open.  No specification here is about the
 characters of a returned string: `spec!` refuses a function that returns one, and the `dl!`
-formula that binds the result of `toDecimalString` is open (`Refusals.lean`).  `Digits.lean` and
-`Words.lean` are the arithmetic for proving them directly on the imported functions' runs.
+formula that binds the result of `toDecimalString` is open (`Refusals.lean`).  `ToString.lean` proves them
+directly on the run of the imported `toDecimalString`: the decimal digits of its argument.
 
 How to read the formulas: `[ call; ] φ` says that `φ` holds if the call returns, and that it does
 not panic.  `[ call; ] false` says that the call never returns and never panics; it does not say
@@ -108,14 +107,18 @@ theorem pinned : True := by
   have := @decimalLength_spec; have := @decimalLength_diamond; have := @hexLength_spec
   have := @magnitude_spec; have := @low_length; have := @top_exists; have := @toDigits_low
   have := @digitVal_digitChar; have := @read_low; have := @Top.lt_pow; have := @read_toDigits
-  have := @read_low_eq; have := @Top.lt; have := @U_toNat; have := @word_U
-  have := @ev_lit; have := @ev_op; have := @ev_cmp
-  have := @constructor_spec; have := @transferOwnership_keeps; have := @transferOwnership_owner
-  have := @transferOwnership_others; have := @clearLabel_clears; have := @clearLabel_keeps
-  have := @clearLabel_owner; have := @clearLabel_others
+  have := @read_low_eq; have := @Top.lt; have := @U_toNat; have := @word_U; have := @ev_lit
+  have := @ev_op; have := @ev_cmp; have := @constructor_spec; have := @transferOwnership_keeps
+  have := @transferOwnership_owner; have := @transferOwnership_others; have := @clearLabel_clears
+  have := @clearLabel_keeps; have := @clearLabel_owner; have := @clearLabel_others
   have := @clearLabel_unlabelled; have := @labelOf_labelled; have := @equal_self
-  have := @equal_lengths; have := @equal_same; have := @equal_differ
-  have := @parseDecimal_empty; trivial
+  have := @equal_lengths; have := @equal_same; have := @equal_differ; have := @parseDecimal_empty
+  have := @wordsAt_lt; have := @wordsAt_new; have := @run_seq; have := @wrap_U; have := @run_mono
+  have := @run_decl; have := @run_set; have := @run_opSet; have := @run_loop; have := @write_run
+  have := @run_write; have := @run_newBytes; have := @run_rebind; have := @run_call
+  have := @run_result; have := @filled_length; have := @filled_set; have := @digit_code
+  have := @length_run; have := @filling_eq; have := @toString_run
+  have := @toDecimalString_digits; have := @text_codes; have := @toDecimalString_reads; trivial
 /-- info: 'Solidity.StringsLib.pinned' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms pinned
 

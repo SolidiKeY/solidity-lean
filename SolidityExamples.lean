@@ -1434,6 +1434,8 @@ import Solidity.Examples.Stress.StringsLib.Contract
 import Solidity.Examples.Stress.StringsLib.Digits
 import Solidity.Examples.Stress.StringsLib.Numbers
 import Solidity.Examples.Stress.StringsLib.Refusals
+import Solidity.Examples.Stress.StringsLib.Run
+import Solidity.Examples.Stress.StringsLib.ToString
 import Solidity.Examples.Stress.StringsLib.Words
 import Solidity.Examples.Stress.Subscriptions
 import Solidity.Examples.Stress.Subscriptions.Charge
