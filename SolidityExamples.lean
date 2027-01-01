@@ -1233,6 +1233,7 @@ import Solidity.Examples.Reentrancy.NoLock
 import Solidity.Examples.Reentrancy.Position
 import Solidity.Examples.Reentrancy.PushPull
 import Solidity.Examples.Reentrancy.ReadOnly
+import Solidity.Examples.Reentrancy.StatusGuard
 import Solidity.Examples.Reentrancy.Vault
 import Solidity.Examples.Roadmap.V16.AbiEntryConsumer
 import Solidity.Examples.Roadmap.V16.CalculusConsumer

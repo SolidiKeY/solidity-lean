@@ -488,6 +488,7 @@ import Solidity.Examples.Reentrancy.CrossFunction
 import Solidity.Examples.Reentrancy.MintLimit
 import Solidity.Examples.Reentrancy.PushPull
 import Solidity.Examples.Reentrancy.ReadOnly
+import Solidity.Examples.Reentrancy.StatusGuard
 import Solidity.Examples.Reentrancy.Vault
 import Solidity.Examples.Roadmap.V16.CallbackControls
 import Solidity.Examples.Roadmap.V16.SessionControls
