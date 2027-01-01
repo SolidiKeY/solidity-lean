@@ -72,10 +72,8 @@ theorem generatedPayment_of_scheme {u h : ElabScope → String → Nat}
   have pay {sc f a s} (generated : EarlyGenerated R (.call f [a]) s) :
       value (fun sc => scheme (u sc) (h sc) .payment) (.stmt s) sc ≤
         value (fun sc => scheme (u sc) (h sc) .payment) (.hoist (.call f [a])) sc := by
-    have charge : SlicePayment.stmtCost (u sc) s ≤ SlicePayment.cost (u sc) (.call f [a]) :=
-      BuiltinLoopPaymentCharges.earlyGenerated_cost (word sc) (keep sc) generated
-    simpa only [value, Scheme.weight, EarlyGeneratedReserve.roots_eq generated, LoopCodings.most,
-      Nat.max_zero, scheme, Nat.one_mul, SlicePayment.stmtCost] using charge
+    rw [SliceGeneratedReserve.payment_eq (EarlyGeneratedReserve.roots_eq generated)]
+    exact BuiltinLoopPaymentCharges.earlyGenerated_cost (word sc) (keep sc) generated
   exact ⟨fun _ _ _ _ x _ hf out => pay (.prefixBytes x hf out),
     fun _ _ a _ _ _ _ _ hf hn hs => pay (.prefixStep a hf hn hs)⟩
 
