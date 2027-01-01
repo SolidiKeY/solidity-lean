@@ -2470,6 +2470,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedGeneratedValue
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedOperandTransfer
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedReservedRequests
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SelfCallHeads
+import Solidity.Correctness.Elab.KnotStable.RankClosed.SendWriteTargets
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceDecodeCosts
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceElementTransfer

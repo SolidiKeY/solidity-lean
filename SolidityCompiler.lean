@@ -351,6 +351,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedBuiltinRequestTrans
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedGeneratedValue
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedOperandTransfer
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedReservedRequests
+import Solidity.Correctness.Elab.KnotStable.RankClosed.SendWriteTargets
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceElementTransfer
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceGeneratedErrorValue
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceOpenBounds
@@ -361,7 +362,6 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCutAgreement
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementErrorReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementInitReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementRequestSites
-import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementSendReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementStructuralNested
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementTupleAbi
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementTupleDecodeReserve
