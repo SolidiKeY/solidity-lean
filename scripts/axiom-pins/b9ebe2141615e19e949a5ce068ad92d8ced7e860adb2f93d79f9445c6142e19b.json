@@ -1,0 +1,17 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryPowerStructural.lean:Solidity.ElabKnotLaws.RankClosed.EntryPowerStructural.keeps_power": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryPowerStructural.lean:Solidity.ElabKnotLaws.RankClosed.EntryPowerStructural.root_bounds": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryPowerStructural.lean:Solidity.ElabKnotLaws.RankClosed.EntryPowerStructural.structural": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
