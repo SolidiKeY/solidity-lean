@@ -524,6 +524,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/NonVacuity/PartialVerification.lean` | [nv-partial-verification.md](examples.d/nv-partial-verification.md) |  |
 | `Examples/NonVacuity/RecursiveDecreases.lean` | [nv-recursive-decreases.md](examples.d/nv-recursive-decreases.md) |  |
 | `Examples/NonVacuity/ReentrancyShowcase.lean` | [nv-reentrancy-showcase.md](examples.d/nv-reentrancy-showcase.md) |  |
+| `Examples/NonVacuity/SolkeyTacletsGoal.lean` | [nv-solkey-taclets-goal.md](examples.d/nv-solkey-taclets-goal.md) |  |
+| `Examples/NonVacuity/SpecStrength.lean` | [nv-spec-strength.md](examples.d/nv-spec-strength.md) |  |
 | `Examples/NonVacuity/StorageMemoryTaclets.lean` | [nv-storage-memory-taclets.md](examples.d/nv-storage-memory-taclets.md) |  |
 | `Examples/NonVacuity/SurfaceLowering.lean` | [nv-surface-lowering.md](examples.d/nv-surface-lowering.md) |  |
 | `Examples/TotalSpecs/OpenCountdown.lean` | [open-countdown-recursion.md](examples.d/open-countdown-recursion.md) |  |
