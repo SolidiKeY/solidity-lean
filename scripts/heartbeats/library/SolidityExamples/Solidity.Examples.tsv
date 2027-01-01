@@ -647,6 +647,7 @@ MachineSpec.FundingRound	767387	c06a57018b78f631
 MachineSpec.Order	601197	c06a57018b78f631
 MachineSpec.PiggyBank	26195	c06a57018b78f631
 MachineSpec.PiggyBankProofs	548457	c06a57018b78f631
+MachineSpec.Proposal	442933	c06a57018b78f631
 MachineSpec.Purchase	311527	c06a57018b78f631
 MachineSpec.RefundEscrow	592423	c06a57018b78f631
 MachineSpec.Stages	1221845	c06a57018b78f631
