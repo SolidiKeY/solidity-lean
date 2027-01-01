@@ -52,6 +52,7 @@ import Solidity.Examples.ElabTotal.ModifiedCallbackClosureV2
 import Solidity.Examples.ElabTotal.ModifiedCallbackClosureV2.Unreserved
 import Solidity.Examples.ElabTotal.RankPotential
 import Solidity.Examples.ElabTotal.ReceiverPushDecreasesV2
+import Solidity.Examples.ElabTotal.SliceOpenSwitchBefore
 import Solidity.Examples.ElabTotal.StatementPreprocessingControl
 import Solidity.Examples.ElabTotal.StmtConditional
 import Solidity.Examples.ElabTotal.StmtDecreases
@@ -82,7 +83,6 @@ import Solidity.Examples.Goals.LoopsProducer
 import Solidity.Examples.Goals.LowerLoopsValidated
 import Solidity.Examples.Goals.LoweringDiagramV2
 import Solidity.Examples.Goals.LoweringDiagramV3
-import Solidity.Examples.Goals.LoweringSessionV2
 import Solidity.Examples.Goals.OpcodeEval
 import Solidity.Examples.Goals.Optimized
 import Solidity.Examples.Goals.Pins
@@ -377,7 +377,7 @@ import Solidity.Examples.MutationKills.YulJsonChecks
 import Solidity.Examples.MutationKills.YulLayout
 import Solidity.Examples.MutationKills.YulWorld
 import Solidity.Examples.NonVacuity.ElabKernelTotal
-import Solidity.Examples.NonVacuity.SessionOrigin
+import Solidity.Examples.NonVacuity.WordLevelPipeline
 import Solidity.Examples.RedTeam.Backend.AliasNoWorld
 import Solidity.Examples.RedTeam.Backend.TransientSstore
 import Solidity.Examples.RedTeam.Backend.YulCommentCarriageReturn
@@ -404,10 +404,15 @@ import Solidity.Examples.RedTeam.Hunt.WordLevel
 import Solidity.Examples.RedTeam.Hunt.YulWorld
 import Solidity.Examples.RedTeam.Statement
 import Solidity.Examples.RedTeam.Statements.BackendTotalZeroBound
-import Solidity.Examples.RedTeam.Statements.InFragmentNames
+import Solidity.Examples.RedTeam.Statements.LoweringV2
+import Solidity.Examples.RedTeam.Statements.SessionLiftAddress
+import Solidity.Examples.RedTeam.Statements.SessionLiftPanic
+import Solidity.Examples.RedTeam.Statements.SessionLiftV2Names
 import Solidity.Examples.RedTeam.Trust.HeadlineAxioms
 import Solidity.Examples.Roadmap.V16.FramedReasonConsumer
 import Solidity.Examples.Roadmap.V16.LoopControls
+import Solidity.Examples.Stress.ClonesFactory
+import Solidity.Examples.Stress.ERC1967Proxy.ContractWide
 import Solidity.Examples.Tactics.Boundaries
 import Solidity.Examples.Tactics.Operators
 import Solidity.Examples.Tactics.PositionedTrace
@@ -417,11 +422,11 @@ import Solidity.Examples.Tactics.TryPanicSourceWhole
 import Solidity.Examples.Tools
 import Solidity.Examples.TotalSpecs.OpenArrayCopy
 import Solidity.Examples.ValidatorsExercised.RationalArith
-import Solidity.Examples.WordLevel.Extension.IntrinsicRun
+import Solidity.Examples.WordLevel.Extension.FixedArrayEvm
 import Solidity.Examples.WordLevel.Extension.LocalArithmetic
 import Solidity.Examples.WordLevel.Extension.LocalNot
 import Solidity.Examples.WordLevel.Extension.LocalSequence
-import Solidity.Examples.WordLevel.Extension.StoragePaths
+import Solidity.Examples.WordLevel.Extension.LocalStorage
 import Solidity.Examples.WordLevel.Reads
 import Solidity.Examples.WordLevel.Toggle
 import Solidity.Examples.YulLayout.InstancesAllocation

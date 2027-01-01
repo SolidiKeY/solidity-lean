@@ -1,3 +1,4 @@
+import Solidity.Yul.Views.HeapPreparationMemOK
 import Solidity.Yul.Views.ReferenceDelete
 
 /-! Allocating reference deletion preserves prior allocation provenance. The
@@ -72,7 +73,7 @@ theorem strct {E Γ} {origin : Source.Heap E.layout} (H : Source.HeapTy) (s : So
   have pointerEncoded : MemoryElement a (Source.Val.memRef (heapByteType_memory string) s.2.heap.next) base := by
     rw [←pointerWord]
     exact .pointer (heapByteType_memory string) _ _ childType rfl
-  have ready := ownerMemOK_prepares_inventory H s p ok supported
+  have ready := heapInventory.owner_prepares H s p ok supported
   have allocatedReads : ∀ e∈generatedHeapEntries a,e.image.Reads raw (a.address e.id) := by
     intro e _
     exact objectAllocationView_image_reads s.2.heap p data (heapByteType_memory string) (.bytes 0) shape

@@ -1,0 +1,12 @@
+{
+ "Solidity/Examples/Stress/EcdsaLib/Specs.lean:Solidity.Examples.Stress.EcdsaLib.callCompact_ok": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/EcdsaLib/Specs.lean:Solidity.Examples.Stress.EcdsaLib.recover_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

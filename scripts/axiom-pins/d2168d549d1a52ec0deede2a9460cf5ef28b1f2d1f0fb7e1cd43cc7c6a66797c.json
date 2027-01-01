@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/Stress/EcdsaLib/Forms.lean:Solidity.Examples.Stress.EcdsaLib.forms": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

@@ -1,5 +1,4 @@
-import Solidity.Yul.Views.RecursiveOwnershipResidual
-import Solidity.Yul.Views.MemberSourceInventory
+import Solidity.Yul.Views.RecursiveSnapshot
 
 namespace Solidity.Yul.Views
 

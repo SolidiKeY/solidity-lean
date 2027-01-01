@@ -1,4 +1,5 @@
-import Solidity.Yul.Views.PrimitiveOwnershipResidual
+import Solidity.Yul.Views.DynamicHeader
+import Solidity.Yul.Views.DynamicScalarKind
 import Solidity.Source.ExprProgress
 
 namespace Solidity.Yul.Views

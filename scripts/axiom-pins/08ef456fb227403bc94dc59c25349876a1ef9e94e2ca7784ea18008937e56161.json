@@ -1,5 +1,5 @@
 {
- "Solidity/Examples/MachineSpec/Proposal.lean:Solidity.Examples.MachineSpec.Proposal.at_iff": [
+ "Solidity/Examples/MachineSpec/Proposal.lean:Solidity.Examples.MachineSpec.Proposal.at_phase": [
   "Classical.choice",
   "Quot.sound",
   "propext"

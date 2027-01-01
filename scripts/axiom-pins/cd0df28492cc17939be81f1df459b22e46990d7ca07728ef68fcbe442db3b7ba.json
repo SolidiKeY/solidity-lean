@@ -1,0 +1,7 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementNamedCallGeneralOrder.lean:Solidity.ElabKnotLaws.RankClosed.StatementNamedCallGeneralOrder.callName": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

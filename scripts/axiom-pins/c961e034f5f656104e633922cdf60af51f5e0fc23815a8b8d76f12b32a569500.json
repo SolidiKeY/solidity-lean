@@ -1,0 +1,18 @@
+{
+ "Solidity/Examples/ElabTotal/SliceOpenSwitchBefore.lean:Solidity.Examples.ElabTotal.SliceOpenSwitchBefore.legacyMalformed": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/ElabTotal/SliceOpenSwitchBefore.lean:Solidity.Examples.ElabTotal.SliceOpenSwitchBefore.malformedAgreement": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/ElabTotal/SliceOpenSwitchBefore.lean:Solidity.Examples.ElabTotal.SliceOpenSwitchBefore.totalMalformed": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/ElabTotal/SliceOpenSwitchBefore.lean:Solidity.SliceOpenDepth.inlineSliceOpenV2_depth": [
+  "Quot.sound",
+  "propext"
+ ]
+}

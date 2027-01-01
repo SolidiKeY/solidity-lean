@@ -1,0 +1,38 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/ScopedEntryRoute.lean:Solidity.ElabKnotLaws.RankClosed.ScopedEntryRoute.coding_early_fails": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/ScopedEntryRoute.lean:Solidity.ElabKnotLaws.RankClosed.ScopedEntryRoute.EarlyScoped.of_bounds": [
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/ScopedEntryRoute.lean:Solidity.ElabKnotLaws.RankClosed.ScopedEntryRoute.elabKernelTotal_of_outsideAgree": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/ScopedEntryRoute.lean:Solidity.ElabKnotLaws.RankClosed.ScopedEntryRoute.hoistEntryBelow": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/ScopedEntryRoute.lean:Solidity.ElabKnotLaws.RankClosed.ScopedEntryRoute.MemberScoped.of_bounds": [
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/ScopedEntryRoute.lean:Solidity.ElabKnotLaws.RankClosed.ScopedEntryRoute.rankOpen_fails": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/ScopedEntryRoute.lean:Solidity.ElabKnotLaws.RankClosed.ScopedEntryRoute.sliceEntry_below": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/ScopedEntryRoute.lean:Solidity.ElabKnotLaws.RankClosed.ScopedEntryRoute.stable_of_outsideAgree": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

@@ -86,12 +86,17 @@ theorem prepared_unique {sc : ElabScope} {Γ : ECtx} {s a b : RawStmt} (ha : Pre
 abbrev Within (C : Contract) (R : RawExpr → RawExpr → Prop) (p : Call → ElabScope → Nat) : Prop :=
   OutputsWithin R (knotWith (ElabV3.weightedRank C p) C)
 
+/-- Successful hoists of an input satisfy the chosen output relation. -/
+theorem outputs_of (out : Within C R p) (e : RawExpr) :
+    ElabControlProof.Obs ((callBodyRec C (knotWith (ElabV3.weightedRank C p) C)).hoist e) fun v => R e v.2 :=
+  fun sc st m v st' m' run => out e sc v ⟨st, m, st', m', run⟩
+
 /-- An expression whose requests are all below the statement. -/
 theorem low_hoists (out : Within C R p) {s : RawStmt} {sc : ElabScope} {e : RawExpr}
     (low : ∀ i, Requests C R e i → p i sc < p (.stmt s) sc) :
     Hoists (knotWith (ElabV3.weightedRank C p) C) (Under C p s sc) sc e := fun st memo =>
   let ⟨sites, trace, all⟩ := HoistCallTailDecreases.hoist_covered
-    (fun e sc st m o st' m' run => out e sc o ⟨st, m, st', m', run⟩) e sc st memo
+    (outputs_of out) e sc st memo
   ⟨sites, .ofV1 trace, fun ⟨i, _, _, _⟩ m => by
     obtain ⟨same, request⟩ := all _ m
     cases same; exact under_request request (low i request)⟩

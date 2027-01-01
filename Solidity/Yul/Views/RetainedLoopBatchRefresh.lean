@@ -8,8 +8,8 @@ halt preserves this reached state; no rollback or compiler adequacy is inferred.
 namespace Solidity.Yul.Views.RetainedLoopBatchRefresh
 
 theorem final_inventory {E Γ τ b child active} (F : Source.Fr)
-    {layout : @RetainedArrayLayout E τ b child active F.this} {fixed history scopes length}
-    (image : CapturedArrayImage layout fixed history scopes length) (raw : SlotView)
+    {layout : @RetainedArrayLayout E τ b child active F.this} {fixed visits length}
+    (image : RetainedArrayImage layout fixed visits length) (raw : SlotView)
     (state : Source.EMState E Γ) (earlier : List (Source.Op E.layout E.lay E.lay))
     (last : Source.Op E.layout E.lay E.lay) (error : Source.Halt)
     (static : F.static=false) (checked : packedSeparationCheck (image.snapshot raw)=true)
@@ -23,8 +23,8 @@ theorem final_inventory {E Γ τ b child active} (F : Source.Fr)
   exact direct
 
 theorem final_reencode {E Γ τ b child active} (F : Source.Fr)
-    {layout : @RetainedArrayLayout E τ b child active F.this} {fixed history scopes length}
-    (image : CapturedArrayImage layout fixed history scopes length) (raw : SlotView)
+    {layout : @RetainedArrayLayout E τ b child active F.this} {fixed visits length}
+    (image : RetainedArrayImage layout fixed visits length) (raw : SlotView)
     (state : Source.EMState E Γ) (earlier : List (Source.Op E.layout E.lay E.lay))
     (last : Source.Op E.layout E.lay E.lay) (error : Source.Halt)
     (static : F.static=false) (checked : packedSeparationCheck (image.snapshot raw)=true)

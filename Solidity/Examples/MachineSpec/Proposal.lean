@@ -1,5 +1,4 @@
-import Solidity.MachineSpec.Exact
-import Solidity.MachineSpec.Lifetime
+import Solidity.MachineSpec.ClauseMeaning
 import Solidity.Calculus.Closers
 import Solidity.Calculus.LifetimeMachine
 import Solidity.Tools.Counterexample
@@ -12,7 +11,8 @@ import Solidity.Tools.Counterexample
 obligations quantify over the storage a call starts in, so over every value of it.
 
 The machine has a line per function and the fact that `readyAt` is not `0` in `Queued` and
-`Executed`. For the fact `queue` must require `t != 0` (`queue_zero_refuted`).
+`Executed`; the translation adds that `phase` is one of the four states. For the fact
+`queue` must require `t != 0` (`queue_zero_refuted`).
 
 **What the machine does not say.** Its clause for `execute` reads `phase` only. The deadline is
 the separate theorem `execute_due`; without the check `execute` still meets its obligation
@@ -93,9 +93,10 @@ private abbrev step (S T : Name) : SpecExpr :=
 example : (Proposal.inv.length, (Proposal.funs.map (·.2) ++ Proposal.ctor.toList).map fun d =>
     (d.spec.requires.length, d.spec.ensures.length)) = (0, List.replicate 4 (0, 0)) := rfl
 
-/-- The fact, as the one invariant. -/
+/-- The states and the fact, as invariants. -/
 example : Specified.inv =
-    [.imp (.member .uint (.name "phase") [E "Queued", E "Executed"]) spec!(readyAt != 0)] := rfl
+    [.member .uint (.name "phase") [E "Idle", E "Queued", E "Executed", E "Cancelled"],
+      .imp (.member .uint (.name "phase") [E "Queued", E "Executed"]) spec!(readyAt != 0)] := rfl
 
 /-- Each function ensures its transition. -/
 example : Specified.funs.map (fun p => (p.1, p.2.spec.ensures)) =
@@ -224,23 +225,20 @@ theorem execute_due : model.Relates .execute (fun _ => True) fun s t =>
 theorem final_states :
     (proposal.states Proposal).filter proposal.final = ["Executed", "Cancelled"] := by decide
 
-/-- `Machine.At`, read off the storage. -/
-theorem at_iff {s : World Specified} {S : Name} {n : Int}
+private theorem specified_accepted : proposal.Accepted Specified :=
+  Machine.translate_isOk_iff.1 ⟨_, rfl⟩
+
+/-- `Machine.At` as the value of `phase`: `Machine.at_iff` with the states' numbers. -/
+theorem at_phase {s : World Specified} {S : Name} {n : Int}
     (h : (S, n) ∈ [("Idle", 0), ("Queued", 1), ("Executed", 2), ("Cancelled", 3)]) :
     proposal.At s S ↔ phase s.storage = n := by
-  have key : ∀ {φ : Fml Specified []}, stateFml Specified (.binop .eqB (.name "phase") (E S)) = .ok φ →
-      (holds s.observe φ ↔ phase s.storage = n) → (proposal.At s S ↔ phase s.storage = n) :=
-    fun hφ iff => ⟨fun ⟨_, h, hs⟩ => iff.1 (Except.ok.inj (hφ.symm.trans h) ▸ hs),
-      fun h => ⟨_, hφ, iff.2 h⟩⟩
+  refine (Machine.at_iff specified_accepted).trans ?_
   simp only [List.mem_cons, Prod.mk.injEq, List.not_mem_nil, or_false] at h
   obtain ⟨st, _, _, _, _⟩ := s
   match st with
-  | .cons (.prim _) (.cons (.prim m) (.cons (.prim _) (.cons (.prim _) .nil))) =>
+  | .cons (.prim _) (.cons (.prim _) (.cons (.prim _) (.cons (.prim _) .nil))) =>
     rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
-    · refine key (by simp only [stateFml, SpecExpr.fml, SpecExpr.termPair, SpecExpr.term,
-        SpecExpr.read, SpecExpr.path, SpecExpr.memPath]; rfl) ?_
-      exact ⟨fun h => congrArg Subtype.val (Option.some.inj h),
-        fun h => congrArg some (Subtype.ext h)⟩
+      exact ⟨fun ⟨_, _, h⟩ => h, fun h => ⟨by decide, rfl, h⟩⟩
 
 /-- In a final state every call fails. -/
 private theorem stuck {s t : World Specified} {a : Action} {tx : TTx}
@@ -270,21 +268,21 @@ theorem final_stays {S : Name} (hS : S ∈ proposal.states Proposal) (final : pr
   have hS : S ∈ ["Executed", "Cancelled"] := final_states ▸ List.mem_filter.2 ⟨hS, final⟩
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hS
   rcases hS with rfl | rfl
-  · have h := (at_iff (n := 2) (by decide)).1 here
+  · have h := (at_phase (n := 2) (by decide)).1 here
     have e := frozen path (.inl h)
-    exact ⟨(at_iff (n := 2) (by decide)).2 (e ▸ h), e⟩
-  · have h := (at_iff (n := 3) (by decide)).1 here
+    exact ⟨(at_phase (n := 2) (by decide)).2 (e ▸ h), e⟩
+  · have h := (at_phase (n := 3) (by decide)).1 here
     have e := frozen path (.inr h)
-    exact ⟨(at_iff (n := 3) (by decide)).2 (e ▸ h), e⟩
+    exact ⟨(at_phase (n := 3) (by decide)).2 (e ▸ h), e⟩
 
 /-- **No run executes a cancelled proposal**: after any trace from a cancelled world the
 proposal is not executed, and `execute()` does not commit. -/
 theorem cancelled_never_executed {s t : World Specified} {as : List (Event Action)}
     (path : Trace model s as t) (here : proposal.At s "Cancelled") :
     ¬ proposal.At t "Executed" ∧ ∀ tx u, model.run t .execute tx ≠ .ok u := by
-  have h := (at_iff (n := 3) (by decide)).1 (final_stays (by decide) (by decide) path here).1
+  have h := (at_phase (n := 3) (by decide)).1 (final_stays (by decide) (by decide) path here).1
   refine ⟨fun h' => ?_, fun _ _ => stuck (.inr h)⟩
-  have h' := (at_iff (n := 2) (by decide)).1 h'
+  have h' := (at_phase (n := 2) (by decide)).1 h'
   omega
 
 /-! ### Both are reached -/
@@ -306,12 +304,12 @@ private theorem queued : Lifetime.Reachable model (world ⟨1, rfl⟩ ⟨5, rfl�
 /-- `queue(5); execute();` with `timeNow` `5`. -/
 theorem executed_reachable : ∃ t, Lifetime.Reachable model t ∧ proposal.At t "Executed" :=
   ⟨world ⟨2, rfl⟩ ⟨5, rfl⟩, .step queued (.commit (a := .execute) (tx := tx)
-    ⟨rfl, Int.le_refl _, by decide⟩ trivial rfl), (at_iff (n := 2) (by decide)).2 rfl⟩
+    ⟨rfl, Int.le_refl _, by decide⟩ trivial rfl), (at_phase (n := 2) (by decide)).2 rfl⟩
 
 /-- `queue(5); cancel();`. -/
 theorem cancelled_reachable : ∃ t, Lifetime.Reachable model t ∧ proposal.At t "Cancelled" :=
   ⟨world ⟨3, rfl⟩ ⟨5, rfl⟩, .step queued (.commit (a := .cancel) (tx := tx)
-    ⟨rfl, Int.le_refl _, by decide⟩ trivial rfl), (at_iff (n := 3) (by decide)).2 rfl⟩
+    ⟨rfl, Int.le_refl _, by decide⟩ trivial rfl), (at_phase (n := 3) (by decide)).2 rfl⟩
 
 /-- One unit early `execute()` reverts, and so does `cancel()` by another caller. -/
 example : model.run (world ⟨1, rfl⟩ ⟨6, rfl⟩) .execute tx = .error .revert ∧
@@ -349,7 +347,9 @@ example : loosened.Accepted Loose := Machine.translate_isOk_iff.1 ⟨_, rfl⟩
 def Loosened : Contract := loosened.annotate Loose
 
 /-- With that line the obligation holds: the source `Executed` is all that was missing, … -/
-theorem loosened_cancel : ⊨ᶠ spec[Loosened]{cancel} := by sol_spec
+theorem loosened_cancel : ⊨ᶠ spec[Loosened]{cancel} := by
+  sol_prove
+  all_goals (sol_leaf; sol_merge; sol_close)
 
 /-- … and `Executed` is no longer final. -/
 example : (loosened.states Loose).filter loosened.final = ["Cancelled"] := by decide
@@ -382,8 +382,8 @@ example : (loosened.states Loose).filter loosened.final = ["Cancelled"] := by de
 #guard_msgs in #print axioms execute_due
 /-- info: 'Solidity.Examples.MachineSpec.Proposal.final_states' depends on axioms: [propext] -/
 #guard_msgs in #print axioms final_states
-/-- info: 'Solidity.Examples.MachineSpec.Proposal.at_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms at_iff
+/-- info: 'Solidity.Examples.MachineSpec.Proposal.at_phase' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms at_phase
 /-- info: 'Solidity.Examples.MachineSpec.Proposal.final_stays' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms final_stays
 /-- info: 'Solidity.Examples.MachineSpec.Proposal.cancelled_never_executed' depends on axioms: [propext,
