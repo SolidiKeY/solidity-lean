@@ -277,6 +277,7 @@ Elab.KnotStable.RankClosed.SlicePayment	61198	c06a57018b78f631
 Elab.KnotStable.RankClosed.SliceRawBoundsReserved	121323	c06a57018b78f631
 Elab.KnotStable.RankClosed.SliceRawOpenTransfer	7984	c06a57018b78f631
 Elab.KnotStable.RankClosed.SliceReservedRequests	6947	c06a57018b78f631
+Elab.KnotStable.RankClosed.SlicesAnyRank	76463	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementAbiDecodeTuples	42671	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementAllGasSendGeneralOrder	9360	c06a57018b78f631
 Elab.KnotStable.RankClosed.StatementAnyRank	85068	c06a57018b78f631
