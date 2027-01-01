@@ -1,0 +1,1 @@
+| `Examples/PartialVerification/MemoryHole.lean` | An abstracted assembly block that may write memory, a client of `partialVerificationSound`: a claim read from memory after the block fails, read before it holds and transfers to every conforming filler; without memory in the footprint it holds. |
