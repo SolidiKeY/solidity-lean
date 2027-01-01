@@ -6,15 +6,17 @@ import Solidity.Examples.TotalSpecs.OZReentrancyGuard
 /-!
 # Total specifications of role-gated granting and minting
 
-`grantRole`, `_mint` and `mint` of the port `Benchmark/TokenExtensions/RoleMint.lean`: each
-returns with the promised state exactly where its `requires` holds, and reverts elsewhere.
+`grantRole`, `_mint` and `mint` of the port `Benchmark/TokenExtensions/RoleMint.lean`: where
+its `requires` holds each returns with the promised state, and elsewhere it reverts. A `TotalSpec`'s
+diamond alone would also accept an exhausted run (`Modality.onTHalt`); `grantRole_runs`,
+`mintCore_runs` and `mint_runs` show that these three bodies halt only by a revert.
 
 * `grantRole_total`: the caller has the admin role of the granted one.
 * `mintCore_total`: the receiver is not zero and the new supply is a word. The credit is
   unchecked, so both word cases of the balance are in `ensures`.
 * `mint_total`: both conditions of `_mint`, and the caller has the minter role.
 * `grant_then_mint`: with `total_contract`, a caller with the admin role of the minter role grants
-  itself that role and then mints under `_mint`'s bounds, at the diamond.
+  itself that role and then mints under `_mint`'s bounds, at the diamond: exhaustion aside.
 * `mint_port`: the port's obligation `mint_obligation`, by the same reading of the credit
   (`wrapped_credit`). `_mint`'s is `Benchmark.LeafExport.RoleMint.mint_proved`.
 * `mint_not_total_without_role`: with `_mint`'s `requires` alone, no `ensures` and frame give a
@@ -242,7 +244,8 @@ theorem mintRead_of {τ : State RoleMint (Olds ++ [.val .uint, .val .uint])}
   rw [q]; exact fun h => (g _ _).trans h
 
 /-- Under `_mint`'s bounds, a caller with the admin role of the minter role grants itself the
-minter role and then mints; both calls return, the supply grows and the caller is a minter. -/
+minter role and then mints: at the diamond, neither call reverts, and if the program returns, the
+supply has grown by the amount and the caller is a minter. An exhausted run is not excluded here. -/
 theorem grant_then_mint : ⊨ᶠ dl!{
     _members[_admin[_minterRole]][msg.sender] == true ∧ to != 0 ∧ t == _totalSupply ∧
       t <= 115792089237316195423570985008687907853269984665640564039457584007913129639935 - amount →
