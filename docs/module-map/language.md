@@ -360,6 +360,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/FreshOutsideOperands.lean` | [et3r-rank-closed-fresh-outside-operands.md](language.d/et3r-rank-closed-fresh-outside-operands.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/FreshOutsideReserve.lean` | [et3r-rank-closed-fresh-outside-reserve.md](language.d/et3r-rank-closed-fresh-outside-reserve.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/StatementInitReserve.lean` | [et3r-rank-closed-init-reserve.md](language.d/et3r-rank-closed-init-reserve.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/EntryLastUnchecked.lean` | [et3r-rank-closed-last-unchecked.md](language.d/et3r-rank-closed-last-unchecked.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/LeadingCount.lean` | [et3r-rank-closed-leading-count.md](language.d/et3r-rank-closed-leading-count.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntryLevelHoist.lean` | [et3r-rank-closed-level-hoist-routes.md](language.d/et3r-rank-closed-level-hoist-routes.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/LexLift.lean` | [et3r-rank-closed-lex-lift.md](language.d/et3r-rank-closed-lex-lift.md) |  |
