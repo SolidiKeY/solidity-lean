@@ -23,12 +23,27 @@ The related `IterableMapping` benchmark uses a zero-based index and an `inserted
 Its total-specification port discharges the getter and setter obligations and leaves the
 combined removal obligation open.
 
-* `spec_*`: the clauses of the constructor and of ten of the twelve functions, by `sol_prove`. An `ensures` is a
-  box: it speaks of runs that commit. `clear` and `keys` have weaker theorems
-  (`clear_owner`, `keys_length`).
-* `*_reverts`: when a call cannot commit. `get_commits`, `set_commits`: when it does.
-* `EnumerableMap/Blockers.lean`: what is refused or stays open, on the smallest contract that
-  shows it.
+The boxed specifications close for the constructor, `transferOwnership`, `set`, `increase`,
+`remove`, `get`, `tryGet`, `getOr`, `contains`, `length`, and `at`. `clear_owner` and
+`keys_length` give partial coverage for `clear()` and `keys()`. `owner_getter_refused`
+accounts for the thirteenth ABI entry. The separate `Calls` module proves additional
+successful-call diamonds for owner transfer, absent removal, and the four scalar and tuple
+queries `contains`, `getOr`, `length`, and `tryGet`. `Steps` establishes initialized storage
+and individual storage operations against the mathematical map.
+
+The limits below are ordered by the number of affected calls. Documentation status refers
+to `docs/semantic-gaps.md`.
+
+| Limit and checked control | Candidate support | Documented |
+| --- | --- | --- |
+| 10 calls and the invariant: quantified storage-array frames and inverse (`element_frame`, `quantified_link`) | `Calculus/CloseAll.lean`, `addInstances` | Related memory and array-length cases |
+| 7 calls and the constructor: logs and custom-error results (`event_dropped`, `error_dropped`) | `Syntax/Grammar.lean`, `expandStmt`; `Syntax/Elab/Arms.lean`, `elabStmt1With` | Logs and revert data |
+| 1 call: `clear` loop and array delete (`loop_length`, `loop_delete`) | `Calculus/CloseScoped/Leaf.lean`, `holds_bind_anonSt` | Related loop closer costs |
+| 1 call: `keys` reference result and copy (`reference_result`, `copy_element`) | `Calculus/SurfaceSpec.lean`, `specPiecesWithContextV1`; `Calculus/MemRead/Laws.lean`, `copyFieldRd?` | Related storage-copy observation |
+| 1 ABI entry: synthesized `owner` getter (`owner_getter_refused`) | `Syntax/Contract.lean`, `contract!` | Unlisted for this input path |
+| 1 call each: reduced in-bounds `at` diamond (`Calls`) and `increase` overflow (`overflow_reverts`) | `Calculus/ProvesDerive.lean`, `runK`; `Calculus/Close.lean`, `sol_close_finish` | Related panic payload boundary |
+| 1 call: disjunctive premise (`disjunctive_premise`) | `Calculus/ProvesDerive.lean`, `runK` | Unlisted |
+| 1 header affected by quoting: comments and bare `at` (`comments_refused`, `at_refused`) | `Syntax/Contract.lean`, `sol_member` | Related keyword collision |
 -/
 namespace Solidity.Examples.Stress.EnumerableMap
 

@@ -32,13 +32,6 @@ theorem length_commits :
     ⊢ dl!{ ⟨ uint256 r = length(); ⟩ r == _keys.length } := by
   sol_prove
 
-/-- The box for `at` is proved by `spec_at` in the contract module.
-The closer leaves the diamond for an arbitrary in-bounds index open. -/
-example : (⊢ dl!{ i < _keys.length → ⟨ (address a, uint256 b) = «at»(i); ⟩
-    a == _keys[i] && b == _values[a] }) ∨ True := by
-  fail_if_success (left; sol_prove; all_goals (sol_leaf; sol_close); done)
-  exact Or.inr trivial
-
 theorem remove_absent_commits :
     ⊢ dl!{ msg.sender == owner → _index[k] == 0 → ⟨ bool r = remove(k); ⟩ r == false } := by
   sol_prove
@@ -50,5 +43,33 @@ theorem tryGet_present_commits :
 theorem tryGet_missing_commits :
     ⊢ dl!{ _index[k] == 0 → ⟨ (bool p, uint256 r) = tryGet(k); ⟩ p == false && r == _values[k] } := by
   sol_prove
+
+namespace ArrayReadLimit
+
+def ArrayReader : Contract := contract!{
+  address[] ks;
+  function readAt(uint256 i) external view returns (address) {
+    if (i >= ks.length) { revert(); }
+    return ks[i];
+  }
+}
+local instance : InContract := ⟨ArrayReader⟩
+
+-- Keep the guard and one storage read from `at`, with a single value result.
+/--
+error: unsolved goals
+case leaf1
+⊢ dl{ ∀ uint i, i < ks.length, { a := 0 }, { se1 := i }, { se2 := 0 }, { se4 := ks.length }, { se3 := se1 >= se4 },
+    se3 = true ⟹ false }
+
+case leaf2
+⊢ dl{ ∀ uint i, i < ks.length, { a := 0 }, { se1 := i }, { se2 := 0 }, { se4 := ks.length }, { se3 := se1 >= se4 },
+    se3 = false, { se2 := find(storage, ks[se1]) }, { a := se2 } ⟹ a = find(storage, ks[i]) }
+-/
+#guard_msgs in
+example : ⊢ dl!{ i < ks.length → ⟨ address a = readAt(i); ⟩ a == ks[i] } := by
+  sol_prove
+
+end ArrayReadLimit
 
 end Solidity.Examples.Stress.EnumerableMap.Calls
