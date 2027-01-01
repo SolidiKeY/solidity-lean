@@ -188,7 +188,7 @@ noncomputable def last (C : Contract) (t : Call → ElabScope → Nat) (i : Call
 /-- **What is asked of the base**: every strict drop of `refined C` is one of `t`. -/
 def Follows (C : Contract) (t : Call → ElabScope → Nat) : Prop :=
   ∀ i j sc sc', refined C i sc < refined C j sc' → t i sc < t j sc'
-private theorem tower_high (n : Nat) (sc : ElabScope) : refined C (.hoist (tower n)) sc = 4 * (n + 1) := by
+theorem tower_high (n : Nat) (sc : ElabScope) : refined C (.hoist (tower n)) sc = 4 * (n + 1) := by
   have w : ∀ n, weight C (tower n) = n + 1 := fun n => by induction n <;> simp only [tower, Nat.repeat, weight] at * <;> omega
   have := w n; cases n <;> simp only [refined, tower, Nat.repeat, hoistCost] at this ⊢ <;> omega
 theorem charge_mono (base : Follows C t) {j k m n : Nat} (hj : j ≤ k) (hn : m ≤ n) :
