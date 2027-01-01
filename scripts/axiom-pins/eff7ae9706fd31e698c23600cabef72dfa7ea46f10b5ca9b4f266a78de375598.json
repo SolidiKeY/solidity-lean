@@ -34,6 +34,11 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Examples/MachineSpec/Enum.lean:Solidity.Examples.MachineSpec.Enum.ranged": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Examples/MachineSpec/Enum.lean:Solidity.Examples.MachineSpec.Enum.reset_generated": [
   "Classical.choice",
   "Quot.sound",

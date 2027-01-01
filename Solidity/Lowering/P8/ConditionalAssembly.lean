@@ -1,12 +1,9 @@
 import Solidity.Lowering.P8.CheckedFrontendAdmission
 import Solidity.Lowering.P8.ProducerAssembly
-import Solidity.Lowering.P8.DeclarationGraphAdmission
 
-/-! H12 conditional consumer assembly. Missing semantic facts are explicit
-structure fields/arguments, not opaque constants or fabricated instances.
-Frozen constructors, H15 graph/refusal coverage and every premise are unchanged.
-No concrete SourceSpec, resource implementation or actual-source adequacy is
-supplied. In particular this does not inhabit the frozen producer over Nat. -/
+/-! H12 conditional producer assembly: the missing semantic facts are explicit
+arguments. No SourceSpec, resource implementation or actual-source adequacy is
+supplied, so this does not inhabit the frozen producer over Nat. -/
 namespace Solidity.Lowering.P8.ConditionalAssembly
 open Solidity.Roadmap P8a
 
@@ -56,46 +53,6 @@ theorem accepts_checked (checked : CheckedFrontend S) (extraction : Extractor ro
   rw [produced]
   rfl
 
-/-- The graph/refusal field is the EXACT owner-reviewed H15 Admission, indexed
-by this assembled producer. This value remains an explicit V07 obligation. -/
-def withGraphs (checked : CheckedFrontend S) (extraction : Extractor roots)
-    (facts : ModelFacts S) (failures : FailureProjection S)
-    (realization : SourceRealization reference origins failures)
-    (graphs : V07.LocationGraphInterface.Admission
-      (producer checked extraction facts failures realization)) :
-    DeclarationGraphAdmission.Producer S reference origins roots :=
-  ⟨producer checked extraction facts failures realization, graphs⟩
-
-/-- Bridge a concrete checked receipt to the exact accepted Source origin,
-artifact and admissible-location graph contract. No success oracle or graph
-instance is constructed here: the published total Admission field is required. -/
-theorem checked_graphs (checked : CheckedFrontend S) (extraction : Extractor roots)
-    (facts : ModelFacts S) (failures : FailureProjection S)
-    (realization : SourceRealization reference origins failures)
-    (graphs : V07.LocationGraphInterface.Admission
-      (producer checked extraction facts failures realization))
-    (i : S.Input) (r : S.Resolved) (cert : checked.Cert)
-    (produced : checked.produce i = some (r,cert)) (art : Artifact) (loc : Source.DataLoc) :
-    ∃ n, ∃ G : TypeGraph.Schema n, Nonempty
-      (V07.LocationGraphInterface.LocationDeclarationGraph
-        (V07.P8Bindings.acceptedSource (producer checked extraction facts failures realization)
-          i r (accepts_checked checked extraction facts failures realization i r cert produced) art).1 loc G) :=
-  graphs.graphs i r (accepts_checked checked extraction facts failures realization i r cert produced) art loc
-
-/-- Actual Source local-declaration refusal is retained verbatim, rather than
-replaced by an all-locations mapping graph or a weakened profile exclusion. -/
-theorem checked_source_refuses (checked : CheckedFrontend S) (extraction : Extractor roots)
-    (facts : ModelFacts S) (failures : FailureProjection S)
-    (realization : SourceRealization reference origins failures)
-    (graphs : V07.LocationGraphInterface.Admission
-      (producer checked extraction facts failures realization))
-    (i : S.Input) (r : S.Resolved) (cert : checked.Cert)
-    (produced : checked.produce i = some (r,cert)) (art : Artifact) :
-    V07.LocationGraphInterface.SourceRefusesNonAdmissible
-      (V07.P8Bindings.acceptedSource (producer checked extraction facts failures realization)
-        i r (accepts_checked checked extraction facts failures realization i r cert produced) art).1 :=
-  graphs.source_refuses i r (accepts_checked checked extraction facts failures realization i r cert produced) art
-
 /-- info: 'Solidity.Lowering.P8.ConditionalAssembly.admissionHalf' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms admissionHalf
 /-- info: 'Solidity.Lowering.P8.ConditionalAssembly.producer' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -104,8 +61,4 @@ theorem checked_source_refuses (checked : CheckedFrontend S) (extraction : Extra
 #guard_msgs (whitespace := lax) in #print axioms accepted_iff
 /-- info: 'Solidity.Lowering.P8.ConditionalAssembly.accepts_checked' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms accepts_checked
-/-- info: 'Solidity.Lowering.P8.ConditionalAssembly.checked_graphs' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms checked_graphs
-/-- info: 'Solidity.Lowering.P8.ConditionalAssembly.checked_source_refuses' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms checked_source_refuses
 end Solidity.Lowering.P8.ConditionalAssembly

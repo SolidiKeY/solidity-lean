@@ -1,0 +1,411 @@
+import Solidity.Examples.Benchmark.Governance.DutchAuction
+import Solidity.Examples.TotalSpecs.FunctionModifier
+import Solidity.Examples.TotalSpecs.OZReentrancyGuard
+import Solidity.Examples.TotalSpecs.Ownable2Step
+import Solidity.Examples.TotalSpecs.UniswapV2Library
+import Solidity.Examples.TotalSpecs.WadMath
+import Solidity.Semantics.Deploy
+
+/-! Total specification of the Dutch auction's `getPrice` and its uses: `getPrice` returns
+exactly where `priceReq` holds (`getPrice_total`), which is `Affordable` on the integers
+(`priceReq_iff_affordable`, `getPrice_returns_iff`); a constructor run that returns leaves
+the storage `Priced` (`constructor_priced`), and on such a storage `getPrice` returns from
+`startAt` to `expiresAt`, never a higher price later (`priced_schedule`); after `expiresAt` it
+may revert (`expired_reverts`), so `requires block.timestamp >= startAt` is not enough
+(`started_not_total`). -/
+
+namespace Solidity.Examples.TotalSpecs.DutchAuction
+
+open Solidity.Examples.Benchmark.Governance.DutchAuction
+open Solidity.Examples.TotalSpecs.FunctionModifier (total_of_revertOnly)
+open Solidity.Examples.TotalSpecs.OZReentrancyGuard (call_revertOnly returns_of_diamond)
+open Solidity.Examples.TotalSpecs.UniswapV2Library (le_tdiv tdiv_range)
+open Solidity.Examples.TotalSpecs.Ownable2Step (declLocal_revertOnly run_cons_revertOnly)
+open Solidity.Examples.TotalSpecs.WadMath (Word.bounds Word.of checked_bind checked_some div_bind)
+open scoped Scoped
+
+local instance : InContract := ⟨DutchAuction⟩
+
+/-! ## The storage as integers -/
+
+/-- `type(uint).max`. -/
+abbrev maxUint : Int :=
+  115792089237316195423570985008687907853269984665640564039457584007913129639935
+
+/-- The value of the `uint` state variable `x`. -/
+def num (st : Storage DutchAuction) (x : Name)
+    (h : DutchAuction.rootType x = some (.prim .uint) := by rfl) : Int :=
+  (st.get h).view.val
+
+/-- `startingPrice - discountRate * (t - startAt)`, on the integers. -/
+def price (st : Storage DutchAuction) (t : Int) : Int :=
+  num st "startingPrice" - num st "discountRate" * (t - num st "startAt")
+
+/-- At `t` the auction has started and the discount is at most the starting price. -/
+def Affordable (st : Storage DutchAuction) (t : Int) : Prop :=
+  num st "startAt" ≤ t ∧ num st "discountRate" * (t - num st "startAt") ≤ num st "startingPrice"
+
+/-- **The relation the constructor establishes**: `startAt <= expiresAt`, and the discount at
+`expiresAt` is at most `startingPrice`. -/
+def Priced (st : Storage DutchAuction) : Prop :=
+  num st "startAt" ≤ num st "expiresAt" ∧
+    num st "discountRate" * (num st "expiresAt" - num st "startAt") ≤ num st "startingPrice"
+
+theorem num_range (st : Storage DutchAuction) (x : Name) (h) :
+    0 ≤ num st x h ∧ num st x h ≤ maxUint :=
+  UniswapV2Library.range (st.get h).view
+
+/-- A later discount is no smaller. -/
+theorem discount_mono (st : Storage DutchAuction) {t t' : Int} (h : t ≤ t') :
+    num st "discountRate" * (t - num st "startAt") ≤
+      num st "discountRate" * (t' - num st "startAt") :=
+  Int.mul_le_mul_of_nonneg_left (by omega) (num_range st _ _).1
+
+theorem denote_num {Γ : Ctx} (τ : State DutchAuction Γ) (x : Name)
+    (h : DutchAuction.rootType x = some (.prim .uint)) :
+    Tm.denote τ (.app2 .find (.app0 .storage) (.app0 (.root x h))) =
+      some (τ.storage.get h).view := by
+  refine congrArg some ?_
+  show SVal.wordOf (SVal.findM (τ.storage.get h) .nil) = _
+  cases τ.storage.get h
+  rfl
+
+/-! ## (1) The total specification -/
+
+def priceCall : Fml DutchAuction [] := dl!{ [ uint r = getPrice(); ] true }
+
+/-- `requires block.timestamp >= startAt; requires discountRate * (block.timestamp - startAt)`
+within `uint`, by a quotient that cannot overflow, and at most `startingPrice`. -/
+def priceReq : Fml DutchAuction [] := cdlIn![]{
+  startAt <= block.timestamp ∧
+    (discountRate != 0 → block.timestamp - startAt <= 115792089237316195423570985008687907853269984665640564039457584007913129639935 / discountRate) ∧
+    discountRate * (block.timestamp - startAt) <= startingPrice }
+
+/-- `priceReq` without the quotient, a checked product out of `uint` making its comparison
+false: the form `sol_close` takes. -/
+def checkedReq : Fml DutchAuction [] := cdlIn![]{
+  startAt <= block.timestamp ∧ discountRate * (block.timestamp - startAt) <= startingPrice }
+
+/-- `ensures \result == \old(startingPrice) - \old(discountRate) * (block.timestamp -
+\old(startAt));`. -/
+abbrev priceEns : Fml DutchAuction [.val .uint, .oldNet, .old] := cdlIn![old, oldNet, uint r]{
+  r = find(old, startingPrice) - find(old, discountRate) * (block.timestamp - find(old, startAt)) }
+
+/-- `assignable \nothing;`: each of the contract's seven state variables is unchanged. -/
+abbrev priceFrame : Fml DutchAuction [.val .uint, .oldNet, .old] := cdlIn![old, oldNet, uint r]{
+  find(storage, seller) = find(old, seller) ∧
+    find(storage, startingPrice) = find(old, startingPrice) ∧
+    find(storage, startAt) = find(old, startAt) ∧
+    find(storage, expiresAt) = find(old, expiresAt) ∧
+    find(storage, discountRate) = find(old, discountRate) ∧
+    find(storage, sold) = find(old, sold) ∧
+    find(storage, winner) = find(old, winner) }
+
+/-- The checked comparison `d * (t - s) <= p`, for `s <= t`, on the integers. -/
+theorem checked_discount {s t d p : PrimTy.uint.Denote} (h : s.1 ≤ t.1) :
+    (((if 0 ≤ t.1 - s.1 ∧ t.1 - s.1 <
+            115792089237316195423570985008687907853269984665640564039457584007913129639936 then
+          some (CloseS.uintOf (t.1 - s.1)) else none).bind fun b =>
+        if 0 ≤ d.1 * b.1 ∧ d.1 * b.1 <
+            115792089237316195423570985008687907853269984665640564039457584007913129639936 then
+          some (CloseS.uintOf (d.1 * b.1)) else none).bind
+      fun x => some (decide (x.1 ≤ p.1))) = some true ↔ d.1 * (t.1 - s.1) ≤ p.1 := by
+  have h1 := Word.bounds s; have h2 := Word.bounds t; have h3 := Word.bounds p
+  simp only [Option.bind_assoc, checked_bind, Option.some.injEq, decide_eq_true_eq]
+  constructor
+  · rintro ⟨v, hv, w, hw, hp⟩
+    rwa [← hv, ← hw]
+  · intro hp
+    obtain ⟨v, hv⟩ := Word.of (n := t.1 - s.1) (by omega)
+    obtain ⟨w, hw⟩ := Word.of (n := d.1 * (t.1 - s.1))
+      ⟨Int.mul_nonneg (Word.bounds d).1 (by omega), by omega⟩
+    exact ⟨v, hv, w, by rw [hw, hv], by omega⟩
+
+/-- The checked comparison `t - s <= type(uint).max / d` bounds the product. -/
+theorem checked_quotient {s t d : PrimTy.uint.Denote} (h : s.1 ≤ t.1) (h0 : d.1 ≠ 0) :
+    ((if 0 ≤ t.1 - s.1 ∧ t.1 - s.1 <
+            115792089237316195423570985008687907853269984665640564039457584007913129639936 then
+          some (CloseS.uintOf (t.1 - s.1)) else none).bind fun x =>
+        ((if d.1 = 0 then none else some (Int.tdiv maxUint d.1)).bind PrimTy.uint.ofInt?).bind
+          fun b => some (decide (x.1 ≤ b.1))) = some true ↔ d.1 * (t.1 - s.1) ≤ maxUint := by
+  have h1 := Word.bounds s; have h2 := Word.bounds t; have h3 := Word.bounds d
+  have hd : 0 < d.1 := by omega
+  rw [Int.mul_comm, ← le_tdiv (by decide) hd]
+  simp only [checked_bind, div_bind, Option.some.injEq, decide_eq_true_eq]
+  constructor
+  · rintro ⟨v, hv, -, w, hw, hp⟩
+    rwa [← hv, ← hw]
+  · intro hp
+    have hq := tdiv_range (n := maxUint) (by decide) hd
+    obtain ⟨v, hv⟩ := Word.of (n := t.1 - s.1) (by omega)
+    obtain ⟨w, hw⟩ := Word.of (n := maxUint.tdiv d.1) ⟨hq.1, Int.lt_of_le_of_lt hq.2 (by decide)⟩
+    exact ⟨v, hv, h0, w, hw, by rwa [hv, hw]⟩
+
+theorem checkedReq_iff (σ : State DutchAuction []) :
+    holds σ checkedReq ↔ Affordable σ.storage σ.tx.timestamp.1 := by
+  unfold checkedReq
+  sol_close_eval
+  simp only [denote_num, Option.bind_some]
+  rw [Option.some.injEq, decide_eq_true_eq]
+  exact and_congr_right checked_discount
+
+/-- **`priceReq` is the three bounds on the integers.** -/
+theorem priceReq_iff (σ : State DutchAuction []) :
+    holds σ priceReq ↔ num σ.storage "startAt" ≤ σ.tx.timestamp.1 ∧
+      num σ.storage "discountRate" * (σ.tx.timestamp.1 - num σ.storage "startAt") ≤ maxUint ∧
+      num σ.storage "discountRate" * (σ.tx.timestamp.1 - num σ.storage "startAt") ≤
+        num σ.storage "startingPrice" := by
+  unfold priceReq
+  sol_close_eval
+  simp only [denote_num, Option.bind_some]
+  rw [Option.some.injEq, decide_eq_true_eq]
+  refine and_congr_right fun h => and_congr ?_ (checked_discount h)
+  by_cases h0 : num σ.storage "discountRate" = 0
+  · rw [h0, Int.zero_mul]
+    exact iff_of_true (fun hn => absurd (congrArg some (Subtype.ext h0)) hn) (by decide)
+  · exact (forall_prop_of_true fun e => h0 (congrArg Subtype.val (Option.some.inj e))).trans
+      (checked_quotient h h0)
+
+theorem priceReq_iff_affordable (σ : State DutchAuction []) :
+    holds σ priceReq ↔ Affordable σ.storage σ.tx.timestamp.1 := by
+  have := (num_range σ.storage "startingPrice" rfl).2
+  rw [priceReq_iff]
+  exact ⟨fun h => ⟨h.1, h.2.2⟩, fun h => ⟨h.1, Int.le_trans h.2 this, h.2⟩⟩
+
+/-- `getPrice`'s body halts only by a revert (`Prog.revOnly` has no case for its
+`uint x = e;`). -/
+theorem body_revertOnly (σ : State DutchAuction [.val .uint]) :
+    (Prog.run σ (call_part% 2 priceCall)).RevertOnly :=
+  run_cons_revertOnly (declLocal_revertOnly _ _) (run_cons_revertOnly (declLocal_revertOnly _ _)
+    (Prog.run_revertOnly _ rfl)) σ
+
+theorem getPrice_normal : Fml.Valid (FunContract.obligation (call_part% 1 priceCall)
+    (call_part% 2 priceCall) checkedReq (.and priceEns priceFrame) .diamond) := by
+  unfold checkedReq
+  sol_symex; sol_close
+
+theorem getPrice_exceptional : Fml.Valid (FunContract.obligation (call_part% 1 priceCall)
+    (call_part% 2 priceCall) (.not checkedReq) .ff .box) := by
+  unfold checkedReq
+  sol_symex; sol_close
+
+/-- **The total specification of `getPrice`**, for a call in any context `Γ`: where `priceReq`
+holds it returns the exact price and storage is unchanged, elsewhere it reverts. -/
+theorem getPrice_total {Γ : Ctx} (res : Option (Idx Γ (.val .uint))) :
+    TotalSpec (.val .uint (.fresh "se" 1) res) (call_part% 2 priceCall)
+      priceReq priceEns priceFrame := by
+  have hq σ : holds σ priceReq ↔ holds σ checkedReq :=
+    (priceReq_iff_affordable σ).trans (checkedReq_iff σ).symm
+  have h : TotalSpec (.val .uint (.fresh "se" 1) res) (call_part% 2 priceCall)
+      checkedReq priceEns priceFrame :=
+    total_of_revertOnly (by refine FunContract.ofValid ?_; exact getPrice_normal)
+      (by refine FunContract.ofValid ?_; exact getPrice_exceptional) fun _ => body_revertOnly _
+  exact WadMath.conseq h hq fun _ h => h
+
+/-! ## (2) The constructor -/
+
+def ctorCall : Fml DutchAuction [] := dl!{ [ constructor(p, r, d); ] true }
+
+/-- `constructor(p, r, d);` with the locals `p`, `r`, `d` (newest first). -/
+def ctorProg : Prog DutchAuction [.val .uint, .val .uint, .val .uint]
+    [.val .uint, .val .uint, .val .uint] :=
+  .cons (.call "constructor" (call_part% 0 ctorCall) (call_part% 1 ctorCall)
+    (call_part% 2 ctorCall)) .nil
+
+theorem ctor_exact : ⊢ dl!{ [ constructor(p, r, d); ]
+    (startingPrice == p && discountRate == r && startAt == block.timestamp &&
+      expiresAt == block.timestamp + d && p >= r * d) } := by
+  sol_prove
+
+theorem ctor_exact_priced : ⊨ᶠ dl!{
+    (startingPrice == p && discountRate == r && startAt == block.timestamp &&
+      expiresAt == block.timestamp + d && p >= r * d) →
+    (startAt <= expiresAt && discountRate * (expiresAt - startAt) <= startingPrice) } := by
+  sol_close
+
+/-- `[ constructor(p, r, d); ] (startAt <= expiresAt && discountRate * (expiresAt - startAt) <=
+startingPrice)`, from any storage. -/
+theorem ctor_priced : ⊨ᶠ dl!{ [ constructor(p, r, d); ]
+    (startAt <= expiresAt && discountRate * (expiresAt - startAt) <= startingPrice) } :=
+  fun σ d r p => Modality.afterRunTR_imp (ctor_exact.fmlValid σ d r p) fun τ h =>
+    ctor_exact_priced (τ.withEnv ()) τ.env.2.2.1 τ.env.2.1 τ.env.1 h
+
+theorem priced_iff (σ : State DutchAuction []) :
+    holds σ cdlIn![]{ startAt <= expiresAt ∧
+      discountRate * (expiresAt - startAt) <= startingPrice } ↔ Priced σ.storage := by
+  sol_close_eval
+  simp only [denote_num, Option.bind_some]
+  rw [Option.some.injEq, decide_eq_true_eq]
+  exact and_congr_right checked_discount
+
+/-- **A constructor run that returns leaves the storage `Priced`.** -/
+theorem constructor_priced (σ : State DutchAuction [.val .uint, .val .uint, .val .uint]) {o}
+    (h : Prog.run σ ctorProg = .ok o) : Priced o.st.storage := by
+  have h1 : Modality.box.afterRunTR _ (Prog.runFrames σ ctorProg .nil) :=
+    ctor_priced (σ.withEnv ()) σ.env.2.2.1 σ.env.2.1 σ.env.1
+  rw [Prog.runFrames_ok _ h] at h1
+  exact (priced_iff (o.st.withEnv ())).1 h1.1
+
+/-! ## (4) The specification at a diamond call -/
+
+/-- `checkedReq → ⟨ r = getPrice(); ⟩ r = startingPrice - discountRate * (block.timestamp -
+startAt)`, by `getPrice_total`. -/
+theorem getPrice_call : ⊨ᶠ dl!{
+    startAt <= block.timestamp && discountRate * (block.timestamp - startAt) <= startingPrice →
+    ⟨ r = getPrice(); ⟩ r = startingPrice - discountRate * (block.timestamp - startAt) } := by
+  total_contract .view (getPrice_total _)
+  · exact fun σ _ h => ⟨(priceReq_iff_affordable (σ.withEnv ())).2
+      ((checkedReq_iff (σ.withEnv ())).1 h), nofun⟩
+  · sol_symex; sol_close
+
+/-! ## (3) From `startAt` to `expiresAt` -/
+
+/-- `r = getPrice();` with the local `r`. -/
+def priceProg : Prog DutchAuction [.val .uint] [.val .uint] :=
+  .cons (.call "getPrice" .nil (.val .uint (.fresh "se" 1) (some .here))
+    (call_part% 2 priceCall)) .nil
+
+/-- The state `σ` in a block at time `t`. -/
+def atTime {Γ : Ctx} (σ : State DutchAuction Γ) (t : PrimTy.uint.Denote) : State DutchAuction Γ :=
+  { σ with tx := { σ.tx with timestamp := t } }
+
+/-- `r = getPrice();` at time `t` returns, with `r == v`. -/
+def Returns (σ : State DutchAuction [.val .uint]) (t v : PrimTy.uint.Denote) : Prop :=
+  ∃ o, Prog.run (atTime σ t) priceProg = .ok o ∧ TEnv.get (t := .val .uint) .here o.st.env = v
+
+theorem priceProg_revertOnly (σ : State DutchAuction [.val .uint]) :
+    (Prog.run σ priceProg).RevertOnly :=
+  run_cons_revertOnly (fun _ => call_revertOnly fun _ => body_revertOnly _)
+    (Prog.run_revertOnly .nil rfl) σ
+
+theorem ens_price (τ : State DutchAuction [.val .uint])
+    (h : holds τ cdlIn![uint r]{
+      r = startingPrice - discountRate * (block.timestamp - startAt) }) :
+    (TEnv.get (t := .val .uint) .here τ.env : PrimTy.uint.Denote).1 =
+      price τ.storage τ.tx.timestamp.1 := by
+  revert h
+  sol_close_eval
+  simp only [denote_num, Option.bind_some]
+  intro h
+  replace h := h.symm
+  simp only [Option.bind_assoc, checked_bind] at h
+  obtain ⟨v, hv, w, hw, h⟩ := h
+  refine (checked_some.1 h).trans ?_
+  rw [hw, hv]
+  rfl
+
+/-- **When `getPrice` returns, and what**, from any state: exactly where the auction has started
+and the discount is at most `startingPrice`, and then the exact price. -/
+theorem getPrice_returns_iff (σ : State DutchAuction [.val .uint]) (t v : PrimTy.uint.Denote) :
+    Returns σ t v ↔ Affordable σ.storage t.1 ∧ v.1 = price σ.storage t.1 := by
+  have ok (ha : Affordable σ.storage t.1) :
+      ∃ w : PrimTy.uint.Denote, Returns σ t w ∧ w.1 = price σ.storage t.1 := by
+    obtain ⟨o, e, h⟩ := returns_of_diamond (priceProg_revertOnly (atTime σ t))
+      (getPrice_call (atTime (σ.withEnv ()) t) σ.env.1
+        ((checkedReq_iff (atTime (σ.withEnv ()) t)).2 ha))
+    have hf := (Prog.run_frame priceProg (μ := .view) rfl 0 e).1
+    have hp := ens_price o.st h
+    rw [(hf.keeps (by decide)).1, hf.tx] at hp
+    exact ⟨_, ⟨o, e, rfl⟩, hp⟩
+  constructor
+  · rintro ⟨o, ho, hv⟩
+    have ha : Affordable σ.storage t.1 := by
+      refine Classical.byContradiction fun hn => ?_
+      obtain ⟨e, he, -⟩ := (getPrice_total (Γ := [.val .uint]) (some .here)).revert.call_reverts
+        "getPrice" (args := .nil) (σ := atTime σ t) (a := ()) rfl
+        (fun h => hn ((priceReq_iff_affordable _).1 h))
+      rw [show Prog.run (atTime σ t) priceProg = .error e from
+        Taclets.LoopRun.run_cons_error he] at ho
+      cases ho
+    obtain ⟨w, ⟨o', ho', hw⟩, hp⟩ := ok ha
+    rw [ho] at ho'
+    cases ho'
+    exact ⟨ha, by rw [← hv, hw, hp]⟩
+  · rintro ⟨ha, hv⟩
+    obtain ⟨w, hw, hp⟩ := ok ha
+    rwa [show v = w from Subtype.ext (hv.trans hp.symm)]
+
+/-- Any two returned prices of one storage, `Priced` or not: the later is not higher. -/
+theorem later_not_higher (σ : State DutchAuction [.val .uint]) {t t' v v' : PrimTy.uint.Denote}
+    (ht : t.1 ≤ t'.1) (h : Returns σ t v) (h' : Returns σ t' v') : v'.1 ≤ v.1 := by
+  have h := ((getPrice_returns_iff ..).1 h).2
+  have h' := ((getPrice_returns_iff ..).1 h').2
+  have := discount_mono σ.storage ht
+  unfold price at h h'
+  omega
+
+/-- **On a `Priced` storage `getPrice` returns at every time from `startAt` to `expiresAt`**, and
+the price at the later of two such times is not higher. -/
+theorem priced_schedule (σ : State DutchAuction [.val .uint]) (h : Priced σ.storage)
+    (t t' : PrimTy.uint.Denote) (hs : num σ.storage "startAt" ≤ t.1) (ht : t.1 ≤ t'.1)
+    (he : t'.1 ≤ num σ.storage "expiresAt") :
+    ∃ v v', Returns σ t v ∧ Returns σ t' v' ∧ v'.1 ≤ v.1 := by
+  have ret (u : PrimTy.uint.Denote) (hu : num σ.storage "startAt" ≤ u.1)
+      (hu' : u.1 ≤ num σ.storage "expiresAt") : ∃ v, Returns σ u v := by
+    have h1 := Int.le_trans (discount_mono σ.storage hu') h.2
+    have h0 := Int.mul_nonneg (num_range σ.storage "discountRate" rfl).1 (Int.sub_nonneg.2 hu)
+    have hp := num_range σ.storage "startingPrice" rfl
+    obtain ⟨v, hv⟩ := Word.of (n := price σ.storage u.1) (by
+      unfold price; unfold maxUint at hp; omega)
+    exact ⟨v, (getPrice_returns_iff ..).2 ⟨⟨hu, h1⟩, hv⟩⟩
+  obtain ⟨v, hv⟩ := ret t hs (Int.le_trans ht he)
+  obtain ⟨v', hv'⟩ := ret t' (Int.le_trans hs ht) he
+  exact ⟨v, v', hv, hv', later_not_higher σ ht hv hv'⟩
+
+/-! ## (5) Control: after the expiry -/
+
+/-- `constructor(10, 1, 10);` deployed at time 5, read at time 16. -/
+def expired : State DutchAuction [] :=
+  match Contract.deployT DutchAuction (sol{ constructor(10, 1, 10); }) { timestamp := ⟨5, rfl⟩ } with
+  | .ok τ => atTime τ ⟨16, rfl⟩
+  | .error _ => State.init _
+
+/-- The deployment returned, and `expired` is after `expiresAt`. -/
+theorem expired_values : num expired.storage "startingPrice" = 10 ∧
+    num expired.storage "discountRate" = 1 ∧ num expired.storage "startAt" = 5 ∧
+    num expired.storage "expiresAt" = 15 ∧ expired.tx.timestamp.1 = 16 := by
+  decide +kernel
+
+theorem expired_priced : Priced expired.storage := by
+  obtain ⟨h1, h2, h3, h4, -⟩ := expired_values
+  unfold Priced
+  rw [h1, h2, h3, h4]; decide
+
+/-- `getPrice` reverts after the expiry: the discount 11 exceeds the price 10. -/
+theorem expired_reverts : ∃ e, Prog.run (CallRet.enterT (call_part% 1 priceCall) expired).st
+    (call_part% 2 priceCall) = .error e ∧ (e = .revert ∨ ∃ d, e = .revertWith d) := by
+  refine (getPrice_total _).revert expired fun h => ?_
+  obtain ⟨h1, h2, h3, -, h5⟩ := expired_values
+  have := ((priceReq_iff_affordable _).1 h).2
+  rw [h1, h2, h3, h5] at this
+  exact absurd this (by decide)
+
+/-- **`requires block.timestamp >= startAt;` alone gives no total specification of `getPrice`**,
+whatever the `ensures` and the frame. -/
+theorem started_not_total (ens frame : Fml DutchAuction [.val .uint, .oldNet, .old]) :
+    ¬ TotalSpec (call_part% 1 priceCall) (call_part% 2 priceCall)
+      cdlIn![]{ block.timestamp >= startAt } ens frame := by
+  refine TotalSpec.not_of_reverts expired ?_ expired_reverts
+  sol_close_eval
+  simp only [denote_num, Option.bind_some]
+  rw [Option.some.injEq, decide_eq_true_eq]
+  obtain ⟨-, -, h3, -, h5⟩ := expired_values
+  show num expired.storage "startAt" ≤ _
+  rw [h3, h5]; decide
+
+/-- info: 'Solidity.Examples.TotalSpecs.DutchAuction.getPrice_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms getPrice_total
+/-- info: 'Solidity.Examples.TotalSpecs.DutchAuction.constructor_priced' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms constructor_priced
+/-- info: 'Solidity.Examples.TotalSpecs.DutchAuction.getPrice_call' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms getPrice_call
+/-- info: 'Solidity.Examples.TotalSpecs.DutchAuction.getPrice_returns_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms getPrice_returns_iff
+/-- info: 'Solidity.Examples.TotalSpecs.DutchAuction.priced_schedule' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms priced_schedule
+/-- info: 'Solidity.Examples.TotalSpecs.DutchAuction.later_not_higher' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms later_not_higher
+/-- info: 'Solidity.Examples.TotalSpecs.DutchAuction.started_not_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms started_not_total
+
+end Solidity.Examples.TotalSpecs.DutchAuction
