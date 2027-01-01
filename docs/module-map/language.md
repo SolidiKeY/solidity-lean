@@ -366,6 +366,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/RequireRequestTransfer.lean` | [et3r-rank-closed-final-core-require-tran.md](language.d/et3r-rank-closed-final-core-require-tran.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EncoderGeneratedValue.lean` | [et3r-rank-closed-final-encoder-generated.md](language.d/et3r-rank-closed-final-encoder-generated.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/CallValueGeneratedValue.lean` | [et3r-rank-closed-final-outside-call-valu.md](language.d/et3r-rank-closed-final-outside-call-valu.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/SliceGeneratedErrorValue.lean` | [et3r-rank-closed-final-slices-generated.md](language.d/et3r-rank-closed-final-slices-generated.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/WriteGeneratedCharges.lean` | [et3r-rank-closed-final-writes-generated.md](language.d/et3r-rank-closed-final-writes-generated.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/FreshCallValuePayment.lean` | [et3r-rank-closed-fresh-call-value-payment.md](language.d/et3r-rank-closed-fresh-call-value-payment.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/FreshCallValue.lean` | [et3r-rank-closed-fresh-call-value.md](language.d/et3r-rank-closed-fresh-call-value.md) |  |
