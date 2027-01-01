@@ -1,0 +1,1 @@
+| `Examples/TotalSpecs/RateLimiter.lean` | Total specification of the ported rate-limited `withdraw`, for `Prog.run`: the exact success condition, new period end, amount and ledger; two withdrawals in one period stay below the limit; a control without the limit condition. |

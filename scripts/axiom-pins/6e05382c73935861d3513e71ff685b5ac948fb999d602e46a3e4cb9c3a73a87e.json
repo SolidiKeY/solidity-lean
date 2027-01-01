@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/Stress/VaultVirtualShares/Reverts.lean:Solidity.Examples.Stress.VaultVirtualShares.Reverts.redeem_reverts_allowance": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

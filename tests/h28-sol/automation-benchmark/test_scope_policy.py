@@ -31,7 +31,7 @@ class ScopePolicyTests(unittest.TestCase):
  def test_staged_outside_deletion(self):
   self.git('rm','-q',self.outside);self.assertIn(self.outside,scope_violations(self.published,self.root))
  def test_untracked_outside_rejected_owned_allowed(self):
-  self.write('outside.txt','untracked');self.write('Solidity/Automation/H28/Allowed.lean','owned');self.assertEqual(scope_violations(self.published,self.root),['outside.txt'])
+  self.write('outside.txt','untracked');self.write('Solidity/Automation/Benchmark/Allowed.lean','owned');self.assertEqual(scope_violations(self.published,self.root),['outside.txt'])
  def test_adoption_requires_all_ancestry(self):
   self.assertTrue(all(adoption_ancestry(self.published,self.previous,self.root).values()))
  def test_missing_published_ancestry(self):

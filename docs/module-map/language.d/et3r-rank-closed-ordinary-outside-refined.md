@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/OrdinaryOutsideRefined.lean` | `nested_cut_agree` lifts ordinary Outside cut agreement to `FreshCallValue.refined C` with the same leading count, payment and eight `NestedLow` shape bounds. |

@@ -1,0 +1,52 @@
+{
+ "Solidity/Examples/SumInvariants/Pausable.lean:Solidity.Examples.SumInvariants.Pausable.Control.sum_not_conserved": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/Pausable.lean:Solidity.Examples.SumInvariants.Pausable.Control.unguarded_moves": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/Pausable.lean:Solidity.Examples.SumInvariants.Pausable.Control.unguarded_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/Pausable.lean:Solidity.Examples.SumInvariants.Pausable.deployed": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/Pausable.lean:Solidity.Examples.SumInvariants.Pausable.functions_keep": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/Pausable.lean:Solidity.Examples.SumInvariants.Pausable.pause_frames": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/Pausable.lean:Solidity.Examples.SumInvariants.Pausable.paused_frozen": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/Pausable.lean:Solidity.Examples.SumInvariants.Pausable.paused_stops": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/Pausable.lean:Solidity.Examples.SumInvariants.Pausable.transfer_conserves": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/SumInvariants/Pausable.lean:Solidity.Examples.SumInvariants.Pausable.unpause_frames": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

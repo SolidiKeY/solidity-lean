@@ -3,10 +3,11 @@ import Solidity.Examples.Tactics.OpenLoops.RowsNine.Finish
 /-!
 # `binomialRowsNine`, the nested-loop binomial over nine memory rows
 
-The original walk is checked in 128-step chunks. Three continuation lemmas
-checkpoint it after four iterations each, so no module elaborates the entire
-walk under the slow library's per-module time cap. Each continuation is
-kernel checked; the final theorem composes them without changing the problem.
+The walk is certified in segments with a 128-step search bound
+(`RowsNine/Checkpoint.lean`), at most four to a module, so no module checks the
+entire walk. Each stage's theorem reduces the
+goal it starts from to the sequent it leaves; the final theorem composes them
+without changing the problem.
 -/
 
 namespace Solidity.Examples.Tactics.OpenLoops

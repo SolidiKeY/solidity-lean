@@ -67,9 +67,10 @@ private abbrev E (S : Name) : SpecExpr := .field (.name "Phase") S
 private abbrev step (S T : Name) : SpecExpr :=
   .binop .and (.member .uint (.old (.name "phase")) [E S]) (.binop .eqB (.name "phase") (E T))
 
-/-- The two facts are the invariants. -/
+/-- The invariants: `phase` is a declared state, and the two facts. -/
 example : Breaker.inv = [] ∧ Specified.inv =
-    [.imp (.member .uint (.name "phase") [E "Closed"]) spec!(failures < 3),
+    [.member .uint (.name "phase") [E "Closed", E "Tripped", E "Testing"],
+      .imp (.member .uint (.name "phase") [E "Closed"]) spec!(failures < 3),
       .imp (.member .uint (.name "phase") [E "Tripped"]) spec!(failures >= 3)] := ⟨rfl, rfl⟩
 
 /-- Each function ensures one of its transitions. -/

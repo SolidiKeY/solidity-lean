@@ -1,0 +1,1 @@
+| `Examples/NonVacuity/SolkeyTacletsGoal.lean` | `solkeyTacletsDerived` is not empty: the length of each imported list, a derived obligation per file, the refuted entries as underivable obligations, and a wrong `testSimpleAssert` that is not derivable and not `Settled`. |
