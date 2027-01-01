@@ -676,6 +676,10 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Stress/ERC1967Proxy/Limits.lean` | [st-erc1967-proxy.md](examples.d/st-erc1967-proxy.md) |  |
 | `Examples/Stress/GovernorTimelock.lean` | [st-governor-timelock.md](examples.d/st-governor-timelock.md) |  |
 | `Examples/Stress/GovernorTimelock/Blockers.lean` | [st-governor-timelock.md](examples.d/st-governor-timelock.md) |  |
+| `Examples/Stress/HashedTimelock.lean` | [st-hashed-timelock.md](examples.d/st-hashed-timelock.md) |  |
+| `Examples/Stress/HashedTimelock/AnyId.lean` | [st-hashed-timelock.md](examples.d/st-hashed-timelock.md) |  |
+| `Examples/Stress/HashedTimelock/Blockers.lean` | [st-hashed-timelock.md](examples.d/st-hashed-timelock.md) |  |
+| `Examples/Stress/HashedTimelock/Runs.lean` | [st-hashed-timelock.md](examples.d/st-hashed-timelock.md) |  |
 | `Examples/Stress/HookedToken.lean` | [st-hooked-token.md](examples.d/st-hooked-token.md) |  |
 | `Examples/Stress/HookedToken/Callbacks.lean` | [st-hooked-token.md](examples.d/st-hooked-token.md) |  |
 | `Examples/Stress/HookedToken/Sum.lean` | [st-hooked-token.md](examples.d/st-hooked-token.md) |  |
