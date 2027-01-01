@@ -24,6 +24,11 @@ def costModel (F : ForkSpec) : CostModel := ‚ü®F.stipendUnit, F.stipendReserve‚ü
 def stipendRule (F : ForkSpec) (C : Contract) : Roadmap.Evm.StipendRule (Body C) where
   fits b := fitsWith F.costModel F.gas.callStipend b = true
 
+instance (F : ForkSpec) {C : Contract} (body : Body C) :
+    Decidable ((F.stipendRule C).fits body) := by
+  unfold stipendRule
+  infer_instance
+
 theorem osaka_costModel : osaka.costModel = osakaCold := rfl
 
 /-- **The existing rule is the Osaka instance.** -/

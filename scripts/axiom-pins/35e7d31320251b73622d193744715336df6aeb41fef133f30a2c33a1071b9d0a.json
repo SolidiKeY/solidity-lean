@@ -1,0 +1,22 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryPowerSourceLoops.lean:Solidity.ElabKnotLaws.RankClosed.EntryPowerSourceLoops.loop_drops": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryPowerSourceLoops.lean:Solidity.ElabKnotLaws.RankClosed.EntryPowerSourceLoops.lowers_drop": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryPowerSourceLoops.lean:Solidity.ElabKnotLaws.RankClosed.EntryPowerSourceLoops.powerRoots_loop_conditions": [],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryPowerSourceLoops.lean:Solidity.ElabKnotLaws.RankClosed.EntryPowerSourceLoops.powerRoots_prepared": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryPowerSourceLoops.lean:Solidity.ElabKnotLaws.RankClosed.EntryPowerSourceLoops.prepared_stays": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
