@@ -282,6 +282,7 @@ import Solidity.Examples.MachineSpec.EnglishAuction
 import Solidity.Examples.MachineSpec.FundingRound
 import Solidity.Examples.MachineSpec.Order
 import Solidity.Examples.MachineSpec.PiggyBankProofs
+import Solidity.Examples.MachineSpec.Proposal
 import Solidity.Examples.MachineSpec.Purchase
 import Solidity.Examples.MachineSpec.RefundEscrow
 import Solidity.Examples.MachineSpec.Stages
