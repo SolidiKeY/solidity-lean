@@ -219,4 +219,16 @@ theorem computed_reason {Γ : ECtx}
 end Computed
 
 end Transfer
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementRevertHolderTransfer.data' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms data
+
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementRevertHolderTransfer.held' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms held
+
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementRevertHolderTransfer.read' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms read
+
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.StatementRevertHolderTransfer.read_tie_iff' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms read_tie_iff
+
 end Solidity.ElabKnotLaws.RankClosed.StatementRevertHolderTransfer

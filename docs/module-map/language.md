@@ -240,6 +240,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Solidity/Correctness/Elab/KnotStable/CallDispatchConditional.lean` | [call-dispatch-cut-proof-adopt.md](language.d/call-dispatch-cut-proof-adopt.md) |  |
 | `Solidity/Correctness/Elab/KnotStable/CallDispatchConditional/Checks.lean` | [call-dispatch-cut-proof-adopt.md](language.d/call-dispatch-cut-proof-adopt.md) |  |
 | `Examples/ElabTotal/Context.lean` | [context.md](language.d/context.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/ErrorRequestTransfer.lean` | [custom-error-revert-request-transfer.md](language.d/custom-error-revert-request-transfer.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/DeclaredCallValueRemainingPayment.lean` | [declared-call-value-remaining-payment.md](language.d/declared-call-value-remaining-payment.md) |  |
 | `Syntax/Elab/Guard.lean` | [elab-guard.md](language.d/elab-guard.md) |  |
 | `Examples/ElabTotal/Guard.lean` | [elab-guard.md](language.d/elab-guard.md) |  |
@@ -447,7 +448,6 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/StatementLoopNested.lean` | [et3r-rank-closed-stmt-loop-nested.md](language.d/et3r-rank-closed-stmt-loop-nested.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/StatementOwnReserve.lean` | [et3r-rank-closed-stmt-own-reserve.md](language.d/et3r-rank-closed-stmt-own-reserve.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/StatementRequestSites.lean` | [et3r-rank-closed-stmt-request-sites.md](language.d/et3r-rank-closed-stmt-request-sites.md) |  |
-| `Correctness/Elab/KnotStable/RankClosed/StatementRevertHolderTransfer.lean` | [et3r-rank-closed-stmt-revert-holder-transfer.md](language.d/et3r-rank-closed-stmt-revert-holder-transfer.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/StatementStructuralNested.lean` | [et3r-rank-closed-stmt-structural-nested.md](language.d/et3r-rank-closed-stmt-structural-nested.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/StatementStructuralReserve.lean` | [et3r-rank-closed-stmt-structural-reserve.md](language.d/et3r-rank-closed-stmt-structural-reserve.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/StatementStructural.lean` | [et3r-rank-closed-stmt-structural.md](language.d/et3r-rank-closed-stmt-structural.md) |  |
@@ -696,6 +696,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/StatementPushValueGeneralOrder.lean` | [push-value-general-order.md](language.d/push-value-general-order.md) |  |
 | `Syntax/QuoteMemoV2.lean` | [quote-memo.md](language.d/quote-memo.md) |  |
 | `Examples/Syntax/QuoteMemoV2.lean` | [quote-memo.md](language.d/quote-memo.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/StatementRevertHolderTransfer.lean` | [revert-holder-rank-transfer.md](language.d/revert-holder-rank-transfer.md) |  |
 | `Correctness/Elab/KnotStable/StmtTraceExistence/IntermediateV2.lean` | [selected-statement-cut.md](language.d/selected-statement-cut.md) |  |
 | `Examples/ElabTotal/StmtTraceExistence/IntermediateV2.lean` | [selected-statement-cut.md](language.d/selected-statement-cut.md) |  |
 | `Solidity/Correctness/IntrinsicSession/Run.lean` | [session-run.md](language.d/session-run.md) |  |

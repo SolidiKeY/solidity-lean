@@ -1,0 +1,21 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementRevertHolderTransfer.lean:Solidity.ElabKnotLaws.RankClosed.StatementRevertHolderTransfer.data": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementRevertHolderTransfer.lean:Solidity.ElabKnotLaws.RankClosed.StatementRevertHolderTransfer.held": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementRevertHolderTransfer.lean:Solidity.ElabKnotLaws.RankClosed.StatementRevertHolderTransfer.read": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementRevertHolderTransfer.lean:Solidity.ElabKnotLaws.RankClosed.StatementRevertHolderTransfer.read_tie_iff": [
+  "Quot.sound",
+  "propext"
+ ]
+}
