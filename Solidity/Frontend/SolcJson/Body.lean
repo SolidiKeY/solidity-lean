@@ -337,12 +337,22 @@ def storedFunctionMemberType? (j : Json) : Option String := do
       (J.kind node == "TupleExpression" && (J.arrD node "components").size == 1))
   pure result
 
-/-- The evaluated outer dimension supplied by solc. A named bound has no
-literal `value`; nested types must use their last, outermost dimension. -/
+/-- The evaluated outer fixed dimension of a solc array type. For ABI decode,
+solc spells the array type as an `IndexAccess` with `type(...)` metadata. -/
 def solcArrayLength? (j : Json) : Option Nat := do
-  let suffix ← ((J.tyStr j).splitOn "[").getLast?
+  let ty ← match J.kind j with
+    | "ArrayTypeName" => some (J.tyStr j)
+    | "IndexAccess" => do
+      let ty := J.tyStr j
+      guard (ty.startsWith "type(" && ty.endsWith ")")
+      pure ((ty.drop 5).dropRight 1)
+    | _ => none
+  let _ :: dimensions := ty.splitOn "[" | none
+  let suffix ← dimensions.getLast?
   let digits := suffix.takeWhile Char.isDigit
-  guard (!digits.isEmpty && (suffix.drop digits.length).startsWith "]")
+  guard (!digits.isEmpty &&
+    ["]", "] memory", "] calldata", "] storage ref", "] storage pointer"].contains
+      (suffix.drop digits.length))
   digits.toNat?
 
 /-- A type node as `sol` text: a mapping's `bool` key is its `uint`.  A narrow

@@ -3,11 +3,12 @@ import Solidity.Frontend.SolcJson.Body
 /-!
 # Mutation kills: solc JSON fields, rationals and constants
 
-Checks of the value readers of `Frontend/SolcJson/Body.lean`. Each comment names one-change
-mutants that fail the check beside it and that a selected slice of the dependent modules
-accepted (protocol: `docs/audits/direction-tools/mutation-run/`). The exceptions are the three
-rational mutants, which refuse more: there a proof script broke first, for a theorem that
-constrains accepted inputs only. Most checks pair a refused input with an accepted neighbour.
+Checks of the value readers of `Frontend/SolcJson/Body.lean`. The mutant comments name
+one-change mutants that fail the adjacent check after surviving a selected slice of dependent
+modules (protocol: `docs/audits/direction-tools/mutation-run/`). For the three rational
+mutants that refuse more inputs, a proof script broke first. The H15126 controls also check
+the callee kinds and the outer array dimension. Most checks pair a refused input with an
+accepted neighbour.
 Checks that `decide +kernel` does not settle are evaluated `#guard`s, not theorems.
 -/
 
@@ -68,7 +69,7 @@ private def bound (name member : String) : Option Int := typeBound? [] (typeCall
 #guard typeBound? [] (typeCall [tyArg "uint8", tyArg "uint8"]) "max" == none
 #guard typeBound? [] (typeCall [tyArg "uint8"] (kind := "Conditional")) "max" == none
 #guard typeBound? [] (typeCall [tyArg "uint8"] (node "Identifier" [("name", .str "f")])) "max" == none
--- H15126 (T04): a direct `type` identifier is accepted; the same name on a member is refused.
+-- H15126 (T04): accept the direct `type` identifier and refuse a member carrying the same name.
 #guard bound "uint8" "max" == some 255 &&
   typeBound? [] (typeCall [tyArg "uint8"] (node "MemberAccess" [("name", .str "type")])) "max" == none
 -- Mutants: the enum branches are swapped; the enum maximum is off by one.
@@ -77,9 +78,20 @@ private def bound (name member : String) : Option Int := typeBound? [] (typeCall
 /-! ## Array lengths -/
 
 -- Mutant: the closing bracket is not required.
-#guard solcArrayLength? (typed "uint256[2][3]") == some 3 && solcArrayLength? (typed "uint256[3") == none
--- The last bracket is read wherever it stands: a mapping to arrays has a length too.
-#guard solcArrayLength? (typed "mapping(uint256 => uint256[3])") == some 3
+#guard solcArrayLength? (typed "uint256[2][3]" (node "ArrayTypeName")) == some 3 &&
+  solcArrayLength? (typed "uint256[3" (node "ArrayTypeName")) == none
+-- H15126: array metadata on a literal does not make it an array type node.
+#guard solcArrayLength? (typed "uint256[2][3]" (node "Literal")) == none
+-- H15126: only the outer fixed array contributes a dimension.
+#guard solcArrayLength? (typed "mapping(uint256 => uint256[3])" (node "Mapping")) == none &&
+  solcArrayLength? (typed "mapping(uint256 => uint256[3])" (node "ArrayTypeName")) == none
+#guard solcArrayLength? (typed "mapping(uint256 => uint256[3])[2]" (node "ArrayTypeName")) == some 2 &&
+  solcArrayLength? (typed "uint256[3][]" (node "ArrayTypeName")) == none
+-- A synthetic ABI type index without a literal value exercises the metadata path.
+#guard (abiTyText [] (typed "type(uint256[3] memory)" (node "IndexAccess"
+  [("baseExpression", tyArg "uint256"), ("indexExpression", node "Identifier" [("name", .str "N")])]))).toOption ==
+    some "uint256[3]"
+#guard solcArrayLength? (typed "uint256[3] memory" (node "IndexAccess")) == none
 
 /-! ## Compiler code -/
 
