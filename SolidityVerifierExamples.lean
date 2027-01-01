@@ -592,6 +592,7 @@ import Solidity.Examples.SumInvariants.StakingRewards
 import Solidity.Examples.SumInvariants.SwcWallet
 import Solidity.Examples.SumInvariants.TimeLock
 import Solidity.Examples.SumInvariants.TwoPools
+import Solidity.Examples.SumInvariants.WETH9
 import Solidity.Examples.Summaries.ArgumentHalts
 import Solidity.Examples.Summaries.BodyHalts
 import Solidity.Examples.Summaries.CallChain
