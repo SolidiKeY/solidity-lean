@@ -1,0 +1,27 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryFloorCall.lean:Solidity.ElabKnotLaws.RankClosed.EntryFloorCall.added_call": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryFloorCall.lean:Solidity.ElabKnotLaws.RankClosed.EntryFloorCall.call_stays": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryFloorCall.lean:Solidity.ElabKnotLaws.RankClosed.EntryFloorCall.loop_stays": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryFloorCall.lean:Solidity.ElabKnotLaws.RankClosed.EntryFloorCall.prepared_stays": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryFloorCall.lean:Solidity.ElabKnotLaws.RankClosed.EntryFloorCall.result_stays": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
