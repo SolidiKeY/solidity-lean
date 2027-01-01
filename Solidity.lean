@@ -2343,6 +2343,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.EncoderReservedInputs
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EncodingRoute
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryCoderFields
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryDeclaredCallValue
+import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryDecodeTupleLast
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryDepthDispatch
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryDepthErrorEdges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryDepthHoist
