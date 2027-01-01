@@ -431,6 +431,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Lowering/Loops/Refusals.lean` | [lower-loops-refusals.md](examples.d/lower-loops-refusals.md) |  |
 | `Examples/Lowering/Loops/Refusals.lean` | [lower-loops-refusals.md](examples.d/lower-loops-refusals.md) |  |
 | `Examples/RedTeam/Statements/LoweringV2.lean` | [lowering-session-refutation.md](examples.d/lowering-session-refutation.md) |  |
+| `Examples/NonVacuity/LoweringSimulationV6.lean` | [lowering-simulation-nonvacuity.md](examples.d/lowering-simulation-nonvacuity.md) |  |
 | `Examples/RedTeam/Statements/SessionLiftAddress.lean` | [ls1-session-lift-address-witness.md](examples.d/ls1-session-lift-address-witness.md) |  |
 | `Examples/BenchmarkCorpus/MachineSpec/PurchaseTransitions.lean`, `Examples/BenchmarkCorpus/MachineSpec/SimpleAuctionTransitions.lean`, `Examples/BenchmarkCorpus/MachineSpec/OzTransitions.lean` | [machine-port-transition-facts.md](examples.d/machine-port-transition-facts.md) |  |
 | `Examples/TotalSpecs/MinMax.lean` | [min-max-clamp-total.md](examples.d/min-max-clamp-total.md) |  |

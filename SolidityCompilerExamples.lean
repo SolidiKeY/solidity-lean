@@ -377,6 +377,7 @@ import Solidity.Examples.MutationKills.YulJsonChecks
 import Solidity.Examples.MutationKills.YulLayout
 import Solidity.Examples.MutationKills.YulWorld
 import Solidity.Examples.NonVacuity.ElabKernelTotal
+import Solidity.Examples.NonVacuity.LoweringSimulationV6
 import Solidity.Examples.NonVacuity.WordLevelPipeline
 import Solidity.Examples.RedTeam.Backend.AliasNoWorld
 import Solidity.Examples.RedTeam.Backend.TransientSstore
