@@ -1,0 +1,27 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryTryUnchecked.lean:Solidity.ElabKnotLaws.RankClosed.EntryTryUnchecked.declared_rewritten": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryTryUnchecked.lean:Solidity.ElabKnotLaws.RankClosed.EntryTryUnchecked.final_unchecked": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryTryUnchecked.lean:Solidity.ElabKnotLaws.RankClosed.EntryTryUnchecked.structural": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryTryUnchecked.lean:Solidity.ElabKnotLaws.RankClosed.EntryTryUnchecked.unchecked": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryTryUnchecked.lean:Solidity.ElabKnotLaws.RankClosed.EntryTryUnchecked.unchecked_roots": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
