@@ -65,8 +65,10 @@ inputs.parent.mkdir(parents=True, exist_ok=True)
 inputs.write_text("".join(json.dumps(e) + "\\n" for e in known.items()))
 sys.exit(status)
 """
+# With a core limit of 1 the kernel skips a piped core dump, which can outlast the stub's wait.
 READER = """
-import mmap, pathlib, sys, time
+import mmap, pathlib, resource, sys, time
+resource.setrlimit(resource.RLIMIT_CORE, (1, 1))
 with open(sys.argv[1], "rb") as f:
     data = mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ)
 print("mapped", flush=True)
