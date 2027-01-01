@@ -301,6 +301,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/StatementComputedCallGeneralOrder.lean` | [et3r-rank-closed-computed-call-general-o.md](language.d/et3r-rank-closed-computed-call-general-o.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/DeclaredCallValueAssembly.lean` | [et3r-rank-closed-declared-call-value-ass.md](language.d/et3r-rank-closed-declared-call-value-ass.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/DeclaredCallValueCodings.lean` | [et3r-rank-closed-declared-call-value-cod.md](language.d/et3r-rank-closed-declared-call-value-cod.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/DeclaredCallValueLastTransfer.lean` | [et3r-rank-closed-declared-call-value-last-transfer.md](language.d/et3r-rank-closed-declared-call-value-last-transfer.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/DeclaredCallValuePayment.lean` | [et3r-rank-closed-declared-call-value-payment.md](language.d/et3r-rank-closed-declared-call-value-payment.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/DeclaredCallValue.lean` | [et3r-rank-closed-declared-call-value.md](language.d/et3r-rank-closed-declared-call-value.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/DeclaredCallValueReserved.lean` | [et3r-rank-closed-declared-reserved.md](language.d/et3r-rank-closed-declared-reserved.md) |  |

@@ -1,0 +1,22 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/DeclaredCallValueLastTransfer.lean:Solidity.ElabKnotLaws.RankClosed.DeclaredCallValueLastTransfer.declaredCallValue": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/DeclaredCallValueLastTransfer.lean:Solidity.ElabKnotLaws.RankClosed.DeclaredCallValueLastTransfer.last_drops": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/DeclaredCallValueLastTransfer.lean:Solidity.ElabKnotLaws.RankClosed.DeclaredCallValueLastTransfer.levels": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/DeclaredCallValueLastTransfer.lean:Solidity.ElabKnotLaws.RankClosed.DeclaredCallValueLastTransfer.transfer": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

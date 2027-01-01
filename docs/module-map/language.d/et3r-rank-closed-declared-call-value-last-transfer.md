@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/DeclaredCallValueLastTransfer.lean` | `levels` bounds all seven declared call-value sites, including both memory failure leaves. `transfer` and `last_drops` give the strict last-component comparisons. `declaredCallValue` uses the generated-value site bounds when the earlier schemes pay and the extra payment agrees. |
