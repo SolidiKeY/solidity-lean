@@ -747,11 +747,12 @@ NonVacuity.ElabKernelTotal	143706	c06a57018b78f631
 NonVacuity.FailureReports	5104	c06a57018b78f631
 NonVacuity.GhostErasure	66936	c06a57018b78f631
 NonVacuity.InvariantFilter	729767	c06a57018b78f631
+NonVacuity.LoweringSimulationV6	123911	c06a57018b78f631
 NonVacuity.PartialVerification	21087	c06a57018b78f631
 NonVacuity.Playground	369942	c06a57018b78f631
 NonVacuity.RecursiveDecreases	325272	c06a57018b78f631
 NonVacuity.ReentrancyShowcase	61160	c06a57018b78f631
-NonVacuity.SessionOrigin	280949	c06a57018b78f631
+NonVacuity.SessionOrigin	280952	c06a57018b78f631
 NonVacuity.SolkeyTacletsGoal	111233	c06a57018b78f631
 NonVacuity.SpecStrength	16425	c06a57018b78f631
 NonVacuity.StorageMemoryTaclets	146144	c06a57018b78f631
