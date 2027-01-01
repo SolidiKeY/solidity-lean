@@ -313,6 +313,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryDecodeTupleLast
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryDepthDispatch
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryDepthErrorEdges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryFloorCall
+import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryFloorHoist
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryGetterLast
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryLastSourceLoop
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryLastTail
