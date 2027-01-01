@@ -423,7 +423,7 @@ Goals.Endpoint	8292
 Goals.ExternalCallPatterns	6571	c06a57018b78f631
 Goals.FailureReportsReadable	1404
 Goals.Finish	5997	c06a57018b78f631
-Goals.Finish.Axioms	46750	c06a57018b78f631
+Goals.Finish.Axioms	46743	c06a57018b78f631
 Goals.GhostErasure	10425	c06a57018b78f631
 Goals.GoalPinsObserved	9032
 Goals.GoalPinsSpec	20
@@ -436,7 +436,7 @@ Goals.LoopsProducer	13768
 Goals.LowerLoopsValidated	9	c06a57018b78f631
 Goals.LoweringSessionV2	1428	c06a57018b78f631
 Goals.MachineSpecs	161	c06a57018b78f631
-Goals.OffCriticalPath	49564	c06a57018b78f631
+Goals.OffCriticalPath	49616	c06a57018b78f631
 Goals.OpcodeEval	486	c06a57018b78f631
 Goals.OracleRatchetGated	1308
 Goals.Panic	9379	c06a57018b78f631
@@ -717,7 +717,7 @@ MutationKills.MutabilityReachable	9927	c06a57018b78f631
 MutationKills.OverrideValidation	9464	c06a57018b78f631
 MutationKills.ProgressFragment	20834	c06a57018b78f631
 MutationKills.QualifiedUnits	13405	c06a57018b78f631
-MutationKills.SemNondeterminism	10391	c06a57018b78f631
+MutationKills.SemNondeterminism	10392	c06a57018b78f631
 MutationKills.SemRecursiveStorage	747	c06a57018b78f631
 MutationKills.SmtRefute	86487	c06a57018b78f631
 MutationKills.SourceTyping	14507	c06a57018b78f631
@@ -864,7 +864,7 @@ RedTeam.Hunt.LowLevelCalls	102482	c06a57018b78f631
 RedTeam.Hunt.MachineSpec	56520	c06a57018b78f631
 RedTeam.Hunt.Modifiers	134736	c06a57018b78f631
 RedTeam.Hunt.Mutability	138497	c06a57018b78f631
-RedTeam.Hunt.Nondeterminism	202603	c06a57018b78f631
+RedTeam.Hunt.Nondeterminism	201292	c06a57018b78f631
 RedTeam.Hunt.NumericLiterals	82058	c06a57018b78f631
 RedTeam.Hunt.PartialVerification	45373	c06a57018b78f631
 RedTeam.Hunt.PlaygroundVerdicts	315854	c06a57018b78f631
@@ -876,8 +876,9 @@ RedTeam.Hunt.ReentrancyGuards	141823	c06a57018b78f631
 RedTeam.Hunt.RefutationReplay	138454	c06a57018b78f631
 RedTeam.Hunt.Scoping	239418	c06a57018b78f631
 RedTeam.Hunt.SpecCollections	82329	c06a57018b78f631
-RedTeam.Hunt.Stipend	129753	c06a57018b78f631
+RedTeam.Hunt.Stipend	129326	c06a57018b78f631
 RedTeam.Hunt.StipendCheckedCharge	2497	c06a57018b78f631
+RedTeam.Hunt.StipendPaymentWorld	11435	c06a57018b78f631
 RedTeam.Hunt.StorageLayout	84716	c06a57018b78f631
 RedTeam.Hunt.SumInvariants	132827	c06a57018b78f631
 RedTeam.Hunt.SurfaceLoops	114548	c06a57018b78f631
@@ -1282,7 +1283,7 @@ Tactics.Payment	22864	c06a57018b78f631
 Tactics.PaymentConditions	6722
 Tactics.PaymentCorpus	177291	c06a57018b78f631
 Tactics.PaymentRules	86500	c06a57018b78f631
-Tactics.PaymentSource	25299
+Tactics.PaymentSource	25340	c06a57018b78f631
 Tactics.PaymentWitness	15146
 Tactics.PolySize	210540
 Tactics.PositionedTrace	74730	c06a57018b78f631
