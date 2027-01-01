@@ -772,6 +772,7 @@ ParameterReduction	172381
 PartialVerification.AssemblyLocal	24416	c06a57018b78f631
 PartialVerification.Branches	29842	c06a57018b78f631
 PartialVerification.ExternalCall	21391	c06a57018b78f631
+PartialVerification.MemoryHole	51311	c06a57018b78f631
 PartialVerification.Sequence	33774	c06a57018b78f631
 PrecompileSpec.Bls12381	63551	c06a57018b78f631
 PrecompileSpec.Bn254	50098	c06a57018b78f631
