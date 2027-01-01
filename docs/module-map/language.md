@@ -347,6 +347,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/EntryResidual.lean` | [et3r-rank-closed-entry-residual.md](language.d/et3r-rank-closed-entry-residual.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntrySchemeLaws.lean` | [et3r-rank-closed-entry-scheme-laws.md](language.d/et3r-rank-closed-entry-scheme-laws.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntryScoped.lean` | [et3r-rank-closed-entry-scoped.md](language.d/et3r-rank-closed-entry-scoped.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/EntrySendLast.lean` | [et3r-rank-closed-entry-send-last.md](language.d/et3r-rank-closed-entry-send-last.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntrySlicesField.lean` | [et3r-rank-closed-entry-slices-field.md](language.d/et3r-rank-closed-entry-slices-field.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntrySlices.lean` | [et3r-rank-closed-entry-slices.md](language.d/et3r-rank-closed-entry-slices.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntryStatementCalls.lean` | [et3r-rank-closed-entry-stmt-calls.md](language.d/et3r-rank-closed-entry-stmt-calls.md) |  |
