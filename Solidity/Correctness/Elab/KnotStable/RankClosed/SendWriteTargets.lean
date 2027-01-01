@@ -2,6 +2,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryEnumNames
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryRank
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryRawPrelude
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementSend
+import Solidity.Correctness.Elab.KnotStable.RankClosed.RankTransfer
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementAnyRank
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementSendReserve
 
@@ -150,31 +151,19 @@ variable {α : Type} [WellFoundedRelation α] {d : Call → ElabScope → α} {m
 
 /-- The repaired entry rank with a front before leading and an insertion before payment. -/
 noncomputable abbrev rank (d : Call → ElabScope → α) (mid q : Call → ElabScope → Nat) :=
-  TailLexLift.pair d (EntryEnumNames.repaired EntryRank.leading mid RaisedEntry.payment q)
+  RankTransfer.fronted d (value EntryRank.leading) mid (value RaisedEntry.payment) q
 
-/-- Strict drop of the first differing entry component. The comparison keeps each request's reader. -/
+/-- The shared comparison cases at the entry charges, with the original statement reader. -/
 def Components (d : Call → ElabScope → α) (mid q : Call → ElabScope → Nat)
     (i : Call) (sc' : ElabScope) (s : RawStmt) (sc : ElabScope) : Prop :=
-  WellFoundedRelation.rel (d i sc') (d (.stmt s) sc) ∨
-    d i sc' = d (.stmt s) sc ∧
-      (value EntryRank.leading i sc' < value EntryRank.leading (.stmt s) sc ∨
-        value EntryRank.leading i sc' = value EntryRank.leading (.stmt s) sc ∧
-          (mid i sc' < mid (.stmt s) sc ∨
-            mid i sc' = mid (.stmt s) sc ∧
-              (value RaisedEntry.payment i sc' < value RaisedEntry.payment (.stmt s) sc ∨
-                value RaisedEntry.payment i sc' = value RaisedEntry.payment (.stmt s) sc ∧
-                  q i sc' < q (.stmt s) sc)))
+  RankTransfer.Front d
+    (RankTransfer.Inserted (value EntryRank.leading) mid (value RaisedEntry.payment) q q)
+    i sc' (.stmt s) sc
 
 omit [FreshNames] in
 theorem components_iff {i : Call} {s : RawStmt} :
-    Lower (rank d mid q) i sc' s sc ↔ Components d mid q i sc' s sc := by
-  change Prod.Lex (WellFoundedRelation.rel (α := α))
-    (WellFoundedRelation.rel (α := ((Nat × Nat) × Nat) × Nat)) _ _ ↔ _
-  rw [Prod.lex_def, Components]
-  apply or_congr Iff.rfl (and_congr Iff.rfl ?_)
-  change Prod.Lex (Prod.Lex (Prod.Lex (· < ·) (· < ·)) (· < ·)) (· < ·) _ _ ↔ _
-  simp only [Prod.lex_def, Prod.mk.injEq]
-  omega
+    Lower (rank d mid q) i sc' s sc ↔ Components d mid q i sc' s sc :=
+  RankTransfer.fronted_iff
 
 /-- The named transfer conditions to be supplied by the final core, for the direct and branch writes. -/
 structure Transfer (C : Contract) (d : Call → ElabScope → α) (mid q : Call → ElabScope → Nat) : Prop where
@@ -220,8 +209,19 @@ theorem odd_front_iff (C : Contract) (sc sc' : ElabScope) (U : RawTy) (b : Bool)
     Lower (rank d mid q) (.stmt (.assign (.call callValueName []) (.bool b))) sc' (odd U) sc ↔
       WellFoundedRelation.rel (d (.stmt (.assign (.call callValueName []) (.bool b))) sc') (d (.stmt (odd U)) sc) := by
   obtain ⟨_, _, l, _, lw, _⟩ := odd_components (Γ := []) C sc sc' U b
-  simp only [components_iff, Components, l, lw, Nat.not_lt_zero, Nat.one_ne_zero,
-    false_and, or_false, and_false]
+  rw [components_iff, Components, RankTransfer.Front]
+  refine ⟨?_, Or.inl⟩
+  rintro (drop | ⟨_, rest⟩)
+  · exact drop
+  exfalso
+  cases rest with
+  | lead low => exact Nat.not_lt_zero _ (l ▸ low)
+  | component le _ => exact Nat.not_succ_le_zero _ (lw ▸ l ▸ le)
+  | old _ low _ =>
+    have impossible : WellFoundedRelation.rel (1 : Nat) 0 := by
+      simpa only [StatementLexLift.rel_iff, StatementLexLift.Falls, Prod.mk.injEq, l, lw,
+        Nat.one_ne_zero, false_and, or_false] using low
+    exact Nat.not_lt_zero 1 impossible
 
 /-- The raw-slice depth front cannot repair this write: its source costs zero at any charges.
 This obstruction applies to both original writer scopes. -/

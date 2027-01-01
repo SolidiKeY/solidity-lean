@@ -4,10 +4,10 @@ import Solidity.Calculus.Notation
 /-!
 # Worked walks certified over a tracked state
 
-`#certify_walk` on three small programs under the diamond (a loop, an array in
-memory, a walk cut in two), and `segment` on certificates written by hand: the
-one accepted, and each way of being wrong refused.  `segment`'s verdicts are
-the kernel's (`by decide`, `rfl`); the refusals of the command are messages.
+`#certify_walk` on two small programs under the diamond (a loop and an array in
+memory), including a walk cut in two, and `segment` on certificates written by
+hand: one accepted and several invalid certificates refused. `segment`'s
+verdicts are the kernel's (`by decide`, `rfl`); the command refusals are messages.
 -/
 
 namespace Solidity.Examples.Automation.Certificate.TrackedWalks
@@ -20,10 +20,28 @@ local instance : InContract := ⟨StandardExample⟩
 
 /-! ## The command -/
 
+/-- error: #certify_walk: segments must be positive -/
+#guard_msgs in
+#certify_walk zeroSegments (steps := 10) (segments := 0) :
+  ⊢ cdl!{ ⟨ uint x = 0; ⟩ true }
+
+run_cmd do
+  for name in [`Solidity.Examples.Automation.Certificate.TrackedWalks.zeroSegments,
+      `Solidity.Examples.Automation.Certificate.TrackedWalks.zeroSegmentsGoal,
+      `Solidity.Examples.Automation.Certificate.TrackedWalks.zeroSegments.search,
+      `Solidity.Examples.Automation.Certificate.TrackedWalks.zeroSegments.s0,
+      `Solidity.Examples.Automation.Certificate.TrackedWalks.zeroSegments.H0] do
+    if (← Lean.getEnv).contains name then
+      throwError "zero-segment walk emitted {name}"
+
+set_option hygiene false in
+set_option quotPrecheck false in
+local notation "sumToThreeGoal" => (⊢ cdl!{ ⟨ uint x = 0; uint i = 0; uint n = 3; while (i < n) { x = x + i; i = i + 1; };
+    assert(x == 3); ⟩ true })
+
 -- A loop unrolled: each guard is decided at the state reached.
 #certify_walk sumTo3 (steps := 200) (segments := 1) :
-  ⊢ cdl!{ ⟨ uint x = 0; uint i = 0; uint n = 3; while (i < n) { x = x + i; i = i + 1; };
-    assert(x == 3); ⟩ true }
+  sumToThreeGoal
 
 -- An array in memory: its writes land and its reads are walked at the state.
 #certify_walk memoryArray (steps := 200) (segments := 1) :
@@ -32,14 +50,12 @@ local instance : InContract := ⟨StandardExample⟩
 
 -- The same loop cut after ten rule applications …
 #certify_walk cut (steps := 10) (segments := 1) :
-  ⊢ cdl!{ ⟨ uint x = 0; uint i = 0; uint n = 3; while (i < n) { x = x + i; i = i + 1; };
-    assert(x == 3); ⟩ true }
+  sumToThreeGoal
 
 -- … and gone on with from the goal left.
 #certify_walk rest (steps := 200) (segments := 1) : cutGoal
 
-example : ⊢ cdl!{ ⟨ uint x = 0; uint i = 0; uint n = 3; while (i < n) { x = x + i; i = i + 1; };
-    assert(x == 3); ⟩ true } := cut rest
+example : sumToThreeGoal := cut rest
 
 /-- info: 'Solidity.Examples.Automation.Certificate.TrackedWalks.memoryArray' depends on axioms: [propext,
  Classical.choice,

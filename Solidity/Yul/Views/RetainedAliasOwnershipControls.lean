@@ -28,9 +28,11 @@ def raoOp (pipeline : Roadmap.Pipeline) :=
 @[irreducible]
 def raoPlan (pipeline : Roadmap.Pipeline) : Plan (raGlobals pipeline) packedStepFrame 0 raState
     .here (.there .here) [] rhLayout agFixed [] 101 3 (raoResidual pipeline) :=
-  ⟨0,(by rfl),raiImage pipeline,rai_prepared pipeline,raiPaths pipeline,rai_source pipeline,
-    rhRaw0,rai_reencode pipeline,rai_separated pipeline,raiImage pipeline,rai_prepared pipeline,
-    rao_next_checked pipeline,raoOp pipeline,Option.get_mem (rao_op_ready pipeline)⟩
+  ⟨⟨raiPaths pipeline,rhRaw0,rai_reencode pipeline,rai_separated pipeline,raoNext pipeline,
+    rao_next_checked pipeline,raoOp pipeline,Option.get_mem (rao_op_ready pipeline)⟩,
+    (rhLayout.traversal agFixed _).source_of_snapshot packedStepFrame raAfter rhRaw0 (raiPaths pipeline) rfl
+      (rhLayout.snapshot_image agFixed _ rhRaw0 (raiImage pipeline)) (rai_view pipeline),
+    rhLayout.snapshot_image agFixed _ raoNextRaw (raiImage pipeline)⟩
 
 /-- No success/prepared-output view premise: every field is a real checked computation. -/
 theorem rao_full_map (pipeline : Roadmap.Pipeline) :
@@ -73,7 +75,7 @@ theorem rao_rollback (pipeline : Roadmap.Pipeline) :
     companionRollback (companionEnter (raoPlan pipeline).before account account 0 [] false)
       ⟨(execute (raoPlan pipeline)).1.2.2.ex,(execute (raoPlan pipeline)).2⟩=(raoPlan pipeline).before := by
   rw [RetainedAliasOwnership.companion]
-  exact congrArg Prod.fst ((raoPlan pipeline).rollback rfl)
+  exact (raoPlan pipeline).rollback rfl account 0 []
 
 def raoStaticPlan (pipeline : Roadmap.Pipeline) : Plan (raGlobals pipeline) {packedStepFrame with static:=true} 0 raState
     .here (.there .here) [] rhLayout agFixed [] 101 3 (raoResidual pipeline) :=
