@@ -9,13 +9,17 @@ open Semantics ElabV2
 
 variable {C : Contract} [FreshNames] {k : DecodeKnot C} {B : DecodeSite → Prop}
 
+/-- The callback-free checks and rewriting passes of statement preparation. -/
+scoped macro "single_stages" : tactic => `(tactic|
+  repeat' first
+    | check_stage
+    | (refine Below.ite (fun test => ?_) (fun test => ?_) <;> try (cases test; done)))
+
 /-- The one-expression passes, also past composed checks. -/
 scoped macro "single_preprocess" : tactic => `(tactic|
   (refine .transfer (fun K => elabStmtPClosedWith_fallback _ _ _ _ (by simp) rfl _ _) ?_
    unfold elabStmtPWith
-   repeat' first
-     | check_stage
-     | (refine Below.ite (fun test => ?_) (fun test => ?_) <;> try (cases test; done))))
+   single_stages))
 
 /-- The arm of `if (c) { } else { s }`: that one statement. -/
 theorem reject_below (c : RawExpr) (s : RawStmt) (sc st memo)

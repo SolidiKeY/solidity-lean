@@ -1,0 +1,12 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryDepthErrorEdges.lean:Solidity.ElabKnotLaws.RankClosed.EntryDepthErrorEdges.reason_comparison": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryDepthErrorEdges.lean:Solidity.ElabKnotLaws.RankClosed.EntryDepthErrorEdges.requireErrHoist_rises": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

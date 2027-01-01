@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/StatementEmptyPushPopGeneralOrder.lean` | `pushEmpty` and `pop` fill the corresponding `StatementCasesV2.StatementFamilies` fields in any decidable well-founded order, from `WithinV2` and the comparisons in `Bounds`. They follow call receivers and ordinary receivers, including callbacks in preparation before refusal of a nonempty `pop`. |

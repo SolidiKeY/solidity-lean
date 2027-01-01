@@ -55,6 +55,15 @@ scoped macro "recorded_pass " fact:ident : tactic => `(tactic|
   (refine Below.bind (Below.const _ _ _ _) fun _ _ _ run => ?_
    obtain ⟨$fact, same⟩ := lift_ok run; cases same; clear run))
 
+/-- Recover the unchanged elaboration state after validating a statement's arguments. -/
+scoped macro "keep_check_loop " run:ident : tactic => `(tactic|
+  (have same := keeps_loop _ (fun _ _ => by
+     try dsimp only
+     split <;> first
+       | exact keeps_bind (keeps_throw _) fun _ => keeps_pure _
+       | exact keeps_bind (keeps_pure _) fun _ => keeps_pure _) _ _ _ _ _ _ _ _ $run
+   cases same; clear $run))
+
 /-- One stage of production that reads no callback: its value is known, or it is
 a rewriting pass of a statement of one expression, whose outcome is recorded. -/
 scoped macro "own_stage" : tactic => `(tactic|
@@ -68,12 +77,7 @@ scoped macro "own_stage" : tactic => `(tactic|
         obtain ⟨_, _, eq'⟩ := bind_ok outer; cases eq'; cases eq)
      | (obtain ⟨fact, same⟩ := lift_ok run; cases same; clear run
         obtain ⟨_, _, eq⟩ := bind_ok fact; cases eq)
-     | (have same := keeps_loop _ (fun _ _ => by
-          dsimp only
-          split <;> first
-            | exact keeps_bind (keeps_throw _) fun _ => keeps_pure _
-            | exact keeps_bind (keeps_pure _) fun _ => keeps_pure _) _ _ _ _ _ _ _ _ run
-        cases same; clear run)))
+     | keep_check_loop run))
 
 /-- The production stages up to the statement's own hoists. -/
 scoped macro "own_preprocess" : tactic => `(tactic|
