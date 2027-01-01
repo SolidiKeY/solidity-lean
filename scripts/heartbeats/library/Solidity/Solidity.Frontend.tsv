@@ -246,19 +246,19 @@ NumericLiteralProofs.WordTable.Part26	54236
 NumericLiteralProofs.WordTable.Part27	57989
 NumericLiteralProofs.WordTable.Part28	50274
 NumericLiteralProofs.WordTable.Part29	16098
-OverrideValidation.Attributes	57970
-OverrideValidation.Compatibility	4827
-OverrideValidation.Extraction	38109
-OverrideValidation.Graph	6491
-OverrideValidation.Identity	611
-OverrideValidation.Memoized	2754
-OverrideValidation.OverrideFrontier	674
-OverrideValidation.OverrideLists	6565
-OverrideValidation.Pruning	5687
-OverrideValidation.Routes	2312
-OverrideValidation.Selection	3065
-OverrideValidation.Validator	2479
-OverrideValidation.Validity	24860
+OverrideValidation.Attributes	57970	c06a57018b78f631
+OverrideValidation.Compatibility	4829	c06a57018b78f631
+OverrideValidation.Extraction	38109	c06a57018b78f631
+OverrideValidation.Graph	6491	c06a57018b78f631
+OverrideValidation.Identity	611	c06a57018b78f631
+OverrideValidation.Memoized	2754	c06a57018b78f631
+OverrideValidation.OverrideFrontier	674	c06a57018b78f631
+OverrideValidation.OverrideLists	6565	c06a57018b78f631
+OverrideValidation.Pruning	5687	c06a57018b78f631
+OverrideValidation.Routes	2312	c06a57018b78f631
+OverrideValidation.Selection	3065	c06a57018b78f631
+OverrideValidation.Validator	2479	c06a57018b78f631
+OverrideValidation.Validity	24860	c06a57018b78f631
 PaymentImport	14062	c06a57018b78f631
 PaymentPlan	13187
 Problems	31931	c06a57018b78f631
@@ -464,11 +464,11 @@ Static.InferStmt	64401	c06a57018b78f631
 Static.InferStmtComplete	36903	c06a57018b78f631
 Static.Inheritance	13836
 Static.InheritanceExamples	94587
-Static.Overloads	3272
+Static.Overloads	3272	c06a57018b78f631
 Static.Standalone	2975
 Static.Units	11296	c06a57018b78f631
-Static.UnitsExamples	39454
-Static.UserOps	12699
+Static.UnitsExamples	39462	c06a57018b78f631
+Static.UserOps	12699	c06a57018b78f631
 Static.WellFormedCheck	3061	c06a57018b78f631
 Testing	95318	c06a57018b78f631
 TypeGrammarH28.Boundaries	8708
