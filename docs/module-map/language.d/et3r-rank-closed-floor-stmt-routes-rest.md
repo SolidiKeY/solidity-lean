@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/EntryFloorStatement.lean` | Arbitrary call lists and expression measures for the statement floor comparisons. The two floor components are level on the covered structural, own-hoist, write, initializer, slice-base and push/pop requests. All three are level for direct nested statements (`nested_components`). |
