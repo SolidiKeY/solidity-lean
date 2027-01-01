@@ -384,6 +384,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/SpecCollections/Notation.lean` | [dv7-spec-collections.md](examples.d/dv7-spec-collections.md) |  |
 | `Examples/SpecCollections/Print.lean` | [dv7-spec-collections.md](examples.d/dv7-spec-collections.md) |  |
 | `Examples/SpecCollections/Sets.lean` | [dv7-spec-collections.md](examples.d/dv7-spec-collections.md) |  |
+| `Examples/SpecCollections/StorageViews.lean` | [dv7-spec-collections.md](examples.d/dv7-spec-collections.md) |  |
 | `Examples/SpecCollections/Symbols.lean` | [dv7-spec-collections.md](examples.d/dv7-spec-collections.md) |  |
 | `Examples/SpecCollections/Term.lean` | [dv7-spec-collections.md](examples.d/dv7-spec-collections.md) |  |
 | `Examples/SpecCollections/Values.lean` | [dv7-spec-collections.md](examples.d/dv7-spec-collections.md) |  |
@@ -524,11 +525,13 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/MutationKills/YulComposition.lean` | [mutation-kills-yul-composition.md](examples.d/mutation-kills-yul-composition.md) |  |
 | `Examples/TotalSpecs/Mutex.lean` | [mutex-store-total.md](examples.d/mutex-store-total.md) |  |
 | `Examples/Tactics/OpenLoops/RowsNine.lean` | [native-browser-h109.md](examples.d/native-browser-h109.md) |  |
+| `Examples/NonVacuity/AgentServer.lean` | [nv-agent-server.md](examples.d/nv-agent-server.md) |  |
 | `Examples/NonVacuity/CallPatterns.lean` | [nv-call-patterns.md](examples.d/nv-call-patterns.md) |  |
 | `Examples/NonVacuity/CleanTailFlow.lean` | [nv-clean-tail-flow.md](examples.d/nv-clean-tail-flow.md) |  |
 | `Examples/NonVacuity/FailureReports.lean` | [nv-failure-reports.md](examples.d/nv-failure-reports.md) |  |
 | `Examples/NonVacuity/GhostErasure.lean` | [nv-ghost-erasure.md](examples.d/nv-ghost-erasure.md) |  |
 | `Examples/NonVacuity/InvariantFilter.lean` | [nv-invariant-filter.md](examples.d/nv-invariant-filter.md) |  |
+| `Examples/NonVacuity/MachineSpecs.lean` | [nv-machine-specs.md](examples.d/nv-machine-specs.md) |  |
 | `Examples/NonVacuity/PartialVerification.lean` | [nv-partial-verification.md](examples.d/nv-partial-verification.md) |  |
 | `Examples/NonVacuity/RecursiveDecreases.lean` | [nv-recursive-decreases.md](examples.d/nv-recursive-decreases.md) |  |
 | `Examples/NonVacuity/ReentrancyShowcase.lean` | [nv-reentrancy-showcase.md](examples.d/nv-reentrancy-showcase.md) |  |

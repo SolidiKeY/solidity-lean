@@ -113,7 +113,7 @@ def staleMembers (fresh : Snapshot) : List String × List String :=
 
 open Lean Elab Command in
 /--
-info: verifier 3112
+info: verifier 3119
 (top): LeanTeX SolidityCorpus SolidityVerifierControls SolkeyTestSuite
 LeanTeX: Basic Builtins Defs LatexChar LatexCmd MkAppN RuleSyntax
 Solidity: AST ERC7201 Eqns FreshNames Hashes Keccak KeySort RevertBytes Scope Secp256k1 Semantics Signature SpecSyntax Syntax TypeGraph Update
@@ -142,7 +142,7 @@ Solidity.Calculus.RuleSyntax: Grammar Print Schemas
 Solidity.Calculus.SolkeyAgreementH28: Freshness
 Solidity.Calculus.Sound: ExternalTryWitness JoinSequence LoopAnnUnwind LoopLexDiamond LoopLexErase TryConditions
 Solidity.Calculus.Sound.LoopAnnUnwind: Premise Turns
-Solidity.Calculus.SpecCollections: Definedness Eval Maps Notation Print Sequence Sets Symbols Term Values
+Solidity.Calculus.SpecCollections: Definedness Eval Maps Notation Print Sequence Sets StorageViews Symbols Term Values
 Solidity.Calculus.SpecPredicates: Capture GlobalUpdates Goal Lemmas Print Reading Rewrites Syntax TotalUpdates
 Solidity.Calculus.Sum: Formula Rules Spec Syntax Update
 Solidity.Calculus.TacletShapes: Checkpoint Derive Key Lean Shape
@@ -231,7 +231,7 @@ Solidity.Examples.Lowering.Sim.UncheckedV2: ProducerQuotRem
 Solidity.Examples.Lowering.Total: CaptureRationalExecution
 Solidity.Examples.MachineSpec: EnglishAuction Enum FundingRound Order PiggyBank PiggyBankProofs Purchase RefundEscrow Stages
 Solidity.Examples.MutationKills: AgentServer C3Linearization CalcMemRead CalcRuleSyntax CallFrames CallPatterns CallSummaries CallerModel CertificateCheck CheckedFrontend CleanTailFlow ConstantDepth ContractLifetime CoreSyntax DifferentialObservation DirectRuntime ElabAbiGenerators ElabHoisting ElabModifiersReturns ElabNumericTyping ElabSurface ExecutableAst FailureReports FastMode FixedPoint FrontendAdmission FrontendConstants FrontendDeclarations FrontendExprStmt FrontendStatic GhostState GoalPinChecker GoalTables HashKeccak LabelledOld LiteralGrammar LoopFrames MachineSpec MappingSums MutabilityReachable OverrideValidation QualifiedUnits SemRecursiveStorage SmtRefute SourceTyping SpecCollections SpecPredicates SpecStrength StatementGrammar StipendRule StorageLayout StorageRepresentation TacletShapes TokenSpec TypeGrammar TypingRuns
-Solidity.Examples.NonVacuity: CallPatterns CertificateCheck CleanTailFlow CounterexamplesReplayed FailureReports GhostErasure InvariantFilter PartialVerification Playground RecursiveDecreases ReentrancyShowcase SolkeyTacletsGoal SpecStrength StorageMemoryTaclets SurfaceLowering
+Solidity.Examples.NonVacuity: AgentServer CallPatterns CertificateCheck CleanTailFlow CounterexamplesReplayed FailureReports GhostErasure InvariantFilter MachineSpecs PartialVerification Playground RecursiveDecreases ReentrancyShowcase SolkeyTacletsGoal SpecStrength StorageMemoryTaclets SurfaceLowering
 Solidity.Examples.Panic: Capture Eval GuardsArith GuardsState Origins ProvenanceControl ProvenanceEval ProvenanceUpdates Result SessionFrame SessionLaw Source
 Solidity.Examples.PartialVerification: AssemblyLocal Branches ExternalCall MemoryHole Sequence
 Solidity.Examples.PrecompileSpec: Blake2f Bls12381 Bn254 Keccak Pairing Sha2Ripemd
@@ -255,7 +255,7 @@ Solidity.Examples.Site.Playground: Compose CoveredRetry LoopReturn LoopReturnClo
 Solidity.Examples.SolkeyOpen: ArrayRemoveByShifting SolcArithmetic SolcArrayMembers SolcConstructors SolcControlFlow SolcFunctionCalls SolcHigherLevel SolcLoops SolcPayments SolcSmtControlFlow SolcStructsMappings SolcTypes
 Solidity.Examples.Source: AggregateTraversal AssumptionV2EventApproximation AssumptionV2EventCallbacks AssumptionV2EventControl AssumptionV2EventExpressions AssumptionV2EventFamily AssumptionV2EventHorizon AssumptionV2EventRuntime AssumptionV2EventSuccessor AssumptionV2EventSuccessorCorollary DispatchTraversal ExpressionTraversal InferUdvtV2 LoopTraversal ModelWidthV2 ModifierTraversal StatementTraversal TraceClosure
 Solidity.Examples.Source.DispatchTraversal: CalldataSpecial EmptySpecial Getter NamedAdmission NamedSelectedChild
-Solidity.Examples.SpecCollections: Definedness Eval Laws Notation Print Sets Symbols Term Values
+Solidity.Examples.SpecCollections: Definedness Eval Laws Notation Print Sets StorageViews Symbols Term Values
 Solidity.Examples.SpecPredicates: Calls Closed GlobalUpdates Layered Limited Meaning Permits Printed Rewriting Solvent TotalUpdates UseLemma
 Solidity.Examples.Stress: AmmRouter Base64Lib CdpVault DoubleEndedQueue ERC1967Proxy EcdsaLib Eip712Hashing EnumerableMap GovernorTimelock HashedTimelock HookedToken LendingPool MerkleDistributor NftMarketplace PaymentChannel PredictionMarket RebasingToken RewardAccumulator SignatureMultisig SlashingStaking SocialRecovery Subscriptions TokenStream UpgradeableBeacon VaultVirtualShares VoteEscrow
 Solidity.Examples.Stress.AmmRouter: Rules Swap Variant
@@ -323,7 +323,8 @@ Solidity.Hash: Adaptive Bridge CollisionBound CollisionBridge CollisionBridgeCom
 Solidity.Language: Features FixedPoint
 Solidity.Language.FixedPoint: Abi Conformance Laws Literals Storage
 Solidity.LeanInventory: Sound
-Solidity.MachineSpec: Basic Exact Lifetime
+Solidity.MachineSpec: Basic ClauseMeaning Exact Lifetime LifetimeCompose
+Solidity.MachineSpec.ObligationRun: Place
 Solidity.Precompiles: Basic Blake2f Bls12381 Bls12381Iso Bn254 Field Modexp Osaka P256 Pairing PointEval
 Solidity.PredicateSpec: Data Meaning Translate
 Solidity.Roadmap: Contracts Controls Evm Frontend TypedRun
