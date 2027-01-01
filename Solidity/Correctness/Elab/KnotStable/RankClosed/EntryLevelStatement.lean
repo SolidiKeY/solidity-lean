@@ -1,3 +1,4 @@
+import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryLevelHoist
 import Solidity.Correctness.Elab.KnotStable.RankClosed.CallTrailing
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryErrorLoops
 import Solidity.Correctness.Elab.KnotStable.RankClosed.LoopPaymentCharges
@@ -15,7 +16,7 @@ The computed comparisons assume `WithinV2` at `last C t`.
 `nested_last` and `unchecked_last` give strict drops. `own_last` does so under its cost and `selfCall?` premises.
 `own_request_last` transfers a base drop at a prepared operand under the named refined-cost condition.
 `prepared_loop_level`, `loop_level`, `hoists_level` and `loop_last` cover preparation, lowering and joined invariants.
-`error_tally`, `compound_level`, `retained_tally`, `retained_level`, `operand_level` and `external_level` give
+`error_tally`, `compound_level`, `retained_tally`, `retained_level` and `operand_level` give
 bounds for their stated routes. `retained_level` requires an unwritten callee. `attempt_level` computes the
 self-call level on the simple arguments admitted by `try`.
 `requests_rise` gives examples of `try`, all-gas send, unchecked push and error-reason requests with a higher
@@ -111,15 +112,13 @@ private theorem deep_iff {α : Type} {x : RawStmt → List α} {P : α → Prop}
 /-- The level, by the statement's own expressions and call and its blocks. -/
 private theorem level_le : callLevel C M (.stmt s) ≤ n ↔ (∀ a ∈ s.exprs, 2 * tally C M a ≤ n) ∧
     (∀ a ∈ calls s, 2 * tally C M a + 1 ≤ n) ∧ ∀ b ∈ s.blocks, ∀ u ∈ b, callLevel C M (.stmt u) ≤ n := by
-  have split : callLevel C M (.stmt s) ≤ n ↔ top C M s ≤ n ∧ ∀ b ∈ s.blocks, ∀ u ∈ b, callLevel C M (.stmt u) ≤ n := by
-    simp only [callLevel, fold_le]; rw [deep_iff]; simp only [List.mem_singleton, forall_eq]
   constructor
   · intro h
-    refine ⟨fun a ha => Nat.le_trans ((statement_level s).1 a ha) h, fun a ha => ?_, (split.mp h).2⟩
+    refine ⟨fun a ha => Nat.le_trans ((statement_level s).1 a ha) h, fun a ha => ?_, (EntryLevelHoist.stmt_le.mp h).2⟩
     cases s <;> simp only [calls, List.not_mem_nil, List.mem_singleton] at ha
-    subst ha; exact (split.mp h).1
+    subst ha; exact (EntryLevelHoist.stmt_le.mp h).1
   · rintro ⟨own, call, deep⟩
-    refine split.mpr ⟨?_, deep⟩
+    refine EntryLevelHoist.stmt_le.mpr ⟨?_, deep⟩
     cases s
     case call e as => exact call _ (.head _)
     all_goals
@@ -369,17 +368,12 @@ theorem retained_level (free : ¬ TryPushCodings.Written f) :
       (rw [level_flat rfl]; simp [calls, RawStmt.exprs, tally]; try omega)
   · have low := (parts callee).1 tag ht; have many := (parts callee).2
     have names : tallies C M (ys.map .name) = 0 := Nat.le_zero.mp (tallies_le.2 (by simp [tally]))
-    clear fits known; induction cands with
-    | nil =>
-      simp only [CallArm.memoryChain, List.foldr_nil, List.mem_cons, List.not_mem_nil, or_false] at hf ⊢
+    refine EntryLevelHoist.chain_le (by simp only [tally]; omega) ?_ fun c _ => ?_
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
       rcases hf with rfl | rfl <;> simp [level_flat, calls, RawStmt.exprs, RawStmt.blocks, literal_tally]
-    | cons c cands ih =>
-      show callLevel C M (.stmt (.ite (.binop .eqB tag (.num c.2)) [.assign (.name dst) (.call c.1 (ys.map .name))]
-        [CallArm.memoryChain tag dst (ys.map .name) fail cands])) ≤ _
-      have := count_le c.1 ys.length; rw [level_le]
-      simp only [level_flat, calls, RawStmt.exprs, RawStmt.blocks, tally, names, List.length_map, List.forall_mem_cons,
-        List.not_mem_nil, false_implies, implies_true, and_true, true_and]
-      simp only [tally] at ih; omega
+    · have bounded := count_le c.1 ys.length
+      simp only [tally, names, List.length_map]
+      omega
 /-- **Generated statements around an operand** `e` are no higher than its hoist: its holder, the write of `send`,
 and the reverts that read it. A binder without data and the decode checks of `try` have level 0. -/
 theorem operand_level (e : RawExpr) {b : Bool} {T : RawTy} {y : String} :
@@ -391,14 +385,6 @@ theorem operand_level (e : RawExpr) {b : Bool} {T : RawTy} {y : String} :
     simp [level_flat, RawStmt.blocks, calls, RawStmt.exprs, tally]
   · refine Nat.le_zero.mp ((level_flat (by cases h <;> rfl)).mpr ?_)
     cases h <;> (try unfold inTyCond; split) <;> simp [calls, RawStmt.exprs, tally]
-/-- **The external call** `e.g(as)` is no lower than the `try` with reverting clauses that is written for it. -/
-theorem external_level (rets : List (RawTy × String)) (res : Option (Var × PrimTy)) (w : Nat) (tg c rn sf : Bool) :
-    callLevel C M (.stmt (.tryCall e f as rets [] [.revert] none [.revert] [.revert])) ≤
-      callLevel C M (.callRet callValueName (.field e f :: as) res w tg c rn sf) := by
-  rw [level_le]; simp only [level_flat, calls, RawStmt.exprs, RawStmt.blocks, List.forall_mem_cons, List.not_mem_nil,
-    false_implies, implies_true, and_true]
-  simp only [callLevel, tally, tallies]
-  exact ⟨by omega, fun a ha => by have := tally_mem (C := C) (M := M) ha; omega⟩
 /-! ## Where the level rises -/
 /-- **A request of a higher level is above the statement** in `last C t`, whatever `t` is, if the statement
 costs no more than the bound `grown` on the request. So `last C t` does not drop there. -/
@@ -493,7 +479,7 @@ theorem requests_paid (keep : ∀ M a b, R a b → tally C M b ≤ tally C M a) 
 #eval show Lean.Elab.Command.CommandElabM Unit from do
   for name in [``named_comparisons, ``computed_comparisons, ``nested_last, ``unchecked_last, ``own_last, ``hoists_level,
       ``own_request_last, ``prepared_loop_level, ``loop_level, ``loop_last, ``error_tally, ``compound_level, ``retained_tally, ``retained_level, ``operand_level,
-      ``external_level, ``requests_rise, ``attempt_level, ``requests_paid] do
+      ``requests_rise, ``attempt_level, ``requests_paid] do
     unless (← Lean.collectAxioms name).all [``propext, ``Classical.choice, ``Quot.sound].contains do
       throwError "unexpected axioms in {name}"
 end Solidity.ElabKnotLaws.RankClosed.EntryLevelStatement
