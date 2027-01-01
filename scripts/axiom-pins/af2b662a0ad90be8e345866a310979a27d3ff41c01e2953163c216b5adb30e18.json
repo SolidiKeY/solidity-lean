@@ -1,0 +1,17 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryFloorTupleLoops.lean:Solidity.ElabKnotLaws.RankClosed.EntryFloorTupleLoops.assign": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryFloorTupleLoops.lean:Solidity.ElabKnotLaws.RankClosed.EntryFloorTupleLoops.decl": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryFloorTupleLoops.lean:Solidity.ElabKnotLaws.RankClosed.EntryFloorTupleLoops.resume": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/EntryFloorTupleLoops.lean` | Loop-payment comparisons for the emitted statements of an ABI tuple declaration (`decl`) or assignment (`assign`), and for the tuple reconstructed by a successful slice opening (`resume`). |
