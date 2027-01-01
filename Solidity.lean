@@ -2124,6 +2124,7 @@ import Solidity.Calculus.SpecCollections.Notation
 import Solidity.Calculus.SpecCollections.Print
 import Solidity.Calculus.SpecCollections.Sequence
 import Solidity.Calculus.SpecCollections.Sets
+import Solidity.Calculus.SpecCollections.StorageViews
 import Solidity.Calculus.SpecCollections.Symbols
 import Solidity.Calculus.SpecCollections.Term
 import Solidity.Calculus.SpecCollections.Values
@@ -2470,6 +2471,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedGeneratedValue
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedOperandTransfer
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedReservedRequests
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SelfCallHeads
+import Solidity.Correctness.Elab.KnotStable.RankClosed.SendWriteTargets
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceCodings
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceDecodeCosts
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceElementTransfer
@@ -4521,6 +4523,7 @@ import Solidity.MachineSpec.ClauseMeaning.Range
 import Solidity.MachineSpec.Exact
 import Solidity.MachineSpec.Lifetime
 import Solidity.MachineSpec.LifetimeCompose
+import Solidity.MachineSpec.ObligationRun.Call
 import Solidity.MachineSpec.ObligationRun.Deploy
 import Solidity.MachineSpec.ObligationRun.Pieces
 import Solidity.MachineSpec.ObligationRun.Place

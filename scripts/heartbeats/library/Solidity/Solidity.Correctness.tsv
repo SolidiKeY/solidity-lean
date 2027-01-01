@@ -233,6 +233,7 @@ Elab.KnotStable.RankClosed.ScopedGeneratedValue	12360	c06a57018b78f631
 Elab.KnotStable.RankClosed.ScopedOperandTransfer	3200	c06a57018b78f631
 Elab.KnotStable.RankClosed.ScopedReservedRequests	4796	c06a57018b78f631
 Elab.KnotStable.RankClosed.SelfCallHeads	75922	c06a57018b78f631
+Elab.KnotStable.RankClosed.SendWriteTargets	30667	c06a57018b78f631
 Elab.KnotStable.RankClosed.SliceCodings	164134	c06a57018b78f631
 Elab.KnotStable.RankClosed.SliceDecodeCosts	95665	c06a57018b78f631
 Elab.KnotStable.RankClosed.SliceElementTransfer	27114	c06a57018b78f631

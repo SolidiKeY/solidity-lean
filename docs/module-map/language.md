@@ -370,6 +370,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/EntryWritesCharge.lean` | [et3r-rank-closed-entry-writes-charge.md](language.d/et3r-rank-closed-entry-writes-charge.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/StatementErrorReserve.lean` | [et3r-rank-closed-error-reserve.md](language.d/et3r-rank-closed-error-reserve.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/RequireRequestTransfer.lean` | [et3r-rank-closed-final-core-require-tran.md](language.d/et3r-rank-closed-final-core-require-tran.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/SendWriteTargets.lean` | [et3r-rank-closed-final-core-send-targets.md](language.d/et3r-rank-closed-final-core-send-targets.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EncoderGeneratedValue.lean` | [et3r-rank-closed-final-encoder-generated.md](language.d/et3r-rank-closed-final-encoder-generated.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/CallValueGeneratedValue.lean` | [et3r-rank-closed-final-outside-call-valu.md](language.d/et3r-rank-closed-final-outside-call-valu.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/FinalRankOutputs.lean` | [et3r-rank-closed-final-rank-outputs.md](language.d/et3r-rank-closed-final-rank-outputs.md) |  |

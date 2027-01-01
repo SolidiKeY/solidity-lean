@@ -1031,12 +1031,17 @@ import Solidity.Examples.MutationKills.YulComposition
 import Solidity.Examples.MutationKills.YulJsonChecks
 import Solidity.Examples.MutationKills.YulLayout
 import Solidity.Examples.MutationKills.YulWorld
+import Solidity.Examples.NonVacuity.AgentServer
 import Solidity.Examples.NonVacuity.CallPatterns
 import Solidity.Examples.NonVacuity.CertificateCheck
 import Solidity.Examples.NonVacuity.CleanTailFlow
+import Solidity.Examples.NonVacuity.CounterexamplesReplayed
 import Solidity.Examples.NonVacuity.ElabKernelTotal
+import Solidity.Examples.NonVacuity.FailureReports
 import Solidity.Examples.NonVacuity.GhostErasure
 import Solidity.Examples.NonVacuity.InvariantFilter
+import Solidity.Examples.NonVacuity.LoweringSimulationV6
+import Solidity.Examples.NonVacuity.MachineSpecs
 import Solidity.Examples.NonVacuity.PartialVerification
 import Solidity.Examples.NonVacuity.Playground
 import Solidity.Examples.NonVacuity.RecursiveDecreases
@@ -1300,6 +1305,7 @@ import Solidity.Examples.SpecCollections.Laws
 import Solidity.Examples.SpecCollections.Notation
 import Solidity.Examples.SpecCollections.Print
 import Solidity.Examples.SpecCollections.Sets
+import Solidity.Examples.SpecCollections.StorageViews
 import Solidity.Examples.SpecCollections.Symbols
 import Solidity.Examples.SpecCollections.Term
 import Solidity.Examples.SpecCollections.Values

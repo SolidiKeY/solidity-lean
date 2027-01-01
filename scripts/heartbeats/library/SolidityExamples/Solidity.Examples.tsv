@@ -436,7 +436,7 @@ Goals.LoopsProducer	13768
 Goals.LowerLoopsValidated	9	c06a57018b78f631
 Goals.LoweringSessionV2	1428	c06a57018b78f631
 Goals.MachineSpecs	161	c06a57018b78f631
-Goals.OffCriticalPath	49616	c06a57018b78f631
+Goals.OffCriticalPath	49751	c06a57018b78f631
 Goals.OpcodeEval	486	c06a57018b78f631
 Goals.OracleRatchetGated	1308
 Goals.Panic	9379	c06a57018b78f631
@@ -740,17 +740,22 @@ MutationKills.YulComposition	16685	c06a57018b78f631
 MutationKills.YulJsonChecks	36206	c06a57018b78f631
 MutationKills.YulLayout	7993	c06a57018b78f631
 MutationKills.YulWorld	7470	c06a57018b78f631
+NonVacuity.AgentServer	5147	c06a57018b78f631
 NonVacuity.CallPatterns	16178	c06a57018b78f631
 NonVacuity.CertificateCheck	74828	c06a57018b78f631
 NonVacuity.CleanTailFlow	12873	c06a57018b78f631
+NonVacuity.CounterexamplesReplayed	1723	c06a57018b78f631
 NonVacuity.ElabKernelTotal	143706	c06a57018b78f631
+NonVacuity.FailureReports	5104	c06a57018b78f631
 NonVacuity.GhostErasure	66936	c06a57018b78f631
 NonVacuity.InvariantFilter	729767	c06a57018b78f631
+NonVacuity.LoweringSimulationV6	123911	c06a57018b78f631
+NonVacuity.MachineSpecs	111276	c06a57018b78f631
 NonVacuity.PartialVerification	21087	c06a57018b78f631
 NonVacuity.Playground	369942	c06a57018b78f631
 NonVacuity.RecursiveDecreases	325272	c06a57018b78f631
 NonVacuity.ReentrancyShowcase	61160	c06a57018b78f631
-NonVacuity.SessionOrigin	280949	c06a57018b78f631
+NonVacuity.SessionOrigin	280952	c06a57018b78f631
 NonVacuity.SolkeyTacletsGoal	111233	c06a57018b78f631
 NonVacuity.SpecStrength	16425	c06a57018b78f631
 NonVacuity.StorageMemoryTaclets	146144	c06a57018b78f631
@@ -983,6 +988,7 @@ SpecCollections.Laws	3524	c06a57018b78f631
 SpecCollections.Notation	21305	c06a57018b78f631
 SpecCollections.Print	28954	c06a57018b78f631
 SpecCollections.Sets	4436	c06a57018b78f631
+SpecCollections.StorageViews	1939	c06a57018b78f631
 SpecCollections.Symbols	8469	c06a57018b78f631
 SpecCollections.Term	5882	c06a57018b78f631
 SpecCollections.Values	3654	c06a57018b78f631

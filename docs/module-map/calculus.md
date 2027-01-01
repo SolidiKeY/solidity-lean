@@ -261,6 +261,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Calculus/SpecCollections/Print.lean` | [dv7-spec-collections.md](calculus.d/dv7-spec-collections.md) |  |
 | `Calculus/SpecCollections/Sequence.lean` | [dv7-spec-collections.md](calculus.d/dv7-spec-collections.md) |  |
 | `Calculus/SpecCollections/Sets.lean` | [dv7-spec-collections.md](calculus.d/dv7-spec-collections.md) |  |
+| `Calculus/SpecCollections/StorageViews.lean` | [dv7-spec-collections.md](calculus.d/dv7-spec-collections.md) |  |
 | `Calculus/SpecCollections/Symbols.lean` | [dv7-spec-collections.md](calculus.d/dv7-spec-collections.md) |  |
 | `Calculus/SpecCollections/Term.lean` | [dv7-spec-collections.md](calculus.d/dv7-spec-collections.md) |  |
 | `Calculus/SpecCollections/Values.lean` | [dv7-spec-collections.md](calculus.d/dv7-spec-collections.md) |  |
@@ -276,6 +277,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Calculus/LeafExport/State.lean` | [leaf-export.md](calculus.d/leaf-export.md) |  |
 | `Calculus/LeafExport/Tactic.lean` | [leaf-export.md](calculus.d/leaf-export.md) |  |
 | `Calculus/LifetimeMachine.lean` | [lifetime-machine.md](calculus.d/lifetime-machine.md) |  |
+| `MachineSpec/ObligationRun/Call.lean` | [machine-call-holds.md](calculus.d/machine-call-holds.md) |  |
 | `MachineSpec/LifetimeCompose.lean` | [machine-lifetime-composition.md](calculus.d/machine-lifetime-composition.md) |  |
 | `MachineSpec/ObligationRun/Place.lean` | [machine-obligation-run.md](calculus.d/machine-obligation-run.md) |  |
 | `MachineSpec/ObligationRun/Pieces.lean` | [machine-obligation-run.md](calculus.d/machine-obligation-run.md) |  |
