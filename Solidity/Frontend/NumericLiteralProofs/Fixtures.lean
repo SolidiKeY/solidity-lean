@@ -153,7 +153,18 @@ open Lean Elab Command in
 run_cmd do
   let mut root := System.FilePath.mk (← getFileName)
   for _ in [:4] do root := root.parent.getD "."
-  liftIO <| IO.FS.writeFile (root / "tests/sol-numeric-literals/evidence/lean-fixtures.actual.json")
-    (Json.pretty (Json.arr ((Solidity.Frontend.NumericLiteralProofs.fixtureObservations.map
-      Solidity.Frontend.NumericLiteralProofs.observationJson).toArray)))
+  let path := root / "tests/sol-numeric-literals/evidence/lean-fixtures.actual.json"
+  let rendered := Json.pretty (Json.arr ((Solidity.Frontend.NumericLiteralProofs.fixtureObservations.map
+    Solidity.Frontend.NumericLiteralProofs.observationJson).toArray))
+  -- A heartbeat replay can observe this file as an input after the build exported it.
+  -- Avoid changing its file stamp when the observations are identical.
+  liftIO do
+    let alreadyMatches ←
+      if ← path.pathExists then do
+        let existing ← IO.FS.readBinFile path
+        pure (existing.data == rendered.toUTF8.data)
+      else
+        pure false
+    unless alreadyMatches do
+      IO.FS.writeFile path rendered
   logInfo "numeric literal fixture observations exported"
