@@ -1471,6 +1471,7 @@ TotalSpecs.SendContract	135143	c06a57018b78f631
 TotalSpecs.SliceCopy	179965	c06a57018b78f631
 TotalSpecs.SolmateERC20	2971830	c06a57018b78f631
 TotalSpecs.Sqrt	242156	c06a57018b78f631
+TotalSpecs.Stack	241302	c06a57018b78f631
 TotalSpecs.StakingPool	356216	c06a57018b78f631
 TotalSpecs.StateMachine	258868	c06a57018b78f631
 TotalSpecs.StaticDispatch	103763	c06a57018b78f631
