@@ -17,10 +17,11 @@ keep the port's numbers, where Solidity source would write the members.
 
 All six obligations hold there, each with the port's written clauses included: five are
 derived in the calculus (`⊢`), `beneficiaryWithdraw`'s is shown valid (`⊨ᶠ`). For the port
-itself, `Numbered` states the machine's clauses with the stored numbers, and the same six
-hold in the same way.
+itself, `Numbered` states the machine's `ensures` clauses with the stored numbers, and the same
+six hold in the same way.
 
-Each function requires one phase by equality, so no obligation needs `state <= 2` on entry.
+Each function requires one phase by equality, so no obligation needs `state <= 2` on entry:
+`Numbered` leaves out the machine's invariant that `state` is a declared phase.
 -/
 
 namespace Solidity.Examples.MachineSpec.RefundEscrow
@@ -92,8 +93,9 @@ private abbrev E (S : Name) : SpecExpr := .field (.name "State") S
 private abbrev step (s t : SpecExpr) : SpecExpr :=
   .binop .and (.member .uint (.old (.name "state")) [s]) (.binop .eqB (.name "state") t)
 
-/-- The machine has no fact, so no invariant. -/
-example : Specified.inv = [] := rfl
+/-- The machine has no fact, so the one invariant says that `state` is a declared phase. -/
+example : Specified.inv =
+    [.member .uint (.name "state") [E "Active", E "Refunding", E "Closed"]] := rfl
 
 /-- One clause for each function, after the port's own. -/
 example : Specified.funs.map (fun p => (p.1, p.2.spec.ensures)) =
@@ -112,7 +114,9 @@ example : Specified.ctor.map (·.spec.ensures) = Port.ctor.map fun d =>
 theorem constructor_spec : ⊢ spec[Specified]{constructor} := by sol_prove
 
 /-- `deposit(payee)`: `Active -> Active`. -/
-theorem deposit_spec : ⊢ spec[Specified]{deposit} := by sol_auto
+theorem deposit_spec : ⊢ spec[Specified]{deposit} := by
+  sol_prove
+  all_goals (sol_leaf; sol_merge; sol_close)
 
 /-- `close()`: `Active -> Closed`. -/
 theorem close_spec : ⊢ spec[Specified]{close} := by sol_prove
@@ -135,7 +139,9 @@ theorem beneficiaryWithdraw_spec : ⊨ᶠ spec[Specified]{beneficiaryWithdraw} :
   sol_spec_paid
 
 /-- `withdraw(payee)`: `Refunding -> Refunding`. -/
-theorem withdraw_spec : ⊢ spec[Specified]{withdraw} := by sol_auto
+theorem withdraw_spec : ⊢ spec[Specified]{withdraw} := by
+  sol_prove
+  all_goals (sol_leaf; sol_merge; sol_close)
 
 /-! ## The port itself, with its numbers
 

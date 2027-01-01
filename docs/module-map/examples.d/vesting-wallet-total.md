@@ -1,0 +1,1 @@
+| `Examples/TotalSpecs/VestingWallet.lean` | The OpenZeppelin 4.9.6 vesting wallet (`Benchmark/Defi`) on the typed run: exactly where `_vestingSchedule`, `vestedAmount` and `releasable` return, with what, and that they revert elsewhere; a control that reverts at the start time with a zero duration |
