@@ -782,7 +782,7 @@ PartialVerification.MemoryHole	51311	c06a57018b78f631
 PartialVerification.Sequence	33774	c06a57018b78f631
 PrecompileSpec.Bls12381	63551	c06a57018b78f631
 PrecompileSpec.Bn254	50098	c06a57018b78f631
-PrecompileSpec.Keccak	104103	c06a57018b78f631
+PrecompileSpec.Keccak	280814	c06a57018b78f631
 PrecompileSpec.Pairing	83406	c06a57018b78f631
 PrecompileSpec.Sha2Ripemd	174724	c06a57018b78f631
 Preconditions	29253
