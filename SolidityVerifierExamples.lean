@@ -575,6 +575,7 @@ import Solidity.Examples.Stress.RewardAccumulator
 import Solidity.Examples.Stress.SignatureMultisig
 import Solidity.Examples.Stress.SlashingStaking
 import Solidity.Examples.Stress.SocialRecovery
+import Solidity.Examples.Stress.StringsLib
 import Solidity.Examples.Stress.Subscriptions.Charge
 import Solidity.Examples.Stress.Subscriptions.Keeps
 import Solidity.Examples.Stress.Subscriptions.Refusals
@@ -855,7 +856,6 @@ import Solidity.Examples.TotalSpecs.Rotate
 import Solidity.Examples.TotalSpecs.Saturating
 import Solidity.Examples.TotalSpecs.SendContract
 import Solidity.Examples.TotalSpecs.SimpleAuction
-import Solidity.Examples.TotalSpecs.SliceCopy
 import Solidity.Examples.TotalSpecs.SolmateERC20
 import Solidity.Examples.TotalSpecs.Sqrt
 import Solidity.Examples.TotalSpecs.Stack
