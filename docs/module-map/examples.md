@@ -525,6 +525,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/MutationKills/YulComposition.lean` | [mutation-kills-yul-composition.md](examples.d/mutation-kills-yul-composition.md) |  |
 | `Examples/TotalSpecs/Mutex.lean` | [mutex-store-total.md](examples.d/mutex-store-total.md) |  |
 | `Examples/Tactics/OpenLoops/RowsNine.lean` | [native-browser-h109.md](examples.d/native-browser-h109.md) |  |
+| `Examples/NonVacuity/AgentServer.lean` | [nv-agent-server.md](examples.d/nv-agent-server.md) |  |
 | `Examples/NonVacuity/CallPatterns.lean` | [nv-call-patterns.md](examples.d/nv-call-patterns.md) |  |
 | `Examples/NonVacuity/CleanTailFlow.lean` | [nv-clean-tail-flow.md](examples.d/nv-clean-tail-flow.md) |  |
 | `Examples/NonVacuity/FailureReports.lean` | [nv-failure-reports.md](examples.d/nv-failure-reports.md) |  |

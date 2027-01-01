@@ -191,7 +191,6 @@ import Solidity.Examples.GoalPins.Check
 import Solidity.Examples.GoalPins.Decode
 import Solidity.Examples.GoalPins.EncodeDerive
 import Solidity.Examples.GoalPins.EncodeTerms
-import Solidity.Examples.Goals.AgentServerAgrees
 import Solidity.Examples.Goals.AuditData
 import Solidity.Examples.Goals.BenchmarkBudgetsMet
 import Solidity.Examples.Goals.BenchmarkCorpus
@@ -288,7 +287,6 @@ import Solidity.Examples.MachineSpec.Stages
 import Solidity.Examples.MemoryFloor
 import Solidity.Examples.MemoryInstantiation
 import Solidity.Examples.MemoryNegativeDecision
-import Solidity.Examples.MutationKills.AgentServer
 import Solidity.Examples.MutationKills.C3Linearization
 import Solidity.Examples.MutationKills.CalcMemRead
 import Solidity.Examples.MutationKills.CalcRuleSyntax
@@ -344,6 +342,7 @@ import Solidity.Examples.MutationKills.TacletShapes
 import Solidity.Examples.MutationKills.TokenSpec
 import Solidity.Examples.MutationKills.TypeGrammar
 import Solidity.Examples.MutationKills.TypingRuns
+import Solidity.Examples.NonVacuity.AgentServer
 import Solidity.Examples.NonVacuity.CallPatterns
 import Solidity.Examples.NonVacuity.CertificateCheck
 import Solidity.Examples.NonVacuity.CleanTailFlow
