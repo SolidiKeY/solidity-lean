@@ -356,7 +356,6 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceGeneratedErrorValue
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceOpenBounds
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceReservedRequests
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementAssignReserve
-import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCallReserve
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCases
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementCutAgreement
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementErrorReserve
@@ -702,6 +701,8 @@ import Solidity.Lowering.V08.TupleCallable
 import Solidity.Lowering.V08.UnsignedUpdateCallable
 import Solidity.Lowering.V08.WordCastCallable
 import Solidity.Lowering.V08.WorldContextComposition
+import Solidity.MachineSpec.ClauseMeaning.Agree
+import Solidity.MachineSpec.ClauseMeaning.Call
 import Solidity.MachineSpec.ClauseMeaning.Range
 import Solidity.MachineSpec.LifetimeCompose
 import Solidity.MachineSpec.ObligationRun.Pieces
