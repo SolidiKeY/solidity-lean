@@ -1,0 +1,1 @@
+| `Examples/CallPatternClients/SplitPayout.lean` | One pot split between two recipients by plain value calls: exact run, equal and self recipients, ignored results, and what survives of the first payment under callbacks. |

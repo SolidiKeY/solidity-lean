@@ -1,15 +1,5 @@
 {
- "Solidity/Yul/Compilation/ScopedForCompilation.lean:Solidity.Yul.Compilation.ScopedForCompilation.Artifact.normal_to_model": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Yul/Compilation/ScopedForCompilation.lean:Solidity.Yul.Compilation.ScopedForCompilation.Artifact.source_to_model": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Yul/Compilation/ScopedForCompilation.lean:Solidity.Yul.Compilation.ScopedForCompilation.compile": [
+ "Solidity/Yul/Compilation/ScopedForCompilation.lean:Solidity.Yul.Compilation.ScopedForCompilation.artifact": [
   "Classical.choice",
   "Quot.sound",
   "propext"

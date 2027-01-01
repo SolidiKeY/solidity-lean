@@ -1,0 +1,35 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryPushLast.lean:Solidity.ElabKnotLaws.RankClosed.EntryPushLast.call_stuck": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryPushLast.lean:Solidity.ElabKnotLaws.RankClosed.EntryPushLast.choice_through": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryPushLast.lean:Solidity.ElabKnotLaws.RankClosed.EntryPushLast.getter_stuck": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryPushLast.lean:Solidity.ElabKnotLaws.RankClosed.EntryPushLast.last_of": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryPushLast.lean:Solidity.ElabKnotLaws.RankClosed.EntryPushLast.light_kept": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryPushLast.lean:Solidity.ElabKnotLaws.RankClosed.EntryPushLast.Stuck.owes": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryPushLast.lean:Solidity.ElabKnotLaws.RankClosed.EntryPushLast.written_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

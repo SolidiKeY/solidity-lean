@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/Stress/UpgradeableBeacon/Model.lean:Solidity.Examples.Stress.UpgradeableBeacon.spec_upgradeTo": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

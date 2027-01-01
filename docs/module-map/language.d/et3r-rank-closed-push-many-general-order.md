@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/StatementPushManyGeneralOrder.lean` | `pushMany` proves selected decrease for pushes with at least two arguments in a decidable well-founded order, from `WithinV2` and comparisons for the prepared getter's arguments and guarded late copies or the ordinary receiver and push arguments. |
