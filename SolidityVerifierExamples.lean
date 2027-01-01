@@ -566,6 +566,7 @@ import Solidity.Examples.Stress.RebasingToken
 import Solidity.Examples.Stress.RewardAccumulator
 import Solidity.Examples.Stress.SlashingStaking
 import Solidity.Examples.Stress.SocialRecovery
+import Solidity.Examples.Stress.StringsLib
 import Solidity.Examples.Stress.Subscriptions.Charge
 import Solidity.Examples.Stress.Subscriptions.Keeps
 import Solidity.Examples.Stress.Subscriptions.Refusals

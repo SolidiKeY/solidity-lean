@@ -690,12 +690,6 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Stress/PaymentChannel/Close.lean` | [st-payment-channel.md](examples.d/st-payment-channel.md) |  |
 | `Examples/Stress/PredictionMarket.lean`, `Examples/Stress/PredictionMarket/` | [st-prediction-market.md](examples.d/st-prediction-market.md) |  |
 | `Examples/Stress/RebasingToken*` | [st-rebasing-token.md](examples.d/st-rebasing-token.md) |  |
-| `Examples/Stress/StringsLib.lean` | [st-strings-lib.md](examples.d/st-strings-lib.md) |  |
-| `Examples/Stress/StringsLib/Contract.lean` | [st-strings-lib.md](examples.d/st-strings-lib.md) |  |
-| `Examples/Stress/StringsLib/Numbers.lean` | [st-strings-lib.md](examples.d/st-strings-lib.md) |  |
-| `Examples/Stress/StringsLib/Refusals.lean` | [st-strings-lib.md](examples.d/st-strings-lib.md) |  |
-| `Examples/Stress/StringsLib/Digits.lean` | [st-strings-lib.md](examples.d/st-strings-lib.md) |  |
-| `Examples/Stress/StringsLib/Words.lean` | [st-strings-lib.md](examples.d/st-strings-lib.md) |  |
 | `Examples/Stress/RewardAccumulator.lean` | [st-reward-accumulator.md](examples.d/st-reward-accumulator.md) |  |
 | `Examples/Stress/RewardAccumulator/Contract.lean` | [st-reward-accumulator.md](examples.d/st-reward-accumulator.md) |  |
 | `Examples/Stress/RewardAccumulator/Property.lean` | [st-reward-accumulator.md](examples.d/st-reward-accumulator.md) |  |
@@ -708,6 +702,12 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Stress/SocialRecovery/Clauses.lean` | [st-social-recovery.md](examples.d/st-social-recovery.md) |  |
 | `Examples/Stress/SocialRecovery/Owner.lean` | [st-social-recovery.md](examples.d/st-social-recovery.md) |  |
 | `Examples/Stress/SocialRecovery/Guardians.lean` | [st-social-recovery.md](examples.d/st-social-recovery.md) |  |
+| `Examples/Stress/StringsLib.lean` | [st-strings-lib.md](examples.d/st-strings-lib.md) |  |
+| `Examples/Stress/StringsLib/Contract.lean` | [st-strings-lib.md](examples.d/st-strings-lib.md) |  |
+| `Examples/Stress/StringsLib/Numbers.lean` | [st-strings-lib.md](examples.d/st-strings-lib.md) |  |
+| `Examples/Stress/StringsLib/Refusals.lean` | [st-strings-lib.md](examples.d/st-strings-lib.md) |  |
+| `Examples/Stress/StringsLib/Digits.lean` | [st-strings-lib.md](examples.d/st-strings-lib.md) |  |
+| `Examples/Stress/StringsLib/Words.lean` | [st-strings-lib.md](examples.d/st-strings-lib.md) |  |
 | `Examples/Stress/Subscriptions.lean`, `Examples/Stress/Subscriptions/Parts.lean`, `Examples/Stress/Subscriptions/Charge.lean` | [st-subscriptions.md](examples.d/st-subscriptions.md) |  |
 | `Examples/Stress/Subscriptions/Keeps.lean` | [st-subscriptions.md](examples.d/st-subscriptions.md) |  |
 | `Examples/Stress/Subscriptions/Refusals.lean` | [st-subscriptions.md](examples.d/st-subscriptions.md) |  |

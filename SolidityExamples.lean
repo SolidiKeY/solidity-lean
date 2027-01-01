@@ -1394,12 +1394,6 @@ import Solidity.Examples.Stress.RebasingToken.Shares
 import Solidity.Examples.Stress.RebasingToken.Sum
 import Solidity.Examples.Stress.RebasingToken.Transfer
 import Solidity.Examples.Stress.RebasingToken.TransferFrom
-import Solidity.Examples.Stress.StringsLib
-import Solidity.Examples.Stress.StringsLib.Contract
-import Solidity.Examples.Stress.StringsLib.Digits
-import Solidity.Examples.Stress.StringsLib.Numbers
-import Solidity.Examples.Stress.StringsLib.Refusals
-import Solidity.Examples.Stress.StringsLib.Words
 import Solidity.Examples.Stress.RewardAccumulator
 import Solidity.Examples.Stress.RewardAccumulator.Contract
 import Solidity.Examples.Stress.RewardAccumulator.Property
@@ -1412,6 +1406,12 @@ import Solidity.Examples.Stress.SocialRecovery.Clauses
 import Solidity.Examples.Stress.SocialRecovery.Contract
 import Solidity.Examples.Stress.SocialRecovery.Guardians
 import Solidity.Examples.Stress.SocialRecovery.Owner
+import Solidity.Examples.Stress.StringsLib
+import Solidity.Examples.Stress.StringsLib.Contract
+import Solidity.Examples.Stress.StringsLib.Digits
+import Solidity.Examples.Stress.StringsLib.Numbers
+import Solidity.Examples.Stress.StringsLib.Refusals
+import Solidity.Examples.Stress.StringsLib.Words
 import Solidity.Examples.Stress.Subscriptions
 import Solidity.Examples.Stress.Subscriptions.Charge
 import Solidity.Examples.Stress.Subscriptions.Keeps
