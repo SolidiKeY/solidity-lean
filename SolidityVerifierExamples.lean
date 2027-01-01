@@ -19,6 +19,7 @@ import Solidity.Examples.CallFrames.Bodies
 import Solidity.Examples.CallFrames.Callees
 import Solidity.Examples.CallFrames.Carried
 import Solidity.Examples.CallFrames.Frames
+import Solidity.Examples.CallFrames.Kept
 import Solidity.Examples.CallFrames.Known
 import Solidity.Examples.CallFrames.Locations
 import Solidity.Examples.CallFrames.SameRuns
@@ -32,7 +33,6 @@ import Solidity.Examples.CallPatternClients.Sweep
 import Solidity.Examples.CallPatternClients.TokenDeposit
 import Solidity.Examples.CallPatternClients.TokenWithdraw
 import Solidity.Examples.CallPatternClients.ValuePayout
-import Solidity.Examples.CallPatterns.ERC20
 import Solidity.Examples.CallPatterns.ProtocolPolicy
 import Solidity.Examples.CallReduction
 import Solidity.Examples.ChainExpand
@@ -343,11 +343,15 @@ import Solidity.Examples.MutationKills.TacletShapes
 import Solidity.Examples.MutationKills.TokenSpec
 import Solidity.Examples.MutationKills.TypeGrammar
 import Solidity.Examples.MutationKills.TypingRuns
+import Solidity.Examples.NonVacuity.CallPatterns
 import Solidity.Examples.NonVacuity.CertificateCheck
 import Solidity.Examples.NonVacuity.GhostErasure
 import Solidity.Examples.NonVacuity.InvariantFilter
 import Solidity.Examples.NonVacuity.PartialVerification
+import Solidity.Examples.NonVacuity.RecursiveDecreases
 import Solidity.Examples.NonVacuity.ReentrancyShowcase
+import Solidity.Examples.NonVacuity.SolkeyTacletsGoal
+import Solidity.Examples.NonVacuity.SpecStrength
 import Solidity.Examples.NonVacuity.StorageMemoryTaclets
 import Solidity.Examples.NonVacuity.SurfaceLowering
 import Solidity.Examples.Notation
@@ -561,6 +565,7 @@ import Solidity.Examples.Stress.PredictionMarket
 import Solidity.Examples.Stress.RebasingToken
 import Solidity.Examples.Stress.RewardAccumulator
 import Solidity.Examples.Stress.SlashingStaking
+import Solidity.Examples.Stress.SocialRecovery
 import Solidity.Examples.Stress.Subscriptions.Charge
 import Solidity.Examples.Stress.Subscriptions.Keeps
 import Solidity.Examples.Stress.Subscriptions.Refusals
