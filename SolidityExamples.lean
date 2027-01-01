@@ -1032,10 +1032,12 @@ import Solidity.Examples.MutationKills.YulLayout
 import Solidity.Examples.MutationKills.YulWorld
 import Solidity.Examples.NonVacuity.CallPatterns
 import Solidity.Examples.NonVacuity.CertificateCheck
+import Solidity.Examples.NonVacuity.CleanTailFlow
 import Solidity.Examples.NonVacuity.ElabKernelTotal
 import Solidity.Examples.NonVacuity.GhostErasure
 import Solidity.Examples.NonVacuity.InvariantFilter
 import Solidity.Examples.NonVacuity.PartialVerification
+import Solidity.Examples.NonVacuity.Playground
 import Solidity.Examples.NonVacuity.RecursiveDecreases
 import Solidity.Examples.NonVacuity.ReentrancyShowcase
 import Solidity.Examples.NonVacuity.SessionOrigin
@@ -1172,6 +1174,7 @@ import Solidity.Examples.RedTeam.Hunt.Stipend
 import Solidity.Examples.RedTeam.Hunt.StipendCheckedCharge
 import Solidity.Examples.RedTeam.Hunt.StorageLayout
 import Solidity.Examples.RedTeam.Hunt.SumInvariants
+import Solidity.Examples.RedTeam.Hunt.SurfaceLoops
 import Solidity.Examples.RedTeam.Hunt.SurfaceSyntax
 import Solidity.Examples.RedTeam.Hunt.TokenSpec
 import Solidity.Examples.RedTeam.Hunt.TotalSpecs
@@ -1458,6 +1461,7 @@ import Solidity.Examples.SumInvariants.SimpleAuction
 import Solidity.Examples.SumInvariants.StakingPool
 import Solidity.Examples.SumInvariants.StakingRewards
 import Solidity.Examples.SumInvariants.SwcWallet
+import Solidity.Examples.SumInvariants.TimeLock
 import Solidity.Examples.SumInvariants.Tokens
 import Solidity.Examples.SumInvariants.TwoPools
 import Solidity.Examples.SumInvariants.Vault
@@ -1704,6 +1708,7 @@ import Solidity.Examples.TotalSpecs.CeilDiv
 import Solidity.Examples.TotalSpecs.CircuitBreaker
 import Solidity.Examples.TotalSpecs.CommitReveal
 import Solidity.Examples.TotalSpecs.ConstantProduct
+import Solidity.Examples.TotalSpecs.ConstructorArgs
 import Solidity.Examples.TotalSpecs.ConstructorOrder
 import Solidity.Examples.TotalSpecs.Division
 import Solidity.Examples.TotalSpecs.DocsBallot
@@ -1786,6 +1791,7 @@ import Solidity.Examples.TotalSpecs.TokenERC20
 import Solidity.Examples.TotalSpecs.TwoStepOwnership
 import Solidity.Examples.TotalSpecs.UniswapV2Library
 import Solidity.Examples.TotalSpecs.VestingSchedule
+import Solidity.Examples.TotalSpecs.VestingWallet
 import Solidity.Examples.TotalSpecs.VestingWalletRelease
 import Solidity.Examples.TotalSpecs.Voting
 import Solidity.Examples.TotalSpecs.WETH9
