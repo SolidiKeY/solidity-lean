@@ -7,18 +7,23 @@ import Solidity.Calculus.Lifetime
 
 An escrow holds one `amount` for a `receiver`.  `release()` pays it to the
 receiver, `refund()` pays it back to the payer; each requires the status `Open`,
-sets a final one and counts the payment in `payments`.  The claim is that at
-most one payment is made (`payments <= 1`, from an open escrow that has paid
-nothing).  There is no lock.
+sets a final one and counts the payment in `payments`.  The claim (`onceF`) is
+that an open escrow that has paid nothing ends with `payments <= 1`.  There is no
+lock.
 
 * `Late` pays first and sets the status after.  The claim is **false** when the
   callee may call the contract's own entries: `release()` re-enters `refund()`,
-  and both pay (`Late.double_payment`, `Late.releaseF_not_nonReentrant`).
-* `Early` sets the status and counts first and pays last.  Both functions keep
-  `inv` (`Early.releaseKeeps_any`, `Early.refundKeeps_any`).  The claim holds
-  against every callee that keeps `inv` (`Early.release_any`,
-  `Early.refund_any`) and, assuming no invariant, against the contract's own
-  entries (`Early.release_own`, `Early.refund_own`).
+  and both pay (`Late.double_payment`, `Late.once_not_nonReentrant`).
+* `Early` sets the status and counts first and pays last.  The claim holds
+  against every callee that keeps `settled`, closed with one payment counted
+  (`Early.once_any`), and, assuming no invariant, against the contract's own
+  entries (`Early.once_own`).  In both cases the escrow ends closed, so either
+  function only reverts afterwards: no second payment follows
+  (`Early.no_second_payment`).
+* `settled` is what `Early` owes when it pays, and its own functions keep it
+  (`Early.keeps_settled`).  Bounding the counter alone is **not enough**: a callee
+  may keep `counted` and reopen the escrow, which then pays again with
+  `payments` still at most one (`Early.counted_reopens`).
 * The status is what turns the callee away: wherever `Early` pays, a callback
   into either function reverts (`Early.callback_reverts`).
 * With `status != Open` read as the lock being held, `Early` satisfies
@@ -26,7 +31,7 @@ nothing).  There is no lock.
   speaks of a held lock only, and `Late` pays before its status is set
   (`Late.not_held_at_payment`).
 * Under the any-caller model with no invariant the claim is **false** for `Early`
-  too (`Early.releaseF_not_any`): such a callee may write `payments` itself.
+  too (`Early.once_not_any`): such a callee may write `payments` itself.
 
 `status_guard` collects these claims.
 -/
@@ -96,53 +101,28 @@ def callers (body : Entry → Prog Escrow [] []) (asLock : Bool) : Reentry Escro
   guarded := fun _ => asLock
   held := closed
 
-/-- At most one payment, and none while the status is `Open`. -/
-def inv : Invariant Escrow :=
+/-- The escrow is closed and has counted one payment: what `Early` owes when it
+pays, and what a callee must keep. -/
+def settled : Invariant Escrow :=
+  ⟨dl!{ status != Status.Open ∧ payments == 1 }, rfl⟩
+
+/-- The counter alone: at most one payment, and none while the status is `Open`.
+Too weak for `Early` (`Early.counted_reopens`). -/
+def counted : Invariant Escrow :=
   ⟨dl!{ payments <= 1 ∧ (status == Status.Open → payments == 0) }, rfl⟩
 
 /-! ## The claims -/
 
-/-- **At most one payment**, `Late.release()`. -/
-def Late.releaseF : Fml Escrow [] := dl!{
-  status == Status.Open ∧ payments == 0 →
-    [ require(status == Status.Open); payable(receiver).transfer(amount);
-      status = Status.Released; payments += 1; ] payments <= 1 }
+/-- Open, nothing paid. -/
+def unpaid : Fml Escrow [] := dl!{ status == Status.Open ∧ payments == 0 }
 
-/-- **At most one payment**, `Early.release()`. -/
-def Early.releaseF : Fml Escrow [] := dl!{
-  status == Status.Open ∧ payments == 0 →
-    [ require(status == Status.Open); status = Status.Released; payments += 1;
-      payable(receiver).transfer(amount); ] payments <= 1 }
+/-- **At most one payment**: `status == Open ∧ payments == 0 → [ P ] payments <= 1`. -/
+def onceF (P : Prog Escrow [] []) : Fml Escrow [] :=
+  .imp unpaid (.modal .box P .nil dl!{ payments <= 1 })
 
-/-- **At most one payment**, `Early.refund()`. -/
-def Early.refundF : Fml Escrow [] := dl!{
-  status == Status.Open ∧ payments == 0 →
-    [ require(status == Status.Open); status = Status.Refunded; payments += 1;
-      payable(payer).transfer(amount); ] payments <= 1 }
-
-/-- `Early.release()` keeps `inv`. -/
-def Early.releaseKeepsF : Fml Escrow [] := dl!{
-  payments <= 1 ∧ (status == Status.Open → payments == 0) →
-    [ require(status == Status.Open); status = Status.Released; payments += 1;
-      payable(receiver).transfer(amount); ]
-      (payments <= 1 ∧ (status == Status.Open → payments == 0)) }
-
-/-- `Early.refund()` keeps `inv`. -/
-def Early.refundKeepsF : Fml Escrow [] := dl!{
-  payments <= 1 ∧ (status == Status.Open → payments == 0) →
-    [ require(status == Status.Open); status = Status.Refunded; payments += 1;
-      payable(payer).transfer(amount); ]
-      (payments <= 1 ∧ (status == Status.Open → payments == 0)) }
-
-/-- Each formula's program is the entry's body; the three claims have one
-precondition and one postcondition, and the two `Keeps` formulas are of `inv`. -/
-theorem formulas_body :
-    (∃ pre post, Late.releaseF = .imp pre (.modal .box Late.release .nil post) ∧
-      Early.releaseF = .imp pre (.modal .box Early.release .nil post) ∧
-      Early.refundF = .imp pre (.modal .box Early.refund .nil post)) ∧
-    Early.releaseKeepsF = .imp inv.fml (.modal .box Early.release .nil inv.fml) ∧
-    Early.refundKeepsF = .imp inv.fml (.modal .box Early.refund .nil inv.fml) :=
-  ⟨⟨_, _, rfl, rfl, rfl⟩, rfl, rfl⟩
+/-- `P` settles an unpaid escrow: `status == Open ∧ payments == 0 → [ P ] settled`. -/
+def settlesF (P : Prog Escrow [] []) : Fml Escrow [] :=
+  .imp unpaid (.modal .box P .nil settled.fml)
 
 /-! ## The status turns every entry away -/
 
@@ -255,67 +235,85 @@ theorem Early.inertAt (J : StateInv Escrow) :
 
 /-! ## `Early`: at most one payment -/
 
-/-- **`release()` keeps `inv`** against every callee that keeps it. -/
-theorem Early.releaseKeeps_any : ValidM .any (.withCallback inv) Early.releaseKeepsF := by
-  refine validM_any.2 ?_
-  change ValidC inv _
-  unfold Early.releaseKeepsF
+/-- `release()` settles an unpaid escrow (the calculus with callbacks). -/
+theorem Early.release_settles : ValidC settled (settlesF Early.release) := by
+  unfold settlesF unpaid settled Early.release
   sol_prove
 
-/-- **`refund()` keeps `inv`** against every callee that keeps it. -/
-theorem Early.refundKeeps_any : ValidM .any (.withCallback inv) Early.refundKeepsF := by
-  refine validM_any.2 ?_
-  change ValidC inv _
-  unfold Early.refundKeepsF
+/-- `refund()` settles an unpaid escrow. -/
+theorem Early.refund_settles : ValidC settled (settlesF Early.refund) := by
+  unfold settlesF unpaid settled Early.refund
   sol_prove
 
-/-- `payments == 0 → payments <= 1`. -/
-theorem unpaid_once : ⊨ᶠ dl!{ payments == 0 → payments <= 1 } := by
-  sol_close
+/-- **Either function settles an unpaid escrow**, against every callee that keeps
+`settled`. -/
+theorem Early.settles_any (f : Entry) :
+    ValidM .any (.withCallback settled) (settlesF (Early.body f)) := by
+  cases f
+  · exact validM_any.2 Early.release_settles
+  · exact validM_any.2 Early.refund_settles
 
-/-- A body that keeps `inv` makes at most one payment from an open escrow that
-has paid nothing: such an escrow satisfies `inv`, which bounds `payments`. -/
-theorem once_of_keeps {P : Prog Escrow [] []}
-    (h : ValidM .any (.withCallback inv) (.imp inv.fml (.modal .box P .nil inv.fml))) :
-    ValidM .any (.withCallback inv)
-      (.imp dl!{ status == Status.Open ∧ payments == 0 }
-        (.modal .box P .nil dl!{ payments <= 1 })) :=
-  fun σ ha o ho => COut.thenFM_mono (fun _ _ _ _ hA => hA) (fun _ hq => hq.1) o
-    (h σ ⟨unpaid_once σ ha.2, fun _ => ha.2⟩ o ho)
-
-/-- **At most one payment by `release()`, against every callee that keeps `inv`.** -/
-theorem Early.release_any : ValidM .any (.withCallback inv) Early.releaseF :=
-  once_of_keeps Early.releaseKeeps_any
-
-/-- **At most one payment by `refund()`, against every callee that keeps `inv`.** -/
-theorem Early.refund_any : ValidM .any (.withCallback inv) Early.refundF :=
-  once_of_keeps Early.refundKeeps_any
-
-/-- What holds against callees that keep `inv` holds under the contract's own
-entries with no invariant assumed: the status turns the callee away, so a run
-is one without callbacks. -/
-theorem own_of_any (f : Entry)
-    (h : ValidM .any (.withCallback inv)
-      (.imp dl!{ status == Status.Open ∧ payments == 0 }
-        (.modal .box (Early.body f) .nil dl!{ payments <= 1 }))) :
+/-- **Either function settles an unpaid escrow, under the contract's own
+entries**, with no invariant assumed of the callee and neither function marked
+guarded: the status turns the callee away, so a run is one without callbacks. -/
+theorem Early.settles_own (f : Entry) :
     ValidM (.nonReentrant (callers Early.body false)) (.withCallback .top)
-      (.imp dl!{ status == Status.Open ∧ payments == 0 }
-        (.modal .box (Early.body f) .nil dl!{ payments <= 1 })) :=
+      (settlesF (Early.body f)) :=
   fun σ ha => holdsR_box_inert (I := .top) (Early.inertAt _)
     (fun _ => by simp only [Invariant.top, holds]) (by cases f <;> rfl)
     (Early.held_at_payment (fun _ h => h) f σ) (fun _ => Iff.rfl)
-    (holds_of_holdsC_imp (validM_any.1 h σ) rfl (by cases f <;> rfl) ha)
+    (holds_of_holdsC_imp (validM_any.1 (Early.settles_any f) σ) rfl (by cases f <;> rfl) ha)
 
-/-- **At most one payment by `release()`, under the contract's own entries**,
-with no invariant assumed of the callee and neither function marked guarded. -/
-theorem Early.release_own :
-    ValidM (.nonReentrant (callers Early.body false)) (.withCallback .top) Early.releaseF :=
-  own_of_any .release Early.release_any
+/-- `payments == 1 → payments <= 1`. -/
+theorem one_le : ⊨ᶠ dl!{ payments == 1 → payments <= 1 } := by
+  sol_close
 
-/-- **At most one payment by `refund()`, under the contract's own entries.** -/
-theorem Early.refund_own :
-    ValidM (.nonReentrant (callers Early.body false)) (.withCallback .top) Early.refundF :=
-  own_of_any .refund Early.refund_any
+/-- A body that settles an unpaid escrow makes at most one payment. -/
+theorem once_of_settles {M : CallerModel Escrow} {I : Fml Escrow []} {pay : Bool}
+    {P : Prog Escrow [] []} {σ : State Escrow []} (h : holdsR M I pay σ (settlesF P)) :
+    holdsR M I pay σ (onceF P) :=
+  fun ha o ho => COut.thenFM_mono (fun _ _ _ _ hA => hA) (fun τ hq => one_le τ hq.2) o (h ha o ho)
+
+/-- **At most one payment, against every callee that keeps `settled`.** -/
+theorem Early.once_any (f : Entry) :
+    ValidM .any (.withCallback settled) (onceF (Early.body f)) :=
+  fun σ => once_of_settles (Early.settles_any f σ)
+
+/-- **At most one payment, under the contract's own entries**, no invariant
+assumed. -/
+theorem Early.once_own (f : Entry) :
+    ValidM (.nonReentrant (callers Early.body false)) (.withCallback .top)
+      (onceF (Early.body f)) :=
+  fun σ => once_of_settles (Early.settles_own f σ)
+
+/-- After a run that settles the escrow, either function only reverts. -/
+theorem reverts_after {M : CallerModel Escrow} {I : Fml Escrow []} {pay : Bool}
+    {P : Prog Escrow [] []} {σ : State Escrow []} (h : holdsR M I pay σ (settlesF P))
+    (ha : holds σ unpaid) {o : Out Escrow σ.H []} (hr : ExecPM M (I.stateInv pay) σ P (.ok o))
+    (J : StateInv Escrow) (g : Entry) (τ : State Escrow []) (hτ : τ.storage = o.st.storage)
+    (c : COut Escrow τ.H []) : ExecP J τ (Early.body g) c ↔ c = .halt .revert :=
+  body_reverts (.inr rfl) (hτ ▸ (h ha _ hr _ .nil).1)
+
+/-- **No second payment**: once a function of `Early` has run on an unpaid escrow,
+against a callee that keeps `settled` or one that calls the contract's own
+entries, either function, from any state with the storage it left, only reverts. -/
+theorem Early.no_second_payment (f g : Entry) (σ : State Escrow []) (ha : holds σ unpaid)
+    (o : Out Escrow σ.H [])
+    (hr : ExecPM .any (settled.fml.stateInv true) σ (Early.body f) (.ok o) ∨
+      ExecPM (.nonReentrant (callers Early.body false)) (Invariant.top.fml.stateInv true) σ
+        (Early.body f) (.ok o))
+    (J : StateInv Escrow) (τ : State Escrow []) (hτ : τ.storage = o.st.storage)
+    (c : COut Escrow τ.H []) : ExecP J τ (Early.body g) c ↔ c = .halt .revert :=
+  hr.elim (fun hr => reverts_after (Early.settles_any f σ) ha hr J g τ hτ c)
+    (fun hr => reverts_after (Early.settles_own f σ) ha hr J g τ hτ c)
+
+/-- **The contract's own functions keep `settled`**: on a closed escrow they
+revert, whatever a callee may do. -/
+theorem Early.keeps_settled (f : Entry) : ValidM .any (.withCallback .top)
+    (.imp settled.fml (.modal .box (Early.body f) .nil settled.fml)) := by
+  intro σ ha o ho
+  obtain rfl := (body_reverts (.inr rfl) ha.1).1 ho.toExecP
+  exact ⟨trivial, nofun⟩
 
 /-! ## The runs that pay twice -/
 
@@ -343,37 +341,35 @@ theorem Late.double_payment (asLock : Bool) {J : StateInv Escrow} (hpay : J.pay 
     (h₁ : ∀ g : State Escrow [], g.storage = escrow 2 1 → J.holds g) :
     ExecPM (.nonReentrant (callers Late.body asLock)) J start Late.release
       (.ok ⟨paidTwice, List.prefix_refl _⟩) := by
-  have run {M : CallerModel Escrow} {σ : State Escrow []} {s : Stmt Escrow [] []}
-      {o : Out Escrow σ.H []} (hf : s.forks = false) (h : s.run σ = .ok o) :
-      ExecSM M J σ s (.ok o) := NoLock.execOfRun hf h
   -- the receiver's call to `refund()`, whose own callee does nothing
   have hrefund : ∃ c, ExecPM .any J (Reentry.frame (start.pay (uintOfNat 7) 5) {}) Late.refund c ∧
       c = .ok ⟨{ start with
         storage := escrow 2 1, net := paidTwice.net, selfBalance := uintOfNat 0 },
         List.prefix_refl _⟩ :=
-    ⟨_, .cons (run rfl rfl)
+    ⟨_, .cons (NoLock.execOfRun rfl rfl)
       (.cons (ExecSM.transferResume (M := .any) (st := escrow 0 0) (nt := paidTwice.net)
           (sb := uintOfNat 0) hpay rfl (h₀ _ rfl) (h₀ _ rfl) trivial)
-        (.cons (run rfl rfl) (.cons (run rfl rfl) .nil))), rfl⟩
+        (.cons (NoLock.execOfRun rfl rfl) (.cons (NoLock.execOfRun rfl rfl) .nil))), rfl⟩
   obtain ⟨_, hrefund, rfl⟩ := hrefund
   have hrelease : ∃ c, ExecPM (.nonReentrant (callers Late.body asLock)) J start Late.release c ∧
       c = .ok ⟨paidTwice, List.prefix_refl _⟩ :=
-    ⟨_, .cons (run rfl rfl)
+    ⟨_, .cons (NoLock.execOfRun rfl rfl)
       (.cons (ExecSM.transferResume (st := escrow 2 1) (nt := paidTwice.net) (sb := uintOfNat 0)
           hpay rfl (h₀ _ rfl) (h₁ _ rfl)
           (.tail (.refl _) ⟨.refund,
             .inr fun h => absurd h (by with_unfolding_all exact fun h => h rfl),
             {}, _, rfl, rfl, hrefund.toExecP, rfl⟩))
-        (.cons (run rfl rfl) (.cons (run rfl rfl) .nil))), rfl⟩
+        (.cons (NoLock.execOfRun rfl rfl) (.cons (NoLock.execOfRun rfl rfl) .nil))), rfl⟩
   obtain ⟨_, hrelease, rfl⟩ := hrelease
   exact hrelease
 
 /-- **Refuted for `Late` when callees may call the contract's entries**,
-with no invariant asked of them, and with the very `inv` that suffices for
-`Early`; and even if the status is taken for a lock (`asLock`). -/
-theorem Late.releaseF_not_nonReentrant (asLock : Bool) {I : Invariant Escrow}
-    (hI : I = .top ∨ I = inv) :
-    ¬ ValidM (.nonReentrant (callers Late.body asLock)) (.withCallback I) Late.releaseF := by
+with no invariant asked of them, and with `counted`; and even if the status is
+taken for a lock (`asLock`). -/
+theorem Late.once_not_nonReentrant (asLock : Bool) {I : Invariant Escrow}
+    (hI : I = .top ∨ I = counted) :
+    ¬ ValidM (.nonReentrant (callers Late.body asLock)) (.withCallback I)
+      (onceF Late.release) := by
   intro h
   have H := h start (by with_unfolding_all exact ⟨rfl, rfl⟩) _
     (Late.double_payment asLock rfl
@@ -391,8 +387,9 @@ theorem Late.releaseF_not_nonReentrant (asLock : Bool) {I : Invariant Escrow}
 
 /-- **Refuted for `Early` under the any-caller model** when no invariant is asked
 of the callee: called by `release()` from `start`, it leaves `payments` at `2`.
-`Early.release_any` is the claim that holds there, against callees keeping `inv`. -/
-theorem Early.releaseF_not_any : ¬ ValidM .any (.withCallback .top) Early.releaseF := by
+`Early.once_any` is the claim that holds there, against callees keeping `settled`. -/
+theorem Early.once_not_any :
+    ¬ ValidM .any (.withCallback .top) (onceF Early.release) := by
   intro h
   have H := h start (by with_unfolding_all exact ⟨rfl, rfl⟩) _
     (.cons (NoLock.execOfRun rfl rfl)
@@ -404,40 +401,71 @@ theorem Early.releaseF_not_any : ¬ ValidM .any (.withCallback .top) Early.relea
   simp only [COut.after, holdsR, holds] at H2
   exact absurd H2 (by with_unfolding_all decide)
 
-/-- `Early.releaseF` is not vacuous: `Early.release()` runs from `start`, pays the
-receiver once and counts it. -/
-theorem Early.release_pays : Prog.run start Early.release =
-    .ok ⟨{ start with
-      storage := escrow 1 1, net := [(uintOfNat 7, -5)], selfBalance := uintOfNat 5 },
-      List.prefix_refl _⟩ := rfl
+/-- `start` after the receiver was paid its `5`, with the given status and count. -/
+def paidReceiver (s n : Nat) : State Escrow [] :=
+  { start with
+    storage := escrow s n, net := [(uintOfNat 7, -5)], selfBalance := uintOfNat 5 }
 
-/-- **The five answers**, in the order of the module header: `Late` refuted under
-its own entries; `Early` proved against callees that keep `inv` and under its own
-entries; its callbacks revert; it satisfies `Reentry.Guards`, as does `Late`, which pays
+/-- **Bounding the counter is not enough.**  Against a callee that keeps `counted`,
+`Early.release()` from `start` may end open again with nothing counted, though
+`5` went to the receiver; `refund()` then pays `5` to the payer too, and the
+counter still says one. -/
+theorem Early.counted_reopens :
+    (∃ o, ExecPM .any (counted.fml.stateInv true) start Early.release (.ok o) ∧
+      o.st = paidReceiver 0 0) ∧
+    Prog.run (paidReceiver 0 0) Early.refund =
+      .ok ⟨{ paidTwice with storage := escrow 2 1 }, List.prefix_refl _⟩ := by
+  refine ⟨?_, rfl⟩
+  have h : ∃ c, ExecPM .any (counted.fml.stateInv true) start Early.release c ∧
+      c = .ok ⟨paidReceiver 0 0, List.prefix_refl _⟩ :=
+    ⟨_, .cons (NoLock.execOfRun rfl rfl)
+      (.cons (NoLock.execOfRun rfl rfl)
+        (.cons (NoLock.execOfRun rfl rfl)
+          (.cons (ExecSM.transferResume (M := .any) (st := escrow 0 0)
+              (nt := (paidReceiver 0 0).net) (sb := uintOfNat 5) rfl rfl
+              (by with_unfolding_all exact ⟨rfl, nofun⟩)
+              (by with_unfolding_all exact ⟨rfl, fun _ => rfl⟩) trivial) .nil))), rfl⟩
+  obtain ⟨_, h, rfl⟩ := h
+  exact ⟨_, h, rfl⟩
+
+/-- `onceF Early.release` is not vacuous: `Early.release()` runs from `start`,
+pays the receiver once and counts it. -/
+theorem Early.release_pays :
+    Prog.run start Early.release = .ok ⟨paidReceiver 1 1, List.prefix_refl _⟩ := rfl
+
+/-- **The claims of the module header**: `Late` refuted under its own entries;
+`Early` proved against callees that keep `settled` and under its own entries, with
+no second payment after; its functions keep `settled`, and `counted` would not do;
+its callbacks revert; it satisfies `Reentry.Guards`, as does `Late`, which pays
 while the lock is not held; and it is refuted under the any-caller model with no
 invariant. -/
 theorem status_guard :
     (∀ asLock, ¬ ValidM (.nonReentrant (callers Late.body asLock)) (.withCallback .top)
-        Late.releaseF ∧
-      ¬ ValidM (.nonReentrant (callers Late.body asLock)) (.withCallback inv) Late.releaseF) ∧
-    (ValidM .any (.withCallback inv) Early.releaseKeepsF ∧
-      ValidM .any (.withCallback inv) Early.refundKeepsF ∧
-      ValidM .any (.withCallback inv) Early.releaseF ∧
-      ValidM .any (.withCallback inv) Early.refundF ∧
-      ValidM (.nonReentrant (callers Early.body false)) (.withCallback .top) Early.releaseF ∧
-      ValidM (.nonReentrant (callers Early.body false)) (.withCallback .top) Early.refundF) ∧
+        (onceF Late.release)) ∧
+    ((∀ f, ValidM .any (.withCallback settled) (onceF (Early.body f))) ∧
+      (∀ f, ValidM (.nonReentrant (callers Early.body false)) (.withCallback .top)
+        (onceF (Early.body f))) ∧
+      (∀ f g σ, holds σ unpaid → ∀ o : Out Escrow σ.H [],
+        (ExecPM .any (settled.fml.stateInv true) σ (Early.body f) (.ok o) ∨
+          ExecPM (.nonReentrant (callers Early.body false)) (Invariant.top.fml.stateInv true) σ
+            (Early.body f) (.ok o)) →
+        ∀ (J : StateInv Escrow) (τ : State Escrow []), τ.storage = o.st.storage → ∀ c,
+          ExecP J τ (Early.body g) c ↔ c = .halt .revert) ∧
+      (∀ f, ValidM .any (.withCallback .top)
+        (.imp settled.fml (.modal .box (Early.body f) .nil settled.fml))) ∧
+      ∃ o, ExecPM .any (counted.fml.stateInv true) start Early.release (.ok o) ∧
+        o.st = paidReceiver 0 0) ∧
     (∀ (J : StateInv Escrow) (caller f : Entry) (σ : State Escrow []),
       Prog.LockedAt (fun st => ∀ g : State Escrow [], g.storage = st → ∀ o,
         ExecP J g (Early.body f) o ↔ o = .halt .revert) σ (Early.body caller)) ∧
     ((∀ J, (callers Early.body true).Guards J) ∧ (∀ J, (callers Late.body true).Guards J) ∧
       ∀ f σ, Prog.LockedAt (fun st => ¬ closed st) σ (Late.body f)) ∧
-    ¬ ValidM .any (.withCallback .top) Early.releaseF :=
-  ⟨fun b => ⟨Late.releaseF_not_nonReentrant b (.inl rfl),
-      Late.releaseF_not_nonReentrant b (.inr rfl)⟩,
-    ⟨Early.releaseKeeps_any, Early.refundKeeps_any, Early.release_any, Early.refund_any,
-      Early.release_own, Early.refund_own⟩,
+    ¬ ValidM .any (.withCallback .top) (onceF Early.release) :=
+  ⟨fun b => Late.once_not_nonReentrant b (.inl rfl),
+    ⟨Early.once_any, Early.once_own, Early.no_second_payment, Early.keeps_settled,
+      Early.counted_reopens.1⟩,
     Early.callback_reverts, ⟨Early.guards, Late.guards, Late.not_held_at_payment⟩,
-    Early.releaseF_not_any⟩
+    Early.once_not_any⟩
 
 /--
 info: 'Solidity.Examples.Reentrancy.StatusGuard.status_guard' depends on axioms: [propext, Classical.choice, Quot.sound]
