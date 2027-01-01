@@ -1,0 +1,11 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EarlyGeneratedReserve.lean:Solidity.ElabKnotLaws.RankClosed.EarlyGeneratedReserve.roots_eq": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EarlyGeneratedReserve.lean:Solidity.ElabKnotLaws.RankClosed.EarlyGeneratedReserve.statement": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

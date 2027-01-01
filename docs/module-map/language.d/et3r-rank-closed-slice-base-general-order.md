@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/StatementSliceBaseGeneralOrder.lean` | `sliceBase` fills the slice-base field of `StatementCasesV2.StatementFamilies` in any decidable well-founded order. It follows the original base hoist, the dynamic memory array check and the inlined resolved declaration, using `WithinV2` and `SliceBaseComparisons` for the reached callback routes. |

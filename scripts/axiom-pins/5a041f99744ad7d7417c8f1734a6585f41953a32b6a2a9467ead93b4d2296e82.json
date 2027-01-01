@@ -1,0 +1,12 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/Tail.lean:Solidity.ElabKnotLaws.RankClosed.Tail.pair_tail": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/Tail.lean:Solidity.ElabKnotLaws.RankClosed.Tail.potential_tail_knotWith": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

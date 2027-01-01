@@ -1145,8 +1145,8 @@ taclets	Storage	testPushCopyThenDeleteTarget	derived	box
 taclets	Storage	nestedMappingWriteRead	derived	diamond	
 taclets	Storage	nestedMappingRowAlias	derived	diamond	
 taclets	Storage	arrayOfMappingsIndex	derived	diamond	
-taclets	Storage	specArrayOfMappingsElement	pending	specified	
-taclets	Storage	specExistsWitnessBoundedByLength	pending	specified	
+taclets	Storage	specArrayOfMappingsElement	derived	specified	
+taclets	Storage	specExistsWitnessBoundedByLength	derived	specified	
 taclets	Storage	mappingOfLedgerMember	derived	diamond	
 taclets	Storage	mappingPointerTernary	derived	diamond	
 taclets	Storage	mappingReadAsKey	derived	diamond	
