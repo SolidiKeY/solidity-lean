@@ -1,15 +1,15 @@
+import Solidity.Correctness.Elab.KnotStable.RankClosed.DecodeDeclaredSlice
 import Solidity.Correctness.Elab.KnotStable.RankClosed.DecoderReservedComparisons
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SelfCallHeads
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementAbiDecodeTuples
 
 /-!
-# Tuple statements that decode: the emitted statements at a rank of three components
+# Tuple statements that decode, at the raised rank
 
 The statements are `T a, … = abi.decode(d, (…))` and `l, … = abi.decode(d, (…))`. The rank is
-`triple F G q`, compared in the order `F`, `G`, `q`.
+`triple F G q`. The first part is for any `F` and `G` that read flat statements by weights (`Reads`).
 
-* `Emitted` holds of every statement that the arm emits (`emitted_decl`, `emitted_assign`).
-* `emitted_iff`: under `Fits`, neither `F` nor `G` rises at an emitted statement, so it is lower exactly
+* `emitted_iff`: at each emitted statement, `F` and `G` do not rise, so the rank drops there exactly
   if `q` drops where both tie (`Tail`). `Fits` assumes that the two passes before the arm do not raise
   the costliest expression (`Kept`).
 * `tupleDecl` and `tupleAssign` give the field of the arm for any `q`, from `Fits` and `Tail`, where
@@ -19,21 +19,45 @@ The statements are `T a, … = abi.decode(d, (…))` and `l, … = abi.decode(d,
   component requests cost less than the statement's own charge (`own`): the target of a write has to
   cost less as well.
 
+The results named `raised_…` take `F` and `G` that read flat statements as the raised count at a charge
+`u` and the raised payment do (`RaisedReads`), and `q = refined C`. `reads_rank` gives the components of
+`rank`, `reads_rankV2` those of `rankV2`, which also charge self calls. `raised_fits` proves `Fits` from
+`Names`, on `K`, and `Charges`, on `K` and `u`. Unlike for `EntryStatementTupleDecode.Raises`, `K` need
+not raise `abi.decode`.
+
+* `raised_tupleDecl` compares the capture of the data and every declaration with the statement. It
+  assumes `DataBelow`, on what `refined C` charges after the two passes, which may raise these costs.
+  `DataBelow` is not proved in general; `dataBelow_of_kept` reduces it to a bound on the decoding.
+* `raised_tupleAssign` does the same with the writes, and also assumes `TargetsBelow`: where the count
+  and the payment tie, a target costs less than the statement. `raised_write_iff` is the exact
+  comparison of one write.
+* **Scopes that declare `#sliceDecode`** are not excluded. `LeadingCount.lead` leaves the decoder free
+  there unless `K` raises it (`lead_charged_iff`), so `DataBelow` has to pay for the capture.
+  `DeclaredSliceCharge` is a condition on `u` that charges it; `charged_tupleDecl` and
+  `charged_tupleAssign` use it, for a `u` that is `LeadingCount.lead` in the other scopes.
+  `DecodeDeclaredSlice.leadV2` meets it (`leadV2_declared`), `LeadingCount.lead` only if `K` raises
+  `abi.decode` (`lead_not_declared`).
+
 The emitted statements come from the two pure passes, not from an elaborated output, so no output
 relation occurs. Only `flat_roots`, `value_reads` and `value_flatV2` look at `roots` and `selfRoots`.
 `value_readsV2` is the transfer to `SelfCallHeads.valueV2`: that component meets the same `Reads`.
 
-Not here: `Fits` at the raised rank, a proof of `Tail` for `refined C`, and the `#sliceDecode` forms.
+Not here: the `#sliceDecode` forms, scopes that declare `abi.decode`, and a statement where
+`TargetsBelow` fails.
 `Solidity.Goals.elabKernelTotal` is not proved here.
 -/
 namespace Solidity.ElabKnotLaws.RankClosed.RaisedStatementTupleDecode
 open Semantics ElabV2 ElabV3 ElabAgree RankPotential
 open ElabAgree.StmtArmConditional (StmtSelectedDecreasesAt)
 open ElabAgree.StmtDecreases (Below Under)
-open DispatchReserve (Scheme value roots)
+open DispatchReserve (Scheme value roots raised)
 open LoopCodings (most most_le)
 open StatementLexLift (rel_iff falls_nat_iff)
 open StatementAbiDecodeTuples (decodeDecls decodeAssigns)
+open SlicePayment (sliced)
+open LoopPayment (hoistWeights)
+open DecodeLexLift (Undeclared)
+open TryPushCodings (Written)
 open FreshCallValue (refined selfCall?)
 
 /-! ## Reading a component at the statements of these arms -/
@@ -163,6 +187,16 @@ theorem Emitted.le (D : Decodes w) (h : Emitted C x d ts ls t) : most (exprPoten
     · exact low _ (List.mem_append_left _ mem)
     · exact Nat.le_trans (component_le D i) decode
 
+/-- The capture drops where the decoder is charged. -/
+theorem capture_lt (pos : 0 < w.call "abi.decode") : most (exprPotential w)
+      (RawStmt.declMemory (.named "bytes") x (some d)).exprs <
+    most (exprPotential w) (ls ++ [.call "abi.decode" [d, .tuple ts]]) := by
+  have decode := most_le.mp (Nat.le_refl
+    (most (exprPotential w) (ls ++ [.call "abi.decode" [d, .tuple ts]]))) _
+    (List.mem_append_right _ (List.mem_singleton.mpr rfl))
+  simp only [RawStmt.exprs, Option.toList, most, exprPotential, exprPotentials] at decode ⊢
+  omega
+
 /-! ## The comparison at the rank, up to its last component -/
 
 variable {F G q : Call → ElabScope → Nat} {A B : ElabScope → ExprWeights} {s : RawStmt} {sc : ElabScope}
@@ -198,6 +232,15 @@ theorem emitted_stays (read : Reads F A) (D : Decodes (A sc)) (keep : Kept C (A 
     F (.stmt t) sc ≤ F (.stmt s) sc := by
   rw [read _ _ h.isFlat, read _ _ hs]
   exact Nat.le_trans (h.le D) (rhs ▸ keep _ _ _ one two)
+
+/-- **The capture drops** at a component that charges the decoder. -/
+theorem capture_drops (read : Reads F A) (pos : 0 < (A sc).call "abi.decode")
+    (keep : Kept C (A sc) sc s) (hs : flat s = true)
+    (one : s.mapExprsM (·.orderNamed sc.funs) = .ok s₁) (two : s₁.mapExprsM (fnPure C Γ) = .ok s₂)
+    (rhs : s₂.exprs = ls ++ [.call "abi.decode" [d, .tuple ts]]) :
+    F (.stmt (.declMemory (.named "bytes") x (some d))) sc < F (.stmt s) sc := by
+  rw [read _ _ rfl, read _ _ hs]
+  exact Nat.lt_of_lt_of_le (capture_lt pos) (rhs ▸ keep _ _ _ one two)
 
 /-- What the first two components need at the scope `sc` and the statement `s`. -/
 structure Fits (C : Contract) (F G : Call → ElabScope → Nat) (A B : ElabScope → ExprWeights)
@@ -331,6 +374,31 @@ theorem decode_shape [FreshNames] {Γ : ECtx} {funs : List (Name × FunDecl)} {d
 
 section Potential
 
+private theorem type_weight (C : Contract) (ts : List RawExpr) (i : Nat) :
+    weight C ts[i]! ≤ max 1 (weights C ts) := by
+  by_cases h : i < ts.length
+  · rw [getElem!_pos ts i h]
+    exact Nat.le_trans (weight_le_weights (List.getElem_mem h)) (Nat.le_max_right _ _)
+  · rw [getElem!_neg ts i h]; exact Nat.le_max_left _ _
+
+/-- A component request weighs less than the decoding. -/
+theorem component_weight (C : Contract) (x : String) (d : RawExpr) (ts : List RawExpr) (i : Nat) :
+    hoistCost C (component C x d ts i) < hoistCost C (.call "abi.decode" [d, .tuple ts]) := by
+  have type := type_weight C ts i
+  have := weight_pos (C := C) d
+  simp only [component, abiDecodeHeads]
+  rw [SliceDecodeCosts.call_cost (k := 1) rfl (by decide) (by decide) (by decide),
+    SliceDecodeCosts.call_cost (k := 2) rfl (by decide) (by decide) (by decide)]
+  split <;> simp only [weights, weight, unit] <;> omega
+
+/-- Where the data is held, a component request costs at most one `unit` and its types. -/
+theorem held_component (ts : List RawExpr) (i : Nat) (view : d.isSliceView = false) :
+    hoistCost C (component C x d ts i) ≤ unit C + max 1 (weights C ts) := by
+  have type := type_weight C ts i
+  simp only [component, abiDecodeHeads, view, Bool.false_eq_true, if_false]
+  rw [SliceDecodeCosts.call_cost (k := 1) rfl (by decide) (by decide) (by decide)]
+  simp only [weights, weight]; omega
+
 /-- **The exact drop of `refined C`** at a statement `t` that is not a captured `#callValue` and holds
 no block, below a statement `s` of that kind. -/
 private theorem refined_iff (ht : selfCall? t = none) (hs : selfCall? s = none)
@@ -338,8 +406,8 @@ private theorem refined_iff (ht : selfCall? t = none) (hs : selfCall? s = none)
     refined C (.stmt t) sc < refined C (.stmt s) sc ↔ own C sc t < own C sc s := by
   have none (s : RawStmt) (h : flat s = true) : nested C sc s = 0 := by
     cases s <;> first | (cases h; done) | simp only [nested]
-  simp only [refined, ht, hs, stmtCost, none _ flatT, none _ flatS]
-  omega
+  simp only [refined, ht, hs, stmtCost, none _ flatT, none _ flatS, Nat.max_zero,
+    Nat.mul_lt_mul_left (by decide : 0 < 4), Nat.add_lt_add_iff_left]
 
 /-- An assignment's target costs less than `n`. Nothing is asked of a declaration. -/
 def TargetBelow (C : Contract) (sc : ElabScope) (n : Nat) (t : RawStmt) : Prop :=
@@ -357,18 +425,22 @@ theorem emitted_refined_iff (hs : selfCall? s = none) (flatS : flat s = true)
     cases h with
     | write l i mem =>
       obtain ⟨as, eq⟩ := call i
-      rw [eq]; cases l <;> simp [selfCall?, show abiDecodeName ≠ callValueName by decide]
+      have different : abiDecodeName ≠ callValueName := by decide
+      rw [eq]
+      cases l <;> first | rfl | exact if_neg different
     | _ => rfl
   rw [refined_iff none hs h.isFlat flatS]
   cases h with
   | capture view =>
     refine iff_of_true ?_ fun _ _ eq => nomatch eq
-    have := data view rfl
-    simpa [own, direct, charges, RankPotential.charge, statementCallExprs, RawStmt.exprs] using this
+    change max (hoistCost C d) 0 < own C sc s
+    rw [Nat.max_zero]
+    exact data view rfl
   | decl T y i | memory T y i =>
     refine iff_of_true ?_ fun _ _ eq => nomatch eq
-    have := request i
-    simpa [own, direct, charges, RankPotential.charge, statementCallExprs, RawStmt.exprs] using this
+    change max (hoistCost C (component C x d ts i)) 0 < own C sc s
+    rw [Nat.max_zero]
+    exact request i
   | write l i mem =>
     have low : RankPotential.charge C sc true (component C x d ts i) < own C sc s := by
       refine Nat.lt_of_le_of_lt ?_ (request i)
@@ -384,6 +456,352 @@ theorem emitted_refined_iff (hs : selfCall? s = none) (flatS : flat s = true)
     exact ⟨fun h _ _ eq => by cases eq; exact h.1, fun h => ⟨h _ _ rfl, low⟩⟩
 
 end Potential
+
+/-! ## The raised rank -/
+
+section Raised
+
+/-- `F` and `G` read flat statements by the weights of the raised count at the charge `u` and of the
+raised payment. The results below use nothing else of the two components. -/
+structure RaisedReads (K : String → Prop) (u : ElabScope → String → Nat)
+    (F G : Call → ElabScope → Nat) : Prop where
+  lead : Reads F fun sc => (raised K 1 u .leading sc).w
+  payment : Reads G fun sc => (raised K 3 (fun _ => sliced hoistWeights.call) .payment sc).w
+
+/-- The raised count at the charge `u` and the raised payment, both read by `val`, before `q`. -/
+noncomputable abbrev rankBy (val : (ElabScope → Scheme) → Call → ElabScope → Nat) (K : String → Prop)
+    (u : ElabScope → String → Nat) (q : Call → ElabScope → Nat) : Call → ElabScope → (Nat × Nat) × Nat :=
+  triple (val (raised K 1 u .leading)) (val (raised K 3 (fun _ => sliced hoistWeights.call) .payment)) q
+
+/-- **The common rank.** -/
+noncomputable abbrev rank := rankBy value
+
+/-- **The common rank that also charges self calls.** `DecodeDeclaredSlice.rankV2` is another rank: it
+has the second leading charge, `leadV2`. -/
+noncomputable abbrev rankV2 := rankBy SelfCallHeads.valueV2
+
+/-- What `raised_fits` uses of the raised names. That `#callValue` is among them is not used. -/
+structure Names (K : String → Prop) : Prop where
+  written : ∀ f, Written f → ¬ K f
+  component : K abiDecodeName → K "abi.decode"
+
+private theorem not_callable (f : String) (h : f ∈ [abiDecodeName, "abi.decode"]) :
+    ¬ DispatchReserve.Callable f := by
+  have : f ≠ callValueName ∧ (f.get 0 = '#' ∨ byteBuiltin f = true) := by revert f; decide
+  rintro (eq | ⟨hash, plain, _⟩) <;> simp_all
+
+/-- The working instance, which does not raise `#abiDecode`. -/
+theorem callable_names : Names DispatchReserve.Callable :=
+  ⟨DispatchReserve.callable_written, fun h => absurd h (not_callable _ (by simp))⟩
+
+/-- **The conditions of `raised_fits` on the leading charge `c` of a scope.** -/
+structure Charges (K : String → Prop) (c : String → Nat) : Prop where
+  free : ∀ f, Written f → c f = 0
+  component : DispatchReserve.charge K 1 c abiDecodeName ≤ DispatchReserve.charge K 1 c "abi.decode"
+
+variable {K : String → Prop} {u : ElabScope → String → Nat}
+
+/-- The components of `rank`. -/
+theorem reads_rank : RaisedReads K u (value (raised K 1 u .leading))
+    (value (raised K 3 (fun _ => sliced hoistWeights.call) .payment)) :=
+  ⟨value_reads _, value_reads _⟩
+
+/-- **The transfer to version 2**: the components of `rankV2`. -/
+theorem reads_rankV2 : RaisedReads K u (SelfCallHeads.valueV2 (raised K 1 u .leading))
+    (SelfCallHeads.valueV2 (raised K 3 (fun _ => sliced hoistWeights.call) .payment)) :=
+  ⟨value_readsV2 _, value_readsV2 _⟩
+
+private theorem charges_of (N : Names K) {c : String → Nat} (free : ∀ f, Written f → c f = 0)
+    (component : c abiDecodeName ≤ c "abi.decode") : Charges K c := by
+  have := N.component
+  refine ⟨free, ?_⟩
+  simp only [DispatchReserve.charge]
+  split <;> split <;> first | omega | (exfalso; simp_all)
+
+/-- **`LeadingCount.lead` meets them in every scope that does not declare `abi.decode`**, also where
+`#sliceDecode` is declared. -/
+theorem lead_charges (N : Names K) (free : Undeclared sc "abi.decode") :
+    Charges K (LeadingCount.lead sc) :=
+  charges_of N (fun _ h => LeadingCount.lead_other (PassCodings.coding_unwritten h))
+    (DecoderReservedComparisons.request_noRise (l := fun _ _ => 0) (C := default) free
+      (.internal (.name "b") (.name "uint") rfl))
+
+/-- **The decoder is charged** exactly if it is raised, or if `sc` declares neither it nor
+`#sliceDecode`. So where `#sliceDecode` is declared, it is free unless `K` raises it. -/
+theorem lead_charged_iff : 0 < DispatchReserve.charge K 1 (LeadingCount.lead sc) "abi.decode" ↔
+    K "abi.decode" ∨ Undeclared sc "abi.decode" ∧ Undeclared sc "#sliceDecode" := by
+  have lead : 0 < LeadingCount.lead sc "abi.decode" ↔
+      Undeclared sc "abi.decode" ∧ Undeclared sc "#sliceDecode" := by
+    simp only [LeadingCount.lead, LeadingCount.counted,
+      show LeadingCount.shares "abi.decode" = ["#sliceDecode"] from rfl, List.all_cons, List.all_nil,
+      Bool.and_true, CallCodings.coding,
+      show CallCodings.coders.contains "abi.decode" = true from rfl,
+      show CallCodings.coders.contains "#sliceDecode" = true from rfl, Bool.true_and]
+    unfold Undeclared
+    cases sc.funs.all (·.1 != "abi.decode") <;> cases sc.funs.all (·.1 != "#sliceDecode") <;> decide
+  rw [← lead]
+  by_cases h : K "abi.decode" <;>
+    simp only [DispatchReserve.charge, h, if_true, if_false, true_or, false_or, iff_true]
+  omega
+
+/-- **The named condition at the scopes that declare `#sliceDecode`**: there `u` meets `Charges` and
+charges `abi.decode`. `LeadingCount.lead` does not, unless `K` raises `abi.decode`
+(`lead_not_declared`). -/
+def DeclaredSliceCharge (K : String → Prop) (u : ElabScope → String → Nat) : Prop :=
+  ∀ sc, ¬ Undeclared sc "#sliceDecode" → Undeclared sc "abi.decode" →
+    Charges K (u sc) ∧ 0 < DispatchReserve.charge K 1 (u sc) "abi.decode"
+
+theorem lead_not_declared (h : ¬ K "abi.decode") : ¬ DeclaredSliceCharge K LeadingCount.lead := by
+  intro all
+  have := (all (LeadingCount.declares "#sliceDecode") (by decide) (by decide)).2
+  exact (lead_charged_iff.mp this).elim h fun h => absurd h.2 (by decide)
+
+/-- **A charge that is `LeadingCount.lead` off those scopes** and meets the condition on them serves at
+every scope where the arm runs. -/
+theorem charges_everywhere (N : Names K)
+    (same : ∀ sc, Undeclared sc "#sliceDecode" → u sc = LeadingCount.lead sc)
+    (declared : DeclaredSliceCharge K u) (free : Undeclared sc "abi.decode") :
+    Charges K (u sc) ∧ 0 < DispatchReserve.charge K 1 (u sc) "abi.decode" := by
+  by_cases h : Undeclared sc "#sliceDecode"
+  · rw [same sc h]; exact ⟨lead_charges N free, lead_charged_iff.mpr (.inr ⟨free, h⟩)⟩
+  · exact declared sc h free
+
+/-- **The second leading charge meets the conditions** at every scope where the arm runs, also one that
+declares `#sliceDecode`. -/
+theorem leadV2_charges (N : Names K) (free : Undeclared sc "abi.decode") :
+    Charges K (DecodeDeclaredSlice.leadV2 sc) ∧
+      0 < DispatchReserve.charge K 1 (DecodeDeclaredSlice.leadV2 sc) "abi.decode" := by
+  have zero {f : String} (h : f ∉ CallCodings.coders) : DecodeDeclaredSlice.leadV2 sc f = 0 := by
+    rw [DecodeDeclaredSlice.leadV2, SliceCodings.settled,
+      if_neg fun e => h (by rw [e]; decide), PassCodings.codingIn, CallCodings.coding,
+      Bool.eq_false_iff.mpr (h <| List.contains_iff_mem.mp ·), Bool.false_and, Bool.toNat_false]
+  have one : DecodeDeclaredSlice.leadV2 sc "abi.decode" = 1 := by
+    rw [DecodeDeclaredSlice.leadV2, SliceCodings.settled, if_neg (by decide), PassCodings.codingIn,
+      CallCodings.coding, show sc.funs.all (·.1 != "abi.decode") = true from free]
+    decide
+  refine ⟨charges_of N (fun f h => zero (PassCodings.coding_unwritten h))
+    (one ▸ DecodeDeclaredSlice.leadV2_le_one sc _), ?_⟩
+  unfold DispatchReserve.charge; split <;> omega
+
+theorem leadV2_declared (N : Names K) : DeclaredSliceCharge K DecodeDeclaredSlice.leadV2 :=
+  fun _ _ free => leadV2_charges N free
+
+variable [FreshNames]
+
+private theorem kept_of {w : ExprWeights}
+    (order : ∀ e out, e.orderNamed sc.funs = .ok out → exprPotential w out ≤ exprPotential w e)
+    (fn : ∀ Γ e out, fnPure C Γ e = .ok out → exprPotential w out ≤ exprPotential w e) :
+    Kept C w sc s := fun Γ _ _ one two =>
+  Nat.le_trans (PassCodings.mapExprsM_kept (fn Γ) two).2 (PassCodings.mapExprsM_kept order one).2
+
+/-- **The two components of the raised rank fit** at every statement. -/
+theorem raised_fits (reads : RaisedReads K u F G) (N : Names K) (H : Charges K (u sc)) (s : RawStmt) :
+    Fits C F G
+      (fun sc => (raised K 1 u .leading sc).w)
+      (fun sc => (raised K 3 (fun _ => sliced hoistWeights.call) .payment sc).w) sc s where
+  readF := reads.lead
+  readG := reads.payment
+  decodeF := ⟨rfl, H.component⟩
+  decodeG := ⟨rfl, by
+    have := N.component
+    have zero : sliced hoistWeights.call abiDecodeName = 0 ∧
+      sliced hoistWeights.call "abi.decode" = 0 := by decide
+    change DispatchReserve.charge K 3 _ _ ≤ DispatchReserve.charge K 3 _ _
+    simp only [DispatchReserve.charge, zero]; split <;> split <;> first | omega | (exfalso; simp_all)⟩
+  keepF := by
+    have c := TryPushCodings.count_conditions (c := DispatchReserve.charge K 1 (u sc)) fun f h =>
+      (if_neg (N.written f h)).trans (H.free f h)
+    exact kept_of (fun e => TryPushCodings.orderNamed_le c _ e) fun Γ e => TryPushCodings.fnPure_le c e
+  keepG := by
+    have free := (DispatchReserve.reserved_passes N.written sc).1
+    exact kept_of (LoopPreparationPeak.orderNamed_keep PassPaymentCharges.constructors
+      PassPaymentCharges.orderTerms _) fun Γ => LoopPreparationPeak.fnPure_keep
+        PassPaymentCharges.constructors (PassPaymentCharges.byteCasts free)
+        (PassPaymentCharges.functionTerms free)
+
+/-- **The costs that `refined C` compares**, at the statement after both passes: each component request
+costs less than `s`, and so does captured data, unless the decoder is charged. -/
+def DataBelow (C : Contract) (K : String → Prop) (u : ElabScope → String → Nat) (sc : ElabScope)
+    (s : RawStmt) : Prop :=
+  ∀ Γ s₁ s₂ ls d ts, s.mapExprsM (·.orderNamed sc.funs) = .ok s₁ →
+    s₁.mapExprsM (fnPure C Γ) = .ok s₂ → s₂.exprs = ls ++ [.call "abi.decode" [d, .tuple ts]] →
+    (d.isSliceView = false → 0 < DispatchReserve.charge K 1 (u sc) "abi.decode" ∨
+        hoistCost C d < own C sc s) ∧
+      ∀ x i, hoistCost C (component C x d ts i) < own C sc s
+
+/-- **A sufficient condition at the targets of an assignment**: where the count and the
+payment tie, the target costs less than the statement. -/
+def TargetsBelow (C : Contract) (F G : Call → ElabScope → Nat) (sc : ElabScope) (s : RawStmt) : Prop :=
+  ∀ Γ s₁ s₂ ls d ts, s.mapExprsM (·.orderNamed sc.funs) = .ok s₁ →
+    s₁.mapExprsM (fnPure C Γ) = .ok s₂ → s₂.exprs = ls ++ [.call "abi.decode" [d, .tuple ts]] →
+    ∀ l ∈ ls, ∀ x i, let t := RawStmt.assign l (component C x d ts i)
+      F (.stmt t) sc = F (.stmt s) sc → G (.stmt t) sc = G (.stmt s) sc →
+      RankPotential.charge C sc true l < own C sc s
+
+/-- `DataBelow` holds if the passes do not raise what the decoding costs. -/
+theorem dataBelow_of_kept (keep : ∀ Γ s₁ s₂ ls d ts, s.mapExprsM (·.orderNamed sc.funs) = .ok s₁ →
+      s₁.mapExprsM (fnPure C Γ) = .ok s₂ → s₂.exprs = ls ++ [.call "abi.decode" [d, .tuple ts]] →
+      hoistCost C (.call "abi.decode" [d, .tuple ts]) ≤ own C sc s) : DataBelow C K u sc s :=
+  fun Γ s₁ s₂ ls d ts one two rhs =>
+    have low := keep Γ s₁ s₂ ls d ts one two rhs
+    ⟨fun _ => .inr (Nat.lt_of_lt_of_le (SliceDecodeCosts.operand_cost List.mem_cons_self) low),
+      fun x i => Nat.lt_of_lt_of_le (component_weight C x d ts i) low⟩
+
+/-- Enough for `DataBelow` where the decoder is charged (`dataBelow_of_charged`): a bound on the types if
+the data is captured, and on the whole decoding if it is a slice view. -/
+def TypesBelow (C : Contract) (sc : ElabScope) (s : RawStmt) : Prop :=
+  ∀ Γ s₁ s₂ ls d ts, s.mapExprsM (·.orderNamed sc.funs) = .ok s₁ →
+    s₁.mapExprsM (fnPure C Γ) = .ok s₂ → s₂.exprs = ls ++ [.call "abi.decode" [d, .tuple ts]] →
+    (d.isSliceView = false → unit C + max 1 (weights C ts) < own C sc s) ∧
+      (d.isSliceView = true → hoistCost C (.call "abi.decode" [d, .tuple ts]) ≤ own C sc s)
+
+theorem dataBelow_of_charged (pos : 0 < DispatchReserve.charge K 1 (u sc) "abi.decode")
+    (types : TypesBelow C sc s) : DataBelow C K u sc s := fun Γ s₁ s₂ ls d ts one two rhs => by
+  obtain ⟨held, view⟩ := types Γ s₁ s₂ ls d ts one two rhs
+  refine ⟨fun _ => .inl pos, fun x i => ?_⟩
+  cases h : d.isSliceView
+  · exact Nat.lt_of_le_of_lt (held_component ts i h) (held h)
+  · exact Nat.lt_of_lt_of_le (component_weight C x d ts i) (view h)
+
+variable {Γ : ECtx} {s₁ s₂ : RawStmt}
+
+/-- **`Tail` at the refined potential**, for every emitted statement. -/
+theorem raised_tail (reads : RaisedReads K u F G) (N : Names K) (H : Charges K (u sc))
+    (hs : flat s = true) (self : selfCall? s = none)
+    (data : DataBelow C K u sc s) (targets : TargetsBelow C F G sc s)
+    (one : s.mapExprsM (·.orderNamed sc.funs) = .ok s₁) (two : s₁.mapExprsM (fnPure C Γ) = .ok s₂)
+    (rhs : s₂.exprs = ls ++ [.call "abi.decode" [d, .tuple ts]]) (h : Emitted C x d ts ls t) :
+    Tail F G (refined C) s sc t := by
+  intro tie tie'
+  obtain ⟨held, request⟩ := data _ _ _ _ _ _ one two rhs
+  refine (emitted_refined_iff self hs (fun view eq => ?_) (request x) h).mpr fun l e eq => ?_
+  · refine (held view).elim (fun pos => ?_) id
+    subst eq
+    have fits := raised_fits (C := C) reads N H s
+    exact absurd tie (Nat.ne_of_lt (capture_drops fits.readF pos fits.keepF hs one two rhs))
+  · subst eq
+    cases h with
+    | write _ i mem => exact targets _ _ _ _ _ _ one two rhs l mem x i tie tie'
+
+/-- **A tuple declaration `(T a, …) = abi.decode(d, (…))` at the raised rank**, under `DataBelow`, where
+the scope does not declare `abi.decode`. -/
+theorem raised_tupleDecl (reads : RaisedReads K u F G) (N : Names K) (H : Charges K (u sc))
+    (free : Undeclared sc "abi.decode")
+    (vs : List (Option (RawTy × String))) (d₀ : RawExpr) (ts₀ : List RawExpr)
+    (data : DataBelow C K u sc (.tupleDecl vs (.call "abi.decode" [d₀, .tuple ts₀])))
+    (st : ECtx × Nat) (memo : CallMemo) :
+    StmtSelectedDecreasesAt C (triple F G (refined C))
+      (.tupleDecl vs (.call "abi.decode" [d₀, .tuple ts₀])) sc st memo :=
+  tupleDecl vs _ st memo (raised_fits reads N H _) (by simp) free
+    (fun _ _ one two => have ⟨d, ts, eq, _⟩ := decode_shape one two; ⟨d, ts, eq⟩)
+    fun _ _ _ _ one two _ _ _ ht => raised_tail reads N H rfl rfl data
+      (fun _ _ _ ls d ts one two rhs l mem => by
+        obtain ⟨_, _, eq⟩ := bind_ok one
+        cases eq
+        obtain ⟨_, _, eq⟩ := bind_ok two
+        cases eq
+        cases ls with
+        | nil => cases mem
+        | cons a ls => simp [RawStmt.exprs] at rhs) one two (ls := []) rfl (emitted_decl ht)
+
+/-- **A tuple assignment `(l, …) = abi.decode(d, (…))` at the raised rank**, under `DataBelow` and
+`TargetsBelow`, in the same scopes. -/
+theorem raised_tupleAssign (reads : RaisedReads K u F G) (N : Names K) (H : Charges K (u sc))
+    (free : Undeclared sc "abi.decode")
+    (ls : List (Option RawExpr)) (d₀ : RawExpr) (ts₀ : List RawExpr)
+    (data : DataBelow C K u sc (.tupleAssign ls (.call "abi.decode" [d₀, .tuple ts₀])))
+    (targets : TargetsBelow C F G sc (.tupleAssign ls (.call "abi.decode" [d₀, .tuple ts₀])))
+    (st : ECtx × Nat) (memo : CallMemo) :
+    StmtSelectedDecreasesAt C (triple F G (refined C))
+      (.tupleAssign ls (.call "abi.decode" [d₀, .tuple ts₀])) sc st memo :=
+  tupleAssign ls _ st memo (raised_fits reads N H _) (by simp) free
+    (fun _ _ one two => have ⟨d, ts, eq, _⟩ := decode_shape one two; ⟨d, ts, eq⟩)
+    fun _ _ _ _ _ one two _ _ _ ht => raised_tail reads N H rfl rfl data targets one two rfl (emitted_assign ht)
+
+/-- **The exact comparison of a write**: given `DataBelow`, it drops exactly when its target costs less
+than the statement or one of the first two components drops. -/
+theorem raised_write_iff (reads : RaisedReads K u F G) (N : Names K) (H : Charges K (u sc))
+    (hs : flat s = true) (self : selfCall? s = none) (data : DataBelow C K u sc s)
+    (one : s.mapExprsM (·.orderNamed sc.funs) = .ok s₁) (two : s₁.mapExprsM (fnPure C Γ) = .ok s₂)
+    (rhs : s₂.exprs = ls ++ [.call "abi.decode" [d, .tuple ts]]) {l : RawExpr} (mem : l ∈ ls)
+    (x : String) (i : Nat) :
+    let t := RawStmt.assign l (component C x d ts i)
+    WellFoundedRelation.rel (triple F G (refined C) (.stmt t) sc) (triple F G (refined C) (.stmt s) sc) ↔
+      (F (.stmt t) sc = F (.stmt s) sc → G (.stmt t) sc = G (.stmt s) sc →
+        RankPotential.charge C sc true l < own C sc s) := by
+  dsimp only
+  have h : Emitted C x d ts ls (.assign l (component C x d ts i)) := .write l i mem
+  refine (emitted_iff (raised_fits reads N H s) hs one two rhs h).trans
+    (forall_congr' fun _ => forall_congr' fun _ => ?_)
+  refine (emitted_refined_iff (t := .assign l (component C x d ts i)) self hs
+    (fun _ eq => nomatch eq) ((data _ _ _ _ _ _ one two rhs).2 x)
+    h).trans ⟨fun low => low _ _ rfl, fun low _ _ eq => ?_⟩
+  cases eq; exact low
+
+/-! ### At a charge that meets `DeclaredSliceCharge`, and at `LeadingCount.lead` -/
+
+section Everywhere
+variable (reads : RaisedReads K u F G) (N : Names K)
+  (same : ∀ sc, Undeclared sc "#sliceDecode" → u sc = LeadingCount.lead sc)
+  (declared : DeclaredSliceCharge K u) (free : Undeclared sc "abi.decode")
+include reads N same declared free
+
+/-- The declaration under `TypesBelow`, where the scope does not declare `abi.decode`, whether or not it
+declares `#sliceDecode`. -/
+theorem charged_tupleDecl (vs : List (Option (RawTy × String))) (d₀ : RawExpr) (ts₀ : List RawExpr)
+    (types : TypesBelow C sc (.tupleDecl vs (.call "abi.decode" [d₀, .tuple ts₀])))
+    (st : ECtx × Nat) (memo : CallMemo) :
+    StmtSelectedDecreasesAt C (triple F G (refined C))
+      (.tupleDecl vs (.call "abi.decode" [d₀, .tuple ts₀])) sc st memo :=
+  have ⟨H, pos⟩ := charges_everywhere N same declared free
+  raised_tupleDecl reads N H free vs d₀ ts₀ (dataBelow_of_charged pos types) st memo
+
+/-- The assignment at the same scopes, under `TypesBelow` and `TargetsBelow`. -/
+theorem charged_tupleAssign (ls : List (Option RawExpr)) (d₀ : RawExpr) (ts₀ : List RawExpr)
+    (types : TypesBelow C sc (.tupleAssign ls (.call "abi.decode" [d₀, .tuple ts₀])))
+    (targets : TargetsBelow C F G sc (.tupleAssign ls (.call "abi.decode" [d₀, .tuple ts₀])))
+    (st : ECtx × Nat) (memo : CallMemo) :
+    StmtSelectedDecreasesAt C (triple F G (refined C))
+      (.tupleAssign ls (.call "abi.decode" [d₀, .tuple ts₀])) sc st memo :=
+  have ⟨H, pos⟩ := charges_everywhere N same declared free
+  raised_tupleAssign reads N H free ls d₀ ts₀ (dataBelow_of_charged pos types) targets st memo
+
+end Everywhere
+
+/-- An instance of `charged_tupleDecl` at `rankV2`, the working names and `DecodeDeclaredSlice.leadV2`,
+under `TypesBelow`. -/
+theorem leadV2_tupleDecl (free : Undeclared sc "abi.decode") (vs : List (Option (RawTy × String)))
+    (d₀ : RawExpr) (ts₀ : List RawExpr)
+    (types : TypesBelow C sc (.tupleDecl vs (.call "abi.decode" [d₀, .tuple ts₀]))) (st : ECtx × Nat)
+    (memo : CallMemo) :
+    StmtSelectedDecreasesAt C (rankV2 DispatchReserve.Callable DecodeDeclaredSlice.leadV2 (refined C))
+      (.tupleDecl vs (.call "abi.decode" [d₀, .tuple ts₀])) sc st memo :=
+  charged_tupleDecl reads_rankV2 callable_names
+    (fun _ h => DecodeDeclaredSlice.leadV2_outside fun d => by
+      obtain ⟨g, mem, eq⟩ := List.any_eq_true.mp d
+      exact absurd (List.all_eq_true.mp h g mem) (by simp [eq_of_beq eq]))
+    (leadV2_declared callable_names) free vs d₀ ts₀ types st memo
+
+/-- The declaration at the working names and `LeadingCount.lead`, under `DataBelow`. -/
+theorem lead_tupleDecl (free : Undeclared sc "abi.decode") (vs : List (Option (RawTy × String)))
+    (d₀ : RawExpr) (ts₀ : List RawExpr) (data : DataBelow C DispatchReserve.Callable LeadingCount.lead sc
+      (.tupleDecl vs (.call "abi.decode" [d₀, .tuple ts₀]))) (st : ECtx × Nat) (memo : CallMemo) :
+    StmtSelectedDecreasesAt C (rank DispatchReserve.Callable LeadingCount.lead (refined C))
+      (.tupleDecl vs (.call "abi.decode" [d₀, .tuple ts₀])) sc st memo :=
+  raised_tupleDecl reads_rank callable_names (lead_charges callable_names free) free vs d₀ ts₀ data st memo
+
+/-- The assignment at the same instance, under `DataBelow` and `TargetsBelow`. -/
+theorem lead_tupleAssign (free : Undeclared sc "abi.decode") (ls : List (Option RawExpr))
+    (d₀ : RawExpr) (ts₀ : List RawExpr) (data : DataBelow C DispatchReserve.Callable LeadingCount.lead sc
+      (.tupleAssign ls (.call "abi.decode" [d₀, .tuple ts₀])))
+    (targets : TargetsBelow C (value (raised DispatchReserve.Callable 1 LeadingCount.lead .leading))
+      (value (raised DispatchReserve.Callable 3 (fun _ => sliced hoistWeights.call) .payment)) sc
+      (.tupleAssign ls (.call "abi.decode" [d₀, .tuple ts₀]))) (st : ECtx × Nat) (memo : CallMemo) :
+    StmtSelectedDecreasesAt C (rank DispatchReserve.Callable LeadingCount.lead (refined C))
+      (.tupleAssign ls (.call "abi.decode" [d₀, .tuple ts₀])) sc st memo :=
+  raised_tupleAssign reads_rank callable_names (lead_charges callable_names free) free ls d₀ ts₀ data targets st memo
+
+end Raised
 
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementTupleDecode.emitted_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms emitted_iff
@@ -405,5 +823,38 @@ end Potential
 
 /-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementTupleDecode.decode_shape' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms decode_shape
+
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementTupleDecode.raised_tupleDecl' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms raised_tupleDecl
+
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementTupleDecode.raised_tupleAssign' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms raised_tupleAssign
+
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementTupleDecode.raised_write_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms raised_write_iff
+
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementTupleDecode.charged_tupleDecl' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms charged_tupleDecl
+
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementTupleDecode.charged_tupleAssign' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms charged_tupleAssign
+
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementTupleDecode.lead_tupleDecl' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms lead_tupleDecl
+
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementTupleDecode.lead_tupleAssign' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms lead_tupleAssign
+
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementTupleDecode.leadV2_tupleDecl' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms leadV2_tupleDecl
+
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementTupleDecode.lead_charged_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms lead_charged_iff
+
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementTupleDecode.lead_not_declared' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms lead_not_declared
+
+/-- info: 'Solidity.ElabKnotLaws.RankClosed.RaisedStatementTupleDecode.dataBelow_of_kept' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms dataBelow_of_kept
 
 end Solidity.ElabKnotLaws.RankClosed.RaisedStatementTupleDecode
