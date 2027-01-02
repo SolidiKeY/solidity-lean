@@ -11,7 +11,7 @@ a fourth argument `anyId` in place of the `keccak256(abi.encode(..))` of the
 swap's terms, whose byte writes stop the walk (`Blockers.lean`). The facts hold for
 every `anyId`, so for the hash too, but that step is not proved: they are
 theorems about `HashedTimelockAnyId`, not about `HashedTimelock`.
-Not proved here: the totals, the deadline's bounds and the guards.
+The totals, the deadline's bounds and the guards are in `AnyIdGuards.lean`.
 -/
 
 solc_import "AnyId.ast.json" hash 0x044b56f2ae13e6bc

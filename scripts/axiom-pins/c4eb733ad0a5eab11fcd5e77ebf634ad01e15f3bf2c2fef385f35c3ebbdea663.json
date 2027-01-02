@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/Stress/HashedTimelock/Claim.lean:Solidity.Examples.Stress.HashedTimelock.Claim.claim_spec": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

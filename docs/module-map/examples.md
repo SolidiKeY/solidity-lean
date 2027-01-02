@@ -691,6 +691,10 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Stress/HashedTimelock/Blockers.lean` | [st-hashed-timelock.md](examples.d/st-hashed-timelock.md) |  |
 | `Examples/Stress/HashedTimelock/Runs.lean` | [st-hashed-timelock.md](examples.d/st-hashed-timelock.md) |  |
 | `Examples/Stress/HashedTimelock/GrownCall.lean` | [st-hashed-timelock.md](examples.d/st-hashed-timelock.md) |  |
+| `Examples/Stress/HashedTimelock/Claim.lean` | [st-hashed-timelock.md](examples.d/st-hashed-timelock.md) |  |
+| `Examples/Stress/HashedTimelock/Settled.lean` | [st-hashed-timelock.md](examples.d/st-hashed-timelock.md) |  |
+| `Examples/Stress/HashedTimelock/AnyIdGuards.lean` | [st-hashed-timelock.md](examples.d/st-hashed-timelock.md) |  |
+| `Examples/Stress/HashedTimelock/SettledRuns.lean` | [st-hashed-timelock.md](examples.d/st-hashed-timelock.md) |  |
 | `Examples/Stress/HookedToken.lean` | [st-hooked-token.md](examples.d/st-hooked-token.md) |  |
 | `Examples/Stress/HookedToken/Callbacks.lean` | [st-hooked-token.md](examples.d/st-hooked-token.md) |  |
 | `Examples/Stress/HookedToken/Sum.lean` | [st-hooked-token.md](examples.d/st-hooked-token.md) |  |

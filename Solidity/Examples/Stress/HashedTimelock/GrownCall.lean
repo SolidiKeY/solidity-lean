@@ -15,7 +15,7 @@ result (`useContractC_of_valid`) wants a body that allocates nothing. Here:
 `holds_callGrown`, a rule for bodies that do; `grow_valid`, which drops the grown
 heap behind hypotheses that neither read nor write memory; and `sol_call`, which
 walks to a call and applies both. `Blockers.lean` checks that `hashOf` meets the
-rule's side conditions. No function is proved here, `claim` included.
+rule's side conditions; `Claim.lean` uses `sol_call` for `claim`.
 
 `viewCall_valid` in `PaymentChannel/Paths.lean` is the sibling for a call without a
 result. It and this rule belong in `Calculus/MemContract.lean`; this stress test
