@@ -1575,7 +1575,7 @@ TotalSpecs.TokenERC20	1879805	c06a57018b78f631
 TotalSpecs.TwoStepOwnership	437085	c06a57018b78f631
 TotalSpecs.UniswapV2Library	465945	c06a57018b78f631
 TotalSpecs.VestingSchedule	96014	c06a57018b78f631
-TotalSpecs.VestingWallet	113570	c06a57018b78f631
+TotalSpecs.VestingWallet	520006	c06a57018b78f631
 TotalSpecs.VestingWalletRelease	50064	c06a57018b78f631
 TotalSpecs.Voting	397823	c06a57018b78f631
 TotalSpecs.WETH9	113096	c06a57018b78f631
