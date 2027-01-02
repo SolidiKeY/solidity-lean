@@ -563,10 +563,9 @@ import Solidity.Examples.Stress.EnumerableMap.Counterexample
 import Solidity.Examples.Stress.EnumerableMap.Steps
 import Solidity.Examples.Stress.GovernorTimelock
 import Solidity.Examples.Stress.GovernorTimelock.Blockers
-import Solidity.Examples.Stress.HashedTimelock.AnyId
+import Solidity.Examples.Stress.HashedTimelock.AnyIdGuards
 import Solidity.Examples.Stress.HashedTimelock.Blockers
-import Solidity.Examples.Stress.HashedTimelock.GrownCall
-import Solidity.Examples.Stress.HashedTimelock.Runs
+import Solidity.Examples.Stress.HashedTimelock.SettledRuns
 import Solidity.Examples.Stress.HookedToken
 import Solidity.Examples.Stress.LendingPool
 import Solidity.Examples.Stress.LendingPool.Functions

@@ -20,18 +20,20 @@ Per function, against the clauses in the source:
   `isRefundable`. The source has no clause for `refund`'s payment and none is
   proved here; `Pay` in `HashedTimelock/Blockers.lean` shows `sol_prove` leaving
   such a clause on a small contract;
-* not proved here: `claim`, `open` (`HashedTimelock/AnyId.lean` proves part of a
-  changed contract) and `getSwap`, whose `spec!` is refused;
+* `claim`, in `HashedTimelock/Claim.lean` through a call rule of its own
+  (`GrownCall.lean`): its clauses. They say neither that the preimage matched
+  nor that the payment arrived;
+* not proved: `open` (`HashedTimelock/AnyId.lean` proves clauses of
+  a changed contract) and `getSwap`, whose `spec!` is refused;
 * without clauses, `@custom:key skip`: `hashOf`, since no clause can name its
   hash, and the private `_release`, left to its two callers.
 
 Runs are deterministic: the payee of `_release` does not call back in. No clause
 here is shown under callbacks.
 
-The contract-wide property, that each swap is settled at most once and by the
-right party, is not proved. `HashedTimelock/Runs.lean` has its step for three
-functions only: `refund`, `setPaused` and `setGuardian`. The constructor,
-`open`, `claim` and the views have no such theorem.
+Part of the contract-wide property is in `HashedTimelock/Settled.lean`, over sequences of
+`claim`, `refund`, `setPaused` and `setGuardian`: a swap is settled at most once
+and by the right party. The constructor, `open` and the views are not steps there.
 `HashedTimelock/Blockers.lean` pins refusals of the frontend and clauses the
 closers leave on small contracts, and says which remarks it does not check.
 -/
