@@ -1,0 +1,17 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementLowTransfer.lean:Solidity.ElabKnotLaws.RankClosed.StatementLowTransfer.entry_prefix": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementLowTransfer.lean:Solidity.ElabKnotLaws.RankClosed.StatementLowTransfer.loweredLoop": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/StatementLowTransfer.lean:Solidity.ElabKnotLaws.RankClosed.StatementLowTransfer.transfer": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

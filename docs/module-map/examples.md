@@ -542,6 +542,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/OpenCountdown.lean` | [open-countdown-recursion.md](examples.d/open-countdown-recursion.md) |  |
 | `Examples/TotalSpecs/OpenWordOperations.lean` | [open-word-operations.md](examples.d/open-word-operations.md) |  |
 | `Examples/Panic/Origins.lean` | [origins-covered.md](examples.d/origins-covered.md) |  |
+| `Examples/TotalSpecs/PackedBytes.lean` | [packed-bytes.md](examples.d/packed-bytes.md) |  |
 | `Examples/TotalSpecs/OZPausable.lean` | [pausable-mock-total.md](examples.d/pausable-mock-total.md) |  |
 | `Examples/TotalSpecs/PaymentSplitter.lean` | [payment-splitter-release-total.md](examples.d/payment-splitter-release-total.md) |  |
 | `Examples/SumInvariants/PaymentSplitter.lean` | [payment-splitter-sums.md](examples.d/payment-splitter-sums.md) |  |
@@ -675,6 +676,10 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Stress/DoubleEndedQueue.lean`, `Examples/Stress/DoubleEndedQueue/` | [st-double-ended-queue.md](examples.d/st-double-ended-queue.md) |  |
 | `Examples/Stress/EnumerableMap.lean` | [st-enumerable-map.md](examples.d/st-enumerable-map.md) |  |
 | `Examples/Stress/EnumerableMap/Blockers.lean` | [st-enumerable-map.md](examples.d/st-enumerable-map.md) |  |
+| `Examples/Stress/EnumerableMap/Model.lean` | [st-enumerable-map.md](examples.d/st-enumerable-map.md) |  |
+| `Examples/Stress/EnumerableMap/Steps.lean` | [st-enumerable-map.md](examples.d/st-enumerable-map.md) |  |
+| `Examples/Stress/EnumerableMap/Calls.lean` | [st-enumerable-map.md](examples.d/st-enumerable-map.md) |  |
+| `Examples/Stress/EnumerableMap/Counterexample.lean` | [st-enumerable-map.md](examples.d/st-enumerable-map.md) |  |
 | `Examples/Stress/ERC1967Proxy.lean` | [st-erc1967-proxy.md](examples.d/st-erc1967-proxy.md) |  |
 | `Examples/Stress/ERC1967Proxy/UpgradeToAndCall.lean` | [st-erc1967-proxy.md](examples.d/st-erc1967-proxy.md) |  |
 | `Examples/Stress/ERC1967Proxy/ContractWide.lean` | [st-erc1967-proxy.md](examples.d/st-erc1967-proxy.md) |  |
@@ -685,6 +690,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Stress/HashedTimelock/AnyId.lean` | [st-hashed-timelock.md](examples.d/st-hashed-timelock.md) |  |
 | `Examples/Stress/HashedTimelock/Blockers.lean` | [st-hashed-timelock.md](examples.d/st-hashed-timelock.md) |  |
 | `Examples/Stress/HashedTimelock/Runs.lean` | [st-hashed-timelock.md](examples.d/st-hashed-timelock.md) |  |
+| `Examples/Stress/HashedTimelock/GrownCall.lean` | [st-hashed-timelock.md](examples.d/st-hashed-timelock.md) |  |
 | `Examples/Stress/HookedToken.lean` | [st-hooked-token.md](examples.d/st-hooked-token.md) |  |
 | `Examples/Stress/HookedToken/Callbacks.lean` | [st-hooked-token.md](examples.d/st-hooked-token.md) |  |
 | `Examples/Stress/HookedToken/Sum.lean` | [st-hooked-token.md](examples.d/st-hooked-token.md) |  |
@@ -720,6 +726,12 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Stress/SocialRecovery/Clauses.lean` | [st-social-recovery.md](examples.d/st-social-recovery.md) |  |
 | `Examples/Stress/SocialRecovery/Owner.lean` | [st-social-recovery.md](examples.d/st-social-recovery.md) |  |
 | `Examples/Stress/SocialRecovery/Guardians.lean` | [st-social-recovery.md](examples.d/st-social-recovery.md) |  |
+| `Examples/Stress/StringsLib.lean` | [st-strings-lib.md](examples.d/st-strings-lib.md) |  |
+| `Examples/Stress/StringsLib/Contract.lean` | [st-strings-lib.md](examples.d/st-strings-lib.md) |  |
+| `Examples/Stress/StringsLib/Numbers.lean` | [st-strings-lib.md](examples.d/st-strings-lib.md) |  |
+| `Examples/Stress/StringsLib/Refusals.lean` | [st-strings-lib.md](examples.d/st-strings-lib.md) |  |
+| `Examples/Stress/StringsLib/Digits.lean` | [st-strings-lib.md](examples.d/st-strings-lib.md) |  |
+| `Examples/Stress/StringsLib/Words.lean` | [st-strings-lib.md](examples.d/st-strings-lib.md) |  |
 | `Examples/Stress/Subscriptions.lean`, `Examples/Stress/Subscriptions/Parts.lean`, `Examples/Stress/Subscriptions/Charge.lean` | [st-subscriptions.md](examples.d/st-subscriptions.md) |  |
 | `Examples/Stress/Subscriptions/Keeps.lean` | [st-subscriptions.md](examples.d/st-subscriptions.md) |  |
 | `Examples/Stress/Subscriptions/Refusals.lean` | [st-subscriptions.md](examples.d/st-subscriptions.md) |  |
@@ -753,8 +765,10 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/StateMachine.lean` | [ts3d-state-machine-total.md](examples.d/ts3d-state-machine-total.md) |  |
 | `Examples/TotalSpecs/RayMath.lean` | [ts3f-ray-math-total.md](examples.d/ts3f-ray-math-total.md) |  |
 | `Examples/TotalSpecs/Average.lean` | [ts3i-average-total.md](examples.d/ts3i-average-total.md) |  |
+| `Examples/TotalSpecs/SignedAbs.lean` | [ts3k-signed-abs-total.md](examples.d/ts3k-signed-abs-total.md) |  |
 | `Examples/TotalSpecs/MultiOwned.lean` | [ts3n-multi-owned-total.md](examples.d/ts3n-multi-owned-total.md) |  |
 | `Examples/TotalSpecs/AccessRestriction.lean` | [ts3o-access-restriction-total.md](examples.d/ts3o-access-restriction-total.md) |  |
+| `Examples/TotalSpecs/RoleMint.lean` | [ts3q-role-mint-total.md](examples.d/ts3q-role-mint-total.md) |  |
 | `Examples/TotalSpecs/VestingWalletRelease.lean` | [ts4l-vesting-release-total.md](examples.d/ts4l-vesting-release-total.md) |  |
 | `Examples/TotalSpecs/EtherTimeLock.lean` | [ts4y-ether-time-lock-total.md](examples.d/ts4y-ether-time-lock-total.md) |  |
 | `Examples/TotalSpecs/EnglishAuction.lean` | [ts6i-english-auction-total.md](examples.d/ts6i-english-auction-total.md) |  |

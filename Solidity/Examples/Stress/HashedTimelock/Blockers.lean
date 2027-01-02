@@ -1,3 +1,4 @@
+import Solidity.Calculus.MemContract
 import Solidity.Examples.Stress.HashedTimelock
 
 /-!
@@ -46,7 +47,8 @@ example : ⊨ᶠ dl!{ [ i = «open»(r, h, d); ] true } := by sol_symex
 return has `useContractM_of_valid`.) `useContractC_of_valid`
 asks that the body be `Prog.within` a mutability, and not even
 `nonpayable` admits this one: `hashOf` builds the byte
-string it hashes. -/
+string it hashes. `holds_callGrown` in `GrownCall.lean` is a rule whose side
+conditions it meets. -/
 
 /-- The body of the first call. -/
 def callee {Γ : Ctx} : Fml HashedTimelock Γ → (Δ Δ' : Ctx) × Prog HashedTimelock Δ Δ'
@@ -55,6 +57,10 @@ def callee {Γ : Ctx} : Fml HashedTimelock Γ → (Δ Δ' : Ctx) × Prog HashedT
 
 example : Prog.within .nonpayable (callee cdlIn![uint p, uint r]{ [ r = hashOf(p); ] true }).2.2 =
     false := by decide +kernel
+
+example : let body := (callee cdlIn![uint p, uint r]{ [ r = hashOf(p); ] true }).2.2
+    (body.asserts, body.withinW .view, writesRets 1 body) = (false, true, true) := by
+  decide +kernel
 
 /-! **`bytes32` in a clause.** The model's `bytes32` is a `uint`, but a
 clause's quantifier cannot say `bytes32`; the frames in `HashedTimelock.sol` say

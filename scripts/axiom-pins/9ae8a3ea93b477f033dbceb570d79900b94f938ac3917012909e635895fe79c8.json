@@ -1,0 +1,37 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryFloorStatement.lean:Solidity.ElabKnotLaws.RankClosed.EntryFloorStatement.Fit.declared": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryFloorStatement.lean:Solidity.ElabKnotLaws.RankClosed.EntryFloorStatement.Fit.loop": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryFloorStatement.lean:Solidity.ElabKnotLaws.RankClosed.EntryFloorStatement.Fit.own_sites": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryFloorStatement.lean:Solidity.ElabKnotLaws.RankClosed.EntryFloorStatement.Fit.unchecked": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryFloorStatement.lean:Solidity.ElabKnotLaws.RankClosed.EntryFloorStatement.Fit.writes": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryFloorStatement.lean:Solidity.ElabKnotLaws.RankClosed.EntryFloorStatement.level": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryFloorStatement.lean:Solidity.ElabKnotLaws.RankClosed.EntryFloorStatement.roots_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

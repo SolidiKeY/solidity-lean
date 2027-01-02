@@ -9,6 +9,7 @@ import Solidity.Goals.CallSummarySound
 import Solidity.Goals.CertificateCheckSound
 import Solidity.Goals.CleanTailFlowCheck
 import Solidity.Goals.CommentsAsCode
+import Solidity.Goals.CommentsAsCodeProposal
 import Solidity.Goals.CounterexamplesReplayed
 import Solidity.Goals.DedupStatementsPreserved
 import Solidity.Goals.DifferentialAgreement

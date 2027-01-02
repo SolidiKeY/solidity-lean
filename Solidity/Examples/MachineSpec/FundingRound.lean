@@ -89,9 +89,10 @@ private abbrev E (S : Name) : SpecExpr := .field (.name "Phase") S
 private abbrev step (S T : Name) : SpecExpr :=
   .binop .and (.member .uint (.old (.name "phase")) [E S]) (.binop .eqB (.name "phase") (E T))
 
-/-- The four facts, as invariants. -/
+/-- The range of `phase` and the four facts, as invariants. -/
 example : Specified.inv =
-    [.imp (.member .uint (.name "phase") [E "Succeeded"]) spec!(raised >= target),
+    [.member .uint (.name "phase") [E "Funding", E "Succeeded", E "Failed"],
+      .imp (.member .uint (.name "phase") [E "Succeeded"]) spec!(raised >= target),
       .imp (.member .uint (.name "phase") [E "Failed"]) spec!(raised < target),
       .imp (.member .uint (.name "phase") [E "Funding", E "Succeeded", E "Failed"])
         spec!(claimed <= raised),
@@ -149,7 +150,7 @@ def model : System Specified PrimTy.uint.Denote Action where
     | .close => sol[Specified]{ close(); }
     | .claim v => withArg v sol[Specified]{ claim(0); }
 
-/-- The four facts, as one formula. -/
+/-- The range of `phase` and the four facts, as one formula. -/
 abbrev inv : Fml Specified [] := cinv[Specified]
 
 /-- The word at `phase`, as a clause reads it. -/
@@ -276,25 +277,25 @@ theorem relates (a : Action) : model.Relates a (fun w => holds w.observe inv) fu
   rw [← hs]
   cases a with
   | give v =>
-    obtain ⟨i1, i2, i3, i4, was, is⟩ := post_of_spec (Γ := [(.user "v", .val .uint)])
+    obtain ⟨i0, i1, i2, i3, i4, was, is⟩ := post_of_spec (Γ := [(.user "v", .val .uint)])
       (give_spec.fmlValid σ) ran (v, ()) (v, ()) rfl rfl
       ⟨⟨congrArg some (decide_eq_true (word v).1), congrArg some (decide_eq_true (word v).2)⟩,
         r1, r2, r3, r4, paid, hi⟩
-    exact ⟨⟨num (one was), num is⟩, i1, i2, i3, i4⟩
+    exact ⟨⟨num (one was), num is⟩, i0, i1, i2, i3, i4⟩
   | close =>
-    obtain ⟨i1, i2, i3, i4, line⟩ := post_of_spec (Γ := []) (close_spec.fmlValid σ) ran
+    obtain ⟨i0, i1, i2, i3, i4, line⟩ := post_of_spec (Γ := []) (close_spec.fmlValid σ) ran
       () () rfl rfl ⟨r1, r2, r3, r4, paid, hi⟩
-    refine ⟨?_, i1, i2, i3, i4⟩
+    refine ⟨?_, i0, i1, i2, i3, i4⟩
     rcases Classical.not_and_iff_not_or_not.1 line with h | h <;>
       obtain ⟨was, is⟩ := Classical.not_not.1 h
     · exact ⟨num (one was), .inl (num is)⟩
     · exact ⟨num (one was), .inr (num is)⟩
   | claim v =>
-    obtain ⟨i1, i2, i3, i4, was, is⟩ := post_of_spec (Γ := [(.user "v", .val .uint)])
+    obtain ⟨i0, i1, i2, i3, i4, was, is⟩ := post_of_spec (Γ := [(.user "v", .val .uint)])
       (claim_spec.fmlValid σ) ran (v, ()) (v, ()) rfl rfl
       ⟨⟨congrArg some (decide_eq_true (word v).1), congrArg some (decide_eq_true (word v).2)⟩,
         r1, r2, r3, r4, paid, hi⟩
-    exact ⟨⟨num (one was), num is⟩, i1, i2, i3, i4⟩
+    exact ⟨⟨num (one was), num is⟩, i0, i1, i2, i3, i4⟩
 
 /-- Every deployment, whatever its target, establishes the invariant. -/
 theorem deployed (d : PrimTy.uint.Denote) (tx : TTx) (σ : State Specified [])
@@ -306,11 +307,11 @@ theorem deployed (d : PrimTy.uint.Denote) (tx : TTx) (σ : State Specified [])
     rw [if_pos (show (!(Specified.ctor.map (·.payable)).getD false && tx.msgValue.1 != 0) = true
       from Bool.and_eq_true_iff.2 ⟨rfl, bne_iff_ne.2 h⟩)] at run
     cases run
-  obtain ⟨_, i1, i2, i3, i4, _⟩ := post_of_deploy (Γ := [(.user "_target", .val .uint)])
+  obtain ⟨_, i0, i1, i2, i3, i4, _⟩ := post_of_deploy (Γ := [(.user "_target", .val .uint)])
     (constructor_spec.fmlValid _) run (d, ()) (d, ()) rfl rfl
     ⟨⟨congrArg some (decide_eq_true (word d).1), congrArg some (decide_eq_true (word d).2)⟩,
       paid⟩
-  exact ⟨i1, i2, i3, i4⟩
+  exact ⟨i0, i1, i2, i3, i4⟩
 
 /-- Deployment establishes the facts and every step keeps them. -/
 theorem invariant : Lifetime.Invariant model fun w => holds w.observe inv :=

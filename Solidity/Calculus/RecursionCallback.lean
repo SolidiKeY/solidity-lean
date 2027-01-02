@@ -117,12 +117,8 @@ theorem RecContractC.base (μ : Mutability) (req : Fml C ps) (ens : Fml C (rs ++
     (m : Modality) :
     RecContractC I pay μ (Prog.recBase : Prog C (rs ++ ps) (rs ++ ps)) req ens m := by
   refine ⟨fun ret σ _ o h => ?_, rfl, rfl⟩
-  cases h with
-  | cons hs _ => cases hs
-  | halt hs =>
-    cases hs with
-    | det _ => exact ⟨by cases m <;> first | trivial | rfl, nofun⟩
-  | violated hs => cases hs
+  rw [h.eq_run rfl]
+  exact ⟨by cases m <;> first | trivial | rfl, nofun⟩
 
 /-- **Induction over the unrolling**, with callbacks. -/
 theorem RecContractC.unroll {μ : Mutability} {req : Fml C ps} {ens : Fml C (rs ++ (Olds ++ ps))}
@@ -441,11 +437,7 @@ theorem holdsC_callRec_of {μ : Mutability} {f : Name} {d : Nat} {args : Args C 
         (I.stateInv pay) (.seq ω κ) m (holdsC I pay · φ)) :
     holdsC I pay σ (.modal m (.cons (.callRec f d args ret body) ω) κ φ) := by
   refine holdsC_cons fun o₁ he => ?_
-  have he' : ExecS (I.stateInv pay) σ (.call f args ret (body ())) o₁ := by
-    cases he with
-    | det h => exact nomatch h
-    | callRec h => exact h
-  rcases ExecS.call_inv he' with ⟨e, ha, rfl⟩ | ⟨a, o', ha, hp, rfl⟩
+  rcases ExecS.call_inv (CallbackUnwk.callRec_cases _ σ f d args _ body he) with ⟨e, ha, rfl⟩ | ⟨a, o', ha, hp, rfl⟩
   · exact (holdsC_callPre hpre).1 e ha
   · have hr := (holdsC_iff_holds req hreq _).1 ((holdsC_callPre hpre).2 a ha)
     have hct := hc (σ.withEnv a) hr o' hp
@@ -811,12 +803,8 @@ theorem RecContractCM.base (μ : Mutability) (req : Fml C ps)
     (ens : Fml C ([.mem R] ++ (Olds ++ ps))) (m : Modality) :
     RecContractCM I pay μ (Prog.recBase : Prog C ([.mem R] ++ ps) ([.mem R] ++ ps)) req ens m := by
   refine ⟨fun ret σ _ o h => ?_, rfl, rfl⟩
-  cases h with
-  | cons hs _ => cases hs
-  | halt hs =>
-    cases hs with
-    | det _ => exact ⟨by cases m <;> first | trivial | rfl, nofun⟩
-  | violated hs => cases hs
+  rw [h.eq_run rfl]
+  exact ⟨by cases m <;> first | trivial | rfl, nofun⟩
 
 /-- **Induction over the unrolling**, a memory return with callbacks. -/
 theorem RecContractCM.unroll {μ : Mutability} {req : Fml C ps}
@@ -841,11 +829,7 @@ theorem holdsC_callMemM {μ : Mutability} {f : Name} {d : Nat} {args : Args C Γ
     (hpost : holdsC I pay σ (Fml.callPostM μ args R r ens ω κ φ m)) :
     holdsC I pay σ (.modal m (.cons (.callRec f d args (.mem R r hd hm) body) ω) κ φ) := by
   refine holdsC_cons fun o₁ he => ?_
-  have he' : ExecS (I.stateInv pay) σ (.call f args (.mem R r hd hm) (body ())) o₁ := by
-    cases he with
-    | det h => exact nomatch h
-    | callRec h => exact h
-  rcases ExecS.call_inv he' with ⟨e, ha, rfl⟩ | ⟨a, o', ha, hp, rfl⟩
+  rcases ExecS.call_inv (CallbackUnwk.callRec_cases _ σ f d args _ body he) with ⟨e, ha, rfl⟩ | ⟨a, o', ha, hp, rfl⟩
   · exact (holdsC_callPre hpre).1 e ha
   · have hr := (holdsC_iff_holds req hreq _).1 ((holdsC_callPre hpre).2 a ha)
     have hct := hc.1 _ (σ.withEnv a) hr o' hp

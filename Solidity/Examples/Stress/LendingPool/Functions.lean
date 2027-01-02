@@ -8,7 +8,7 @@ Each theorem is the function's own `@custom:key` lines, read by `spec!`: what it
 the postconditions say when a function reverts.
 -/
 namespace Solidity.Examples.Stress.LendingPool.Adapted
-local instance : InContract := ⟨LendingPool⟩
+local instance functionsContract : InContract := ⟨LendingPool⟩
 open scoped Scoped
 
 /-- `constructor`: a non-zero asset, parameters at most one, every parameter set, no
