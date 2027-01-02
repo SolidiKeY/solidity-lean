@@ -6,11 +6,11 @@ Adapters.ComputedFrameHeap	5039	c06a57018b78f631
 Adapters.FrameHeap	5003	c06a57018b78f631
 Adapters.HeapCallOutput	769	c06a57018b78f631
 Adapters.HeapOutputReserved	2190	c06a57018b78f631
-Adapters.HeapWriteback	7967
+Adapters.HeapWriteback	7967	c06a57018b78f631
 Adapters.ImageIdentity	672
-Adapters.MemoryAgreement	1461
+Adapters.MemoryAgreement	1461	c06a57018b78f631
 Adapters.MemoryBytes	3760
-Adapters.ObjectWriteback	8888
+Adapters.ObjectWriteback	8887	c06a57018b78f631
 Adapters.P6ByteAssignment	5341	c06a57018b78f631
 Adapters.P6ByteCopyPreparation	2380	c06a57018b78f631
 Adapters.P6ByteFamilyCopy	7886	c06a57018b78f631
@@ -30,7 +30,7 @@ Adapters.P6HeapWordStore	1189	c06a57018b78f631
 Adapters.P6HistoryHash	1352	c06a57018b78f631
 Adapters.P6HistoryHashRef	2666	c06a57018b78f631
 Adapters.P6Inputs	5336
-Adapters.P6Memory	6924
+Adapters.P6Memory	6924	c06a57018b78f631
 Adapters.P6MultiRootByte	1563	c06a57018b78f631
 Adapters.P6MultiRootByteRefresh	2314	c06a57018b78f631
 Adapters.P6ResidualCapacity	2698	c06a57018b78f631
@@ -43,9 +43,9 @@ Adapters.P6RetainedByteHeader	1182	c06a57018b78f631
 Adapters.P6RetainedHeapWordStore	1292	c06a57018b78f631
 Adapters.P6RetainedRegionCopy	7310	c06a57018b78f631
 Adapters.P6SnapshotCopy	1323	c06a57018b78f631
-Adapters.PhysicalObject	3598
+Adapters.PhysicalObject	3598	c06a57018b78f631
 Adapters.PhysicalSnapshotSlice	2745	c06a57018b78f631
-Adapters.RawPhysical	3772
+Adapters.RawPhysical	3772	c06a57018b78f631
 Adapters.RawPhysicalAnyImage	2093	c06a57018b78f631
 Adapters.RawPhysicalCallAccess	1832	c06a57018b78f631
 Adapters.RawPhysicalCallFrame	1212	c06a57018b78f631
@@ -80,7 +80,7 @@ Checks.Assignments	11467
 Checks.BlockExtract	499766
 Checks.BlockTyping	328409
 Checks.Bytes	24359
-Checks.CleanLocals	8730
+Checks.CleanLocals	8730	c06a57018b78f631
 Checks.ClosedFunctions	2849
 Checks.ClosedPure	3534
 Checks.ClosedRun	10166
@@ -108,18 +108,18 @@ Checks.LocalBlockDivergence	4338	c06a57018b78f631
 Checks.LocalBlockLogic	220073	c06a57018b78f631
 Checks.LocalBoolBinding	128941	c06a57018b78f631
 Checks.LocalBoolControl	13911	c06a57018b78f631
-Checks.LocalBoolControlRepresentation	9534
+Checks.LocalBoolControlRepresentation	9534	c06a57018b78f631
 Checks.LocalBoolDivergence	40944	c06a57018b78f631
 Checks.LocalBoolDoDivergence	8014	c06a57018b78f631
 Checks.LocalBoolDoWhile	167798	c06a57018b78f631
 Checks.LocalBoolExpr	54010	c06a57018b78f631
-Checks.LocalBoolFailure	40481	c06a57018b78f631
+Checks.LocalBoolFailure	40480	c06a57018b78f631
 Checks.LocalBoolFor	148872	c06a57018b78f631
 Checks.LocalBoolForNoGuard	342978	c06a57018b78f631
 Checks.LocalBoolForPost	238889	c06a57018b78f631
 Checks.LocalBoolForPostRepresentation	17311	c06a57018b78f631
 Checks.LocalBoolForRepresentation	14745	c06a57018b78f631
-Checks.LocalBoolHorizon	13359
+Checks.LocalBoolHorizon	13359	c06a57018b78f631
 Checks.LocalBoolIf	42271	c06a57018b78f631
 Checks.LocalBoolIfElse	229793	c06a57018b78f631
 Checks.LocalBoolInitialization	126346	c06a57018b78f631
@@ -127,7 +127,7 @@ Checks.LocalBoolItemRepresentation	11889	c06a57018b78f631
 Checks.LocalBoolItemScope	189530	c06a57018b78f631
 Checks.LocalBoolItems	129792	c06a57018b78f631
 Checks.LocalBoolPostRepresentation	12943	c06a57018b78f631
-Checks.LocalBoolRepresentation	12928
+Checks.LocalBoolRepresentation	12928	c06a57018b78f631
 Checks.LocalBoolScope	182993	c06a57018b78f631
 Checks.LocalBoolScopeRepresentation	15606	c06a57018b78f631
 Checks.LocalBoolUnchecked	262093	c06a57018b78f631
@@ -139,14 +139,14 @@ Checks.LocalDefaultBinding	245701	c06a57018b78f631
 Checks.LocalDefaultControlRepresentation	19075	c06a57018b78f631
 Checks.LocalDefaultDoWhile	298558	c06a57018b78f631
 Checks.LocalDefaultHorizon	15534	c06a57018b78f631
-Checks.LocalDefaultIfElse	174116	c06a57018b78f631
+Checks.LocalDefaultIfElse	174115	c06a57018b78f631
 Checks.LocalDefaultItems	121546	c06a57018b78f631
 Checks.LocalDefaultNoGuard	276089	c06a57018b78f631
 Checks.LocalDefaultPostIter	483183	c06a57018b78f631
 Checks.LocalDefaultPostRepresentation	16583	c06a57018b78f631
 Checks.LocalDefaultRepresentation	18566	c06a57018b78f631
 Checks.LocalDefaultUnchecked	335471	c06a57018b78f631
-Checks.LocalDefaultWhile	177250	c06a57018b78f631
+Checks.LocalDefaultWhile	177249	c06a57018b78f631
 Checks.LocalDoWhileHorizon	17559	c06a57018b78f631
 Checks.LocalExprStatement	14577	c06a57018b78f631
 Checks.LocalForFirstDone	30620	c06a57018b78f631
@@ -160,7 +160,7 @@ Checks.LocalItemFailure	78666	c06a57018b78f631
 Checks.LocalItemHorizon	12566	c06a57018b78f631
 Checks.LocalItemWorld	100263	c06a57018b78f631
 Checks.LocalLoopFailure	48524	c06a57018b78f631
-Checks.LocalLoopReductions	252622	c06a57018b78f631
+Checks.LocalLoopReductions	252621	c06a57018b78f631
 Checks.LocalOperations	6380	c06a57018b78f631
 Checks.LocalPostHorizon	13799	c06a57018b78f631
 Checks.LocalProjection	15115
@@ -174,7 +174,7 @@ Checks.LocalU8Statement	14142	c06a57018b78f631
 Checks.LocalUncheckedHorizon	18310	c06a57018b78f631
 Checks.LocalValues	3143
 Checks.LocalWhileHorizon	14839	c06a57018b78f631
-Checks.LocalWordView	8156
+Checks.LocalWordView	8156	c06a57018b78f631
 Checks.Occurrences	39088
 Checks.OpenControls	78500	c06a57018b78f631
 Checks.OpenRun	474943	c06a57018b78f631
@@ -211,13 +211,13 @@ Checks.RawCheckedSequence	195647	c06a57018b78f631
 Checks.RawCheckedSequenceHorizon	51677	c06a57018b78f631
 Checks.RawCheckedWhile	291610	c06a57018b78f631
 Checks.RawCheckedWhileHorizon	28793	c06a57018b78f631
-Checks.RawContinueLoop	619969	c06a57018b78f631
+Checks.RawContinueLoop	619970	c06a57018b78f631
 Checks.RawControlDeclaration	52372	c06a57018b78f631
 Checks.RawControlForPost	384044	c06a57018b78f631
 Checks.RawControlGrowingBlock	43597	c06a57018b78f631
 Checks.RawControlGrowingSequence	123514	c06a57018b78f631
-Checks.RawControlSequenceHorizon	431251	c06a57018b78f631
-Checks.RawControlledWhileHorizon	739059	c06a57018b78f631
+Checks.RawControlSequenceHorizon	431250	c06a57018b78f631
+Checks.RawControlledWhileHorizon	739058	c06a57018b78f631
 Checks.RawDeclarationFrame	47347	c06a57018b78f631
 Checks.RawDefaultDeclaration	67167	c06a57018b78f631
 Checks.RawDefaultScope	201956	c06a57018b78f631
@@ -229,25 +229,25 @@ Checks.RawGrowingForPost	437572	c06a57018b78f631
 Checks.RawGrowingSequence	168285	c06a57018b78f631
 Checks.RawInitializedForHorizon	514561	c06a57018b78f631
 Checks.RawInitializedForPostHorizon	480823	c06a57018b78f631
-Checks.RawIntegerBlock	199101	c06a57018b78f631
-Checks.RawIntegerInitialization	72703	c06a57018b78f631
-Checks.RawIntegerScope	23134	c06a57018b78f631
-Checks.RawIntegerSequence	117199	c06a57018b78f631
+Checks.RawIntegerBlock	198615	c06a57018b78f631
+Checks.RawIntegerInitialization	72570	c06a57018b78f631
+Checks.RawIntegerScope	22692	c06a57018b78f631
+Checks.RawIntegerSequence	117067	c06a57018b78f631
 Checks.RawLiteralInitialization	6552	c06a57018b78f631
 Checks.RawLiteralScope	196840	c06a57018b78f631
 Checks.RawLocalDeclaration	157405	c06a57018b78f631
 Checks.RawLocalScope	110622	c06a57018b78f631
-Checks.RawLoopBodyHorizon	547623	c06a57018b78f631
+Checks.RawLoopBodyHorizon	547622	c06a57018b78f631
 Checks.RawLoopFailure	472860	c06a57018b78f631
 Checks.RawNoGuardFailure	278490	c06a57018b78f631
 Checks.RawNoGuardSource	24576	c06a57018b78f631
 Checks.RawNoPostFailure	286926	c06a57018b78f631
 Checks.RawPreparedDeclaration	32453	c06a57018b78f631
-Checks.RawPreparedInteger	94956	c06a57018b78f631
-Checks.RawPureInitPrefix	698143	c06a57018b78f631
+Checks.RawPreparedInteger	94823	c06a57018b78f631
+Checks.RawPureInitPrefix	698142	c06a57018b78f631
 Checks.RawPureInitTimeout	196289	c06a57018b78f631
 Checks.RawSequenceDoWhileHorizon	293052	c06a57018b78f631
-Checks.RawSequenceHorizon	382760	c06a57018b78f631
+Checks.RawSequenceHorizon	382759	c06a57018b78f631
 Checks.RawSequenceWhileHorizon	506511	c06a57018b78f631
 Checks.RawSourceLoopTimeout	31056	c06a57018b78f631
 Checks.RawSourceReturnControl	18423	c06a57018b78f631
@@ -259,7 +259,7 @@ Checks.RawU8For	282016	c06a57018b78f631
 Checks.RawU8ForAbsent	117446	c06a57018b78f631
 Checks.RawU8ForPost	307828	c06a57018b78f631
 Checks.RawU8GrowingBlock	315616	c06a57018b78f631
-Checks.RawU8GrowingSequence	93552	c06a57018b78f631
+Checks.RawU8GrowingSequence	93553	c06a57018b78f631
 Checks.RawU8Horizon	19378	c06a57018b78f631
 Checks.RawU8Statement	84288	c06a57018b78f631
 Checks.RawWordLogic	1361
@@ -294,8 +294,8 @@ Checks.WordSwitch	5607
 Checks.WordSyntax	116374
 Checks.WordTerms	5278
 Checks.WordUpdates	8290
-CleanFunctions	1098
-CleanLocals	2859
+CleanFunctions	1098	c06a57018b78f631
+CleanLocals	2859	c06a57018b78f631
 ClosedFunctions	2363
 ClosedHorizon	17755
 ClosedProfile	8321
@@ -447,12 +447,12 @@ Composition.FunctionPhysical	257247	c06a57018b78f631
 Composition.HeapCatchPhysical	299011	c06a57018b78f631
 Composition.Interface	195	c06a57018b78f631
 Composition.LocalPhysical	7874	c06a57018b78f631
-Composition.LocalPhysicalControls	94809	c06a57018b78f631
+Composition.LocalPhysicalControls	94808	c06a57018b78f631
 Composition.LocalPhysicalMemory	3628	c06a57018b78f631
 Composition.LoopPhysical	209010	c06a57018b78f631
 Composition.ModifierPhysical	171251	c06a57018b78f631
 Composition.ModifierPostPhysical	122416	c06a57018b78f631
-Composition.NestedModifierPhysical	221218	c06a57018b78f631
+Composition.NestedModifierPhysical	221217	c06a57018b78f631
 Composition.P6FrameCorrectness	2804
 Composition.PhysicalBytes	2988	c06a57018b78f631
 Composition.PhysicalControls	50149	c06a57018b78f631
@@ -477,7 +477,7 @@ DirectBindings	6943
 DirectControl	5737
 DirectUpdates	3243
 DirectWords	2287
-DirtyReadback	12567
+DirtyReadback	12567	c06a57018b78f631
 EvmArithmetic	1509
 EvmBitwise	5798
 EvmSigned	2916
@@ -498,26 +498,26 @@ Layout.Laws.WriteRead	43529	c06a57018b78f631
 Layout.Main	151	c06a57018b78f631
 Layout.Pilot	24	c06a57018b78f631
 Layout.ReadSequence	541	c06a57018b78f631
-LocalBlock	3075
-LocalBlockLogic	2563
-LocalBoolAgreement	6452
+LocalBlock	3075	c06a57018b78f631
+LocalBlockLogic	2563	c06a57018b78f631
+LocalBoolAgreement	6453	c06a57018b78f631
 LocalBoolBinding	5514	c06a57018b78f631
-LocalBoolControl	5603
+LocalBoolControl	5603	c06a57018b78f631
 LocalBoolControlAgreement	3567	c06a57018b78f631
-LocalBoolControlEvidence	2506
-LocalBoolControlRepresentation	2869
+LocalBoolControlEvidence	2506	c06a57018b78f631
+LocalBoolControlRepresentation	2869	c06a57018b78f631
 LocalBoolControlSource	8669	c06a57018b78f631
 LocalBoolDivergence	981	c06a57018b78f631
 LocalBoolDoDivergence	877	c06a57018b78f631
 LocalBoolDoWhile	4565	c06a57018b78f631
-LocalBoolExpr	2834
-LocalBoolFailure	2744
+LocalBoolExpr	2834	c06a57018b78f631
+LocalBoolFailure	2744	c06a57018b78f631
 LocalBoolFor	3199	c06a57018b78f631
 LocalBoolForNoGuard	1601	c06a57018b78f631
 LocalBoolForPost	3036	c06a57018b78f631
 LocalBoolForPostRepresentation	315	c06a57018b78f631
 LocalBoolForRepresentation	447	c06a57018b78f631
-LocalBoolHorizon	4328
+LocalBoolHorizon	4328	c06a57018b78f631
 LocalBoolIf	3315	c06a57018b78f631
 LocalBoolIfElse	4378	c06a57018b78f631
 LocalBoolInitialization	3240	c06a57018b78f631
@@ -526,7 +526,7 @@ LocalBoolItemScope	3878	c06a57018b78f631
 LocalBoolItems	6428	c06a57018b78f631
 LocalBoolPostIter	7639	c06a57018b78f631
 LocalBoolPostRepresentation	1389	c06a57018b78f631
-LocalBoolRepresentation	2592
+LocalBoolRepresentation	2592	c06a57018b78f631
 LocalBoolScope	3343	c06a57018b78f631
 LocalBoolScopeRepresentation	1371	c06a57018b78f631
 LocalBoolUnchecked	3093	c06a57018b78f631
@@ -561,25 +561,25 @@ LocalItemHorizon	2069	c06a57018b78f631
 LocalItemWorld	2325	c06a57018b78f631
 LocalLoopFailure	1375	c06a57018b78f631
 LocalLoopReductions	1825	c06a57018b78f631
-LocalOperations	3488
+LocalOperations	3488	c06a57018b78f631
 LocalPostHorizon	2027	c06a57018b78f631
 LocalProjection	2491
 LocalScope	2053
 LocalState	992
-LocalU8Agreement	4667
-LocalU8Compare	7745
-LocalU8CompareHorizon	1778
-LocalU8Expr	3605
-LocalU8Horizon	2165
+LocalU8Agreement	4667	c06a57018b78f631
+LocalU8Compare	7745	c06a57018b78f631
+LocalU8CompareHorizon	1778	c06a57018b78f631
+LocalU8Expr	3605	c06a57018b78f631
+LocalU8Horizon	2165	c06a57018b78f631
 LocalU8Representation	3936	c06a57018b78f631
-LocalU8Source	5970
+LocalU8Source	5970	c06a57018b78f631
 LocalU8Statement	2191	c06a57018b78f631
 LocalUncheckedHorizon	1097	c06a57018b78f631
 LocalValues	3386
 LocalWhileHorizon	1024	c06a57018b78f631
-LocalWordView	2200
-LocalWordWrite	3192
-LocalWriteback	1183
+LocalWordView	2200	c06a57018b78f631
+LocalWordWrite	3192	c06a57018b78f631
+LocalWriteback	1183	c06a57018b78f631
 OccurrenceCheck	15818
 OccurrenceSyntax	1623
 OpcodeSpec	1971
@@ -589,7 +589,7 @@ OpenCasesAgreement	842
 OpenComposition	1015
 OpenExpressionAgreement	3318
 OpenFunctions	2838
-OpenLocal	468
+OpenLocal	468	c06a57018b78f631
 OpenLoopAgreement	3790
 OpenRun	5372
 OpenScoped	396
@@ -598,7 +598,7 @@ PlacementCheck	12652
 RawAdapterLoopHorizon	1278	c06a57018b78f631
 RawAdapterSequenceLoopHorizon	1410	c06a57018b78f631
 RawBoolFailure	1386	c06a57018b78f631
-RawBoundary	7875
+RawBoundary	7875	c06a57018b78f631
 RawCheckedAdapter	568	c06a57018b78f631
 RawCheckedAdapterAbsent	270	c06a57018b78f631
 RawCheckedAdapterDoWhile	1818	c06a57018b78f631
@@ -642,19 +642,19 @@ RawDefaultDeclaration	1909	c06a57018b78f631
 RawDefaultScope	2967	c06a57018b78f631
 RawDoWhileHorizon	2118	c06a57018b78f631
 RawForPostHorizon	2972	c06a57018b78f631
-RawFrame	3257
-RawFrameLogic	4119
+RawFrame	3257	c06a57018b78f631
+RawFrameLogic	4120	c06a57018b78f631
 RawGrowingBlock	3388	c06a57018b78f631
 RawGrowingForPost	2862	c06a57018b78f631
 RawGrowingSequence	2956	c06a57018b78f631
-RawHorizon	1631
+RawHorizon	1631	c06a57018b78f631
 RawIfElse	4541	c06a57018b78f631
 RawIfThen	3872	c06a57018b78f631
 RawInitializedForHorizon	1923	c06a57018b78f631
 RawInitializedForPostHorizon	1880	c06a57018b78f631
 RawIntegerBlock	1444	c06a57018b78f631
-RawIntegerInitialization	4894	c06a57018b78f631
-RawIntegerScope	3798	c06a57018b78f631
+RawIntegerInitialization	2052	c06a57018b78f631
+RawIntegerScope	3128	c06a57018b78f631
 RawIntegerSequence	2942	c06a57018b78f631
 RawLiteralInitialization	932	c06a57018b78f631
 RawLiteralScope	2655	c06a57018b78f631

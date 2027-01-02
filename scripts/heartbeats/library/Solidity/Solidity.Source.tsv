@@ -58,6 +58,7 @@ CalldataExamples	7131	c06a57018b78f631
 CalldataLayout	363
 Const	16450
 ConstCheck	6969	c06a57018b78f631
+ConvRVLaws	51451	c06a57018b78f631
 Ctor	149768	c06a57018b78f631
 Decls	30186	c06a57018b78f631
 Decode	30046	c06a57018b78f631
@@ -68,7 +69,7 @@ Elaborated	27349	c06a57018b78f631
 Eval	174850	c06a57018b78f631
 Examples	27685	c06a57018b78f631
 ExecutionObservation	1924	c06a57018b78f631
-ExprProgress	48341	c06a57018b78f631
+ExprProgress	47104	c06a57018b78f631
 ExpressionTyping	170709	c06a57018b78f631
 FailureCursor	5048
 FailureDeploymentHorizon	232582	c06a57018b78f631
@@ -112,7 +113,7 @@ Ledger	6461	c06a57018b78f631
 LibrarySemantics	556	c06a57018b78f631
 LibraryTyping	6090	c06a57018b78f631
 Machine	34350	c06a57018b78f631
-MemoryLocalDelete	7738
+MemoryLocalDelete	1370	c06a57018b78f631
 ModelWidthV2	51171	c06a57018b78f631
 ModelWidthV2.Evaluation	77795	c06a57018b78f631
 ModelWidthV2.Typing	18870	c06a57018b78f631
@@ -129,73 +130,73 @@ Observe	17548
 Overloads	477	c06a57018b78f631
 PowerV2	510
 PowerV2Correct	10036
-Preservation.AllocatingFragment	9633	c06a57018b78f631
-Preservation.AllocationSites	7258	c06a57018b78f631
+Preservation.AllocatingFragment	7341	c06a57018b78f631
+Preservation.AllocationSites	4997	c06a57018b78f631
 Preservation.ArrayLiterals	3325	c06a57018b78f631
 Preservation.CallFrames	6045	c06a57018b78f631
 Preservation.Combinators	5166	c06a57018b78f631
 Preservation.Encoding	13460	c06a57018b78f631
-Preservation.EncodingArguments	7360	c06a57018b78f631
-Preservation.EncodingVariants	23368	c06a57018b78f631
-Preservation.Expressions	33265	c06a57018b78f631
-Preservation.Fragment	23593	c06a57018b78f631
+Preservation.EncodingArguments	5068	c06a57018b78f631
+Preservation.EncodingVariants	14239	c06a57018b78f631
+Preservation.Expressions	28680	c06a57018b78f631
+Preservation.Fragment	14360	c06a57018b78f631
 Preservation.Frames	2269	c06a57018b78f631
 Preservation.LocalFrames	5234	c06a57018b78f631
 Preservation.MemberPacking	6412	c06a57018b78f631
-Preservation.MemoryBodies	12785	c06a57018b78f631
-Preservation.MemoryBodyCalls	15032	c06a57018b78f631
-Preservation.MemoryExpressions	17586	c06a57018b78f631
-Preservation.MemoryProgram	35654
-Preservation.NewArrayFragment	6207	c06a57018b78f631
+Preservation.MemoryBodies	10441	c06a57018b78f631
+Preservation.MemoryBodyCalls	10344	c06a57018b78f631
+Preservation.MemoryExpressions	12950	c06a57018b78f631
+Preservation.MemoryProgram	26279	c06a57018b78f631
+Preservation.NewArrayFragment	3915	c06a57018b78f631
 Preservation.Reads	2840	c06a57018b78f631
-Preservation.ReferenceArguments	8647	c06a57018b78f631
-Preservation.ReferenceReturns	28582	c06a57018b78f631
+Preservation.ReferenceArguments	6354	c06a57018b78f631
+Preservation.ReferenceReturns	19412	c06a57018b78f631
 Preservation.ResultValidity	4690	c06a57018b78f631
 Preservation.StatementFrames	5941	c06a57018b78f631
-Preservation.Statements	27785	c06a57018b78f631
-Preservation.ValueConversions	7503	c06a57018b78f631
-Progress.AggregateDefaults	7220
-Progress.AllocationBodyCalls	66156
-Progress.AllocationReturns	67117
-Progress.ArithmeticBuiltins	19010
-Progress.BoundCatalogue	73343
-Progress.BoundParents	61977
-Progress.BuiltinAdmission	19868
-Progress.BuiltinStatements	11593
-Progress.CallComposition	48158
-Progress.CheckedPrograms	44047
-Progress.EffectBodies	14783
-Progress.EffectCatalogue	27671
-Progress.EmitBuiltins	26509
-Progress.ForwardingChain	37111
-Progress.ForwardingReturns	30662
-Progress.InitializedCalls	6550
-Progress.InitializedChain	37105
-Progress.InitializedLocals	4840
-Progress.InitializedPrefixes	5601
-Progress.InlineArrayParents	41583
-Progress.LiteralBuiltins	12287
-Progress.NewArray	24879
-Progress.ParentArguments	47216
-Progress.ReadyArguments	25973
-Progress.ReadyBodies	12699
-Progress.ReadyBodyCalls	37972
-Progress.ReadyCatalogue	52514
-Progress.ReadyDefaults	2113
-Progress.ReadyExpressions	31134
-Progress.ReadyProgram	35572
-Progress.ReadyRebinding	75269
-Progress.ReadyReturns	42719
-Progress.RecoveryBuiltin	12949
+Preservation.Statements	23200	c06a57018b78f631
+Preservation.ValueConversions	1204	c06a57018b78f631
+Progress.AggregateDefaults	7220	c06a57018b78f631
+Progress.AllocationBodyCalls	42879	c06a57018b78f631
+Progress.AllocationReturns	39139	c06a57018b78f631
+Progress.ArithmeticBuiltins	14425	c06a57018b78f631
+Progress.BoundCatalogue	45139	c06a57018b78f631
+Progress.BoundParents	40994	c06a57018b78f631
+Progress.BuiltinAdmission	12826	c06a57018b78f631
+Progress.BuiltinStatements	6894	c06a57018b78f631
+Progress.CallComposition	24922	c06a57018b78f631
+Progress.CheckedPrograms	25456	c06a57018b78f631
+Progress.EffectBodies	10096	c06a57018b78f631
+Progress.EffectCatalogue	18297	c06a57018b78f631
+Progress.EmitBuiltins	21862	c06a57018b78f631
+Progress.ForwardingChain	23002	c06a57018b78f631
+Progress.ForwardingReturns	21307	c06a57018b78f631
+Progress.InitializedCalls	6550	c06a57018b78f631
+Progress.InitializedChain	22996	c06a57018b78f631
+Progress.InitializedLocals	4840	c06a57018b78f631
+Progress.InitializedPrefixes	5601	c06a57018b78f631
+Progress.InlineArrayParents	22893	c06a57018b78f631
+Progress.LiteralBuiltins	12288	c06a57018b78f631
+Progress.NewArray	15647	c06a57018b78f631
+Progress.ParentArguments	28590	c06a57018b78f631
+Progress.ReadyArguments	14380	c06a57018b78f631
+Progress.ReadyBodies	10405	c06a57018b78f631
+Progress.ReadyBodyCalls	21576	c06a57018b78f631
+Progress.ReadyCatalogue	31419	c06a57018b78f631
+Progress.ReadyDefaults	2113	c06a57018b78f631
+Progress.ReadyExpressions	14928	c06a57018b78f631
+Progress.ReadyProgram	21470	c06a57018b78f631
+Progress.ReadyRebinding	47291	c06a57018b78f631
+Progress.ReadyReturns	26323	c06a57018b78f631
+Progress.RecoveryBuiltin	6253	c06a57018b78f631
 Progress.StaticDepthReachability	37293	c06a57018b78f631
-Progress.StructParents	43325
+Progress.StructParents	24635	c06a57018b78f631
 Resolve	19691	c06a57018b78f631
 Resolved	64014	c06a57018b78f631
 Semantics	17221	c06a57018b78f631
 SemanticsExamples	57368	c06a57018b78f631
 Session	56961	c06a57018b78f631
 SessionExamples	6050	c06a57018b78f631
-SoundnessExamples	290572
+SoundnessExamples	226205	c06a57018b78f631
 State	9300
 StateExamples	5363
 StmtProgress	127287	c06a57018b78f631
