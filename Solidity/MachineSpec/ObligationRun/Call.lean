@@ -1145,18 +1145,18 @@ end Clauses
 
 /-! ## The obligation of a call -/
 
-theorem mapM_get {α β : Type} {f : α → Except String β} : ∀ {xs : List α} {ys : List β},
-    xs.mapM f = .ok ys → ∀ x ∈ xs, ∃ y ∈ ys, f x = .ok y
-  | x :: xs, _, h, z, m => by
-    rw [List.mapM_cons] at h
-    obtain ⟨y, hy, h⟩ := bind_ok h
-    obtain ⟨ys, hs, h⟩ := bind_ok h
-    cases h
-    cases m with
-    | head => exact ⟨y, List.mem_cons_self, hy⟩
-    | tail _ m =>
-      obtain ⟨u, hu, e⟩ := mapM_get hs z m
-      exact ⟨u, List.mem_cons_of_mem _ hu, e⟩
+/-- What a successful `mapM` returns holds a result for each element. -/
+theorem mapM_get {α β : Type} {f : α → Except String β} {xs : List α} {ys : List β}
+    (h : xs.mapM f = .ok ys) : ∀ x ∈ xs, ∃ y ∈ ys, f x = .ok y := by
+  intro x m
+  obtain ⟨as, bs, rfl⟩ := List.append_of_mem m
+  rw [List.mapM_append, List.mapM_cons] at h
+  obtain ⟨_, -, h⟩ := bind_ok h
+  obtain ⟨_, h', h⟩ := bind_ok h
+  obtain ⟨y, hy, h'⟩ := bind_ok h'
+  obtain ⟨_, -, h'⟩ := bind_ok h'
+  cases h'; cases h
+  exact ⟨y, List.mem_append_right _ List.mem_cons_self, hy⟩
 
 /-- A conjunction holds where each of its clauses, compiled there, holds. -/
 theorem conj_iff {l : List (NRead C)} {Γ : NCtx} {φ : Fml C Γ.ctx} (e : NRead.conj l Γ = .ok φ)
