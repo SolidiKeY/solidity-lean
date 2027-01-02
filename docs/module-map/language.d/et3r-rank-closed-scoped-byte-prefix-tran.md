@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/ScopedBytePrefixTransfer.lean` | `prefixWord`, `prefixBytes` and `prefixStep` transfer the scoped byte-prefix sites at an inserted rank with named earlier-component and payment premises. |

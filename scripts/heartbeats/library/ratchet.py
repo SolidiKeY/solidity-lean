@@ -518,6 +518,9 @@ class Tools:
                 self.watch_skipped_preload(ignored[1], env)
             else:
                 lines.append(line)
+        # The loader maps the probed program first and can list it with an empty name.
+        if interpreter and lines and re.fullmatch(r"\s*\(0x[0-9a-fA-F]+\)", lines[0]):
+            del lines[0]
         if interpreter and "\n".join(lines).strip() == "statically linked":
             return  # A DSO with no DT_NEEDED entries.
         for line in lines:

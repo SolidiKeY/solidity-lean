@@ -52,9 +52,9 @@ CallbackFrameMem	103822
 CallbackHolds	9360
 CallbackRules	2132
 CallbackSound	1	c06a57018b78f631
-CallbackSound.Calls	87429	c06a57018b78f631
-CallbackSound.Payments	25681	c06a57018b78f631
-CallbackSound.Rules	44814	c06a57018b78f631
+CallbackSound.Calls	85848	c06a57018b78f631
+CallbackSound.Payments	25652	c06a57018b78f631
+CallbackSound.Rules	27316	c06a57018b78f631
 CallerModel	12979	c06a57018b78f631
 CallerModelRun	38114	c06a57018b78f631
 CallerModelValid	14488	c06a57018b78f631
@@ -352,7 +352,7 @@ ReadRealization	4077
 ReadTrace	3343
 ReadWrite	1159
 Recursion	76884	c06a57018b78f631
-RecursionCallback	118848	c06a57018b78f631
+RecursionCallback	104834	c06a57018b78f631
 RefInputs	940
 RewriteChainGen	3832
 RewriteChains	24521
@@ -364,7 +364,7 @@ RewritePast.Scope	40195
 RewriteScoped	111868
 RewriteSyntax	63106
 Rigid	3468
-RuleExists	177079
+RuleExists	147865	c06a57018b78f631
 RuleKit	7669
 RuleShapes	288397
 RuleSyntax	1
@@ -381,8 +381,8 @@ Sequents	7607
 Shift	10509
 SolSpec	1115
 SolkeyAgreementH28.Freshness	6983
-SolkeyFragment	201572
-SolkeyProves	10594
+SolkeyFragment	201572	c06a57018b78f631
+SolkeyProves	10594	c06a57018b78f631
 Sound	20287
 Sound.ExternalTryWitness	6301
 Sound.JoinSequence	5075
@@ -413,6 +413,7 @@ SpecCollections.Notation	52555	c06a57018b78f631
 SpecCollections.Print	55051	c06a57018b78f631
 SpecCollections.Sequence	15652	c06a57018b78f631
 SpecCollections.Sets	20671	c06a57018b78f631
+SpecCollections.StorageViews	13540	c06a57018b78f631
 SpecCollections.Symbols	14023	c06a57018b78f631
 SpecCollections.Term	24559	c06a57018b78f631
 SpecCollections.Values	12600	c06a57018b78f631
