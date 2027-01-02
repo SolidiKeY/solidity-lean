@@ -529,7 +529,7 @@ Goals.Total	5901
 Goals.TotalSpecs	46853	c06a57018b78f631
 Goals.TrustedSurfaceClosed	346	c06a57018b78f631
 Goals.Verifier	52240
-Goals.VerifierPackageIndependent	14430	c06a57018b78f631
+Goals.VerifierPackageIndependent	14450	c06a57018b78f631
 Goals.WordLevel	2345	c06a57018b78f631
 Goals.YulLayoutPilot	1559	c06a57018b78f631
 Goals.YulLayoutView	2296	c06a57018b78f631
@@ -1240,9 +1240,13 @@ Stress.GovernorTimelock	271339	c06a57018b78f631
 Stress.GovernorTimelock.Blockers	765436	c06a57018b78f631
 Stress.HashedTimelock	177969	c06a57018b78f631
 Stress.HashedTimelock.AnyId	370355	c06a57018b78f631
+Stress.HashedTimelock.AnyIdGuards	293685	c06a57018b78f631
 Stress.HashedTimelock.Blockers	624494	c06a57018b78f631
+Stress.HashedTimelock.Claim	400212	c06a57018b78f631
 Stress.HashedTimelock.GrownCall	48472	c06a57018b78f631
 Stress.HashedTimelock.Runs	195755	c06a57018b78f631
+Stress.HashedTimelock.Settled	70602	c06a57018b78f631
+Stress.HashedTimelock.SettledRuns	171752	c06a57018b78f631
 Stress.HookedToken	544484	c06a57018b78f631
 Stress.HookedToken.Callbacks	14209	c06a57018b78f631
 Stress.HookedToken.Model	42845	c06a57018b78f631
