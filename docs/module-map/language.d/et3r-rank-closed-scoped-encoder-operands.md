@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/ScopedEncoderOperandTransfer.lean` | Direct scoped operands at encoder calls (`request_iff`), exact earlier-rank conditions across the depth reset (`closing_iff`, `transfer_iff`), and the entry-scheme comparisons and declared singleton witness. |

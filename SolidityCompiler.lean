@@ -350,6 +350,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedTail
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RequireRequestTransfer
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedBuiltinRequestTransfer
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedBytePrefixTransfer
+import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedEncoderOperandTransfer
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedGeneratedValue
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedOperandTransfer
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedReservedRequests
