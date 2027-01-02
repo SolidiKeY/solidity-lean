@@ -1550,6 +1550,7 @@ TotalSpecs.RayMath	285807	c06a57018b78f631
 TotalSpecs.RefundEscrow	437509	c06a57018b78f631
 TotalSpecs.Reverse	100153	c06a57018b78f631
 TotalSpecs.RingBuffer	604435	c06a57018b78f631
+TotalSpecs.RoleMint	895801	c06a57018b78f631
 TotalSpecs.Rotate	48226	c06a57018b78f631
 TotalSpecs.Saturating	632402	c06a57018b78f631
 TotalSpecs.SendContract	135143	c06a57018b78f631
