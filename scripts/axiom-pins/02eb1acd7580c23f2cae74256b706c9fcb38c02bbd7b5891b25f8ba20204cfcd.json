@@ -1,0 +1,35 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryDecodeTupleSites.lean:Solidity.ElabKnotLaws.RankClosed.EntryDecodeTupleSites.entry_fit": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryDecodeTupleSites.lean:Solidity.ElabKnotLaws.RankClosed.EntryDecodeTupleSites.held_typed": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryDecodeTupleSites.lean:Solidity.ElabKnotLaws.RankClosed.EntryDecodeTupleSites.opens_fails": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryDecodeTupleSites.lean:Solidity.ElabKnotLaws.RankClosed.EntryDecodeTupleSites.tupleAssign": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryDecodeTupleSites.lean:Solidity.ElabKnotLaws.RankClosed.EntryDecodeTupleSites.tupleDecl": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryDecodeTupleSites.lean:Solidity.ElabKnotLaws.RankClosed.EntryDecodeTupleSites.typed_of_read": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/EntryDecodeTupleSites.lean:Solidity.ElabKnotLaws.RankClosed.EntryDecodeTupleSites.unread": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

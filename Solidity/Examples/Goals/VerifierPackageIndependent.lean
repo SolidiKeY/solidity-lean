@@ -113,7 +113,7 @@ def staleMembers (fresh : Snapshot) : List String × List String :=
 
 open Lean Elab Command in
 /--
-info: verifier 3106
+info: verifier 3135
 (top): LeanTeX SolidityCorpus SolidityVerifierControls SolkeyTestSuite
 LeanTeX: Basic Builtins Defs LatexChar LatexCmd MkAppN RuleSyntax
 Solidity: AST ERC7201 Eqns FreshNames Hashes Keccak KeySort RevertBytes Scope Secp256k1 Semantics Signature SpecSyntax Syntax TypeGraph Update
@@ -142,7 +142,7 @@ Solidity.Calculus.RuleSyntax: Grammar Print Schemas
 Solidity.Calculus.SolkeyAgreementH28: Freshness
 Solidity.Calculus.Sound: ExternalTryWitness JoinSequence LoopAnnUnwind LoopLexDiamond LoopLexErase TryConditions
 Solidity.Calculus.Sound.LoopAnnUnwind: Premise Turns
-Solidity.Calculus.SpecCollections: Definedness Eval Maps Notation Print Sequence Sets Symbols Term Values
+Solidity.Calculus.SpecCollections: Definedness Eval Maps Notation Print Sequence Sets StorageViews Symbols Term Values
 Solidity.Calculus.SpecPredicates: Capture GlobalUpdates Goal Lemmas Print Reading Rewrites Syntax TotalUpdates
 Solidity.Calculus.Sum: Formula Rules Spec Syntax Update
 Solidity.Calculus.TacletShapes: Checkpoint Derive Key Lean Shape
@@ -229,9 +229,9 @@ Solidity.Examples.LifetimeMachine: Job
 Solidity.Examples.LoopFrames: Footprints Keeps Kept Locations Places Runs
 Solidity.Examples.Lowering.Sim.UncheckedV2: ProducerQuotRem
 Solidity.Examples.Lowering.Total: CaptureRationalExecution
-Solidity.Examples.MachineSpec: EnglishAuction Enum FundingRound Order PiggyBank PiggyBankProofs Purchase RefundEscrow Stages
+Solidity.Examples.MachineSpec: Breaker EnglishAuction Enum FundingRound Order PiggyBank PiggyBankProofs Proposal Purchase RefundEscrow Stages
 Solidity.Examples.MutationKills: AgentServer C3Linearization CalcMemRead CalcRuleSyntax CallFrames CallPatterns CallSummaries CallerModel CertificateCheck CheckedFrontend CleanTailFlow ConstantDepth ContractLifetime CoreSyntax DifferentialObservation DirectRuntime ElabAbiGenerators ElabHoisting ElabModifiersReturns ElabNumericTyping ElabSurface ExecutableAst FailureReports FastMode FixedPoint FrontendAdmission FrontendConstants FrontendDeclarations FrontendExprStmt FrontendStatic GhostState GoalPinChecker GoalTables HashKeccak LabelledOld LiteralGrammar LoopFrames MachineSpec MappingSums MutabilityReachable OverrideValidation QualifiedUnits SemRecursiveStorage SmtRefute SourceTyping SpecCollections SpecPredicates SpecStrength StatementGrammar StipendRule StorageLayout StorageRepresentation TacletShapes TokenSpec TypeGrammar TypingRuns
-Solidity.Examples.NonVacuity: CallPatterns CertificateCheck CleanTailFlow GhostErasure InvariantFilter PartialVerification Playground RecursiveDecreases ReentrancyShowcase SolkeyTacletsGoal SpecStrength StorageMemoryTaclets SurfaceLowering
+Solidity.Examples.NonVacuity: AgentServer CallPatterns CertificateCheck CleanTailFlow CounterexamplesReplayed FailureReports GhostErasure InvariantFilter MachineSpecs PartialVerification Playground RecursiveDecreases ReentrancyShowcase SolkeyTacletsGoal SpecStrength StorageMemoryTaclets SurfaceLowering
 Solidity.Examples.Panic: Capture Eval GuardsArith GuardsState Origins ProvenanceControl ProvenanceEval ProvenanceUpdates Result SessionFrame SessionLaw Source
 Solidity.Examples.PartialVerification: AssemblyLocal Branches ExternalCall MemoryHole Sequence
 Solidity.Examples.PrecompileSpec: Blake2f Bls12381 Bn254 Keccak Pairing Sha2Ripemd
@@ -247,7 +247,7 @@ Solidity.Examples.RedTeam.StorageLayout: BoolPacking ReferenceChecks
 Solidity.Examples.RedTeam.Syntax: LiteralFolding NegNegPrinter
 Solidity.Examples.RedTeam.Trust: AxiomInjectionLint ExternBoundary
 Solidity.Examples.RedTeam.Typing: AddressRange BytesIntMix ConstantWrite EnumConversions Mutability NarrowRootWrite
-Solidity.Examples.Reentrancy: CrossFunction Locked MintLimit NoLock Position PushPull ReadOnly Vault
+Solidity.Examples.Reentrancy: CrossFunction Locked MintLimit NoLock Position PushPull ReadOnly StatusGuard Vault
 Solidity.Examples.Roadmap.V16: CallbackConsumers CallbackControls SessionControls
 Solidity.Examples.Semantics.Surface: ElabCompare Fuel LoweredInvariant
 Solidity.Examples.Site: PlaygroundDraft
@@ -255,9 +255,9 @@ Solidity.Examples.Site.Playground: Compose CoveredRetry LoopReturn LoopReturnClo
 Solidity.Examples.SolkeyOpen: ArrayRemoveByShifting SolcArithmetic SolcArrayMembers SolcConstructors SolcControlFlow SolcFunctionCalls SolcHigherLevel SolcLoops SolcPayments SolcSmtControlFlow SolcStructsMappings SolcTypes
 Solidity.Examples.Source: AggregateTraversal AssumptionV2EventApproximation AssumptionV2EventCallbacks AssumptionV2EventControl AssumptionV2EventExpressions AssumptionV2EventFamily AssumptionV2EventHorizon AssumptionV2EventRuntime AssumptionV2EventSuccessor AssumptionV2EventSuccessorCorollary DispatchTraversal ExpressionTraversal InferUdvtV2 LoopTraversal ModelWidthV2 ModifierTraversal StatementTraversal TraceClosure
 Solidity.Examples.Source.DispatchTraversal: CalldataSpecial EmptySpecial Getter NamedAdmission NamedSelectedChild
-Solidity.Examples.SpecCollections: Definedness Eval Laws Notation Print Sets Symbols Term Values
+Solidity.Examples.SpecCollections: Definedness Eval Laws Notation Print Sets StorageViews Symbols Term Values
 Solidity.Examples.SpecPredicates: Calls Closed GlobalUpdates Layered Limited Meaning Permits Printed Rewriting Solvent TotalUpdates UseLemma
-Solidity.Examples.Stress: AmmRouter Base64Lib CdpVault DoubleEndedQueue ERC1967Proxy EcdsaLib Eip712Hashing EnumerableMap GovernorTimelock HashedTimelock HookedToken LendingPool MerkleDistributor NftMarketplace PaymentChannel PredictionMarket RebasingToken RewardAccumulator SlashingStaking SocialRecovery Subscriptions TokenStream UpgradeableBeacon VaultVirtualShares VoteEscrow
+Solidity.Examples.Stress: AmmRouter Base64Lib CdpVault DoubleEndedQueue ERC1967Proxy EcdsaLib Eip712Hashing EnumerableMap GovernorTimelock HashedTimelock HookedToken LendingPool MerkleDistributor NftMarketplace PaymentChannel PredictionMarket RebasingToken RewardAccumulator SignatureMultisig SlashingStaking SocialRecovery StringsLib Subscriptions TokenStream UpgradeableBeacon VaultVirtualShares VoteEscrow
 Solidity.Examples.Stress.AmmRouter: Rules Swap Variant
 Solidity.Examples.Stress.Base64Lib: Codec Import Publish Specs
 Solidity.Examples.Stress.CdpVault: Blockers Contract Liquidate Run Specs
@@ -266,7 +266,7 @@ Solidity.Examples.Stress.DoubleEndedQueue: Contract Full Gaps Pop Push Rest Reve
 Solidity.Examples.Stress.ERC1967Proxy: Limits UpgradeToAndCall
 Solidity.Examples.Stress.EcdsaLib: Contract Forms Specs
 Solidity.Examples.Stress.Eip712Hashing: Encoding Refusals
-Solidity.Examples.Stress.EnumerableMap: Blockers
+Solidity.Examples.Stress.EnumerableMap: Blockers Calls Counterexample Model Steps
 Solidity.Examples.Stress.GovernorTimelock: Blockers
 Solidity.Examples.Stress.HashedTimelock: AnyId Blockers GrownCall Runs
 Solidity.Examples.Stress.HookedToken: Callbacks Model MoveClauses Sum SupplyClauses
@@ -277,8 +277,10 @@ Solidity.Examples.Stress.PaymentChannel: Close Contract Paths
 Solidity.Examples.Stress.PredictionMarket: Books Runs Solvency Source Specs
 Solidity.Examples.Stress.RebasingToken: Allowance Contract Shares Sum Transfer TransferFrom
 Solidity.Examples.Stress.RewardAccumulator: Contract Property
+Solidity.Examples.Stress.SignatureMultisig: Port Refusals RemoveOwner RemoveOwnerCount
 Solidity.Examples.Stress.SlashingStaking: Blockers Books Source
 Solidity.Examples.Stress.SocialRecovery: Clauses Contract Guardians Owner
+Solidity.Examples.Stress.StringsLib: Contract Digits Numbers Refusals Words
 Solidity.Examples.Stress.Subscriptions: Charge Keeps Parts Refusals
 Solidity.Examples.Stress.TokenStream: Admin Contract Leaf Views Withdraw
 Solidity.Examples.Stress.UpgradeableBeacon: Model
@@ -296,7 +298,7 @@ Solidity.Examples.Tactics.Recursion: CallbackMemoryAndNonlinear
 Solidity.Examples.Tactics.SmtRefute: Leaf Replay
 Solidity.Examples.TokenSpec: Coin
 Solidity.Examples.TotalRecursion: Accumulator BinarySearch CountUp Functions Gcd Mutual Power Refused StorageEffect Sum TwoCalls Walk
-Solidity.Examples.TotalSpecs: AccessControl AccessRestriction AllowanceDelta ArrayRemoveByShifting ArrayReplaceFromEnd Average Benchmarks BinarySearch BitMap BondingCurve BubbleSort Burnable ByteAt CappedSupply CeilDiv CircuitBreaker CommitReveal Composed ConstantProduct ConstructorArgs ConstructorOrder Division DocsBallot DutchAuction ERC1155Approvals ERC20 ERC20Burnable ERC20Capped ERC20Pausable ERC4626 ERC721 ERC721Burnable EnglishAuction EnumStatus EnumerableSet Escrow EtherGame EtherTimeLock EtherWallet FastExponentiation FeeOnTransfer FeeSplit Fibonacci FindIndex FixedRateVault FunctionModifier Fund Gcd HardhatToken HashForEther HexDigit InsertionSort IntegerOverflow IsSorted IterableMapping KingOfEther LinearInterest LinearSearch LinkedList Log2 Maximum MinMax ModifierOverride ModifierStacking MultiOwned Mutex NarrowCounters NestedMapping OZMath OZNonces OZPausable OZReentrancyGuard OpenCountdown OpenPushLoops OpenTryResults OpenTryStorage OpenWordOperations Ownable Ownable2Step PairedCounters PaymentSplitter PrefixSums Queue RateLimiter RayMath RefundEscrow Reverse RingBuffer Rotate Saturating SendContract SimpleAuction SliceCopy SolmateERC20 Sqrt Stack StakingPool StateMachine StaticDispatch StorageMapping StructAssertCases Sum Support SwcWallet Timelock TokenERC20 TwoStepOwnership UniswapV2Library VestingSchedule VestingWallet VestingWalletRelease Voting WETH9 WadMath Withdrawal WithdrawalContract WrappedEther
+Solidity.Examples.TotalSpecs: AccessControl AccessRestriction AllowanceDelta ArrayRemoveByShifting ArrayReplaceFromEnd Average Benchmarks BinarySearch BitMap BondingCurve BubbleSort Burnable ByteAt CappedSupply CeilDiv CircuitBreaker CommitReveal Composed ConstantProduct ConstructorArgs ConstructorOrder Division DocsBallot DutchAuction ERC1155Approvals ERC20 ERC20Burnable ERC20Capped ERC20Pausable ERC4626 ERC721 ERC721Burnable EnglishAuction EnumStatus EnumerableSet Escrow EtherGame EtherTimeLock EtherWallet FastExponentiation FeeOnTransfer FeeSplit Fibonacci FindIndex FixedRateVault FunctionModifier Fund Gcd HardhatToken HashForEther HexDigit InsertionSort IntegerOverflow IsSorted IterableMapping KingOfEther LinearInterest LinearSearch LinkedList Log2 Maximum MinMax ModifierOverride ModifierStacking MultiOwned Mutex NarrowCounters NestedMapping OZMath OZNonces OZPausable OZReentrancyGuard OpenCountdown OpenPushLoops OpenTryResults OpenTryStorage OpenWordOperations Ownable Ownable2Step PairedCounters PaymentSplitter PrefixSums Queue RateLimiter RayMath RefundEscrow Reverse RingBuffer RoleMint Rotate Saturating SendContract SignedAbs SimpleAuction SliceCopy SolmateERC20 Sqrt Stack StakingPool StateMachine StaticDispatch StorageMapping StructAssertCases Sum Support SwcWallet Timelock TokenERC20 TwoStepOwnership UniswapV2Library VestingSchedule VestingWallet VestingWalletRelease Voting WETH9 WadMath Withdrawal WithdrawalContract WrappedEther
 Solidity.Finish: Calculus Taclets Verifier VerifierAssembly
 Solidity.Frontend: AdditionalConstructorInitializationV1 CreationTryImport Import LibraryTryImport PaymentImport PaymentPlan Problems SolcJson Source SourceUnits Testing WorldImport
 Solidity.Frontend.Admission: Controls DeclarationOccurrences ElementaryFeatures ExclusionFeatures LocationFeatures ModifierRootControls ModifierRoots NameResolutionControls NameResolutionRoots Profile ProgramObservationControls ProgramObservations ProgramRootControls ProgramRoots RootObservations StructuralFeatures SyntaxOccurrenceControls SyntaxOccurrenceLaws SyntaxOccurrences
@@ -322,7 +324,8 @@ Solidity.Hash: Adaptive Bridge CollisionBound CollisionBridge CollisionBridgeCom
 Solidity.Language: Features FixedPoint
 Solidity.Language.FixedPoint: Abi Conformance Laws Literals Storage
 Solidity.LeanInventory: Sound
-Solidity.MachineSpec: Basic Exact Lifetime
+Solidity.MachineSpec: Basic ClauseMeaning Exact Lifetime LifetimeCompose
+Solidity.MachineSpec.ObligationRun: Place
 Solidity.Precompiles: Basic Blake2f Bls12381 Bls12381Iso Bn254 Field Modexp Osaka P256 Pairing PointEval
 Solidity.PredicateSpec: Data Meaning Translate
 Solidity.Roadmap: Contracts Controls Evm Frontend TypedRun

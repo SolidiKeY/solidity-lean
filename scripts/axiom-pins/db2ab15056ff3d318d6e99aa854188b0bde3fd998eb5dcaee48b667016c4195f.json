@@ -1,0 +1,7 @@
+{
+ "Solidity/Correctness/Panic/Preimages/Success.lean:Solidity.Correctness.Panic.Preimages.good_program": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

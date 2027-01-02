@@ -1,0 +1,86 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SlicesAnyRank.lean:Solidity.ElabKnotLaws.RankClosed.SlicesAnyRank.ahead_bounds_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SlicesAnyRank.lean:Solidity.ElabKnotLaws.RankClosed.SlicesAnyRank.behind_bounds_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SlicesAnyRank.lean:Solidity.ElabKnotLaws.RankClosed.SlicesAnyRank.bounds_iff": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SlicesAnyRank.lean:Solidity.ElabKnotLaws.RankClosed.SlicesAnyRank.calm_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SlicesAnyRank.lean:Solidity.ElabKnotLaws.RankClosed.SlicesAnyRank.Counts.edge": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SlicesAnyRank.lean:Solidity.ElabKnotLaws.RankClosed.SlicesAnyRank.Counts.opening": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SlicesAnyRank.lean:Solidity.ElabKnotLaws.RankClosed.SlicesAnyRank.entry_bounds_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SlicesAnyRank.lean:Solidity.ElabKnotLaws.RankClosed.SlicesAnyRank.entry_slices": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SlicesAnyRank.lean:Solidity.ElabKnotLaws.RankClosed.SlicesAnyRank.front_of_nodes": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SlicesAnyRank.lean:Solidity.ElabKnotLaws.RankClosed.SlicesAnyRank.last_of_transfers": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SlicesAnyRank.lean:Solidity.ElabKnotLaws.RankClosed.SlicesAnyRank.leading_front_fails": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SlicesAnyRank.lean:Solidity.ElabKnotLaws.RankClosed.SlicesAnyRank.leading_rises": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SlicesAnyRank.lean:Solidity.ElabKnotLaws.RankClosed.SlicesAnyRank.Reads.of_entry": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SlicesAnyRank.lean:Solidity.ElabKnotLaws.RankClosed.SlicesAnyRank.route_errorless": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SlicesAnyRank.lean:Solidity.ElabKnotLaws.RankClosed.SlicesAnyRank.route_quiet": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SlicesAnyRank.lean:Solidity.ElabKnotLaws.RankClosed.SlicesAnyRank.slices": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/SlicesAnyRank.lean:Solidity.ElabKnotLaws.RankClosed.SlicesAnyRank.slices_behind": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

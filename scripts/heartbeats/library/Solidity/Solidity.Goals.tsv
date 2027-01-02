@@ -5,6 +5,7 @@ AuditData	1229
 CallSummarySound	511	c06a57018b78f631
 CertificateCheckSound	26	c06a57018b78f631
 CleanTailFlowCheck	65	c06a57018b78f631
+CommentsAsCodeProposal	13	c06a57018b78f631
 CounterexamplesReplayed	1694
 DocHistoryPurged	16	c06a57018b78f631
 DocLintClean	16	c06a57018b78f631

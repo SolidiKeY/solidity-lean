@@ -14,7 +14,7 @@ are themselves partial: they leave out the depositor's share credit, the princip
   accrued in this block, so `accrue()` returns at once.  It is a real restriction.
 -/
 namespace Solidity.Examples.Stress.LendingPool.Adapted
-local instance : InContract := ⟨LendingPool⟩
+local instance operationsContract : InContract := ⟨LendingPool⟩
 open scoped Scoped
 
 /-- `deposit`, accrued: cash grows by the assets and the supply by the shares, which are not zero; another account's

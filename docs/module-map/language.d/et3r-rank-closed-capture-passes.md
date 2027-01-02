@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/EntryCapturePasses.lean` | `bytesPure_raises_own` witnesses an increase at a declaration's prepared hoist under the capture-front arity equations. Folding a fixed-byte length changes a declared call into dedicated `#bytesIndex` syntax. |

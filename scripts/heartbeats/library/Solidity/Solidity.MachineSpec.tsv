@@ -8,5 +8,7 @@ ClauseMeaning.Range	4469	c06a57018b78f631
 Exact	1308	c06a57018b78f631
 Lifetime	1202	c06a57018b78f631
 LifetimeCompose	15728	c06a57018b78f631
+ObligationRun.Call	283287	c06a57018b78f631
+ObligationRun.Deploy	287297	c06a57018b78f631
 ObligationRun.Pieces	63463	c06a57018b78f631
 ObligationRun.Place	37938	c06a57018b78f631

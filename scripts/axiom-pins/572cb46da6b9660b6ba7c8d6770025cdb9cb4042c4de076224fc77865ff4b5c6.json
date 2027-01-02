@@ -1,0 +1,77 @@
+{
+ "Solidity/Examples/MachineSpec/Breaker.lean:Solidity.Examples.MachineSpec.Breaker.breaker_accepted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Breaker.lean:Solidity.Examples.MachineSpec.Breaker.carried_probe": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Breaker.lean:Solidity.Examples.MachineSpec.Breaker.carried_settle": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Breaker.lean:Solidity.Examples.MachineSpec.Breaker.cycle": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Breaker.lean:Solidity.Examples.MachineSpec.Breaker.left": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Breaker.lean:Solidity.Examples.MachineSpec.Breaker.no_final": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Breaker.lean:Solidity.Examples.MachineSpec.Breaker.oneWay_accepted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Breaker.lean:Solidity.Examples.MachineSpec.Breaker.oneWay_settle_refuted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Breaker.lean:Solidity.Examples.MachineSpec.Breaker.relying_settle_refuted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Breaker.lean:Solidity.Examples.MachineSpec.Breaker.spec_constructor": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Breaker.lean:Solidity.Examples.MachineSpec.Breaker.spec_fail": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Breaker.lean:Solidity.Examples.MachineSpec.Breaker.spec_probe": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Breaker.lean:Solidity.Examples.MachineSpec.Breaker.spec_settle": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Breaker.lean:Solidity.Examples.MachineSpec.Breaker.unreset_accepted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/MachineSpec/Breaker.lean:Solidity.Examples.MachineSpec.Breaker.unreset_settle_refuted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
