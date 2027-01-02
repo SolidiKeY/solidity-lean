@@ -173,8 +173,8 @@ Elab.KnotStable.RankClosed.EntrySendLast	244941	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntryShallowStructural	707918	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntrySlices	32897	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntrySlicesField	26771	c06a57018b78f631
-Elab.KnotStable.RankClosed.EntrySpreadHoist	298818	c06a57018b78f631
-Elab.KnotStable.RankClosed.EntrySpreadStatement	234477	c06a57018b78f631
+Elab.KnotStable.RankClosed.EntrySpreadHoist	298819	c06a57018b78f631
+Elab.KnotStable.RankClosed.EntrySpreadStatement	327148	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntryStatementCalls	76549	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntryStatementCore	12396	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntryStatementErrors	133137	c06a57018b78f631
