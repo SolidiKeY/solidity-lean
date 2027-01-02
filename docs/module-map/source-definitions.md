@@ -83,6 +83,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Source/Calldata{Layout,Aggregates,StaticCopyControls,NestedCopyControls}` | [calldata-failure-funds.md](source-definitions.d/calldata-failure-funds.md) |  |
 | `Source/Failure*` | [calldata-failure-funds.md](source-definitions.d/calldata-failure-funds.md) |  |
 | `Source/{Monetary,Funds}*` | [calldata-failure-funds.md](source-definitions.d/calldata-failure-funds.md) |  |
+| `Source/ConvRVLaws.lean` | [eq1-convrv-laws.md](source-definitions.d/eq1-convrv-laws.md) |  |
 | `Source/InferHelpers.lean` | [infer-helpers.md](source-definitions.d/infer-helpers.md) |  |
 | `Source/Agreement/Normal*` | [revert-agreement.md](source-definitions.d/revert-agreement.md) |  |
 | `Source/Agreement/BoolSlot*` | [revert-agreement.md](source-definitions.d/revert-agreement.md) |  |

@@ -86,10 +86,10 @@ theorem composed_expr_step {A : Decl → Prop} {G : Glob E} {c : String} {ds : L
     have evaluated := ih.expr F contract e child H
     constructor
     · rw [evalE]
-      exact NS.bind evaluated.1 (fun v => by simp only [convRV]; exact NS.pure' _)
+      exact NS.bind evaluated.1 (fun v => by rw [ConvRVLaws.of_eq F n rfl]; exact NS.pure' _)
     · rw [evalE]
       exact Hoare.bind evaluated.2 (fun v => by
-        simp only [convRV]
+        rw [ConvRVLaws.of_eq F n rfl]
         exact Hoare.pure' (fun _ h => h))
   | @branch τ guard yes no condition left right =>
     have tested := ih.expr F contract guard condition H
@@ -125,12 +125,12 @@ theorem composed_args_step {A : Decl → Prop} {G : Glob E} {c : String} {ds : L
     constructor
     · rw [evalConvArgs]
       refine NS.bind first.1 (fun v => ?_)
-      simp only [convRV,↓reduceDIte,pure_bind]
+      rw [ConvRVLaws.of_eq F n rfl,pure_bind]
       exact NS.bind (getV_plain_ns plain v) (fun _ =>
         NS.bind (ih.args F contract es tail H).1 (fun _ => NS.pure' _))
     · rw [evalConvArgs]
       refine Hoare.bind first.2 (fun v => ?_)
-      simp only [convRV,↓reduceDIte,pure_bind]
+      rw [ConvRVLaws.of_eq F n rfl,pure_bind]
       refine Hoare.bind (Preservation.getV_ref_mem v H) (fun x => ?_)
       refine Hoare.bind (Hoare.memGrow (R := fun H' => x.RefOK E H')
         (fun H' => (ih.args F contract es tail H').2)) (fun vs => ?_)

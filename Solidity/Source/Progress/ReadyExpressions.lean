@@ -38,7 +38,7 @@ theorem eval_ready_expr_ns {A : Decl → Prop} {G : Glob E} {c : String}
     | @same τ e h child =>
       rw [evalE]
       refine NS.bind (eval_ready_expr_ns calls F contract n e child) (fun v => ?_)
-      simp only [convRV]
+      rw [ConvRVLaws.of_eq F n rfl]
       exact NS.pure' _
     | @branch τ guard left right hg hl hr =>
       rw [evalE]

@@ -78,8 +78,7 @@ theorem SourceUintMemoryAt.compound_add {E : Source.Env} {Γ : Source.RCtx} {H :
     change ((Source.convRV F (n+2) (.int .u256) (.val (sourceUint value))) >>= fun v =>
       Source.EM.lift (Source.binVal F.checked .add (sourceUint old) (sourceUint value)) >>= fun new =>
       Source.writeLoc F (n+2) (.mem address k.1.toNat) new >>= fun _ => pure (Source.RVal.val new)).run y=_
-    simp only [Source.convRV,↓reduceDIte]
-    rw [Source.Hoare.run_bind]
+    rw [Source.ConvRVLaws.of_eq F (n+2) rfl,Source.Hoare.run_bind]
     change ((Source.EM.lift (Source.binVal F.checked .add (sourceUint old) (sourceUint value))) >>= fun new =>
       Source.writeLoc F (n+2) (.mem address k.1.toNat) new >>= fun _ => pure (Source.RVal.val new)).run y=_
     rw [hbin]
