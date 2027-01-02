@@ -521,32 +521,10 @@ def owedRead : Fml Arrays [] :=
 
 end
 
-/-- info: "proved" -/
-#guard_msgs in #eval verdict inRange
-/-- info: "refuted" -/
-#guard_msgs in #eval verdict inRangeBad
-/-- info: "refuted" -/
-#guard_msgs in #eval verdict pastEnd
-/-- info: "proved" -/
-#guard_msgs in #eval verdict inRangeReturns
-/-- info: "proved" -/
-#guard_msgs in #eval verdict writeSame
-/-- info: "proved" -/
-#guard_msgs in #eval verdict writeKeep
-/-- info: "refuted" -/
-#guard_msgs in #eval verdict writeOther
-/-- info: "proved" -/
-#guard_msgs in #eval verdict writeRead
-/-- info: "proved" -/
-#guard_msgs in #eval verdict rowWrite
-/-- info: "refuted" -/
-#guard_msgs in #eval verdict rowPast
-/-- info: "refuted" -/
-#guard_msgs in #eval verdict shadowRead
-/-- info: "proved" -/
-#guard_msgs in #eval verdict rowPastRead
-/-- info: "proved" -/
-#guard_msgs in #eval verdict owedRead
+/-- info: ["proved", "refuted", "refuted", "proved", "proved", "proved", "refuted", "proved", "proved", "refuted", "refuted",
+  "proved", "proved"] -/
+#guard_msgs in #eval [inRange, inRangeBad, pastEnd, inRangeReturns, writeSame, writeKeep,
+  writeOther, writeRead, rowWrite, rowPast, shadowRead, rowPastRead, owedRead].map verdict
 
 /-- Kernel-checked coverage: the read past the length, the write then read
 at equal indices, and the Theory's read. -/

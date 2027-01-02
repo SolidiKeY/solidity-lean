@@ -105,30 +105,30 @@ variable {Γ : RCtx}
 
 theorem getV_const {τ : STy} (v : RVal E.layout τ) : Const (getV (Γ := Γ) v) := Const.lift _
 theorem readCell_const (F : Fr) (p : SPath) : Const (readCell (E := E) (Γ := Γ) F p) := by
-  unfold readCell; const_go []
+  unfold readCell; with_reducible const_go []
 theorem readAt_const (F : Fr) (p : SPath) (τ : STy) : Const (readAt (E := E) (Γ := Γ) F p τ) := by
-  unfold readAt; const_go [readCell_const]
+  unfold readAt; with_reducible const_go [readCell_const]
 theorem applyOp_const (F : Fr) (o : Op E.layout E.lay E.lay) : Const (applyOp (Γ := Γ) F o) := by
-  unfold applyOp; const_go []
+  unfold applyOp; with_reducible const_go []
 theorem setCell_const (F : Fr) (p : SPath) (o : Option (Val E.layout (E.cellTy p))) :
     Const (setCell (Γ := Γ) F p o) := by
-  unfold setCell; const_go [applyOp_const]
+  unfold setCell; with_reducible const_go [applyOp_const]
 theorem writeAt_const {τ : STy} (F : Fr) (p : SPath) (v : Val E.layout τ) : Const (writeAt (Γ := Γ) F p v) := by
-  unfold writeAt; const_go [setCell_const]
+  unfold writeAt; with_reducible const_go [setCell_const]
 theorem readLen_const (F : Fr) (p : SPath) : Const (readLen (E := E) (Γ := Γ) F p) := by
-  unfold readLen; const_go [readAt_const]
+  unfold readLen; with_reducible const_go [readAt_const]
 theorem writeLen_const (F : Fr) (p : SPath) (k : Nat) : Const (writeLen (E := E) (Γ := Γ) F p k) := by
-  unfold writeLen; const_go [writeAt_const]
+  unfold writeLen; with_reducible const_go [writeAt_const]
 theorem heapObj_const (a : Nat) : Const (heapObj (E := E) (Γ := Γ) a) := by
-  unfold heapObj; const_go []
+  unfold heapObj; with_reducible const_go []
 theorem heapAt_const (a : Nat) (τ : STy) : Const (heapAt (E := E) (Γ := Γ) a τ) := by
-  unfold heapAt; const_go [heapObj_const]
+  unfold heapAt; with_reducible const_go [heapObj_const]
 theorem heapBytes_const (a : Nat) : Const (heapBytes (E := E) (Γ := Γ) a) := by
-  unfold heapBytes; const_go [heapObj_const]
+  unfold heapBytes; with_reducible const_go [heapObj_const]
 theorem allocRef_const {τ : STy} (x : Data E.layout τ) : Const (allocRef (Γ := Γ) x) := by
-  unfold allocRef; const_go [alloc_const]
+  unfold allocRef; with_reducible const_go [alloc_const]
 theorem storRef_const (τ : STy) (p : SPath) : Const (storRef (E := E) (Γ := Γ) τ p) := by
-  unfold storRef; const_go []
+  unfold storRef; with_reducible const_go []
 
 end
 
@@ -140,12 +140,12 @@ theorem zeroData_const : ∀ (n : Nat) (τ : STy), Const (zeroData (E := E) (Γ 
   | 0, _ => Const.halt _
   | n + 1, τ => by
     simp only [zeroData]
-    const_go [zeroElems_const, zeroFields_const, zeroVal_const, heapPut_const, alloc_const, readCell_const, readAt_const, applyOp_const, setCell_const, writeAt_const, readLen_const, writeLen_const, heapObj_const, heapAt_const, heapBytes_const, allocRef_const, storRef_const, getV_const]
+    with_reducible const_go [zeroElems_const, zeroFields_const, zeroVal_const, allocRef_const]
 theorem zeroVal_const : ∀ (n : Nat) (τ : STy), Const (zeroVal (E := E) (Γ := Γ) n τ)
   | 0, _ => Const.halt _
   | n + 1, τ => by
     simp only [zeroVal]
-    const_go [zeroData_const, heapPut_const, alloc_const, readCell_const, readAt_const, applyOp_const, setCell_const, writeAt_const, readLen_const, writeLen_const, heapObj_const, heapAt_const, heapBytes_const, allocRef_const, storRef_const, getV_const]
+    with_reducible const_go [zeroData_const, allocRef_const]
 theorem zeroElems_const : ∀ (n : Nat) (σ : STy) (m : Nat), Const (zeroElems (E := E) (Γ := Γ) n σ m)
   | 0, _, m => by cases m <;> exact Const.halt _
   | n + 1, _, 0 => Const.pure _
@@ -161,12 +161,12 @@ theorem loadMem_const (F : Fr) : ∀ (n : Nat) (τ : STy) (p : SPath), Const (lo
   | 0, _, _ => Const.halt _
   | n + 1, τ, p => by
     simp only [loadMem]
-    const_go [loadBytes_const, loadElems_const, loadFields_const, heapPut_const, alloc_const, readCell_const, readAt_const, applyOp_const, setCell_const, writeAt_const, readLen_const, writeLen_const, heapObj_const, heapAt_const, heapBytes_const, allocRef_const, storRef_const, getV_const]
+    with_reducible const_go [loadBytes_const, loadElems_const, loadFields_const, readAt_const, readLen_const, allocRef_const]
 theorem loadElem_const (F : Fr) : ∀ (n : Nat) (τ : STy) (p : SPath), Const (loadElem (E := E) (Γ := Γ) F n τ p)
   | 0, _, _ => Const.halt _
   | n + 1, τ, p => by
     simp only [loadElem]
-    const_go [loadMem_const, heapPut_const, alloc_const, readCell_const, readAt_const, applyOp_const, setCell_const, writeAt_const, readLen_const, writeLen_const, heapObj_const, heapAt_const, heapBytes_const, allocRef_const, storRef_const, getV_const]
+    with_reducible const_go [loadMem_const, readAt_const, readLen_const, allocRef_const]
 theorem loadElems_const (F : Fr) : ∀ (n : Nat) (σ : STy) (p : SPath) (i m : Nat),
     Const (loadElems (E := E) (Γ := Γ) F n σ p i m)
   | 0, _, _, _, m => by cases m <;> exact Const.halt _
@@ -194,7 +194,7 @@ theorem deleteStor_const (F : Fr) : ∀ (n : Nat) (τ : STy) (p : SPath), Const 
   | 0, _, _ => Const.halt _
   | n + 1, τ, p => by
     simp only [deleteStor]
-    const_go [deleteRange_const, deleteFields_const, heapPut_const, alloc_const, readCell_const, readAt_const, applyOp_const, setCell_const, writeAt_const, readLen_const, writeLen_const, heapObj_const, heapAt_const, heapBytes_const, allocRef_const, storRef_const, getV_const]
+    with_reducible const_go [deleteRange_const, deleteFields_const, setCell_const, readLen_const]
 theorem deleteRange_const (F : Fr) : ∀ (n : Nat) (σ : STy) (p : SPath) (i k : Nat),
     Const (deleteRange (E := E) (Γ := Γ) F n σ p i k)
   | 0, _, _, _, k => by cases k <;> exact Const.halt _
@@ -213,13 +213,13 @@ theorem storeData_const (F : Fr) : ∀ (n : Nat) (τ : STy) (p : SPath) {σ : ST
   | 0, _, _, _, _ => Const.halt _
   | n + 1, τ, p, _, x => by
     simp only [storeData]
-    const_go [storeBytes_const, deleteRange_const, storeElems_const, storeFields_const, storeVal_const, heapPut_const, alloc_const, readCell_const, readAt_const, applyOp_const, setCell_const, writeAt_const, readLen_const, writeLen_const, heapObj_const, heapAt_const, heapBytes_const, allocRef_const, storRef_const, getV_const]
+    with_reducible const_go [storeBytes_const, deleteRange_const, storeElems_const, storeFields_const, storeVal_const, writeAt_const, readLen_const, writeLen_const, heapObj_const]
 theorem storeVal_const (F : Fr) : ∀ (n : Nat) (τ : STy) (p : SPath) {σ : STy} (v : Val E.layout σ),
     Const (storeVal (Γ := Γ) F n τ p v)
   | 0, _, _, _, _ => Const.halt _
   | n + 1, τ, p, _, v => by
     simp only [storeVal]
-    const_go [storeData_const, loadMem_const, heapPut_const, alloc_const, readCell_const, readAt_const, applyOp_const, setCell_const, writeAt_const, readLen_const, writeLen_const, heapObj_const, heapAt_const, heapBytes_const, allocRef_const, storRef_const, getV_const]
+    with_reducible const_go [storeData_const, loadMem_const, writeAt_const, readLen_const, writeLen_const, heapObj_const]
 theorem storeElems_const (F : Fr) : ∀ (n : Nat) (τ : STy) (p : SPath) (i len : Nat) {σ : STy}
     (xs : Fin len → Data E.layout σ), Const (storeElems (Γ := Γ) F n τ p i len xs)
   | 0, _, _, _, len, _, _ => by cases len <;> exact Const.halt _
@@ -255,29 +255,29 @@ theorem List.mapM_const {Γ : RCtx} {α β : Type} (f : α → EM E Γ β) (hf :
 
 theorem panicM_const {α : Type} : Const (memElem.panicM (E := E) (Γ := Γ) (α := α)) := Const.lift _
 theorem memElem_const (a i : Nat) (τ : STy) : Const (memElem (E := E) (Γ := Γ) a i τ) := by
-  unfold memElem; const_go [panicM_const, heapPut_const, alloc_const, readCell_const, readAt_const, applyOp_const, setCell_const, writeAt_const, readLen_const, writeLen_const, heapObj_const, heapAt_const, heapBytes_const, allocRef_const, storRef_const, getV_const, zeroVal_const, zeroData_const, loadMem_const, deleteStor_const, storeData_const, storeVal_const]
+  unfold memElem; with_reducible const_go [panicM_const, heapObj_const]
 theorem readLoc_const (F : Fr) {τ : STy} (loc : Loc E.layout Γ τ) : Const (readLoc F loc) := by
-  cases loc <;> simp only [readLoc] <;> const_go [memElem_const, heapPut_const, alloc_const, readCell_const, readAt_const, applyOp_const, setCell_const, writeAt_const, readLen_const, writeLen_const, heapObj_const, heapAt_const, heapBytes_const, allocRef_const, storRef_const, getV_const, zeroVal_const, zeroData_const, loadMem_const, deleteStor_const, storeData_const, storeVal_const]
+  cases loc <;> simp only [readLoc] <;> with_reducible const_go [memElem_const, readAt_const, heapBytes_const, storRef_const]
 theorem memSet_const (a i : Nat) {τ : STy} (v : Val E.layout τ) : Const (memSet (Γ := Γ) a i v) := by
-  unfold memSet; const_go [heapPut_const, alloc_const, readCell_const, readAt_const, applyOp_const, setCell_const, writeAt_const, readLen_const, writeLen_const, heapObj_const, heapAt_const, heapBytes_const, allocRef_const, storRef_const, getV_const, zeroVal_const, zeroData_const, loadMem_const, deleteStor_const, storeData_const, storeVal_const]
+  unfold memSet; with_reducible const_go [heapPut_const, heapObj_const]
 theorem lengthOf_const (F : Fr) {τ : STy} (v : Val E.layout τ) : Const (lengthOf (Γ := Γ) F v) := by
-  unfold lengthOf; const_go [heapPut_const, alloc_const, readCell_const, readAt_const, applyOp_const, setCell_const, writeAt_const, readLen_const, writeLen_const, heapObj_const, heapAt_const, heapBytes_const, allocRef_const, storRef_const, getV_const, zeroVal_const, zeroData_const, loadMem_const, deleteStor_const, storeData_const, storeVal_const]
+  unfold lengthOf; with_reducible const_go [readLen_const, heapObj_const]
 theorem indexLoc_const (F : Fr) {l : DataLoc} {σ : STy} {k : Option Nat} (a : Val E.layout (.array l σ k))
     (i : Nat) : Const (indexLoc (Γ := Γ) F a i) := by
-  unfold indexLoc; const_go [lengthOf_const, heapPut_const, alloc_const, readCell_const, readAt_const, applyOp_const, setCell_const, writeAt_const, readLen_const, writeLen_const, heapObj_const, heapAt_const, heapBytes_const, allocRef_const, storRef_const, getV_const, zeroVal_const, zeroData_const, loadMem_const, deleteStor_const, storeData_const, storeVal_const]
+  unfold indexLoc; with_reducible const_go [lengthOf_const]
 theorem indexNat_const {σ : STy} (v : RVal E.layout σ) : Const (indexNat (Γ := Γ) v) := Const.lift _
 theorem instanceAt_const (G : Glob E) (a : Address) : Const (instanceAt (Γ := Γ) G a) := by
-  unfold instanceAt; const_go []
+  unfold instanceAt; with_reducible const_go []
 theorem credit_const (a : Address) (v : Word) : Const (credit (E := E) (Γ := Γ) a v) := by
-  unfold credit; const_go []
+  unfold credit; with_reducible const_go []
 theorem debit_const (a : Address) (v : Word) : Const (debit (E := E) (Γ := Γ) a v) := by
-  unfold debit; const_go []
+  unfold debit; with_reducible const_go []
 theorem mark_const : Const (mark (E := E) (Γ := Γ)) := by
-  unfold mark; const_go []
+  unfold mark; with_reducible const_go []
 theorem rollbackTo_const (m : Nat × Nat × Heap E.layout) : Const (rollbackTo (Γ := Γ) m) := by
-  unfold rollbackTo; const_go []
+  unfold rollbackTo; with_reducible const_go []
 theorem reraise_const (o : Outcome) : Const (reraise (E := E) (Γ := Γ) o) := by
-  unfold reraise; const_go []
+  unfold reraise; with_reducible const_go []
 theorem fieldsOf_const : ∀ {ps : List STy} (vs : Vals E.layout ps) (τs : List STy),
     Const (fieldsOf (E := E) (Γ := Γ) vs τs)
   | _, .nil, [] => Const.pure _
@@ -289,7 +289,7 @@ theorem fieldsOf_const : ∀ {ps : List STy} (vs : Vals E.layout ps) (τs : List
     · exact Const.bind (fieldsOf_const vs τs) fun _ => Const.pure _
     · exact Const.halt _
 theorem ret32_const (τ : STy) (bs : Bytes) : Const (ret32 (E := E) (Γ := Γ) τ bs) := by
-  unfold ret32; const_go []
+  unfold ret32; with_reducible const_go []
 theorem tailBytes_const (data : Bytes) (i : Nat) : Const (tailBytes (E := E) (Γ := Γ) data i) := by
   unfold tailBytes
   dsimp only
@@ -338,10 +338,10 @@ section
 variable {Γ : RCtx}
 
 theorem bytesOfRV_const (F : Fr) (n : Nat) {τ : STy} (v : RVal E.layout τ) : Const (bytesOfRV (Γ := Γ) F n v) := by
-  unfold bytesOfRV; const_go [heapPut_const, alloc_const, readCell_const, readAt_const, applyOp_const, setCell_const, writeAt_const, readLen_const, writeLen_const, heapObj_const, heapAt_const, heapBytes_const, allocRef_const, storRef_const, getV_const, zeroVal_const, zeroData_const, loadMem_const, deleteStor_const, storeData_const, storeVal_const, memSet_const]
+  unfold bytesOfRV; with_reducible const_go [heapBytes_const, loadMem_const]
 theorem encodeOne_const (F : Fr) (n : Nat) (packed : Bool) {τ : STy} (v : RVal E.layout τ) :
     Const (encodeOne (Γ := Γ) F n packed v) := by
-  unfold encodeOne; const_go [bytesOfRV_const, heapPut_const, alloc_const, readCell_const, readAt_const, applyOp_const, setCell_const, writeAt_const, readLen_const, writeLen_const, heapObj_const, heapAt_const, heapBytes_const, allocRef_const, storRef_const, getV_const, zeroVal_const, zeroData_const, loadMem_const, deleteStor_const, storeData_const, storeVal_const, memSet_const]
+  unfold encodeOne; with_reducible const_go [bytesOfRV_const]
 theorem encodeParts_const (F : Fr) (n : Nat) (packed : Bool) :
     ∀ {τs : List STy} (vs : RVals E.layout τs), Const (encodeParts (Γ := Γ) F n packed vs)
   | _, .nil => Const.pure _
@@ -349,7 +349,7 @@ theorem encodeParts_const (F : Fr) (n : Nat) (packed : Bool) :
       Const.bind (encodeParts_const F n packed vs) fun _ => Const.pure _
 theorem encodeVals_const (F : Fr) (n : Nat) (packed : Bool) {τs : List STy} (vs : RVals E.layout τs) :
     Const (encodeVals (Γ := Γ) F n packed vs) := by
-  unfold encodeVals; const_go [encodeParts_const]
+  unfold encodeVals; with_reducible const_go [encodeParts_const]
 theorem cdElems_const {σ : STy} {go : Nat → EM E Γ (Val E.layout σ)} (hgo : ∀ off, Const (go off))
     (stride : Nat) : ∀ (off m : Nat), Const (cdElems go stride off m)
   | _, 0 => Const.pure _
@@ -379,7 +379,7 @@ theorem cdToMem_const (F : Fr) (τ : STy) (off len : Nat) : Const (cdToMem (E :=
     · exact Const.halt _
 theorem convRV_const (F : Fr) (n : Nat) {σ : STy} (τ : STy) (v : RVal E.layout σ) :
     Const (convRV (Γ := Γ) F n τ v) := by
-  unfold convRV; const_go [cdToMem_const, heapPut_const, alloc_const, readCell_const, readAt_const, applyOp_const, setCell_const, writeAt_const, readLen_const, writeLen_const, heapObj_const, heapAt_const, heapBytes_const, allocRef_const, storRef_const, getV_const, zeroVal_const, zeroData_const, loadMem_const, deleteStor_const, storeData_const, storeVal_const, memSet_const]
+  unfold convRV; with_reducible const_go [cdToMem_const, allocRef_const, storRef_const, loadMem_const]
 theorem pushVals_const {Γ' : RCtx} (F : Fr) (n : Nat) : ∀ (slots : List (Option STy)) {σs : List STy}
     (vs : RVals E.layout σs) {Γ : RCtx} (l : Locals E.layout Γ), Const (pushVals (Γ' := Γ') F n slots vs l)
   | [], _, .nil, _, _ => Const.pure _
@@ -392,14 +392,14 @@ theorem pushVals_const {Γ' : RCtx} (F : Fr) (n : Nat) : ∀ (slots : List (Opti
 
 theorem convExplicitRV_const (F : Fr) (n : Nat) {σ : STy} (τ : STy) (v : RVal E.layout σ) :
     Const (convExplicitRV (Γ := Γ) F n τ v) := by
-  unfold convExplicitRV; const_go [convRV_const, pushVals_const, bytesOfRV_const, heapPut_const, alloc_const, readCell_const, readAt_const, applyOp_const, setCell_const, writeAt_const, readLen_const, writeLen_const, heapObj_const, heapAt_const, heapBytes_const, allocRef_const, storRef_const, getV_const, zeroVal_const, zeroData_const, loadMem_const, deleteStor_const, storeData_const, storeVal_const, memSet_const]
+  unfold convExplicitRV; with_reducible const_go [convRV_const, bytesOfRV_const, heapBytes_const]
 theorem writeLoc_const (F : Fr) (n : Nat) {τ : STy} (loc : Loc E.layout Γ τ) (v : Val E.layout τ) :
     Const (writeLoc F n loc v) := by
-  unfold writeLoc; const_go [heapPut_const, alloc_const, readCell_const, readAt_const, applyOp_const, setCell_const, writeAt_const, readLen_const, writeLen_const, heapObj_const, heapAt_const, heapBytes_const, allocRef_const, storRef_const, getV_const, zeroVal_const, zeroData_const, loadMem_const, deleteStor_const, storeData_const, storeVal_const, memSet_const]
+  unfold writeLoc; with_reducible const_go [heapPut_const, writeAt_const, heapObj_const, storeVal_const, memSet_const]
 theorem deleteLoc_const (F : Fr) (n : Nat) {τ : STy} (loc : Loc E.layout Γ τ) : Const (deleteLoc F n loc) := by
-  unfold deleteLoc; const_go [writeLoc_const, heapPut_const, alloc_const, readCell_const, readAt_const, applyOp_const, setCell_const, writeAt_const, readLen_const, writeLen_const, heapObj_const, heapAt_const, heapBytes_const, allocRef_const, storRef_const, getV_const, zeroVal_const, zeroData_const, loadMem_const, deleteStor_const, storeData_const, storeVal_const, memSet_const]
+  unfold deleteLoc; with_reducible const_go [writeLoc_const, setCell_const, zeroVal_const, deleteStor_const]
 theorem keyStep_const (F : Fr) (n : Nat) {τ : STy} (k : RVal E.layout τ) : Const (keyStep (Γ := Γ) F n k) := by
-  unfold keyStep; const_go [bytesOfRV_const, heapPut_const, alloc_const, readCell_const, readAt_const, applyOp_const, setCell_const, writeAt_const, readLen_const, writeLen_const, heapObj_const, heapAt_const, heapBytes_const, allocRef_const, storRef_const, getV_const, zeroVal_const, zeroData_const, loadMem_const, deleteStor_const, storeData_const, storeVal_const, memSet_const]
+  unfold keyStep; with_reducible const_go [bytesOfRV_const]
 theorem zeroVals_const (n : Nat) : ∀ (τs : List STy), Const (zeroVals (E := E) (Γ := Γ) n τs)
   | [] => Const.pure _
   | τ :: τs => Const.bind (zeroVal_const n τ) fun _ => Const.bind (zeroVals_const n τs) fun _ => Const.pure _
@@ -410,17 +410,17 @@ theorem zeroInner_const (n : Nat) : ∀ (k : Nat) {Γ' : RCtx} (l : Locals E.lay
   | k + 1, _, .cons _ r => Const.bind (zeroVal_const n _) fun _ => Const.bind (zeroInner_const n k r) fun _ => Const.pure _
 theorem copyInto_const (F : Fr) (n : Nat) (τ : STy) (p : SPath) {σ : STy} (v : RVal E.layout σ) :
     Const (copyInto (Γ := Γ) F n τ p v) := by
-  unfold copyInto; const_go [cdToMem_const, heapPut_const, alloc_const, readCell_const, readAt_const, applyOp_const, setCell_const, writeAt_const, readLen_const, writeLen_const, heapObj_const, heapAt_const, heapBytes_const, allocRef_const, storRef_const, getV_const, zeroVal_const, zeroData_const, loadMem_const, deleteStor_const, storeData_const, storeVal_const, memSet_const]
+  unfold copyInto; with_reducible const_go [cdToMem_const, getV_const, storeData_const, storeVal_const]
 theorem extReturn_const (rs : List STy) (o : Outcome) : Const (extReturn (E := E) (Γ := Γ) rs o) := by
-  unfold extReturn; const_go [reraise_const]
+  unfold extReturn; with_reducible const_go [reraise_const]
 theorem getterPath_const (F : Fr) (n : Nat) (data : Solidity.Roadmap.Bytes) : ∀ (τ : STy) (p : SPath) (i : Nat),
     Const (getterPath (E := E) (Γ := Γ) F n data τ p i)
   | .mapping k v, p, i => by
     simp only [getterPath]
-    const_go [keyStep_const, getterPath_const, heapPut_const, alloc_const, readCell_const, readAt_const, applyOp_const, setCell_const, writeAt_const, readLen_const, writeLen_const, heapObj_const, heapAt_const, heapBytes_const, allocRef_const, storRef_const, getV_const, zeroVal_const, zeroData_const, loadMem_const, deleteStor_const, storeData_const, storeVal_const, memSet_const]
+    with_reducible const_go [keyStep_const, getterPath_const, readLen_const]
   | .array _ τ len, p, i => by
     simp only [getterPath]
-    const_go [getterPath_const, heapPut_const, alloc_const, readCell_const, readAt_const, applyOp_const, setCell_const, writeAt_const, readLen_const, writeLen_const, heapObj_const, heapAt_const, heapBytes_const, allocRef_const, storRef_const, getV_const, zeroVal_const, zeroData_const, loadMem_const, deleteStor_const, storeData_const, storeVal_const, memSet_const]
+    with_reducible const_go [getterPath_const, readLen_const]
   | .int _, _, _ | .bool, _, _ | .address _, _, _ | .fixedBytes _ _, _, _ | .fixed _, _, _ | .enum _, _, _
   | .udvt _, _, _ | .contract _, _, _ | .bytes _, _, _ | .string _, _, _ | .struct _ _, _, _
   | .fn _ _ _ _, _, _ | .rational _, _, _ | .hexConst _ _, _, _ | .stringLit _, _, _ | .tuple _, _, _ =>

@@ -58,7 +58,7 @@ theorem runCtorBody_grow (G : Glob E) (F : Fr) (n : Nat) (acc : CtorLocals G) (X
     Grow (runCtorBody (plan := some points) G F n acc X) := by
   have gn := PlannedGrow.growAt G (points := points) n
   unfold runCtorBody
-  grow_go [check_grow, frame_grow, gn.runMods, ctorLocalsOf_grow]
+  with_reducible grow_go [check_grow, frame_grow, gn.runMods, ctorLocalsOf_grow]
 
 theorem runCtorBody_approx (G : Glob E) (F : Fr) (n : Nat) (acc : CtorLocals G) (X : String) :
     Approx (runCtorBody (plan := some points) G F n acc X) (runCtorBody (plan := some points) G F (n + 1) acc X) := by
@@ -101,7 +101,7 @@ theorem construct_approx (G : Glob E) (F : Fr) (n : Nat) (c : String) (lc : Loca
 theorem deploy_grow (G : Glob E) (n : Nat) (c : String) (addr sender : Address) (value : Word) (args : Bytes) :
     Grow (deploy (plan := some points) G n c addr sender value args) := by
   unfold deploy
-  grow_go [check_grow, frame_grow, construct_grow, decodeArgs_grow, mark_grow, rollbackTo_grow]
+  with_reducible grow_go [check_grow, frame_grow, construct_grow, decodeArgs_grow, mark_grow, rollbackTo_grow]
 
 
 theorem deploy_approx (G : Glob E) (n : Nat) (c : String) (addr sender : Address)
@@ -112,11 +112,11 @@ theorem deploy_approx (G : Glob E) (n : Nat) (c : String) (addr sender : Address
   dsimp only
   refine Approx.bind (Approx.refl mark_grow) fun saved => ?_
   refine Approx.bind (Approx.refl Grow.st) fun state => ?_
-  split <;> refine Approx.bind (Approx.refl (by grow_go [])) fun _ => ?_ <;>
+  split <;> refine Approx.bind (Approx.refl (by with_reducible grow_go [])) fun _ => ?_ <;>
     refine Approx.attempt_bind (frame_approx _ ?_)
-      (fun _ => Approx.refl (by grow_go [check_grow, rollbackTo_grow])) (fun _ => ⟨rfl,rfl⟩) <;>
-    split <;> refine Approx.bind (Approx.refl (by grow_go [])) fun _ => ?_ <;>
-    split <;> refine Approx.bind (Approx.refl (by grow_go [])) fun _ => ?_ <;>
+      (fun _ => Approx.refl (by with_reducible grow_go [check_grow, rollbackTo_grow])) (fun _ => ⟨rfl,rfl⟩) <;>
+    split <;> refine Approx.bind (Approx.refl (by with_reducible grow_go [])) fun _ => ?_ <;>
+    split <;> refine Approx.bind (Approx.refl (by with_reducible grow_go [])) fun _ => ?_ <;>
     refine Approx.bind (Approx.refl (decodeArgs_grow _ _ _)) fun _ => ?_ <;>
     split <;> first | exact construct_approx G _ n c _ | exact Approx.refl (Grow.halt _)
 

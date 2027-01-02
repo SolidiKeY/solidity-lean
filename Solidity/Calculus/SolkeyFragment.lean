@@ -624,10 +624,31 @@ elab "fragment_wrapper_cases" : tactic => do
   unless ← coreCasesFirst [``ARhs, ``MRhs, ``OpLoc, ``Src, ``MSrc, ``NewLhs] do
     throwError "no initializer wrapper"
 
+/-- The rewriting shared by the rules' cases.  Its simp set is elaborated once, not at every case. -/
+def fragmentSimpSet : TermElabM Simp.Context := do
+  let stx ← `(tactic| simp_all only [SHole.up, SHole.fill, MHole.up, MHole.fill, VHole.fill,
+    Premise.inSolkey, Prog.inSolkey,
+    Stmt.inSolkey, Val.up_eq, SPath.up_eq, Loc.up_eq, MPath.up_eq, MLoc.up_eq, Src.up_eq,
+    MSrc.up_eq, ARhs.up_eq, MRhs.up_eq, ARhs.wk, MRhs.wk, OpLoc.wk, Src.wk, MSrc.wk, NewLhs.wk,
+    NewLhs.up_eq, NewLhs.fill, OpLoc.up_eq, SPath.keyValue_wk, Loc.keyValue_wk,
+    MPath.keyValue_wk, MLoc.keyValue_wk, Val.keyValue_wk, SPath.keyValue, Loc.keyValue,
+    MPath.keyValue, MLoc.keyValue, Val.keyValue, Src.keyValue, MSrc.keyValue, ARhs.keyValue,
+    MRhs.keyValue, NewLhs.keyValue, OpLoc.keyValue, Src.isMemory, Src.keyPushSource,
+    SPath.isSimple_wk, MPath.isSimple_wk, Bool.and_eq_true, Bool.true_and, Bool.and_true,
+    Bool.and_false, Bool.false_eq_true, Option.elim, Prog.joinShape_shortAnd,
+    Prog.joinShape_shortOr, Bool.not_false])
+  let out ← IO.mkRef none
+  discard <| Tactic.run (← mkFreshExprMVar (mkConst ``True)).mvarId! do
+    out.set (some (← mkSimpContext stx (eraseLocal := true) (kind := .simpAll) (ignoreStarArg := true)).ctx)
+    evalTactic (← `(tactic| trivial))
+  let some ctx ← out.get | throwError "no simp set"
+  return ctx
+
 /-- Each rule has a separate declaration and the existing heartbeat budget. -/
 elab "#check_fragment_rules" : command => do
   let some (.inductInfo info) := (← getEnv).find? ``Taclet
     | throwError "Taclet is not an inductive"
+  let simpSet ← Command.liftTermElabM fragmentSimpSet
   for c in info.ctors do
     let ty : TermElabM Expr := do
       let ty ← forallTelescope (← getConstInfo c).type fun xs body => do
@@ -652,30 +673,18 @@ elab "#check_fragment_rules" : command => do
           evalTactic (← `(tactic| (intro C k m Γ c Γ₁ thn Γ₂ els _ h; change (c.keyValue && ((true && Prog.inSolkey m thn.up && Prog.inSolkey m els.up && !Prog.joinShape thn.up els.up) && true)) = true; rw [Prog.inSolkey_wk, Prog.inSolkey_wk, Prog.joinShape_wk]; simpa only [Stmt.inSolkey, Bool.true_and, Bool.and_true, Bool.and_assoc] using h)))
         | _ =>
           evalTactic (← `(tactic| (intros; rename_i h; (try core_cases_hole) <;>
-            (try fragment_wrapper_cases) <;> first
-    | rfl
-    | exact h
-    | (simp_all only [Premise.capture, Premise.captureSP, Premise.captureMV,
-        SHole.up, SHole.fill, MHole.up, MHole.fill, VHole.up, VHole.fill,
-        Premise.inSolkey, Prog.inSolkey, Stmt.inSolkey,
-        Val.up_eq, SPath.up_eq, Loc.up_eq, MPath.up_eq, MLoc.up_eq, Src.up_eq, MSrc.up_eq,
-        ARhs.up_eq, MRhs.up_eq, ARhs.wk, MRhs.wk, OpLoc.wk, Src.wk, MSrc.wk, NewLhs.wk,
-        NewLhs.up_eq, NewLhs.fill, OpLoc.up_eq, Prog.up,
-        SPath.keyValue_wk, Loc.keyValue_wk, MPath.keyValue_wk, MLoc.keyValue_wk,
-        Val.keyValue_wk, Src.keyValue_wk, MSrc.keyValue_wk, ARhs.keyValue_wk,
-        MRhs.keyValue_wk, NewLhs.keyValue_wk, OpLoc.keyValue_wk, Prog.inSolkey_wk,
-        SPath.keyValue, Loc.keyValue, MPath.keyValue, MLoc.keyValue, Val.keyValue,
-        Src.keyValue, MSrc.keyValue, ARhs.keyValue, MRhs.keyValue, NewLhs.keyValue,
-        OpLoc.keyValue, Src.isMemory, Src.keyPushSource, SPath.isSimple_wk, MPath.isSimple_wk,
-        Bool.and_eq_true, Bool.not_eq_true, Bool.true_and, Bool.and_true, Bool.false_and,
-        Bool.and_false, Bool.false_eq_true, Bool.true_eq_false, Option.elim,
-        Prog.joinShape_shortAnd, Prog.joinShape_shortOr, Prog.joinArm?_cons_cons, Option.isSome_none, Bool.not_false,
-        Prog.isNil_cons, Bool.false_or])
-    | exact absurd h Bool.false_ne_true
-    | (cases ‹NewLhs _ _ _› <;> simp_all only [NewLhs.fill, NewLhs.keyValue,
-        Loc.up_eq, MLoc.up_eq, Loc.keyValue_wk, MLoc.keyValue_wk,
-        Premise.inSolkey, Prog.inSolkey, Stmt.inSolkey, MSrc.keyValue, MPath.keyValue,
-        Bool.true_and, Bool.and_true, Bool.and_self, Option.elim]))))
+            (try fragment_wrapper_cases))))
+          for g in ← getGoals do g.withContext do
+            let some (_, lhs, _) := (← g.getType').eq? | throwError "not an equation"
+            let lhs ← whnf lhs
+            if lhs.isConstOf ``Bool.true then g.refl
+            else if let some h ← (← getLCtx).findDeclM? fun d => do
+                let some (_, l, _) := d.type.eq? | return none
+                return if (← whnf l) == lhs then some d.toExpr else none then g.assign h
+            else unless (← observing? (simpAll g simpSet)) matches some (none, _) do
+              setGoals [g]
+              evalTactic (← `(tactic| exact absurd h Bool.false_ne_true))
+          setGoals []
         let gs ← getGoals
         unless gs.isEmpty do throwError "open fragment goals {goalsToMessageData gs}"
 
