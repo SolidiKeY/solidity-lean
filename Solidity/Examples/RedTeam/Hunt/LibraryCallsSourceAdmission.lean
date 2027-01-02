@@ -148,6 +148,15 @@ private def contractThisCallPreserved : Prop :=
 theorem contractThisCallV2 : contractThisCallPreserved := by
   exact ⟨by decide +kernel, Typed.inferV2_eq_v1 (by decide +kernel)⟩
 
+-- For the library self-call, the bridge exposes the expression guard independently of typing.
+example (r : Inferred ((sourceCtx Text.throughThis "L" callLocals).getD
+    { env := ⟨[]⟩, scope := none, locals := [] }) thisCall) :
+    let ctx := (sourceCtx Text.throughThis "L" callLocals).getD
+      { env := ⟨[]⟩, scope := none, locals := [] }
+    Typed.inferV2 ctx thisCall = some r ↔
+      thisCall.expressionAdmissionOKV2 ctx = true ∧ Typed.infer ctx thisCall = some r := by
+  exact Typed.inferV2_some_iff
+
 private def tryAdmission (src scope receiver member : String) (locals : List (String × STy))
     (args : Syn (.list .expr)) : Option (Bool × Bool) :=
   (sourceCtx src scope locals).map fun ctx =>
@@ -155,6 +164,21 @@ private def tryAdmission (src scope receiver member : String) (locals : List (St
       .tryStmt (.call (.member (.ident receiver) member) (.positional args)) .nil (.block .nil)
         (.catchSig (some "Error") (.param (.elem .string) (some .memory) none) .nil (.block .nil)) .nil
     ((StmtD.infer ctx locals stmt).isSome, (StmtD.inferV2 ctx locals stmt).isSome)
+
+-- The try bridge relates each v2 derivation to the same v1 witness and its admission guard.
+example {C : Source.Ctx} {L : List (String × STy)} {s : Syn (.stmt .body)}
+    {r : StmtInferred C L s} :
+    StmtD.inferV2 C L s = some r ↔
+      StmtD.infer C L s = some r ∧ r.2.admissionOKV2 = true := by
+  exact StmtD.inferV2_some_iff
+
+-- A unique qualified value target is admitted when its v2 target guard succeeds.
+example {C : Source.Ctx} {d : Decl}
+    (ok : C.libraryTargetOKV2 (.ident "L") "value" [uint] = true)
+    (overload : C.libraryOverloads (.ident "L") "value" [uint] = [d])
+    (signature : d.fnSig C.env = some ([uint], [uint])) :
+    C.admitLibraryCallV2 (.ident "L") "value" [uint] = some d := by
+  simpa [libraryBoundary, uint] using Ctx.admitLibraryCallV2_eq ok overload signature
 
 -- The canonical try has a v1 witness in each case. V2 refuses the four native collisions.
 #guard tryAdmission Text.onContract "C" "x" "f" [("x", .contract ⟨none, "I"⟩)] .nil ==
