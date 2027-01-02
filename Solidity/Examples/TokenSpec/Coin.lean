@@ -65,6 +65,14 @@ def deposit : Clause := ⟨"USD", .moves spec!(v) spec!(msg.sender) spec!(this)�
 #guard verdict { Coin with funs := Coin.funs.map fun (n, d) =>
   (n, { d with sourceDecl := some { callable := .abi .publicFn .selected none } }) } coin ==
   "_mint: not the declared visibility"
+/-- `transfer` listed as internal. -/
+def unlisted : TokenData := ⟨[token], ⟨"transfer", none, []⟩ :: coin.fns.tail⟩
+-- `Coin` is native, so nothing declares `transfer` public, and it is left out.
+#guard verdict Coin unlisted == "ok" && (unlisted.specs Coin).map (·.fn) == ["approve", "mint", "burn"]
+-- With its source declaration that list is refused (`entered_specified`).
+#guard verdict { Coin with funs := Coin.funs.map fun (n, d) => (n, if n == "transfer" then
+  { d with sourceDecl := some { callable := .abi .publicFn .selected none } } else d) } unlisted ==
+  "transfer: not the declared visibility"
 #guard verdict { Coin with funs := Coin.funs ++ Coin.funs } coin == "two functions of one name"
 #guard verdict Coin ⟨[token], ⟨"_mint", none, [⟨"COIN", .mints spec!(v) spec!(to)⟩]⟩ ::
   coin.fns.eraseIdx 1⟩ == "_mint: a token clause on a function that is not public or external"
@@ -80,7 +88,31 @@ def deposit : Clause := ⟨"USD", .moves spec!(v) spec!(msg.sender) spec!(this)�
 /-- With `no fee` the deposit is accepted: it owes `safeTransferFrom(msg.sender, this, v)`. -/
 def usd : ExtToken := ⟨"USD", "IERC20", spec!(asset), "reserve", standard ++ [.noFeeOnTransfer]⟩
 #guard refusal [deposit] (assumes := usd.assumes) == "ok"
-example : (TokenData.specs Coin ⟨[.ext usd], [⟨"transfer", some .publicFn, [deposit]⟩]⟩).map
-    (fun r => (r.spec.ensures, r.calls)) = [([spec!(reserve == \old(reserve) + v)],
-      [⟨usd, true, spec!(msg.sender), spec!(v)⟩])] := rfl
+/-- A move from the vault to itself moves nothing, so each function rules it out. -/
+def Vault : Contract := contract!{
+  uint reserve; address asset;
+  function deposit(uint v) external { require(msg.sender != address(this)); reserve += v; }
+  function withdraw(address to, uint v) external { require(to != address(this)); reserve -= v; }
+}
+def vault : TokenData := ⟨[.ext usd], [⟨"deposit", some .externalFn, [deposit]⟩,
+  ⟨"withdraw", some .externalFn, [⟨"USD", .moves spec!(v) spec!(this) spec!(to)⟩]⟩]⟩
+#guard verdict Vault vault == "ok"
+example : (vault.specs Vault).map (fun r => (r.spec.ensures, r.calls)) =
+    [([spec!(msg.sender != this), spec!(reserve == \old(reserve) + v)],
+      [⟨usd, true, spec!(msg.sender), spec!(v)⟩]),
+    ([spec!(to != this), spec!(reserve == \old(reserve) - v)], [⟨usd, false, spec!(to), spec!(v)⟩])] := rfl
+def CheckedVault : Contract := install Vault (vault.specs Vault)
+theorem deposit_obligation : ⊢ spec[CheckedVault]{ deposit } := by sol_prove
+theorem withdraw_obligation : ⊢ spec[CheckedVault]{ withdraw } := by sol_prove
+/-- An operand that names an array or struct parameter is refused, also where a state variable
+has its name. -/
+def Hidden : Contract := contract!{
+  struct P { uint a; }
+  uint x; uint total; mapping(address => uint) bal;
+  function mint(uint8[] calldata x, uint[] calldata y, P memory p) external { total += 1; }
+}
+#guard [Clause.mk "COIN" (.mints spec!(1) spec!(x)), ⟨"COIN", .mints spec!(x + 1) spec!(1)⟩,
+    ⟨"COIN", .mints spec!(1) spec!(y)⟩, ⟨"COIN", .mints spec!(p.a) spec!(1)⟩].all fun c =>
+     verdict Hidden ⟨[token], [⟨"mint", some .externalFn, [c]⟩]⟩ ==
+      "mint, token COIN: an array, struct or mapping parameter is not an operand"
 end Solidity.Examples.TokenSpec

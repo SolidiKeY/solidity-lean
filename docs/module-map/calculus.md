@@ -312,3 +312,5 @@ Canonical descriptions and source links are in the linked fragments.
 | `TokenSpec/OldKept.lean` | [tk1a-token-spec-core.md](calculus.d/tk1a-token-spec-core.md) |  |
 | `TokenSpec/Reads.lean` | [tk1a-token-spec-core.md](calculus.d/tk1a-token-spec-core.md) |  |
 | `TokenSpec/Fresh.lean` | [tk1a-token-spec-core.md](calculus.d/tk1a-token-spec-core.md) |  |
+| `TokenSpec/Terms.lean` | [tk1a-token-spec-core.md](calculus.d/tk1a-token-spec-core.md) |  |
+| `Goals/TokenSpecs.lean`, `Examples/Goals/TokenSpecs.lean` | [tk1a-token-spec-core.md](calculus.d/tk1a-token-spec-core.md) |  |

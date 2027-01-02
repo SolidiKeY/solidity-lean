@@ -206,10 +206,11 @@ end Fee
 
 namespace Deposit
 
-/-- The amount held at another contract's token grows, and no token is moved. -/
+/-- The amount held at another contract's token grows, and no token is moved. The clause that the
+two sides differ is met by the `require`. -/
 def C : Contract := contract!{
   uint reserve; address asset;
-  function deposit(uint v) external { reserve += v; }
+  function deposit(uint v) external { require(msg.sender != address(this)); reserve += v; }
 }
 def data (t : ExtToken) : TokenData := ⟨[.ext t], [⟨"deposit", some .externalFn, [deposit]⟩]⟩
 #guard verdict C (data usd) == "ok"

@@ -67,7 +67,7 @@ theorem held_kept :
 /-- Mutant: the amount of an external move is read after the call. -/
 theorem held_amount :
     (Token.ext usd).ensures Coin fn (some (.moves spec!(total) spec!(msg.sender) spec!(this))) =
-      [spec!(reserve == \old(reserve) + \old(total))] := rfl
+      [spec!(msg.sender != this), spec!(reserve == \old(reserve) + \old(total))] := rfl
 /-- A function that moves two tokens gets the clause of each, in order, and two calls; only the
 number of calls is checked, not their tokens. Mutants: `specs` keeps the
 first token's clauses, or the first call. -/
@@ -75,7 +75,8 @@ theorem specs_two : (TokenData.specs Coin
       ⟨[.ext usd, .ext { usd with name := "EUR", held := "total" }],
       [⟨"transfer", some .publicFn, [deposit, { deposit with token := "EUR" }]⟩]⟩).map
     (fun r => (r.spec.ensures, r.calls.length)) =
-      [([spec!(reserve == \old(reserve) + v), spec!(total == \old(total) + v)], 2)] := rfl
+      [([spec!(msg.sender != this), spec!(reserve == \old(reserve) + v),
+        spec!(msg.sender != this), spec!(total == \old(total) + v)], 2)] := rfl
 
 /-! ## Obligations -/
 
