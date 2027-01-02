@@ -46,19 +46,19 @@ CallPatterns.Value	1617	c06a57018b78f631
 CallResultCapture	4992
 CallResultRestore	3914
 CallSummary	45643
-Callback	18975
+Callback	18975	c06a57018b78f631
 CallbackDerive	88470	c06a57018b78f631
 CallbackFrameMem	103822
 CallbackHolds	9360
 CallbackRules	2132
 CallbackSound	1	c06a57018b78f631
-CallbackSound.Calls	88341	c06a57018b78f631
+CallbackSound.Calls	87429	c06a57018b78f631
 CallbackSound.Payments	25681	c06a57018b78f631
 CallbackSound.Rules	44814	c06a57018b78f631
 CallerModel	12979	c06a57018b78f631
 CallerModelRun	38114	c06a57018b78f631
 CallerModelValid	14488	c06a57018b78f631
-CapturePayments	16510
+CapturePayments	16510	c06a57018b78f631
 ChainGen	48075	c06a57018b78f631
 ChainKit	25695
 ChainRules	303
@@ -273,9 +273,10 @@ LinearSyntax	4467
 Logic	2184
 LoopFrames.Footprint	8134	c06a57018b78f631
 LoopFrames.Keeps	7346	c06a57018b78f631
+LoopFrames.Kept	14248	c06a57018b78f631
 LoopFrames.Locations	8154	c06a57018b78f631
 LoopFrames.Meaning	9223	c06a57018b78f631
-LoopFrames.Programs	8898	c06a57018b78f631
+LoopFrames.Programs	13668	c06a57018b78f631
 LoopFrames.Run	42246	c06a57018b78f631
 LoopFrames.Writes	14033	c06a57018b78f631
 LoopInvariantWk	2027
@@ -412,11 +413,12 @@ SpecCollections.Notation	52555	c06a57018b78f631
 SpecCollections.Print	55051	c06a57018b78f631
 SpecCollections.Sequence	15652	c06a57018b78f631
 SpecCollections.Sets	20671	c06a57018b78f631
+SpecCollections.StorageViews	13540	c06a57018b78f631
 SpecCollections.Symbols	14023	c06a57018b78f631
 SpecCollections.Term	24559	c06a57018b78f631
 SpecCollections.Values	12600	c06a57018b78f631
 SpecPredicates.Capture	3691	c06a57018b78f631
-SpecPredicates.GlobalUpdates	65182	c06a57018b78f631
+SpecPredicates.GlobalUpdates	96124	c06a57018b78f631
 SpecPredicates.Goal	451	c06a57018b78f631
 SpecPredicates.Lemmas	19038	c06a57018b78f631
 SpecPredicates.Print	30811	c06a57018b78f631
@@ -449,9 +451,9 @@ SymexFragment	77953	c06a57018b78f631
 SyntaxSize	11736
 Taclet	711540
 TacletShapes.Checkpoint	3020
-TacletShapes.Derive	20167
+TacletShapes.Derive	20167	c06a57018b78f631
 TacletShapes.Key	20
-TacletShapes.Lean	45858
+TacletShapes.Lean	45858	c06a57018b78f631
 TacletShapes.Shape	3234
 TacticSyntax	715
 TailMode	1191

@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/Stress/EnumerableMap/Counterexample.lean:Solidity.Examples.Stress.EnumerableMap.Counterexample.increase_changes_last_set": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

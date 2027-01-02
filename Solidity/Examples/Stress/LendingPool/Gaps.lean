@@ -10,7 +10,7 @@ closes it.  A leaf that is not closed is unknown, not false.  The guards are com
 are about `sol_prove`'s closer: `sol_auto` searches further, and closes some of the small ones below.
 -/
 namespace Solidity.Examples.Stress.LendingPool.Adapted
-local instance : InContract := ⟨LendingPool⟩
+local instance gapsContract : InContract := ⟨LendingPool⟩
 open scoped Scoped
 
 /-- Each leaf of the walk: whether it is within bounds, and whether it closes. -/

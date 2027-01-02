@@ -1,0 +1,51 @@
+{
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailDispatchLevelTransfer.lean:Solidity.ElabKnotLaws.RankClosed.TailDispatchLevelTransfer.earlier_floored_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailDispatchLevelTransfer.lean:Solidity.ElabKnotLaws.RankClosed.TailDispatchLevelTransfer.fails_at_bool8": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailDispatchLevelTransfer.lean:Solidity.ElabKnotLaws.RankClosed.TailDispatchLevelTransfer.floored_tree": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailDispatchLevelTransfer.lean:Solidity.ElabKnotLaws.RankClosed.TailDispatchLevelTransfer.level_le_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailDispatchLevelTransfer.lean:Solidity.ElabKnotLaws.RankClosed.TailDispatchLevelTransfer.level_stays_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailDispatchLevelTransfer.lean:Solidity.ElabKnotLaws.RankClosed.TailDispatchLevelTransfer.loops_tree": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailDispatchLevelTransfer.lean:Solidity.ElabKnotLaws.RankClosed.TailDispatchLevelTransfer.rank_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailDispatchLevelTransfer.lean:Solidity.ElabKnotLaws.RankClosed.TailDispatchLevelTransfer.rank_iff_of_covered_rise": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailDispatchLevelTransfer.lean:Solidity.ElabKnotLaws.RankClosed.TailDispatchLevelTransfer.written_edges": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Elab/KnotStable/RankClosed/TailDispatchLevelTransfer.lean:Solidity.ElabKnotLaws.RankClosed.TailDispatchLevelTransfer.written_tree": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

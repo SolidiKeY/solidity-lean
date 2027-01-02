@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/SumInvariants/WETH9.lean:Solidity.Examples.SumInvariants.WETH9.pinned": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

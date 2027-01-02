@@ -1,0 +1,1 @@
+| `Correctness/Elab/KnotStable/RankClosed/EntryShallowStructural.lean` | `inner` bounds successful results of the structural hoister given the same depth bound on knot callbacks. `arm` supplies the non-call cases for `knotF` and takes the ordinary call case as an input. |

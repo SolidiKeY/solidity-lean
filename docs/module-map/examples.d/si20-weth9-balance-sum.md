@@ -1,0 +1,1 @@
+| `Examples/SumInvariants/WETH9.lean` | WETH9: `transferFrom`, `transfer` and `approve` keep `sum(balanceOf)`, `deposit` raises it by `msg.value`; the contract's Ether covers the sum, with the entry credit explicit, so a funded and allowed transfer commits; a store violating that on which the credit reverts. `withdraw` is not covered: its call does not elaborate. |

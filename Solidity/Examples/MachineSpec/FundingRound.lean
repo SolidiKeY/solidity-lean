@@ -150,7 +150,7 @@ def model : System Specified PrimTy.uint.Denote Action where
     | .close => sol[Specified]{ close(); }
     | .claim v => withArg v sol[Specified]{ claim(0); }
 
-/-- The four facts, as one formula. -/
+/-- The range of `phase` and the four facts, as one formula. -/
 abbrev inv : Fml Specified [] := cinv[Specified]
 
 /-- The word at `phase`, as a clause reads it. -/
