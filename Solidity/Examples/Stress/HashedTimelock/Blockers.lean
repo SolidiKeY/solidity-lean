@@ -68,7 +68,7 @@ clause's quantifier cannot say `bytes32`; the frames in `HashedTimelock.sol` say
 
 /-- error: a quantifier ranges over uint, int, bool or address, not bytes32 -/
 #guard_msgs in
-def Quantified : Contract := contract!{
+example : Contract := contract!{
   mapping(bytes32 => uint256) m;
   ensures \forall bytes32 k; m[k] == \old(m[k]);
   function f() public { }
