@@ -43,9 +43,9 @@ AssumptionV2.ExpressionTraversal	158179	c06a57018b78f631
 AssumptionV2.LoopTraversal	24353	c06a57018b78f631
 AssumptionV2.ModifierTraversal	6738	c06a57018b78f631
 AssumptionV2.Provenance	1674722	c06a57018b78f631
-AssumptionV2.Reachability	18511
+AssumptionV2.Reachability	18511	c06a57018b78f631
 AssumptionV2.Recursive	400659	c06a57018b78f631
-AssumptionV2.Stability	1257247	c06a57018b78f631
+AssumptionV2.Stability	1257185	c06a57018b78f631
 AssumptionV2.StatementTraversal	92059	c06a57018b78f631
 AssumptionV2.Syntax	11037	c06a57018b78f631
 AssumptionV2.TraceClosure	1438	c06a57018b78f631
@@ -87,7 +87,7 @@ FailureRequest	62792	c06a57018b78f631
 FailureRequestAdmission	14210	c06a57018b78f631
 FailureRequestAdmissionHorizon	997	c06a57018b78f631
 FailureRequestAdmissionLaws	1777	c06a57018b78f631
-FailureRequestHorizon	16502	c06a57018b78f631
+FailureRequestHorizon	16503	c06a57018b78f631
 FailureResources	842
 FailureScopeStability	1194	c06a57018b78f631
 FailureTransactionApprox	7308	c06a57018b78f631
@@ -95,12 +95,12 @@ FailureTransactionGrowth	20232	c06a57018b78f631
 FailureTransactionStability	474	c06a57018b78f631
 Funds	1491	c06a57018b78f631
 Hoare	2918	c06a57018b78f631
-Horizon	66050	c06a57018b78f631
+Horizon	66012	c06a57018b78f631
 HorizonApproxExpressions	326683	c06a57018b78f631
 HorizonApproxStatements	1159330	c06a57018b78f631
 HorizonConst	288693	c06a57018b78f631
 HorizonDeploy	260945	c06a57018b78f631
-HorizonFuel	713657	c06a57018b78f631
+HorizonFuel	352203	c06a57018b78f631
 HorizonGrow	310718	c06a57018b78f631
 Infer	212056	c06a57018b78f631
 InferHelpers	605
@@ -193,7 +193,7 @@ Resolve	19691	c06a57018b78f631
 Resolved	64014	c06a57018b78f631
 Semantics	17221	c06a57018b78f631
 SemanticsExamples	57368	c06a57018b78f631
-Session	56967	c06a57018b78f631
+Session	56961	c06a57018b78f631
 SessionExamples	6050	c06a57018b78f631
 SoundnessExamples	290572
 State	9300
