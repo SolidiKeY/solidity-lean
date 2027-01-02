@@ -369,6 +369,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/RankClosed/EntryTryRoom.lean` | [et3r-rank-closed-entry-try-room.md](language.d/et3r-rank-closed-entry-try-room.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntryTupleLast.lean` | [et3r-rank-closed-entry-tuple-last.md](language.d/et3r-rank-closed-entry-tuple-last.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/EntryWritesCharge.lean` | [et3r-rank-closed-entry-writes-charge.md](language.d/et3r-rank-closed-entry-writes-charge.md) |  |
+| `Correctness/Elab/KnotStable/RankClosed/EntryWritesLast.lean` | [et3r-rank-closed-entry-writes-last.md](language.d/et3r-rank-closed-entry-writes-last.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/StatementErrorReserve.lean` | [et3r-rank-closed-error-reserve.md](language.d/et3r-rank-closed-error-reserve.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/RequireRequestTransfer.lean` | [et3r-rank-closed-final-core-require-tran.md](language.d/et3r-rank-closed-final-core-require-tran.md) |  |
 | `Correctness/Elab/KnotStable/RankClosed/SendWriteTargets.lean` | [et3r-rank-closed-final-core-send-targets.md](language.d/et3r-rank-closed-final-core-send-targets.md) |  |
