@@ -1074,7 +1074,7 @@ theorem CtxGood.locals {ctx : SpecCtx C} (g : CtxGood D ctx) (l : List (String �
     CtxGood D { ctx with locals := l } := ⟨g.storage, g.mem, g.refs⟩
 
 /-- **A clause's formula says the same past more locals** and whatever zeros
-the ledger lists; of any memory too if it names no memory reference. -/
+the ledger lists; of any memory too if its context has no memory reference. -/
 theorem alike : ∀ (n : Nat) (e : SpecExpr), sizeOf e < n → ∀ {ctx : SpecCtx C}, CtxGood D ctx →
     Yields (Alike D) (e.fml C ctx)
   | 0, _, h, _, _ => absurd h (Nat.not_lt_zero _)
