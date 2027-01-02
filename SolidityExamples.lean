@@ -1814,6 +1814,7 @@ import Solidity.Examples.TotalSpecs.RayMath
 import Solidity.Examples.TotalSpecs.RefundEscrow
 import Solidity.Examples.TotalSpecs.Reverse
 import Solidity.Examples.TotalSpecs.RingBuffer
+import Solidity.Examples.TotalSpecs.RoleMint
 import Solidity.Examples.TotalSpecs.Rotate
 import Solidity.Examples.TotalSpecs.Saturating
 import Solidity.Examples.TotalSpecs.SendContract
