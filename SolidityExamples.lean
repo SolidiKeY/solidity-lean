@@ -1382,6 +1382,7 @@ import Solidity.Examples.Stress.GovernorTimelock.Blockers
 import Solidity.Examples.Stress.HashedTimelock
 import Solidity.Examples.Stress.HashedTimelock.AnyId
 import Solidity.Examples.Stress.HashedTimelock.Blockers
+import Solidity.Examples.Stress.HashedTimelock.GrownCall
 import Solidity.Examples.Stress.HashedTimelock.Runs
 import Solidity.Examples.Stress.HookedToken
 import Solidity.Examples.Stress.HookedToken.Callbacks
