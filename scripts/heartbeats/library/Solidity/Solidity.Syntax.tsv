@@ -8,17 +8,32 @@ Elab	1
 Elab.Arms	415215
 Elab.CallFrameIntegrationV2	220296
 Elab.CallFrameProducerV2	203123
+Elab.CallMeasure	172416	c06a57018b78f631
+Elab.CallOutput	305793	c06a57018b78f631
 Elab.Context	165083
 Elab.ExternalReturnAdmissionV2	21543	c06a57018b78f631
+Elab.KnotV2	1053	c06a57018b78f631
 Elab.Lower	326505
+Elab.MeasureV2	27752	c06a57018b78f631
 Elab.MeasureV3	77628	c06a57018b78f631
+Elab.MeasureV3.Foundation	121577	c06a57018b78f631
+Elab.MeasureV3.Narrow	351666	c06a57018b78f631
 Elab.MeasureV3.Preprocessing	117505	c06a57018b78f631
 Elab.MeasureV3.PreprocessingGeneral	12064	c06a57018b78f631
+Elab.MeasureV3.SignedWrapPotential	83830	c06a57018b78f631
+Elab.MeasureV3.SlicePrelude	318902	c06a57018b78f631
+Elab.MeasureV3.StatementChildren	1218	c06a57018b78f631
+Elab.MeasureV3.StructLiterals	7582	c06a57018b78f631
 Elab.MeasureV3.WrittenCallBudgets	8028	c06a57018b78f631
 Elab.ModifiedCallbackClosureV2.Stratified	2733	c06a57018b78f631
+Elab.NarrowBounds	196	c06a57018b78f631
+Elab.NarrowPreprocessingCompat	22201	c06a57018b78f631
+Elab.NarrowPreprocessingHeight	17438	c06a57018b78f631
+Elab.NarrowPreprocessingTraversal	296800	c06a57018b78f631
 Elab.Panic	7744	c06a57018b78f631
 Elab.SliceCopy	844
 Elab.SliceOpenTotal	20997
+Elab.StatementPreprocessingControl	123106	c06a57018b78f631
 Elab.Stmt	267031
 Elab.Surface.Accepted	36434	c06a57018b78f631
 Elab.Surface.CheckedLaws	32416	c06a57018b78f631

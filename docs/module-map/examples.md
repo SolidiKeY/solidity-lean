@@ -690,6 +690,11 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Stress/HashedTimelock/AnyId.lean` | [st-hashed-timelock.md](examples.d/st-hashed-timelock.md) |  |
 | `Examples/Stress/HashedTimelock/Blockers.lean` | [st-hashed-timelock.md](examples.d/st-hashed-timelock.md) |  |
 | `Examples/Stress/HashedTimelock/Runs.lean` | [st-hashed-timelock.md](examples.d/st-hashed-timelock.md) |  |
+| `Examples/Stress/HashedTimelock/GrownCall.lean` | [st-hashed-timelock.md](examples.d/st-hashed-timelock.md) |  |
+| `Examples/Stress/HashedTimelock/Claim.lean` | [st-hashed-timelock.md](examples.d/st-hashed-timelock.md) |  |
+| `Examples/Stress/HashedTimelock/Settled.lean` | [st-hashed-timelock.md](examples.d/st-hashed-timelock.md) |  |
+| `Examples/Stress/HashedTimelock/AnyIdGuards.lean` | [st-hashed-timelock.md](examples.d/st-hashed-timelock.md) |  |
+| `Examples/Stress/HashedTimelock/SettledRuns.lean` | [st-hashed-timelock.md](examples.d/st-hashed-timelock.md) |  |
 | `Examples/Stress/HookedToken.lean` | [st-hooked-token.md](examples.d/st-hooked-token.md) |  |
 | `Examples/Stress/HookedToken/Callbacks.lean` | [st-hooked-token.md](examples.d/st-hooked-token.md) |  |
 | `Examples/Stress/HookedToken/Sum.lean` | [st-hooked-token.md](examples.d/st-hooked-token.md) |  |
@@ -764,8 +769,10 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/StateMachine.lean` | [ts3d-state-machine-total.md](examples.d/ts3d-state-machine-total.md) |  |
 | `Examples/TotalSpecs/RayMath.lean` | [ts3f-ray-math-total.md](examples.d/ts3f-ray-math-total.md) |  |
 | `Examples/TotalSpecs/Average.lean` | [ts3i-average-total.md](examples.d/ts3i-average-total.md) |  |
+| `Examples/TotalSpecs/SignedAbs.lean` | [ts3k-signed-abs-total.md](examples.d/ts3k-signed-abs-total.md) |  |
 | `Examples/TotalSpecs/MultiOwned.lean` | [ts3n-multi-owned-total.md](examples.d/ts3n-multi-owned-total.md) |  |
 | `Examples/TotalSpecs/AccessRestriction.lean` | [ts3o-access-restriction-total.md](examples.d/ts3o-access-restriction-total.md) |  |
+| `Examples/TotalSpecs/RoleMint.lean` | [ts3q-role-mint-total.md](examples.d/ts3q-role-mint-total.md) |  |
 | `Examples/TotalSpecs/VestingWalletRelease.lean` | [ts4l-vesting-release-total.md](examples.d/ts4l-vesting-release-total.md) |  |
 | `Examples/TotalSpecs/EtherTimeLock.lean` | [ts4y-ether-time-lock-total.md](examples.d/ts4y-ether-time-lock-total.md) |  |
 | `Examples/TotalSpecs/EnglishAuction.lean` | [ts6i-english-auction-total.md](examples.d/ts6i-english-auction-total.md) |  |

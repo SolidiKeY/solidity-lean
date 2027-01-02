@@ -77,8 +77,12 @@ where
     same (.name t.supply) (.binop op (.old (.name t.supply)) (v a))
 /-- The call a move of an external token owes: `safeTransferFrom(party, this, amount)`
 when `inbound`, else `safeTransfer(party, amount)`. It is data: that the body makes this
-call is not part of the function's obligation, which speaks of the held variable alone. -/
+call is not part of the function's obligation, whose clauses for this token speak only of the
+held variable and of the party not being `this`. -/
 structure CallOb where (token : ExtToken) (inbound : Bool) (party amount : SpecExpr)
+/-- The move that owes the call, with `this` on its other side. -/
+def CallOb.op (o : CallOb) : Op :=
+  if o.inbound then .moves o.amount o.party (.name "this") else .moves o.amount (.name "this") o.party
 /-- What `standard` on a token line assumes. -/
 def standard : List ProtocolAssumption := [.standardERC20, .balanceAccounting]
 /-- What a move needs assumed: only a receiver depends on there being no fee. -/
@@ -89,12 +93,13 @@ def Token.call? (C : Contract) (d : FunDecl) : Token → Option Op → Option Ca
   | .ext t, some (.moves a x y) => if isThis C d x == isThis C d y then none else
       some ⟨t, isThis C d y, if isThis C d y then x else y, a⟩
   | _, _ => none
-/-- What a function owes of the token: its clause, or that nothing changes. -/
+/-- What a function owes of the token: its clause, or that nothing changes. A move of an
+external token owes too that the other party is not `this`: a move to oneself changes nothing. -/
 def Token.ensures (C : Contract) (d : FunDecl) (op : Option Op) : Token → List SpecExpr
   | .own t => t.ensures (atEntry C d) op
   | .ext t => match (Token.ext t).call? C d op with
     | none => [kept (.name t.held)]
-    | some c => [same (.name t.held) (.binop (if c.inbound then .add else .sub)
+    | some c => [differ (atEntry C d c.party) (.name "this"), same (.name t.held) (.binop (if c.inbound then .add else .sub)
         (.old (.name t.held)) (atEntry C d c.amount))]
 structure FnSpec where (fn : Name) (spec : FunSpec) (calls : List CallOb)
 /-- One specification per public or external function, with no `requires`: every

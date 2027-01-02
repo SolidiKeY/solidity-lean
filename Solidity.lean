@@ -2351,6 +2351,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryCapturePasses
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryCoderFields
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryDeclaredCallValue
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryDecodeTupleLast
+import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryDecodeTupleSites
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryDepthDispatch
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryDepthErrorEdges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryDepthHoist
@@ -2359,6 +2360,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryEnumNames
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryErrorLoops
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryFloorCall
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryFloorHoist
+import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryFloorStatement
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryGetterLast
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryLastComponent
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryLastSourceLoop
@@ -2404,6 +2406,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryTupleLast
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryTupleSpecial
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryTurnRoutes
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryWritesCharge
+import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryWritesLast
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ErrorRequestTransfer
 import Solidity.Correctness.Elab.KnotStable.RankClosed.FinalRankOutputs
 import Solidity.Correctness.Elab.KnotStable.RankClosed.FreshCallValue
@@ -2468,6 +2471,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.RequireRequestTransfer
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ReservedOutputCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedBuiltinRequestTransfer
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedBytePrefixTransfer
+import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedEncoderOperandTransfer
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedEntryAssembly
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedEntryClosed
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedEntryRoute
@@ -2489,6 +2493,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.SlicePayment
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceRawBoundsReserved
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceRawOpenTransfer
 import Solidity.Correctness.Elab.KnotStable.RankClosed.SliceReservedRequests
+import Solidity.Correctness.Elab.KnotStable.RankClosed.SlicesAnyRank
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementAbiDecodeTuples
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementAllGasSendGeneralOrder
 import Solidity.Correctness.Elab.KnotStable.RankClosed.StatementAnyRank
@@ -3161,8 +3166,10 @@ import Solidity.Correctness.Panic.Main
 import Solidity.Correctness.Panic.Preimages
 import Solidity.Correctness.Panic.Preimages.Checks
 import Solidity.Correctness.Panic.Preimages.Good
+import Solidity.Correctness.Panic.Preimages.Passes
 import Solidity.Correctness.Panic.Preimages.Replay
 import Solidity.Correctness.Panic.Preimages.Slots
+import Solidity.Correctness.Panic.Preimages.Success
 import Solidity.Correctness.Panic.Provenance
 import Solidity.Correctness.Panic.Provenance.Control
 import Solidity.Correctness.Panic.Provenance.Eval
@@ -3198,6 +3205,7 @@ import Solidity.Dedup.Preserved
 import Solidity.DocLint.Calibration
 import Solidity.DocLint.Corpus
 import Solidity.DocLint.Model
+import Solidity.Docs.CommentsAsCode
 import Solidity.Docs.HistoryPurged
 import Solidity.Docs.HistoryPurged.Corpus
 import Solidity.Docs.ProseCalibrated
@@ -3930,6 +3938,7 @@ import Solidity.Goals.CallSummarySound
 import Solidity.Goals.CertificateCheckSound
 import Solidity.Goals.CleanTailFlowCheck
 import Solidity.Goals.CommentsAsCode
+import Solidity.Goals.CommentsAsCodeProposal
 import Solidity.Goals.CounterexamplesReplayed
 import Solidity.Goals.DedupStatementsPreserved
 import Solidity.Goals.DifferentialAgreement
@@ -4007,6 +4016,7 @@ import Solidity.Goals.StmtTraceExistence
 import Solidity.Goals.StructuralTotalWide
 import Solidity.Goals.SumInvariants
 import Solidity.Goals.Taclets
+import Solidity.Goals.TokenSpecs
 import Solidity.Goals.Total
 import Solidity.Goals.TotalSpecs
 import Solidity.Goals.TotalWide
@@ -5279,6 +5289,7 @@ import Solidity.TokenSpec.Fresh
 import Solidity.TokenSpec.Obligation
 import Solidity.TokenSpec.OldKept
 import Solidity.TokenSpec.Reads
+import Solidity.TokenSpec.Terms
 import Solidity.TokenSpec.Translate
 import Solidity.Tools.CallFunctionShare
 import Solidity.Tools.Common

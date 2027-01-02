@@ -504,6 +504,7 @@ import Solidity.Examples.Goals.CallSummarySound
 import Solidity.Examples.Goals.CertificateCheckSound
 import Solidity.Examples.Goals.CleanTailFlowCheck
 import Solidity.Examples.Goals.CommentsAsCode
+import Solidity.Examples.Goals.CommentsAsCodeProposal
 import Solidity.Examples.Goals.CounterexamplesReplayed
 import Solidity.Examples.Goals.DedupStatementsPreserved
 import Solidity.Examples.Goals.DifferentialAgreement
@@ -569,6 +570,7 @@ import Solidity.Examples.Goals.SumInvariants
 import Solidity.Examples.Goals.SurfaceLoops
 import Solidity.Examples.Goals.TacletShapesAgree
 import Solidity.Examples.Goals.Taclets
+import Solidity.Examples.Goals.TokenSpecs
 import Solidity.Examples.Goals.Total
 import Solidity.Examples.Goals.TotalSpecs
 import Solidity.Examples.Goals.TotalWide
@@ -1380,8 +1382,13 @@ import Solidity.Examples.Stress.GovernorTimelock
 import Solidity.Examples.Stress.GovernorTimelock.Blockers
 import Solidity.Examples.Stress.HashedTimelock
 import Solidity.Examples.Stress.HashedTimelock.AnyId
+import Solidity.Examples.Stress.HashedTimelock.AnyIdGuards
 import Solidity.Examples.Stress.HashedTimelock.Blockers
+import Solidity.Examples.Stress.HashedTimelock.Claim
+import Solidity.Examples.Stress.HashedTimelock.GrownCall
 import Solidity.Examples.Stress.HashedTimelock.Runs
+import Solidity.Examples.Stress.HashedTimelock.Settled
+import Solidity.Examples.Stress.HashedTimelock.SettledRuns
 import Solidity.Examples.Stress.HookedToken
 import Solidity.Examples.Stress.HookedToken.Callbacks
 import Solidity.Examples.Stress.HookedToken.Model
@@ -1814,9 +1821,11 @@ import Solidity.Examples.TotalSpecs.RayMath
 import Solidity.Examples.TotalSpecs.RefundEscrow
 import Solidity.Examples.TotalSpecs.Reverse
 import Solidity.Examples.TotalSpecs.RingBuffer
+import Solidity.Examples.TotalSpecs.RoleMint
 import Solidity.Examples.TotalSpecs.Rotate
 import Solidity.Examples.TotalSpecs.Saturating
 import Solidity.Examples.TotalSpecs.SendContract
+import Solidity.Examples.TotalSpecs.SignedAbs
 import Solidity.Examples.TotalSpecs.SimpleAuction
 import Solidity.Examples.TotalSpecs.SliceCopy
 import Solidity.Examples.TotalSpecs.SolmateERC20

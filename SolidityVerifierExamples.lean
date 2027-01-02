@@ -236,6 +236,7 @@ import Solidity.Examples.Goals.SumInvariants
 import Solidity.Examples.Goals.SurfaceLoops
 import Solidity.Examples.Goals.TacletShapesAgree
 import Solidity.Examples.Goals.Taclets
+import Solidity.Examples.Goals.TokenSpecs
 import Solidity.Examples.Goals.TotalSpecs
 import Solidity.Examples.Goals.Verifier
 import Solidity.Examples.Goals.VerifierPackageIndependent
@@ -562,9 +563,9 @@ import Solidity.Examples.Stress.EnumerableMap.Counterexample
 import Solidity.Examples.Stress.EnumerableMap.Steps
 import Solidity.Examples.Stress.GovernorTimelock
 import Solidity.Examples.Stress.GovernorTimelock.Blockers
-import Solidity.Examples.Stress.HashedTimelock.AnyId
+import Solidity.Examples.Stress.HashedTimelock.AnyIdGuards
 import Solidity.Examples.Stress.HashedTimelock.Blockers
-import Solidity.Examples.Stress.HashedTimelock.Runs
+import Solidity.Examples.Stress.HashedTimelock.SettledRuns
 import Solidity.Examples.Stress.HookedToken
 import Solidity.Examples.Stress.LendingPool
 import Solidity.Examples.Stress.LendingPool.Functions
@@ -601,7 +602,6 @@ import Solidity.Examples.SumInvariants.Pausable
 import Solidity.Examples.SumInvariants.SimpleAuction
 import Solidity.Examples.SumInvariants.StakingPool
 import Solidity.Examples.SumInvariants.StakingRewards
-import Solidity.Examples.SumInvariants.SwcWallet
 import Solidity.Examples.SumInvariants.TimeLock
 import Solidity.Examples.SumInvariants.TwoPools
 import Solidity.Examples.SumInvariants.WETH9
@@ -802,9 +802,7 @@ import Solidity.Examples.TotalSpecs.ConstructorOrder
 import Solidity.Examples.TotalSpecs.Division
 import Solidity.Examples.TotalSpecs.DocsBallot
 import Solidity.Examples.TotalSpecs.DutchAuction
-import Solidity.Examples.TotalSpecs.ERC20
 import Solidity.Examples.TotalSpecs.ERC20Burnable
-import Solidity.Examples.TotalSpecs.ERC20Capped
 import Solidity.Examples.TotalSpecs.ERC20Pausable
 import Solidity.Examples.TotalSpecs.ERC4626
 import Solidity.Examples.TotalSpecs.ERC721
@@ -833,7 +831,6 @@ import Solidity.Examples.TotalSpecs.KingOfEther
 import Solidity.Examples.TotalSpecs.LinearInterest
 import Solidity.Examples.TotalSpecs.LinearSearch
 import Solidity.Examples.TotalSpecs.LinkedList
-import Solidity.Examples.TotalSpecs.Log2
 import Solidity.Examples.TotalSpecs.Maximum
 import Solidity.Examples.TotalSpecs.MinMax
 import Solidity.Examples.TotalSpecs.ModifierOverride
@@ -856,9 +853,11 @@ import Solidity.Examples.TotalSpecs.RateLimiter
 import Solidity.Examples.TotalSpecs.RayMath
 import Solidity.Examples.TotalSpecs.Reverse
 import Solidity.Examples.TotalSpecs.RingBuffer
+import Solidity.Examples.TotalSpecs.RoleMint
 import Solidity.Examples.TotalSpecs.Rotate
 import Solidity.Examples.TotalSpecs.Saturating
 import Solidity.Examples.TotalSpecs.SendContract
+import Solidity.Examples.TotalSpecs.SignedAbs
 import Solidity.Examples.TotalSpecs.SimpleAuction
 import Solidity.Examples.TotalSpecs.SolmateERC20
 import Solidity.Examples.TotalSpecs.Sqrt

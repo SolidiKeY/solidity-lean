@@ -1,0 +1,12 @@
+{
+ "Solidity/Examples/Stress/HashedTimelock/GrownCall.lean:Solidity.Examples.Stress.HashedTimelock.GrownCall.grow_valid": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Stress/HashedTimelock/GrownCall.lean:Solidity.Examples.Stress.HashedTimelock.GrownCall.holds_callGrown": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

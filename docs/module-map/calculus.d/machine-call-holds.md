@@ -1,1 +1,1 @@
-| `MachineSpec/ObligationRun/Call.lean` | A program ends alike from two ledgers that differ in which addresses they list at `0` (`Call.prog_blind`). |
+| `MachineSpec/ObligationRun/Call.lean` | A program ends alike from two ledgers that differ in which addresses they list at `0` (`Call.prog_blind`); a compiled clause says the same from both and past more locals (`Call.alike`). |
