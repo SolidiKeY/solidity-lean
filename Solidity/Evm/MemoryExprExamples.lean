@@ -112,8 +112,10 @@ def guarded : Prog C Γ Γ :=
   .cons (.require (.binop .lt rfl rfl a b)) (.cons (.assignLocal .here sumProduct) .nil)
 def checkedGuard : Compiler.Compilation 0 (Frag.init Γ) guarded :=
   (Compiler.compile 0 (Frag.init Γ) guarded).get (by decide +kernel)
-theorem guard_simulates : checkedGuard.Agrees 1 4 base σ machine :=
-  checkedGuard.correct ⟨fixture_repr, by decide +kernel, .inl (by decide +kernel)⟩
+theorem guard_simulates : checkedGuard.Agrees 1 4 base σ machine := by
+  apply checkedGuard.correct
+  rw [checkedGuard.memory_input (by decide +kernel)]
+  exact ⟨fixture_repr, by decide +kernel, .inl (by decide +kernel)⟩
 
 private def localResult (out : TRes (Solidity.Out C CompileExamples.H Γ)) : Option Int :=
   match out with | .ok o => some (TEnv.get (.here : Idx Γ (.val .uint)) o.st.env).1 | _ => none
@@ -409,8 +411,10 @@ def sequence : Prog D Γ Γ :=
 def compiled : Compiler.Compilation 0 (Frag.init Γ) sequence :=
   (Compiler.compile 0 (Frag.init Γ) sequence).get (by decide +kernel)
 
-theorem storage_memory_simulate : compiled.Agrees 1 6 base state machine :=
-  compiled.correct ⟨fixture, by decide +kernel, .inl (by decide +kernel)⟩
+theorem storage_memory_simulate : compiled.Agrees 1 6 base state machine := by
+  apply compiled.correct
+  rw [compiled.memory_input (by decide +kernel)]
+  exact ⟨fixture, by decide +kernel, .inl (by decide +kernel)⟩
 
 private def sourceRead (v : Val D Γ .uint) : Option Int :=
   match sequence.run state with

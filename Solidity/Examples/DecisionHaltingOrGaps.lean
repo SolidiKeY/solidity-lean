@@ -146,37 +146,58 @@ private theorem refuted_of_check {C : Contract} (φ : Fml C [])
   | refuted σ => exact ⟨σ, rfl, decideGoal_refutes hd⟩
   | unknown => rw [hd] at h; cases h
 
+/-- On a covered hash-free leaf the decision answers, so validity settles it
+without evaluating the decision. -/
+private theorem proved_of_valid {C : Contract} {φ : Fml C []} (hc : φ.Covered = true)
+    (hh : φ.hasHash = false) (hv : Fml.Valid φ) : decideGoal φ = .proved := by
+  unfold decideGoal
+  rw [hh, if_neg Bool.false_ne_true]
+  exact (decideLeaf_proved_iff hc).mpr hv
+
+private theorem refuted_of_notValid {C : Contract} {φ : Fml C []} (hc : φ.Covered = true)
+    (hh : φ.hasHash = false) (hv : ¬ Fml.Valid φ) :
+    ∃ σ : State C [], decideGoal φ = .refuted σ ∧ ¬ Fml.holdsH σ φ := by
+  cases hd : decideGoal φ with
+  | proved => exact absurd ((Fml.validH_iff hh).mp (decideGoal_sound hd)) hv
+  | refuted σ => exact ⟨σ, rfl, decideGoal_refutes hd⟩
+  | unknown => exact absurd hd (decideGoal_complete hc hh)
+
+/-- The three leaves share the block `floorBlock`: one kernel check reads it once. -/
+private theorem apf_checks : ((floorClaim 1).Covered = true ∧ floorBad.Covered = true) ∧
+    (floorClaim 0).Covered = true ∧ refutedCheck (decideGoal (floorClaim 0)) = true := by
+  decide +kernel
+
 /-- `floorClaim 1` is in the target. -/
 theorem validAPF_target : (floorClaim 1).inTarget {} = true := by decide +kernel
 /-- The former unknown is covered by the decided partial-OR floor family. -/
-theorem validAPF_covered : (floorClaim 1).Covered = true := by decide +kernel
+theorem validAPF_covered : (floorClaim 1).Covered = true := apf_checks.1.1
 /-- `floorClaim 1`: proved. -/
 theorem validAPF_proved : decideGoal (floorClaim 1) = .proved :=
-  proved_of_check (floorClaim 1) (by decide +kernel)
+  proved_of_valid validAPF_covered (by decide +kernel) floorClaim_one_valid
 
 /-- `floorClaim 0` is in the target. -/
 theorem zeroAPF_target : (floorClaim 0).inTarget {} = true := by decide +kernel
 /-- `floorClaim 0` is covered. -/
-theorem zeroAPF_covered : (floorClaim 0).Covered = true := by decide +kernel
+theorem zeroAPF_covered : (floorClaim 0).Covered = true := apf_checks.2.1
 /-- Key zero is unconstrained when the scalar is zero: a certified countermodel. -/
 theorem zeroAPF_refuted : ∃ σ : State FloorProbe [],
     decideGoal (floorClaim 0) = .refuted σ ∧ ¬ Fml.holdsH σ (floorClaim 0) :=
-  refuted_of_check (floorClaim 0) (by decide +kernel)
+  refuted_of_check (floorClaim 0) apf_checks.2.2
 
 /-- `floorBad` is in the target. -/
 theorem falseAPF_target : (floorBad).inTarget {} = true := by decide +kernel
 /-- `floorBad` is covered. -/
-theorem falseAPF_covered : (floorBad).Covered = true := by decide +kernel
+theorem falseAPF_covered : (floorBad).Covered = true := apf_checks.1.2
 /-- `floorBad`: a certified countermodel. -/
 theorem falseAPF_refuted : ∃ σ : State FloorProbe [],
     decideGoal floorBad = .refuted σ ∧ ¬ Fml.holdsH σ floorBad :=
-  refuted_of_check floorBad (by decide +kernel)
+  refuted_of_notValid falseAPF_covered (by decide +kernel) floorBad_notValid
 
 theorem guarded_proved : decideGoal guarded = .proved :=
   proved_of_check guarded (by decide +kernel)
 theorem guarded_validH : Fml.ValidH guarded := decideGoal_sound guarded_proved
 theorem reflexive_proved : decideGoal reflexive = .proved :=
-  proved_of_check reflexive (by decide +kernel)
+  proved_of_valid (by decide +kernel) (by decide +kernel) fun _ _ => rfl
 theorem quantified_refuted : ∃ σ : State Bank [],
     decideGoal quantified = .refuted σ ∧ ¬ Fml.holdsH σ quantified :=
   refuted_of_check quantified (by decide +kernel)
