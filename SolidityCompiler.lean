@@ -331,6 +331,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.EntrySlicesField
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntrySpreadHoist
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryStatementInit
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryTryPaid
+import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryWritesLast
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ErrorRequestTransfer
 import Solidity.Correctness.Elab.KnotStable.RankClosed.FinalRankOutputs
 import Solidity.Correctness.Elab.KnotStable.RankClosed.FreshCallValuePaymentCharges
@@ -349,6 +350,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.RaisedTail
 import Solidity.Correctness.Elab.KnotStable.RankClosed.RequireRequestTransfer
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedBuiltinRequestTransfer
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedBytePrefixTransfer
+import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedEncoderOperandTransfer
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedGeneratedValue
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedOperandTransfer
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedReservedRequests
@@ -519,6 +521,7 @@ import Solidity.Correctness.Lowering.Unchecked.PowerCutoffWitness
 import Solidity.Correctness.Lowering.Unchecked.VersionedPowerWitness
 import Solidity.Correctness.Lowering.Unchecked.WordUpdateWitness
 import Solidity.Correctness.Panic.Preimages
+import Solidity.Correctness.Panic.Preimages.Passes
 import Solidity.Correctness.Panic.Session.Checks
 import Solidity.Correctness.Sim.Examples
 import Solidity.Correctness.Surface.CompiledCode

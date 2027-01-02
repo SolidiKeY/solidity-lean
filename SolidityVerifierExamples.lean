@@ -801,9 +801,7 @@ import Solidity.Examples.TotalSpecs.ConstructorOrder
 import Solidity.Examples.TotalSpecs.Division
 import Solidity.Examples.TotalSpecs.DocsBallot
 import Solidity.Examples.TotalSpecs.DutchAuction
-import Solidity.Examples.TotalSpecs.ERC20
 import Solidity.Examples.TotalSpecs.ERC20Burnable
-import Solidity.Examples.TotalSpecs.ERC20Capped
 import Solidity.Examples.TotalSpecs.ERC20Pausable
 import Solidity.Examples.TotalSpecs.ERC4626
 import Solidity.Examples.TotalSpecs.ERC721
@@ -854,6 +852,7 @@ import Solidity.Examples.TotalSpecs.RateLimiter
 import Solidity.Examples.TotalSpecs.RayMath
 import Solidity.Examples.TotalSpecs.Reverse
 import Solidity.Examples.TotalSpecs.RingBuffer
+import Solidity.Examples.TotalSpecs.RoleMint
 import Solidity.Examples.TotalSpecs.Rotate
 import Solidity.Examples.TotalSpecs.Saturating
 import Solidity.Examples.TotalSpecs.SendContract

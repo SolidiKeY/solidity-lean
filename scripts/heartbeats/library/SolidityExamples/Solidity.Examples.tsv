@@ -468,6 +468,7 @@ Goals.BenchmarkCorpus	10
 Goals.CallSummarySound	5655	c06a57018b78f631
 Goals.CertificateCheckSound	33165	c06a57018b78f631
 Goals.CleanTailFlowCheck	4637	c06a57018b78f631
+Goals.CommentsAsCodeProposal	3592	c06a57018b78f631
 Goals.CounterexamplesReplayed	3394
 Goals.DocHistoryPurged	6145
 Goals.DocLintClean	150	c06a57018b78f631
@@ -491,7 +492,7 @@ Goals.LoopsProducer	13768
 Goals.LowerLoopsValidated	9	c06a57018b78f631
 Goals.LoweringSessionV2	1428	c06a57018b78f631
 Goals.MachineSpecs	161	c06a57018b78f631
-Goals.OffCriticalPath	49751	c06a57018b78f631
+Goals.OffCriticalPath	49906	c06a57018b78f631
 Goals.OpcodeEval	486	c06a57018b78f631
 Goals.OracleRatchetGated	1308
 Goals.Panic	9379	c06a57018b78f631
@@ -922,7 +923,7 @@ RedTeam.Hunt.InvariantFilter	420961	c06a57018b78f631
 RedTeam.Hunt.IrReader	91882	c06a57018b78f631
 RedTeam.Hunt.LabelsPredicates	56407	c06a57018b78f631
 RedTeam.Hunt.LibraryCalls	125561	c06a57018b78f631
-RedTeam.Hunt.LibraryCallsSourceAdmission	41985	c06a57018b78f631
+RedTeam.Hunt.LibraryCallsSourceAdmission	325791	c06a57018b78f631
 RedTeam.Hunt.LoopFrames	69245	c06a57018b78f631
 RedTeam.Hunt.LowLevelCalls	102482	c06a57018b78f631
 RedTeam.Hunt.MachineSpec	56520	c06a57018b78f631
@@ -1550,6 +1551,7 @@ TotalSpecs.RayMath	285807	c06a57018b78f631
 TotalSpecs.RefundEscrow	437509	c06a57018b78f631
 TotalSpecs.Reverse	100153	c06a57018b78f631
 TotalSpecs.RingBuffer	604435	c06a57018b78f631
+TotalSpecs.RoleMint	895801	c06a57018b78f631
 TotalSpecs.Rotate	48226	c06a57018b78f631
 TotalSpecs.Saturating	632402	c06a57018b78f631
 TotalSpecs.SendContract	135143	c06a57018b78f631

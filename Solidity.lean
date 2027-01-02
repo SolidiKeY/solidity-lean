@@ -2405,6 +2405,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryTupleLast
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryTupleSpecial
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryTurnRoutes
 import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryWritesCharge
+import Solidity.Correctness.Elab.KnotStable.RankClosed.EntryWritesLast
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ErrorRequestTransfer
 import Solidity.Correctness.Elab.KnotStable.RankClosed.FinalRankOutputs
 import Solidity.Correctness.Elab.KnotStable.RankClosed.FreshCallValue
@@ -2469,6 +2470,7 @@ import Solidity.Correctness.Elab.KnotStable.RankClosed.RequireRequestTransfer
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ReservedOutputCharges
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedBuiltinRequestTransfer
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedBytePrefixTransfer
+import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedEncoderOperandTransfer
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedEntryAssembly
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedEntryClosed
 import Solidity.Correctness.Elab.KnotStable.RankClosed.ScopedEntryRoute
@@ -3163,8 +3165,10 @@ import Solidity.Correctness.Panic.Main
 import Solidity.Correctness.Panic.Preimages
 import Solidity.Correctness.Panic.Preimages.Checks
 import Solidity.Correctness.Panic.Preimages.Good
+import Solidity.Correctness.Panic.Preimages.Passes
 import Solidity.Correctness.Panic.Preimages.Replay
 import Solidity.Correctness.Panic.Preimages.Slots
+import Solidity.Correctness.Panic.Preimages.Success
 import Solidity.Correctness.Panic.Provenance
 import Solidity.Correctness.Panic.Provenance.Control
 import Solidity.Correctness.Panic.Provenance.Eval
@@ -3200,6 +3204,7 @@ import Solidity.Dedup.Preserved
 import Solidity.DocLint.Calibration
 import Solidity.DocLint.Corpus
 import Solidity.DocLint.Model
+import Solidity.Docs.CommentsAsCode
 import Solidity.Docs.HistoryPurged
 import Solidity.Docs.HistoryPurged.Corpus
 import Solidity.Docs.ProseCalibrated
@@ -3932,6 +3937,7 @@ import Solidity.Goals.CallSummarySound
 import Solidity.Goals.CertificateCheckSound
 import Solidity.Goals.CleanTailFlowCheck
 import Solidity.Goals.CommentsAsCode
+import Solidity.Goals.CommentsAsCodeProposal
 import Solidity.Goals.CounterexamplesReplayed
 import Solidity.Goals.DedupStatementsPreserved
 import Solidity.Goals.DifferentialAgreement

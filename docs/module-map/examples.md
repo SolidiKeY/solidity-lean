@@ -767,6 +767,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalSpecs/SignedAbs.lean` | [ts3k-signed-abs-total.md](examples.d/ts3k-signed-abs-total.md) |  |
 | `Examples/TotalSpecs/MultiOwned.lean` | [ts3n-multi-owned-total.md](examples.d/ts3n-multi-owned-total.md) |  |
 | `Examples/TotalSpecs/AccessRestriction.lean` | [ts3o-access-restriction-total.md](examples.d/ts3o-access-restriction-total.md) |  |
+| `Examples/TotalSpecs/RoleMint.lean` | [ts3q-role-mint-total.md](examples.d/ts3q-role-mint-total.md) |  |
 | `Examples/TotalSpecs/VestingWalletRelease.lean` | [ts4l-vesting-release-total.md](examples.d/ts4l-vesting-release-total.md) |  |
 | `Examples/TotalSpecs/EtherTimeLock.lean` | [ts4y-ether-time-lock-total.md](examples.d/ts4y-ether-time-lock-total.md) |  |
 | `Examples/TotalSpecs/EnglishAuction.lean` | [ts6i-english-auction-total.md](examples.d/ts6i-english-auction-total.md) |  |
