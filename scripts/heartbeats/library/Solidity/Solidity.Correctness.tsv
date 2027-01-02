@@ -195,6 +195,7 @@ Elab.KnotStable.RankClosed.EntryTupleLast	214052	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntryTupleSpecial	236510	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntryTurnRoutes	278537	c06a57018b78f631
 Elab.KnotStable.RankClosed.EntryWritesCharge	239205	c06a57018b78f631
+Elab.KnotStable.RankClosed.EntryWritesLast	575596	c06a57018b78f631
 Elab.KnotStable.RankClosed.ErrorRequestTransfer	8424	c06a57018b78f631
 Elab.KnotStable.RankClosed.FinalRankOutputs	22079	c06a57018b78f631
 Elab.KnotStable.RankClosed.FreshCallValue	74156	c06a57018b78f631
