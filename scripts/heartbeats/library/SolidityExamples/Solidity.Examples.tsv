@@ -233,7 +233,7 @@ ContractTypes	1875
 Correctness.CompiledTwinMigrationV2	53275	c06a57018b78f631
 Correctness.ExternalReturnDataV2	9145	c06a57018b78f631
 Correctness.Lowering.EmptyCallerInitial	271	c06a57018b78f631
-Decision	467790	c06a57018b78f631
+Decision	143415	c06a57018b78f631
 DecisionArithmetic	1	c06a57018b78f631
 DecisionArrayCore	14863	c06a57018b78f631
 DecisionArrayGaps	64491	c06a57018b78f631
@@ -1153,11 +1153,11 @@ Source.AssumptionV2EventApproximation	879	c06a57018b78f631
 Source.AssumptionV2EventCallbacks	2138	c06a57018b78f631
 Source.AssumptionV2EventControl	43830	c06a57018b78f631
 Source.AssumptionV2EventExpressions	54207	c06a57018b78f631
-Source.AssumptionV2EventFamily	76816	c06a57018b78f631
+Source.AssumptionV2EventFamily	76821	c06a57018b78f631
 Source.AssumptionV2EventHorizon	26272	c06a57018b78f631
 Source.AssumptionV2EventRuntime	66534	c06a57018b78f631
-Source.AssumptionV2EventSuccessor	56976	c06a57018b78f631
-Source.AssumptionV2EventSuccessorCorollary	25661	c06a57018b78f631
+Source.AssumptionV2EventSuccessor	56980	c06a57018b78f631
+Source.AssumptionV2EventSuccessorCorollary	25663	c06a57018b78f631
 Source.DispatchTraversal	33081	c06a57018b78f631
 Source.ModifierTraversal	3989
 Source.StaticDepthElaborated	102053
