@@ -363,8 +363,116 @@ test('CI wrapper admits only --concurrent with an optional positive worker count
     assert.equal(result.status,2,args.join(' '));assert.equal(result.stdout,'');assert.match(result.stderr,/takes no arguments except --concurrent \[N\]/);
   }
   const text=require('node:fs').readFileSync(script,'utf8');
-  assert.match(text,/timeout --signal=TERM --kill-after=1s 117s node vscode\/test\/perf\/editor-perf\.cjs /,'the 117 s whole-run limit applies to both modes');
+  assert.match(text,/timeout --signal=TERM --kill-after=5s 620s node vscode\/test\/perf\/editor-perf\.cjs --corpus --batches \$/,'the gate measures all batches under one outer limit in both modes');
   assert.equal(text.split('\n').filter(line=>/^\s*(timeout|node)\b/.test(line)).length,1,'one runner invocation, always under the limit');
+});
+
+// ---- Batches of the whole corpus (H15079) ----------------------------------
+test('the five batches are the corpus in order, and no option changes them',()=>{
+  const {batchCount,batchRows,cliOptions,discoverCorpus,selectCorpus}=require('./perf/editor-perf.cjs');
+  const rows=selectCorpus(discoverCorpus()),batches=Array.from({length:batchCount},(_,i)=>batchRows(rows,i+1));
+  assert.equal(batchCount,5);assert.equal(rows.length,152);assert.deepEqual(batches.flat(),rows);assert.deepEqual(batches.map(b=>b.length),[30,30,31,30,31]);
+  for(const number of [0,6,1.5,'1',undefined])assert.throws(()=>batchRows(rows,number),/from 1 to 5/);
+  assert.deepEqual(cliOptions(['--corpus','--batches','--concurrent','4']),{prepared:false,corpusMode:true,batches:true,only:undefined,concurrent:4});
+  assert.deepEqual(cliOptions(['--corpus','--batch','2']),{prepared:false,corpusMode:true,batch:2,only:undefined});
+  for(const args of [['--batches'],['--batch','1'],['--prepared','--batches'],['--corpus','--batches','--batch','1'],['--corpus','--batches','--input','a'],['--corpus','--batch','1','--input','a']])assert.throws(()=>cliOptions(args),/need --corpus alone/);
+  for(const args of [['--batch'],['--batch','0'],['--batch','6'],['--batch','1','--batch','2']])assert.throws(()=>cliOptions(['--corpus',...args]),/from 1 to 5/);
+});
+test('batch reports become one result only when each is complete, fast, and of the same sources',async()=>{
+  const {batchCount,batchRows,mergeBatches,runBatches,run,discoverCorpus,selectCorpus,headLabel,harnessDigest,selectedDigest}=require('./perf/editor-perf.cjs');
+  const names=['hover','completion','signatureHelp','definition','codeLens','diagnosticsAfterEdit','counterexampleView','verifyFunction'];
+  const ownRows=Array.from({length:11},(_,i)=>({input:'I'+i,file:'f'+i+'.sol',route:'v2',workload:{n:i},sha256:'sha'+i})),rows=ownRows,ownHead={commit:'c',dirty:false,sourceFingerprint:'s'},load={mode:'serial',workers:1};
+  const report=(number,rows=ownRows,head=ownHead,harness='h')=>{const own=batchRows(rows,number),samples=Object.fromEntries(names.map(n=>[n,Array(own.length*20).fill(1)]));
+    return {batch:{number,of:batchCount,harness},corpusMode:true,head,load,elapsedMs:119999,samples,corpusSelections:own.map(({input,route,workload})=>({input,route,workload})),
+      files:own.map(r=>({file:r.file,sourceSha256:r.sha256,features:summarize(Object.fromEntries(names.map(n=>[n,Array(20).fill(1)]))),load,head:{commit:head.commit,dirty:head.dirty},concurrency:{maxInFlight:1}}))};};
+  const all=()=>Array.from({length:batchCount},(_,i)=>report(i+1)),merge=reports=>mergeBatches(rows,reports,f=>f);
+  const merged=merge(all());assert.deepEqual(merged.files.map(f=>f.file),rows.map(r=>r.file));assert.equal(merged.samples.hover.length,220);assert.deepEqual(merged.elapsedMs,Array(5).fill(119999));
+  const refused=(edit,reason)=>{const reports=structuredClone(all());const changed=edit(reports)??reports;assert.throws(()=>merge(changed),reason);};
+  refused(r=>r.slice(1),/Every batch must have run/);refused(r=>[...r,r[0]],/Every batch must have run/);
+  refused(r=>[r[1],r[0],...r.slice(2)],/batches in order/);refused(r=>[r[0],r[0],...r.slice(2)],/batches in order/);
+  // A batch that took two minutes fails, however fast the others were.
+  refused(r=>{r[2].elapsedMs=120000;for(const i of [0,1,3,4])r[i].elapsedMs=1;},/under two minutes/);
+  refused(r=>{r[1].corpusSelections.pop();},/exactly its own inputs/);refused(r=>{r[1].corpusSelections[0].route='prepared';},/exactly its own inputs/);refused(r=>{r[1].corpusSelections[0].workload.n=9;},/exactly its own inputs/);
+  refused(r=>{r[3].files.pop();},/exactly match discovered corpus/);refused(r=>{r[3].samples.hover.pop();},/raw sample denominator/);
+  refused(r=>{r[3].samples.hover[0]=5000;r[3].samples.hover[1]=5000;},/match raw samples/);
+  refused(r=>{r[3].files[0].features.hover=summarize({hover:Array(20).fill(300)}).hover;r[3].samples.hover.fill(300,0,20);},/p95 latency budget exceeded/);
+  refused(r=>{r[4].head={...ownHead,commit:'d'};},/same sources/);refused(r=>{r[4].head={...ownHead,sourceFingerprint:'t'};},/same sources/);
+  refused(r=>{r[2].files[1].sourceSha256='edited';},/catalogued source bytes/);refused(r=>{delete r[2].files[1].sourceSha256;},/catalogued source bytes/);
+  refused(r=>{r[4].batch.harness='other';},/same harness/);refused(r=>{for(const x of r)delete x.batch.harness;},/same harness/);
+  refused(r=>{r[4].corpusMode=false;},/measures the corpus/);refused(r=>{r[4].files[0].load={mode:'concurrent',workers:2};},/labelled with the load mode/);
+  refused(r=>{r[4].load={mode:'concurrent',workers:2};},/same load mode/);
+  // The whole run, with injected reports of the real corpus and the real head.
+  const repository=join(__dirname,'../..'),{fingerprint}=require('../src/worker-pool.cjs'),{relative}=require('node:path');
+  const discovery=discoverCorpus(),real=selectCorpus(discovery).map(r=>JSON.parse(JSON.stringify({...r,file:relative(repository,r.file),sha256:selectedDigest(r,discovery)}))),realHead=headLabel(repository,fingerprint(repository,{sourcesOnly:true}));
+  const go=async(edit,concurrent=false)=>{
+    const out=[],err=[],started=[],workers=[],saved=[console.log,console.error];let error;
+    console.log=s=>out.push(JSON.parse(s));console.error=s=>err.push(s);
+    try{await runBatches({concurrent},async(number,count)=>{started.push(number);workers.push(count);const r=JSON.parse(JSON.stringify(report(number,real,realHead,harnessDigest())));edit?.(r,number);return r;});}catch(e){error=e;}
+    finally{[console.log,console.error]=saved;}
+    return {out,err,started,workers,error};
+  };
+  const good=await go();assert.equal(good.error,undefined,good.error?.stack);assert.deepEqual(good.started,[1,2,3,4,5]);
+  assert.equal(good.out.length,1);assert.equal(good.out[0].kind,'corpus-batches');assert.equal(good.out[0].files.length,152);assert.equal(good.out[0].coverage.measuredInputs,152);assert.equal(good.out[0].coverage.subset,false);
+  // The wall time is the parent's own, not the sum of what the batches reported.
+  assert.deepEqual(good.out[0].elapsedMs,Array(5).fill(119999));assert.ok(good.out[0].wallMs>0&&good.out[0].wallMs<5*119999);assert.match(good.err.at(-1),/together 600\.0s; wall time of the whole check [0-9.]+s$/);
+  // Any admitted worker count gives all batches the same one, at most the smallest batch.
+  for(const [asked,given] of [[1,1],[4,4],[30,30],[31,30],[500,30]]){const many=await go(undefined,asked);assert.equal(many.error,undefined,many.error?.stack);assert.deepEqual(many.workers,Array(5).fill(given));assert.equal(many.out[0].requestedWorkers,asked);}
+  // The first failing batch ends the run, and what was measured is still printed as a failure.
+  const second=await go((r,n)=>{if(n===2)throw Object.assign(new Error('batch 2 failed'),{report:{partial:true}});});
+  assert.match(second.error.message,/batch 2 failed/);assert.deepEqual(second.started,[1,2]);assert.equal(second.out[0].kind,'corpus-batches-failed');assert.equal(second.out[0].batches.length,1);assert.deepEqual(second.out[0].failedBatch,{partial:true});
+  for(const [edit,reason] of [[r=>{r.elapsedMs=120000;},/under two minutes/],[r=>{r.head={...r.head,sourceFingerprint:'old'};for(const f of r.files)f.head={commit:r.head.commit,dirty:r.head.dirty};},/Sources changed during the run/],
+    [r=>{r.batch.harness='old';},/harness or a measured source changed during the run/],[(r,n)=>{if(n===4)r.files.pop();},/exactly match discovered corpus/]]){
+    const bad=await go(edit);assert.match(bad.error?.message??'',reason);assert.equal(bad.out.length,1);assert.equal(bad.out[0].kind,'corpus-batches-failed');
+  }
+  // Code edited while the parent is still starting: its own copy is already loaded, and
+  // every batch and the final check see the new text. Only the first read is the old one.
+  const fs=require('node:fs'),readFile=fs.readFileSync;
+  const edited=join(repository,'vscode/test/perf/view.cjs');let reads=0;
+  fs.readFileSync=function(name,...rest){const value=readFile.call(this,name,...rest);return name===edited&&++reads>1?Buffer.concat([Buffer.from(value),Buffer.from('\n')]):value;};
+  try{const late=await go();assert.ok(reads>1);assert.match(late.error?.message??'',/harness or a measured source changed/);}
+  finally{fs.readFileSync=readFile;}
+  for(const options of [{batches:true},{batch:1},{corpusMode:true,batches:true,only:'a'},{corpusMode:true,batches:true,batch:1}])await assert.rejects(()=>run(options),/need --corpus alone/);
+});
+
+test('a batch process counts only when it ends by itself, successfully and with one report',async()=>{
+  const {spawnBatch,harnessDigest,batchWorkers}=require('./perf/editor-perf.cjs');
+  const directory=mkdtempSync(join(tmpdir(),'perf-batch-')),script=join(directory,'child.cjs');
+  const batch=(body,options={})=>{writeFileSync(script,body);return spawnBatch(3,2,{script,limitMs:20000,...options});};
+  try{
+    assert.deepEqual(await batch('console.log(JSON.stringify(process.argv.slice(2)))'),['--corpus','--batch','3','--concurrent=2']);
+    await assert.rejects(()=>batch('console.log("{\\"late\\":1}");process.exitCode=1'),e=>/Batch 3 of 5 failed: exit 1/.test(e.message)&&e.report.late===1);
+    await assert.rejects(()=>batch(''),/no report/);await assert.rejects(()=>batch('console.log("{}");console.log("{}")'),/no report/);
+    await assert.rejects(()=>batch('process.kill(process.pid,"SIGKILL")'),/ended by SIGKILL/);
+    // Stopped at the limit: refused even if it then reports success, and killed if it ignores the signal.
+    const alive='setInterval(()=>{},1000);';
+    await assert.rejects(()=>batch(alive+'process.on("SIGTERM",()=>{console.log("{}");process.exit(0)})',{limitMs:1500}),/failed: stopped/);
+    await assert.rejects(()=>batch(alive+'process.on("SIGTERM",()=>{})',{limitMs:1500}),/failed: stopped/);
+    // A signal to the parent reaches the batch.
+    const running=batch(alive);setTimeout(()=>process.emit('SIGTERM'),1000);await assert.rejects(running,/failed: stopped/);
+    // Any edit of the harness or its catalogs changes the digest.
+    const before=harnessDigest(directory);writeFileSync(join(directory,'catalog.json'),'{}');const added=harnessDigest(directory);
+    writeFileSync(script,'edited');const edited=harnessDigest(directory);writeFileSync(join(directory,'A.sol'),'contract A {}');
+    assert.equal(new Set([before,added,edited,harnessDigest(directory)]).size,4);
+    // The workloads beside the harness directory count as well.
+    const perf=join(directory,'perf');mkdirSync(perf);mkdirSync(join(directory,'editor-workloads'));const alone=harnessDigest(perf);
+    writeFileSync(join(directory,'editor-workloads/Caller.sol'),'contract C {}');assert.notEqual(harnessDigest(perf),alone);
+    const inputs=Array(152).fill(0);assert.equal(batchWorkers(false,inputs,64),false);assert.equal(batchWorkers(true,inputs,4),4);assert.equal(batchWorkers(true,inputs,64),30);assert.equal(batchWorkers(31,inputs,4),30);
+  }finally{rmSync(directory,{recursive:true,force:true});}
+});
+
+test('the catalogs give every measured file one digest, and other bytes are never measured',async()=>{
+  const {discoverCorpus,selectCorpus,selectedDigest,run}=require('./perf/editor-perf.cjs'),{readFileSync}=require('node:fs'),{createHash}=require('node:crypto');
+  const discovery=discoverCorpus(),selected=selectCorpus(discovery);
+  for(const entry of selected)assert.equal(selectedDigest(entry,discovery),createHash('sha256').update(readFileSync(entry.file)).digest('hex'),entry.input);
+  assert.throws(()=>selectedDigest({...selected[0],file:'/elsewhere.sol'},discovery),/one catalog digest/);
+  // An edit after discovery and before the source is opened: the read is intercepted
+  // at its last moment, as a concurrent edit in an already dirty tree would appear.
+  const fs=require('node:fs'),original=fs.readFileSync,entry=selected.find(e=>e.route==='prepared'),saved=[console.log,console.error];let reads=0;
+  const before=(()=>{fs.readFileSync=function(file,...rest){if(file===entry.file)reads++;return original.call(this,file,...rest);};try{selectCorpus(discoverCorpus());return reads;}finally{fs.readFileSync=original;}})();
+  assert.ok(before>0);reads=0;console.log=console.error=()=>{};
+  fs.readFileSync=function(file,...rest){const value=original.call(this,file,...rest);if(file!==entry.file||++reads<=before)return value;const edited=Buffer.concat([Buffer.from(value),Buffer.from('\n')]);return rest.length?edited.toString('utf8'):edited;};
+  try{await assert.rejects(()=>run({corpusMode:true,only:entry.input}),/Measured bytes differ from the selected source/);}
+  finally{fs.readFileSync=original;[console.log,console.error]=saved;}
 });
 
 // Opt-in measured smoke with the real compiler (about 25 s): two registered
