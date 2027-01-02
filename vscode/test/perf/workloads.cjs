@@ -293,4 +293,4 @@ function bindWorkload(selection,index){
 // The structural effect check alone is not authenticated workload admission.
 module.exports={discoverWorkloads,selectWorkloads,bindWorkload,assertLedgerIndependent,
   // Shared with contract v2, which keeps these rules as they are.
-  v2Directory,shape,canonical,regular,hash,freeze,inventory,baselineRef,contains,signature,meaningfulUse};
+  sourceFile,v2Directory,shape,canonical,regular,hash,freeze,inventory,baselineRef,contains,signature,meaningfulUse};

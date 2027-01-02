@@ -473,7 +473,7 @@ Goals.CounterexamplesReplayed	3394
 Goals.DocHistoryPurged	6145
 Goals.DocLintClean	150	c06a57018b78f631
 Goals.EditorFeatures	10
-Goals.EditorFeaturesProposalV2	3468	c06a57018b78f631
+Goals.EditorFeaturesProposalV2	4516	c06a57018b78f631
 Goals.EndCleanup	10358	c06a57018b78f631
 Goals.Endpoint	8292
 Goals.ExternalCallPatterns	6571	c06a57018b78f631
@@ -492,7 +492,7 @@ Goals.LoopsProducer	13768
 Goals.LowerLoopsValidated	9	c06a57018b78f631
 Goals.LoweringSessionV2	1428	c06a57018b78f631
 Goals.MachineSpecs	161	c06a57018b78f631
-Goals.OffCriticalPath	49906	c06a57018b78f631
+Goals.OffCriticalPath	49984	c06a57018b78f631
 Goals.OpcodeEval	486	c06a57018b78f631
 Goals.OracleRatchetGated	1308
 Goals.Panic	9379	c06a57018b78f631
@@ -515,6 +515,7 @@ Goals.SumInvariants	4620
 Goals.SurfaceLoops	43	c06a57018b78f631
 Goals.TacletShapesAgree	22672	c06a57018b78f631
 Goals.Taclets	57
+Goals.TokenSpecs	256	c06a57018b78f631
 Goals.Total	5901
 Goals.TotalSpecs	46853	c06a57018b78f631
 Goals.TrustedSurfaceClosed	346	c06a57018b78f631
@@ -788,7 +789,7 @@ MutationKills.StipendRule	11341	c06a57018b78f631
 MutationKills.StorageLayout	662	c06a57018b78f631
 MutationKills.StorageRepresentation	2350	c06a57018b78f631
 MutationKills.TacletShapes	102617	c06a57018b78f631
-MutationKills.TokenSpec	8626	c06a57018b78f631
+MutationKills.TokenSpec	9143	c06a57018b78f631
 MutationKills.TypeGrammar	8659	c06a57018b78f631
 MutationKills.TypingRuns	3400	c06a57018b78f631
 MutationKills.WordLevel	9269	c06a57018b78f631
@@ -948,7 +949,7 @@ RedTeam.Hunt.StorageLayout	84716	c06a57018b78f631
 RedTeam.Hunt.SumInvariants	132827	c06a57018b78f631
 RedTeam.Hunt.SurfaceLoops	106740	c06a57018b78f631
 RedTeam.Hunt.SurfaceSyntax	82642	c06a57018b78f631
-RedTeam.Hunt.TokenSpec	412138	c06a57018b78f631
+RedTeam.Hunt.TokenSpec	413918	c06a57018b78f631
 RedTeam.Hunt.TotalSpecs	94576	c06a57018b78f631
 RedTeam.Hunt.TransactionEnvironment	131140	c06a57018b78f631
 RedTeam.Hunt.TryCatch	87874	c06a57018b78f631
@@ -1448,7 +1449,7 @@ Tactics.UpdRulesScoped	12184
 Tactics.UpdateRules	40045
 Tactics.Values	192675	c06a57018b78f631
 Termination	7877
-TokenSpec.Coin	16384	c06a57018b78f631
+TokenSpec.Coin	29048	c06a57018b78f631
 Tools	34756	c06a57018b78f631
 TotalRecursion.Accumulator	714862	c06a57018b78f631
 TotalRecursion.BinarySearch	365105	c06a57018b78f631
@@ -1574,7 +1575,7 @@ TotalSpecs.TokenERC20	1879805	c06a57018b78f631
 TotalSpecs.TwoStepOwnership	437085	c06a57018b78f631
 TotalSpecs.UniswapV2Library	465945	c06a57018b78f631
 TotalSpecs.VestingSchedule	96014	c06a57018b78f631
-TotalSpecs.VestingWallet	113570	c06a57018b78f631
+TotalSpecs.VestingWallet	520006	c06a57018b78f631
 TotalSpecs.VestingWalletRelease	50064	c06a57018b78f631
 TotalSpecs.Voting	397823	c06a57018b78f631
 TotalSpecs.WETH9	113096	c06a57018b78f631
